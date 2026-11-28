@@ -1,14 +1,15 @@
 import { ART, HEROES, type ArtId } from "./data";
 
 // Display the actual card illustration. No AI redraws or modifications to originals.
-// Only small canvases are retained, rather than seven decoded 24-megapixel photos.
+// Only small canvases are retained, rather than retaining decoded 24-megapixel photos.
 export class Artwork {
   readonly pictures = new Map<ArtId, HTMLCanvasElement>();
   readonly failed: ArtId[] = [];
   loaded = 0;
 
   async load(onProgress: () => void): Promise<void> {
-    for (const id of Object.keys(ART) as ArtId[]) {
+    const ids = [...HEROES.map(item => item.id), ...(Object.keys(ART) as ArtId[]).filter(id => !HEROES.some(item => item.id === id))];
+    for (const id of ids) {
       try { this.pictures.set(id, await this.read(id)); }
       catch { this.failed.push(id); }
       this.loaded++;

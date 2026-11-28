@@ -7,7 +7,7 @@ const directory = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(directory, "../..");
 const destination = path.join(root, "docs/pokemon_fight");
 const check = process.argv.includes("--check");
-const photos = ["IMG_0713.jpeg", "IMG_0714.jpeg", "IMG_0712.jpeg", "IMG_0718.jpeg", "IMG_0717.jpeg", "IMG_0719.jpeg", "IMG_0715.jpeg"];
+const photos = ["IMG_0713.jpeg", "IMG_0714.jpeg", "IMG_0712.jpeg", "IMG_0718.jpeg", "IMG_0717.jpeg", "IMG_0719.jpeg", "IMG_0715.jpeg", "2nd/IMG_0733.jpeg", "2nd/IMG_0736.jpeg", "2nd/IMG_0732.jpeg", "2nd/IMG_0737.jpeg", "2nd/IMG_0738.jpeg"];
 
 const result = await build({
   entryPoints: [path.join(directory, "app.ts")], bundle: true, format: "iife", globalName: "__PocketArena",
@@ -29,4 +29,4 @@ for (const [name, content] of outputs) {
     fs.writeFileSync(target, content);
   }
 }
-console.log(check ? "Pokemon arena bundle, page, styles, and seven original photos are in sync." : "Built docs/pokemon_fight with seven original card photos.");
+console.log(check ? "Pokemon arena bundle, page, styles, and twelve original photos are in sync." : "Built docs/pokemon_fight with twelve original card photos.");

@@ -1,9 +1,9 @@
-import { HEROES, hero, type HeroId, type Point } from "./data";
+import { ART, HEROES, hero, type HeroId, type Point } from "./data";
 import { ArenaGame, type Options, type Phase } from "./game";
 import { Artwork } from "./artwork";
 import { ArenaRenderer } from "./renderer";
 import { Sounds } from "./audio";
-import { UPGRADES } from "./upgrades";
+import { COMBOS, UPGRADES } from "./upgrades";
 import { STAGES, stage, type StageId } from "./stages";
 
 import { DEFAULT_DIFFICULTY, difficulty, validDifficulty, type DifficultyId } from "./difficulty";
@@ -67,8 +67,8 @@ export class PocketArenaApp {
     this.updateSound();
     void this.art.load(() => {
       for (const item of HEROES) this.renderer.portrait(element<HTMLCanvasElement>("portrait-" + item.id), item.id);
-      this.progressFinished = this.art.loaded === 7;
-      text("art-status", this.progressFinished ? this.art.failed.length ? "Some card pictures could not load. Color badges will stand in." : "Your real card pictures. Ready to play." : "Opening your card pictures... " + this.art.loaded + " / 7");
+      this.progressFinished = this.art.loaded === Object.keys(ART).length;
+      text("art-status", this.progressFinished ? this.art.failed.length ? "Some card pictures could not load. Color badges will stand in." : "Your real card pictures. Ready to play." : "Opening your card pictures... " + this.art.loaded + " / " + Object.keys(ART).length);
       this.updateStart();
     });
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => this.renderer.resize()).observe(element("arena-wrap"));
@@ -141,7 +141,7 @@ export class PocketArenaApp {
       button.innerHTML = '<span class="stage-symbol" aria-hidden="true">' + item.symbol + '</span><span class="stage-number">STAGE ' + (item.id + 1) + '</span><strong>' + item.name + '</strong><span class="stage-card-status">' + (done ? bonus ? "Badge + bonus earned" : "Badge earned" : "Ready to explore") + '</span>';
     }
     const selected = stage(this.prefs.stage);
-    text("stage-hint", selected.subtitle + ". Leader: " + selected.boss.name + ". Bonus: " + selected.goal.label + ".");
+    text("stage-hint", selected.subtitle + ". Leader: " + selected.boss.name + ". Bonus: " + selected.goal.label + "." + (selected.id === 2 ? " Crystal trick: lure a charge into a tall crystal, then dodge and grab its power orb!" : selected.id === 1 ? " Bring two firefly swarms to a moon lantern. Lead challengers into its glow!" : ""));
     text("badge-count", this.prefs.cleared.length + " / " + STAGES.length + " badges");
   }
   private bindControls(): void {
@@ -291,14 +291,20 @@ export class PocketArenaApp {
     this.clearInput(); this.accumulator = 0;
     text("upgrade-count", "POWER-UP " + game.upgradeRound + " OF 2");
     element("buddy-upgrade-note").hidden = !game.buddy || !game.lastBuddyUpgrade;
-    text("buddy-upgrade-note", game.buddy && game.lastBuddyUpgrade ? hero(game.buddy.art as HeroId).name + " reached Lv " + (game.buddyUpgrades.length + 1) + " and automatically learned " + game.lastBuddyUpgrade.name + "." : "");
+    const buddyCombo = game.buddy ? game.comboForActor(game.buddy) : undefined;
+    text("buddy-upgrade-note", game.buddy && game.lastBuddyUpgrade ? hero(game.buddy.art as HeroId).name + " reached Lv " + (game.buddyUpgrades.length + 1) + " and automatically learned " + game.lastBuddyUpgrade.name + "." + (buddyCombo ? " Combo unlocked: " + buddyCombo.name + "!" : "") : "");
     const choices = element("upgrade-choices");
     choices.replaceChildren();
     game.upgradeChoices.forEach((choice, index) => {
       const button = document.createElement("button");
       button.type = "button"; button.className = "upgrade-choice";
       button.style.setProperty("--hero-color", hero(this.prefs.character).color);
-      button.innerHTML = '<span class="upgrade-symbol" aria-hidden="true">' + choice.symbol + '</span><strong>' + choice.name + '</strong><span>' + choice.description + '</span><small>Choose ' + (index + 1) + '</small>';
+      const combo = COMBOS.find(item => item.requires.includes(choice.id));
+      const other = combo?.requires.find(id => id !== choice.id);
+      const ready = !!other && game.upgradesTaken.includes(other);
+      button.classList.toggle("combo-ready", ready);
+      const comboHint = combo ? '<span class="combo-preview">' + (ready ? 'Unlocks ' + combo.name + '!' : 'Pair with ' + UPGRADES.find(item => item.id === other)!.name) + '</span>' : '';
+      button.innerHTML = '<span class="upgrade-symbol" aria-hidden="true">' + choice.symbol + '</span><strong>' + choice.name + '</strong><span>' + choice.description + '</span>' + comboHint + '<small>Choose ' + (index + 1) + '</small>';
       button.addEventListener("click", () => this.choosePower(choice.id));
       choices.append(button);
     });
@@ -338,8 +344,9 @@ export class PocketArenaApp {
         text("next-stage", next ? "Next: " + next.name : "Adventure complete");
         text("result-title", game.phase === "won" ? this.prefs.cleared.length === STAGES.length ? "All five badges earned!" : game.level.name + " cleared!" : "A good try, trainer!");
         text("result-description", game.phase === "won" ? "You defeated " + game.level.boss.name + " with " + hero(this.prefs.character).name + ". " + (game.objectiveComplete ? "Bonus badge earned, too!" : "Try the bonus mission next time.") : "Every battle is practice. Try moving away from the glowing danger zones.");
-        text("result-stats", game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played");
-        text("result-powerups", game.upgradesTaken.map(id => UPGRADES.find(item => item.id === id)?.name ?? "").join(" + "));
+        text("result-stats", game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played" + (game.crystals.length ? "  /  " + game.crystalsBroken + " crystal tricks" : "") + (game.lanterns.length ? "  /  " + game.moonlightsLit + " moonlights lit" : ""));
+        const playerCombo = game.comboForActor(game.player);
+        text("result-powerups", game.upgradesTaken.map(id => UPGRADES.find(item => item.id === id)?.name ?? "").join(" + ") + (playerCombo ? " / Combo: " + playerCombo.name : ""));
         element("result-powerups").hidden = game.upgradesTaken.length === 0;
         element(game.phase === "won" && next ? "next-stage" : "retry").focus({ preventScroll: true });
       }
@@ -355,12 +362,14 @@ export class PocketArenaApp {
     text("buddy-status", game.buddy ? game.buddy.hp > 0 ? "Buddy: " + hero(game.buddy.art as HeroId).name + " / Lv " + (game.buddyUpgrades.length + 1) : "Stand near your buddy to help!" : "Solo trainer");
     text("mission-name", (game.level.id + 1) + ". " + game.level.name);
     text("mission-progress", game.stage === "PRACTICE" ? "Practice first. Your adventure starts next." : (game.objectiveComplete ? "Bonus complete! " : "Bonus: ") + game.level.goal.label + " (" + game.objectiveProgress + "/" + game.level.goal.count + ")");
-    text("powerup-status", "Power-ups " + game.upgradesTaken.length + " / 2");
+    const playerCombo = game.comboForActor(game.player);
+    text("powerup-status", (game.player.crystalPower ?? 0) > 0 ? "Crystal power: " + Math.ceil(game.player.crystalPower!) + "s" : playerCombo ? playerCombo.name : "Power-ups " + game.upgradesTaken.length + " / 2");
+    element("powerup-status").classList.toggle("crystal-power", (game.player.crystalPower ?? 0) > 0);
     element("boss-hud").hidden = !game.bossArrived;
     element<HTMLProgressElement>("boss-health").value = game.boss ? game.boss.hp / game.boss.maxHp * 100 : 0;
     text("boss-name", game.level.boss.name.toUpperCase() + (game.bossEnraged ? " - PHASE 2" : ""));
     const warning = game.hazards.find(hazard => !hazard.fired);
-    text("boss-tip", warning ? warning.kind === "line" ? "Dodge the stripe!" : "Leave the circle!" : "Find an opening!");
+    text("boss-tip", warning && game.lanterns.some(lantern => lantern.light > 0) ? "Dodge the ground marks! Moonlight catches shots." : warning && game.crystalFocus ? "Lure the cracks into a tall crystal!" : warning ? warning.kind === "line" ? "Dodge the stripe!" : "Leave the circle!" : "Find an opening!");
     element("practice-tip").hidden = game.stage !== "PRACTICE";
     text("toast", game.announcementTime > 0 ? game.announcement : "");
     element("toast").hidden = game.announcementTime <= 0;

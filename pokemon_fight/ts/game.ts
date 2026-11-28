@@ -1,8 +1,10 @@
-import { COVER, HEIGHT, RADIUS, WIDTH, hero, type ArtId, type HeroId, type Point, type Rect } from "./data";
-import { blocked, clamp, distance, move, navigate, segmentDistance, unit, walkable } from "./physics";
-import { BUDDY_ATTACK_PRIORITY, UPGRADES, type Upgrade } from "./upgrades";
+import { COVER, ENEMY_ATTACKS, HEIGHT, RADIUS, WIDTH, hero, type ArtId, type HeroId, type Point, type Rect } from "./data";
+import { blocked, circleRect, clamp, distance, move, navigate, segmentDistance, segmentRect, unit, walkable } from "./physics";
+import { BUDDY_ATTACK_PRIORITY, UPGRADES, comboFor, type Combo, type Upgrade } from "./upgrades";
 import { stage as stageDefinition, type Stage, type StageId } from "./stages";
 
+import { CRYSTAL_BURST_RADIUS, CRYSTAL_POWER_NAMES, CRYSTAL_POWER_SECONDS, QUARRY_PILLARS, type CrystalPillar } from "./crystals";
+import { FIREFLY_HOMES, FIREFLY_REST_SECONDS, MOON_LANTERNS, MOONLIGHT_RADIUS, MOONLIGHT_SECONDS, type FireflySwarm, type MoonLantern } from "./woodland";
 import { difficulty, type Difficulty, type DifficultyId } from "./difficulty";
 
 export type Phase = "practice" | "playing" | "upgrade" | "paused" | "won" | "lost";
@@ -10,27 +12,27 @@ export interface Options { character: HeroId; buddy: HeroId | null; difficulty: 
 export interface Actor extends Point {
   id: number; art: ArtId; hp: number; maxHp: number; radius: number;
   cooldown: number; hurt: number; shield: number; energy: number; revive: number;
-  attackTime?: number; aim?: number;
+  attackTime?: number; aim?: number; crystalPower?: number; slow?: number; orbitCooldown?: number;
 }
 export interface Enemy extends Actor {
   kind: "chaser" | "shooter" | "charger" | "guard" | "boss" | "dummy"; timer: number; turn: number;
   facing?: number; windup?: number; dash?: number; dashDirection?: Point; guardBroken?: number;
-  haunt?: number; hauntDps?: number; hauntSlow?: number;
+  haunt?: number; hauntDps?: number; hauntSlow?: number; stun?: number; crystalGuide?: boolean;
 }
-export type ShotKind = "metal" | "ghost" | "water" | "fire" | "pellet";
+export type ShotKind = "metal" | "ghost" | "water" | "fire" | "pellet" | "gust" | "psychic" | "bubble";
 export interface Shot extends Point {
   id: number; vx: number; vy: number; life: number; damage: number; ally: boolean; color: string; splash: number; radius: number;
   kind?: ShotKind; source?: number; target?: number; age?: number; from?: Point; to?: Point;
   duration?: number; hits?: number[]; pierce?: number; spread?: number; haunt?: number;
-  boomerang?: boolean; returning?: boolean; returnAt?: number;
+  boomerang?: boolean; returning?: boolean; returnAt?: number; charged?: boolean;
 }
-export interface Pickup extends Point { id: number; kind: "energy" | "health"; life: number }
+export interface Pickup extends Point { id: number; kind: "energy" | "health" | "crystal"; life: number }
 export interface Effect extends Point { color: string; radius: number; life: number; duration: number; kind: "burst" | "ring" | "heal" | "fire" | "haunt" | "block" }
-export interface Hazard extends Point { end: Point; kind: "line" | "circle"; radius: number; wait: number; duration: number; fired: boolean; life: number; payload?: "ghost" | "water" | "fire" }
+export interface Hazard extends Point { end: Point; kind: "line" | "circle"; radius: number; wait: number; duration: number; fired: boolean; life: number; payload?: "ghost" | "water" | "fire" | "acid" | "meteor" }
 export interface GoalNode extends Point { id: number; progress: number; done: boolean; art: ArtId }
 export interface FlameZone extends Point { id: number; radius: number; life: number; duration: number; tick: number; damage: number; source: number }
 interface Burst { actor: Actor; delay: number; kind: ShotKind; target: Enemy; power: number }
-export type GameEvent = "attack" | "metal" | "ghost" | "water" | "fire" | "block" | "charge" | "upgrade" | "objective" | "hurt" | "pickup" | "special" | "boss" | "won" | "lost" | "rescue";
+export type GameEvent = "attack" | "metal" | "ghost" | "water" | "fire" | "block" | "charge" | "upgrade" | "objective" | "hurt" | "pickup" | "special" | "boss" | "won" | "lost" | "rescue" | "crystal" | "power" | "gust" | "psychic" | "combo" | "firefly" | "moonlight";
 
 export class ArenaGame {
   readonly options: Options;
@@ -51,6 +53,11 @@ export class ArenaGame {
   buddyUpgrades: string[] = [];
   lastBuddyUpgrade: Upgrade | undefined;
   goalNodes: GoalNode[];
+  crystals: CrystalPillar[] = [];
+  fireflies: FireflySwarm[] = [];
+  lanterns: MoonLantern[] = [];
+  moonlightsLit = 0;
+  private fireflyIntroduced = false;
   objectiveRewarded = false;
   upgradeRound = 0;
   bossEnraged = false;
@@ -87,7 +94,7 @@ export class ArenaGame {
     this.goalNodes = this.level.goal.points.map((point, index) => ({ ...point, id: ++this.serial, progress: 0, done: false, art: index % 2 ? "greninja" : "spewpa" }));
     this.phase = options.practice ? "practice" : "playing";
     if (options.practice) this.enemies.push(this.makeEnemy("dummy", 510, 330));
-    else this.announce(this.level.name + " - your adventure begins!");
+    else { this.setupCrystals(); this.setupWoodland(); this.announce(this.level.name + " - your adventure begins!"); }
   }
 
   walkable(point: Point, radius: number): boolean { return walkable(point, radius, this.obstacles); }
@@ -99,13 +106,149 @@ export class ArenaGame {
   }
   get objectiveComplete(): boolean { return this.objectiveProgress >= this.level.goal.count; }
 
+  get crystalsBroken(): number { return this.crystals.filter(pillar => pillar.broken).length; }
+  crystalPrimed(pillar: CrystalPillar): boolean {
+    if (pillar.broken) return false;
+    return this.hazards.some(hazard => !hazard.fired && (hazard.kind === "circle" ? circleRect(hazard, hazard.radius, pillar.rect) : segmentRect(hazard, hazard.end, pillar.rect, hazard.radius))) ||
+      this.enemies.some(enemy => enemy.hp > 0 && (enemy.windup ?? 0) > 0 && enemy.dashDirection &&
+        segmentRect(enemy, { x: enemy.x + enemy.dashDirection.x * 229, y: enemy.y + enemy.dashDirection.y * 229 }, pillar.rect, enemy.radius));
+  }
+  get crystalFocus(): CrystalPillar | undefined {
+    const active = this.crystals.filter(pillar => !pillar.broken);
+    const marked = active.find(pillar => this.crystalPrimed(pillar));
+    return marked ?? active.sort((a, b) => distance(this.player, a) - distance(this.player, b))[0];
+  }
+  private setupCrystals(): void {
+    if (this.level.id !== 2) return;
+    this.crystals = QUARRY_PILLARS.map(point => ({ ...point, id: ++this.serial, broken: false,
+      rect: { x: point.x - 18, y: point.y - 18, w: 36, h: 36 } }));
+    this.obstacles.push(...this.crystals.map(pillar => pillar.rect));
+  }
+  private shatterCrystal(pillar: CrystalPillar): void {
+    if (pillar.broken || this.terminal()) return;
+    pillar.broken = true;
+    const index = this.obstacles.indexOf(pillar.rect);
+    if (index >= 0) this.obstacles.splice(index, 1);
+    this.pickups.push({ x: pillar.x, y: pillar.y, id: ++this.serial, kind: "crystal", life: 25 });
+    this.effect(pillar, "#9beaff", CRYSTAL_BURST_RADIUS, "ring"); this.emit("crystal");
+    this.announce("Crystal trick! Grab the glowing power orb!");
+    // Crystal bursts are friendly: enemies are stunned, hostile shots disappear,
+    // and both the player and buddy can safely walk into the open space.
+    this.shots = this.shots.filter(shot => shot.ally || distance(shot, pillar) > CRYSTAL_BURST_RADIUS);
+    for (const enemy of this.enemies) {
+      if (enemy.hp <= 0 || distance(enemy, pillar) > CRYSTAL_BURST_RADIUS + enemy.radius) continue;
+      enemy.stun = Math.max(enemy.stun ?? 0, enemy.kind === "boss" ? 1.8 : 3);
+      enemy.dash = 0; enemy.windup = 0;
+      enemy.guardBroken = Math.max(enemy.guardBroken ?? 0, 3);
+      enemy.timer = Math.max(enemy.timer, enemy.stun + 1);
+      this.hitEnemy(enemy, 45, pillar, true);
+      if (this.terminal()) return;
+    }
+  }
+
+  comboForActor(actor: Actor): Combo | undefined {
+    const upgrades = actor === this.player ? this.upgradesTaken : actor === this.buddy ? this.buddyUpgrades : [];
+    return comboFor(actor.art as HeroId, upgrades);
+  }
+  spiritPositions(actor: Actor): Point[] {
+    if (actor.hp <= 0 || this.comboForActor(actor)?.id !== "ghost-orbit") return [];
+    return [0, 1, 2].map(index => {
+      const angle = this.elapsed * 2.4 + actor.id * 0.2 + index * Math.PI * 2 / 3;
+      return { x: actor.x + Math.cos(angle) * 66, y: actor.y + Math.sin(angle) * 66 };
+    });
+  }
+  private updateGuardians(dt: number): void {
+    for (const actor of [this.player, ...(this.buddy ? [this.buddy] : [])]) {
+      const spirits = this.spiritPositions(actor);
+      if (!spirits.length) continue;
+      for (const shot of this.shots) {
+        if (shot.ally || shot.life <= 0) continue;
+        const next = { x: shot.x + shot.vx * dt, y: shot.y + shot.vy * dt };
+        const blocker = spirits.find(spirit => segmentDistance(spirit, shot, next) < 16 + shot.radius);
+        if (blocker) { shot.life = 0; this.effect(blocker, "#c6a0ff", 22, "block"); this.emit("block"); }
+      }
+      if ((actor.orbitCooldown ?? 0) > 0) continue;
+      actor.orbitCooldown = 0.45;
+      const power = actor === this.buddy ? 0.5 : 1;
+      for (const enemy of this.enemies) {
+        if (enemy.hp <= 0 || !spirits.some(spirit => distance(enemy, spirit) < enemy.radius + 20)) continue;
+        enemy.haunt = Math.max(enemy.haunt ?? 0, 2.4);
+        enemy.hauntDps = Math.max(enemy.hauntDps ?? 0, 3 * power);
+        enemy.hauntSlow = Math.min(enemy.hauntSlow ?? 1, 0.5);
+        this.hitEnemy(enemy, 7 * power, actor, true);
+        if (this.terminal()) return;
+      }
+    }
+    this.shots = this.shots.filter(shot => shot.life > 0);
+  }
+  get woodlandFocus(): Point | undefined {
+    if (this.fireflies.some(swarm => swarm.following)) {
+      return this.lanterns.filter(lantern => lantern.light <= 0).sort((a, b) => distance(this.player, a) - distance(this.player, b))[0];
+    }
+    return this.fireflies.filter(swarm => swarm.rest <= 0).sort((a, b) => distance(this.player, a) - distance(this.player, b))[0];
+  }
+  private setupWoodland(): void {
+    if (this.level.id !== 1) return;
+    this.fireflies = FIREFLY_HOMES.map(home => ({ ...home, home: { ...home }, id: ++this.serial, following: false, rest: 0 }));
+    this.lanterns = MOON_LANTERNS.map(point => ({ ...point, id: ++this.serial, charge: 0, light: 0, tick: 0 }));
+  }
+  private updateWoodland(dt: number): void {
+    for (const lantern of this.lanterns) lantern.light = Math.max(0, lantern.light - dt);
+    for (const swarm of this.fireflies) {
+      if (swarm.rest > 0) { swarm.rest = Math.max(0, swarm.rest - dt); continue; }
+      if (!swarm.following && distance(swarm, this.player) < 72) {
+        swarm.following = true; this.effect(swarm, "#fff1a8", 35, "heal"); this.emit("firefly");
+        if (!this.fireflyIntroduced) {
+          this.fireflyIntroduced = true;
+          this.announce("Fireflies follow you! Bring two to a moon lantern.");
+        }
+      }
+      if (!swarm.following) continue;
+      const angle = swarm.id * 2.4;
+      const goal = { x: this.player.x + Math.cos(angle) * 30, y: this.player.y + Math.sin(angle) * 30 };
+      if (distance(swarm, goal) > 12) {
+        const direction = this.navigate(swarm, goal, 9);
+        const speed = distance(swarm, this.player) > 170 ? 270 : 195;
+        this.move(swarm, direction.x * speed * dt, direction.y * speed * dt, 9);
+      }
+      const lantern = this.lanterns.find(item => item.light <= 0 && distance(swarm, item) < 58);
+      if (!lantern) continue;
+      lantern.charge++;
+      swarm.following = false; swarm.rest = FIREFLY_REST_SECONDS;
+      swarm.x = swarm.home.x; swarm.y = swarm.home.y;
+      this.effect(lantern, "#fff1a8", 50, "heal"); this.emit("firefly");
+      if (lantern.charge === 2) {
+        lantern.charge = 0; lantern.light = MOONLIGHT_SECONDS; lantern.tick = 0;
+        this.moonlightsLit++;
+        this.effect(lantern, "#c6e9ff", MOONLIGHT_RADIUS, "ring"); this.emit("moonlight");
+        this.announce("Moonlight! Lead challengers into the glow. Keep dodging ground warnings!");
+      }
+    }
+  }
+  private updateMoonlight(dt: number): void {
+    const lit = this.lanterns.filter(lantern => lantern.light > 0);
+    if (!lit.length) return;
+    this.shots = this.shots.filter(shot => shot.ally || !lit.some(lantern => segmentDistance(lantern, shot,
+      { x: shot.x + shot.vx * dt, y: shot.y + shot.vy * dt }) < MOONLIGHT_RADIUS + shot.radius));
+    for (const lantern of lit) {
+      lantern.tick -= dt;
+      if (lantern.tick > 0) continue;
+      lantern.tick += 0.6;
+      for (const enemy of this.enemies) {
+        if (enemy.hp <= 0 || distance(enemy, lantern) > MOONLIGHT_RADIUS + enemy.radius) continue;
+        this.hitEnemy(enemy, 6, lantern, true);
+        if (this.terminal()) return;
+      }
+    }
+  }
+
   private random(): number {
     this.randomState = Math.imul(this.randomState, 1664525) + 1013904223 | 0;
     return (this.randomState >>> 0) / 4294967296;
   }
   private makeActor(id: HeroId, x: number, y: number): Actor {
     const spec = hero(id);
-    return { id: ++this.serial, art: id, x, y, hp: spec.hp, maxHp: spec.hp, radius: RADIUS, cooldown: 0, hurt: 0, shield: 0, energy: 25, revive: 0 };
+    return { id: ++this.serial, art: id, x, y, hp: spec.hp, maxHp: spec.hp, radius: RADIUS, cooldown: 0, hurt: 0, shield: 0, energy: 25, revive: 0, crystalPower: 0 };
   }
   private makeEnemy(kind: Enemy["kind"], x: number, y: number): Enemy {
     const baseHp = kind === "boss" ? this.challenge.bossHp : kind === "guard" ? 42 : kind === "charger" ? 26 : kind === "shooter" ? 24 : kind === "dummy" ? 24 : 20;
@@ -135,6 +278,7 @@ export class ArenaGame {
     if (this.phase !== "practice") return;
     this.phase = "playing";
     this.obstacles.splice(0, this.obstacles.length, ...this.level.cover.map(rect => ({ ...rect })));
+    this.setupCrystals(); this.setupWoodland();
     this.enemies = []; this.shots = []; this.effects = []; this.pickups = []; this.flames = []; this.bursts = [];
     this.player.hp = this.player.maxHp;
     this.player.energy = 25;
@@ -161,15 +305,18 @@ export class ArenaGame {
       actor.cooldown = Math.max(0, actor.cooldown - dt);
       actor.hurt = Math.max(0, actor.hurt - dt);
       actor.shield = Math.max(0, actor.shield - dt);
+      actor.crystalPower = Math.max(0, (actor.crystalPower ?? 0) - dt);
+      actor.slow = Math.max(0, (actor.slow ?? 0) - dt);
+      actor.orbitCooldown = Math.max(0, (actor.orbitCooldown ?? 0) - dt);
       actor.attackTime = Math.max(0, (actor.attackTime ?? 0) - dt);
     }
     const length = Math.hypot(input.x, input.y);
     const direction = length > 1 ? unit(input.x, input.y) : input;
     const old = { x: this.player.x, y: this.player.y };
-    const speed = hero(this.options.character).speed * (this.has(this.player, "swift-feet") ? 1.15 : 1);
+    const speed = hero(this.options.character).speed * (this.has(this.player, "swift-feet") ? 1.15 : 1) * ((this.player.slow ?? 0) > 0 ? 0.65 : 1);
     this.move(this.player, direction.x * speed * dt, direction.y * speed * dt, RADIUS);
     this.traveled += distance(old, this.player);
-    if (!practice) this.updateObjective(dt);
+    if (!practice) { this.updateObjective(dt); this.updateWoodland(dt); }
     this.player.energy = Math.min(100, this.player.energy + dt * (this.has(this.player, "quick-charge") ? 8.4 : 6));
     this.updateHaunts(dt);
     if (this.terminal()) return;
@@ -185,6 +332,10 @@ export class ArenaGame {
     }
     if (this.terminal()) return;
     this.updateBursts(dt);
+    this.updateMoonlight(dt);
+    if (this.terminal()) return;
+    this.updateGuardians(dt);
+    if (this.terminal()) return;
     this.updateShots(dt);
     if (this.terminal()) return;
     this.updateFlames(dt);
@@ -219,7 +370,11 @@ export class ArenaGame {
     const id = priority.find(candidate => !this.buddyUpgrades.includes(candidate) && UPGRADES.some(item => item.id === candidate && item.category === "attack"));
     if (!id) return;
     this.lastBuddyUpgrade = UPGRADES.find(item => item.id === id);
+    const before = this.comboForActor(this.buddy);
     this.buddyUpgrades.push(id);
+    if (!before && this.comboForActor(this.buddy)) {
+      this.effect(this.buddy, hero(this.buddy.art as HeroId).color, 100, "ring"); this.emit("combo");
+    }
   }
   private updateObjective(dt: number): void {
     if (this.level.goal.kind !== "defeat") {
@@ -242,6 +397,7 @@ export class ArenaGame {
   chooseUpgrade(id: string): boolean {
     if (this.phase !== "upgrade" || !this.upgradeChoices.some(item => item.id === id)) return false;
     const choice = this.upgradeChoices.find(item => item.id === id)!;
+    const beforeCombo = this.comboForActor(this.player);
     this.upgradesTaken.push(id);
     if (id === "big-heart" || id === "steel-armor") {
       this.player.maxHp += 3;
@@ -252,7 +408,11 @@ export class ArenaGame {
     if (this.buddy) this.buddy.shield = Math.max(this.buddy.shield, 1);
     this.player.energy = Math.min(100, this.player.energy + 20);
     this.phase = "playing";
-    this.announce(choice.name + "! Try your new power.");
+    const combo = this.comboForActor(this.player);
+    if (combo && !beforeCombo) {
+      this.effect(this.player, hero(this.options.character).color, 125, "ring"); this.emit("combo");
+      this.announce(combo.name + " combo unlocked! " + combo.description);
+    } else this.announce(choice.name + "! Try your new power.");
     return true;
   }
 
@@ -280,21 +440,35 @@ export class ArenaGame {
     this.spawnTimer = this.challenge.spawnInterval;
     const sites = [{ x: 85, y: 100 }, { x: 500, y: 65 }, { x: 915, y: 110 }, { x: 85, y: 510 }, { x: 915, y: 510 }]
       .filter(point => distance(point, this.player) > 220);
-    const point = sites[Math.floor(this.random() * sites.length)] ?? { x: 500, y: 65 };
+    let point = sites[Math.floor(this.random() * sites.length)] ?? { x: 500, y: 65 };
     let kind: Enemy["kind"] = "chaser";
+    let crystalGuide = false;
     if (this.elapsed >= 15 && !this.introducedCharger && this.level.enemies.includes("charger")) {
-      kind = "charger"; this.introducedCharger = true; this.announce("Orange stripe? Step aside for a charge!");
+      kind = "charger"; this.introducedCharger = true;
+      const pillar = this.crystalFocus;
+      if (pillar) {
+        const away = unit(pillar.x - this.player.x, pillar.y - this.player.y);
+        const candidate = { x: pillar.x + away.x * 140, y: pillar.y + away.y * 140 };
+        if (this.walkable(candidate, 17) && distance(candidate, this.player) > 160 && !blocked(candidate, pillar, 18, this.level.cover)) point = candidate;
+        crystalGuide = true;
+        this.announce("Crystal trick: line up a charge with a tall crystal, then dodge!");
+      } else this.announce("Orange stripe? Step aside for a charge!");
     } else if (this.elapsed >= 45 && !this.introducedGuard && this.level.enemies.includes("guard")) {
       kind = "guard"; this.introducedGuard = true; this.announce("A shield! Try a side or a ghost flame.");
     } else if (this.elapsed >= 45) kind = this.level.enemies[Math.floor(this.random() * this.level.enemies.length)];
     else if (this.elapsed >= 15 && this.random() < 0.35) kind = this.level.enemies[0];
-    this.enemies.push(this.makeEnemy(kind, point.x, point.y));
+    const challenger = this.makeEnemy(kind, point.x, point.y);
+    if (crystalGuide) {
+      challenger.hp = challenger.maxHp = Math.max(challenger.hp, 120);
+      challenger.crystalGuide = true;
+    }
+    this.enemies.push(challenger);
   }
   private attack(actor: Actor, companion: boolean): void {
     if (actor.hp <= 0) return;
     const spec = hero(actor.art as HeroId);
     const eligible = (enemy: Enemy): boolean => enemy.hp > 0 && distance(actor, enemy) <= spec.range &&
-      (actor.art === "duskull" || actor.art === "darmanitan" || !this.blocked(actor, enemy, actor.art === "greninja" ? 9 : 3));
+      (actor.art === "duskull" || actor.art === "darmanitan" || actor.art === "espathra" || !this.blocked(actor, enemy, actor.art === "greninja" ? 9 : 3));
     let target = this.enemies.find(enemy => enemy.id === this.targetOwner.get(actor.id) && eligible(enemy));
     if (!target) target = this.enemies.filter(eligible).sort((a, b) => distance(actor, a) - distance(actor, b))[0];
     if (!companion) this.targetId = target?.id ?? null;
@@ -302,32 +476,44 @@ export class ArenaGame {
     this.targetOwner.set(actor.id, target.id);
     if (actor.energy >= 100) this.special(actor, companion, target);
     if (actor.cooldown > 0 || target.hp <= 0) return;
-    actor.cooldown = spec.interval * (companion ? 1.3 : 1);
+    const charged = (actor.crystalPower ?? 0) > 0;
+    actor.cooldown = spec.interval * (companion ? 1.3 : charged ? 0.78 : 1);
     actor.attackTime = 0.3;
     actor.aim = Math.atan2(target.y - actor.y, target.x - actor.x);
-    const power = companion ? 0.5 : 1;
-    const kind: ShotKind = actor.art === "steelix" ? "metal" : actor.art === "duskull" ? "ghost" : actor.art === "greninja" ? "water" : "fire";
+    const power = companion ? 0.5 : charged ? 1.3 : 1;
+    const kind: ShotKind = spec.attack;
     this.launch(actor, target, kind, power);
-    const extra = kind === "water" ? 2 : this.has(actor, "steel-double") || this.has(actor, "ghost-twins") || this.has(actor, "fire-twins") ? 1 : 0;
+    let extra = kind === "water" ? 2 : this.has(actor, "steel-double") || this.has(actor, "ghost-twins") || this.has(actor, "fire-twins") || this.has(actor, "psy-twins") ? 1 : 0;
+    if (charged && kind === "metal") extra = 2;
+    if (charged && kind === "fire") extra = Math.max(1, extra);
     for (let i = 1; i <= extra; i++) this.bursts.push({ actor, target, kind, power, delay: kind === "water" ? i * 0.1 : 0.2 });
     if (!companion) this.emit(kind);
+  }
+  private shotAngles(actor: Actor, kind: ShotKind, charged: boolean): number[] {
+    if (kind === "gust") return charged || this.has(actor, "gust-fan") ? [-0.1, 0, 0.1] : [-0.065, 0.065];
+    if (kind === "water" && (charged || this.has(actor, "water-fan"))) return [-0.24, 0, 0.24];
+    if (kind === "ghost" && charged) return [-0.45, 0, 0.45];
+    return [0];
   }
   private launch(actor: Actor, target: Enemy, kind: ShotKind, power: number): void {
     const spec = hero(actor.art as HeroId);
     const aim = Math.atan2(target.y - actor.y, target.x - actor.x);
-    const angles = kind === "water" && this.has(actor, "water-fan") ? [-0.24, 0, 0.24] : [0];
+    const charged = (actor.crystalPower ?? 0) > 0;
+    const angles = this.shotAngles(actor, kind, charged);
     for (const offset of angles) {
-      const speed = kind === "ghost" ? 220 : kind === "water" ? 630 : 490;
+      const speed = kind === "ghost" ? 220 : kind === "water" ? 630 : kind === "gust" || kind === "psychic" ? 480 : 490;
       const angle = aim + offset + (kind === "ghost" ? 0.5 : 0);
       const shot: Shot = { id: ++this.serial, x: actor.x, y: actor.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
         life: kind === "ghost" ? 2.4 : spec.range / speed + 0.12, damage: spec.damage * power, ally: true, color: spec.color,
-        splash: 0, radius: kind === "ghost" ? 11 : 7, kind, source: actor.id, target: target.id, age: 0,
+        splash: 0, radius: kind === "ghost" ? 11 : 7, kind, charged, source: actor.id, target: target.id, age: 0,
         from: { x: actor.x, y: actor.y }, hits: [] };
-      if (kind === "metal") { shot.spread = this.has(actor, "steel-wide") ? 1 : 0.58; shot.life = spec.range / speed; }
+      if (kind === "gust") { shot.pierce = this.has(actor, "gust-pierce") ? 4 : 2; shot.radius = 12; }
+      if (kind === "psychic") { shot.splash = charged ? 115 : this.has(actor, "psy-wide") ? 100 : 65; shot.radius = 12; }
+      if (kind === "metal") { shot.spread = this.comboForActor(actor)?.id === "steel-ring" ? Math.PI : charged ? 1.2 : this.has(actor, "steel-wide") ? 1 : 0.58; shot.life = spec.range / speed; }
       if (kind === "ghost") shot.haunt = this.has(actor, "ghost-haunt") ? 5 : 3;
       if (kind === "water") {
         shot.pierce = this.has(actor, "water-pierce") ? 5 : 2;
-        shot.boomerang = this.has(actor, "water-return");
+        shot.boomerang = charged || this.has(actor, "water-return");
         shot.returnAt = shot.life;
         if (shot.boomerang) shot.life += 1.2;
       }
@@ -335,7 +521,7 @@ export class ArenaGame {
         shot.duration = 0.68;
         shot.life = 1;
         shot.to = { x: target.x, y: target.y };
-        shot.splash = this.has(actor, "fire-big") ? 100 : 72;
+        shot.splash = charged ? 125 : this.has(actor, "fire-big") ? 100 : 72;
       }
       this.shots.push(shot);
     }
@@ -355,9 +541,11 @@ export class ArenaGame {
     const spec = hero(actor.art as HeroId);
     actor.energy = 0;
     const power = companion ? 0.5 : 1;
-    const radius = actor.art === "steelix" ? 290 : actor.art === "darmanitan" ? 95 : actor.art === "duskull" ? 140 : 340;
+    const radius = actor.art === "steelix" ? 290 : actor.art === "darmanitan" ? 95 : actor.art === "duskull" ? 140 : actor.art === "espathra" ? 210 : actor.art === "salamence" ? 300 : 340;
     if (actor.art === "duskull") actor.shield = this.has(actor, "ghost-guard") ? 7 : 4.5;
     if (actor.art === "steelix") actor.shield = 1.2;
+    if (actor.art === "salamence") actor.shield = this.has(actor, "gust-guard") ? 3.5 : 1.5;
+    if (actor.art === "espathra") actor.hp = Math.min(actor.maxHp, actor.hp + (this.has(actor, "psy-mend") ? 3 : 2));
     const center = actor.art === "darmanitan" ? { x: target.x, y: target.y } : actor;
     if (actor.art === "greninja") {
       const aim = Math.atan2(target.y - actor.y, target.x - actor.x);
@@ -368,9 +556,14 @@ export class ArenaGame {
           kind: "water", source: actor.id, hits: [], pierce: this.has(actor, "water-pierce") ? 5 : 2, age: 0 });
       }
     } else for (const enemy of this.enemies.slice()) {
-      if (enemy.hp > 0 && distance(center, enemy) <= radius && !this.blocked(center, enemy)) {
+      if (enemy.hp > 0 && distance(center, enemy) <= radius && (actor.art === "espathra" || !this.blocked(center, enemy))) {
         if (actor.art === "steelix") enemy.guardBroken = 3;
         this.hitEnemy(enemy, 44 * power, center, true);
+        if (actor.art === "salamence" && enemy.hp > 0) {
+          enemy.stun = Math.max(enemy.stun ?? 0, enemy.kind === "boss" ? 0.5 : 1.2);
+          const away = unit(enemy.x - actor.x, enemy.y - actor.y);
+          this.move(enemy, away.x * 55, away.y * 55, enemy.radius);
+        }
       }
     }
     if (actor.art === "darmanitan") this.makeFlame(center, this.has(actor, "fire-big") ? 125 : 95, 3 * power, actor.id);
@@ -406,17 +599,47 @@ export class ArenaGame {
     }
     if (distance(buddy, goal) > 16) {
       const vector = this.navigate(buddy, goal, RADIUS);
-      this.move(buddy, vector.x * 185 * dt, vector.y * 185 * dt, RADIUS);
+      this.move(buddy, vector.x * 185 * dt * ((buddy.slow ?? 0) > 0 ? 0.65 : 1), vector.y * 185 * dt * ((buddy.slow ?? 0) > 0 ? 0.65 : 1), RADIUS);
     }
     if (!practice) this.attack(buddy, true);
+  }
+  private cardEnemyAttack(enemy: Enemy, target: Actor): boolean {
+    const attack = ENEMY_ATTACKS[enemy.art];
+    if (enemy.kind === "boss" || !attack) return false;
+    if (enemy.timer > 0 || distance(enemy, target) > 360) return true;
+    const wait = this.challenge.bossWarning;
+    enemy.timer = this.challenge.shooterInterval * attack.interval;
+    if (attack.kind === "acid") {
+      const acid = this.addHazard(target, "circle", 68, wait);
+      acid.payload = "acid"; acid.life = 3.2;
+    } else if (attack.kind === "meteor") {
+      const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+      for (const offset of [-Math.PI / 4, Math.PI / 4]) {
+        const direction = { x: Math.cos(aim + offset) * 120, y: Math.sin(aim + offset) * 120 };
+        this.addHazard({ x: target.x - direction.x, y: target.y - direction.y }, "line", 18, wait,
+          { x: target.x + direction.x, y: target.y + direction.y }).payload = "meteor";
+      }
+    } else {
+      const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+      for (const offset of [-0.3, 0, 0.3]) {
+        const speed = this.challenge.projectileSpeed * 0.8;
+        this.shots.push({ id: ++this.serial, x: enemy.x, y: enemy.y, vx: Math.cos(aim + offset) * speed, vy: Math.sin(aim + offset) * speed,
+          life: 5, damage: 1, ally: false, color: "#72d9ee", splash: 0, radius: 12, kind: "bubble" });
+      }
+    }
+    return true;
   }
   private updateEnemies(dt: number): void {
     for (const enemy of this.enemies) {
       if (enemy.hp <= 0) continue;
       const targets = [this.player, ...(this.buddy && this.buddy.hp > 0 ? [this.buddy] : [])];
       const target = targets.sort((a, b) => distance(enemy, a) - distance(enemy, b))[0];
-      const slow = (enemy.haunt ?? 0) > 0 ? enemy.hauntSlow ?? 0.68 : 1;
+      const moonlit = this.lanterns.some(lantern => lantern.light > 0 && distance(enemy, lantern) < MOONLIGHT_RADIUS + enemy.radius);
+      const slow = ((enemy.haunt ?? 0) > 0 ? enemy.hauntSlow ?? 0.68 : 1) * (moonlit ? enemy.kind === "boss" ? 0.75 : 0.55 : 1);
       enemy.timer -= dt;
+      enemy.stun = Math.max(0, (enemy.stun ?? 0) - dt);
+      if (enemy.stun > 0) continue;
+      const cardAttack = this.cardEnemyAttack(enemy, target);
       if (enemy.kind === "boss") {
         if (!this.bossEnraged && enemy.hp <= enemy.maxHp * 0.5) {
           this.bossEnraged = true;
@@ -443,10 +666,17 @@ export class ArenaGame {
           if (enemy.windup === 0) { enemy.dash = 0.52; enemy.timer = this.challenge.chargeRest; }
         } else if ((enemy.dash ?? 0) > 0) {
           enemy.dash = Math.max(0, enemy.dash! - dt);
-          this.move(enemy, enemy.dashDirection!.x * 440 * slow * dt, enemy.dashDirection!.y * 440 * slow * dt, enemy.radius);
+          const before = { x: enemy.x, y: enemy.y };
+          const dx = enemy.dashDirection!.x * 440 * slow * dt, dy = enemy.dashDirection!.y * 440 * slow * dt;
+          this.move(enemy, dx, dy, enemy.radius);
+          // Movement stops up to one substep before touching cover. Include that
+          // gap when recognizing the impact, rather than requiring overlap.
+          const pillar = this.crystals.find(item => !item.broken && circleRect(enemy, enemy.radius + Math.hypot(dx, dy) + 1, item.rect) &&
+            segmentRect(before, { x: before.x + dx, y: before.y + dy }, item.rect, enemy.radius));
+          if (pillar) { this.shatterCrystal(pillar); continue; }
         } else if (enemy.timer <= 0 && distance(enemy, target) < 310) {
           enemy.dashDirection = unit(target.x - enemy.x, target.y - enemy.y);
-          enemy.windup = this.challenge.chargeWarning;
+          enemy.windup = enemy.crystalGuide ? Math.max(1.6, this.challenge.chargeWarning) : this.challenge.chargeWarning;
           this.emit("charge");
         } else {
           const direction = this.navigate(enemy, target, enemy.radius);
@@ -460,7 +690,7 @@ export class ArenaGame {
           const direction = this.navigate(enemy, target, enemy.radius);
           this.move(enemy, direction.x * 48 * this.challenge.movement * slow * dt, direction.y * 48 * this.challenge.movement * slow * dt, enemy.radius);
         }
-      } else if (enemy.kind === "shooter" && enemy.timer <= 0) {
+      } else if (enemy.kind === "shooter" && !cardAttack && enemy.timer <= 0) {
         enemy.timer = this.challenge.shooterInterval;
         const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
         for (let i = 0; i < this.challenge.shooterShots; i++) {
@@ -533,11 +763,16 @@ export class ArenaGame {
         if (hazard.wait <= 0) {
           hazard.fired = true;
           for (const actor of [this.player, ...(this.buddy ? [this.buddy] : [])]) {
-            if (hazard.kind === "circle" ? distance(actor, hazard) < hazard.radius + actor.radius : segmentDistance(actor, hazard, hazard.end) < hazard.radius + actor.radius) this.hurtActor(actor, 2);
+            if (hazard.kind === "circle" ? distance(actor, hazard) < hazard.radius + actor.radius : segmentDistance(actor, hazard, hazard.end) < hazard.radius + actor.radius) this.hurtActor(actor, hazard.payload === "acid" ? 1 : 2);
+          }
+          if (this.terminal()) return;
+          for (const pillar of this.crystals) {
+            if (!pillar.broken && (hazard.kind === "circle" ? circleRect(hazard, hazard.radius, pillar.rect) : segmentRect(hazard, hazard.end, pillar.rect, hazard.radius))) this.shatterCrystal(pillar);
+            if (this.terminal()) return;
           }
           this.effect(hazard.kind === "circle" ? hazard : hazard.end, "#ff937d", hazard.radius + 30, "ring");
           if (hazard.payload === "fire") this.addHazard(hazard, "circle", hazard.radius * 0.85, 0.8);
-          else if (hazard.payload) {
+          else if (hazard.payload === "ghost" || hazard.payload === "water") {
             const direction = Math.atan2(this.player.y - hazard.y, this.player.x - hazard.x);
             const count = hazard.payload === "ghost" ? 3 : 5;
             for (let i = 0; i < count; i++) {
@@ -548,7 +783,13 @@ export class ArenaGame {
             }
           }
         }
-      } else hazard.life -= dt;
+      } else {
+        hazard.life -= dt;
+        if (hazard.payload === "acid" && hazard.life > 0) {
+          for (const actor of [this.player, ...(this.buddy ? [this.buddy] : [])]) if (distance(actor, hazard) < hazard.radius + actor.radius) this.hurtActor(actor, 1);
+          if (this.terminal()) return;
+        }
+      }
     }
     this.hazards = this.hazards.filter(hazard => !hazard.fired || hazard.life > 0);
   }
@@ -627,11 +868,11 @@ export class ArenaGame {
         }
       }
       shot.x += shot.vx * dt; shot.y += shot.vy * dt;
-      if (shot.kind !== "ghost" && this.blocked(before, shot, shot.radius)) { shot.life = 0; continue; }
+      if (shot.kind !== "ghost" && shot.kind !== "psychic" && this.blocked(before, shot, shot.radius)) { shot.life = 0; continue; }
       if (shot.ally) {
         for (const enemy of this.enemies) {
           if (enemy.hp <= 0 || shot.hits?.includes(enemy.id) || segmentDistance(enemy, before, shot) > enemy.radius + shot.radius) continue;
-          this.hitEnemy(enemy, shot.damage, before, shot.kind === "ghost");
+          this.hitEnemy(enemy, shot.damage, before, (shot.kind === "ghost" || shot.kind === "psychic"));
           (shot.hits ??= []).push(enemy.id);
           if (shot.kind === "ghost" && enemy.hp > 0) {
             const owner = this.actorById(shot.source);
@@ -641,13 +882,17 @@ export class ArenaGame {
             enemy.hauntSlow = stronger ? 0.5 : 0.68;
             this.effect(enemy, shot.color, 26, "haunt");
           }
+          if (shot.kind === "gust" && enemy.hp > 0 && enemy.kind !== "boss") {
+            const away = unit(shot.vx, shot.vy); this.move(enemy, away.x * 28, away.y * 28, enemy.radius);
+          }
+          if (shot.kind === "psychic" && enemy.hp > 0) enemy.stun = Math.max(enemy.stun ?? 0, enemy.kind === "boss" ? 0.08 : 0.3);
           if (shot.splash) {
             for (const other of this.enemies.slice()) {
               if (other !== enemy && other.hp > 0 && distance(other, enemy) < shot.splash && !this.blocked(enemy, other)) this.hitEnemy(other, shot.damage * 0.55, enemy);
             }
             this.effect(enemy, shot.color, shot.splash);
           }
-          if (shot.kind === "water") {
+          if (shot.kind === "water" || shot.kind === "gust") {
             shot.pierce = (shot.pierce ?? 2) - 1;
             if (shot.pierce > 0) continue;
             if (shot.boomerang && !shot.returning) { this.beginReturn(shot); break; }
@@ -656,7 +901,11 @@ export class ArenaGame {
         }
       } else {
         for (const actor of [this.player, ...(this.buddy ? [this.buddy] : [])]) {
-          if (actor.hp > 0 && segmentDistance(actor, before, shot) < actor.radius + shot.radius) { this.hurtActor(actor, shot.damage); shot.life = 0; break; }
+          if (actor.hp > 0 && segmentDistance(actor, before, shot) < actor.radius + shot.radius) {
+            const hp = actor.hp; this.hurtActor(actor, shot.damage);
+            if (shot.kind === "bubble" && actor.hp < hp) actor.slow = Math.max(actor.slow ?? 0, 1.3);
+            shot.life = 0; break;
+          }
         }
       }
     }
@@ -729,11 +978,18 @@ export class ArenaGame {
       if (gap < 90) { const direction = unit(this.player.x - pickup.x, this.player.y - pickup.y); pickup.x += direction.x * 180 * dt; pickup.y += direction.y * 180 * dt; }
       if (distance(pickup, this.player) < 27) {
         if (pickup.kind === "health") { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 2); this.effect(this.player, "#a4f4d0", 60, "heal"); }
-        else this.player.energy = Math.min(100, this.player.energy + 24);
+        else if (pickup.kind === "crystal") {
+          this.player.crystalPower = CRYSTAL_POWER_SECONDS;
+          this.player.cooldown = 0;
+          this.player.shield = Math.max(this.player.shield, 1);
+          this.effect(this.player, hero(this.options.character).color, 105, "ring");
+          this.announce(CRYSTAL_POWER_NAMES[this.options.character] + "! Crystal power for 10 seconds!"); this.emit("power");
+        } else this.player.energy = Math.min(100, this.player.energy + 24);
         pickup.life = 0; this.emit("pickup");
       }
     }
-    this.pickups = this.pickups.filter(pickup => pickup.life > 0).slice(-28);
+    const live = this.pickups.filter(pickup => pickup.life > 0);
+    this.pickups = [...live.filter(pickup => pickup.kind === "crystal"), ...live.filter(pickup => pickup.kind !== "crystal").slice(-28)];
   }
 }
 

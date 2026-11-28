@@ -301,3 +301,18 @@ test("Invalid saved difficulty falls back to Normal while a valid new choice rem
   ui.nodes.get("difficulty").value = "expert"; ui.nodes.get("difficulty").dispatch("change");
   assert.equal(ui.start("steelix").options.difficulty, "expert");
 });
+
+test("The new card heroes select, save, and draw distinct wind and psychic attack shapes", async () => {
+  const ui = await browser();
+  assert.equal(ui.document.querySelectorAll(".character").length, 6);
+  for (const [character, kind, shape] of [["salamence", "gust", "quadraticCurveTo"], ["espathra", "psychic", "bezierCurveTo"]]) {
+    const game = ui.start(character);
+    game.player.energy = 0;
+    game.enemies = [{ ...game.player, id: 777, x: 500, y: 365, kind: "shooter", art: "spewpa", hp: 10000, maxHp: 10000, radius: 17, timer: 100, turn: 0 }];
+    ui.draws.clear(); ui.frame(10);
+    assert.ok(game.shots.some(shot => shot.kind === kind));
+    assert.ok(ui.draws.get(shape) > 0, character + " needs its own attack silhouette");
+    const restored = await browser(390, 470, ui.storage);
+    assert.equal(restored.document.querySelectorAll(".character").find(node => node.dataset.character === character).attributes["aria-pressed"], "true");
+  }
+});

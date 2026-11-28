@@ -22,6 +22,12 @@ export const UPGRADES: readonly Upgrade[] = [
   { id: "fire-twins", category: "attack", hero: "darmanitan", name: "Double fire", description: "Lob a second fireball beside the first.", symbol: "\u2668" },
   { id: "fire-long", category: "attack", hero: "darmanitan", name: "Lasting glow", description: "Flame patches stay warm for longer.", symbol: "\u2600" },
   { id: "fire-big", category: "attack", hero: "darmanitan", name: "Big bloom", description: "Bigger bursts catch nearby challengers.", symbol: "\u2739" },
+  { id: "gust-fan", category: "attack", hero: "salamence", name: "Sky fan", description: "Three wind blades sweep a wider path.", symbol: "\u224B" },
+  { id: "gust-pierce", category: "attack", hero: "salamence", name: "Dragon stream", description: "Wind blades pierce four challengers.", symbol: "\u27A4" },
+  { id: "gust-guard", category: "defense", hero: "salamence", name: "Wing shelter", description: "Your roar grants a longer protective shield.", symbol: "\u2B21" },
+  { id: "psy-wide", category: "attack", hero: "espathra", name: "Spiral bloom", description: "Psychic splashes reach a much wider circle.", symbol: "\u25CE" },
+  { id: "psy-twins", category: "attack", hero: "espathra", name: "Twin eyes", description: "A second psychic spiral follows the first.", symbol: "\u2637" },
+  { id: "psy-mend", category: "defense", hero: "espathra", name: "Kind eyes", description: "Spiral drain restores one more heart.", symbol: "\u2661" },
   { id: "swift-feet", category: "utility", name: "Happy feet", description: "Move a little faster around the arena.", symbol: "\u2248" },
   { id: "big-heart", category: "defense", name: "Big heart", description: "Three extra hearts and a fresh heal.", symbol: "\u2665" },
   { id: "quick-charge", category: "utility", name: "Star power", description: "Charge your automatic special faster.", symbol: "\u26A1" }
@@ -31,5 +37,26 @@ export const BUDDY_ATTACK_PRIORITY: Record<HeroId, readonly string[]> = {
   steelix: ["steel-double", "steel-wide"],
   duskull: ["ghost-twins", "ghost-haunt"],
   greninja: ["water-fan", "water-return", "water-pierce"],
-  darmanitan: ["fire-twins", "fire-big", "fire-long"]
+  darmanitan: ["fire-twins", "fire-big", "fire-long"],
+  salamence: ["gust-fan", "gust-pierce"],
+  espathra: ["psy-twins", "psy-wide"]
 };
+
+export interface Combo {
+  id: "steel-ring" | "ghost-orbit";
+  hero: HeroId;
+  requires: readonly string[];
+  name: string;
+  description: string;
+}
+
+export const COMBOS: readonly Combo[] = [
+  { id: "steel-ring", hero: "steelix", requires: ["steel-wide", "steel-double"], name: "Golden ring",
+    description: "Two full-circle tail waves sweep around you." },
+  { id: "ghost-orbit", hero: "duskull", requires: ["ghost-twins", "ghost-haunt"], name: "Spirit guardians",
+    description: "Three orbiting spirits haunt nearby challengers and catch enemy shots." }
+];
+
+export function comboFor(hero: HeroId, upgrades: readonly string[]): Combo | undefined {
+  return COMBOS.find(combo => combo.hero === hero && combo.requires.every(id => upgrades.includes(id)));
+}

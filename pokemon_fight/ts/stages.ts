@@ -20,7 +20,7 @@ export const STAGES: readonly Stage[] = [
     id: 0, name: "Meadow Camp", subtitle: "Your first trainer badge", symbol: "\u2740", theme: "meadow",
     colors: { ground: "#42795a", edge: "#305947", line: "#c8e2af", stone: "#b0bda0", leaf: "#638e63", accent: "#ffd56a" },
     cover: COVER, boss: { art: "machamp", name: "Machamp", style: "punch" },
-    enemies: ["chaser", "shooter", "charger", "guard"], enemyArt: {}, strength: 1,
+    enemies: ["chaser", "shooter", "charger", "guard"], enemyArt: { shooter: "appletun" }, strength: 1,
     goal: { kind: "defeat", label: "Clear 12 challengers", count: 12, points: [] }
   },
   {
@@ -28,7 +28,7 @@ export const STAGES: readonly Stage[] = [
     colors: { ground: "#34465d", edge: "#202e46", line: "#bcaee2", stone: "#767e9c", leaf: "#73618a", accent: "#c6a0ff" },
     cover: [{ x: 205, y: 205, w: 85, h: 100 }, { x: 710, y: 205, w: 85, h: 100 }, { x: 330, y: 360, w: 90, h: 65 }, { x: 580, y: 360, w: 90, h: 65 }],
     boss: { art: "duskull", name: "Duskull", style: "haunt" },
-    enemies: ["chaser", "shooter", "shooter", "charger"], enemyArt: { chaser: "spewpa", shooter: "duskull" }, strength: 1.04,
+    enemies: ["chaser", "shooter", "shooter", "charger"], enemyArt: { chaser: "spewpa", shooter: "araquanid" }, strength: 1.04,
     goal: { kind: "rescue", label: "Help 2 lost friends", count: 2, points: [{ x: 135, y: 445 }, { x: 865, y: 180 }] }
   },
   {
@@ -36,7 +36,7 @@ export const STAGES: readonly Stage[] = [
     colors: { ground: "#6f6858", edge: "#464d4e", line: "#e6d5a9", stone: "#afb7a9", leaf: "#9a936d", accent: "#9beaff" },
     cover: [{ x: 220, y: 185, w: 155, h: 60 }, { x: 625, y: 185, w: 155, h: 60 }, { x: 220, y: 365, w: 95, h: 100 }, { x: 685, y: 365, w: 95, h: 100 }],
     boss: { art: "steelix", name: "Radiant Steelix", style: "quake" },
-    enemies: ["guard", "guard", "charger", "shooter"], enemyArt: {}, strength: 1.1,
+    enemies: ["guard", "guard", "charger", "shooter"], enemyArt: { guard: "metagross" }, strength: 1.1,
     goal: { kind: "collect", label: "Gather 4 crystals", count: 4, points: [{ x: 120, y: 135 }, { x: 875, y: 140 }, { x: 120, y: 500 }, { x: 870, y: 500 }] }
   },
   {

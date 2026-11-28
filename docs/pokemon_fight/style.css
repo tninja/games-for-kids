@@ -1595,3 +1595,22 @@ progress::-moz-progress-bar {
     font-size: 13px;
   }
 }
+
+#powerup-status.crystal-power {
+  color: var(--gold);
+  font-weight: 750;
+}
+
+.upgrade-choice .combo-preview {
+  color: var(--mint);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.upgrade-choice.combo-ready {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.upgrade-choice.combo-ready .combo-preview {
+  color: var(--gold);
+  font-weight: 750;
+}

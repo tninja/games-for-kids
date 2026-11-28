@@ -24,8 +24,8 @@ function advance(game, seconds, input = { x: 0, y: 0 }) {
   for (let i = 0; i < Math.ceil(seconds / dt); i++) game.step(dt, input);
 }
 
-test("Both favorite Pokemon and the complete four-character roster can start solo or with an optional partner", () => {
-  assert.deepEqual(HEROES.map(item => item.id), ["steelix", "duskull", "greninja", "darmanitan"]);
+test("Both favorite Pokemon and the complete six-character roster can start solo or with an optional partner", () => {
+  assert.deepEqual(HEROES.map(item => item.id), ["steelix", "duskull", "greninja", "darmanitan", "salamence", "espathra"]);
   for (const spec of HEROES) {
     const solo = fresh(spec.id);
     assert.equal(solo.player.art, spec.id);

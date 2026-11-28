@@ -3,9 +3,9 @@
 * Play
 
 A single-player TypeScript arena game for John and Luke. Choose Radiant Steelix,
-Duskull, Greninja, or Darmanitan. Move with arrow keys / WASD on a computer or the
+Duskull, Greninja, Darmanitan, Salamence, or Espathra. Move with arrow keys / WASD on a computer or the
 thumbstick on iPhone. Targeting, basic attacks, pickup collection, and charged
-specials are automatic. The computer buddy is optional. All four are available
+specials are automatic. The computer buddy is optional. All six are available
 immediately, and each is designed to work without a buddy.
 
 The first visit offers a safe movement practice. Pick an adventure, clear two
@@ -66,7 +66,39 @@ fissures, the ruins leader calls delayed eruptions, and the temple leader fires
 water-star fans. Each has a marked second phase. The safe tutorial uses its own
 simple obstacle layout before switching to the selected stage's map.
 
-* Four ways to battle
+* Crystal tricks in the quarry
+
+Crystal Quarry has three tall, solid crystal pillars in addition to its four
+small collectible bonus crystals. Line up a charging challenger with a pillar,
+then step aside. A collision shatters the pillar, opens the path, and sends out a
+friendly burst that damages and stuns nearby enemies and clears hostile shots.
+The burst never hurts the player or computer buddy. Each pillar breaks once per
+adventure. The first charging challenger gets a longer warning to introduce the
+trick. The leader's glowing ground cracks can also shatter remaining pillars.
+
+A shattered pillar drops a large, star-shaped power orb. Move close to collect
+it for ten seconds of Crystal Power; a portrait aura and countdown show when it
+is active. The orb stays available for 25 seconds, and collecting another one
+refreshes rather than stacks the duration. Attacks remain automatic:
+
+| Pokemon    | Crystal Power                                    |
+|------------+--------------------------------------------------|
+| Steelix    | Three broad golden tail waves per attack         |
+| Duskull    | A swarm of three tracking spirits per launch     |
+| Greninja   | Three-way water stars that return for more hits  |
+| Darmanitan | Two fireballs with giant splash bursts           |
+| Salamence  | Three piercing wind blades                       |
+| Espathra   | Wider psychic splashes                           |
+
+All six powers also increase attack damage and speed for their short duration.
+Pillars have tall faceted art and a ground ring; bonus crystals remain small
+collectibles. A nearby pillar shows a short lure-and-dodge cue, and an offscreen
+power orb takes priority over the regular bonus pointer. The result screen counts
+crystal tricks. Pausing and upgrade dialogs freeze the power timer; a new
+adventure resets pillars and temporary powers. Crystal tricks are optional and
+do not gate the leader, bonus collection, victory, or progress to the next stage.
+
+* Six ways to battle
 
 | Pokemon           | Automatic basic attack                             |
 |-------------------+----------------------------------------------------|
@@ -74,6 +106,8 @@ simple obstacle layout before switching to the selected stage's map.
 | Duskull           | Tracking flames attach, haunt, and slow             |
 | Greninja          | Three quick spinning water stars pierce a line     |
 | Darmanitan        | Lobbed fireballs explode and leave flame patches   |
+| Salamence         | Twin wind blades pierce targets and push them back |
+| Espathra          | Psychic spirals cross cover, daze and splash       |
 
 Each attack has its own shape, timing, sound, and collision behavior. Friendly
 flame patches have mint-colored borders and never damage the player or buddy.
@@ -96,6 +130,8 @@ no extra dialog or input and no consumption of the player's three choices:
 | Duskull     | Twin spirits         | Long haunt            |
 | Greninja    | Three ways           | Come back             |
 | Darmanitan  | Double fire          | Big bloom             |
+| Salamence   | Sky fan              | Dragon stream         |
+| Espathra    | Twin eyes            | Spiral bloom          |
 
 The player's upgrade panel reports the buddy's new skill. A downed buddy still
 learns its upgrade and uses it after being helped back up. Both characters'
@@ -105,6 +141,69 @@ Chargers mark an orange stripe before dashing in a locked direction. Shielded
 guards slowly turn their front shield: flank them, use haunting or fire, or break
 the shield with Steelix's special. Machamp changes attack combinations at half
 health, adding a cross punch and a slam at the player's previous position.
+
+* Second-batch card rivals
+
+Appletun appears as a ranged rival in Meadow Camp, Metagross as a shielded rival
+in Crystal Quarry, and Araquanid as a ranged rival in Moonlit Woods. Their attacks
+follow their card identities rather than sharing the ordinary pellet shot:
+
+| Rival     | Attack and response                                      |
+|-----------+----------------------------------------------------------|
+| Appletun  | Marks a sweet slime pool; leave before it lands and fades |
+| Metagross | Marks a meteor cross; step out of the two glowing lanes   |
+| Araquanid | Fires a bubble fan; hits briefly slow movement            |
+
+Pools warn before damage and linger briefly. Bubble slows expire and cannot be
+applied through a protective shield. Difficulty settings adjust attack cadence,
+bubble speed, and warning time. Salamence's automatic roar pushes and briefly
+stuns nearby rivals; Espathra's automatic Spiral Drain heals its user. Both new
+heroes work as a player or as the automatically upgrading computer buddy.
+These are simplified card-inspired action designs, not literal printed rules.
+
+* Combination moves for Steelix and Duskull
+
+Collect both matching attack upgrades during one adventure to unlock a new move:
+
+| Pokemon | Required pair           | Combination move                                  |
+|---------+-------------------------+---------------------------------------------------|
+| Steelix | Wide sweep + Double tail | Golden ring: two full-circle golden tail waves   |
+| Duskull | Twin spirits + Long haunt | Spirit guardians: three orbiting ghost flames |
+
+Upgrade cards name the matching partner skill. When the first half is learned,
+the card that completes the pair gets a gold outline and an unlock message.
+Completing the pair automatically changes the attack, announces the combination,
+and displays its name in the HUD and result panel. No new button is needed.
+Steelix's rings still respect solid cover and frontal shields. Duskull's guardians
+haunt nearby rivals and can intercept enemy projectiles as they orbit; they do
+not replace dodging ground attacks. Friendly guardians are purple, unlike hostile
+pink wisps.
+
+Steelix and Duskull buddies learn these same combinations automatically with their
+second offensive upgrade. They keep learning while downed and use the combination
+once revived. Combinations and temporary crystal power can coexist; a fresh
+adventure starts with the original moves and two new upgrade choices.
+
+* Moon lanterns in the woods
+
+Moonlit Woods has four friendly firefly swarms and two moon lanterns, separate
+from the two lost-friend bonus locations. Move near a firefly swarm and it follows
+you around the trees. Lead two swarms to an unlit moon lantern to create twelve
+seconds of moonlight. Two star sockets show how many swarms the lantern needs;
+partial progress is kept until the second swarm arrives.
+
+The lit circle slows and damages rivals and catches hostile projectiles. Lead
+challengers into it, but continue dodging ground warnings and close contact.
+Fireflies cannot be hurt, never need a command button, and return to their home
+positions after a 22-second rest so lanterns can be relit during the leader fight.
+A moon pointer guides a carried swarm toward a lantern or helps finish a partial
+charge. The regular lost-friend pointer remains available between deliveries.
+
+The result screen counts moonlight activations. This interaction is optional for
+all six heroes, solo or with a buddy; bonus rescue and adventure victory do not
+require lighting a lantern. Moonlight and firefly clocks pause with the game and
+upgrade dialog, and a new adventure resets their state. The phone camera and
+Pokemon portrait sizes are unchanged.
 
 * Phone view and controls
 
@@ -153,11 +252,16 @@ The build copies original photos unchanged and checks all emitted assets.
 | Machamp    | IMG_0717.jpeg |
 | Machoke    | IMG_0719.jpeg |
 | Spewpa     | IMG_0715.jpeg |
+| Salamence  | 2nd/IMG_0733.jpeg |
+| Espathra   | 2nd/IMG_0736.jpeg |
+| Appletun   | 2nd/IMG_0732.jpeg |
+| Metagross  | 2nd/IMG_0737.jpeg |
+| Araquanid  | 2nd/IMG_0738.jpeg |
 
 The app rotates and crops the original card illustrations at render time and
 retains small canvases. It does not redraw the Pokemon or modify the source
 photos. These are illustration badges, not transparent character cutouts. The
-seven full-resolution source JPEGs total about 23 MB; they load sequentially,
+twelve full-resolution source JPEGs include the original roughly 23 MB batch; they load sequentially,
 and battle can start once the selected character is ready. Missing art falls
 back to labeled color badges. Reducing download size is a future asset-production
 improvement. Browser image caching controls subsequent downloads.
