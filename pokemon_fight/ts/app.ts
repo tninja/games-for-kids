@@ -5,6 +5,7 @@ import { ArenaRenderer } from "./renderer";
 import { Sounds } from "./audio";
 import { COMBOS, UPGRADES } from "./upgrades";
 import { STAGES, stage, type StageId } from "./stages";
+import { adventureTrick } from "./tricks";
 
 import { DEFAULT_DIFFICULTY, difficulty, validDifficulty, type DifficultyId } from "./difficulty";
 
@@ -148,7 +149,8 @@ export class PocketArenaApp {
       button.innerHTML = '<span class="stage-symbol" aria-hidden="true">' + item.symbol + '</span><span class="stage-number">STAGE ' + (item.id + 1) + '</span><strong>' + item.name + '</strong><span class="stage-card-status">' + (done ? bonus ? "Badge + bonus earned" : "Badge earned" : "Ready to explore") + '</span>';
     }
     const selected = stage(this.prefs.stage);
-    text("stage-hint", selected.subtitle + ". Leader: " + selected.boss.name + ". Bonus: " + selected.goal.label + "." + (selected.id === 2 ? " Crystal trick: lure a charge into a tall crystal, then dodge and grab its power orb!" : selected.id === 1 ? " Bring two firefly swarms to a moon lantern. Lead challengers into its glow!" : ""));
+    const trick = adventureTrick(selected.id);
+    text("stage-hint", selected.subtitle + ". Leader: " + selected.boss.name + ". Bonus: " + selected.goal.label + "." + (selected.id === 2 ? " Crystal trick: lure a charge into a tall crystal, then dodge and grab its power orb!" : selected.id === 1 ? " Bring two firefly swarms to a moon lantern. Lead challengers into its glow!" : "") + (trick ? " " + trick.hint : ""));
     text("badge-count", this.prefs.cleared.length + " / " + STAGES.length + " badges");
   }
   private bindControls(): void {
@@ -351,7 +353,7 @@ export class PocketArenaApp {
         text("next-stage", next ? "Next: " + next.name : "Adventure complete");
         text("result-title", game.phase === "won" ? this.prefs.cleared.length === STAGES.length ? "All " + STAGES.length + " badges earned!" : game.level.name + " cleared!" : "A good try, trainer!");
         text("result-description", game.phase === "won" ? "You defeated " + game.level.boss.name + " with " + hero(this.prefs.character).name + ". " + (game.objectiveComplete ? "Bonus badge earned, too!" : "Try the bonus mission next time.") : "Every battle is practice. Try moving away from the glowing danger zones.");
-        text("result-stats", game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played" + (game.crystals.length ? "  /  " + game.crystalsBroken + " crystal tricks" : "") + (game.lanterns.length ? "  /  " + game.moonlightsLit + " moonlights lit" : ""));
+        text("result-stats", game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played" + (game.crystals.length ? "  /  " + game.crystalsBroken + " crystal tricks" : "") + (game.lanterns.length ? "  /  " + game.moonlightsLit + " moonlights lit" : "") + (game.tricks.length ? "  /  " + game.tricksUsed + " arena tricks" : ""));
         const playerCombo = game.comboForActor(game.player);
         text("result-powerups", game.upgradesTaken.map(id => UPGRADES.find(item => item.id === id)?.name ?? "").join(" + ") + (playerCombo ? " / Combo: " + playerCombo.name : ""));
         element("result-powerups").hidden = game.upgradesTaken.length === 0;
@@ -369,6 +371,9 @@ export class PocketArenaApp {
     text("buddy-status", game.buddy ? game.buddy.hp > 0 ? "Buddy: " + hero(game.buddy.art as HeroId).name + " / Lv " + (game.buddyUpgrades.length + 1) : "Stand near your buddy to help!" : "Solo trainer");
     text("mission-name", (game.level.id + 1) + ". " + game.level.name);
     text("mission-progress", game.stage === "PRACTICE" ? "Practice first. Your adventure starts next." : (game.objectiveComplete ? "Bonus complete! " : "Bonus: ") + game.level.goal.label + " (" + game.objectiveProgress + "/" + game.level.goal.count + ")");
+    element("trick-status").hidden = !game.tricks.length || game.stage === "PRACTICE";
+    const trick = game.trickFocus ?? game.tricks.slice().sort((a, b) => a.cooldown - b.cooldown)[0];
+    text("trick-status", game.trickSpec && trick ? game.trickSpec.symbol + " " + game.trickSpec.name + ": " + (trick.cooldown <= 0 ? trick.occupied ? "step off and return" : "walk onto its glowing pad" : "ready again in " + Math.ceil(trick.cooldown) + "s") + ((game.player.tailwind ?? 0) > 0 ? " / Tailwind " + Math.ceil(game.player.tailwind!) + "s" : "") : "");
     const playerCombo = game.comboForActor(game.player);
     text("powerup-status", (game.player.crystalPower ?? 0) > 0 ? "Crystal power: " + Math.ceil(game.player.crystalPower!) + "s" : playerCombo ? playerCombo.name : "Power-ups " + game.upgradesTaken.length + " / 2");
     element("powerup-status").classList.toggle("crystal-power", (game.player.crystalPower ?? 0) > 0);
@@ -381,6 +386,13 @@ export class PocketArenaApp {
     element("practice-tip").hidden = game.stage !== "PRACTICE";
     text("toast", game.announcementTime > 0 ? game.announcement : "");
     element("toast").hidden = game.announcementTime <= 0;
+    this.updateSpecialNotice(game);
+  }
+  private updateSpecialNotice(game: ArenaGame): void {
+    const special = game.featuredSpecial;
+    element("toast").classList.toggle("special-active", !!special);
+    const spec = special ? hero(special.hero) : undefined;
+    text("special-status", special?.companion && spec ? "Buddy special! " + spec.name + ": " + spec.special : "");
   }
   private clock(seconds: number): string { return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0"); }
 }

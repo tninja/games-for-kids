@@ -6,13 +6,15 @@ import { stage as stageDefinition, type Stage, type StageId } from "./stages";
 import { CRYSTAL_BURST_RADIUS, CRYSTAL_POWER_NAMES, CRYSTAL_POWER_SECONDS, QUARRY_PILLARS, type CrystalPillar } from "./crystals";
 import { FIREFLY_HOMES, FIREFLY_REST_SECONDS, MOON_LANTERNS, MOONLIGHT_RADIUS, MOONLIGHT_SECONDS, type FireflySwarm, type MoonLantern } from "./woodland";
 import { difficulty, type Difficulty, type DifficultyId } from "./difficulty";
+import { adventureTrick, type AdventureTrick, type TrickSpec } from "./tricks";
+import { SPECIAL_SECONDS, type SpecialCast, type SpecialSound } from "./specials";
 
 export type Phase = "practice" | "playing" | "upgrade" | "paused" | "won" | "lost";
 export interface Options { character: HeroId; buddy: HeroId | null; difficulty: DifficultyId; stage?: StageId; practice?: boolean; seed?: number }
 export interface Actor extends Point {
   id: number; art: ArtId; hp: number; maxHp: number; radius: number;
   cooldown: number; hurt: number; shield: number; energy: number; revive: number;
-  attackTime?: number; aim?: number; crystalPower?: number; slow?: number; orbitCooldown?: number;
+  attackTime?: number; aim?: number; crystalPower?: number; slow?: number; orbitCooldown?: number; tailwind?: number;
 }
 export interface Enemy extends Actor {
   kind: "chaser" | "shooter" | "charger" | "guard" | "boss" | "dummy"; timer: number; turn: number;
@@ -32,7 +34,11 @@ export interface Hazard extends Point { end: Point; kind: "line" | "circle"; rad
 export interface GoalNode extends Point { id: number; progress: number; done: boolean; art: ArtId }
 export interface FlameZone extends Point { id: number; radius: number; life: number; duration: number; tick: number; damage: number; source: number }
 interface Burst { actor: Actor; delay: number; kind: ShotKind; target: Enemy; power: number }
-export type GameEvent = "attack" | "metal" | "ghost" | "water" | "fire" | "block" | "charge" | "upgrade" | "objective" | "hurt" | "pickup" | "special" | "boss" | "won" | "lost" | "rescue" | "crystal" | "power" | "gust" | "psychic" | "combo" | "firefly" | "moonlight" | "meteor" | "bubble";
+export interface ComboField extends Point {
+  id: number; kind: "meteor-echo" | "bubble-web"; source: number; power: number;
+  radius: number; life: number; duration: number; wait: number; tick: number;
+}
+export type GameEvent = SpecialSound | "attack" | "metal" | "ghost" | "water" | "fire" | "block" | "charge" | "upgrade" | "objective" | "hurt" | "pickup" | "special" | "boss" | "won" | "lost" | "rescue" | "crystal" | "power" | "gust" | "psychic" | "combo" | "firefly" | "moonlight" | "meteor" | "bubble";
 
 export class ArenaGame {
   readonly options: Options;
@@ -56,6 +62,10 @@ export class ArenaGame {
   crystals: CrystalPillar[] = [];
   fireflies: FireflySwarm[] = [];
   lanterns: MoonLantern[] = [];
+  tricks: AdventureTrick[] = [];
+  tricksUsed = 0;
+  comboFields: ComboField[] = [];
+  specialCasts: SpecialCast[] = [];
   moonlightsLit = 0;
   private fireflyIntroduced = false;
   objectiveRewarded = false;
@@ -94,7 +104,7 @@ export class ArenaGame {
     this.goalNodes = this.level.goal.points.map((point, index) => ({ ...point, id: ++this.serial, progress: 0, done: false, art: index % 2 ? "greninja" : "spewpa" }));
     this.phase = options.practice ? "practice" : "playing";
     if (options.practice) this.enemies.push(this.makeEnemy("dummy", 510, 330));
-    else { this.setupCrystals(); this.setupWoodland(); this.announce(this.level.name + " - your adventure begins!"); }
+    else { this.setupCrystals(); this.setupWoodland(); this.setupTricks(); this.announce(this.level.name + " - your adventure begins!"); }
   }
 
   walkable(point: Point, radius: number): boolean { return walkable(point, radius, this.obstacles); }
@@ -242,6 +252,125 @@ export class ArenaGame {
     }
   }
 
+  get trickSpec(): TrickSpec | undefined { return adventureTrick(this.level.id); }
+  get trickFocus(): AdventureTrick | undefined {
+    return this.tricks.filter(trick => trick.cooldown <= 0).sort((a, b) => distance(this.player, a) - distance(this.player, b))[0];
+  }
+  private setupTricks(): void {
+    this.tricks = (this.trickSpec?.points ?? []).map(point => ({ ...point, id: ++this.serial,
+      kind: this.trickSpec!.kind, cooldown: 0, active: 0, occupied: false }));
+    this.tricksUsed = 0;
+  }
+  private updateTricks(dt: number): void {
+    const spec = this.trickSpec;
+    if (!spec) return;
+    for (const trick of this.tricks) {
+      trick.cooldown = Math.max(0, trick.cooldown - dt);
+      trick.active = Math.max(0, trick.active - dt);
+      const inside = distance(this.player, trick) < 44;
+      const entered = inside && !trick.occupied;
+      trick.occupied = inside;
+      if (!entered || trick.cooldown > 0) continue;
+      this.activateTrick(trick, spec);
+      if (this.terminal()) return;
+    }
+  }
+  private activateTrick(trick: AdventureTrick, spec: TrickSpec): void {
+    trick.cooldown = spec.cooldown; trick.active = spec.duration; this.tricksUsed++;
+    this.effect(trick, spec.color, spec.range, "ring"); this.emit("power");
+    this.announce(spec.name + "! " + spec.hint);
+    if (trick.kind === "berries" || trick.kind === "spring" || trick.kind === "vent") {
+      for (const actor of [this.player, ...(this.buddy ? [this.buddy] : [])]) {
+        if (actor.hp <= 0 || distance(actor, trick) > spec.range) continue;
+        if (trick.kind === "berries") {
+          actor.hp = Math.min(actor.maxHp, actor.hp + 2); actor.energy = Math.min(100, actor.energy + 20);
+          this.effect(actor, spec.color, 45, "heal");
+        } else if (trick.kind === "spring") { actor.shield = Math.max(actor.shield, 3); actor.slow = 0; }
+        else actor.tailwind = 6;
+      }
+    }
+    if (trick.kind === "berries") this.hazards = this.hazards.filter(hazard => hazard.payload !== "acid" || distance(hazard, trick) > spec.range + hazard.radius);
+    if (trick.kind === "magnet" || trick.kind === "vent") {
+      for (const enemy of this.enemies) {
+        if (enemy.hp <= 0 || distance(enemy, trick) > spec.range || this.blocked(trick, enemy)) continue;
+        const toward = unit(trick.x - enemy.x, trick.y - enemy.y);
+        if (enemy.kind !== "boss") {
+          const travel = trick.kind === "magnet" ? Math.min(70, Math.max(0, distance(enemy, trick) - 65)) : -80;
+          this.move(enemy, toward.x * travel, toward.y * travel, enemy.radius);
+        }
+        enemy.stun = Math.max(enemy.stun ?? 0, enemy.kind === "boss" ? 0.35 : 1.2);
+        enemy.windup = 0; enemy.dash = 0;
+        if (trick.kind === "magnet") {
+          enemy.guardBroken = Math.max(enemy.guardBroken ?? 0, 3);
+          this.hitEnemy(enemy, 18, trick, true);
+          if (this.terminal()) return;
+        }
+      }
+    }
+  }
+  private protectionImpact(shot: Point, next: Point, shield: Point, radius: number): Point {
+    // Find the first intersection along this frame's movement, or use the
+    // starting point when a shot was already inside the protection circle.
+    const dx = next.x - shot.x, dy = next.y - shot.y;
+    const ox = shot.x - shield.x, oy = shot.y - shield.y;
+    const a = dx * dx + dy * dy, b = ox * dx + oy * dy;
+    const c = ox * ox + oy * oy - radius * radius;
+    const fraction = c <= 0 || a === 0 ? 0 : clamp((-b - Math.sqrt(Math.max(0, b * b - a * c))) / a, 0, 1);
+    return { x: shot.x + dx * fraction, y: shot.y + dy * fraction };
+  }
+  private updateTrickProtection(dt: number): void {
+    const spec = this.trickSpec;
+    if (!spec || spec.kind !== "spring" && spec.kind !== "mirror") return;
+    const reflected: Shot[] = [];
+    for (const shot of this.shots) {
+      if (shot.ally || shot.life <= 0) continue;
+      const next = { x: shot.x + shot.vx * dt, y: shot.y + shot.vy * dt };
+      const shield = this.tricks.find(trick => trick.active > 0 && segmentDistance(trick, shot, next) < spec.range + shot.radius);
+      if (!shield) continue;
+      const impact = this.protectionImpact(shot, next, shield, spec.range + shot.radius);
+      shot.life = 0;
+      this.effect(impact, spec.color, 22, "block"); this.emit("block");
+      if (spec.kind !== "mirror") continue;
+      const target = this.enemies.filter(enemy => enemy.hp > 0).sort((a, b) => distance(shot, a) - distance(shot, b))[0];
+      if (!target) continue;
+      const heading = unit(target.x - impact.x, target.y - impact.y);
+      reflected.push({ id: ++this.serial, kind: "psychic", ...impact, vx: heading.x * 360, vy: heading.y * 360,
+        life: 1.6, damage: 14, ally: true, color: spec.color, radius: 10, splash: 0, source: this.player.id, target: target.id, age: 0, hits: [] });
+    }
+    this.shots = [...this.shots.filter(shot => shot.life > 0), ...reflected];
+  }
+  private leaveComboField(shot: Shot, enemy: Enemy): void {
+    const owner = this.actorById(shot.source);
+    if (!owner || owner.hp <= 0) return;
+    const kind = this.comboForActor(owner)?.id;
+    if (kind !== "meteor-echo" && kind !== "bubble-web") return;
+    if (kind === "meteor-echo" ? shot.kind !== "meteor" : shot.kind !== "bubble") return;
+    const nearby = this.comboFields.find(field => field.kind === kind && field.source === owner.id && distance(field, enemy) < 50);
+    if (nearby) { if (kind === "bubble-web") nearby.life = nearby.duration; return; }
+    const duration = kind === "meteor-echo" ? 0.65 : 3;
+    const owned = this.comboFields.filter(field => field.source === owner.id);
+    if (owned.length >= 6) this.comboFields = this.comboFields.filter(field => field.id !== owned[0].id);
+    this.comboFields.push({ id: ++this.serial, x: enemy.x, y: enemy.y, kind, source: owner.id, power: owner === this.buddy ? 0.5 : 1,
+      radius: 85, life: duration, duration, wait: kind === "meteor-echo" ? 0.45 : 0, tick: 0 });
+  }
+  private updateComboFields(dt: number): void {
+    for (const field of this.comboFields) {
+      field.life -= dt; field.wait -= dt; field.tick -= dt;
+      if (field.life <= 0 || field.wait > 0) continue;
+      const echo = field.kind === "meteor-echo";
+      for (const enemy of this.enemies) {
+        if (enemy.hp <= 0 || distance(enemy, field) > field.radius + enemy.radius || this.blocked(field, enemy)) continue;
+        if (echo) enemy.guardBroken = Math.max(enemy.guardBroken ?? 0, 3);
+        else enemy.slow = Math.max(enemy.slow ?? 0, 0.6);
+        if (echo || field.tick <= 0) this.hitEnemy(enemy, (echo ? 14 : 3) * field.power, field, echo);
+        if (this.terminal()) return;
+      }
+      if (echo) { field.life = 0; this.effect(field, "#bacbff", field.radius, "ring"); }
+      else if (field.tick <= 0) field.tick = 0.6;
+    }
+    this.comboFields = this.comboFields.filter(field => field.life > 0);
+  }
+
   private random(): number {
     this.randomState = Math.imul(this.randomState, 1664525) + 1013904223 | 0;
     return (this.randomState >>> 0) / 4294967296;
@@ -266,6 +395,9 @@ export class ArenaGame {
     if (this.effects.length > 160) this.effects.shift();
   }
   get boss(): Enemy | undefined { return this.enemies.find(enemy => enemy.kind === "boss" && enemy.hp > 0); }
+  get featuredSpecial(): SpecialCast | undefined {
+    return [...this.specialCasts].reverse().find(cast => !cast.companion) ?? this.specialCasts[this.specialCasts.length - 1];
+  }
   get stage(): string {
     if (this.phase === "practice" || this.phase === "paused" && this.beforePause === "practice") return "PRACTICE";
     return this.bossArrived ? this.bossEnraged ? "BOSS: PHASE 2" : "BOSS BATTLE" : this.elapsed < 45 ? "ROUND 1" : "ROUND 2";
@@ -278,7 +410,9 @@ export class ArenaGame {
     if (this.phase !== "practice") return;
     this.phase = "playing";
     this.obstacles.splice(0, this.obstacles.length, ...this.level.cover.map(rect => ({ ...rect })));
-    this.setupCrystals(); this.setupWoodland();
+    this.setupCrystals(); this.setupWoodland(); this.setupTricks();
+    this.comboFields = [];
+    this.specialCasts = [];
     this.enemies = []; this.shots = []; this.effects = []; this.pickups = []; this.flames = []; this.bursts = [];
     this.player.hp = this.player.maxHp;
     this.player.energy = 25;
@@ -301,6 +435,7 @@ export class ArenaGame {
     }
     this.announcementTime = Math.max(0, this.announcementTime - dt);
     this.effects = this.effects.filter(effect => (effect.life -= dt) > 0);
+    this.specialCasts = this.specialCasts.filter(cast => (cast.life -= dt) > 0);
     for (const actor of [this.player, ...(this.buddy ? [this.buddy] : []), ...this.enemies]) {
       actor.cooldown = Math.max(0, actor.cooldown - dt);
       actor.hurt = Math.max(0, actor.hurt - dt);
@@ -308,15 +443,18 @@ export class ArenaGame {
       actor.crystalPower = Math.max(0, (actor.crystalPower ?? 0) - dt);
       actor.slow = Math.max(0, (actor.slow ?? 0) - dt);
       actor.orbitCooldown = Math.max(0, (actor.orbitCooldown ?? 0) - dt);
+      actor.tailwind = Math.max(0, (actor.tailwind ?? 0) - dt);
       actor.attackTime = Math.max(0, (actor.attackTime ?? 0) - dt);
     }
     const length = Math.hypot(input.x, input.y);
     const direction = length > 1 ? unit(input.x, input.y) : input;
     const old = { x: this.player.x, y: this.player.y };
-    const speed = hero(this.options.character).speed * (this.has(this.player, "swift-feet") ? 1.15 : 1) * ((this.player.slow ?? 0) > 0 ? 0.65 : 1);
+    const speed = hero(this.options.character).speed * (this.has(this.player, "swift-feet") ? 1.15 : 1) * ((this.player.slow ?? 0) > 0 ? 0.65 : 1) * ((this.player.tailwind ?? 0) > 0 ? 1.3 : 1);
     this.move(this.player, direction.x * speed * dt, direction.y * speed * dt, RADIUS);
     this.traveled += distance(old, this.player);
     if (!practice) { this.updateObjective(dt); this.updateWoodland(dt); }
+    if (!practice) this.updateTricks(dt);
+    if (this.terminal()) return;
     this.player.energy = Math.min(100, this.player.energy + dt * (this.has(this.player, "quick-charge") ? 8.4 : 6));
     this.updateHaunts(dt);
     if (this.terminal()) return;
@@ -333,6 +471,9 @@ export class ArenaGame {
     if (this.terminal()) return;
     this.updateBursts(dt);
     this.updateMoonlight(dt);
+    if (this.terminal()) return;
+    this.updateTrickProtection(dt);
+    this.updateComboFields(dt);
     if (this.terminal()) return;
     this.updateGuardians(dt);
     if (this.terminal()) return;
@@ -421,6 +562,7 @@ export class ArenaGame {
       this.bossArrived = true;
       this.enemies = [this.makeEnemy("boss", 500, 148)];
       this.flames = []; this.bursts = [];
+      this.comboFields = [];
       this.shots = this.shots.filter(shot => shot.ally);
       this.targetOwner.clear(); this.targetId = null;
       this.announce(this.level.boss.name + " has arrived! Watch the ground.");
@@ -553,6 +695,10 @@ export class ArenaGame {
     if (actor.art === "salamence") actor.shield = this.has(actor, "gust-guard") ? 3.5 : 1.5;
     if (actor.art === "espathra") actor.hp = Math.min(actor.maxHp, actor.hp + (this.has(actor, "psy-mend") ? 3 : 2));
     const center = actor.art === "darmanitan" ? { x: target.x, y: target.y } : actor;
+    this.specialCasts.push({ x: center.x, y: center.y, hero: spec.id, source: actor.id, companion,
+      origin: { x: actor.x, y: actor.y }, target: { x: target.x, y: target.y }, angle: Math.atan2(target.y - actor.y, target.x - actor.x),
+      radius, life: SPECIAL_SECONDS, duration: SPECIAL_SECONDS });
+    this.specialCasts = this.specialCasts.slice(-6);
     if (actor.art === "greninja") {
       const aim = Math.atan2(target.y - actor.y, target.x - actor.x);
       for (let i = -2; i <= 2; i++) {
@@ -575,8 +721,7 @@ export class ArenaGame {
       }
     }
     if (actor.art === "darmanitan") this.makeFlame(center, this.has(actor, "fire-big") ? 125 : 95, 3 * power, actor.id);
-    this.effect(center, spec.color, actor.art === "greninja" ? 70 : radius, actor.art === "darmanitan" ? "fire" : actor.art === "duskull" ? "haunt" : "ring");
-    this.emit("special");
+    this.emit(`special-${spec.id}`);
     if (!companion) this.announce(spec.special + "!");
   }
   private updateBuddy(dt: number, practice: boolean): void {
@@ -607,7 +752,8 @@ export class ArenaGame {
     }
     if (distance(buddy, goal) > 16) {
       const vector = this.navigate(buddy, goal, RADIUS);
-      this.move(buddy, vector.x * 185 * dt * ((buddy.slow ?? 0) > 0 ? 0.65 : 1), vector.y * 185 * dt * ((buddy.slow ?? 0) > 0 ? 0.65 : 1), RADIUS);
+      const speed = 185 * ((buddy.slow ?? 0) > 0 ? 0.65 : 1) * ((buddy.tailwind ?? 0) > 0 ? 1.3 : 1);
+      this.move(buddy, vector.x * speed * dt, vector.y * speed * dt, RADIUS);
     }
     if (!practice) this.attack(buddy, true);
   }
@@ -911,6 +1057,7 @@ export class ArenaGame {
           const owner = this.actorById(shot.source);
           if (shot.kind === "meteor") enemy.guardBroken = Math.max(enemy.guardBroken ?? 0, owner && this.has(owner, "meteor-burst") ? 3 : 1.5);
           if (shot.kind === "bubble") enemy.slow = Math.max(enemy.slow ?? 0, owner && this.has(owner, "bubble-sticky") ? 3 : 1.8);
+          this.leaveComboField(shot, enemy);
           this.hitEnemy(enemy, shot.damage, before, (shot.kind === "ghost" || shot.kind === "psychic"));
           (shot.hits ??= []).push(enemy.id);
           if (shot.kind === "ghost" && enemy.hp > 0) {

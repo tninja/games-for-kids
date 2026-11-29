@@ -1,9 +1,10 @@
-import { HEIGHT, WIDTH, hero, type ArtId } from "./data";
+import { HEIGHT, WIDTH, hero, type ArtId, type Point } from "./data";
 import { type Actor, type ArenaGame, type Enemy, type Shot } from "./game";
 import { Artwork } from "./artwork";
 import { arenaView, type ArenaView } from "./view";
 import { MOONLIGHT_RADIUS, MOONLIGHT_SECONDS } from "./woodland";
 import { clamp } from "./physics";
+import { drawSpecialMove } from "./special-effects";
 
 function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number): void {
   ctx.beginPath();
@@ -69,7 +70,8 @@ export class ArenaRenderer {
     ctx.scale(view.scale, view.scale);
     ctx.translate(-view.x, -view.y);
     this.field(time, game);
-    if (game.stage !== "PRACTICE") { this.goals(game, time); this.crystalPillars(game, time); this.moonLanterns(game); }
+    if (game.stage !== "PRACTICE") { this.goals(game, time); this.crystalPillars(game, time); this.moonLanterns(game); this.adventureTricks(game); }
+    this.comboFields(game);
     for (const flame of game.flames) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, flame.life) * 0.8;
@@ -84,6 +86,7 @@ export class ArenaRenderer {
       }
       ctx.restore();
     }
+    this.specialMoves(game);
     for (const enemy of game.enemies) {
       if ((enemy.windup ?? 0) <= 0) continue;
       const end = game.chargeEnd(enemy);
@@ -240,6 +243,28 @@ export class ArenaRenderer {
     }
     ctx.restore();
     if (view.closeup) { this.indicators(game, view); this.goalIndicator(game, view); }
+    this.specialBanner(game);
+  }
+  private specialMoves(game: ArenaGame): void {
+    for (const cast of game.specialCasts) drawSpecialMove(this.ctx, cast, this.reducedMotion);
+  }
+  private specialBanner(game: ArenaGame): void {
+    const cast = game.featuredSpecial;
+    if (!cast) return;
+    const ctx = this.ctx, spec = hero(cast.hero);
+    const width = Math.min(400, this.cssWidth - 20), height = this.cssHeight < 300 ? 54 : 64;
+    const left = (this.cssWidth - width) / 2, top = 10;
+    ctx.save(); ctx.globalAlpha = Math.min(1, cast.life / 0.3);
+    ctx.fillStyle = "#18343af2"; ctx.strokeStyle = spec.color; ctx.lineWidth = 2;
+    rounded(ctx, left, top, width, height, 12); ctx.fill(); ctx.stroke();
+    ctx.save(); rounded(ctx, left + 7, top + 7, 64, height - 14, 8); ctx.clip();
+    this.art.paint(ctx, cast.hero, left + 7, top + 7, 64, height - 14); ctx.restore();
+    ctx.textAlign = "left"; ctx.fillStyle = spec.color;
+    ctx.font = "bold 11px system-ui";
+    ctx.fillText((cast.companion ? "BUDDY SPECIAL / " : "SPECIAL / ") + spec.name, left + 82, top + 21, width - 94);
+    ctx.fillStyle = "#fff6db"; ctx.font = "bold " + (width < 330 ? 17 : 20) + "px system-ui";
+    ctx.fillText(spec.special, left + 82, top + (height < 60 ? 42 : 47), width - 94);
+    ctx.restore();
   }
   private flame(x: number, y: number, size: number, color: string): void {
     const ctx = this.ctx;
@@ -333,6 +358,69 @@ export class ArenaRenderer {
         ctx.fillStyle = "#273044"; circle(ctx, spirit.x - 4, spirit.y, 2); ctx.fill(); circle(ctx, spirit.x + 4, spirit.y, 2); ctx.fill();
         ctx.restore();
       }
+    }
+  }
+  private adventureTricks(game: ArenaGame): void {
+    const spec = game.trickSpec;
+    if (!spec) return;
+    const ctx = this.ctx;
+    for (const trick of game.tricks) {
+      const ready = trick.cooldown <= 0;
+      ctx.save(); ctx.translate(trick.x, trick.y);
+      if (trick.active > 0) {
+        ctx.fillStyle = spec.color + "20"; ctx.strokeStyle = spec.color; ctx.lineWidth = 2;
+        circle(ctx, 0, 0, spec.range); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = "#19313dee"; ctx.strokeStyle = ready || trick.active > 0 ? spec.color : "#70858b"; ctx.lineWidth = ready ? 4 : 2;
+      circle(ctx, 0, 0, 43); ctx.fill(); ctx.stroke();
+      if (!ready) {
+        ctx.strokeStyle = spec.color; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, 48, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - trick.cooldown / spec.cooldown)); ctx.stroke();
+      }
+      ctx.globalAlpha = ready || trick.active > 0 ? 1 : 0.55;
+      ctx.strokeStyle = spec.color; ctx.fillStyle = spec.color; ctx.lineWidth = 5;
+      if (trick.kind === "berries") {
+        rounded(ctx, -24, -5, 48, 27, 6); ctx.stroke();
+        for (const x of [-13, 0, 13]) { circle(ctx, x, -10 + (x ? 0 : -8), 10); ctx.fill(); }
+      } else if (trick.kind === "magnet") {
+        ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI); ctx.lineTo(-21, -20); ctx.moveTo(21, 0); ctx.lineTo(21, -20); ctx.stroke();
+        ctx.fillStyle = "#fff1a8"; ctx.fillRect(-25, -25, 9, 10); ctx.fillRect(16, -25, 9, 10);
+      } else if (trick.kind === "spring") {
+        for (const [x, y, r] of [[-15, 9, 10], [14, 4, 12], [0, -17, 14]]) { circle(ctx, x, y, r); ctx.stroke(); }
+      } else if (trick.kind === "vent") {
+        for (const y of [-14, 0, 14]) { ctx.beginPath(); ctx.moveTo(-25, y); ctx.bezierCurveTo(-7, y - 15, 7, y + 15, 25, y); ctx.stroke(); }
+      } else {
+        ctx.beginPath(); ctx.moveTo(0, -29); ctx.lineTo(25, 0); ctx.lineTo(0, 29); ctx.lineTo(-25, 0); ctx.closePath(); ctx.stroke();
+        star(ctx, 0, 0, 15); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#19313dee"; rounded(ctx, -85, 56, 170, 38, 7); ctx.fill();
+      ctx.fillStyle = spec.color; ctx.textAlign = "center"; ctx.font = "bold 14px system-ui";
+      ctx.fillText(spec.name.toUpperCase(), 0, 71);
+      ctx.font = "12px system-ui";
+      ctx.fillText(ready ? trick.occupied ? "STEP OFF + RETURN" : "WALK HERE" : trick.active > 0 ? "ACTIVE" : Math.ceil(trick.cooldown) + "s TO REFILL", 0, 87);
+      ctx.restore();
+    }
+  }
+  private comboFields(game: ArenaGame): void {
+    const ctx = this.ctx;
+    for (const field of game.comboFields) {
+      const echo = field.kind === "meteor-echo";
+      ctx.save(); ctx.translate(field.x, field.y);
+      ctx.globalAlpha = Math.min(1, field.life / 0.4);
+      ctx.fillStyle = echo ? "#bacbff22" : "#9bf0ed22"; ctx.strokeStyle = echo ? "#bacbff" : "#9bf0ed"; ctx.lineWidth = 2;
+      circle(ctx, 0, 0, field.radius); ctx.fill(); ctx.stroke();
+      if (echo) {
+        star(ctx, 0, 0, 22 + 30 * (1 - Math.max(0, field.wait) / 0.45), 4); ctx.stroke();
+      } else {
+        for (let i = 0; i < 6; i++) {
+          const angle = i * Math.PI / 3;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(angle) * field.radius, Math.sin(angle) * field.radius); ctx.stroke();
+        }
+        circle(ctx, 0, 0, field.radius / 2); ctx.stroke();
+        for (const x of [-23, 23]) { circle(ctx, x, -13, 10); ctx.stroke(); }
+      }
+      ctx.restore();
     }
   }
   private cardShot(shot: Shot): boolean {
@@ -448,7 +536,7 @@ export class ArenaRenderer {
     if (game.stage === "PRACTICE") return;
     const orb = game.pickups.filter(item => item.kind === "crystal").sort((a, b) => Math.hypot(a.x - game.player.x, a.y - game.player.y) - Math.hypot(b.x - game.player.x, b.y - game.player.y))[0];
     const woodland = game.fireflies.some(swarm => swarm.following) || game.lanterns.some(lantern => lantern.charge > 0) ? game.woodlandFocus : undefined;
-    const target = orb ?? woodland ?? game.goalNodes.filter(node => !node.done).sort((a, b) => Math.hypot(a.x - game.player.x, a.y - game.player.y) - Math.hypot(b.x - game.player.x, b.y - game.player.y))[0] ?? game.crystalFocus ?? game.woodlandFocus;
+    const target: Point | undefined = orb ?? woodland ?? game.goalNodes.filter(node => !node.done).sort((a, b) => Math.hypot(a.x - game.player.x, a.y - game.player.y) - Math.hypot(b.x - game.player.x, b.y - game.player.y))[0] ?? game.crystalFocus ?? game.woodlandFocus ?? game.trickFocus;
     if (!target) return;
     const x = this.cssWidth / 2 + (target.x - view.x) * view.scale;
     const y = this.cssHeight / 2 + (target.y - view.y) * view.scale;
@@ -458,7 +546,7 @@ export class ArenaRenderer {
     ctx.save(); ctx.fillStyle = "#193b40"; ctx.strokeStyle = orb || woodland ? "#ffe49a" : "#b8f2d2"; ctx.lineWidth = 2;
     circle(ctx, px, py, 19); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#b8f2d2"; ctx.font = "bold 24px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(orb ? "\u2736" : woodland ? "\u263D" : game.level.goal.kind === "rescue" ? "\u2661" : game.level.goal.kind === "collect" ? "\u25C6" : "\u2736", px, py);
+    ctx.fillText(orb ? "\u2736" : woodland ? "\u263D" : target === game.trickFocus ? game.trickSpec!.symbol : game.level.goal.kind === "rescue" ? "\u2661" : game.level.goal.kind === "collect" ? "\u25C6" : "\u2736", px, py);
     ctx.translate(px, py); ctx.rotate(Math.atan2(y - py, x - px));
     ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(23, -5); ctx.lineTo(23, 5); ctx.closePath(); ctx.fill(); ctx.restore();
   }

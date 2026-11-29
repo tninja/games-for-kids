@@ -89,3 +89,177 @@ test("Friendly Araquanid bubbles can catch a moving rival without manual aiming"
   hostile.shots = [bubble]; advance(hostile, 0.2);
   assert.equal(bubble.vx, 100); assert.equal(bubble.vy, 0, "Hostile bubbles keep their straight trajectory");
 });
+
+function quietStage(stage, character = "steelix", buddy = null) {
+  const game = new ArenaGame({ character, buddy, stage, difficulty: "relaxed", seed: 41 });
+  game.bossArrived = true;
+  for (const actor of [game.player, ...(game.buddy ? [game.buddy] : [])]) {
+    actor.cooldown = 1000; actor.energy = -1000;
+  }
+  return game;
+}
+
+test("Every full-energy move records its caster, target and unique sound without spending early", () => {
+  for (const spec of HEROES) {
+    const game = quietStage(0, spec.id);
+    game.player.energy = 100; game.step(dt);
+    assert.equal(game.player.energy, 100); assert.equal(game.specialCasts?.length, 0);
+    const target = { ...rival("dummy"), x: 500, y: 390 };
+    const targetAtCast = { x: target.x, y: target.y };
+    game.enemies = [target]; game.events = []; game.step(dt);
+    assert.ok(game.player.energy < 1);
+    const cast = game.specialCasts[0];
+    assert.equal(cast.hero, spec.id); assert.equal(cast.source, game.player.id);
+    assert.equal(cast.companion, false); assert.ok(cast.duration >= 1.4);
+    assert.deepEqual(cast.target, targetAtCast, "Snapshot before a roar can push the target away");
+    assert.equal(cast.x, spec.id === "darmanitan" ? targetAtCast.x : game.player.x);
+    assert.equal(cast.y, spec.id === "darmanitan" ? targetAtCast.y : game.player.y);
+    assert.ok(game.events.includes("special-" + spec.id));
+    game.pause(); const frozen = JSON.stringify(game.specialCasts); advance(game, 3);
+    assert.equal(JSON.stringify(game.specialCasts), frozen);
+    game.resume(); game.phase = "upgrade"; advance(game, 3);
+    assert.equal(JSON.stringify(game.specialCasts), frozen);
+    game.phase = "playing"; advance(game, 2);
+    assert.equal(game.specialCasts.length, 0);
+  }
+});
+
+test("Simultaneous player and buddy specials keep independent presentation and reset for a new round", () => {
+  const game = quietStage(0, "metagross", "araquanid");
+  game.player.energy = 100; game.buddy.energy = 100;
+  game.enemies = [{ ...rival("dummy"), x: 500, y: 390 }]; game.step(dt);
+  assert.equal(game.specialCasts?.length, 2);
+  assert.deepEqual(game.specialCasts.map(cast => cast.companion), [false, true]);
+  game.phase = "practice"; game.finishPractice();
+  assert.equal(game.specialCasts.length, 0);
+});
+
+test("New hero combinations require both owned skills and buddies unlock them automatically", () => {
+  for (const [character, skills, combo] of [
+    ["metagross", ["meteor-twins", "meteor-burst"], "meteor-echo"],
+    ["araquanid", ["bubble-fan", "bubble-sticky"], "bubble-web"]
+  ]) {
+    const game = quietStage(0, character, character);
+    game.upgradesTaken = [skills[0]];
+    assert.equal(game.comboForActor(game.player), undefined);
+    game.buddyUpgrades = [skills[1]];
+    assert.equal(game.comboForActor(game.player), undefined, "Player cannot borrow a buddy skill");
+    game.upgradesTaken.push(skills[1]);
+    assert.equal(game.comboForActor(game.player)?.id, combo);
+    game.buddyUpgrades = []; game.bossArrived = false;
+    for (const time of [27.99, 57.99]) {
+      game.elapsed = time; game.step(dt);
+      game.chooseUpgrade(game.upgradeChoices[0].id);
+    }
+    assert.equal(game.comboForActor(game.buddy)?.id, combo);
+    assert.ok(game.events.includes("combo"));
+    const nextRound = quietStage(0, character);
+    assert.equal(nextRound.comboForActor(nextRound.player), undefined);
+  }
+});
+
+test("Meteor echoes strike after a warning and bubble webs keep slowing after the shot is gone", () => {
+  for (const [character, skills, kind] of [
+    ["metagross", ["meteor-twins", "meteor-burst"], "meteor-echo"],
+    ["araquanid", ["bubble-fan", "bubble-sticky"], "bubble-web"]
+  ]) {
+    const game = quietStage(0, character);
+    game.upgradesTaken = skills; game.player.cooldown = 0;
+    const enemy = { ...rival("dummy"), x: 500, y: 390 };
+    game.enemies = [enemy];
+    for (let i = 0; i < 60 && !game.comboFields?.length; i++) game.step(dt);
+    assert.ok(game.comboFields?.some(field => field.kind === kind), character);
+    const field = game.comboFields[0];
+    game.shots = []; game.bursts = []; game.player.cooldown = 1000;
+    enemy.x = field.x + 25; enemy.y = field.y; enemy.slow = 0;
+    const hp = enemy.hp;
+    if (kind === "meteor-echo") {
+      advance(game, 0.15); assert.equal(enemy.hp, hp, "Echo must give its delayed tell");
+      advance(game, 0.5); assert.ok(enemy.hp < hp); assert.ok(enemy.guardBroken > 0);
+    } else {
+      advance(game, 0.2); assert.ok(enemy.hp < hp); assert.ok(enemy.slow > 0);
+    }
+    game.pause(); const frozen = JSON.stringify(game.comboFields); game.step(dt);
+    assert.equal(JSON.stringify(game.comboFields), frozen);
+    game.resume(); advance(game, 4);
+    assert.equal(game.comboFields.length, 0, "Temporary fields expire without more hits");
+  }
+});
+
+test("Each second-row adventure has reachable optional tricks and a fresh tutorial transition", () => {
+  const kinds = new Set();
+  for (const stage of STAGES.slice(5)) {
+    const game = quietStage(stage.id);
+    assert.equal(game.tricks?.length, 2, stage.name);
+    for (const trick of game.tricks) {
+      kinds.add(trick.kind);
+      assert.ok(game.walkable(trick, game.player.radius));
+      const point = { x: 500, y: 485 };
+      for (let i = 0; i < 1300 && Math.hypot(point.x - trick.x, point.y - trick.y) > 20; i++) {
+        const input = game.navigate(point, trick, game.player.radius);
+        game.move(point, input.x * 3, input.y * 3, game.player.radius);
+      }
+      assert.ok(Math.hypot(point.x - trick.x, point.y - trick.y) < 25);
+    }
+    const tutorial = new ArenaGame({ character: "steelix", buddy: null, stage: stage.id, practice: true, difficulty: "relaxed", seed: 41 });
+    assert.equal(tutorial.tricks.length, 0); tutorial.finishPractice();
+    assert.equal(tutorial.tricks.length, 2); assert.equal(tutorial.tricksUsed, 0);
+    assert.ok(tutorial.tricks.every(trick => trick.cooldown === 0));
+    assert.equal(game.objectiveProgress, 0, "Optional tricks must not finish bonus missions");
+  }
+  assert.equal(kinds.size, 5);
+  assert.equal(quietStage(0).tricks.length, 0);
+});
+
+test("Berry baskets heal once per visit, clear nearby acid and respect cooldowns and pause", () => {
+  const game = quietStage(5, "steelix", "araquanid");
+  const trick = game.tricks?.[0]; assert.ok(trick);
+  Object.assign(game.player, { x: trick.x, y: trick.y, hp: 4, energy: 0 });
+  Object.assign(game.buddy, { x: trick.x + 70, y: trick.y, hp: 3 });
+  const pool = { ...trick, kind: "circle", end: trick, radius: 35, wait: 0, duration: 1, fired: true, life: 2, payload: "acid" };
+  game.hazards = [pool]; game.step(dt);
+  assert.equal(game.player.hp, 6); assert.equal(game.buddy.hp, 5);
+  assert.ok(game.player.energy >= 20); assert.equal(game.hazards.length, 0);
+  assert.equal(game.tricksUsed, 1); assert.ok(trick.cooldown > 0);
+  game.pause(); const clock = trick.cooldown; advance(game, 1); assert.equal(trick.cooldown, clock);
+  game.resume(); advance(game, 26); assert.equal(game.tricksUsed, 1, "Camping cannot repeatedly farm baskets");
+  game.player.x += 100; game.step(dt); game.player.x = trick.x; game.step(dt);
+  assert.equal(game.tricksUsed, 2);
+});
+
+test("Foundry magnets pull and break guards while cliff vents boost movement without teleporting", () => {
+  const foundry = quietStage(6);
+  const magnet = foundry.tricks?.[0]; assert.ok(magnet);
+  const enemy = { ...rival("guard"), x: magnet.x, y: magnet.y - 120, shield: 0 };
+  assert.ok(foundry.walkable(enemy, enemy.radius), "Place the rival in the open lane");
+  foundry.enemies = [enemy]; Object.assign(foundry.player, { x: magnet.x, y: magnet.y }); foundry.step(dt);
+  assert.ok(enemy.y > magnet.y - 120); assert.ok(enemy.guardBroken > 0); assert.ok(enemy.stun > 0);
+  assert.ok(enemy.hp < enemy.maxHp);
+  const cliffs = quietStage(8, "metagross"); const vent = cliffs.tricks[0];
+  Object.assign(cliffs.player, { x: vent.x, y: vent.y }); cliffs.step(dt);
+  assert.ok(cliffs.player.tailwind > 0); assert.equal(cliffs.player.x, vent.x);
+  const x = cliffs.player.x; cliffs.step(dt, { x: 1, y: 0 });
+  assert.ok(cliffs.player.x - x > 180 * dt);
+  advance(cliffs, 7); assert.equal(cliffs.player.tailwind, 0);
+});
+
+test("Bubble springs stop fast hostile shots and aurora mirrors return them as friendly spirals", () => {
+  for (const stage of [7, 9]) {
+    const game = quietStage(stage); const trick = game.tricks?.[0]; assert.ok(trick);
+    Object.assign(game.player, { x: trick.x, y: trick.y }); game.step(dt);
+    assert.ok(trick.active > 0);
+    if (stage === 7) assert.ok(game.player.shield > 0);
+    const enemy = { ...rival("dummy"), x: 500, y: 310 }; game.enemies = [enemy];
+    const shot = { id: 990, x: trick.x - 170, y: trick.y, vx: 12000, vy: 0, life: 1,
+      damage: 1, ally: false, color: "#ff94ac", radius: 8, splash: 0, kind: "pellet" };
+    const ally = { ...shot, id: 991, ally: true, vx: 0, x: trick.x, y: trick.y - 80 };
+    game.shots = [shot, ally]; game.step(dt);
+    assert.ok(!game.shots.some(item => item.id === 990)); assert.ok(game.shots.some(item => item.id === 991));
+    if (stage === 9) {
+      const reflected = game.shots.find(item => item.ally && item.kind === "psychic" && item.source === game.player.id);
+      assert.ok(reflected);
+      assert.ok(Math.hypot(reflected.x - trick.x, reflected.y - trick.y) <= 150, "Reflection starts at the shield edge, not the pre-crossing shot position");
+    }
+    game.phase = "won"; const state = JSON.stringify(game); game.step(dt); assert.equal(JSON.stringify(game), state);
+  }
+});

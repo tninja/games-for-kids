@@ -8,14 +8,19 @@ import vm from "node:vm";
 const page = fs.readFileSync(new URL("../docs/pokemon_fight/index.html", import.meta.url), "utf8");
 const bundle = fs.readFileSync(new URL("../docs/pokemon_fight/app.js", import.meta.url), "utf8");
 
-async function browser(width = 390, height = 470, storage = new Map()) {
+async function browser(width = 390, height = 470, storage = new Map(), reducedMotion = false) {
   const nodes = new Map(), all = [], handlers = new Map(), frames = [];
   const draws = new Map(), tones = [];
+  const calls = [], texts = [];
   let now = 0;
   const context = new Proxy({}, {
     get(target, name) {
       if (name in target) return target[name];
-      return (..._args) => draws.set(name, (draws.get(name) ?? 0) + 1);
+      return (...args) => {
+        draws.set(name, (draws.get(name) ?? 0) + 1);
+        if (calls.length < 20000 && name !== "drawImage") calls.push([name, ...args]);
+        if (name === "fillText") texts.push(args);
+      };
     },
     set(target, name, value) { target[name] = value; return true; }
   });
@@ -79,7 +84,7 @@ async function browser(width = 390, height = 470, storage = new Map()) {
   };
   const window = {
     devicePixelRatio: 2,
-    matchMedia: query => ({ matches: !query.includes("reduced-motion") }),
+    matchMedia: query => ({ matches: query.includes("reduced-motion") ? reducedMotion : true }),
     addEventListener(name, handler) { handlers.set(name, handler); },
     setTimeout() { return 1; }
   };
@@ -124,8 +129,88 @@ async function browser(width = 390, height = 470, storage = new Map()) {
     frame();
     return exported.app.game;
   };
-  return { nodes, document, exported, frame, key, start, draws, tones, storage };
+  return { nodes, document, exported, frame, key, start, draws, tones, storage, calls, texts };
 }
+
+test("All eight full-energy moves have distinct silhouettes, sound profiles and phone-readable titles", async () => {
+  const ui = await browser();
+  const shapes = [], sounds = [];
+  for (const spec of ui.exported.HEROES) {
+    const game = ui.start(spec.id); game.bossArrived = true;
+    game.player.energy = 100; game.player.cooldown = 1000;
+    game.enemies = [{ ...game.player, id: 777, kind: "dummy", x: 500, y: 390, hp: 5000, maxHp: 5000, timer: 100, turn: 0 }];
+    ui.texts.length = 0; ui.tones.length = 0; ui.frame(2);
+    assert.ok(game.specialCasts?.length, spec.id);
+    const title = ui.texts.find(args => args[0] === spec.special);
+    assert.ok(title, spec.id + " needs a visible special-move title");
+    assert.ok(title[1] >= 0 && title[1] <= 390 && title[2] >= 0 && title[2] <= 90);
+    assert.ok(ui.nodes.get("toast").className.includes("special-active"), "DOM announcements must move away from the canvas portrait banner");
+    sounds.push(JSON.stringify(ui.tones));
+    ui.calls.length = 0; ui.exported.app.renderer.specialMoves(game);
+    shapes.push(JSON.stringify(ui.calls));
+  }
+  assert.equal(new Set(shapes).size, 8, "The silhouette geometry must differ across all eight heroes");
+  assert.equal(new Set(sounds).size, 8, "A shared special jingle does not identify the caster");
+});
+
+test("Special presentation freezes with pause and honors reduced motion, with the player's banner taking priority", async () => {
+  for (const reducedMotion of [false, true]) {
+    const ui = await browser(390, 470, new Map(), reducedMotion);
+    const game = ui.start("metagross", "araquanid"); game.bossArrived = true;
+    for (const actor of [game.player, game.buddy]) { actor.energy = 100; actor.cooldown = 1000; }
+    game.enemies = [{ ...game.player, id: 777, kind: "dummy", x: 500, y: 390, hp: 5000, maxHp: 5000, timer: 100, turn: 0 }];
+    ui.frame(2); assert.equal(game.specialCasts?.length, 2);
+    const casts = game.specialCasts;
+    assert.equal(ui.nodes.get("special-status")?.textContent, "", "The existing player live announcement should not be duplicated");
+    game.specialCasts = [casts[1]]; ui.frame();
+    assert.ok(ui.nodes.get("special-status").textContent.includes("Araquanid: Bubble shelter"));
+    game.specialCasts = casts;
+    ui.texts.length = 0; ui.exported.app.renderer.draw(game, 3);
+    assert.ok(ui.texts.some(args => args[0] === "Meteor guard"));
+    assert.ok(!ui.texts.some(args => args[0] === "Bubble shelter"), "Buddy must not replace the player's announcement banner");
+    game.pause();
+    const trace = () => { ui.calls.length = 0; ui.exported.app.renderer.specialMoves(game); return JSON.stringify(ui.calls); };
+    const frozen = trace(); ui.frame(15); assert.equal(trace(), frozen);
+    if (reducedMotion) {
+      for (const spec of ui.exported.HEROES) {
+        const cast = { ...game.specialCasts[0], hero: spec.id };
+        game.specialCasts = [cast]; cast.life = cast.duration * 0.8;
+        const still = trace(); cast.life = cast.duration * 0.2;
+        assert.equal(trace(), still, spec.id + " must keep a static reduced-motion silhouette");
+      }
+    }
+  }
+});
+
+test("Second-row tricks and the new hero combos have visible phone guidance and drawing paths", async () => {
+  const ui = await browser();
+  for (const [stage, name] of [[5, "Berry basket"], [6, "Magnet pad"], [7, "Bubble spring"], [8, "Tailwind vent"], [9, "Aurora mirror"]]) {
+    if (ui.exported.app.game) { ui.nodes.get("pause").click(); ui.nodes.get("pause-home").click(); }
+    ui.document.querySelectorAll(".stage-card")[stage].click();
+    assert.ok(ui.nodes.get("stage-hint").textContent.includes(name));
+    const game = ui.start("metagross", "araquanid");
+    game.bossArrived = true; game.player.energy = 0;
+    Object.assign(game.player, { x: game.tricks[0].x, y: game.tricks[0].y });
+    ui.draws.clear(); ui.frame(2);
+    assert.ok(ui.nodes.get("trick-status").textContent.includes(name));
+    assert.equal(ui.nodes.get("trick-status").hidden, false);
+    assert.equal(game.tricksUsed, 1);
+    assert.ok(ui.draws.get("fillText") > 0 && ui.draws.get("arc") > 0);
+    game.tricks[0].cooldown = 0.01; game.tricks[1].cooldown = 10;
+    ui.frame(3);
+    assert.ok(ui.nodes.get("trick-status").textContent.includes("step off and return"), "A refilled occupied pad needs an honest reentry hint");
+    for (const [actor, skills, name] of [
+      [game.player, ["meteor-twins", "meteor-burst"], "Meteor echoes"],
+      [game.buddy, ["bubble-fan", "bubble-sticky"], "Bubble web"]
+    ]) {
+      if (actor === game.player) game.upgradesTaken = skills; else game.buddyUpgrades = skills;
+      assert.equal(game.comboForActor(actor)?.name, name);
+    }
+    ui.frame(); assert.equal(ui.nodes.get("powerup-status").textContent, "Meteor echoes");
+    game.phase = "won"; ui.frame();
+    assert.ok(ui.nodes.get("result-stats").textContent.includes("1 arena tricks"));
+  }
+});
 
 test("The published phone UI opens a paused three-choice upgrade, traps focus, and clears held touch input", async () => {
   const ui = await browser();

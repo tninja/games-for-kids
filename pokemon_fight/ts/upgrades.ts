@@ -51,7 +51,7 @@ export const BUDDY_ATTACK_PRIORITY: Record<HeroId, readonly string[]> = {
 };
 
 export interface Combo {
-  id: "steel-ring" | "ghost-orbit";
+  id: "steel-ring" | "ghost-orbit" | "meteor-echo" | "bubble-web";
   hero: HeroId;
   requires: readonly string[];
   name: string;
@@ -62,7 +62,11 @@ export const COMBOS: readonly Combo[] = [
   { id: "steel-ring", hero: "steelix", requires: ["steel-wide", "steel-double"], name: "Golden ring",
     description: "Two full-circle tail waves sweep around you." },
   { id: "ghost-orbit", hero: "duskull", requires: ["ghost-twins", "ghost-haunt"], name: "Spirit guardians",
-    description: "Three orbiting spirits haunt nearby challengers and catch enemy shots." }
+    description: "Three orbiting spirits haunt nearby challengers and catch enemy shots." },
+  { id: "meteor-echo", hero: "metagross", requires: ["meteor-twins", "meteor-burst"], name: "Meteor echoes",
+    description: "Meteor hits leave a delayed star burst that cracks nearby shields again." },
+  { id: "bubble-web", hero: "araquanid", requires: ["bubble-fan", "bubble-sticky"], name: "Bubble web",
+    description: "Bubble hits leave little webs that keep slowing and tickling nearby challengers." }
 ];
 
 export function comboFor(hero: HeroId, upgrades: readonly string[]): Combo | undefined {

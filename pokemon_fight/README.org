@@ -195,6 +195,8 @@ Collect both matching attack upgrades during one adventure to unlock a new move:
 |---------+-------------------------+---------------------------------------------------|
 | Steelix | Wide sweep + Double tail | Golden ring: two full-circle golden tail waves   |
 | Duskull | Twin spirits + Long haunt | Spirit guardians: three orbiting ghost flames |
+| Metagross | Double mash + Meteor bloom | Meteor echoes: delayed shield-breaking star bursts |
+| Araquanid | Bubble parade + Sticky bubbles | Bubble web: lingering slowing patches |
 
 Upgrade cards name the matching partner skill. When the first half is learned,
 the card that completes the pair gets a gold outline and an unlock message.
@@ -205,10 +207,69 @@ haunt nearby rivals and can intercept enemy projectiles as they orbit; they do
 not replace dodging ground attacks. Friendly guardians are purple, unlike hostile
 pink wisps.
 
-Steelix and Duskull buddies learn these same combinations automatically with their
+These four Pokemon's buddies learn their combinations automatically with their
 second offensive upgrade. They keep learning while downed and use the combination
 once revived. Combinations and temporary crystal power can coexist; a fresh
 adventure starts with the original moves and two new upgrade choices.
+
+Metagross leaves a friendly blue star outline where a meteor fist hits. After a
+0.45-second tell it bursts once, dealing extra damage and breaking shields in
+that circle. Araquanid leaves mint bubble webs for three seconds; lure rivals
+through the web for repeated small hits and slowing. Both respect solid cover,
+have at most six fields per owner, and use half damage for buddy-owned fields.
+Nearby web hits refresh a patch instead of stacking unlimited circles. Fields
+expire, pause with the game, and clear when the leader arrives or a new round starts.
+
+* Full-energy special presentation
+
+Full energy still triggers automatically when an exposed target is available.
+Every hero now has a distinct 1.6-second special sequence and synthesized sound,
+with a short, phone-sized portrait and move-name banner:
+
+| Pokemon | Special presentation | Existing combat effect |
+|---------+----------------------+------------------------|
+| Radiant Steelix | Huge segmented golden tail coil with a radiant star tip | Wide hit, guard break and brief shield |
+| Duskull | Nine pale spirits around a floating skull and spectral shield | Nearby hit and long spirit shield |
+| Greninja | Five giant spinning water stars with blue speed trails | Five piercing water-star projectiles |
+| Darmanitan | Tall flame bloom and a ring of twelve firework stars at the target | Target-centered blast and lasting fire |
+| Salamence | Enormous wing silhouette and curved roaring wind blades | Wide hit, stun and knockback |
+| Espathra | Ten psychic eyes, a bright spiral and inward healing sparks | Cover-passing area hit and self-heal |
+| Metagross | Four crossing meteor fists and a hexagonal armor outline | Wide hit, guard break and shield |
+| Araquanid | Large translucent bubble dome and fourteen sparkling bubbles | Wide slowing hit and bubble shield |
+
+These are presentation changes: energy costs, targeting, damage, buffs, upgrade
+effects, and automatic controls are preserved. The world effects sit behind
+hostile ground warnings and character portraits. There is no camera shake,
+camera retargeting, full-screen flash, or added download payload.
+
+Player and buddy world effects coexist; a player banner takes priority, and a
+buddy-only banner explicitly says BUDDY SPECIAL. Effect clocks pause with combat
+and the upgrade dialog, and a fresh adventure clears them. Reduced-motion mode
+keeps each distinct silhouette static while retaining a gentle fade and title.
+
+* Second-row adventure tricks
+
+Each of the five new adventures has two optional glowing pads. Walk onto a pad
+to activate it; no attack, aiming, or interaction button is needed. The pad icon,
+name, refill ring, and short HUD hint explain what it does. Leave and return
+after its cooldown to use it again; standing still cannot repeatedly refill health.
+
+| Adventure | Pad | Effect | Cooldown |
+|-----------+-----+--------+----------|
+| Orchard Hollow | Berry basket | Two hearts and 20 energy for nearby living allies; clears nearby acid pools | 24 seconds |
+| Meteor Foundry | Magnet pad | Pulls nearby rivals closer, stuns them, and cracks shields | 20 seconds |
+| Bubble Marsh | Bubble spring | Three-second ally shield and five seconds of hostile-shot protection | 22 seconds |
+| Storm Cliffs | Tailwind vent | Six seconds of faster running for nearby allies; pushes nearby rivals away | 20 seconds |
+| Aurora Garden | Aurora mirror | Five seconds of turning hostile shots into friendly psychic spirals | 24 seconds |
+
+Bosses resist the magnet and vent: they receive only a brief stun and are never
+pulled or pushed. Bubble springs remove a short bubble slow; their circles and
+mirrors catch fast shots along their swept path but leave friendly attacks alone.
+Ground warnings still require dodging. These tricks neither complete the bonus
+mission nor gate the leader or victory. Bonus pointers retain priority; a ready
+pad is pointed out after the bonus is done. The result panel counts activations.
+Practice contains no pads, and finishing practice initializes the selected
+adventure's fresh pads. Pause and upgrade menus freeze all pad and field timers.
 
 * Moon lanterns in the woods
 

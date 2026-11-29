@@ -111,7 +111,7 @@ test("Full special energy is saved until there is an exposed target", () => {
   game.enemies = [enemy(100, 500, 360, "shooter", 200)];
   game.step(dt);
   assert.ok(game.player.energy < 1);
-  assert.ok(game.effects.length > 0);
+  assert.ok(game.specialCasts?.length > 0);
 });
 
 test("Pause freezes combat, cooldowns, timers and movement; resume continues", () => {

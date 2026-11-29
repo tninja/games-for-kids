@@ -1561,6 +1561,10 @@ progress::-moz-progress-bar {
 .mission-hud > span {
   color: var(--mint);
 }
+#trick-status {
+  font-size: 12px;
+  color: var(--gold);
+}
 .dialog .buddy-upgrade-note {
   padding: 8px 12px;
   margin: -5px 0 15px;
@@ -1604,6 +1608,21 @@ progress::-moz-progress-bar {
 #powerup-status.crystal-power {
   color: var(--gold);
   font-weight: 750;
+}
+
+/* Keep DOM announcements clear of the special portrait drawn on the canvas. */
+.toast.special-active {
+  top: auto;
+  bottom: 12px;
+}
+.special-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .upgrade-choice .combo-preview {
