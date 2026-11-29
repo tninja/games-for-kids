@@ -57,7 +57,9 @@ var __PocketArena = (() => {
     { id: "greninja", name: "Greninja", title: "Line them up", description: "Three quick water stars pierce through a line of targets.", color: "#71dbff", hp: 8, speed: 226, damage: 7, interval: 0.85, range: 320, attack: "water", special: "Water star burst" },
     { id: "darmanitan", name: "Darmanitan", title: "Lead them into the fire", description: "Lob fireballs over cover and leave glowing flame patches.", color: "#ff9c78", hp: 9, speed: 198, damage: 19, interval: 1.1, range: 300, attack: "fire", special: "Firework bloom" },
     { id: "salamence", name: "Salamence", title: "Ride the sky blades", description: "Twin wind blades pierce a line and push challengers away.", color: "#86e7c8", hp: 10, speed: 214, damage: 13, interval: 0.9, range: 340, attack: "gust", special: "Intimidating roar" },
-    { id: "espathra", name: "Espathra", title: "Let the spiral shine", description: "Psychic spirals pass through cover, daze and splash nearby targets.", color: "#f2b7ff", hp: 9, speed: 208, damage: 20, interval: 0.9, range: 330, attack: "psychic", special: "Spiral drain" }
+    { id: "espathra", name: "Espathra", title: "Let the spiral shine", description: "Psychic spirals pass through cover, daze and splash nearby targets.", color: "#f2b7ff", hp: 9, speed: 208, damage: 20, interval: 0.9, range: 330, attack: "psychic", special: "Spiral drain" },
+    { id: "metagross", name: "Metagross", title: "Crack their shields", description: "Heavy meteor fists break shields and burst through nearby challengers.", color: "#b5c9ff", hp: 12, speed: 180, damage: 28, interval: 1, range: 300, attack: "meteor", special: "Meteor guard" },
+    { id: "araquanid", name: "Araquanid", title: "Catch them in bubbles", description: "Gently seeking bubbles slow challengers so you can lead the battle.", color: "#8fe9ed", hp: 10, speed: 200, damage: 8, interval: 0.9, range: 330, attack: "bubble", special: "Bubble shelter" }
   ];
   var ART = {
     steelix: { file: "IMG_0713.jpeg", turn: false, crop: [0.286, 0.262, 0.583, 0.273] },
@@ -187,6 +189,12 @@ var __PocketArena = (() => {
     { id: "psy-wide", category: "attack", hero: "espathra", name: "Spiral bloom", description: "Psychic splashes reach a much wider circle.", symbol: "\u25CE" },
     { id: "psy-twins", category: "attack", hero: "espathra", name: "Twin eyes", description: "A second psychic spiral follows the first.", symbol: "\u2637" },
     { id: "psy-mend", category: "defense", hero: "espathra", name: "Kind eyes", description: "Spiral drain restores one more heart.", symbol: "\u2661" },
+    { id: "meteor-twins", category: "attack", hero: "metagross", name: "Double mash", description: "A second meteor fist follows the first.", symbol: "\u2715" },
+    { id: "meteor-burst", category: "attack", hero: "metagross", name: "Meteor bloom", description: "Wider bursts keep rival shields broken longer.", symbol: "\u2737" },
+    { id: "meteor-armor", category: "defense", hero: "metagross", name: "Heavy armor", description: "Three extra hearts and a fresh heal.", symbol: "\u2B21" },
+    { id: "bubble-fan", category: "attack", hero: "araquanid", name: "Bubble parade", description: "Five bubbles spread out across the path.", symbol: "\u25CB" },
+    { id: "bubble-sticky", category: "attack", hero: "araquanid", name: "Sticky bubbles", description: "Challengers stay slowed for longer.", symbol: "\u2248" },
+    { id: "bubble-guard", category: "defense", hero: "araquanid", name: "Cozy bubbles", description: "Your automatic bubble shelter lasts longer.", symbol: "\u2661" },
     { id: "swift-feet", category: "utility", name: "Happy feet", description: "Move a little faster around the arena.", symbol: "\u2248" },
     { id: "big-heart", category: "defense", name: "Big heart", description: "Three extra hearts and a fresh heal.", symbol: "\u2665" },
     { id: "quick-charge", category: "utility", name: "Star power", description: "Charge your automatic special faster.", symbol: "\u26A1" }
@@ -197,7 +205,9 @@ var __PocketArena = (() => {
     greninja: ["water-fan", "water-return", "water-pierce"],
     darmanitan: ["fire-twins", "fire-big", "fire-long"],
     salamence: ["gust-fan", "gust-pierce"],
-    espathra: ["psy-twins", "psy-wide"]
+    espathra: ["psy-twins", "psy-wide"],
+    metagross: ["meteor-twins", "meteor-burst"],
+    araquanid: ["bubble-fan", "bubble-sticky"]
   };
   var COMBOS = [
     {
@@ -290,6 +300,76 @@ var __PocketArena = (() => {
       enemyArt: { charger: "greninja", shooter: "spewpa" },
       strength: 1.2,
       goal: { kind: "beacon", label: "Charge 2 sky beacons", count: 2, points: [{ x: 130, y: 310 }, { x: 870, y: 310 }] }
+    },
+    {
+      id: 5,
+      name: "Orchard Hollow",
+      subtitle: "Follow the golden apple trail",
+      symbol: "\u274B",
+      theme: "orchard",
+      colors: { ground: "#567143", edge: "#344a36", line: "#f1de9b", stone: "#a7b478", leaf: "#769c51", accent: "#ffd479" },
+      cover: [{ x: 230, y: 220, w: 90, h: 85 }, { x: 680, y: 220, w: 90, h: 85 }, { x: 350, y: 365, w: 90, h: 60 }, { x: 560, y: 365, w: 90, h: 60 }],
+      boss: { art: "appletun", name: "Appletun", style: "acid" },
+      enemies: ["shooter", "chaser", "charger", "shooter"],
+      enemyArt: { shooter: "appletun", chaser: "spewpa" },
+      strength: 1.12,
+      goal: { kind: "collect", label: "Gather 5 golden apples", count: 5, points: [{ x: 120, y: 140 }, { x: 880, y: 140 }, { x: 120, y: 500 }, { x: 880, y: 500 }, { x: 500, y: 300 }] }
+    },
+    {
+      id: 6,
+      name: "Meteor Foundry",
+      subtitle: "Power up the star engines",
+      symbol: "\u2715",
+      theme: "foundry",
+      colors: { ground: "#505d72", edge: "#2b354b", line: "#c8d8f1", stone: "#a0aec8", leaf: "#788ba6", accent: "#bacbff" },
+      cover: [{ x: 240, y: 190, w: 110, h: 90 }, { x: 650, y: 190, w: 110, h: 90 }, { x: 240, y: 370, w: 110, h: 90 }, { x: 650, y: 370, w: 110, h: 90 }],
+      boss: { art: "metagross", name: "Metagross", style: "meteor" },
+      enemies: ["guard", "shooter", "charger", "guard"],
+      enemyArt: { guard: "metagross", shooter: "spewpa" },
+      strength: 1.16,
+      goal: { kind: "beacon", label: "Charge 3 star engines", count: 3, points: [{ x: 145, y: 310 }, { x: 855, y: 310 }, { x: 500, y: 275 }] }
+    },
+    {
+      id: 7,
+      name: "Bubble Marsh",
+      subtitle: "Help friends across the reeds",
+      symbol: "\u25CB",
+      theme: "marsh",
+      colors: { ground: "#406f73", edge: "#23464f", line: "#b1e7dc", stone: "#8ab9ab", leaf: "#5c9e84", accent: "#9bf0ed" },
+      cover: [{ x: 390, y: 220, w: 220, h: 45 }, { x: 235, y: 330, w: 80, h: 50 }, { x: 685, y: 330, w: 80, h: 50 }],
+      boss: { art: "araquanid", name: "Araquanid", style: "tide" },
+      enemies: ["shooter", "chaser", "shooter", "charger"],
+      enemyArt: { shooter: "araquanid", chaser: "spewpa" },
+      strength: 1.18,
+      goal: { kind: "rescue", label: "Help 3 marsh friends", count: 3, points: [{ x: 145, y: 150 }, { x: 855, y: 150 }, { x: 500, y: 390 }] }
+    },
+    {
+      id: 8,
+      name: "Storm Cliffs",
+      subtitle: "Face the soaring challengers",
+      symbol: "\u224B",
+      theme: "cliffs",
+      colors: { ground: "#697b83", edge: "#3c5364", line: "#d8efdf", stone: "#b5c8be", leaf: "#89a8a1", accent: "#9ef3d0" },
+      cover: [{ x: 200, y: 190, w: 120, h: 55 }, { x: 680, y: 190, w: 120, h: 55 }, { x: 320, y: 345, w: 90, h: 95 }, { x: 590, y: 345, w: 90, h: 95 }],
+      boss: { art: "salamence", name: "Salamence", style: "cyclone" },
+      enemies: ["charger", "shooter", "chaser", "guard"],
+      enemyArt: { charger: "salamence", shooter: "araquanid" },
+      strength: 1.2,
+      goal: { kind: "defeat", label: "Clear 15 cliff challengers", count: 15, points: [] }
+    },
+    {
+      id: 9,
+      name: "Aurora Garden",
+      subtitle: "Light the final constellation",
+      symbol: "\u2727",
+      theme: "aurora",
+      colors: { ground: "#625477", edge: "#35334f", line: "#ebd0ed", stone: "#b6a7c8", leaf: "#9a87b5", accent: "#f2b7ff" },
+      cover: [{ x: 235, y: 210, w: 85, h: 155 }, { x: 680, y: 210, w: 85, h: 155 }, { x: 395, y: 370, w: 70, h: 65 }, { x: 535, y: 370, w: 70, h: 65 }],
+      boss: { art: "espathra", name: "Espathra", style: "mirage" },
+      enemies: ["shooter", "charger", "guard", "chaser"],
+      enemyArt: { shooter: "araquanid", guard: "metagross", chaser: "spewpa" },
+      strength: 1.24,
+      goal: { kind: "lantern", label: "Light 3 star lanterns", count: 3, points: [{ x: 130, y: 335 }, { x: 870, y: 335 }, { x: 500, y: 280 }] }
     }
   ];
   function stage(id = 0) {
@@ -310,7 +390,9 @@ var __PocketArena = (() => {
     greninja: "Returning star storm",
     darmanitan: "Giant fire blooms",
     salamence: "Sweeping sky blades",
-    espathra: "Spiral star bloom"
+    espathra: "Spiral star bloom",
+    metagross: "Falling star volley",
+    araquanid: "Bubble parade"
   };
 
   // pokemon_fight/ts/woodland.ts
@@ -856,7 +938,7 @@ var __PocketArena = (() => {
       const choice = this.upgradeChoices.find((item) => item.id === id);
       const beforeCombo = this.comboForActor(this.player);
       this.upgradesTaken.push(id);
-      if (id === "big-heart" || id === "steel-armor") {
+      if (id === "big-heart" || id === "steel-armor" || id === "meteor-armor") {
         this.player.maxHp += 3;
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3);
       }
@@ -928,7 +1010,7 @@ var __PocketArena = (() => {
     attack(actor, companion) {
       if (actor.hp <= 0) return;
       const spec = hero(actor.art);
-      const eligible = (enemy) => enemy.hp > 0 && distance(actor, enemy) <= spec.range && (actor.art === "duskull" || actor.art === "darmanitan" || actor.art === "espathra" || !this.blocked(actor, enemy, actor.art === "greninja" ? 9 : 3));
+      const eligible = (enemy) => enemy.hp > 0 && distance(actor, enemy) <= spec.range && (actor.art === "duskull" || actor.art === "darmanitan" || actor.art === "espathra" || !this.blocked(actor, enemy, actor.art === "greninja" ? 9 : actor.art === "metagross" ? 14 : actor.art === "araquanid" ? 13 : actor.art === "salamence" ? 12 : 3));
       let target = this.enemies.find((enemy) => enemy.id === this.targetOwner.get(actor.id) && eligible(enemy));
       if (!target) target = this.enemies.filter(eligible).sort((a, b) => distance(actor, a) - distance(actor, b))[0];
       if (!companion) this.targetId = target?.id ?? null;
@@ -946,13 +1028,15 @@ var __PocketArena = (() => {
       const power = companion ? 0.5 : charged ? 1.3 : 1;
       const kind = spec.attack;
       this.launch(actor, target, kind, power);
-      let extra = kind === "water" ? 2 : this.has(actor, "steel-double") || this.has(actor, "ghost-twins") || this.has(actor, "fire-twins") || this.has(actor, "psy-twins") ? 1 : 0;
+      let extra = kind === "water" ? 2 : this.has(actor, "steel-double") || this.has(actor, "ghost-twins") || this.has(actor, "fire-twins") || this.has(actor, "psy-twins") || this.has(actor, "meteor-twins") ? 1 : 0;
       if (charged && kind === "metal") extra = 2;
       if (charged && kind === "fire") extra = Math.max(1, extra);
+      if (charged && kind === "meteor") extra = 2;
       for (let i = 1; i <= extra; i++) this.bursts.push({ actor, target, kind, power, delay: kind === "water" ? i * 0.1 : 0.2 });
       if (!companion) this.emit(kind);
     }
     shotAngles(actor, kind, charged) {
+      if (kind === "bubble") return charged || this.has(actor, "bubble-fan") ? [-0.12, -0.06, 0, 0.06, 0.12] : [-0.1, 0, 0.1];
       if (kind === "gust") return charged || this.has(actor, "gust-fan") ? [-0.1, 0, 0.1] : [-0.065, 0.065];
       if (kind === "water" && (charged || this.has(actor, "water-fan"))) return [-0.24, 0, 0.24];
       if (kind === "ghost" && charged) return [-0.45, 0, 0.45];
@@ -964,7 +1048,7 @@ var __PocketArena = (() => {
       const charged = (actor.crystalPower ?? 0) > 0;
       const angles = this.shotAngles(actor, kind, charged);
       for (const offset of angles) {
-        const speed = kind === "ghost" ? 220 : kind === "water" ? 630 : kind === "gust" || kind === "psychic" ? 480 : 490;
+        const speed = kind === "bubble" ? 230 : kind === "meteor" ? 390 : kind === "ghost" ? 220 : kind === "water" ? 630 : kind === "gust" || kind === "psychic" ? 480 : 490;
         const angle = aim + offset + (kind === "ghost" ? 0.5 : 0);
         const shot = {
           id: ++this.serial,
@@ -986,6 +1070,11 @@ var __PocketArena = (() => {
           from: { x: actor.x, y: actor.y },
           hits: []
         };
+        if (kind === "meteor") {
+          shot.splash = charged ? 105 : this.has(actor, "meteor-burst") ? 85 : 50;
+          shot.radius = 14;
+        }
+        if (kind === "bubble") shot.radius = 13;
         if (kind === "gust") {
           shot.pierce = this.has(actor, "gust-pierce") ? 4 : 2;
           shot.radius = 12;
@@ -1035,6 +1124,8 @@ var __PocketArena = (() => {
       const radius = actor.art === "steelix" ? 290 : actor.art === "darmanitan" ? 95 : actor.art === "duskull" ? 140 : actor.art === "espathra" ? 210 : actor.art === "salamence" ? 300 : 340;
       if (actor.art === "duskull") actor.shield = this.has(actor, "ghost-guard") ? 7 : 4.5;
       if (actor.art === "steelix") actor.shield = 1.2;
+      if (actor.art === "metagross") actor.shield = 3;
+      if (actor.art === "araquanid") actor.shield = this.has(actor, "bubble-guard") ? 5 : 3;
       if (actor.art === "salamence") actor.shield = this.has(actor, "gust-guard") ? 3.5 : 1.5;
       if (actor.art === "espathra") actor.hp = Math.min(actor.maxHp, actor.hp + (this.has(actor, "psy-mend") ? 3 : 2));
       const center = actor.art === "darmanitan" ? { x: target.x, y: target.y } : actor;
@@ -1064,6 +1155,8 @@ var __PocketArena = (() => {
       } else for (const enemy of this.enemies.slice()) {
         if (enemy.hp > 0 && distance(center, enemy) <= radius && (actor.art === "espathra" || !this.blocked(center, enemy))) {
           if (actor.art === "steelix") enemy.guardBroken = 3;
+          if (actor.art === "metagross") enemy.guardBroken = 4;
+          if (actor.art === "araquanid") enemy.slow = Math.max(enemy.slow ?? 0, this.has(actor, "bubble-sticky") ? 3 : 1.8);
           this.hitEnemy(enemy, 44 * power, center, true);
           if (actor.art === "salamence" && enemy.hp > 0) {
             enemy.stun = Math.max(enemy.stun ?? 0, enemy.kind === "boss" ? 0.5 : 1.2);
@@ -1164,7 +1257,7 @@ var __PocketArena = (() => {
         const targets = [this.player, ...this.buddy && this.buddy.hp > 0 ? [this.buddy] : []];
         const target = targets.sort((a, b) => distance(enemy, a) - distance(enemy, b))[0];
         const moonlit = this.lanterns.some((lantern) => lantern.light > 0 && distance(enemy, lantern) < MOONLIGHT_RADIUS + enemy.radius);
-        const slow = ((enemy.haunt ?? 0) > 0 ? enemy.hauntSlow ?? 0.68 : 1) * (moonlit ? enemy.kind === "boss" ? 0.75 : 0.55 : 1);
+        const slow = ((enemy.haunt ?? 0) > 0 ? enemy.hauntSlow ?? 0.68 : 1) * ((enemy.slow ?? 0) > 0 ? enemy.kind === "boss" ? 0.8 : 0.6 : 1) * (moonlit ? enemy.kind === "boss" ? 0.75 : 0.55 : 1);
         enemy.timer -= dt;
         enemy.stun = Math.max(0, (enemy.stun ?? 0) - dt);
         if (enemy.stun > 0) continue;
@@ -1183,7 +1276,7 @@ var __PocketArena = (() => {
           }
           if (!this.hazards.some((hazard) => !hazard.fired) && distance(enemy, this.player) > 205) {
             const direction = this.navigate(enemy, this.player, enemy.radius);
-            const speed = (this.level.boss.style === "water" ? 95 : 48) * this.challenge.movement;
+            const speed = (this.level.boss.style === "water" || this.level.boss.style === "tide" || this.level.boss.style === "cyclone" ? 95 : 48) * this.challenge.movement;
             this.move(enemy, direction.x * dt * speed * slow, direction.y * dt * speed * slow, enemy.radius);
           }
         } else if (enemy.kind === "chaser") {
@@ -1248,10 +1341,43 @@ var __PocketArena = (() => {
         }
       }
     }
+    castCardBossPattern(enemy, pattern, wait, end) {
+      if (this.level.boss.style === "acid") {
+        const pool = this.addHazard(this.player, "circle", 88, wait);
+        pool.payload = "acid";
+        pool.life = 2.6;
+        if (this.bossEnraged) {
+          const extra = this.addHazard({ x: clamp(this.player.x + 160, 100, 900), y: clamp(this.player.y - 90, 100, 520) }, "circle", 68, wait + 0.35);
+          extra.payload = "acid";
+          extra.life = 2.6;
+        }
+      } else if (this.level.boss.style === "meteor") {
+        if (pattern === 1) this.addHazard(enemy, "circle", 150, wait).payload = "meteor";
+        else for (const sign of [-1, 1]) this.addHazard(
+          { x: this.player.x - 120, y: this.player.y - sign * 120 },
+          "line",
+          22,
+          wait,
+          { x: this.player.x + 120, y: this.player.y + sign * 120 }
+        ).payload = "meteor";
+        if (this.bossEnraged) this.addHazard(this.player, "circle", 65, wait + 0.3);
+      } else if (this.level.boss.style === "tide") {
+        this.addHazard(pattern === 0 ? enemy : this.player, pattern === 0 ? "line" : "circle", pattern === 0 ? 26 : 82, wait, pattern === 0 ? end : this.player).payload = "bubble";
+        if (this.bossEnraged) this.addHazard({ x: clamp(this.player.x - 150, 90, 910), y: this.player.y }, "circle", 65, wait + 0.3).payload = "bubble";
+      } else if (this.level.boss.style === "cyclone") {
+        this.addHazard(enemy, pattern === 0 ? "line" : "circle", pattern === 0 ? 32 : 160, wait, pattern === 0 ? end : enemy).payload = "gust";
+        if (this.bossEnraged) this.addHazard(this.player, "circle", 70, wait + 0.3);
+      } else if (this.level.boss.style === "mirage") {
+        this.addHazard(this.player, "circle", 72, wait).payload = "psychic";
+        if (pattern > 0 || this.bossEnraged) this.addHazard({ x: clamp(this.player.x + (this.player.x < 500 ? 185 : -185), 90, 910), y: clamp(this.player.y - 90, 90, 530) }, "circle", 60, wait + 0.35).payload = "psychic";
+      } else return false;
+      return true;
+    }
     castBossPattern(enemy, wait) {
       const direction = unit(this.player.x - enemy.x, this.player.y - enemy.y);
       const pattern = enemy.turn++ % (this.bossEnraged ? 3 : 2);
       const end = { x: enemy.x + direction.x * 470, y: enemy.y + direction.y * 470 };
+      if (this.castCardBossPattern(enemy, pattern, wait, end)) return;
       if (this.level.boss.style === "haunt") {
         this.addHazard(this.player, "circle", 85, wait).payload = "ghost";
         if (this.bossEnraged) this.addHazard({ x: clamp(this.player.x + 150, 100, 900), y: clamp(this.player.y - 90, 100, 520) }, "circle", 65, wait + 0.3).payload = "ghost";
@@ -1320,12 +1446,13 @@ var __PocketArena = (() => {
             }
             this.effect(hazard.kind === "circle" ? hazard : hazard.end, "#ff937d", hazard.radius + 30, "ring");
             if (hazard.payload === "fire") this.addHazard(hazard, "circle", hazard.radius * 0.85, 0.8);
-            else if (hazard.payload === "ghost" || hazard.payload === "water") {
+            else if (hazard.payload === "ghost" || hazard.payload === "water" || hazard.payload === "bubble" || hazard.payload === "gust" || hazard.payload === "psychic") {
               const direction = Math.atan2(this.player.y - hazard.y, this.player.x - hazard.x);
-              const count = hazard.payload === "ghost" ? 3 : 5;
+              const radial = hazard.payload === "gust" && hazard.kind === "circle";
+              const count = radial ? 8 : hazard.payload === "ghost" || hazard.payload === "bubble" || hazard.payload === "psychic" ? 3 : 5;
               for (let i = 0; i < count; i++) {
-                const angle = direction + (i - (count - 1) / 2) * 0.28;
-                const speed = (hazard.payload === "ghost" ? 130 : 210) * this.challenge.bossProjectileSpeed;
+                const angle = radial ? i * Math.PI * 2 / count : direction + (i - (count - 1) / 2) * 0.28;
+                const speed = (hazard.payload === "ghost" ? 130 : hazard.payload === "bubble" ? 160 : hazard.payload === "gust" ? 245 : hazard.payload === "psychic" ? 200 : 210) * this.challenge.bossProjectileSpeed;
                 this.shots.push({
                   id: ++this.serial,
                   x: hazard.x,
@@ -1338,7 +1465,7 @@ var __PocketArena = (() => {
                   color: "#ff94ac",
                   splash: 0,
                   radius: 8,
-                  kind: hazard.payload === "ghost" ? "ghost" : "water",
+                  kind: hazard.payload,
                   age: 0
                 });
               }
@@ -1362,6 +1489,20 @@ var __PocketArena = (() => {
       shot.hits = [];
       const actor = this.actorById(shot.source);
       shot.pierce = actor && this.has(actor, "water-pierce") ? 5 : 2;
+    }
+    homeShot(shot, dt) {
+      if (shot.kind !== "ghost" && !(shot.kind === "bubble" && shot.ally)) return;
+      const targets = shot.ally ? this.enemies : [this.player, ...this.buddy ? [this.buddy] : []];
+      const target = targets.find((actor) => actor.id === shot.target && actor.hp > 0) ?? targets.filter((actor) => actor.hp > 0 && distance(shot, actor) < 500).sort((a, b) => distance(shot, a) - distance(shot, b))[0];
+      if (target) {
+        shot.target = target.id;
+        const aim = unit(target.x - shot.x, target.y - shot.y);
+        const turn = Math.min(1, dt * (shot.kind === "bubble" ? 3 : 7));
+        const speed = shot.kind === "bubble" ? 230 : shot.ally ? 220 : 130 * this.challenge.bossProjectileSpeed;
+        const heading = unit(shot.vx * (1 - turn) + aim.x * speed * turn, shot.vy * (1 - turn) + aim.y * speed * turn);
+        shot.vx = heading.x * speed;
+        shot.vy = heading.y * speed;
+      }
     }
     updateShots(dt) {
       for (const shot of this.shots) {
@@ -1404,19 +1545,7 @@ var __PocketArena = (() => {
           }
           continue;
         }
-        if (shot.kind === "ghost") {
-          const targets = shot.ally ? this.enemies : [this.player, ...this.buddy ? [this.buddy] : []];
-          const target = targets.find((actor) => actor.id === shot.target && actor.hp > 0) ?? targets.filter((actor) => actor.hp > 0 && distance(shot, actor) < 500).sort((a, b) => distance(shot, a) - distance(shot, b))[0];
-          if (target) {
-            shot.target = target.id;
-            const aim = unit(target.x - shot.x, target.y - shot.y);
-            const turn = Math.min(1, dt * 7);
-            const speed = shot.ally ? 220 : 130 * this.challenge.bossProjectileSpeed;
-            const heading = unit(shot.vx * (1 - turn) + aim.x * speed * turn, shot.vy * (1 - turn) + aim.y * speed * turn);
-            shot.vx = heading.x * speed;
-            shot.vy = heading.y * speed;
-          }
-        }
+        this.homeShot(shot, dt);
         if (shot.kind === "water" && shot.boomerang) {
           if (!shot.returning && shot.age >= (shot.returnAt ?? 0.65)) this.beginReturn(shot);
           if (shot.returning) {
@@ -1441,11 +1570,14 @@ var __PocketArena = (() => {
         if (shot.ally) {
           for (const enemy of this.enemies) {
             if (enemy.hp <= 0 || shot.hits?.includes(enemy.id) || segmentDistance(enemy, before, shot) > enemy.radius + shot.radius) continue;
+            const owner = this.actorById(shot.source);
+            if (shot.kind === "meteor") enemy.guardBroken = Math.max(enemy.guardBroken ?? 0, owner && this.has(owner, "meteor-burst") ? 3 : 1.5);
+            if (shot.kind === "bubble") enemy.slow = Math.max(enemy.slow ?? 0, owner && this.has(owner, "bubble-sticky") ? 3 : 1.8);
             this.hitEnemy(enemy, shot.damage, before, shot.kind === "ghost" || shot.kind === "psychic");
             (shot.hits ?? (shot.hits = [])).push(enemy.id);
             if (shot.kind === "ghost" && enemy.hp > 0) {
-              const owner = this.actorById(shot.source);
-              const stronger = owner && this.has(owner, "ghost-haunt");
+              const owner2 = this.actorById(shot.source);
+              const stronger = owner2 && this.has(owner2, "ghost-haunt");
               enemy.haunt = Math.max(enemy.haunt ?? 0, shot.haunt ?? 3);
               enemy.hauntDps = Math.max(enemy.hauntDps ?? 0, shot.damage * (stronger ? 0.46 : 0.32));
               enemy.hauntSlow = stronger ? 0.5 : 0.68;
@@ -2220,15 +2352,15 @@ var __PocketArena = (() => {
       }
     }
     cardShot(shot) {
-      if (shot.kind !== "gust" && shot.kind !== "psychic" && shot.kind !== "bubble") return false;
+      if (shot.kind !== "gust" && shot.kind !== "psychic" && shot.kind !== "bubble" && shot.kind !== "meteor") return false;
       const ctx = this.ctx;
       ctx.save();
       if (shot.kind === "gust") {
         ctx.translate(shot.x, shot.y);
         ctx.rotate(Math.atan2(shot.vy, shot.vx));
         const size = shot.charged ? 35 : 27;
-        ctx.fillStyle = "#86e7c85c";
-        ctx.strokeStyle = "#caffef";
+        ctx.fillStyle = shot.ally ? "#86e7c85c" : "#ff9c7866";
+        ctx.strokeStyle = shot.ally ? "#caffef" : "#ffd4bc";
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(0, -size);
@@ -2237,7 +2369,7 @@ var __PocketArena = (() => {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.strokeStyle = "#86e7c899";
+        ctx.strokeStyle = shot.ally ? "#86e7c899" : "#ff9c7899";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(-22, -12);
@@ -2245,10 +2377,25 @@ var __PocketArena = (() => {
         ctx.moveTo(-28, 0);
         ctx.lineTo(-6, 0);
         ctx.stroke();
+      } else if (shot.kind === "meteor") {
+        ctx.translate(shot.x, shot.y);
+        ctx.rotate(Math.PI / 4 + (this.reducedMotion ? 0 : (shot.age ?? 0) * 5));
+        ctx.fillStyle = "#a9c4ff";
+        ctx.strokeStyle = "#f2f4ff";
+        ctx.lineWidth = 2;
+        rounded(ctx, -23, -6, 46, 12, 4);
+        ctx.fill();
+        ctx.stroke();
+        rounded(ctx, -6, -23, 12, 46, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff0ad";
+        star(ctx, 0, 0, shot.charged ? 13 : 9);
+        ctx.fill();
       } else if (shot.kind === "psychic") {
         ctx.translate(shot.x, shot.y);
         ctx.rotate(this.reducedMotion ? 0 : (shot.age ?? 0) * 8);
-        ctx.strokeStyle = "#f2b7ff";
+        ctx.strokeStyle = shot.ally ? "#f2b7ff" : "#ff8b9f";
         ctx.lineWidth = shot.charged ? 6 : 4;
         ctx.beginPath();
         ctx.moveTo(-19, 0);
@@ -2260,8 +2407,8 @@ var __PocketArena = (() => {
         star(ctx, 0, 0, 8);
         ctx.fill();
       } else {
-        ctx.fillStyle = "#72d9ee44";
-        ctx.strokeStyle = "#9cecff";
+        ctx.fillStyle = shot.ally ? "#9ceadd44" : "#72d9ee44";
+        ctx.strokeStyle = shot.ally ? "#c7ffe5" : "#9cecff";
         ctx.lineWidth = 2;
         circle(ctx, shot.x, shot.y, shot.radius + 3);
         ctx.fill();
@@ -2270,6 +2417,11 @@ var __PocketArena = (() => {
         ctx.beginPath();
         ctx.arc(shot.x - 3, shot.y - 3, 6, Math.PI, Math.PI * 1.6);
         ctx.stroke();
+        if (shot.ally) {
+          ctx.fillStyle = "#fff1a8";
+          star(ctx, shot.x, shot.y + 2, 5);
+          ctx.fill();
+        }
       }
       ctx.restore();
       return true;
@@ -2370,6 +2522,22 @@ var __PocketArena = (() => {
           ctx.font = "bold 23px system-ui";
           ctx.textAlign = "center";
           ctx.fillText(node.done ? "\u2713" : "\u2661", 0, -69);
+        } else if (kind === "collect" && game.level.theme === "orchard") {
+          ctx.fillStyle = "#ffd479";
+          circle(ctx, -7, -13, 13);
+          ctx.fill();
+          circle(ctx, 7, -13, 13);
+          ctx.fill();
+          ctx.strokeStyle = "#69553c";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(0, -24);
+          ctx.lineTo(3, -36);
+          ctx.stroke();
+          ctx.fillStyle = "#b8e08e";
+          ctx.beginPath();
+          ctx.ellipse(9, -32, 10, 5, -0.5, 0, Math.PI * 2);
+          ctx.fill();
         } else if (kind === "collect") {
           ctx.fillStyle = "#9beaff";
           ctx.strokeStyle = "#e7ffff";
@@ -2477,6 +2645,71 @@ var __PocketArena = (() => {
           circle(ctx, 70 + i * 77 % 880, 70 + (i * 113 + (this.reducedMotion ? 0 : time * 6)) % 470, 2);
           ctx.fill();
         }
+      } else if (game.level.theme === "orchard") {
+        for (const [x, y] of [[75, 75], [925, 75], [75, 550], [925, 550]]) {
+          ctx.fillStyle = "#355c3b";
+          circle(ctx, x, y, 26);
+          ctx.fill();
+          ctx.fillStyle = "#f5b76b";
+          circle(ctx, x - 9, y - 4, 6);
+          ctx.fill();
+          circle(ctx, x + 10, y + 9, 6);
+          ctx.fill();
+        }
+      } else if (game.level.theme === "foundry") {
+        ctx.strokeStyle = "#b5c9ff44";
+        ctx.lineWidth = 6;
+        for (const y of [115, 505]) {
+          ctx.beginPath();
+          ctx.moveTo(80, y);
+          ctx.lineTo(920, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#dce7ff";
+        for (const x of [75, 925]) {
+          star(ctx, x, 310, 24, 6);
+          ctx.fill();
+        }
+      } else if (game.level.theme === "marsh") {
+        ctx.fillStyle = "#8fe9ed16";
+        ctx.strokeStyle = "#9bf0ed44";
+        ctx.lineWidth = 2;
+        for (const [x, y] of [[100, 285], [900, 285], [500, 560]]) {
+          ctx.beginPath();
+          ctx.ellipse(x, y, 65, 30, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "#a1d3a0";
+        for (const x of [60, 88, 912, 940]) {
+          ctx.beginPath();
+          ctx.moveTo(x, 510);
+          ctx.lineTo(x + 8, 455);
+          ctx.stroke();
+        }
+      } else if (game.level.theme === "cliffs") {
+        ctx.strokeStyle = "#d7fff033";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 6; i++) {
+          const y = 70 + i * 95, x = 70 + i % 2 * 710;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + 50, y - 20, x + 110, y);
+          ctx.stroke();
+        }
+      } else if (game.level.theme === "aurora") {
+        ctx.fillStyle = "#f2b7ff";
+        for (let i = 0; i < 14; i++) {
+          const x = 55 + i * 137 % 890, y = i % 2 ? 65 : 560;
+          star(ctx, x, y, 5 + i % 3);
+          ctx.fill();
+        }
+        ctx.strokeStyle = "#abd8f233";
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(60, 100);
+        ctx.bezierCurveTo(320, 40, 640, 140, 940, 75);
+        ctx.stroke();
       } else if (game.level.theme === "quarry") {
         ctx.strokeStyle = "#353b3e44";
         ctx.lineWidth = 3;
@@ -2576,7 +2809,7 @@ var __PocketArena = (() => {
         ctx.fillStyle = "#c2db9c";
         circle(ctx, rect.x + 12, rect.y + rect.h - 3, 9);
         ctx.fill();
-        if (game.level.theme === "woods") {
+        if (game.level.theme === "woods" || game.level.theme === "orchard") {
           ctx.fillStyle = "#243842";
           rounded(ctx, rect.x + rect.w * 0.42, rect.y - 8, rect.w * 0.16, rect.h, 5);
           ctx.fill();
@@ -2606,7 +2839,7 @@ var __PocketArena = (() => {
           ctx.lineTo(rect.x + rect.w / 2, rect.y + 26);
           ctx.lineTo(rect.x + rect.w - 15, rect.y + 9);
           ctx.stroke();
-        } else if (game.level.theme === "sky") {
+        } else if (game.level.theme === "sky" || game.level.theme === "foundry" || game.level.theme === "aurora") {
           ctx.fillStyle = "#d6e9df";
           rounded(ctx, rect.x + 10, rect.y - 25, rect.w - 20, 22, 5);
           ctx.fill();
@@ -2792,6 +3025,8 @@ var __PocketArena = (() => {
         combo: [523, 784, 1046, 1318],
         firefly: [784, 1046],
         moonlight: [392, 587, 784, 1175],
+        meteor: [200, 130, 260],
+        bubble: [480, 720, 540],
         gust: [300, 450, 600],
         psychic: [560, 840, 1120],
         crystal: [1046, 784, 1318],
@@ -2808,7 +3043,7 @@ var __PocketArena = (() => {
       tones[event].forEach((frequency, index) => {
         const oscillator = context.createOscillator();
         const gain = context.createGain();
-        const attack = ["attack", "metal", "ghost", "water", "fire", "gust", "psychic"].includes(event);
+        const attack = ["attack", "metal", "ghost", "water", "fire", "gust", "psychic", "meteor", "bubble"].includes(event);
         const start = context.currentTime + index * (event === "water" ? 0.045 : 0.09);
         const duration = event === "ghost" ? 0.2 : event === "water" ? 0.065 : 0.14;
         oscillator.type = event === "ghost" || event === "attack" ? "sine" : event === "water" ? "square" : event === "fire" ? "sawtooth" : "triangle";
@@ -2830,6 +3065,7 @@ var __PocketArena = (() => {
   };
 
   // pokemon_fight/ts/app.ts
+  var ADVENTURES_PER_ROW = 5;
   var validHero = (id) => HEROES.some((item) => item.id === id);
   var validStage = (id) => STAGES.some((item) => item.id === id);
   function preferences() {
@@ -2947,18 +3183,25 @@ var __PocketArena = (() => {
       element("start").disabled = !this.progressFinished && !this.art.pictures.has(this.prefs.character) && !this.art.failed.includes(this.prefs.character);
     }
     makeStages() {
-      for (const item of STAGES) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "stage-card";
-        button.dataset.stage = String(item.id);
-        button.style.setProperty("--stage-color", item.colors.accent);
-        button.addEventListener("click", () => {
-          this.prefs.stage = item.id;
-          this.refreshStages();
-          this.save();
-        });
-        element("stage-list").append(button);
+      for (let offset = 0; offset < STAGES.length; offset += ADVENTURES_PER_ROW) {
+        const row = document.createElement("div");
+        row.className = "stage-row";
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", "Adventures " + (offset + 1) + " to " + Math.min(offset + ADVENTURES_PER_ROW, STAGES.length));
+        for (const item of STAGES.slice(offset, offset + ADVENTURES_PER_ROW)) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "stage-card";
+          button.dataset.stage = String(item.id);
+          button.style.setProperty("--stage-color", item.colors.accent);
+          button.addEventListener("click", () => {
+            this.prefs.stage = item.id;
+            this.refreshStages();
+            this.save();
+          });
+          row.append(button);
+        }
+        element("stage-list").append(row);
       }
       this.refreshStages();
     }
@@ -3233,7 +3476,7 @@ var __PocketArena = (() => {
           const next = STAGES[game.level.id + 1];
           element("next-stage").hidden = game.phase !== "won" || !next;
           text("next-stage", next ? "Next: " + next.name : "Adventure complete");
-          text("result-title", game.phase === "won" ? this.prefs.cleared.length === STAGES.length ? "All five badges earned!" : game.level.name + " cleared!" : "A good try, trainer!");
+          text("result-title", game.phase === "won" ? this.prefs.cleared.length === STAGES.length ? "All " + STAGES.length + " badges earned!" : game.level.name + " cleared!" : "A good try, trainer!");
           text("result-description", game.phase === "won" ? "You defeated " + game.level.boss.name + " with " + hero(this.prefs.character).name + ". " + (game.objectiveComplete ? "Bonus badge earned, too!" : "Try the bonus mission next time.") : "Every battle is practice. Try moving away from the glowing danger zones.");
           text("result-stats", game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played" + (game.crystals.length ? "  /  " + game.crystalsBroken + " crystal tricks" : "") + (game.lanterns.length ? "  /  " + game.moonlightsLit + " moonlights lit" : ""));
           const playerCombo2 = game.comboForActor(game.player);
@@ -3258,6 +3501,7 @@ var __PocketArena = (() => {
       element("powerup-status").classList.toggle("crystal-power", (game.player.crystalPower ?? 0) > 0);
       element("boss-hud").hidden = !game.bossArrived;
       element("boss-health").value = game.boss ? game.boss.hp / game.boss.maxHp * 100 : 0;
+      element("boss-health").setAttribute("aria-label", game.level.boss.name + " health");
       text("boss-name", game.level.boss.name.toUpperCase() + (game.bossEnraged ? " - PHASE 2" : ""));
       const warning = game.hazards.find((hazard) => !hazard.fired);
       text("boss-tip", warning && game.lanterns.some((lantern) => lantern.light > 0) ? "Dodge the ground marks! Moonlight catches shots." : warning && game.crystalFocus ? "Lure the cracks into a tall crystal!" : warning ? warning.kind === "line" ? "Dodge the stripe!" : "Leave the circle!" : "Find an opening!");

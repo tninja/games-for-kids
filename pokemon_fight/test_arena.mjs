@@ -24,8 +24,8 @@ function advance(game, seconds, input = { x: 0, y: 0 }) {
   for (let i = 0; i < Math.ceil(seconds / dt); i++) game.step(dt, input);
 }
 
-test("Both favorite Pokemon and the complete six-character roster can start solo or with an optional partner", () => {
-  assert.deepEqual(HEROES.map(item => item.id), ["steelix", "duskull", "greninja", "darmanitan", "salamence", "espathra"]);
+test("Both favorite Pokemon and the complete eight-character roster can start solo or with an optional partner", () => {
+  assert.deepEqual(HEROES.map(item => item.id), ["steelix", "duskull", "greninja", "darmanitan", "salamence", "espathra", "metagross", "araquanid"]);
   for (const spec of HEROES) {
     const solo = fresh(spec.id);
     assert.equal(solo.player.art, spec.id);
@@ -255,12 +255,12 @@ test("A controlled player can navigate around a shelter rather than passing thro
 });
 
 // A deterministic movement-only driver checks encounter reachability, not child skill.
-function driver(game) {
+function driver(game, cautious = true) {
   const player = game.player;
   const navigate = (point, goal, radius) => game.navigate(point, goal, radius);
-  const blocked = (a, b) => game.blocked(a, b, game.player.art === "greninja" ? 9 : 3);
+  const blocked = (a, b) => game.blocked(a, b, game.player.art === "greninja" ? 9 : game.player.art === "metagross" ? 14 : game.player.art === "araquanid" ? 13 : game.player.art === "salamence" ? 12 : 3);
   const walkable = (point, radius) => game.walkable(point, radius);
-  const warnings = game.hazards.filter(hazard => !hazard.fired).map(hazard => ({ ...hazard }));
+  const warnings = game.hazards.filter(hazard => !hazard.fired || hazard.payload === "acid" && hazard.life > 0).map(hazard => ({ ...hazard }));
   for (const enemy of game.enemies) if ((enemy.windup ?? 0) > 0) warnings.push({ ...enemy, kind: "line", end: game.chargeEnd(enemy), radius: 20 });
   const margin = (point, hazard) => (hazard.kind === "line" ? segmentDistance(point, hazard, hazard.end) : pointDistance(point, hazard)) - hazard.radius - RADIUS;
   if (warnings.some(hazard => margin(player, hazard) < 28)) {
@@ -274,14 +274,26 @@ function driver(game) {
     }
     if (best) return best.direction;
   }
-  const threat = game.shots.find(shot => !shot.ally && pointDistance(player, shot) < 100);
+  // Fixed replays exercise both short cautious dodges and longer steady routes.
+  // A winning replay establishes reachability, not that every strategy must win.
+  const threat = game.shots.find(shot => {
+    if (shot.ally || pointDistance(player, shot) > 150) return false;
+    const speedSquared = shot.vx * shot.vx + shot.vy * shot.vy;
+    const time = ((player.x - shot.x) * shot.vx + (player.y - shot.y) * shot.vy) / Math.max(1, speedSquared);
+    return time > 0 && time < 0.85 && pointDistance(player, { x: shot.x + shot.vx * time, y: shot.y + shot.vy * time }) < RADIUS + shot.radius + 14;
+  });
   if (threat) {
-    let dx = threat.kind === "ghost" ? player.x - threat.x : -threat.vy;
-    let dy = threat.kind === "ghost" ? player.y - threat.y : threat.vx;
-    const length = Math.hypot(dx, dy) || 1;
-    dx = dx / length * 120; dy = dy / length * 120;
-    if (!walkable({ x: player.x + dx * 0.4, y: player.y + dy * 0.4 }, RADIUS)) [dx, dy] = [-dy, dx];
-    return navigate(player, { x: player.x + dx, y: player.y + dy }, RADIUS);
+    const away = { x: player.x - threat.x, y: player.y - threat.y };
+    const sideways = [{ x: -threat.vy, y: threat.vx }, { x: threat.vy, y: -threat.vx }];
+    const choices = threat.kind === "ghost" ? cautious ? [away, ...sideways] : [away] : [...sideways, away];
+    const routes = choices.flatMap(vector => (cautious ? [90, 45] : [90]).map(travel => {
+      const length = Math.hypot(vector.x, vector.y) || 1;
+      const goal = { x: player.x + vector.x / length * travel, y: player.y + vector.y / length * travel };
+      const safe = walkable(goal, RADIUS) && !game.blocked(player, goal, RADIUS) && (!cautious || warnings.every(hazard => margin(goal, hazard) >= 10));
+      const clearance = Math.min(...game.enemies.filter(enemy => enemy.hp > 0).map(enemy => pointDistance(goal, enemy) - enemy.radius), 500);
+      return { goal, safe, clearance };
+    })).filter(route => route.safe).sort((a, b) => b.clearance - a.clearance);
+    if (routes[0]) return navigate(player, routes[0].goal, RADIUS);
   }
   const healing = game.pickups.find(item => item.kind === "health" && player.hp < player.maxHp - 1 && pointDistance(item, player) < 170);
   if (healing) return navigate(player, healing, RADIUS);
@@ -577,11 +589,11 @@ test("Phone portrait and landscape views enlarge Pokemon and keep edge portraits
   assert.ok(bossHead >= 0 && playerFeet <= 420, "Frame both pictures when the phone has enough vertical room");
 });
 
-test("Five stages have distinct layouts, themes, bosses, and bonus missions with reachable landmarks", () => {
-  assert.equal(STAGES.length, 5);
-  assert.equal(new Set(STAGES.map(stage => stage.theme)).size, 5);
-  assert.equal(new Set(STAGES.map(stage => JSON.stringify(stage.cover))).size, 5);
-  assert.equal(new Set(STAGES.map(stage => stage.boss.style)).size, 5);
+test("Ten stages have distinct layouts, themes, bosses, and bonus missions with reachable landmarks", () => {
+  assert.equal(STAGES.length, 10);
+  assert.equal(new Set(STAGES.map(stage => stage.theme)).size, 10);
+  assert.equal(new Set(STAGES.map(stage => JSON.stringify(stage.cover))).size, 10);
+  assert.equal(new Set(STAGES.map(stage => stage.boss.style)).size, 10);
   assert.equal(new Set(STAGES.map(stage => stage.goal.kind)).size, 5);
   for (const stage of STAGES) {
     const game = new ArenaGame({ character: "steelix", buddy: null, stage: stage.id, difficulty: "relaxed", seed: 5 });
@@ -689,10 +701,10 @@ test("The stage leaders cast different telegraphed patterns and hostile projecti
       assert.ok(game.shots.some(shot => !shot.ally && shot.kind === (stage.boss.style === "haunt" ? "ghost" : "water")), stage.name);
     }
   }
-  assert.equal(new Set(signatures).size, 5);
+  assert.equal(new Set(signatures).size, 10);
 });
 
-test("All five stages can be completed by every hero without an AI partner", context => {
+test("All ten stages can be completed by every hero without an AI partner", context => {
   for (const stage of STAGES) for (const spec of HEROES) {
     const game = new ArenaGame({ character: spec.id, buddy: null, stage: stage.id, difficulty: "relaxed", seed: 23 });
     for (let i = 0; i < 60 * 330 && ["playing", "upgrade"].includes(game.phase); i++) {
@@ -718,18 +730,32 @@ test("Water targeting uses projectile width at a shelter corner instead of repea
   assert.equal(game.targetId, 101);
 });
 
-test("The expanded maps support standard difficulty and a growing optional buddy through all five leaders", () => {
+test("The expanded maps support standard difficulty and a growing optional buddy through all ten leaders", context => {
   const configurations = [
+    { character: "greninja", buddy: null, difficulty: "standard" },
+    { character: "metagross", buddy: null, difficulty: "standard" },
+    { character: "araquanid", buddy: null, difficulty: "standard" },
     { character: "steelix", buddy: "duskull", difficulty: "relaxed" },
-    { character: "duskull", buddy: "steelix", difficulty: "standard" },
-    { character: "greninja", buddy: null, difficulty: "standard" }
+    { character: "duskull", buddy: "steelix", difficulty: "standard" }
   ];
-  for (const stage of STAGES) for (const configuration of configurations) {
+  // Check the newest maps first so failures surface without replaying the old maps.
+  for (const stage of [...STAGES].reverse()) for (const configuration of configurations) {
     const game = new ArenaGame({ ...configuration, stage: stage.id, seed: 31 });
+    let bossEntryHp;
+    const damageTrace = [];
     for (let i = 0; i < 60 * 330 && ["playing", "upgrade"].includes(game.phase); i++) {
       if (game.phase === "upgrade") game.chooseUpgrade(game.upgradeChoices[0].id);
-      else game.step(dt, driver(game));
+      else {
+        const hp = game.player.hp;
+        game.step(dt, driver(game, false));
+        if (game.bossArrived && bossEntryHp === undefined) bossEntryHp = game.player.hp;
+        if (game.player.hp < hp) {
+          damageTrace.push({ time: +game.elapsed.toFixed(2), damage: hp - game.player.hp, bossGap: game.boss ? +pointDistance(game.player, game.boss).toFixed(1) : null });
+          if (damageTrace.length > 8) damageTrace.shift();
+        }
+      }
     }
+    if (game.phase !== "won") context.diagnostic(JSON.stringify({ stage: stage.name, configuration, bossEntryHp, bossHp: game.boss?.hp, damageTrace }));
     assert.equal(game.phase, "won", stage.name + " / " + JSON.stringify(configuration) + ": " + game.elapsed.toFixed(1) + "s, " + game.player.hp + "hp");
     if (game.buddy) {
       assert.equal(game.buddyUpgrades.length, 2);

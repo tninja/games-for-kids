@@ -1,14 +1,14 @@
 import { COVER, type ArtId, type Point, type Rect } from "./data";
 
-export type StageId = 0 | 1 | 2 | 3 | 4;
+export type StageId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type EnemyRole = "chaser" | "shooter" | "charger" | "guard";
 export type GoalKind = "defeat" | "rescue" | "collect" | "lantern" | "beacon";
 export interface Stage {
   id: StageId; name: string; subtitle: string; symbol: string;
-  theme: "meadow" | "woods" | "quarry" | "ember" | "sky";
+  theme: "meadow" | "woods" | "quarry" | "ember" | "sky" | "orchard" | "foundry" | "marsh" | "cliffs" | "aurora";
   colors: { ground: string; edge: string; line: string; stone: string; leaf: string; accent: string };
   cover: readonly Rect[];
-  boss: { art: ArtId; name: string; style: "punch" | "haunt" | "quake" | "eruption" | "water" };
+  boss: { art: ArtId; name: string; style: "punch" | "haunt" | "quake" | "eruption" | "water" | "acid" | "meteor" | "tide" | "cyclone" | "mirage" };
   enemies: readonly EnemyRole[];
   enemyArt: Partial<Record<EnemyRole, ArtId>>;
   strength: number;
@@ -54,7 +54,48 @@ export const STAGES: readonly Stage[] = [
     boss: { art: "greninja", name: "Greninja", style: "water" },
     enemies: ["charger", "guard", "shooter", "chaser"], enemyArt: { charger: "greninja", shooter: "spewpa" }, strength: 1.2,
     goal: { kind: "beacon", label: "Charge 2 sky beacons", count: 2, points: [{ x: 130, y: 310 }, { x: 870, y: 310 }] }
+  },
+  {
+    id: 5, name: "Orchard Hollow", subtitle: "Follow the golden apple trail", symbol: "\u274B", theme: "orchard",
+    colors: { ground: "#567143", edge: "#344a36", line: "#f1de9b", stone: "#a7b478", leaf: "#769c51", accent: "#ffd479" },
+    cover: [{ x: 230, y: 220, w: 90, h: 85 }, { x: 680, y: 220, w: 90, h: 85 }, { x: 350, y: 365, w: 90, h: 60 }, { x: 560, y: 365, w: 90, h: 60 }],
+    boss: { art: "appletun", name: "Appletun", style: "acid" },
+    enemies: ["shooter", "chaser", "charger", "shooter"], enemyArt: { shooter: "appletun", chaser: "spewpa" }, strength: 1.12,
+    goal: { kind: "collect", label: "Gather 5 golden apples", count: 5, points: [{ x: 120, y: 140 }, { x: 880, y: 140 }, { x: 120, y: 500 }, { x: 880, y: 500 }, { x: 500, y: 300 }] }
+  },
+  {
+    id: 6, name: "Meteor Foundry", subtitle: "Power up the star engines", symbol: "\u2715", theme: "foundry",
+    colors: { ground: "#505d72", edge: "#2b354b", line: "#c8d8f1", stone: "#a0aec8", leaf: "#788ba6", accent: "#bacbff" },
+    cover: [{ x: 240, y: 190, w: 110, h: 90 }, { x: 650, y: 190, w: 110, h: 90 }, { x: 240, y: 370, w: 110, h: 90 }, { x: 650, y: 370, w: 110, h: 90 }],
+    boss: { art: "metagross", name: "Metagross", style: "meteor" },
+    enemies: ["guard", "shooter", "charger", "guard"], enemyArt: { guard: "metagross", shooter: "spewpa" }, strength: 1.16,
+    goal: { kind: "beacon", label: "Charge 3 star engines", count: 3, points: [{ x: 145, y: 310 }, { x: 855, y: 310 }, { x: 500, y: 275 }] }
+  },
+  {
+    id: 7, name: "Bubble Marsh", subtitle: "Help friends across the reeds", symbol: "\u25CB", theme: "marsh",
+    colors: { ground: "#406f73", edge: "#23464f", line: "#b1e7dc", stone: "#8ab9ab", leaf: "#5c9e84", accent: "#9bf0ed" },
+    cover: [{ x: 390, y: 220, w: 220, h: 45 }, { x: 235, y: 330, w: 80, h: 50 }, { x: 685, y: 330, w: 80, h: 50 }],
+    boss: { art: "araquanid", name: "Araquanid", style: "tide" },
+    enemies: ["shooter", "chaser", "shooter", "charger"], enemyArt: { shooter: "araquanid", chaser: "spewpa" }, strength: 1.18,
+    goal: { kind: "rescue", label: "Help 3 marsh friends", count: 3, points: [{ x: 145, y: 150 }, { x: 855, y: 150 }, { x: 500, y: 390 }] }
+  },
+  {
+    id: 8, name: "Storm Cliffs", subtitle: "Face the soaring challengers", symbol: "\u224B", theme: "cliffs",
+    colors: { ground: "#697b83", edge: "#3c5364", line: "#d8efdf", stone: "#b5c8be", leaf: "#89a8a1", accent: "#9ef3d0" },
+    cover: [{ x: 200, y: 190, w: 120, h: 55 }, { x: 680, y: 190, w: 120, h: 55 }, { x: 320, y: 345, w: 90, h: 95 }, { x: 590, y: 345, w: 90, h: 95 }],
+    boss: { art: "salamence", name: "Salamence", style: "cyclone" },
+    enemies: ["charger", "shooter", "chaser", "guard"], enemyArt: { charger: "salamence", shooter: "araquanid" }, strength: 1.2,
+    goal: { kind: "defeat", label: "Clear 15 cliff challengers", count: 15, points: [] }
+  },
+  {
+    id: 9, name: "Aurora Garden", subtitle: "Light the final constellation", symbol: "\u2727", theme: "aurora",
+    colors: { ground: "#625477", edge: "#35334f", line: "#ebd0ed", stone: "#b6a7c8", leaf: "#9a87b5", accent: "#f2b7ff" },
+    cover: [{ x: 235, y: 210, w: 85, h: 155 }, { x: 680, y: 210, w: 85, h: 155 }, { x: 395, y: 370, w: 70, h: 65 }, { x: 535, y: 370, w: 70, h: 65 }],
+    boss: { art: "espathra", name: "Espathra", style: "mirage" },
+    enemies: ["shooter", "charger", "guard", "chaser"], enemyArt: { shooter: "araquanid", guard: "metagross", chaser: "spewpa" }, strength: 1.24,
+    goal: { kind: "lantern", label: "Light 3 star lanterns", count: 3, points: [{ x: 130, y: 335 }, { x: 870, y: 335 }, { x: 500, y: 280 }] }
   }
+
 ];
 
 export function stage(id: number = 0): Stage { return STAGES.find(item => item.id === id) ?? STAGES[0]; }

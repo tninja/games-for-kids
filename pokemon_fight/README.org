@@ -3,9 +3,9 @@
 * Play
 
 A single-player TypeScript arena game for John and Luke. Choose Radiant Steelix,
-Duskull, Greninja, Darmanitan, Salamence, or Espathra. Move with arrow keys / WASD on a computer or the
+Duskull, Greninja, Darmanitan, Salamence, Espathra, Metagross, or Araquanid. Move with arrow keys / WASD on a computer or the
 thumbstick on iPhone. Targeting, basic attacks, pickup collection, and charged
-specials are automatic. The computer buddy is optional. All six are available
+specials are automatic. The computer buddy is optional. All eight are available
 immediately, and each is designed to work without a buddy.
 
 The first visit offers a safe movement practice. Pick an adventure, clear two
@@ -37,9 +37,9 @@ Every setting retains visible attack warnings, automatic attacks, the safe
 movement tutorial, and the same two upgrade breaks. Easy keeps the original
 relaxed battle tuning. Normal adds action without adding controls.
 
-* Five adventures
+* Ten adventures in two rows
 
-All five stages are available from the start. Each has its own map, scenery,
+All ten stages are available from the start. Each has its own map, scenery,
 enemy mix, leader patterns, and optional bonus mission.
 
 | Stage          | Leader          | Bonus mission                |
@@ -49,8 +49,19 @@ enemy mix, leader patterns, and optional bonus mission.
 | Crystal Quarry | Radiant Steelix | Gather four crystals         |
 | Ember Ruins    | Darmanitan      | Light three lanterns         |
 | Sky Temple     | Greninja        | Charge two sky beacons       |
+| Orchard Hollow | Appletun        | Gather five golden apples    |
+| Meteor Foundry | Metagross       | Charge three star engines    |
+| Bubble Marsh   | Araquanid       | Help three marsh friends     |
+| Storm Cliffs   | Salamence       | Clear fifteen challengers    |
+| Aurora Garden  | Espathra        | Light three star lanterns    |
 
-Walk onto crystals to collect them. Stand near friends or lanterns for a short
+Adventures 1-5 form the first row; adventures 6-10 form the second row. On phones,
+each row scrolls horizontally on its own, keeping the cards readable and the new
+adventures visible as a separate row. All ten are available immediately. Existing
+badges, hero preferences, and original stage IDs survive the expansion. Winning
+Sky Temple offers Orchard Hollow next; Aurora Garden is now the final adventure.
+
+Walk onto crystals or golden apples to collect them. Stand near friends or lanterns for a short
 moment, or remain by a sky beacon for two seconds. A filling ring shows progress.
 Completing a bonus restores two hearts and charges the special. The leader
 arrives even if the bonus is unfinished, so children can finish each adventure
@@ -63,7 +74,9 @@ the chosen Pokemon and buddy settings stay selected.
 
 The woodland leader creates haunting wisps, the quarry leader opens ground
 fissures, the ruins leader calls delayed eruptions, and the temple leader fires
-water-star fans. Each has a marked second phase. The safe tutorial uses its own
+water-star fans. The second row adds Appletun's lingering slime pools,
+Metagross's meteor crosses, Araquanid's bubble tides, Salamence's radial wind
+blades, and Espathra's offset psychic mirages. Each has a marked second phase. The safe tutorial uses its own
 simple obstacle layout before switching to the selected stage's map.
 
 * Crystal tricks in the quarry
@@ -89,8 +102,10 @@ refreshes rather than stacks the duration. Attacks remain automatic:
 | Darmanitan | Two fireballs with giant splash bursts           |
 | Salamence  | Three piercing wind blades                       |
 | Espathra   | Wider psychic splashes                           |
+| Metagross  | A three-fist falling-star volley                  |
+| Araquanid  | A five-bubble parade                              |
 
-All six powers also increase attack damage and speed for their short duration.
+All eight powers also increase attack damage and speed for their short duration.
 Pillars have tall faceted art and a ground ring; bonus crystals remain small
 collectibles. A nearby pillar shows a short lure-and-dodge cue, and an offscreen
 power orb takes priority over the regular bonus pointer. The result screen counts
@@ -98,7 +113,7 @@ crystal tricks. Pausing and upgrade dialogs freeze the power timer; a new
 adventure resets pillars and temporary powers. Crystal tricks are optional and
 do not gate the leader, bonus collection, victory, or progress to the next stage.
 
-* Six ways to battle
+* Eight ways to battle
 
 | Pokemon           | Automatic basic attack                             |
 |-------------------+----------------------------------------------------|
@@ -108,6 +123,8 @@ do not gate the leader, bonus collection, victory, or progress to the next stage
 | Darmanitan        | Lobbed fireballs explode and leave flame patches   |
 | Salamence         | Twin wind blades pierce targets and push them back |
 | Espathra          | Psychic spirals cross cover, daze and splash       |
+| Metagross         | Meteor fists break shields and burst nearby rivals |
+| Araquanid         | Seeking bubble fans slow nearby challengers     |
 
 Each attack has its own shape, timing, sound, and collision behavior. Friendly
 flame patches have mint-colored borders and never damage the player or buddy.
@@ -132,6 +149,8 @@ no extra dialog or input and no consumption of the player's three choices:
 | Darmanitan  | Double fire          | Big bloom             |
 | Salamence   | Sky fan              | Dragon stream         |
 | Espathra    | Twin eyes            | Spiral bloom          |
+| Metagross   | Double mash          | Meteor bloom          |
+| Araquanid   | Bubble parade        | Sticky bubbles        |
 
 The player's upgrade panel reports the buddy's new skill. A downed buddy still
 learns its upgrade and uses it after being helped back up. Both characters'
@@ -141,6 +160,13 @@ Chargers mark an orange stripe before dashing in a locked direction. Shielded
 guards slowly turn their front shield: flank them, use haunting or fire, or break
 the shield with Steelix's special. Machamp changes attack combinations at half
 health, adding a cross punch and a slam at the player's previous position.
+
+Metagross is a slower, sturdy character with twelve hearts and an automatic
+Meteor guard shield. Its punches crack a frontal shield so following attacks can
+get through. Araquanid uses slower bubbles that gently seek the chosen rival,
+control enemy movement, and give it an
+automatic Bubble shelter. Their original enemy versions keep their own attacks;
+choosing one as a hero does not remove it from rival encounters.
 
 * Second-batch card rivals
 
@@ -200,7 +226,7 @@ A moon pointer guides a carried swarm toward a lantern or helps finish a partial
 charge. The regular lost-friend pointer remains available between deliveries.
 
 The result screen counts moonlight activations. This interaction is optional for
-all six heroes, solo or with a buddy; bonus rescue and adventure victory do not
+all eight heroes, solo or with a buddy; bonus rescue and adventure victory do not
 require lighting a lantern. Moonlight and firefly clocks pause with the game and
 upgrade dialog, and a new adventure resets their state. The phone camera and
 Pokemon portrait sizes are unchanged.
@@ -208,7 +234,7 @@ Pokemon portrait sizes are unchanged.
 * Phone view and controls
 
 Pause with the button, Escape, or P. Switching tabs or losing window focus also
-pauses the game. Use Relaxed for a gentler first round. Landscape gives more room
+pauses the game. Use Easy for a gentler first round. Landscape gives more room
 on a phone; portrait is also supported. Settings are saved locally when available.
 
 On phones and narrow windows, a close-up camera follows the player and looks

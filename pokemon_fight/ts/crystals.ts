@@ -19,5 +19,7 @@ export const CRYSTAL_POWER_NAMES: Record<HeroId, string> = {
   greninja: "Returning star storm",
   darmanitan: "Giant fire blooms",
   salamence: "Sweeping sky blades",
-  espathra: "Spiral star bloom"
+  espathra: "Spiral star bloom",
+  metagross: "Falling star volley",
+  araquanid: "Bubble parade"
 };

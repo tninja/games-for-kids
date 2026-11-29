@@ -182,10 +182,10 @@ test("All four published attacks render with their new shapes and distinct synth
   assert.equal(new Set(profiles).size, 4);
 });
 
-test("All five adventures are selectable, victory opens the next stage, and badges survive a reload", async () => {
+test("All ten adventures are selectable, victory opens the next stage, and badges survive a reload", async () => {
   const ui = await browser();
   const cards = ui.document.querySelectorAll(".stage-card");
-  assert.equal(cards.length, 5);
+  assert.equal(cards.length, 10);
   assert.ok(cards.every(card => !card.disabled));
   cards[1].click();
   const game = ui.start("steelix");
@@ -207,8 +207,8 @@ test("All five adventures are selectable, victory opens the next stage, and badg
   const restoredCards = restored.document.querySelectorAll(".stage-card");
   assert.ok(restoredCards[1].innerHTML.includes("Badge + bonus earned"));
   assert.equal(restoredCards[2].attributes["aria-pressed"], "true");
-  assert.equal(restored.nodes.get("badge-count").textContent, "1 / 5 badges");
-  restoredCards[4].click();
+  assert.equal(restored.nodes.get("badge-count").textContent, "1 / 10 badges");
+  restoredCards[9].click();
   const final = restored.start("duskull");
   final.phase = "won"; restored.frame();
   assert.equal(restored.nodes.get("next-stage").hidden, true);
@@ -281,7 +281,7 @@ test("Legacy Easy defaults migrate once without losing badges, and choosing Easy
   })]]);
   const ui = await browser(390, 470, storage);
   assert.equal(ui.nodes.get("difficulty").value, "standard");
-  assert.equal(ui.nodes.get("badge-count").textContent, "2 / 5 badges");
+  assert.equal(ui.nodes.get("badge-count").textContent, "2 / 10 badges");
   assert.equal(ui.document.querySelectorAll(".stage-card")[2].attributes["aria-pressed"], "true");
   assert.ok(ui.document.querySelectorAll(".character").find(node => node.dataset.character === "duskull").attributes["aria-pressed"] === "true");
   ui.nodes.get("difficulty").value = "relaxed"; ui.nodes.get("difficulty").dispatch("change");
@@ -304,7 +304,7 @@ test("Invalid saved difficulty falls back to Normal while a valid new choice rem
 
 test("The new card heroes select, save, and draw distinct wind and psychic attack shapes", async () => {
   const ui = await browser();
-  assert.equal(ui.document.querySelectorAll(".character").length, 6);
+  assert.equal(ui.document.querySelectorAll(".character").length, 8);
   for (const [character, kind, shape] of [["salamence", "gust", "quadraticCurveTo"], ["espathra", "psychic", "bezierCurveTo"]]) {
     const game = ui.start(character);
     game.player.energy = 0;
@@ -315,4 +315,28 @@ test("The new card heroes select, save, and draw distinct wind and psychic attac
     const restored = await browser(390, 470, ui.storage);
     assert.equal(restored.document.querySelectorAll(".character").find(node => node.dataset.character === character).attributes["aria-pressed"], "true");
   }
+});
+
+
+test("Adventures occupy two rows of five and progression crosses into row two without losing old badges", async () => {
+  const storage = new Map([["pocket-arena-v1", JSON.stringify({ character: "steelix", buddy: "duskull", practiced: true,
+    difficulty: "standard", difficultyVersion: 2, stage: 4, cleared: [0, 1, 2, 3], bonuses: [0, 1] })]]);
+  const ui = await browser(390, 470, storage);
+  const rows = ui.document.querySelectorAll(".stage-row");
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map(row => row.children.map(card => Number(card.dataset.stage))), [[0,1,2,3,4],[5,6,7,8,9]]);
+  const game = ui.start("metagross", "araquanid");
+  assert.equal(game.level.id, 4); game.phase = "won"; ui.frame();
+  assert.equal(ui.nodes.get("next-stage").hidden, false);
+  ui.nodes.get("next-stage").click(); ui.frame();
+  assert.equal(ui.exported.app.game.level.id, 5);
+  assert.equal(ui.exported.app.game.player.art, "metagross");
+  assert.equal(ui.exported.app.game.buddy.art, "araquanid");
+  const restored = await browser(390, 470, storage);
+  assert.equal(restored.nodes.get("badge-count").textContent, "5 / 10 badges");
+  assert.equal(restored.document.querySelectorAll(".stage-card")[5].attributes["aria-pressed"], "true");
+  assert.deepEqual(JSON.parse(storage.get("pocket-arena-v1")).bonuses, [0, 1]);
+  restored.document.querySelectorAll(".stage-card")[9].click();
+  const final = restored.start("metagross", "araquanid"); final.phase = "won"; restored.frame();
+  assert.equal(restored.nodes.get("next-stage").hidden, true);
 });

@@ -11,7 +11,7 @@ test("Both designated second-batch cards are playable alongside the original fav
     assert.ok(entry, file + " must have illustration metadata");
     assert.ok(HEROES.some(hero => hero.id === entry[0]), file + " must be controllable");
   }
-  assert.equal(HEROES.length, 6);
+  assert.equal(HEROES.length, 8);
   assert.ok(HEROES.some(hero => hero.id === "steelix"));
   assert.ok(HEROES.some(hero => hero.id === "duskull"));
 });

@@ -17,6 +17,7 @@ export { arenaView } from "./view";
 export { STAGES } from "./stages";
 
 interface Preferences { character: HeroId; buddy: HeroId; companion: boolean; difficulty: DifficultyId; difficultyVersion: 2; practiced: boolean; sound: boolean; stage: StageId; cleared: StageId[]; bonuses: StageId[] }
+const ADVENTURES_PER_ROW = 5;
 const validHero = (id: unknown): id is HeroId => HEROES.some(item => item.id === id);
 const validStage = (id: unknown): id is StageId => STAGES.some(item => item.id === id);
 function preferences(): Preferences {
@@ -123,12 +124,18 @@ export class PocketArenaApp {
     element<HTMLButtonElement>("start").disabled = !this.progressFinished && !this.art.pictures.has(this.prefs.character) && !this.art.failed.includes(this.prefs.character);
   }
   private makeStages(): void {
-    for (const item of STAGES) {
-      const button = document.createElement("button");
-      button.type = "button"; button.className = "stage-card"; button.dataset.stage = String(item.id);
-      button.style.setProperty("--stage-color", item.colors.accent);
-      button.addEventListener("click", () => { this.prefs.stage = item.id; this.refreshStages(); this.save(); });
-      element("stage-list").append(button);
+    for (let offset = 0; offset < STAGES.length; offset += ADVENTURES_PER_ROW) {
+      const row = document.createElement("div");
+      row.className = "stage-row"; row.setAttribute("role", "group");
+      row.setAttribute("aria-label", "Adventures " + (offset + 1) + " to " + Math.min(offset + ADVENTURES_PER_ROW, STAGES.length));
+      for (const item of STAGES.slice(offset, offset + ADVENTURES_PER_ROW)) {
+        const button = document.createElement("button");
+        button.type = "button"; button.className = "stage-card"; button.dataset.stage = String(item.id);
+        button.style.setProperty("--stage-color", item.colors.accent);
+        button.addEventListener("click", () => { this.prefs.stage = item.id; this.refreshStages(); this.save(); });
+        row.append(button);
+      }
+      element("stage-list").append(row);
     }
     this.refreshStages();
   }
@@ -342,7 +349,7 @@ export class PocketArenaApp {
         const next = STAGES[game.level.id + 1];
         element("next-stage").hidden = game.phase !== "won" || !next;
         text("next-stage", next ? "Next: " + next.name : "Adventure complete");
-        text("result-title", game.phase === "won" ? this.prefs.cleared.length === STAGES.length ? "All five badges earned!" : game.level.name + " cleared!" : "A good try, trainer!");
+        text("result-title", game.phase === "won" ? this.prefs.cleared.length === STAGES.length ? "All " + STAGES.length + " badges earned!" : game.level.name + " cleared!" : "A good try, trainer!");
         text("result-description", game.phase === "won" ? "You defeated " + game.level.boss.name + " with " + hero(this.prefs.character).name + ". " + (game.objectiveComplete ? "Bonus badge earned, too!" : "Try the bonus mission next time.") : "Every battle is practice. Try moving away from the glowing danger zones.");
         text("result-stats", game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played" + (game.crystals.length ? "  /  " + game.crystalsBroken + " crystal tricks" : "") + (game.lanterns.length ? "  /  " + game.moonlightsLit + " moonlights lit" : ""));
         const playerCombo = game.comboForActor(game.player);
@@ -367,6 +374,7 @@ export class PocketArenaApp {
     element("powerup-status").classList.toggle("crystal-power", (game.player.crystalPower ?? 0) > 0);
     element("boss-hud").hidden = !game.bossArrived;
     element<HTMLProgressElement>("boss-health").value = game.boss ? game.boss.hp / game.boss.maxHp * 100 : 0;
+    element("boss-health").setAttribute("aria-label", game.level.boss.name + " health");
     text("boss-name", game.level.boss.name.toUpperCase() + (game.bossEnraged ? " - PHASE 2" : ""));
     const warning = game.hazards.find(hazard => !hazard.fired);
     text("boss-tip", warning && game.lanterns.some(lantern => lantern.light > 0) ? "Dodge the ground marks! Moonlight catches shots." : warning && game.crystalFocus ? "Lure the cracks into a tall crystal!" : warning ? warning.kind === "line" ? "Dodge the stripe!" : "Leave the circle!" : "Find an opening!");

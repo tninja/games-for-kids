@@ -28,6 +28,12 @@ export const UPGRADES: readonly Upgrade[] = [
   { id: "psy-wide", category: "attack", hero: "espathra", name: "Spiral bloom", description: "Psychic splashes reach a much wider circle.", symbol: "\u25CE" },
   { id: "psy-twins", category: "attack", hero: "espathra", name: "Twin eyes", description: "A second psychic spiral follows the first.", symbol: "\u2637" },
   { id: "psy-mend", category: "defense", hero: "espathra", name: "Kind eyes", description: "Spiral drain restores one more heart.", symbol: "\u2661" },
+  { id: "meteor-twins", category: "attack", hero: "metagross", name: "Double mash", description: "A second meteor fist follows the first.", symbol: "\u2715" },
+  { id: "meteor-burst", category: "attack", hero: "metagross", name: "Meteor bloom", description: "Wider bursts keep rival shields broken longer.", symbol: "\u2737" },
+  { id: "meteor-armor", category: "defense", hero: "metagross", name: "Heavy armor", description: "Three extra hearts and a fresh heal.", symbol: "\u2B21" },
+  { id: "bubble-fan", category: "attack", hero: "araquanid", name: "Bubble parade", description: "Five bubbles spread out across the path.", symbol: "\u25CB" },
+  { id: "bubble-sticky", category: "attack", hero: "araquanid", name: "Sticky bubbles", description: "Challengers stay slowed for longer.", symbol: "\u2248" },
+  { id: "bubble-guard", category: "defense", hero: "araquanid", name: "Cozy bubbles", description: "Your automatic bubble shelter lasts longer.", symbol: "\u2661" },
   { id: "swift-feet", category: "utility", name: "Happy feet", description: "Move a little faster around the arena.", symbol: "\u2248" },
   { id: "big-heart", category: "defense", name: "Big heart", description: "Three extra hearts and a fresh heal.", symbol: "\u2665" },
   { id: "quick-charge", category: "utility", name: "Star power", description: "Charge your automatic special faster.", symbol: "\u26A1" }
@@ -39,7 +45,9 @@ export const BUDDY_ATTACK_PRIORITY: Record<HeroId, readonly string[]> = {
   greninja: ["water-fan", "water-return", "water-pierce"],
   darmanitan: ["fire-twins", "fire-big", "fire-long"],
   salamence: ["gust-fan", "gust-pierce"],
-  espathra: ["psy-twins", "psy-wide"]
+  espathra: ["psy-twins", "psy-wide"],
+  metagross: ["meteor-twins", "meteor-burst"],
+  araquanid: ["bubble-fan", "bubble-sticky"]
 };
 
 export interface Combo {

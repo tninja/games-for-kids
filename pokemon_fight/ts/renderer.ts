@@ -336,27 +336,34 @@ export class ArenaRenderer {
     }
   }
   private cardShot(shot: Shot): boolean {
-    if (shot.kind !== "gust" && shot.kind !== "psychic" && shot.kind !== "bubble") return false;
+    if (shot.kind !== "gust" && shot.kind !== "psychic" && shot.kind !== "bubble" && shot.kind !== "meteor") return false;
     const ctx = this.ctx;
     ctx.save();
     if (shot.kind === "gust") {
       ctx.translate(shot.x, shot.y); ctx.rotate(Math.atan2(shot.vy, shot.vx));
       const size = shot.charged ? 35 : 27;
-      ctx.fillStyle = "#86e7c85c"; ctx.strokeStyle = "#caffef"; ctx.lineWidth = 3;
+      ctx.fillStyle = shot.ally ? "#86e7c85c" : "#ff9c7866"; ctx.strokeStyle = shot.ally ? "#caffef" : "#ffd4bc"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(0, -size); ctx.quadraticCurveTo(size, 0, 0, size);
       ctx.quadraticCurveTo(size * 0.35, 0, 0, -size); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = "#86e7c899"; ctx.lineWidth = 2;
+      ctx.strokeStyle = shot.ally ? "#86e7c899" : "#ff9c7899"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-22, -12); ctx.lineTo(-5, -12); ctx.moveTo(-28, 0); ctx.lineTo(-6, 0); ctx.stroke();
+    } else if (shot.kind === "meteor") {
+      ctx.translate(shot.x, shot.y); ctx.rotate(Math.PI / 4 + (this.reducedMotion ? 0 : (shot.age ?? 0) * 5));
+      ctx.fillStyle = "#a9c4ff"; ctx.strokeStyle = "#f2f4ff"; ctx.lineWidth = 2;
+      rounded(ctx, -23, -6, 46, 12, 4); ctx.fill(); ctx.stroke();
+      rounded(ctx, -6, -23, 12, 46, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff0ad"; star(ctx, 0, 0, shot.charged ? 13 : 9); ctx.fill();
     } else if (shot.kind === "psychic") {
       ctx.translate(shot.x, shot.y); ctx.rotate(this.reducedMotion ? 0 : (shot.age ?? 0) * 8);
-      ctx.strokeStyle = "#f2b7ff"; ctx.lineWidth = shot.charged ? 6 : 4;
+      ctx.strokeStyle = shot.ally ? "#f2b7ff" : "#ff8b9f"; ctx.lineWidth = shot.charged ? 6 : 4;
       ctx.beginPath(); ctx.moveTo(-19, 0); ctx.bezierCurveTo(-19, -25, 24, -25, 24, 0);
       ctx.bezierCurveTo(24, 25, -12, 25, -12, 0); ctx.bezierCurveTo(-12, -13, 11, -13, 11, 0); ctx.stroke();
       ctx.fillStyle = "#fff2ff"; star(ctx, 0, 0, 8); ctx.fill();
     } else {
-      ctx.fillStyle = "#72d9ee44"; ctx.strokeStyle = "#9cecff"; ctx.lineWidth = 2;
+      ctx.fillStyle = shot.ally ? "#9ceadd44" : "#72d9ee44"; ctx.strokeStyle = shot.ally ? "#c7ffe5" : "#9cecff"; ctx.lineWidth = 2;
       circle(ctx, shot.x, shot.y, shot.radius + 3); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = "#fff5ff"; ctx.beginPath(); ctx.arc(shot.x - 3, shot.y - 3, 6, Math.PI, Math.PI * 1.6); ctx.stroke();
+      if (shot.ally) { ctx.fillStyle = "#fff1a8"; star(ctx, shot.x, shot.y + 2, 5); ctx.fill(); }
     }
     ctx.restore();
     return true;
@@ -409,6 +416,10 @@ export class ArenaRenderer {
         ctx.save(); rounded(ctx, -36, -60, 72, 48, 10); ctx.clip(); this.art.paint(ctx, node.art, -36, -60, 72, 48); ctx.restore();
         ctx.strokeStyle = "#b8f2d2"; rounded(ctx, -36, -60, 72, 48, 10); ctx.stroke();
         ctx.fillStyle = "#b8f2d2"; ctx.font = "bold 23px system-ui"; ctx.textAlign = "center"; ctx.fillText(node.done ? "\u2713" : "\u2661", 0, -69);
+      } else if (kind === "collect" && game.level.theme === "orchard") {
+        ctx.fillStyle = "#ffd479"; circle(ctx, -7, -13, 13); ctx.fill(); circle(ctx, 7, -13, 13); ctx.fill();
+        ctx.strokeStyle = "#69553c"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(3, -36); ctx.stroke();
+        ctx.fillStyle = "#b8e08e"; ctx.beginPath(); ctx.ellipse(9, -32, 10, 5, -0.5, 0, Math.PI * 2); ctx.fill();
       } else if (kind === "collect") {
         ctx.fillStyle = "#9beaff"; ctx.strokeStyle = "#e7ffff";
         ctx.beginPath(); ctx.moveTo(0, -29); ctx.lineTo(18, -6); ctx.lineTo(0, 12); ctx.lineTo(-18, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -459,6 +470,35 @@ export class ArenaRenderer {
       ctx.beginPath(); ctx.moveTo(380, 25); ctx.lineTo(600, 25); ctx.lineTo(740, 590); ctx.lineTo(200, 590); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#ead8ff";
       for (let i = 0; i < 12; i++) { circle(ctx, 70 + i * 77 % 880, 70 + (i * 113 + (this.reducedMotion ? 0 : time * 6)) % 470, 2); ctx.fill(); }
+    } else if (game.level.theme === "orchard") {
+      for (const [x, y] of [[75, 75], [925, 75], [75, 550], [925, 550]]) {
+        ctx.fillStyle = "#355c3b"; circle(ctx, x, y, 26); ctx.fill();
+        ctx.fillStyle = "#f5b76b"; circle(ctx, x - 9, y - 4, 6); ctx.fill(); circle(ctx, x + 10, y + 9, 6); ctx.fill();
+      }
+    } else if (game.level.theme === "foundry") {
+      ctx.strokeStyle = "#b5c9ff44"; ctx.lineWidth = 6;
+      for (const y of [115, 505]) { ctx.beginPath(); ctx.moveTo(80, y); ctx.lineTo(920, y); ctx.stroke(); }
+      ctx.fillStyle = "#dce7ff";
+      for (const x of [75, 925]) { star(ctx, x, 310, 24, 6); ctx.fill(); }
+    } else if (game.level.theme === "marsh") {
+      ctx.fillStyle = "#8fe9ed16"; ctx.strokeStyle = "#9bf0ed44"; ctx.lineWidth = 2;
+      for (const [x, y] of [[100, 285], [900, 285], [500, 560]]) { ctx.beginPath(); ctx.ellipse(x, y, 65, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      ctx.strokeStyle = "#a1d3a0";
+      for (const x of [60, 88, 912, 940]) { ctx.beginPath(); ctx.moveTo(x, 510); ctx.lineTo(x + 8, 455); ctx.stroke(); }
+    } else if (game.level.theme === "cliffs") {
+      ctx.strokeStyle = "#d7fff033"; ctx.lineWidth = 3;
+      for (let i = 0; i < 6; i++) {
+        const y = 70 + i * 95, x = 70 + (i % 2) * 710;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 50, y - 20, x + 110, y); ctx.stroke();
+      }
+    } else if (game.level.theme === "aurora") {
+      ctx.fillStyle = "#f2b7ff";
+      for (let i = 0; i < 14; i++) {
+        const x = 55 + i * 137 % 890, y = i % 2 ? 65 : 560;
+        star(ctx, x, y, 5 + (i % 3)); ctx.fill();
+      }
+      ctx.strokeStyle = "#abd8f233"; ctx.lineWidth = 16;
+      ctx.beginPath(); ctx.moveTo(60, 100); ctx.bezierCurveTo(320, 40, 640, 140, 940, 75); ctx.stroke();
     } else if (game.level.theme === "quarry") {
       ctx.strokeStyle = "#353b3e44"; ctx.lineWidth = 3;
       for (let i = 0; i < 7; i++) { const x = 100 + i * 125, y = 100 + i * 67 % 430; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 15, y + 20); ctx.lineTo(x + 4, y + 38); ctx.stroke(); }
@@ -506,7 +546,7 @@ export class ArenaRenderer {
       ctx.fillStyle = "#8ca586";
       for (let i = 0; i < 3; i++) { rounded(ctx, rect.x + 12 + i * 30, rect.y + 3, 25, 22, 5); ctx.fill(); }
       ctx.fillStyle = "#c2db9c"; circle(ctx, rect.x + 12, rect.y + rect.h - 3, 9); ctx.fill();
-      if (game.level.theme === "woods") {
+      if (game.level.theme === "woods" || game.level.theme === "orchard") {
         ctx.fillStyle = "#243842"; rounded(ctx, rect.x + rect.w * 0.42, rect.y - 8, rect.w * 0.16, rect.h, 5); ctx.fill();
         ctx.fillStyle = palette.leaf;
         circle(ctx, rect.x + rect.w * 0.32, rect.y + 10, rect.w * 0.38); ctx.fill();
@@ -519,7 +559,7 @@ export class ArenaRenderer {
       } else if (game.level.theme === "ember") {
         ctx.fillStyle = "#734b4c"; rounded(ctx, rect.x + 10, rect.y + 2, rect.w - 20, rect.h - 22, 6); ctx.fill();
         ctx.strokeStyle = "#ffc488"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(rect.x + 15, rect.y + 12); ctx.lineTo(rect.x + rect.w / 2, rect.y + 26); ctx.lineTo(rect.x + rect.w - 15, rect.y + 9); ctx.stroke();
-      } else if (game.level.theme === "sky") {
+      } else if (game.level.theme === "sky" || game.level.theme === "foundry" || game.level.theme === "aurora") {
         ctx.fillStyle = "#d6e9df"; rounded(ctx, rect.x + 10, rect.y - 25, rect.w - 20, 22, 5); ctx.fill();
         ctx.fillStyle = "#71c8e7"; ctx.fillRect(rect.x + rect.w / 2 - 10, rect.y - 22, 20, 42);
       }

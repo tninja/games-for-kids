@@ -19,6 +19,7 @@ export class Sounds {
       attack: [330], hurt: [140, 100], pickup: [620, 830], special: [440, 660, 880],
       metal: [230, 140], ghost: [360, 540], water: [920, 1100, 1320], fire: [155, 85],
       combo: [523, 784, 1046, 1318], firefly: [784, 1046], moonlight: [392, 587, 784, 1175],
+      meteor: [200, 130, 260], bubble: [480, 720, 540],
       gust: [300, 450, 600], psychic: [560, 840, 1120],
       crystal: [1046, 784, 1318], power: [523, 784, 1046, 1568],
       block: [750], charge: [180, 230], upgrade: [523, 659, 880], objective: [523, 784, 1046],
@@ -27,7 +28,7 @@ export class Sounds {
     tones[event].forEach((frequency, index) => {
       const oscillator = context.createOscillator();
       const gain = context.createGain();
-      const attack = ["attack", "metal", "ghost", "water", "fire", "gust", "psychic"].includes(event);
+      const attack = ["attack", "metal", "ghost", "water", "fire", "gust", "psychic", "meteor", "bubble"].includes(event);
       const start = context.currentTime + index * (event === "water" ? 0.045 : 0.09);
       const duration = event === "ghost" ? 0.2 : event === "water" ? 0.065 : 0.14;
       oscillator.type = event === "ghost" || event === "attack" ? "sine" : event === "water" ? "square" : event === "fire" ? "sawtooth" : "triangle";

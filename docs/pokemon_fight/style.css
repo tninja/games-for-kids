@@ -1489,8 +1489,13 @@ progress::-moz-progress-bar {
 }
 .stage-list {
   display: grid;
+  gap: 12px;
+}
+.stage-row {
+  display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
+  min-width: 0;
 }
 .stage-card {
   min-width: 0;
@@ -1566,8 +1571,8 @@ progress::-moz-progress-bar {
   line-height: 1.4;
 }
 @media (max-width: 800px) {
-  .stage-list {
-    display: flex;
+  .stage-row {
+    grid-template-columns: repeat(5, 205px);
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     padding: 3px 3px 10px;
