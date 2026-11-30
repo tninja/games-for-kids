@@ -1345,6 +1345,342 @@ export const worlds: World[] = [
         ]
       ]
     ]
+  },
+  {
+    "id": "flames_of_hope",
+    "title": "The Flames of Hope",
+    "zh": "希望之焰",
+    "icon": "🔥",
+    "color": "#b3542d",
+    "subtitle": "Luna's quest across Pantala",
+    "reward": "Flames of Hope Tapestry",
+    "trophy": "🔥",
+    "scenes": [
+      [
+        "The stealth wristbands",
+        "✨",
+        "Luna, Qibli, Moon, Sundew, Cricket, and the stealth team gather on the shore before flying to Pantala. Lynx passes out magic IceWing wristbands that keep dragons hidden.",
+        "手环|shǒu huán/戴|dài/在|zài/手腕|shǒu wàn/上|shàng/才|cái/能|néng/出发|chū fā/。|",
+        "Put the wristband on your wrist before setting off.",
+        [
+          [
+            "先|xiān/戴|dài/手环|shǒu huán/再|zài/起飞|qǐ fēi",
+            "Put on the wristband, then take off",
+            "The stealth team disappears from sight and launches over the sea toward Pantala!",
+            true
+          ],
+          [
+            "先|xiān/起飞|qǐ fēi/再|zài/戴|dài/手环|shǒu huán",
+            "Take off, then put on the wristband",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "不|bù/戴|dài/手环|shǒu huán/就|jiù/起飞|qǐ fēi",
+            "Take off without the wristband",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "A surprise stowaway",
+        "🌊",
+        "High above the ocean, Luna spots Wren—a human girl who speaks Dragon—traveling with her gentle dragon Sky. The wind is strong over the waves.",
+        "人|rén/太|tài/小|xiǎo/，|/不能|bù néng/自己|zì jǐ/飞|fēi/过海|guò hǎi/。|/龙|lóng/可以|kě yǐ/带|dài/她|tā/。|",
+        "A human is too small to fly across the sea alone. A dragon can carry her.",
+        [
+          [
+            "让|ràng/龙|lóng/飞|fēi/，|/人|rén/坐|zuò/在|zài/背上|bèi shàng",
+            "Let the dragon fly while the human rides on its back",
+            "Wren holds tight on Sky's shoulders, and they glide safely across the sea.",
+            true
+          ],
+          [
+            "让|ràng/人|rén/飞|fēi/，|/龙|lóng/坐|zuò/在|zài/背上|bèi shàng",
+            "Let the human fly while the dragon rides on her back",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "人|rén/和|hé/龙|lóng/都|dōu/游|yóu/过海|guò hǎi",
+            "Have both human and dragon swim across the sea",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "Landing on Pantala",
+        "🌿",
+        "Pantala rises through the mist! Moonwatcher senses mind-controlled HiveWing patrols nearby and whispers a warning to the stealth team.",
+        "东边|dōng biān/有|yǒu/守卫|shǒu wèi/。|/西边|xī biān/树林|shù lín/很|hěn/安静|ān jìng/。|",
+        "There are guards to the east. The western woods are quiet.",
+        [
+          [
+            "不|bù/去|qù/东边|dōng biān/，|/去|qù/西边|xī biān",
+            "Avoid the east; go west",
+            "The stealth team glides quietly into the western woods without being seen.",
+            true
+          ],
+          [
+            "不|bù/去|qù/西边|xī biān/，|/去|qù/东边|dōng biān",
+            "Avoid the west; go east",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "东边|dōng biān/和|hé/西边|xī biān/都|dōu/不|bù/去|qù",
+            "Go neither east nor west",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "Flamesilk in the dark",
+        "🕯️",
+        "Sundew leads everyone into a pitch-black cave beneath the jungle. Luna can spin glowing flamesilk from her wrists—either bright sunsilk for light or fiery threads that burn.",
+        "山洞|shān dòng/太|tài/黑|hēi/了|le/。|/不要|bú yào/烧坏|shāo huài/树叶|shù yè/。|",
+        "The cave is too dark. Don't burn the leaves.",
+        [
+          [
+            "用|yòng/亮丝|liàng sī/照路|zhào lù/，|/不|bù/烧|shāo/树叶|shù yè",
+            "Use glowing silk for light without burning leaves",
+            "Warm golden flamesilk lights the cavern! Your team earns the Stealth Wristband treasure.",
+            true
+          ],
+          [
+            "用|yòng/大火|dà huǒ/烧|shāo/树叶|shù yè/，|/不|bù/用|yòng/亮丝|liàng sī",
+            "Burn the leaves with big fire instead of glowing silk",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "亮丝|liàng sī/和|hé/火|huǒ/都|dōu/不|bù/用|yòng",
+            "Use neither glowing silk nor fire",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "Wren's bridge of words",
+        "🗣️",
+        "Deep underground, the stealth team meets a hidden village of Pantalan humans! Both sides freeze in shock, and Wren steps forward to translate.",
+        "大家|dà jiā/都|dōu/很|hěn/害怕|hài pà/。|/先|xiān/说|shuō/你好|nǐ hǎo/，|/别|bié/大叫|dà jiào/。|",
+        "Everyone is scared. Say hello first; don't shout.",
+        [
+          [
+            "轻轻|qīng qīng/说话|shuō huà/，|/不|bù/大声|dà shēng/吼叫|hǒu jiào",
+            "Speak softly and do not roar loudly",
+            "Wren translates peacefully, and a friendly scholar named Axolotl points toward the Abyss.",
+            true
+          ],
+          [
+            "大声|dà shēng/吼叫|hǒu jiào/，|/不|bù/轻轻|qīng qīng/说话|shuō huà",
+            "Roar loudly and do not speak softly",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "不|bù/说话|shuō huà/，|/直接|zhí jiē/冲过去|chōng guò qu",
+            "Say nothing and charge straight ahead",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "Meeting little Dusky",
+        "🦋",
+        "Inside the shadowy Abyss, Luna gets separated from the stealth team and finds Dusky, a tiny young SilkWing shivering alone in the dark.",
+        "小龙|xiǎo lóng/迷路|mí lù/了|le/，|/又|yòu/冷|lěng/又|yòu/怕|pà/黑|hēi/。|",
+        "The little dragon is lost, cold, and afraid of the dark.",
+        [
+          [
+            "陪着|péi zhe/它|tā/，|/给|gěi/它|tā/亮光|liàng guāng",
+            "Stay with him and give him light",
+            "Dusky wipes his tears and smiles as Luna's warm golden silk brightens the cave.",
+            true
+          ],
+          [
+            "不|bù/陪着|péi zhe/它|tā/，|/拿走|ná zǒu/亮光|liàng guāng",
+            "Don't stay with him; take away the light",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "对|duì/它|tā/大喊|dà hǎn/，|/不|bù/给|gěi/亮光|liàng guāng",
+            "Shout at him and give no light",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "The Breath of Evil vines",
+        "🌱",
+        "Dark creeping vines of the Breath of Evil twist across the cavern floor. Luna remembers Sundew's warning: touching the dark vines puts dragons under the Othermind's spell!",
+        "地下|dì xià/的|de/藤蔓|téng màn/会|huì/控制|kòng zhì/思想|sī xiǎng/。|/石头|shí tou/高处|gāo chù/安全|ān quán/。|",
+        "The vines on the ground control minds. The high rocks are safe.",
+        [
+          [
+            "不|bù/踩|cǎi/地面|dì miàn/，|/飞上|fēi shàng/石台|shí tái",
+            "Don't step on the floor; fly up to the stone ledge",
+            "Luna and Dusky flutter onto the high stone ledge, safely above the creeping vines.",
+            true
+          ],
+          [
+            "不|bù/飞上|fēi shàng/石台|shí tái/，|/踩|cǎi/地面|dì miàn",
+            "Don't fly to the stone ledge; step on the floor",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "走|zǒu/进|jìn/黑藤|hēi téng/中间|zhōng jiān/坐下|zuò xià",
+            "Walk into the middle of the dark vines and sit down",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "A lonely dragon in the Mindspace",
+        "💭",
+        "Inside the glowing Mindspace, Luna and Dusky meet Cottonmouth—a grumpy ancient human—and a fierce young dragon he calls Lizard, trapped beside him for thousands of years.",
+        "她|tā/虽然|suī rán/嘴上|zuǐ shàng/凶|xiōng/，|/其实|qí shí/很|hěn/孤单|gū dān/，|/想|xiǎng/交|jiāo/朋友|péng you/。|",
+        "She sounds fierce, but she is really lonely and wants a friend.",
+        [
+          [
+            "对|duì/她|tā/友好|yǒu hǎo/，|/不|bù/和|hé/她|tā/吵架|chǎo jià",
+            "Be kind to her instead of arguing",
+            "Lizard blinks in surprise as Dusky smiles. You earn the Glowsilk Spool treasure!",
+            true
+          ],
+          [
+            "和|hé/她|tā/吵架|chǎo jià/，|/不|bù/对|duì/她|tā/友好|yǒu hǎo",
+            "Argue with her instead of being kind",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "把|bǎ/她|tā/一个人|yí ge rén/留在|liú zài/角落|jiǎo luò",
+            "Leave her alone in the corner",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "Choosing a true name",
+        "✨",
+        "Exploring Lizard's oldest memories, Luna learns Cottonmouth never gave her a real name. Luna tells her she can choose a brand-new name—Freedom!",
+        "旧|jiù/名字|míng zi/是|shì/坏人|huài rén/起|qǐ/的|de/。|/她|tā/想要|xiǎng yào/新|xīn/名字|míng zi/。|",
+        "The villain gave her the old name. She wants a new name.",
+        [
+          [
+            "叫|jiào/她|tā/新|xīn/名字|míng zi/，|/不|bù/叫|jiào/旧|jiù/名字|míng zi",
+            "Call her by her new name, not the old name",
+            "Freedom beams with pride and pushes back Cottonmouth's shadows!",
+            true
+          ],
+          [
+            "叫|jiào/她|tā/旧|jiù/名字|míng zi/，|/不|bù/叫|jiào/新|xīn/名字|míng zi",
+            "Call her by the old name, not the new name",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "新|xīn/名字|míng zi/旧|jiù/名字|míng zi/都|dōu/不|bù/叫|jiào",
+            "Use neither the new nor the old name",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "Breaking Cottonmouth's spell",
+        "🔥",
+        "Freedom shows Luna the tangled heart of the Breath of Evil holding Cottonmouth's mind-control together. Only Luna's blazing flamesilk can break its hold!",
+        "水|shuǐ/不能|bù néng/挡住|dǎng zhù/黑藤|hēi téng/。|/只有|zhǐ yǒu/火焰丝|huǒ yàn sī/能|néng/切断|qiē duàn/它|tā/。|",
+        "Water cannot stop the dark vines. Only flamesilk can cut them.",
+        [
+          [
+            "不用|bú yòng/水|shuǐ/，|/用|yòng/火焰丝|huǒ yàn sī",
+            "Skip water; use flamesilk",
+            "Golden fire races along Luna's silk! With Freedom's brave help, Cottonmouth's control shatters forever.",
+            true
+          ],
+          [
+            "不用|bú yòng/火焰丝|huǒ yàn sī/，|/用|yòng/水|shuǐ",
+            "Skip flamesilk; use water",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "水|shuǐ/和|hé/火焰丝|huǒ yàn sī/都|dōu/不用|bú yòng",
+            "Use neither water nor flamesilk",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "Clearing the last root",
+        "🌅",
+        "Freedom says a gentle goodbye and finds peace at last. Back in the Abyss, one last dark root remains buried under the cave floor. Luna and Dusky hurry to clear it completely.",
+        "树根|shù gēn/还|hái/埋|mái/在|zài/土里|tǔ lǐ/。|/挖出来|wā chū lai/以后|yǐ hòu/才|cái/能|néng/烧掉|shāo diào/。|",
+        "The root is still buried in the soil. Burn it only after digging it out.",
+        [
+          [
+            "先|xiān/挖|wā/树根|shù gēn/再|zài/烧掉|shāo diào",
+            "Dig up the root, then burn it",
+            "Luna digs up the final root and burns it to harmless ash. Across Pantala, every dragon wakes up free!",
+            true
+          ],
+          [
+            "先|xiān/烧掉|shāo diào/再|zài/挖|wā/树根|shù gēn",
+            "Burn it, then dig up the root",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "不|bù/挖|wā/树根|shù gēn/，|/直接|zhí jiē/离开|lí kāi",
+            "Leave without digging up the root",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      [
+        "The tapestry of hope",
+        "🎨",
+        "Warm sunlight fills the sky over Pantala! Luna reunites with Swordtail, Blue, Cricket, Sundew, and the stealth team, ready to weave a tapestry honoring Freedom and peace.",
+        "战争|zhàn zhēng/结束|jié shù/了|le/。|/龙|lóng/和|hé/人|rén/想|xiǎng/一起|yì qǐ/和平|hé píng/生活|shēng huó/。|",
+        "The battle is over. Dragons and humans want to live together in peace.",
+        [
+          [
+            "和|hé/大家|dà jiā/一起|yì qǐ/织|zhī/画|huà/庆祝|qìng zhù",
+            "Weave the tapestry and celebrate together with everyone",
+            "Luna weaves the glowing Flames of Hope tapestry! Pyrrhia and Pantala celebrate a bright, free future.",
+            true
+          ],
+          [
+            "不|bù/和|hé/大家|dà jiā/一起|yì qǐ/庆祝|qìng zhù",
+            "Don't celebrate together with everyone",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "让|ràng/大家|dà jiā/离开|lí kāi/，|/自己|zì jǐ/庆祝|qìng zhù",
+            "Send everyone away and celebrate alone",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ]
+    ]
   }
 ];
 
@@ -1548,6 +1884,56 @@ export const normalClues: Record<string, [string, string][]> = {
       "两个|liǎng ge/后卫|hòu wèi/挡住|dǎng zhù/你的|nǐ de/射门|shè mén/路线|lù xiàn/，|/可是|kě shì/队友|duì yǒu/在|zài/空位|kòng wèi/上|shàng/，|/而且|ér qiě/离|lí/球门|qiú mén/很近|hěn jìn/。|",
       "Two defenders block your shot. Your teammate is open and close to goal."
     ]
+  ],
+  "flames_of_hope": [
+    [
+      "冰雪|bīng xuě/手环|shǒu huán/可以|kě yǐ/藏住|cáng zhù/大家|dà jiā/。|/所有|suǒ yǒu/龙|lóng/必须|bì xū/戴好|dài hǎo/手环|shǒu huán/以后|yǐ hòu/才能|cái néng/起飞|qǐ fēi/。|",
+      "The IceWing wristbands hide everyone. Every dragon must wear one before taking off."
+    ],
+    [
+      "海面|hǎi miàn/上|shàng/风|fēng/很大|hěn dà/，|/小女孩|xiǎo nǚ hái/没有|méi yǒu/翅膀|chì bǎng/。|/只有|zhǐ yǒu/坐在|zuò zài/小龙|xiǎo lóng/背上|bèi shàng/才|cái/安全|ān quán/。|",
+      "The wind over the sea is strong, and the girl has no wings. She is safe only when riding on the dragon's back."
+    ],
+    [
+      "东边|dōng biān/的|de/山谷|shān gǔ/里|lǐ/有|yǒu/很多|hěn duō/巡逻|xún luó/的|de/龙|lóng/，|/西边|xī biān/的|de/树林|shù lín/却|què/没有|méi yǒu/人|rén/。|",
+      "Patrolling dragons fill the eastern valley, while nobody is in the western woods."
+    ],
+    [
+      "洞|dòng/里|lǐ/什么|shén me/都|dōu/看不见|kàn bu jiàn/，|/需要|xū yào/亮光|liàng guāng/，|/但|dàn/不能|bù néng/用|yòng/太烫|tài tàng/的|de/火|huǒ/。|",
+      "We cannot see anything in the cave and need light, but we must not use burning-hot fire."
+    ],
+    [
+      "洞|dòng/里|lǐ/的|de/人|rén/从没|cóng méi/见过|jiàn guo/友好|yǒu hǎo/的|de/龙|lóng/。|/如果|rú guǒ/大声|dà shēng/吼叫|hǒu jiào/，|/他们|tā men/会|huì/逃跑|táo pǎo/。|",
+      "The humans in the cavern have never met friendly dragons. If you roar loudly, they will run away."
+    ],
+    [
+      "小丝翼龙|xiǎo sī yì lóng/一个人|yí ge rén/待在|dāi zài/黑洞|hēi dòng/里|lǐ/，|/发抖|fā dǒu/了|le/很久|hěn jiǔ/，|/需要|xū yào/温暖|wēn nuǎn/和|hé/安慰|ān wèi/。|",
+      "The little SilkWing has been shivering alone in the dark cave and needs warmth and comfort."
+    ],
+    [
+      "地面|dì miàn/上|shàng/爬满|pá mǎn/了|le/危险|wēi xiǎn/的|de/黑藤|hēi téng/，|/只有|zhǐ yǒu/高高|gāo gāo/的|de/石台|shí tái/上|shàng/没有|méi yǒu/藤蔓|téng màn/。|",
+      "Dangerous dark vines cover the floor; only the high stone ledge is free of vines."
+    ],
+    [
+      "小龙|xiǎo lóng/被|bèi/坏人|huài rén/关|guān/了|le/很多年|hěn duō nián/，|/从没|cóng méi/听过|tīng guo/温柔|wēn róu/的|de/话|huà/，|/心里|xīn lǐ/其实|qí shí/很|hěn/孤单|gū dān/。|",
+      "The young dragon was locked away by a villain for years without kind words and feels deeply lonely."
+    ],
+    [
+      "以前|yǐ qián/的|de/名字|míng zi/让|ràng/她|tā/想起|xiǎng qǐ/坏人|huài rén/，|/她|tā/希望|xī wàng/大家|dà jiā/用|yòng/自己|zì jǐ/选|xuǎn/的|de/新|xīn/名字|míng zi/叫|jiào/她|tā/。|",
+      "The old name reminds her of the villain; she wants everyone to call her by the new name she chose."
+    ],
+    [
+      "普通|pǔ tōng/的|de/水|shuǐ/和|hé/石头|shí tou/对|duì/黑藤|hēi téng/没用|méi yòng/，|/只有|zhǐ yǒu/滚烫|gǔn tàng/的|de/火焰丝|huǒ yàn sī/才能|cái néng/斩断|zhǎn duàn/它|tā/。|",
+      "Ordinary water and stones do nothing to the dark vines; only blazing flamesilk can sever them."
+    ],
+    [
+      "如果|rú guǒ/不|bù/把|bǎ/树根|shù gēn/从|cóng/土里|tǔ lǐ/拿|ná/出来|chū lai/，|/它|tā/还|hái/会|huì/再|zài/长|zhǎng/出来|chū lai/，|/清理|qīng lǐ/以后|yǐ hòu/才能|cái néng/用火|yòng huǒ/。|",
+      "If you do not remove the root from the soil, it will grow back; only after clearing it out can you use fire."
+    ],
+    [
+      "邪恶|xié è/的|de/藤蔓|téng màn/消失|xiāo shī/了|le/，|/两个|liǎng ge/大陆|dà lù/的|de/龙|lóng/和|hé/人|rén/不再|bú zài/害怕|hài pà/，|/想|xiǎng/一起|yì qǐ/建设|jiàn shè/新|xīn/家园|jiā yuán/。|",
+      "The evil vines are gone; dragons and humans from both continents are no longer afraid and want to build a new home together."
+    ]
   ]
 };
 
@@ -1571,6 +1957,11 @@ export const chapterRewards: Record<string, string[]> = {
     "🏆 Teamwork Cup",
     "🎽 Captain's Armband",
     "🥇 Mountain League Champion"
+  ],
+  "flames_of_hope": [
+    "✨ Stealth Wristband",
+    "🧵 Glowsilk Spool",
+    "🔥 Flames of Hope"
   ]
 };
 
@@ -1630,6 +2021,20 @@ export const storyDialogue: Record<string, string[]> = {
     "Mascot: “I packed a raincoat.” Coach: “For yourself?” Mascot: “For my banana.”",
     "Keeper: “Not another one!” Mascot: “I would help, but my shoes are still missing.”",
     "Coach: “Make the team stronger, not just yourself.” Mascot: “Does that mean we share the oranges?”"
+  ],
+  "flames_of_hope": [
+    "Qibli: “Ten dragons flying across an ocean in secret! What could go wrong?” Sundew: “Please stop asking that.”",
+    "Wren: “Sky loves snails more than danger, so I'm here to keep watch!” Sky: “Did someone say snails?”",
+    "Moon: “I hear buzzing thoughts to the east!” Cricket: “Keep our wings low and stick to the trees.”",
+    "Sundew: “No setting my favorite jungle plants on fire!” Luna: “Don't worry—I can spin gentle glowing silk.”",
+    "Wren: “Stop roaring, everyone! They think you're going to eat their turnips.” Pineapple: “I only eat fruit!”",
+    "Dusky: “Are you real, or part of the scary vine?” Luna: “I'm real, little dragon. I've got you.”",
+    "Dusky: “Don't touch the creeping vines!” Luna: “Hold onto my wings—we're staying up on the high rock.”",
+    "Lizard: “Nobody ever shares anything nice with me!” Dusky: “You can hold my shiny pebble if you want.”",
+    "Luna: “You get to choose your own name.” Lizard: “Then call me Freedom.”",
+    "Freedom: “Remember me, Luna, and use your brightest flamesilk.” Luna: “I will never forget you, Freedom.”",
+    "Dusky: “We have to get the whole root out so it never grows back!” Luna: “One last spark of flamesilk!”",
+    "Swordtail: “I missed you so much! Am I in the middle of the tapestry?” Luna: “Everyone who helped belongs on it—especially Freedom.”"
   ]
 };
 
@@ -1689,5 +2094,19 @@ export const readingReasons: Record<string,string> = {
   "soccer:10": "Our goal is threatened, so recover toward it.",
   "soccer:11": "The teammate has a better chance than you; pass now.",
   "soccer:4:alt": "He already has a ball but needs proper shoes.",
-  "soccer:8:alt": "Cover the unseen runner behind your teammate."
+  "soccer:8:alt": "Cover the unseen runner behind your teammate.",
+  "flames_of_hope:0": "才 and 以后 show you must wear the stealth wristband before taking off.",
+  "flames_of_hope:1": "Wren has no wings, so Sky must fly while Wren rides safely on his back.",
+  "flames_of_hope:2": "Guards patrol the east, while the western woods are empty and quiet.",
+  "flames_of_hope:3": "You need gentle light in the dark cave without burning the jungle leaves.",
+  "flames_of_hope:4": "Roaring would scare the humans away; speaking softly lets Wren build trust.",
+  "flames_of_hope:5": "Dusky is cold and afraid of the dark, so staying beside him with light comforts him.",
+  "flames_of_hope:6": "The floor vines are dangerous, while the high stone ledge is clear and safe.",
+  "flames_of_hope:7": "Lizard is lonely after years in captivity, so kindness—not arguing—reaches her.",
+  "flames_of_hope:8": "She wants to leave the villain's old name behind and be called by her new name.",
+  "flames_of_hope:9": "Water cannot stop the dark vines; only Luna's blazing flamesilk can sever them.",
+  "flames_of_hope:10": "以后 and 才 tell you to dig up the buried root before burning it away.",
+  "flames_of_hope:11": "Dragons and humans want to share peace together, not celebrate alone.",
+  "flames_of_hope:4:alt": "Red and black silk threads lead to dead ends; only the golden yellow thread is open.",
+  "flames_of_hope:8:alt": "Your friends wait on the west side while guards watch the east, so signal west."
 };

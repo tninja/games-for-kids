@@ -40,5 +40,10 @@ try {
  await page.getByRole('button',{name:'Continue →'}).click();
  assert.ok(await page.locator('.route-memory').filter({hasText:"river merchant"}).isVisible());
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('adventure-worlds-v1')).progress.dragon),5);
+ await page.getByRole('button',{name:'← Worlds'}).click();
+ await page.getByRole('button',{name:/Flames of Hope/}).click();
+ assert.equal(await page.locator('.actions .action').count(),3);
+ assert.ok(await page.locator('.chapter .dialogue').isVisible());
+ assert.ok(await page.locator('.scene-art svg[data-world="flames_of_hope"] .scene-prop').count());
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close();}

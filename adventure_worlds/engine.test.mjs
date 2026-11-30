@@ -3,10 +3,16 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 // Published JavaScript modules are ordinary browser ESM, even in this CommonJS repo.
 const load = async name => import("data:text/javascript;base64," + Buffer.from(readFileSync(new URL("../docs/adventure_worlds/"+name+".js",import.meta.url))).toString("base64"));
+const withMockDocument = async fn => {
+  const original = globalThis.document;
+  globalThis.document = {createElement:()=>({className:"",innerHTML:""})};
+  try { return await fn(); }
+  finally { if (original === undefined) delete globalThis.document; else globalThis.document = original; }
+};
 const {worlds,normalClues,chapterRewards} = await load("content");
 const {fresh,restore,tokens,complete,progressKey,heroLevel,heroRank} = await load("engine");
 test("all worlds have twelve reachable scenes, one correct choice, translations and pinyin",()=>{
-  assert.equal(worlds.length,4);
+  assert.equal(worlds.length,5);
   for(const w of worlds) {
     assert.equal(w.scenes.length,12); assert.equal(chapterRewards[w.id].length,3);
     for(const [name,icon,story,clue,meaning,options] of w.scenes){
@@ -28,7 +34,7 @@ test("default pinyin, reward on completion, no duplicate XP on replay, help neve
     w.scenes.forEach((scene,i)=>{assert.equal(complete(s,w.id,i,scene[3],true,false),25);assert.equal(complete(s,w.id,i,scene[3],false,true),0);});
     assert.equal(s.progress[w.id],12);
   }
-  assert.equal(s.xp,1200);assert.deepEqual(restore(JSON.stringify(s)),s);
+  assert.equal(s.xp,1500);assert.deepEqual(restore(JSON.stringify(s)),s);
 });
 test("only unassisted first-try hidden pinyin practice counts; invalid save is safe",()=>{
   const s=fresh();s.mode="tap";
@@ -63,10 +69,7 @@ test("Easy defaults, Normal is longer, and both difficulties save independently"
 
 test('help and retries earn equal XP; level increases each 100 XP',()=>{const s=fresh();for(let i=0;i<4;i++)assert.equal(complete(s,'dragon',i,'水|shuǐ',i%2===0,i%2!==0),25);assert.equal(heroLevel(s.xp),2);assert.equal(heroRank(3),'Pathfinder');assert.equal(complete(s,'dragon',3,'水|shuǐ',false,true),0);});
 
-test("every scene renders an original SVG illustration", async()=>{
- const original=globalThis.document;
- globalThis.document={createElement:()=>({className:"",innerHTML:""})};
- try{
+test("every scene renders an original SVG illustration", async()=>withMockDocument(async()=>{
   const {sceneArt}=await load("art");
   for(const w of worlds) {
     const illustrations=new Set();
@@ -79,8 +82,7 @@ test("every scene renders an original SVG illustration", async()=>{
     });
     assert.equal(illustrations.size,w.scenes.length);
   }
- }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
-});
+}));
 
 test("clues never contain the entire correct action; dialogue is authored for every scene",async()=>{
  const {storyDialogue}=await load("content");
@@ -105,7 +107,7 @@ test("routes persist separately for each difficulty, old saves default to no rou
  assert.deepEqual(restore(JSON.stringify(s)),s);
  assert.deepEqual(restore('{"routes":{"dragon:4":7}}').routes,{});
 });
-test("all eight alternate routes have valid independent reading challenges",async()=>{
+test("all ten alternate routes have valid independent reading challenges",async()=>{
  const {forks}=await load("forks");
  const han=line=>tokens(line).map(t=>t.zh).join("").replace(/[，。！？、\s]/g,"");
  for(const w of worlds){
@@ -120,21 +122,17 @@ test("all eight alternate routes have valid independent reading challenges",asyn
  }
 });
 
-test("alternate-route illustrations differ from the main route",async()=>{
- const original=globalThis.document;
- globalThis.document={createElement:()=>({className:"",innerHTML:""})};
- try{
+test("alternate-route illustrations differ from the main route",async()=>withMockDocument(async()=>{
   const {sceneArt}=await load("art");const {forks}=await load("forks");
   for(const w of worlds)for(const i of [4,8]){
    const a=sceneArt(w.id,i,w.scenes[i][1],0).innerHTML;
    const b=sceneArt(w.id,i,forks[w.id][i].alternate[1],1).innerHTML;
    assert.notEqual(a,b);assert.match(b,/data-variant="1"/);
   }
- }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
-});
+}));
 
 
-test("all 56 challenges have distinct actions and explanations; keyword matching cannot strongly favor the answer",async()=>{
+test("all 70 challenges have distinct actions and explanations; keyword matching cannot strongly favor the answer",async()=>{
  const {readingReasons}=await load("content");const {forks}=await load("forks");const {keywordOverlap}=await load("engine");
  let count=0;
  for(const w of worlds){
@@ -149,7 +147,35 @@ test("all 56 challenges have distinct actions and explanations; keyword matching
    count++;
   }
  }
- assert.equal(count,56);
+ assert.equal(count,70);
+});
+test("The Flames of Hope world adapts the book arc with dedicated art and independent saves",async()=>{
+ const {storyDialogue}=await load("content");const {forks}=await load("forks");const {routeKey}=await load("engine");
+ const book=worlds.find(w=>w.id==="flames_of_hope");
+ assert.ok(book,"flames_of_hope world should exist");
+ assert.match(book.title,/Flames of Hope/i);
+ assert.ok(/\p{Script=Han}/u.test(book.zh));
+ const allText=[
+  book.subtitle,
+  ...chapterRewards[book.id],
+  ...book.scenes.flatMap(s=>[s[0],s[2]]),
+  ...storyDialogue[book.id],
+  ...Object.values(forks[book.id]).flatMap(f=>[f.alternate[0],f.alternate[2],f.dialogue,...f.follow])
+ ].join(" ");
+ for(const term of ["Luna","Pantala","flamesilk","Wren","Sky","Dusky","Freedom","Cottonmouth","Swordtail"]){
+  assert.match(allText,new RegExp(term,"i"),"book world should feature "+term);
+ }
+ const s=fresh();
+ complete(s,progressKey("flames_of_hope","easy"),0,book.scenes[0][3],false,true);
+ s.routes[routeKey(progressKey("flames_of_hope","normal"),4)]=1;
+ assert.deepEqual(restore(JSON.stringify(s)),s);
+ await withMockDocument(async()=>{
+  const {sceneArt}=await load("art");
+  const dragonSvg=sceneArt("dragon",0,worlds[0].scenes[0][1]).innerHTML;
+  const hopeSvg=sceneArt("flames_of_hope",0,book.scenes[0][1]).innerHTML;
+  assert.match(hopeSvg,/data-world="flames_of_hope"/);
+  assert.notEqual(hopeSvg.replace(/flames_of_hope/g,"X"),dragonSvg.replace(/dragon/g,"X"));
+ });
 });
 test("shuffle is a non-mutating permutation and can vary the correct position",async()=>{
  const {shuffleChoices}=await load("engine");const input=[0,1,2];

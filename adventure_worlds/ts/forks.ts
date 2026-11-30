@@ -392,5 +392,103 @@ export const forks: Record<string, Record<number, Fork>> = {
         "Your throw-in interception helps the team reach the rainy final."
       ]
     }
+  },
+  "flames_of_hope": {
+    "4": {
+      "paths": [
+        {
+          "title": "Follow Wren through the human tunnels",
+          "label": "走地下通道|zǒu dì xià tōng dào"
+        },
+        {
+          "title": "Search the silk weaver's cavern",
+          "label": "去丝绸洞穴|qù sī chóu dòng xué"
+        }
+      ],
+      "alternate": [
+        "The glowsilk map",
+        "🧶",
+        "In a quiet side cavern, SilkWing weavers hung colored silk threads to mark the safe underground paths. Cricket inspects three spools.",
+        "红线|hóng xiàn/和|hé/黑线|hēi xiàn/都|dōu/是|shì/死路|sǐ lù/。|/只有|zhǐ yǒu/另一条|lìng yì tiáo/能|néng/通|tōng/。|",
+        "Both the red and black threads are dead ends. Only the other one leads through.",
+        [
+          [
+            "跟着|gēn zhe/黄线|huáng xiàn/走|zǒu",
+            "Follow the yellow thread",
+            "The golden silk trail leads straight to the cavern entrance above the Abyss.",
+            true
+          ],
+          [
+            "跟着|gēn zhe/红线|hóng xiàn/走|zǒu",
+            "Follow the red thread",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "跟着|gēn zhe/黑线|hēi xiàn/走|zǒu",
+            "Follow the black thread",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      "normal": [
+        "三条|sān tiáo/丝线|sī xiàn/中|zhōng/，|/红色|hóng sè/和|hé/黑色|hēi sè/都|dōu/通向|tōng xiàng/石墙|shí qiáng/，|/只有|zhǐ yǒu/金黄色|jīn huáng sè/的|de/路线|lù xiàn/可以|kě yǐ/离开|lí kāi/。|",
+        "Of the three silk threads, red and black lead to stone walls; only the golden route leads onward."
+      ],
+      "dialogue": "Cricket: “Look at the knots! It's a secret SilkWing code!” Luna: “Good thing I grew up weaving.”",
+      "follow": [
+        "Axolotl's tunnel directions lead Luna right down to the rim of the Abyss.",
+        "The golden silk trail leads Luna right down to the rim of the Abyss."
+      ]
+    },
+    "8": {
+      "paths": [
+        {
+          "title": "Explore Lizard's memories",
+          "label": "看她的记忆|kàn tā de jì yì"
+        },
+        {
+          "title": "Signal the stealth team",
+          "label": "找伙伴帮忙|zhǎo huǒ bàn bāng máng"
+        }
+      ],
+      "alternate": [
+        "Signal to the stealth team",
+        "🔔",
+        "Outside the Mindspace, Qibli, Bullfrog, and Pineapple search the Abyss for Luna and Dusky! Cottonmouth's guards watch the east ledge while your friends wait by the west waterfall.",
+        "东边|dōng biān/有|yǒu/坏人|huài rén/。|/伙伴|huǒ bàn/在|zài/西边|xī biān/等|děng/信号|xìn hào/。|",
+        "Villains are on the east side. Your friends wait for a signal on the west side.",
+        [
+          [
+            "向|xiàng/西边|xī biān/发光|fā guāng/，|/不|bù/向|xiàng/东边|dōng biān",
+            "Shine light west, not east",
+            "Qibli spots Luna's golden silk spark! The stealth team hurries down to guard the cavern.",
+            true
+          ],
+          [
+            "向|xiàng/东边|dōng biān/发光|fā guāng/，|/不|bù/向|xiàng/西边|xī biān",
+            "Shine light east, not west",
+            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            false
+          ],
+          [
+            "东边|dōng biān/西边|xī biān/都|dōu/不|bù/发光|fā guāng",
+            "Shine light neither east nor west",
+            "That would not solve the problem. Read the clue again, or listen to it.",
+            false
+          ]
+        ]
+      ],
+      "normal": [
+        "如果|rú guǒ/把|bǎ/光|guāng/照向|zhào xiàng/东边|dōng biān/，|/会|huì/引来|yǐn lái/守卫|shǒu wèi/；|/伙伴们|huǒ bàn men/只|zhǐ/在|zài/西边|xī biān/看着|kàn zhe/。|",
+        "Shining light east will draw guards; your friends are watching only on the west side."
+      ],
+      "dialogue": "Qibli: “If Luna is down there, she'll send a shiny signal!” Pineapple: “A golden spark—not a giant explosion, I hope.”",
+      "follow": [
+        "With her chosen name, Freedom stands beside Luna to break Cottonmouth's grip.",
+        "With the stealth team guarding the cavern, Freedom stands beside Luna to break Cottonmouth's grip."
+      ]
+    }
   }
 };
