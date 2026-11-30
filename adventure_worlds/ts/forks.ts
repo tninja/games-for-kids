@@ -397,97 +397,97 @@ export const forks: Record<string, Record<number, Fork>> = {
     "4": {
       "paths": [
         {
-          "title": "Follow Wren through the human tunnels",
-          "label": "走地下通道|zǒu dì xià tōng dào"
+          "title": "Parley with the underground humans",
+          "label": "去见地下人类|qù jiàn dì xià rén lèi"
         },
         {
-          "title": "Search the silk weaver's cavern",
-          "label": "去丝绸洞穴|qù sī chóu dòng xué"
+          "title": "Decode the SilkWing weaver knots",
+          "label": "破译丝线密码|pò yì sī xiàn mì mǎ"
         }
       ],
       "alternate": [
-        "The glowsilk map",
+        "The SilkWing knot code",
         "🧶",
-        "In a quiet side cavern, SilkWing weavers hung colored silk threads to mark the safe underground paths. Cricket inspects three spools.",
-        "红线|hóng xiàn/和|hé/黑线|hēi xiàn/都|dōu/是|shì/死路|sǐ lù/。|/只有|zhǐ yǒu/另一条|lìng yì tiáo/能|néng/通|tōng/。|",
-        "Both the red and black threads are dead ends. Only the other one leads through.",
+        "In a forgotten weaver's cavern, SilkWing rebels left knotted silk cords marking three tunnels toward the Abyss. Cricket decodes the cipher rule!",
+        "安全|ān quán/路|lù/的|de/绳结|shéng jié/比|bǐ/一|yī/多|duō/，|/但|dàn/不是|bú shì/最|zuì/多|duō/的|de/。|",
+        "The safe path has more than one knot, but is not the one with the most.",
         [
           [
-            "跟着|gēn zhe/黄线|huáng xiàn/走|zǒu",
-            "Follow the yellow thread",
-            "The golden silk trail leads straight to the cavern entrance above the Abyss.",
+            "走|zǒu/两结|liǎng jié/的|de/洞口|dòng kǒu",
+            "Take the two-knot tunnel",
+            "Bullseye! The two-knot tunnel winds past every booby trap and opens right above the glowing rim of the Abyss.",
             true
           ],
           [
-            "跟着|gēn zhe/红线|hóng xiàn/走|zǒu",
-            "Follow the red thread",
-            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            "走|zǒu/三结|sān jié/的|de/洞口|dòng kǒu",
+            "Take the three-knot tunnel",
+            "The three-knot tunnel ends at a solid stone wall painted with a laughing beetle. Cricket groans: 'Rebel humor. Definitely a dead end!'",
             false
           ],
           [
-            "跟着|gēn zhe/黑线|hēi xiàn/走|zǒu",
-            "Follow the black thread",
-            "That would not solve the problem. Read the clue again, or listen to it.",
+            "走|zǒu/一结|yì jié/的|de/洞口|dòng kǒu",
+            "Take the one-knot tunnel",
+            "WHOOSH—a net of harmless spider silk drops right onto Qibli's horns! 'Okay, note to self: one knot means trap!'",
             false
           ]
         ]
       ],
       "normal": [
-        "三条|sān tiáo/丝线|sī xiàn/中|zhōng/，|/红色|hóng sè/和|hé/黑色|hēi sè/都|dōu/通向|tōng xiàng/石墙|shí qiáng/，|/只有|zhǐ yǒu/金黄色|jīn huáng sè/的|de/路线|lù xiàn/可以|kě yǐ/离开|lí kāi/。|",
-        "Of the three silk threads, red and black lead to stone walls; only the golden route leads onward."
+        "绳结|shéng jié/最|zuì/少|shǎo/的|de/是|shì/陷阱|xiàn jǐng/，|/绳结|shéng jié/最|zuì/多|duō/的|de/通向|tōng xiàng/死路|sǐ lù/，|/只有|zhǐ yǒu/数量|shù liàng/居中|jū zhōng/的|de/才|cái/通向|tōng xiàng/深渊|shēn yuān/。|",
+        "The fewest knots mark a trap, the most knots lead to a dead end, and only the middle number leads to the Abyss."
       ],
-      "dialogue": "Cricket: “Look at the knots! It's a secret SilkWing code!” Luna: “Good thing I grew up weaving.”",
+      "dialogue": "Cricket: “One knot, two knots, three knots—it's a classic SilkWing math cipher!” Luna: “My teachers always said weaving requires counting.”",
       "follow": [
-        "Axolotl's tunnel directions lead Luna right down to the rim of the Abyss.",
-        "The golden silk trail leads Luna right down to the rim of the Abyss."
+        "Axolotl's lantern-lit map leads Luna straight to the misty rim of the Abyss.",
+        "The two-knot rebel passage leads Luna straight to the misty rim of the Abyss."
       ]
     },
     "8": {
       "paths": [
         {
-          "title": "Explore Lizard's memories",
-          "label": "看她的记忆|kàn tā de jì yì"
+          "title": "Unlock Lizard's true name",
+          "label": "解开她的真名|jiě kāi tā de zhēn míng"
         },
         {
-          "title": "Signal the stealth team",
-          "label": "找伙伴帮忙|zhǎo huǒ bàn bāng máng"
+          "title": "Send a secret code to Qibli's team",
+          "label": "给小队发暗号|gěi xiǎo duì fā àn hào"
         }
       ],
       "alternate": [
-        "Signal to the stealth team",
+        "Qibli's flash-code signal",
         "🔔",
-        "Outside the Mindspace, Qibli, Bullfrog, and Pineapple search the Abyss for Luna and Dusky! Cottonmouth's guards watch the east ledge while your friends wait by the west waterfall.",
-        "东边|dōng biān/有|yǒu/坏人|huài rén/。|/伙伴|huǒ bàn/在|zài/西边|xī biān/等|děng/信号|xìn hào/。|",
-        "Villains are on the east side. Your friends wait for a signal on the west side.",
+        "Outside the Mindspace, Qibli, Pineapple, and Bullfrog watch the Abyss cliff for Luna's flamesilk flash cipher! Before splitting up, Qibli set three secret signals.",
+        "长光|cháng guāng/是|shì/撤退|chè tuì/，|/三下|sān xià/是|shì/危险|wēi xiǎn/。|/你|nǐ/要|yào/叫|jiào/他们|tā men/快|kuài/下来|xià lai/。|",
+        "A long beam means retreat; three flashes mean danger. You want to call them down quickly.",
         [
           [
-            "向|xiàng/西边|xī biān/发光|fā guāng/，|/不|bù/向|xiàng/东边|dōng biān",
-            "Shine light west, not east",
-            "Qibli spots Luna's golden silk spark! The stealth team hurries down to guard the cavern.",
+            "闪|shǎn/两次|liǎng cì/短光|duǎn guāng",
+            "Flash two short sparks",
+            "Blink-blink! Qibli pumps a fist from the cliff: 'Regroup signal!' The stealth team swoops down to guard the Abyss entrance.",
             true
           ],
           [
-            "向|xiàng/东边|dōng biān/发光|fā guāng/，|/不|bù/向|xiàng/西边|xī biān",
-            "Shine light east, not west",
-            "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+            "闪|shǎn/一次|yí cì/长光|cháng guāng",
+            "Flash one long beam",
+            "Wait—why are Qibli and Bullfrog flying AWAY?! Cricket yells back: 'Long beam means retreat! Abort the retreat!'",
             false
           ],
           [
-            "东边|dōng biān/西边|xī biān/都|dōu/不|bù/发光|fā guāng",
-            "Shine light neither east nor west",
-            "That would not solve the problem. Read the clue again, or listen to it.",
+            "闪|shǎn/三次|sān cì/快光|kuài guāng",
+            "Flash three rapid sparks",
+            "Three rapid sparks! Sundew charges in swinging a giant vine screaming 'WHERE'S THE AMBUSH?!'—and trips over a startled cave frog.",
             false
           ]
         ]
       ],
       "normal": [
-        "如果|rú guǒ/把|bǎ/光|guāng/照向|zhào xiàng/东边|dōng biān/，|/会|huì/引来|yǐn lái/守卫|shǒu wèi/；|/伙伴们|huǒ bàn men/只|zhǐ/在|zài/西边|xī biān/看着|kàn zhe/。|",
-        "Shining light east will draw guards; your friends are watching only on the west side."
+        "奇布利|qí bù lì/定|dìng/的|de/暗号|àn hào/是|shì/：|/一道|yí dào/长光|cháng guāng/代表|dài biǎo/马上|mǎ shàng/撤退|chè tuì/，|/三道|sān dào/快光|kuài guāng/代表|dài biǎo/有|yǒu/埋伏|mái fú/，|/只有|zhǐ yǒu/剩下|shèng xià/那个|nà ge/是|shì/下来|xià lai/汇合|huì hé/。|",
+        "Qibli's cipher: one long beam means retreat immediately, three fast flashes mean ambush, and only the remaining signal means come down and regroup."
       ],
-      "dialogue": "Qibli: “If Luna is down there, she'll send a shiny signal!” Pineapple: “A golden spark—not a giant explosion, I hope.”",
+      "dialogue": "Qibli: “I memorized all three signals!” Pineapple: “Good, because I definitely mixed up 'regroup' and 'bring snacks'.”",
       "follow": [
-        "With her chosen name, Freedom stands beside Luna to break Cottonmouth's grip.",
-        "With the stealth team guarding the cavern, Freedom stands beside Luna to break Cottonmouth's grip."
+        "With her chosen name, Freedom stands beside Luna to shatter Cottonmouth's grip.",
+        "With Qibli's stealth team guarding the cavern, Freedom stands beside Luna to shatter Cottonmouth's grip."
       ]
     }
   }

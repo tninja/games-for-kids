@@ -52,3 +52,8 @@ export function keywordOverlap(clue: string,choice: string,width: number=1) {
  const grams=(line: string)=>{const h=tokens(line).map(t=>t.zh).join("").replace(/[^\p{Script=Han}]/gu,"");return new Set(Array.from({length:Math.max(0,h.length-width+1)},(_,i)=>h.slice(i,i+width)));};
  const a=grams(clue),b=grams(choice);return [...b].filter(g=>a.has(g)).length/Math.max(1,b.size);
 }
+export function solveBanner(firstTry: boolean, helped: boolean) {
+ if (firstTry && !helped) return { title: "⚡ Sharp thinking!", badge: "Sharp thinking! · 一次破解" };
+ if (firstTry) return { title: "✨ Great deduction!", badge: "First-try solve! · 一次通关" };
+ return { title: "✨ Great adventure!", badge: "" };
+}

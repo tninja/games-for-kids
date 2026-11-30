@@ -10,3 +10,4 @@
 .world .scene-art{margin:0 0 8px;width:100%;border-radius:9px;box-shadow:none}.world .scene-art svg{aspect-ratio:600/280}.chapter .scene-art{border:1px solid #e4cfaa55}.chapter .dialogue{line-height:1.6}.fork-option .action{background:linear-gradient(135deg,#345c71,#2b405f)}
 
 .reading-reason{padding:8px 12px;border-left:3px solid #80c5aa;background:#163f45;color:#e5f8ee;border-radius:5px;line-height:1.5}
+.sharp-badge{display:inline-block;margin:2px 0 8px;padding:4px 10px;border-radius:999px;background:#f2cb7926;border:1px solid #f2cb79;color:#ffe6a3;font-size:.85rem;font-weight:800;letter-spacing:.03em}

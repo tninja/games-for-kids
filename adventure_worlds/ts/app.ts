@@ -1,7 +1,7 @@
 import {forks} from "./forks.js";
 import {sceneArt} from "./art.js";
 import {worlds, normalClues, chapterRewards, storyDialogue, readingReasons} from "./content.js";
-import {KEY, fresh, restore, complete, tokens, progressKey, heroLevel, heroRank, routeKey, shuffleChoices} from "./engine.js";
+import {KEY, fresh, restore, complete, tokens, progressKey, heroLevel, heroRank, routeKey, shuffleChoices, solveBanner} from "./engine.js";
 import type {World} from "./content.js";
 import type {Mode, Difficulty} from "./engine.js";
 const root = document.querySelector<HTMLElement>("#game")!;
@@ -186,7 +186,10 @@ function render() {
   root.append(actions);
   if (feedback) {
     const result=el("section","","panel result"); result.setAttribute("role","status");
-    result.append(el("h2",solved?"✨ Great adventure!":"Something unexpected happened…"),el("p",feedback));
+    const banner=solveBanner(firstTry,helped);
+    result.append(el("h2",solved?banner.title:"💥 Plot twist!"));
+    if (solved && banner.badge) result.append(el("span",banner.badge,"sharp-badge"));
+    result.append(el("p",feedback));
     if (solved) {
       result.append(el("p","Why it works: "+reason,"reading-reason"),el("p",points ? "+"+points+" XP · Quest complete!" : "Replay complete — no extra XP.","progress"));
       if (heroLevel(save.xp)>levelBefore) result.append(el("h2","🎉 Level up! Level "+heroLevel(save.xp),"level-up"));
@@ -194,7 +197,7 @@ function render() {
       result.append(btn(index+1===w.scenes.length?"Finish adventure":(index+1)%4===0?"Next chapter →":"Continue →",()=>{index++;resetScene();render();}));
       if ((index+1)%4===0 && index+1<w.scenes.length) result.append(btn("Save & take a break",()=>{world=undefined;resetScene();render();},"secondary"));
     }
-    else result.append(el("p","Read the clue again, or use help. Try another action."));
+    else result.append(el("p","Check the clue and try another tactic.","translation"));
     root.insertBefore(result,actions);
     result.scrollIntoView({block:"nearest"});
   }

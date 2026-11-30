@@ -45,5 +45,7 @@ try {
  assert.equal(await page.locator('.actions .action').count(),3);
  assert.ok(await page.locator('.chapter .dialogue').isVisible());
  assert.ok(await page.locator('.scene-art svg[data-world="flames_of_hope"] .scene-prop').count());
+ await page.locator('.choice').filter({hasText:'tiē zhe'}).locator('.action').click();
+ assert.ok(await page.locator('.sharp-badge').filter({hasText:'Sharp thinking!'}).isVisible());
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close();}

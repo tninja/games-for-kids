@@ -1354,325 +1354,325 @@ export const worlds = [
         "trophy": "🔥",
         "scenes": [
             [
-                "The stealth wristbands",
+                "The ten-dragon secret",
                 "✨",
-                "Luna, Qibli, Moon, Sundew, Cricket, and the stealth team gather on the shore before flying to Pantala. Lynx passes out magic IceWing wristbands that keep dragons hidden.",
-                "手环|shǒu huán/戴|dài/在|zài/手腕|shǒu wàn/上|shàng/才|cái/能|néng/出发|chū fā/。|",
-                "Put the wristband on your wrist before setting off.",
+                "Luna, Qibli, Moon, Sundew, Cricket, and the stealth team wear magic IceWing wristbands to stay invisible on the ocean crossing to Pantala. Lynx warns that the magic has a hidden flaw!",
+                "云|yún/太|tài/冷|lěng/，|/水下|shuǐ xià/会|huì/失灵|shī líng/。|",
+                "The clouds are too cold, and underwater it fails.",
                 [
                     [
-                        "先|xiān/戴|dài/手环|shǒu huán/再|zài/起飞|qǐ fēi",
-                        "Put on the wristband, then take off",
-                        "The stealth team disappears from sight and launches over the sea toward Pantala!",
+                        "贴着|tiē zhe/海面|hǎi miàn/低飞|dī fēi",
+                        "Skim low above the waves",
+                        "Bullfrog leads a wave-skimming formation. Invisible and dry, the ten-dragon stealth team crosses toward Pantala!",
                         true
                     ],
                     [
-                        "先|xiān/起飞|qǐ fēi/再|zài/戴|dài/手环|shǒu huán",
-                        "Take off, then put on the wristband",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "飞|fēi/进|jìn/高空|gāo kōng/云里|yún lǐ",
+                        "Fly high inside the clouds",
+                        "Up in the freezing clouds, the wristbands start glowing like ten flying lanterns! Lynx yells, 'Too cold—drop down!'",
                         false
                     ],
                     [
-                        "不|bù/戴|dài/手环|shǒu huán/就|jiù/起飞|qǐ fēi",
-                        "Take off without the wristband",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "潜|qián/到|dào/水下|shuǐ xià/游泳|yóu yǒng",
+                        "Dive underwater and swim",
+                        "Tsunami splashes in happily—and immediately reappears in plain sight, soaking wet. Qibli mutters, 'Waterproof? Apparently not.'",
                         false
                     ]
                 ]
             ],
             [
-                "A surprise stowaway",
+                "Who takes the first watch?",
                 "🌊",
-                "High above the ocean, Luna spots Wren—a human girl who speaks Dragon—traveling with her gentle dragon Sky. The wind is strong over the waves.",
-                "人|rén/太|tài/小|xiǎo/，|/不能|bù néng/自己|zì jǐ/飞|fēi/过海|guò hǎi/。|/龙|lóng/可以|kě yǐ/带|dài/她|tā/。|",
-                "A human is too small to fly across the sea alone. A dragon can carry her.",
+                "Halfway across the sea, Luna discovers Wren—a human who speaks Dragon—riding with her gentle dragon Sky! Ahead lies a mysterious island, and the team must pick ONE stealth scout.",
+                "岛上|dǎo shàng/没有|méi yǒu/水|shuǐ/，|/草木|cǎo mù/很|hěn/干|gān/，|/敌人|dí rén/眼神|yǎn shén/很|hěn/好|hǎo/。|",
+                "There is no water on the island, the plants are dry, and enemies have sharp eyes.",
                 [
                     [
-                        "让|ràng/龙|lóng/飞|fēi/，|/人|rén/坐|zuò/在|zài/背上|bèi shàng",
-                        "Let the dragon fly while the human rides on its back",
-                        "Wren holds tight on Sky's shoulders, and they glide safely across the sea.",
+                        "派|pài/会|huì/变色|biàn sè/的|de/龙|lóng",
+                        "Send the color-changing dragon",
+                        "Pineapple turns leaf-green and vanishes into the bushes! Even Wren blinks twice trying to spot him, and Sky whispers, 'Whoa, magic!'",
                         true
                     ],
                     [
-                        "让|ràng/人|rén/飞|fēi/，|/龙|lóng/坐|zuò/在|zài/背上|bèi shàng",
-                        "Let the human fly while the dragon rides on her back",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "派|pài/会|huì/喷火|pēn huǒ/的|de/龙|lóng",
+                        "Send the fire-breathing dragon",
+                        "One tiny spark nearly turns the dry grass into a giant bonfire! Sundew stomps it out, glaring: 'Who brings fire to a dry jungle island?!'",
                         false
                     ],
                     [
-                        "人|rén/和|hé/龙|lóng/都|dōu/游|yóu/过海|guò hǎi",
-                        "Have both human and dragon swim across the sea",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "派|pài/会|huì/游泳|yóu yǒng/的|de/龙|lóng",
+                        "Send the ocean-swimming dragon",
+                        "Tsunami dives forward, ready for action—and bonks straight onto a dry rocky beach with zero rivers. 'Fine, my territory ends at the sand.'",
                         false
                     ]
                 ]
             ],
             [
-                "Landing on Pantala",
+                "The HiveWing patrol clock",
                 "🌿",
-                "Pantala rises through the mist! Moonwatcher senses mind-controlled HiveWing patrols nearby and whispers a warning to the stealth team.",
-                "东边|dōng biān/有|yǒu/守卫|shǒu wèi/。|/西边|xī biān/树林|shù lín/很|hěn/安静|ān jìng/。|",
-                "There are guards to the east. The western woods are quiet.",
+                "Pantala rises through the mist! Moonwatcher and Cricket track mind-controlled HiveWing patrols circling the Poison Jungle. Choose the exact time window to slip inside.",
+                "白天|bái tiān/有|yǒu/太阳|tài yáng/，|/容易|róng yì/看到|kàn dào/影子|yǐng zi/。|/凌晨|líng chén/守卫|shǒu wèi/刚|gāng/换班|huàn bān/，|/最|zuì/警觉|jǐng jué/。|",
+                "Daytime sun reveals shadows. At dawn the guards just changed shifts and are most alert.",
                 [
                     [
-                        "不|bù/去|qù/东边|dōng biān/，|/去|qù/西边|xī biān",
-                        "Avoid the east; go west",
-                        "The stealth team glides quietly into the western woods without being seen.",
+                        "半夜|bàn yè/时|shí/过去|guò qu",
+                        "Cross at midnight",
+                        "Under the dark midnight sky, ten silent shadows slip past the drowsy HiveWing patrols and enter Pantala's jungle.",
                         true
                     ],
                     [
-                        "不|bù/去|qù/西边|xī biān/，|/去|qù/东边|dōng biān",
-                        "Avoid the west; go east",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "天亮|tiān liàng/时|shí/过去|guò qu",
+                        "Cross at sunrise",
+                        "Freshly swapped HiveWing patrols nearly spot Moon's wingtip! Cricket yanks everyone behind a fern: 'Never sneak in right after shift change!'",
                         false
                     ],
                     [
-                        "东边|dōng biān/和|hé/西边|xī biān/都|dōu/不|bù/去|qù",
-                        "Go neither east nor west",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "中午|zhōng wǔ/时|shí/过去|guò qu",
+                        "Cross at noon",
+                        "The wristbands hide your scales—but not ten giant dragon shadows gliding across bright noon grass! Qibli winces: 'Shadows don't wear wristbands.'",
                         false
                     ]
                 ]
             ],
             [
-                "Flamesilk in the dark",
+                "Three kinds of flamesilk",
                 "🕯️",
-                "Sundew leads everyone into a pitch-black cave beneath the jungle. Luna can spin glowing flamesilk from her wrists—either bright sunsilk for light or fiery threads that burn.",
-                "山洞|shān dòng/太|tài/黑|hēi/了|le/。|/不要|bú yào/烧坏|shāo huài/树叶|shù yè/。|",
-                "The cave is too dark. Don't burn the leaves.",
+                "Sundew guides the team to a sealed underground tunnel. As a flamesilk dragon, Luna can spin cool glowing silk, scorching fire-silk, or ordinary sticky silk—but only one solves this obstacle!",
+                "铁门|tiě mén/锁死|suǒ sǐ/了|le/，|/只能|zhǐ néng/把|bǎ/铁锁|tiě suǒ/融化|róng huà/。|",
+                "The iron door is locked shut; the only way is to melt the iron lock.",
                 [
                     [
-                        "用|yòng/亮丝|liàng sī/照路|zhào lù/，|/不|bù/烧|shāo/树叶|shù yè",
-                        "Use glowing silk for light without burning leaves",
-                        "Warm golden flamesilk lights the cavern! Your team earns the Stealth Wristband treasure.",
+                        "吐|tǔ/滚烫|gǔn tàng/的|de/火丝|huǒ sī",
+                        "Spin scorching fire-silk",
+                        "SZZZT! Blazing orange flamesilk slices straight through the rusted iron lock! Your stealth team earns Chapter 1's treasure: Stealth Wristband!",
                         true
                     ],
                     [
-                        "用|yòng/大火|dà huǒ/烧|shāo/树叶|shù yè/，|/不|bù/用|yòng/亮丝|liàng sī",
-                        "Burn the leaves with big fire instead of glowing silk",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "吐|tǔ/不烫|bú tàng/的|de/亮丝|liàng sī",
+                        "Spin cool glowing silk",
+                        "Now everyone can see the rusted lock in brilliant high definition! Sundew folds her wings: 'Gorgeous lighting, Luna. Still locked.'",
                         false
                     ],
                     [
-                        "亮丝|liàng sī/和|hé/火|huǒ/都|dōu/不|bù/用|yòng",
-                        "Use neither glowing silk nor fire",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "吐|tǔ/普通|pǔ tōng/的|de/黏丝|nián sī",
+                        "Spin ordinary sticky silk",
+                        "Your sticky silk glues Qibli's talon to the doorknob instead. 'Great,' Qibli sighs, 'guess I live at this door forever now.'",
                         false
                     ]
                 ]
             ],
             [
-                "Wren's bridge of words",
+                "Axolotl's riddle of trust",
                 "🗣️",
-                "Deep underground, the stealth team meets a hidden village of Pantalan humans! Both sides freeze in shock, and Wren steps forward to translate.",
-                "大家|dà jiā/都|dōu/很|hěn/害怕|hài pà/。|/先|xiān/说|shuō/你好|nǐ hǎo/，|/别|bié/大叫|dà jiào/。|",
-                "Everyone is scared. Say hello first; don't shout.",
+                "Deep underground, the stealth team meets a hidden village of Pantalan humans! A curious scholar named Axolotl tests whether these dragons are truly clever allies. Wren translates the secret clue.",
+                "地下|dì xià/不缺|bù quē/吃的|chī de/，|/也|yě/不|bù/用|yòng/钱|qián/，|/这里|zhè lǐ/一直|yì zhí/很|hěn/黑|hēi/。|",
+                "Underground has plenty to eat and nobody uses money; it is always dark down here.",
                 [
                     [
-                        "轻轻|qīng qīng/说话|shuō huà/，|/不|bù/大声|dà shēng/吼叫|hǒu jiào",
-                        "Speak softly and do not roar loudly",
-                        "Wren translates peacefully, and a friendly scholar named Axolotl points toward the Abyss.",
+                        "送|sòng/发光|fā guāng/的|de/丝灯|sī dēng",
+                        "Offer a glowing silk lantern",
+                        "Axolotl gasps in delight as Luna's silk lantern lights the whole cavern! Trust earned, Axolotl maps out the hidden route to the Abyss.",
                         true
                     ],
                     [
-                        "大声|dà shēng/吼叫|hǒu jiào/，|/不|bù/轻轻|qīng qīng/说话|shuō huà",
-                        "Roar loudly and do not speak softly",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "送|sòng/闪亮|shǎn liàng/的|de/金币|jīn bì",
+                        "Offer a shiny gold coin",
+                        "Axolotl taps the gold coin and shrugs: 'Pretty rock? Nobody runs a gift shop down here.' Wren whispers, 'Try something they actually need!'",
                         false
                     ],
                     [
-                        "不|bù/说话|shuō huà/，|/直接|zhí jiē/冲过去|chōng guò qu",
-                        "Say nothing and charge straight ahead",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "送|sòng/新鲜|xīn xiān/的|de/水果|shuǐ guǒ",
+                        "Offer fresh fruit",
+                        "Pineapple proudly presents a mango—right beside twelve barns stacked with underground fruit! Axolotl chuckles: 'We're already drowning in snacks.'",
                         false
                     ]
                 ]
             ],
             [
-                "Meeting little Dusky",
+                "Is Dusky real or a trick?",
                 "🦋",
-                "Inside the shadowy Abyss, Luna gets separated from the stealth team and finds Dusky, a tiny young SilkWing shivering alone in the dark.",
-                "小龙|xiǎo lóng/迷路|mí lù/了|le/，|/又|yòu/冷|lěng/又|yòu/怕|pà/黑|hēi/。|",
-                "The little dragon is lost, cold, and afraid of the dark.",
+                "Separated from the team inside the misty Abyss, Luna meets a tiny SilkWing named Dusky. Wait—could the Othermind be controlling him? Luna checks which test actually works in this cave.",
+                "洞|dòng/里|lǐ/雾|wù/太|tài/浓|nóng/看不清|kàn bu qīng/，|/脚下|jiǎo xià/全是|quán shì/软泥|ruǎn ní/没|méi/动静|dòng jìng/。|",
+                "The cave fog is too thick to see clearly, and the floor is soft mud with no sound.",
                 [
                     [
-                        "陪着|péi zhe/它|tā/，|/给|gěi/它|tā/亮光|liàng guāng",
-                        "Stay with him and give him light",
-                        "Dusky wipes his tears and smiles as Luna's warm golden silk brightens the cave.",
+                        "问|wèn/他|tā/童年|tóng nián/的|de/小事|xiǎo shì",
+                        "Ask him about a childhood memory",
+                        "Dusky laughs nervously and describes his favorite honey-drop candy—definitely his own mind! He trots beside Luna as your loyal partner.",
                         true
                     ],
                     [
-                        "不|bù/陪着|péi zhe/它|tā/，|/拿走|ná zǒu/亮光|liàng guāng",
-                        "Don't stay with him; take away the light",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "看|kàn/他|tā/眼睛|yǎn jing/的|de/颜色|yán sè",
+                        "Check the color of his eyes",
+                        "You squint through the thick Abyss fog—and stare intently at a glowing cave mushroom instead. Dusky giggles: 'Uh, I'm over here!'",
                         false
                     ],
                     [
-                        "对|duì/它|tā/大喊|dà hǎn/，|/不|bù/给|gěi/亮光|liàng guāng",
-                        "Shout at him and give no light",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "听|tīng/他|tā/走路|zǒu lù/的|de/声音|shēng yīn",
+                        "Listen to the sound of his footsteps",
+                        "Total silence! The squishy mud swallows every step. Dusky waves both talons: 'Are you interviewing the mud? It's not very talkative.'",
                         false
                     ]
                 ]
             ],
             [
-                "The Breath of Evil vines",
+                "The Breath of Evil spore trap",
                 "🌱",
-                "Dark creeping vines of the Breath of Evil twist across the cavern floor. Luna remembers Sundew's warning: touching the dark vines puts dragons under the Othermind's spell!",
-                "地下|dì xià/的|de/藤蔓|téng màn/会|huì/控制|kòng zhì/思想|sī xiǎng/。|/石头|shí tou/高处|gāo chù/安全|ān quán/。|",
-                "The vines on the ground control minds. The high rocks are safe.",
+                "Dark vines of the Breath of Evil choke the cavern ahead, ready to puff mind-controlling purple smoke! Luna and Dusky weigh three daring ways past them.",
+                "藤蔓|téng màn/一|yí/碰|pèng/热气|rè qì/就|jiù/喷|pēn/毒烟|dú yān/，|/踩|cǎi/到|dào/石头|shí tou/也|yě/会|huì/惊动|jīng dòng/它|tā/。|",
+                "The vines spray toxic smoke the moment they feel heat, and stepping on stones alerts them too.",
                 [
                     [
-                        "不|bù/踩|cǎi/地面|dì miàn/，|/飞上|fēi shàng/石台|shí tái",
-                        "Don't step on the floor; fly up to the stone ledge",
-                        "Luna and Dusky flutter onto the high stone ledge, safely above the creeping vines.",
+                        "屏住|bǐng zhù/呼吸|hū xī/无声|wú shēng/滑翔|huá xiáng",
+                        "Hold your breath and glide silently",
+                        "Wings wide and totally silent, Luna and Dusky glide high over the sleeping vines without waking a single spore!",
                         true
                     ],
                     [
-                        "不|bù/飞上|fēi shàng/石台|shí tái/，|/踩|cǎi/地面|dì miàn",
-                        "Don't fly to the stone ledge; step on the floor",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "用|yòng/火焰丝|huǒ yàn sī/猛烧|měng shāo/藤蔓|téng màn",
+                        "Blast the vines with flamesilk",
+                        "POOF! The sudden heat sets off a massive purple sneeze-cloud! Luna pulls Dusky back coughing: 'Never roast spore-pods from up close!'",
                         false
                     ],
                     [
-                        "走|zǒu/进|jìn/黑藤|hēi téng/中间|zhōng jiān/坐下|zuò xià",
-                        "Walk into the middle of the dark vines and sit down",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "沿着|yán zhe/石壁|shí bì/快跑|kuài pǎo",
+                        "Sprint fast along the stone wall",
+                        "Tap-tap-tap! Tiny wall vibrations wake ten grumpy vines that snap like jump ropes! Dusky squeaks: 'They have REALLY good ears!'",
                         false
                     ]
                 ]
             ],
             [
-                "A lonely dragon in the Mindspace",
+                "Cottonmouth's three-door mind trick",
                 "💭",
-                "Inside the glowing Mindspace, Luna and Dusky meet Cottonmouth—a grumpy ancient human—and a fierce young dragon he calls Lizard, trapped beside him for thousands of years.",
-                "她|tā/虽然|suī rán/嘴上|zuǐ shàng/凶|xiōng/，|/其实|qí shí/很|hěn/孤单|gū dān/，|/想|xiǎng/交|jiāo/朋友|péng you/。|",
-                "She sounds fierce, but she is really lonely and wants a friend.",
+                "Pulled into the Mindspace, Luna and Dusky confront the ancient villain Cottonmouth and a fierce young dragon named Lizard. Cottonmouth smirks beside three memory doors—can you beat his mind game?",
+                "坏人|huài rén/总|zǒng/说|shuō/反话|fǎn huà/。|/他|tā/说|shuō/金门|jīn mén/绿门|lǜ mén/对|duì/，|/银门|yín mén/错|cuò/。|",
+                "The villain always says the opposite of the truth. He says gold and green are right, and silver is wrong.",
                 [
                     [
-                        "对|duì/她|tā/友好|yǒu hǎo/，|/不|bù/和|hé/她|tā/吵架|chǎo jià",
-                        "Be kind to her instead of arguing",
-                        "Lizard blinks in surprise as Dusky smiles. You earn the Glowsilk Spool treasure!",
+                        "推开|tuī kāi/银色|yín sè/的|de/门|mén",
+                        "Open the silver door",
+                        "AHA! Flipping Cottonmouth's lie reveals Lizard's true childhood memories! Cottonmouth sputters in fury, and you earn Chapter 2's treasure: Glowsilk Spool!",
                         true
                     ],
                     [
-                        "和|hé/她|tā/吵架|chǎo jià/，|/不|bù/对|duì/她|tā/友好|yǒu hǎo",
-                        "Argue with her instead of being kind",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "推开|tuī kāi/金色|jīn sè/的|de/门|mén",
+                        "Open the gold door",
+                        "A booming illusion of Cottonmouth's three-hour bragging speech blasts out! Lizard groans: 'Ugh, you actually fell for his shiny gold bait?!'",
                         false
                     ],
                     [
-                        "把|bǎ/她|tā/一个人|yí ge rén/留在|liú zài/角落|jiǎo luò",
-                        "Leave her alone in the corner",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "推开|tuī kāi/绿色|lǜ sè/的|de/门|mén",
+                        "Open the green door",
+                        "Nothing inside except a maze of spooky fake vines! Dusky tugs your wing: 'Remember—whatever Cottonmouth says, flip it backwards!'",
                         false
                     ]
                 ]
             ],
             [
-                "Choosing a true name",
+                "The memory cipher for a true name",
                 "✨",
-                "Exploring Lizard's oldest memories, Luna learns Cottonmouth never gave her a real name. Luna tells her she can choose a brand-new name—Freedom!",
-                "旧|jiù/名字|míng zi/是|shì/坏人|huài rén/起|qǐ/的|de/。|/她|tā/想要|xiǎng yào/新|xīn/名字|míng zi/。|",
-                "The villain gave her the old name. She wants a new name.",
+                "Inside Lizard's memory vault, three glowing crystal words float above her. She refuses to keep Cottonmouth's cruel nickname and gives Luna a riddle to pick the name that fits her heart.",
+                "她|tā/不想|bù xiǎng/统治|tǒng zhì/别人|bié rén/，|/也|yě/不爱|bú ài/风暴|fēng bào/，|/只|zhǐ/想|xiǎng/挣脱|zhèng tuō/锁链|suǒ liàn/。|",
+                "She doesn't want to rule others or chase storms—she only wants to break free of chains.",
                 [
                     [
-                        "叫|jiào/她|tā/新|xīn/名字|míng zi/，|/不|bù/叫|jiào/旧|jiù/名字|míng zi",
-                        "Call her by her new name, not the old name",
-                        "Freedom beams with pride and pushes back Cottonmouth's shadows!",
+                        "选|xuǎn/自由|zì yóu/当|dāng/名字|míng zi",
+                        "Choose 'Freedom' as her name",
+                        "Golden light bursts across the Mindspace! 'Freedom,' she whispers with a real smile—and Cottonmouth's chains begin to crack!",
                         true
                     ],
                     [
-                        "叫|jiào/她|tā/旧|jiù/名字|míng zi/，|/不|bù/叫|jiào/新|xīn/名字|míng zi",
-                        "Call her by the old name, not the new name",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "选|xuǎn/雷电|léi diàn/当|dāng/名字|míng zi",
+                        "Choose 'Thunder' as her name",
+                        "Lizard wrinkles her snout: 'Thunder? Way too noisy and stormy. I've had enough chaos for five thousand years!'",
                         false
                     ],
                     [
-                        "新|xīn/名字|míng zi/旧|jiù/名字|míng zi/都|dōu/不|bù/叫|jiào",
-                        "Use neither the new nor the old name",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "选|xuǎn/王冠|wáng guān/当|dāng/名字|míng zi",
+                        "Choose 'Crown' as her name",
+                        "Lizard rolls her eyes: 'A crown? No thanks! I've seen how bossy Cottonmouth and queens act. I don't want to rule anybody.'",
                         false
                     ]
                 ]
             ],
             [
-                "Breaking Cottonmouth's spell",
+                "Severing the vine's weak point",
                 "🔥",
-                "Freedom shows Luna the tangled heart of the Breath of Evil holding Cottonmouth's mind-control together. Only Luna's blazing flamesilk can break its hold!",
-                "水|shuǐ/不能|bù néng/挡住|dǎng zhù/黑藤|hēi téng/。|/只有|zhǐ yǒu/火焰丝|huǒ yàn sī/能|néng/切断|qiē duàn/它|tā/。|",
-                "Water cannot stop the dark vines. Only flamesilk can cut them.",
+                "In the Abyss heart, the giant Breath of Evil vine towers in three glowing layers: top purple flowers, middle yellow knot, and bottom black bark. Freedom points out the one true weak spot!",
+                "烧花|shāo huā/会|huì/飘|piāo/花粉|huā fěn/，|/黑皮|hēi pí/太|tài/硬|yìng/。|/能量|néng liàng/从|cóng/腰部|yāo bù/流|liú/过去|guò qu/。|",
+                "Burning the flowers scatters pollen, and the black bark is too hard. Energy flows through the waist.",
                 [
                     [
-                        "不用|bú yòng/水|shuǐ/，|/用|yòng/火焰丝|huǒ yàn sī",
-                        "Skip water; use flamesilk",
-                        "Golden fire races along Luna's silk! With Freedom's brave help, Cottonmouth's control shatters forever.",
+                        "先|xiān/切|qiē/中间|zhōng jiān/的|de/黄结|huáng jié",
+                        "Cut the yellow knot in the middle first",
+                        "CRACK! Luna's blazing flamesilk slices cleanly through the central knot! Freedom cheers as Cottonmouth's ancient mind-control shatters forever!",
                         true
                     ],
                     [
-                        "不用|bú yòng/火焰丝|huǒ yàn sī/，|/用|yòng/水|shuǐ",
-                        "Skip flamesilk; use water",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "先|xiān/烧|shāo/顶部|dǐng bù/的|de/紫花|zǐ huā",
+                        "Burn the purple flowers at the top first",
+                        "ACHOO! Purple pollen explodes like dandelion fluff everywhere! Freedom shields her eyes: 'Don't toast the flowers—go for the center!'",
                         false
                     ],
                     [
-                        "水|shuǐ/和|hé/火焰丝|huǒ yàn sī/都|dōu/不用|bú yòng",
-                        "Use neither water nor flamesilk",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "先|xiān/剥|bāo/底部|dǐ bù/的|de/黑皮|hēi pí",
+                        "Peel the black bark at the bottom first",
+                        "Your claws bounce right off the iron-hard bark with a metallic DING! Cottonmouth laughs: 'Ha! Good luck scratching five-thousand-year armor!'",
                         false
                     ]
                 ]
             ],
             [
-                "Clearing the last root",
+                "The final root puzzle",
                 "🌅",
-                "Freedom says a gentle goodbye and finds peace at last. Back in the Abyss, one last dark root remains buried under the cave floor. Luna and Dusky hurry to clear it completely.",
-                "树根|shù gēn/还|hái/埋|mái/在|zài/土里|tǔ lǐ/。|/挖出来|wā chū lai/以后|yǐ hòu/才|cái/能|néng/烧掉|shāo diào/。|",
-                "The root is still buried in the soil. Burn it only after digging it out.",
+                "Freedom says a gentle goodbye and finds peace at last. Back in the real Abyss, one last pulsing root hides beneath damp mud and boulders—and the cavern floor is shaking!",
+                "泥土|ní tǔ/挡住|dǎng zhù/了|le/火焰|huǒ yàn/，|/石头|shí tou/也|yě/压|yā/不住|bú zhù/它|tā/生长|shēng zhǎng/。|",
+                "The soil blocks flames, and rocks cannot stop it from growing.",
                 [
                     [
-                        "先|xiān/挖|wā/树根|shù gēn/再|zài/烧掉|shāo diào",
-                        "Dig up the root, then burn it",
-                        "Luna digs up the final root and burns it to harmless ash. Across Pantala, every dragon wakes up free!",
+                        "先|xiān/挖|wā/出来|chū lai/再|zài/烧|shāo",
+                        "Dig it out first, then burn it",
+                        "Luna and Dusky haul the whole root clear of the damp mud—and golden flamesilk turns it into harmless sparkling ash! Every dragon on Pantala wakes up free!",
                         true
                     ],
                     [
-                        "先|xiān/烧掉|shāo diào/再|zài/挖|wā/树根|shù gēn",
-                        "Burn it, then dig up the root",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "先|xiān/烧|shāo/泥土|ní tǔ/再|zài/挖|wā",
+                        "Burn the soil first, then dig",
+                        "HISS! The damp cavern mud snuffs out your sparks into a puddle of warm clay! Dusky pokes it: 'Well, we accidentally baked a giant mud pie.'",
                         false
                     ],
                     [
-                        "不|bù/挖|wā/树根|shù gēn/，|/直接|zhí jiē/离开|lí kāi",
-                        "Leave without digging up the root",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "用|yòng/大石|dà shí/压住|yā zhù/树根|shù gēn",
+                        "Pin the root down under giant boulders",
+                        "Rumble—CRACK! The creepy root shoves a boulder aside like a pebble! Luna grabs Dusky's talon: 'No burying it—we have to pull it out!'",
                         false
                     ]
                 ]
             ],
             [
-                "The tapestry of hope",
+                "Weaving the tapestry of hope",
                 "🎨",
-                "Warm sunlight fills the sky over Pantala! Luna reunites with Swordtail, Blue, Cricket, Sundew, and the stealth team, ready to weave a tapestry honoring Freedom and peace.",
-                "战争|zhàn zhēng/结束|jié shù/了|le/。|/龙|lóng/和|hé/人|rén/想|xiǎng/一起|yì qǐ/和平|hé píng/生活|shēng huó/。|",
-                "The battle is over. Dragons and humans want to live together in peace.",
+                "Sunlight floods Pantala! Luna reunites with Swordtail, Blue, Cricket, Sundew, Wren, Sky, and Qibli. To honor Freedom, Luna weaves a giant silk tapestry—which centerpiece completes her vision?",
+                "战争|zhàn zhēng/过去|guò qu/了|le/，|/没有|méi yǒu/新|xīn/女王|nǚ wáng/，|/大家|dà jiā/要|yào/一起|yì qǐ/合作|hé zuò/。|",
+                "The war is over, there is no single ruler, and everyone wants to work together.",
                 [
                     [
-                        "和|hé/大家|dà jiā/一起|yì qǐ/织|zhī/画|huà/庆祝|qìng zhù",
-                        "Weave the tapestry and celebrate together with everyone",
-                        "Luna weaves the glowing Flames of Hope tapestry! Pyrrhia and Pantala celebrate a bright, free future.",
+                        "织|zhī/龙|lóng/和|hé/人|rén/并肩|bìng jiān/的|de/画面|huà miàn",
+                        "Weave dragons and humans standing side by side",
+                        "Golden threads shimmer across the tapestry—showing dragons, humans, and Freedom's bright spirit together! Pyrrhia and Pantala cheer for the Flames of Hope!",
                         true
                     ],
                     [
-                        "不|bù/和|hé/大家|dà jiā/一起|yì qǐ/庆祝|qìng zhù",
-                        "Don't celebrate together with everyone",
-                        "That choice doesn't fit the whole clue. Try comparing the actions or conditions.",
+                        "织|zhī/宝剑|bǎo jiàn/和|hé/盾牌|dùn pái/的|de/画面|huà miàn",
+                        "Weave a gleaming sword and shield",
+                        "Swordtail tilts his head: 'Wait—we just ENDED a war! Why put giant weapons right in the middle? Let's weave what we actually fought for!'",
                         false
                     ],
                     [
-                        "让|ràng/大家|dà jiā/离开|lí kāi/，|/自己|zì jǐ/庆祝|qìng zhù",
-                        "Send everyone away and celebrate alone",
-                        "That would not solve the problem. Read the clue again, or listen to it.",
+                        "织|zhī/金色|jīn sè/王冠|wáng guān/的|de/画面|huà miàn",
+                        "Weave a single dragon's golden crown",
+                        "Wren laughs from Sky's shoulder: 'A crown? Freedom just escaped one bossy ruler—she'd definitely chuck a pebble at a crown!'",
                         false
                     ]
                 ]
@@ -1883,52 +1883,52 @@ export const normalClues = {
     ],
     "flames_of_hope": [
         [
-            "冰雪|bīng xuě/手环|shǒu huán/可以|kě yǐ/藏住|cáng zhù/大家|dà jiā/。|/所有|suǒ yǒu/龙|lóng/必须|bì xū/戴好|dài hǎo/手环|shǒu huán/以后|yǐ hòu/才能|cái néng/起飞|qǐ fēi/。|",
-            "The IceWing wristbands hide everyone. Every dragon must wear one before taking off."
+            "冰雪|bīng xuě/手环|shǒu huán/在|zài/高空|gāo kōng/的|de/冷云|lěng yún/里|lǐ/会|huì/发亮|fā liàng/，|/进了|jìn le/水下|shuǐ xià/也|yě/会|huì/失灵|shī líng/。|",
+            "The IceWing wristbands glow in the freezing high clouds and fail underwater."
         ],
         [
-            "海面|hǎi miàn/上|shàng/风|fēng/很大|hěn dà/，|/小女孩|xiǎo nǚ hái/没有|méi yǒu/翅膀|chì bǎng/。|/只有|zhǐ yǒu/坐在|zuò zài/小龙|xiǎo lóng/背上|bèi shàng/才|cái/安全|ān quán/。|",
-            "The wind over the sea is strong, and the girl has no wings. She is safe only when riding on the dragon's back."
+            "这座|zhè zuò/海岛|hǎi dǎo/没有|méi yǒu/河|hé/，|/不能|bù néng/藏|cáng/在|zài/水里|shuǐ lǐ/；|/干草|gān cǎo/一|yí/碰|pèng/火花|huǒ huā/就|jiù/会|huì/烧|shāo/起来|qǐ lai/，|/只能|zhǐ néng/靠|kào/伪装|wěi zhuāng/靠近|kào jìn/。|",
+            "This island has no river to hide in water; dry grass catches fire from a single spark, so you must rely on camouflage."
         ],
         [
-            "东边|dōng biān/的|de/山谷|shān gǔ/里|lǐ/有|yǒu/很多|hěn duō/巡逻|xún luó/的|de/龙|lóng/，|/西边|xī biān/的|de/树林|shù lín/却|què/没有|méi yǒu/人|rén/。|",
-            "Patrolling dragons fill the eastern valley, while nobody is in the western woods."
+            "太阳|tài yáng/升起|shēng qǐ/以后|yǐ hòu/，|/空中|kōng zhōng/的|de/影子|yǐng zi/会|huì/暴露|bào lù/位置|wèi zhi/；|/每天|měi tiān/清晨|qīng chén/换班|huàn bān/时|shí/，|/蜂翼龙|fēng yì lóng/守卫|shǒu wèi/查|chá/得|de/最|zuì/严|yán/。|",
+            "Once the sun rises, shadows in the air reveal our position; at early morning shift change, HiveWing guards patrol most strictly."
         ],
         [
-            "洞|dòng/里|lǐ/什么|shén me/都|dōu/看不见|kàn bu jiàn/，|/需要|xū yào/亮光|liàng guāng/，|/但|dàn/不能|bù néng/用|yòng/太烫|tài tàng/的|de/火|huǒ/。|",
-            "We cannot see anything in the cave and need light, but we must not use burning-hot fire."
+            "洞口|dòng kǒu/的|de/铁锁|tiě suǒ/锈死|xiù sǐ/了|le/，|/里面|lǐ miàn/虽然|suī rán/暗|àn/，|/但|dàn/照亮|zhào liàng/和|hé/粘住|zhān zhù/都|dōu/打不开|dǎ bu kāi/门|mén/，|/必须|bì xū/靠|kào/高温|gāo wēn/熔断|róng duàn/它|tā/。|",
+            "The cave's iron lock is rusted solid; lighting it up or sticking to it won't open the door—only high heat can melt through it."
         ],
         [
-            "洞|dòng/里|lǐ/的|de/人|rén/从没|cóng méi/见过|jiàn guo/友好|yǒu hǎo/的|de/龙|lóng/。|/如果|rú guǒ/大声|dà shēng/吼叫|hǒu jiào/，|/他们|tā men/会|huì/逃跑|táo pǎo/。|",
-            "The humans in the cavern have never met friendly dragons. If you roar loudly, they will run away."
+            "地下|dì xià/村子|cūn zi/种|zhòng/满|mǎn/了|le/食物|shí wù/，|/也|yě/从不|cóng bù/用|yòng/金属|jīn shǔ/买|mǎi/东西|dōng xi/，|/他们|tā men/最|zuì/缺|quē/能|néng/照亮|zhào liàng/山洞|shān dòng/的|de/宝贝|bǎo bèi/。|",
+            "The underground village grows plenty of food and never buys things with metal; what they lack most is something to light the caverns."
         ],
         [
-            "小丝翼龙|xiǎo sī yì lóng/一个人|yí ge rén/待在|dāi zài/黑洞|hēi dòng/里|lǐ/，|/发抖|fā dǒu/了|le/很久|hěn jiǔ/，|/需要|xū yào/温暖|wēn nuǎn/和|hé/安慰|ān wèi/。|",
-            "The little SilkWing has been shivering alone in the dark cave and needs warmth and comfort."
+            "浓雾|nóng wù/挡住|dǎng zhù/了|le/视线|shì xiàn/，|/根本|gēn běn/看不清|kàn bu qīng/脸|liǎn/；|/地上|dì shàng/的|de/软泥|ruǎn ní/也|yě/盖住|gài zhù/了|le/脚步|jiǎo bù/，|/只能|zhǐ néng/靠|kào/交谈|jiāo tán/判断|pàn duàn/。|",
+            "Thick fog blocks your sight so you cannot see his face, and soft mud muffles footsteps—only talking can tell."
         ],
         [
-            "地面|dì miàn/上|shàng/爬满|pá mǎn/了|le/危险|wēi xiǎn/的|de/黑藤|hēi téng/，|/只有|zhǐ yǒu/高高|gāo gāo/的|de/石台|shí tái/上|shàng/没有|méi yǒu/藤蔓|téng màn/。|",
-            "Dangerous dark vines cover the floor; only the high stone ledge is free of vines."
+            "这|zhè/片|piàn/藤蔓|téng màn/遇到|yù dào/高温|gāo wēn/会|huì/立刻|lì kè/爆出|bào chū/更多|gèng duō/烟雾|yān wù/，|/地面|dì miàn/和|hé/石壁|shí bì/的|de/震动|zhèn dòng/也|yě/会|huì/唤醒|huàn xǐng/它们|tā men/，|/只能|zhǐ néng/不|bù/出声|chū shēng/飘|piāo/过去|guò qu/。|",
+            "These vines burst with extra smoke at high heat, and vibrations on the floor or stone wall wake them—you can only drift past silently."
         ],
         [
-            "小龙|xiǎo lóng/被|bèi/坏人|huài rén/关|guān/了|le/很多年|hěn duō nián/，|/从没|cóng méi/听过|tīng guo/温柔|wēn róu/的|de/话|huà/，|/心里|xīn lǐ/其实|qí shí/很|hěn/孤单|gū dān/。|",
-            "The young dragon was locked away by a villain for years without kind words and feels deeply lonely."
+            "杜斯基|dù sī jī/提醒|tí xǐng/你|nǐ/：|/这个|zhè ge/坏人|huài rén/每句话|měi jù huà/都|dōu/是|shì/反着|fǎn zhe/说|shuō/的|de/。|/坏人|huài rén/笑着|xiào zhe/说|shuō/：|/金门|jīn mén/和|hé/绿门|lǜ mén/里|lǐ/藏着|cáng zhe/真相|zhēn xiàng/，|/千万|qiān wàn/别|bié/选|xuǎn/银门|yín mén/。|",
+            "Dusky reminds you: this villain says the exact opposite every time. The villain grins: 'Gold and green hold the truth—whatever you do, don't pick silver!'"
         ],
         [
-            "以前|yǐ qián/的|de/名字|míng zi/让|ràng/她|tā/想起|xiǎng qǐ/坏人|huài rén/，|/她|tā/希望|xī wàng/大家|dà jiā/用|yòng/自己|zì jǐ/选|xuǎn/的|de/新|xīn/名字|míng zi/叫|jiào/她|tā/。|",
-            "The old name reminds her of the villain; she wants everyone to call her by the new name she chose."
+            "她|tā/说|shuō/：|/我|wǒ/不要|bú yào/做|zuò/女王|nǚ wáng/，|/也|yě/不想|bù xiǎng/像|xiàng/暴风雨|bào fēng yǔ/一样|yí yàng/吓人|xià rén/，|/我|wǒ/只|zhǐ/想|xiǎng/永远|yǒng yuǎn/不再|bú zài/被|bèi/关住|guān zhù/。|",
+            "She says: 'I don't want to be a queen, and I don't want to be scary like a storm—I only want to never be locked up again.'"
         ],
         [
-            "普通|pǔ tōng/的|de/水|shuǐ/和|hé/石头|shí tou/对|duì/黑藤|hēi téng/没用|méi yòng/，|/只有|zhǐ yǒu/滚烫|gǔn tàng/的|de/火焰丝|huǒ yàn sī/才能|cái néng/斩断|zhǎn duàn/它|tā/。|",
-            "Ordinary water and stones do nothing to the dark vines; only blazing flamesilk can sever them."
+            "顶部|dǐng bù/的|de/花|huā/一|yì/烧|shāo/就|jiù/会|huì/散出|sàn chū/迷雾|mí wù/，|/底部|dǐ bù/的|de/黑皮|hēi pí/像|xiàng/铁|tiě/一样|yí yàng/硬|yìng/，|/只有|zhǐ yǒu/切断|qiē duàn/中间|zhōng jiān/输送|shū sòng/力量|lì liàng/的|de/核心|hé xīn/才|cái/有效|yǒu xiào/。|",
+            "Burning the top flowers releases mist, and the bottom black bark is hard as iron; only cutting the central core that carries its power works."
         ],
         [
-            "如果|rú guǒ/不|bù/把|bǎ/树根|shù gēn/从|cóng/土里|tǔ lǐ/拿|ná/出来|chū lai/，|/它|tā/还|hái/会|huì/再|zài/长|zhǎng/出来|chū lai/，|/清理|qīng lǐ/以后|yǐ hòu/才能|cái néng/用火|yòng huǒ/。|",
-            "If you do not remove the root from the soil, it will grow back; only after clearing it out can you use fire."
+            "厚厚|hòu hòu/的|de/湿泥土|shī ní tǔ/会|huì/熄灭|xī miè/火焰|huǒ yàn/，|/就算|jiù suàn/搬|bān/大石|dà shí/压住|yā zhù/，|/树根|shù gēn/也|yě/会|huì/顶破|dǐng pò/石头|shí tou/长|zhǎng/出来|chū lai/。|",
+            "Thick damp soil puts out fire, and even if you pile boulders on top, the root will crack right through the stone and grow back."
         ],
         [
-            "邪恶|xié è/的|de/藤蔓|téng màn/消失|xiāo shī/了|le/，|/两个|liǎng ge/大陆|dà lù/的|de/龙|lóng/和|hé/人|rén/不再|bú zài/害怕|hài pà/，|/想|xiǎng/一起|yì qǐ/建设|jiàn shè/新|xīn/家园|jiā yuán/。|",
-            "The evil vines are gone; dragons and humans from both continents are no longer afraid and want to build a new home together."
+            "这|zhè/幅|fú/挂毯|guà tǎn/不是|bú shì/为了|wèi le/炫耀|xuàn yào/武器|wǔ qì/，|/也|yě/不是|bú shì/赞美|zàn měi/某|mǒu/一位|yí wèi/统治者|tǒng zhì zhě/，|/而是|ér shì/纪念|jì niàn/两|liǎng/族|zú/终于|zhōng yú/互相|hù xiāng/理解|lǐ jiě/、|/成为|chéng wéi/伙伴|huǒ bàn/。|",
+            "This tapestry isn't for showing off weapons or praising one ruler—it honors two peoples finally understanding each other and becoming partners."
         ]
     ]
 };
@@ -2017,18 +2017,18 @@ export const storyDialogue = {
         "Coach: “Make the team stronger, not just yourself.” Mascot: “Does that mean we share the oranges?”"
     ],
     "flames_of_hope": [
-        "Qibli: “Ten dragons flying across an ocean in secret! What could go wrong?” Sundew: “Please stop asking that.”",
-        "Wren: “Sky loves snails more than danger, so I'm here to keep watch!” Sky: “Did someone say snails?”",
-        "Moon: “I hear buzzing thoughts to the east!” Cricket: “Keep our wings low and stick to the trees.”",
-        "Sundew: “No setting my favorite jungle plants on fire!” Luna: “Don't worry—I can spin gentle glowing silk.”",
-        "Wren: “Stop roaring, everyone! They think you're going to eat their turnips.” Pineapple: “I only eat fruit!”",
-        "Dusky: “Are you real, or part of the scary vine?” Luna: “I'm real, little dragon. I've got you.”",
-        "Dusky: “Don't touch the creeping vines!” Luna: “Hold onto my wings—we're staying up on the high rock.”",
-        "Lizard: “Nobody ever shares anything nice with me!” Dusky: “You can hold my shiny pebble if you want.”",
-        "Luna: “You get to choose your own name.” Lizard: “Then call me Freedom.”",
-        "Freedom: “Remember me, Luna, and use your brightest flamesilk.” Luna: “I will never forget you, Freedom.”",
-        "Dusky: “We have to get the whole root out so it never grows back!” Luna: “One last spark of flamesilk!”",
-        "Swordtail: “I missed you so much! Am I in the middle of the tapestry?” Luna: “Everyone who helped belongs on it—especially Freedom.”"
+        "Qibli: “Ten secret dragons, one giant ocean, and zero backup plans. My favorite!” Sundew: “My backup plan is yelling at you.”",
+        "Wren: “Sky is a great scout—unless he sees a snail.” Sky: “Wait, are there island snails?!”",
+        "Cricket: “I timed their flights for three weeks! Watch the gaps.” Moon: “And watch our shadows—Queen Wasp's eyes are everywhere.”",
+        "Sundew: “Wait—you can actually melt solid iron with your wrists?” Luna: “Flamesilk isn't just for pretty lanterns!”",
+        "Wren: “Axolotl wants to know if you're smart, not scary.” Sky: “Can I trade a snail? Everyone loves snails.”",
+        "Dusky: “Wait—you're testing if I'm mind-controlled? Ask me anything! Even my worst weaving project!” Luna: “Smart kid. Stay close.”",
+        "Dusky: “If we breathe that smoke, we'll turn into creepy zombies!” Luna: “Deep breath, wings flat—no flapping!”",
+        "Lizard: “Wait—you didn't fall for his stupid trap? Nobody ever outsmarts him!” Cottonmouth: “STOP HELPING THEM!”",
+        "Luna: “What do you wish for more than anything?” Lizard: “Not power, not storms—just breaking every chain.”",
+        "Freedom: “Hit the spot where his power actually flows, Luna! You only get one clean shot!” Luna: “Flamesilk ready—here goes!”",
+        "Dusky: “We can't leave even a fingernail of this plant alive!” Luna: “Not on my watch. Help me pull!”",
+        "Swordtail: “I missed you so much! Promise you'll weave me looking extra heroic?” Luna: “You, Wren, Sky, Dusky—and Freedom, in the brightest gold.”"
     ]
 };
 export const readingReasons = {
@@ -2088,18 +2088,18 @@ export const readingReasons = {
     "soccer:11": "The teammate has a better chance than you; pass now.",
     "soccer:4:alt": "He already has a ball but needs proper shoes.",
     "soccer:8:alt": "Cover the unseen runner behind your teammate.",
-    "flames_of_hope:0": "才 and 以后 show you must wear the stealth wristband before taking off.",
-    "flames_of_hope:1": "Wren has no wings, so Sky must fly while Wren rides safely on his back.",
-    "flames_of_hope:2": "Guards patrol the east, while the western woods are empty and quiet.",
-    "flames_of_hope:3": "You need gentle light in the dark cave without burning the jungle leaves.",
-    "flames_of_hope:4": "Roaring would scare the humans away; speaking softly lets Wren build trust.",
-    "flames_of_hope:5": "Dusky is cold and afraid of the dark, so staying beside him with light comforts him.",
-    "flames_of_hope:6": "The floor vines are dangerous, while the high stone ledge is clear and safe.",
-    "flames_of_hope:7": "Lizard is lonely after years in captivity, so kindness—not arguing—reaches her.",
-    "flames_of_hope:8": "She wants to leave the villain's old name behind and be called by her new name.",
-    "flames_of_hope:9": "Water cannot stop the dark vines; only Luna's blazing flamesilk can sever them.",
-    "flames_of_hope:10": "以后 and 才 tell you to dig up the buried root before burning it away.",
-    "flames_of_hope:11": "Dragons and humans want to share peace together, not celebrate alone.",
-    "flames_of_hope:4:alt": "Red and black silk threads lead to dead ends; only the golden yellow thread is open.",
-    "flames_of_hope:8:alt": "Your friends wait on the west side while guards watch the east, so signal west."
+    "flames_of_hope:0": "The wristbands glow in cold high clouds and fail underwater, so skimming low above the waves is the only safe stealth altitude.",
+    "flames_of_hope:1": "No rivers rule out swimming, dry grass makes fire dangerous, and sharp-eyed enemies mean camouflage (changing color) wins.",
+    "flames_of_hope:2": "Daytime sunlight exposes shadows (ruling out noon and sunrise), and dawn shift change is the strictest patrol, leaving midnight.",
+    "flames_of_hope:3": "The rusted iron lock can only be opened by melting it with high heat, so scorching fire-silk is needed instead of light or sticky silk.",
+    "flames_of_hope:4": "The village already has food and doesn't use money, but lives in darkness—so a glowing silk lantern is what they truly value.",
+    "flames_of_hope:5": "Thick fog blocks checking his eyes and soft mud muffles footsteps, so asking about a personal memory is the only reliable test.",
+    "flames_of_hope:6": "Heat triggers toxic smoke and touching stone wakes the vines, so gliding silently while holding your breath avoids both traps.",
+    "flames_of_hope:7": "Cottonmouth always says the opposite of the truth: when he claims gold and green are right and silver is wrong, silver is true.",
+    "flames_of_hope:8": "She doesn't want to rule (Crown) or be stormy (Thunder); wanting to break free of chains matches 'Freedom' (自由).",
+    "flames_of_hope:9": "Burning top flowers scatters pollen and bottom bark is iron-hard, so cutting the energy-carrying middle knot is the weak point.",
+    "flames_of_hope:10": "Damp soil puts out fire and boulders can't stop the root from growing back, so you must dig it out before burning it.",
+    "flames_of_hope:11": "The tapestry isn't about weapons or one ruler—it celebrates dragons and humans standing side by side as partners in peace.",
+    "flames_of_hope:4:alt": "Among one, two, and three knots, the safe route has more than one but is not the most—so two knots.",
+    "flames_of_hope:8:alt": "One long beam means retreat and three rapid sparks mean danger/ambush, leaving two short sparks as the regroup signal."
 };

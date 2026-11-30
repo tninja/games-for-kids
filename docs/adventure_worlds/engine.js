@@ -59,3 +59,10 @@ export function keywordOverlap(clue, choice, width = 1) {
     const a = grams(clue), b = grams(choice);
     return [...b].filter(g => a.has(g)).length / Math.max(1, b.size);
 }
+export function solveBanner(firstTry, helped) {
+    if (firstTry && !helped)
+        return { title: "⚡ Sharp thinking!", badge: "Sharp thinking! · 一次破解" };
+    if (firstTry)
+        return { title: "✨ Great deduction!", badge: "First-try solve! · 一次通关" };
+    return { title: "✨ Great adventure!", badge: "" };
+}

@@ -177,6 +177,26 @@ test("The Flames of Hope world adapts the book arc with dedicated art and indepe
   assert.notEqual(hopeSvg.replace(/flames_of_hope/g,"X"),dragonSvg.replace(/dragon/g,"X"));
  });
 });
+test("The Flames of Hope replaces generic wrong feedback with unique bespoke reactions and awards sharp-solve callouts",async()=>{
+ const {forks}=await load("forks");const {solveBanner}=await load("engine");
+ const book=worlds.find(w=>w.id==="flames_of_hope");
+ const allScenes=[...book.scenes,...Object.values(forks[book.id]).map(f=>f.alternate)];
+ const wrongOutcomes=[];
+ for(const [name,,,, ,opts] of allScenes){
+  for(const [,,outcome,correct] of opts){
+   if(!correct){
+    assert.ok(!/doesn't fit the whole clue|would not solve the problem/i.test(outcome),name+" should not use generic wrong feedback");
+    assert.ok(outcome.length>25,name+" wrong outcome should be a vivid reaction");
+    wrongOutcomes.push(outcome);
+   }
+  }
+ }
+ assert.equal(wrongOutcomes.length,28);
+ assert.equal(new Set(wrongOutcomes).size,28);
+ assert.equal(solveBanner(true,false).badge,"Sharp thinking! · 一次破解");
+ assert.equal(solveBanner(true,true).badge,"First-try solve! · 一次通关");
+ assert.equal(solveBanner(false,false).badge,"");
+});
 test("shuffle is a non-mutating permutation and can vary the correct position",async()=>{
  const {shuffleChoices}=await load("engine");const input=[0,1,2];
  assert.deepEqual(shuffleChoices(input,()=>.999),[0,1,2]);
