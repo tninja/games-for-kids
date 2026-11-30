@@ -197,6 +197,36 @@ test("The Flames of Hope replaces generic wrong feedback with unique bespoke rea
  assert.equal(solveBanner(true,true).badge,"First-try solve! · 一次通关");
  assert.equal(solveBanner(false,false).badge,"");
 });
+test("storyOutcomeArt renders animated hero action and story progress trail for solved and wrong selections",async()=>withMockDocument(async()=>{
+ const {storyOutcomeArt}=await load("art");
+ for(const w of worlds){
+  const win=storyOutcomeArt(w.id,3,w.scenes.length,true,0,25);
+  assert.match(win.className,/outcome-stage/);
+  assert.match(win.className,/is-solved/);
+  assert.match(win.innerHTML,new RegExp('data-world="'+w.id+'"'));
+  assert.match(win.innerHTML,/data-outcome="solved"/);
+  assert.match(win.innerHTML,/data-step-from="3"/);
+  assert.match(win.innerHTML,/data-step-to="4"/);
+  assert.match(win.innerHTML,/class="outcome-hero"/);
+  assert.match(win.innerHTML,/class="outcome-prop"/);
+  assert.match(win.innerHTML,/class="outcome-burst"/);
+  assert.match(win.innerHTML,/class="outcome-trail"/);
+  assert.match(win.innerHTML,/outcome-node-new/);
+  assert.match(win.innerHTML,/\+25 XP/);
+
+  const twist=storyOutcomeArt(w.id,3,w.scenes.length,false,0,0);
+  assert.match(twist.className,/is-twist/);
+  assert.match(twist.innerHTML,/data-outcome="twist"/);
+  assert.match(twist.innerHTML,/data-step-from="3"/);
+  assert.match(twist.innerHTML,/data-step-to="3"/);
+  assert.match(twist.innerHTML,/class="outcome-puff"/);
+  assert.doesNotMatch(twist.innerHTML,/outcome-node-new/);
+  assert.doesNotMatch(twist.innerHTML,/\+0 XP/);
+ }
+ const replay=storyOutcomeArt("flames_of_hope",4,12,true,1,0);
+ assert.match(replay.innerHTML,/outcome-flamesilk/);
+ assert.doesNotMatch(replay.innerHTML,/\+0 XP/);
+}));
 test("shuffle is a non-mutating permutation and can vary the correct position",async()=>{
  const {shuffleChoices}=await load("engine");const input=[0,1,2];
  assert.deepEqual(shuffleChoices(input,()=>.999),[0,1,2]);

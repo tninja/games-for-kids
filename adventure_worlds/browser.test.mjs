@@ -47,5 +47,6 @@ try {
  assert.ok(await page.locator('.scene-art svg[data-world="flames_of_hope"] .scene-prop').count());
  await page.locator('.choice').filter({hasText:'tiē zhe'}).locator('.action').click();
  assert.ok(await page.locator('.sharp-badge').filter({hasText:'Sharp thinking!'}).isVisible());
+ assert.ok(await page.locator('.outcome-stage.is-solved svg[data-outcome="solved"][data-step-to="1"]').isVisible());
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close();}

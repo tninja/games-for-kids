@@ -11,3 +11,39 @@
 
 .reading-reason{padding:8px 12px;border-left:3px solid #80c5aa;background:#163f45;color:#e5f8ee;border-radius:5px;line-height:1.5}
 .sharp-badge{display:inline-block;margin:2px 0 8px;padding:4px 10px;border-radius:999px;background:#f2cb7926;border:1px solid #f2cb79;color:#ffe6a3;font-size:.85rem;font-weight:800;letter-spacing:.03em}
+.hero-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.xp-chip{padding:2px 9px;border-radius:999px;background:#f2cb79;color:#1b2338;font-size:.8rem;font-weight:800;animation:outcome-pop .45s cubic-bezier(.22,1.25,.36,1) both}
+.hero-boost{border-color:#f2cb79;box-shadow:0 0 18px #f2cb7938;animation:hero-glow .9s ease-out}
+.result{animation:outcome-card-in .35s cubic-bezier(.22,1,.36,1) both}
+.outcome-stage{margin:0 0 12px;border-radius:12px;overflow:hidden;border:1px solid #f8deb544;background:#131f35;box-shadow:0 6px 18px #080f2066}
+.outcome-stage svg{display:block;width:100%;height:auto}
+.outcome-hero,.outcome-prop,.outcome-burst,.outcome-puff,.outcome-xp,.outcome-node-new,.outcome-runner{transform-box:fill-box;transform-origin:center}
+.is-solved .outcome-hero{animation:hero-leap .85s cubic-bezier(.22,1.15,.36,1) both}
+.is-solved .outcome-ribbon{stroke-dasharray:420;stroke-dashoffset:420;animation:draw-ribbon .65s .1s ease-out forwards}
+.is-solved .outcome-ribbon-alt{stroke-dasharray:420;stroke-dashoffset:420;animation:draw-ribbon .65s .2s ease-out forwards}
+.is-solved .outcome-prop{animation:prop-win .6s .42s cubic-bezier(.22,1.35,.36,1) both}
+.is-solved .outcome-burst{opacity:0;animation:burst-pop .75s .42s cubic-bezier(.22,1.3,.36,1) forwards}
+.is-solved .outcome-xp{fill:#ffe69a;font-size:18px;font-weight:900;opacity:0;animation:xp-float .85s .45s ease-out forwards}
+.is-solved .outcome-trail-segment{stroke-dasharray:100;stroke-dashoffset:100;animation:trail-advance .65s .3s ease-out forwards}
+.is-solved .outcome-node-new{animation:node-light .55s .75s cubic-bezier(.22,1.4,.36,1) both}
+.is-solved .outcome-node-ring{animation:node-pulse 1.2s .85s ease-out infinite}
+.is-solved .outcome-runner{animation:runner-glide .7s .28s cubic-bezier(.22,1.15,.36,1) both}
+.is-twist .outcome-hero{animation:hero-bonk .65s ease-in-out both}
+.is-twist .outcome-puff{opacity:0;animation:puff-pop .75s .12s ease-out forwards}
+.is-twist .outcome-prop{animation:prop-wiggle .55s .15s ease-in-out both}
+@keyframes outcome-card-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes outcome-pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes hero-glow{0%{box-shadow:0 0 0 #f2cb7900}40%{box-shadow:0 0 24px #f2cb7975}100%{box-shadow:0 0 18px #f2cb7938}}
+@keyframes hero-leap{0%{transform:translate(0,0) scale(1)}45%{transform:translate(135px,-28px) scale(1.08)}78%{transform:translate(230px,4px) scale(.97)}100%{transform:translate(215px,0) scale(1)}}
+@keyframes draw-ribbon{to{stroke-dashoffset:0}}
+@keyframes prop-win{0%{transform:scale(1)}45%{transform:scale(1.18) rotate(-5deg)}100%{transform:scale(1.06)}}
+@keyframes burst-pop{0%{opacity:0;transform:scale(.2) rotate(-25deg)}55%{opacity:1;transform:scale(1.12) rotate(8deg)}100%{opacity:.92;transform:scale(1) rotate(0)}}
+@keyframes xp-float{0%{opacity:0;transform:translateY(14px) scale(.75)}55%{opacity:1;transform:translateY(-4px) scale(1.08)}100%{opacity:1;transform:translateY(-8px) scale(1)}}
+@keyframes trail-advance{to{stroke-dashoffset:0}}
+@keyframes node-light{0%{transform:scale(.75)}60%{transform:scale(1.32)}100%{transform:scale(1)}}
+@keyframes node-pulse{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes runner-glide{0%{transform:translateX(var(--runner-dx,0px)) scale(1)}55%{transform:translateX(calc(var(--runner-dx,0px)*.25)) scale(1.22)}100%{transform:translateX(0) scale(1)}}
+@keyframes hero-bonk{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(68px,-10px) rotate(8deg)}55%{transform:translate(18px,4px) rotate(-11deg)}78%{transform:translate(34px,-3px) rotate(5deg)}100%{transform:translate(24px,0) rotate(0)}}
+@keyframes puff-pop{0%{opacity:0;transform:scale(.35)}35%{opacity:.95;transform:scale(1.12)}100%{opacity:.72;transform:scale(1)}}
+@keyframes prop-wiggle{0%,100%{transform:rotate(0)}30%{transform:rotate(7deg)}65%{transform:rotate(-7deg)}}
+@media(prefers-reduced-motion:reduce){.result,.xp-chip,.hero-boost,.outcome-stage *{animation:none!important;transition:none!important}.is-solved .outcome-ribbon,.is-solved .outcome-ribbon-alt,.is-solved .outcome-trail-segment{stroke-dashoffset:0}.is-solved .outcome-burst,.is-solved .outcome-xp,.is-twist .outcome-puff{opacity:1}}

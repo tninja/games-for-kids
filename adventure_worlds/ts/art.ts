@@ -109,11 +109,17 @@ function vignette(kind: string) {
  return '<g class="scene-prop" transform="translate(427 164)"><ellipse cy="85" rx="112" ry="13" fill="#24314c" opacity=".24"/>'+shape+'</g>';
 }
 const figures: Record<string, string> = {dragon, flames_of_hope: silkwing, mystery: monster, creatures: fox};
+const soccerHero = player(0, 0, "#3d75c3", .95) + '<g transform="translate(30 28)"><circle r="10" fill="#fff7e4" stroke="#39566b" stroke-width="2"/><path d="M0-5l5 4-2 5h-6l-2-5Z" fill="#39566b"/></g>';
+const soccerGoal = '<g stroke="#f2efdc" stroke-width="4" fill="none"><rect x="-78" y="-44" width="156" height="96" rx="4" fill="#2c6f5355"/><path d="M-52-44v96m26-96v96m26-96v96m26-96v96m26-96v96M-78-18h156m-156 26h156m-156 26h156" opacity=".45"/><g transform="translate(0 28)"><circle r="16" fill="#fff7e4" stroke="#39566b" stroke-width="3"/><path d="M0-8l7 6-3 8h-8l-3-8Z" fill="#39566b"/></g></g>';
+function resolveScene(world: string, index: number, variant: number) {
+ const alt = variant === 1 ? alternateMap[world]?.[index] : undefined;
+ const kind = alt?.[0] ?? (locations[world] ?? locations.dragon)[index] ?? "forest";
+ const motif = alt?.[1] ?? (motifMap[world] ?? motifMap.dragon)[index] ?? "egg";
+ return {kind, motif};
+}
 export function sceneArt(world: string,index: number,icon: string,variant=0) {
  const p=palettes[world] ?? palettes.dragon;
- const alt=variant===1?alternateMap[world]?.[index]:undefined;
- const kind=alt?.[0] ?? (locations[world] ?? locations.dragon)[index] ?? "forest";
- const motif=alt?.[1] ?? (motifMap[world] ?? motifMap.dragon)[index] ?? "egg";
+ const {kind,motif}=resolveScene(world,index,variant);
  const indoor=["kitchen","library","classroom","hall","club","concert"].includes(kind);
  const bg=world==="soccer"?pitch(variant===1&&index===8?index+1:index,kind==="rain"):indoor?room(kind):kind==="arena"?pitch(index,false):landscape(kind);
  const figure=figures[world] ?? "";
@@ -121,4 +127,39 @@ export function sceneArt(world: string,index: number,icon: string,variant=0) {
  const skyId="scene-sky-"+world+"-"+index+"-"+variant;
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 280" role="img" aria-label="Story scene" data-world="'+world+'" data-scene="'+index+'" data-variant="'+variant+'"><defs><linearGradient id="'+skyId+'" x2="0" y2="1"><stop stop-color="'+p[0]+'"/><stop offset="1" stop-color="'+p[1]+'"/></linearGradient></defs><rect width="600" height="280" fill="url(#'+skyId+')"/><path d="M0 0H600V280H0Z" fill="#f5e0be" opacity=".035"/><circle cx="483" cy="50" r="30" fill="#ffe6ae" opacity=".87"/>'+stars+bg+figure+vignette(motif)+'<g opacity=".22" fill="#fff4d2"><circle cx="38" cy="42" r="2"/><circle cx="565" cy="68" r="3"/><circle cx="220" cy="34" r="2"/></g><title>'+icon+'</title><path d="M1 1h598v278H1Z" fill="none" stroke="#f8deb5" stroke-opacity=".5" stroke-width="2"/></svg>';
  const node=document.createElement("div");node.className="scene-art";node.innerHTML=svg;return node;
+}
+function progressTrail(index: number,total: number,solved: boolean,accent: string) {
+ const stepFrom=Math.max(0,Math.min(total,index));
+ const stepTo=solved?Math.min(total,index+1):stepFrom;
+ const xAt=(step: number)=>44+(step/Math.max(1,total))*512;
+ const fromX=xAt(stepFrom),toX=xAt(stepTo);
+ const nodes=Array.from({length:total},(_,i)=>{
+  const step=i+1,cx=xAt(step).toFixed(1),milestone=step%4===0,isNew=solved && step===stepTo,done=step<=stepFrom || isNew;
+  const cls="outcome-node"+(done?" outcome-node-done":"")+(isNew?" outcome-node-new":"")+(milestone?" outcome-node-milestone":"");
+  const r=milestone?7.5:5;
+  return '<g transform="translate('+cx+' 160)"><g class="'+cls+'">'+(isNew?'<circle class="outcome-node-ring" r="'+(r+5)+'" fill="none" stroke="#ffe496" stroke-width="2.5"/>':"")+'<circle r="'+r+'" fill="'+(done?"#f7cf72":"#384d6e")+'" stroke="'+(done?"#fff7d6":"#7088ad")+'" stroke-width="2"/></g></g>';
+ }).join("");
+ const statusText=solved?(stepTo===total?"Final scene cleared! · "+stepTo+" / "+total:stepTo%4===0?"Chapter complete! · "+stepTo+" / "+total:"Story advances · "+stepTo+" / "+total):"Scene "+(index+1)+" / "+total+" · Try another tactic";
+ const priorFill=stepFrom>0?'<line x1="44" y1="160" x2="'+fromX.toFixed(1)+'" y2="160" stroke="#f2cb79" stroke-width="5" stroke-linecap="round"/>':"";
+ const activeFill=solved?'<line class="outcome-trail-segment" x1="'+fromX.toFixed(1)+'" y1="160" x2="'+toX.toFixed(1)+'" y2="160" stroke="#ffe9a6" stroke-width="6" stroke-linecap="round" pathLength="100"/>':"";
+ const dx=(fromX-toX).toFixed(1);
+ const svg='<g class="outcome-trail"><rect y="122" width="600" height="62" fill="#131f35"/><line x1="0" y1="122" x2="600" y2="122" stroke="#f8deb5" stroke-opacity=".3" stroke-width="1.5"/><text x="44" y="140" fill="#bcd0e9" font-size="11" font-weight="700" letter-spacing="1">STORY PROGRESS</text><text x="556" y="140" text-anchor="end" fill="'+(solved?"#ffe39b":"#f5b89a")+'" font-size="11.5" font-weight="700">'+statusText+'</text><line x1="44" y1="160" x2="556" y2="160" stroke="#314668" stroke-width="5" stroke-linecap="round"/>'+priorFill+activeFill+nodes+'<g transform="translate('+toX.toFixed(1)+' 160)"><g class="outcome-runner" style="--runner-dx:'+dx+'px"><circle r="10" fill="'+accent+'" stroke="#fff5d4" stroke-width="2.5"/><circle r="4" fill="#ffe69a"/></g></g></g>';
+ return {stepFrom,stepTo,statusText,svg};
+}
+export function storyOutcomeArt(world: string,index: number,total: number,solved: boolean,variant=0,points=0) {
+ const p=palettes[world] ?? palettes.dragon;
+ const {motif}=resolveScene(world,index,variant);
+ const trail=progressTrail(index,total,solved,p[2]);
+ const skyId="outcome-sky-"+world+"-"+index+"-"+variant+"-"+(solved?1:0);
+ const heroShape=world==="soccer"?'<g transform="translate(118 70)">'+soccerHero+'</g>':'<g transform="translate(118 72) scale(.55) translate(-122 -196)">'+(figures[world] ?? dragon)+'</g>';
+ const propShape=motif==="pitch"?soccerGoal:(motif==="dragon"?'<g transform="translate(-93 -198) scale(.8)">'+dragon+'</g>':props[motif] ?? props.egg);
+ const stars=Array.from({length:12},(_,i)=>'<circle cx="'+((i*53+index*19)%580+10)+'" cy="'+((i*23)%68+10)+'" r="'+(i%3===0?2.2:1.2)+'" fill="#fff4d2" opacity=".75"/>').join("");
+ const streak=solved?(world==="flames_of_hope"
+  ?'<g class="outcome-streak outcome-flamesilk" fill="none" stroke-linecap="round"><path class="outcome-ribbon" d="M150 82Q280 20 432 68" stroke="#ffbe57" stroke-width="7"/><path class="outcome-ribbon-alt" d="M158 92Q295 46 426 76" stroke="#f27b4b" stroke-width="4"/><circle cx="240" cy="54" r="4" fill="#ffe69a"/><circle cx="322" cy="48" r="3.5" fill="#ffcf6b"/><circle cx="386" cy="58" r="4.5" fill="#fff2be"/></g>'
+  :'<g class="outcome-streak" fill="none" stroke-linecap="round"><path class="outcome-ribbon" d="M154 84Q290 24 432 68" stroke="'+p[4]+'" stroke-width="6"/><path class="outcome-ribbon-alt" d="M164 92Q296 48 424 76" stroke="#fff4d2" stroke-width="3" opacity=".8"/></g>'):"";
+ const burst=solved?'<g transform="translate(468 68)"><g class="outcome-burst"><path d="M0-54l7 24 23-12-12 23 24 7-24 7 12 23-23-12-7 24-7-24-23 12 12-23-24-7 24-7-12-23 23 12Z" fill="#ffe496" opacity=".88"/><circle r="18" fill="#fff8dc" opacity=".55"/></g></g>':"";
+ const puff=!solved?'<g transform="translate(238 66)"><g class="outcome-puff"><circle cx="-18" cy="8" r="18" fill="#e9eef5" opacity=".85"/><circle cx="6" cy="-4" r="22" fill="#fff8ea" opacity=".9"/><circle cx="28" cy="10" r="15" fill="#dce5f0" opacity=".82"/><path d="M-42-22l14 10m64-14-14 12m-8-26v14" stroke="#f7cf72" stroke-width="4" stroke-linecap="round"/></g></g>':"";
+ const xpLabel=solved && points>0?'<text class="outcome-xp" x="468" y="28" text-anchor="middle">+'+points+' XP</text>':"";
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 184" role="img" aria-label="'+(solved?"Story progress animation: "+trail.statusText:"Plot twist animation")+'" data-world="'+world+'" data-scene="'+index+'" data-variant="'+variant+'" data-outcome="'+(solved?"solved":"twist")+'" data-step-from="'+trail.stepFrom+'" data-step-to="'+trail.stepTo+'" data-total="'+total+'"><defs><linearGradient id="'+skyId+'" x2="0" y2="1"><stop stop-color="'+p[0]+'"/><stop offset="1" stop-color="'+p[1]+'"/></linearGradient></defs><rect width="600" height="122" fill="url(#'+skyId+')"/>'+stars+'<path d="M0 104Q150 92 300 104T600 100v24H0Z" fill="'+p[3]+'" opacity=".85"/>'+streak+burst+'<g class="outcome-prop"><g transform="translate(468 70) scale(.5)">'+propShape+'</g></g><g class="outcome-hero">'+heroShape+'</g>'+puff+xpLabel+trail.svg+'<path d="M1 1h598v182H1Z" fill="none" stroke="#f8deb5" stroke-opacity=".45" stroke-width="2"/></svg>';
+ const node=document.createElement("div");node.className="outcome-stage "+(solved?"is-solved":"is-twist");node.innerHTML=svg;return node;
 }

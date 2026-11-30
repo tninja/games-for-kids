@@ -1,5 +1,5 @@
 import { forks } from "./forks.js";
-import { sceneArt } from "./art.js";
+import { sceneArt, storyOutcomeArt } from "./art.js";
 import { worlds, normalClues, chapterRewards, storyDialogue, readingReasons } from "./content.js";
 import { KEY, fresh, restore, complete, tokens, progressKey, heroLevel, heroRank, routeKey, shuffleChoices, solveBanner } from "./engine.js";
 const root = document.querySelector("#game");
@@ -9,7 +9,7 @@ try {
 }
 catch { /* private browsing */ }
 let world;
-let index = 0, helped = false, firstTry = true, solved = false, english = false, feedback = "", points = 0, levelBefore = 1, audioStatus = "";
+let index = 0, helped = false, firstTry = true, solved = false, english = false, feedback = "", points = 0, levelBefore = 1, audioStatus = "", attempt = 0;
 let replaying = false;
 let replayRoutes = {};
 let choiceOrder = [0, 1, 2];
@@ -97,6 +97,7 @@ function resetScene() {
     points = 0;
     levelBefore = heroLevel(save.xp);
     audioStatus = "";
+    attempt = 0;
     revealed.clear();
     if ("speechSynthesis" in window)
         speechSynthesis.cancel();
@@ -140,9 +141,14 @@ function difficultyControl() {
 }
 function heroCard() {
     const level = heroLevel(save.xp);
-    const hero = el("section", "", "hero");
+    const boosted = solved && points > 0;
+    const hero = el("section", "", boosted ? "hero hero-boost" : "hero");
     const details = el("div", "", "hero-details");
-    details.append(el("strong", "Level " + level + " · " + heroRank(level)), el("span", (save.xp % 100) + " / 100 XP to next level", "progress"));
+    const header = el("div", "", "hero-head");
+    header.append(el("strong", "Level " + level + " · " + heroRank(level)));
+    if (boosted)
+        header.append(el("span", "+" + points + " XP", "xp-chip"));
+    details.append(header, el("span", (save.xp % 100) + " / 100 XP to next level", "progress"));
     const meter = document.createElement("progress");
     meter.max = 100;
     meter.value = save.xp % 100;
@@ -247,6 +253,7 @@ function render() {
         const b = btn("", () => {
             if (solved)
                 return;
+            attempt++;
             feedback = outcome;
             if (correct) {
                 solved = true;
@@ -274,8 +281,10 @@ function render() {
     if (feedback) {
         const result = el("section", "", "panel result");
         result.setAttribute("role", "status");
+        const stage = storyOutcomeArt(w.id, index, w.scenes.length, solved, alternate ? 1 : 0, points);
+        stage.dataset.attempt = String(attempt);
         const banner = solveBanner(firstTry, helped);
-        result.append(el("h2", solved ? banner.title : "💥 Plot twist!"));
+        result.append(stage, el("h2", solved ? banner.title : "💥 Plot twist!"));
         if (solved && banner.badge)
             result.append(el("span", banner.badge, "sharp-badge"));
         result.append(el("p", feedback));
