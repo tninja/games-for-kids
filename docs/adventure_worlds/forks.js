@@ -413,7 +413,7 @@ export const forks = {
                     [
                         "走|zǒu/两结|liǎng jié/的|de/洞口|dòng kǒu",
                         "Take the two-knot tunnel",
-                        "Bullseye! The two-knot tunnel winds past every booby trap and opens right above the glowing rim of the Abyss.",
+                        "Bullseye! The two-knot rebel passage winds past every trap to the misty rim of the Abyss—where a tiny voice suddenly echoes from the fog below!",
                         true
                     ],
                     [
@@ -436,8 +436,8 @@ export const forks = {
             ],
             "dialogue": "Cricket: “One knot, two knots, three knots—it's a classic SilkWing math cipher!” Luna: “My teachers always said weaving requires counting.”",
             "follow": [
-                "Axolotl's lantern-lit map leads Luna straight to the misty rim of the Abyss.",
-                "The two-knot rebel passage leads Luna straight to the misty rim of the Abyss."
+                "Following Axolotl's lantern-lit map down into the Abyss, Luna slips into the mist—and hears a tiny SilkWing crying out.",
+                "Following the two-knot rebel passage down into the Abyss, Luna slips into the mist—and hears a tiny SilkWing crying out."
             ]
         },
         "8": {
@@ -461,7 +461,7 @@ export const forks = {
                     [
                         "闪|shǎn/两次|liǎng cì/短光|duǎn guāng",
                         "Flash two short sparks",
-                        "Blink-blink! Qibli pumps a fist from the cliff: 'Regroup signal!' The stealth team swoops down to guard the Abyss entrance.",
+                        "Blink-blink! Qibli pumps a fist from the cliff: 'Regroup signal!' As the stealth team swoops down to guard the cavern, Freedom leads you straight to the giant vine heart!",
                         true
                     ],
                     [
@@ -484,8 +484,8 @@ export const forks = {
             ],
             "dialogue": "Qibli: “I memorized all three signals!” Pineapple: “Good, because I definitely mixed up 'regroup' and 'bring snacks'.”",
             "follow": [
-                "With her chosen name, Freedom stands beside Luna to shatter Cottonmouth's grip.",
-                "With Qibli's stealth team guarding the cavern, Freedom stands beside Luna to shatter Cottonmouth's grip."
+                "Empowered by her true name, Freedom breaks Cottonmouth's chains and leads Luna straight to the giant Breath of Evil vine heart.",
+                "With Qibli's stealth team guarding the cavern above, Freedom guides Luna straight to the giant Breath of Evil vine heart."
             ]
         }
     }

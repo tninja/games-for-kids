@@ -1,9 +1,9 @@
 export type Mode = "all" | "tap" | "adaptive";
 export type Difficulty = "easy" | "normal";
-export interface Save { difficulty: Difficulty; xp: number; progress: Record<string, number>; words: Record<string, number>; routes: Record<string, number>; mode: Mode; }
+export interface Save { difficulty: Difficulty; xp: number; progress: Record<string, number>; words: Record<string, number>; routes: Record<string, number>; stars: Record<string, number>; mode: Mode; }
 export const KEY = "adventure-worlds-v1";
 export function fresh(): Save {
-  return {difficulty: "easy", xp: 0, progress: {}, words: {}, routes: {}, mode: "all"};
+  return {difficulty: "easy", xp: 0, progress: {}, words: {}, routes: {}, stars: {}, mode: "all"};
 }
 export function tokens(line: string) {
   return line.split("/").map(piece => { const [zh, py = ""] = piece.split("|"); return {zh, py}; });
@@ -16,10 +16,11 @@ export function restore(raw: string | null) {
     if (Number.isSafeInteger(v.xp) && v.xp >= 0) s.xp = v.xp;
     if (v.difficulty === "easy" || v.difficulty === "normal") s.difficulty = v.difficulty;
   if (["all","tap","adaptive"].includes(v.mode)) s.mode = v.mode;
-    for (const field of ["progress", "words", "routes"] as const) {
+    for (const field of ["progress", "words", "routes", "stars"] as const) {
       if (v[field] && typeof v[field] === "object") {
         for (const [k,n] of Object.entries(v[field])) {
-          if (!["__proto__","constructor","prototype"].includes(k) && typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && (field !== "routes" || n <= 1)) s[field][k] = n;
+          const maxBound = field === "routes" || field === "stars" ? 1 : Number.MAX_SAFE_INTEGER;
+          if (!["__proto__","constructor","prototype"].includes(k) && typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= maxBound) s[field][k] = n;
         }
       }
     }
@@ -56,4 +57,24 @@ export function solveBanner(firstTry: boolean, helped: boolean) {
  if (firstTry && !helped) return { title: "⚡ Sharp thinking!", badge: "Sharp thinking! · 一次破解" };
  if (firstTry) return { title: "✨ Great deduction!", badge: "First-try solve! · 一次通关" };
  return { title: "✨ Great adventure!", badge: "" };
+}
+export function awardChineseStar(s: Save, worldKey: string, index: number, usedEnglish: boolean, firstTry: boolean) {
+ if (usedEnglish || !firstTry) return false;
+ s.stars[routeKey(worldKey, index)] = 1;
+ return true;
+}
+export function countStars(s: Save, worldKey?: string) {
+ return Object.entries(s.stars).filter(([k, n]) => n === 1 && (!worldKey || k.slice(0, k.lastIndexOf(":")) === worldKey)).length;
+}
+export function chapterSteps(titles: string[], index: number) {
+ const start = Math.floor(index / 4) * 4;
+ return titles.slice(start, start + 4).map((title, offset) => {
+  const pos = start + offset;
+  return { number: pos + 1, title, state: pos < index ? "done" as const : pos === index ? "current" as const : "upcoming" as const };
+ });
+}
+export function nextSceneLabel(total: number, index: number, nextTitle?: string, hasNextFork = false) {
+ if (index + 1 >= total) return "Finish adventure";
+ const target = hasNextFork ? "Choose your route" : (nextTitle || "Next scene");
+ return (index + 1) % 4 === 0 ? "Next chapter: " + target + " →" : "Continue → " + target;
 }

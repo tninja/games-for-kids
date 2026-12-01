@@ -220,6 +220,8 @@ test("storyOutcomeArt renders animated hero action and story progress trail for 
   assert.match(twist.innerHTML,/data-step-from="3"/);
   assert.match(twist.innerHTML,/data-step-to="3"/);
   assert.match(twist.innerHTML,/class="outcome-puff"/);
+  assert.match(twist.innerHTML,/class="outcome-dizzy"/);
+  assert.match(twist.innerHTML,/BOING!/);
   assert.doesNotMatch(twist.innerHTML,/outcome-node-new/);
   assert.doesNotMatch(twist.innerHTML,/\+0 XP/);
  }
@@ -227,6 +229,148 @@ test("storyOutcomeArt renders animated hero action and story progress trail for 
  assert.match(replay.innerHTML,/outcome-flamesilk/);
  assert.doesNotMatch(replay.innerHTML,/\+0 XP/);
 }));
+test("Chinese Master Stars reward pure-Chinese first-try solves and preserve backward compatibility",async()=>{
+ const {awardChineseStar,countStars}=await load("engine");
+ const legacy=restore('{"xp":50,"progress":{"dragon":2},"mode":"all"}');
+ assert.deepEqual(legacy.stars,{});
+ assert.equal(countStars(legacy),0);
+ assert.equal(awardChineseStar(legacy,progressKey("flames_of_hope","easy"),0,true,true),false);
+ assert.equal(awardChineseStar(legacy,progressKey("flames_of_hope","easy"),0,false,false),false);
+ assert.equal(countStars(legacy),0);
+ assert.equal(awardChineseStar(legacy,progressKey("flames_of_hope","easy"),0,false,true),true);
+ assert.equal(countStars(legacy),1);
+ assert.equal(countStars(legacy,progressKey("flames_of_hope","easy")),1);
+ assert.equal(countStars(legacy,progressKey("dragon","easy")),0);
+ assert.equal(awardChineseStar(legacy,progressKey("flames_of_hope","easy"),0,true,false),false);
+ assert.equal(countStars(legacy),1);
+ assert.deepEqual(restore(JSON.stringify(legacy)),legacy);
+ assert.deepEqual(restore('{"stars":{"dragon:0":9}}').stars,{});
+});
+test("RPG state requires unlocking the Chinese clue NPC before acting, collects Chinese vocab stardust, and tracks shields",async()=>{
+ const {createRpgState,extractClueWords,stepRpg,interactRpg}=await load("rpg");
+ const book=worlds.find(w=>w.id==="flames_of_hope");
+ const scene=book.scenes[0];
+ const words=extractClueWords(scene[3],3);
+ assert.ok(words.length>=2 && words.length<=3);
+ for(const w of words){ assert.ok(/\p{Script=Han}/u.test(w.zh)); assert.ok(w.py); }
+
+ const state=createRpgState(book.id,0,scene[3],scene[5],[0,1,2]);
+ assert.equal(state.clueUnlocked,false);
+ assert.equal(state.shields,3);
+ assert.equal(state.zones.length,3);
+ assert.equal(state.stardust.length,words.length);
+
+ // Moving straight to a zone before reading the Chinese clue must stay locked.
+ state.hero.x=state.zones[0].x; state.hero.y=state.zones[0].y;
+ assert.equal(interactRpg(state).kind,"locked");
+ assert.equal(state.solved,false);
+
+ // Move to the NPC and unlock the Chinese clue.
+ state.hero.x=state.npc.x; state.hero.y=state.npc.y;
+ const talk=interactRpg(state);
+ assert.equal(talk.kind,"clue");
+ assert.equal(state.clueUnlocked,true);
+
+ // Fly onto a stardust orb via stepRpg to collect a Chinese vocabulary word.
+ const orb=state.stardust[0];
+ state.hero.x=orb.x-10; state.hero.y=orb.y;
+ state.target={x:orb.x,y:orb.y};
+ const tick=stepRpg(state,0.25,{dx:0,dy:0});
+ assert.equal(orb.collected,true);
+ assert.equal(tick.collectedWord?.zh,orb.zh);
+
+ // Wrong zone costs a shield, bounces the hero back, and triggers in-place slapstick trap FX.
+ const wrongZone=state.zones.find(z=>!z.correct);
+ state.hero.x=wrongZone.x; state.hero.y=wrongZone.y;
+ const miss=interactRpg(state);
+ assert.equal(miss.kind,"wrong");
+ assert.equal(state.shields,2);
+ assert.equal(state.solved,false);
+ assert.ok(state.hero.x<wrongZone.x);
+ assert.ok(state.bounceTimer>=1.0);
+ assert.ok(state.trapFx && state.trapFx.ttl>0);
+ assert.equal(state.trapFx.x,wrongZone.x);
+ assert.equal(state.trapFx.y,wrongZone.y);
+ assert.equal(state.trapFx.text,wrongZone.outcome);
+ assert.ok(/!$/.test(state.trapFx.word));
+ const ttlBefore=state.trapFx.ttl;
+ stepRpg(state,0.08,{dx:0,dy:0});
+ assert.ok(state.trapFx.ttl<ttlBefore);
+
+ // Correct zone solves the scene, clears any trap FX, and opens the exit portal.
+ const rightZone=state.zones.find(z=>z.correct);
+ state.hero.x=rightZone.x; state.hero.y=rightZone.y;
+ const win=interactRpg(state);
+ assert.equal(win.kind,"correct");
+ assert.equal(state.solved,true);
+ assert.equal(state.portalOpen,true);
+ assert.equal(state.trapFx,null);
+});
+test("RPG autoTriggerRpg triggers Scout, locked bounce, wrong/correct portals, and exit portal automatically on contact",async()=>{
+ const {createRpgState,autoTriggerRpg}=await load("rpg");
+ const book=worlds.find(w=>w.id==="flames_of_hope");
+ const scene=book.scenes[0];
+ const state=createRpgState(book.id,0,scene[3],scene[5],[0,1,2]);
+
+ // Contacting a sealed portal before reading the clue auto-bounces with LOCKED!
+ state.hero.x=state.zones[0].x; state.hero.y=state.zones[0].y;
+ const locked=autoTriggerRpg(state);
+ assert.equal(locked.kind,"locked");
+ assert.equal(state.clueUnlocked,false);
+ assert.ok(state.hero.x<state.zones[0].x);
+ assert.equal(state.trapFx?.word,"LOCKED!");
+
+ // Contacting the Scout auto-unlocks the Chinese clue.
+ state.bounceTimer=0;
+ state.hero.x=state.npc.x; state.hero.y=state.npc.y;
+ assert.equal(autoTriggerRpg(state).kind,"clue");
+ assert.equal(state.clueUnlocked,true);
+
+ // Contacting a wrong portal auto-triggers slapstick bounce and prevents immediate double-trigger.
+ const wrong=state.zones.find(z=>!z.correct);
+ state.hero.x=wrong.x; state.hero.y=wrong.y;
+ assert.equal(autoTriggerRpg(state).kind,"wrong");
+ assert.equal(state.shields,2);
+ assert.ok(state.trapFx && state.trapFx.text===wrong.outcome);
+ state.hero.x=wrong.x; state.hero.y=wrong.y;
+ assert.equal(autoTriggerRpg(state).kind,"none");
+
+ // After bounce recovery, contacting the right portal auto-solves and opens NEXT portal.
+ state.bounceTimer=0;
+ const right=state.zones.find(z=>z.correct);
+ state.hero.x=right.x; state.hero.y=right.y;
+ assert.equal(autoTriggerRpg(state).kind,"correct");
+ assert.equal(state.solved,true);
+ assert.equal(state.portalOpen,true);
+
+ // Portal waits for cooldown, then auto-advances on contact.
+ state.hero.x=state.portal.x; state.hero.y=state.portal.y;
+ assert.equal(autoTriggerRpg(state).kind,"none");
+ state.portalCooldown=0;
+ assert.equal(autoTriggerRpg(state).kind,"portal");
+});
+test("story continuity provides transitions for The Flames of Hope, chapter story steps, and next-scene previews",async()=>{
+ const {storyTransitions}=await load("content");
+ const {chapterSteps,nextSceneLabel}=await load("engine");
+ const book=worlds.find(w=>w.id==="flames_of_hope");
+ assert.ok(Array.isArray(storyTransitions[book.id]),"flames_of_hope should have storyTransitions");
+ assert.equal(storyTransitions[book.id].length,book.scenes.length);
+ for(const line of storyTransitions[book.id]) assert.ok(line.length>20);
+
+ const steps=chapterSteps(book.scenes.map(s=>s[0]),5);
+ assert.equal(steps.length,4);
+ assert.deepEqual(steps.map(s=>[s.number,s.state]),[[5,"done"],[6,"current"],[7,"upcoming"],[8,"upcoming"]]);
+ assert.equal(steps[1].title,book.scenes[5][0]);
+
+ assert.match(nextSceneLabel(12,0,book.scenes[1][0],false),new RegExp(book.scenes[1][0]));
+ assert.match(nextSceneLabel(12,3,book.scenes[4][0],true),/Next chapter.*Choose your route/i);
+ assert.equal(nextSceneLabel(12,11,undefined,false),"Finish adventure");
+});
+test("published index.html versions style.css and app.js for browser cache busting",()=>{
+ const html=readFileSync(new URL("../docs/adventure_worlds/index.html",import.meta.url),"utf8");
+ assert.match(html,/href="style\.css\?v=[^"]+"/);
+ assert.match(html,/src="app\.js\?v=[^"]+"/);
+});
 test("shuffle is a non-mutating permutation and can vary the correct position",async()=>{
  const {shuffleChoices}=await load("engine");const input=[0,1,2];
  assert.deepEqual(shuffleChoices(input,()=>.999),[0,1,2]);

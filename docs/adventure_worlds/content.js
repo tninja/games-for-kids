@@ -1363,7 +1363,7 @@ export const worlds = [
                     [
                         "贴着|tiē zhe/海面|hǎi miàn/低飞|dī fēi",
                         "Skim low above the waves",
-                        "Bullfrog leads a wave-skimming formation. Invisible and dry, the ten-dragon stealth team crosses toward Pantala!",
+                        "Bullfrog leads a wave-skimming formation. Invisible and dry, the ten-dragon stealth team glides over the sea—until a misty island suddenly rises out of the waves ahead!",
                         true
                     ],
                     [
@@ -1390,7 +1390,7 @@ export const worlds = [
                     [
                         "派|pài/会|huì/变色|biàn sè/的|de/龙|lóng",
                         "Send the color-changing dragon",
-                        "Pineapple turns leaf-green and vanishes into the bushes! Even Wren blinks twice trying to spot him, and Sky whispers, 'Whoa, magic!'",
+                        "Pineapple turns leaf-green, scouts the island safely, and signals all clear! With the storm island behind them, Pantala's distant cliffs finally rise through the twilight mist!",
                         true
                     ],
                     [
@@ -1417,7 +1417,7 @@ export const worlds = [
                     [
                         "半夜|bàn yè/时|shí/过去|guò qu",
                         "Cross at midnight",
-                        "Under the dark midnight sky, ten silent shadows slip past the drowsy HiveWing patrols and enter Pantala's jungle.",
+                        "Under the dark midnight sky, ten silent shadows slip past the drowsy HiveWing patrols—straight to a rusted iron tunnel gate Sundew knows beneath the jungle!",
                         true
                     ],
                     [
@@ -1444,7 +1444,7 @@ export const worlds = [
                     [
                         "吐|tǔ/滚烫|gǔn tàng/的|de/火丝|huǒ sī",
                         "Spin scorching fire-silk",
-                        "SZZZT! Blazing orange flamesilk slices straight through the rusted iron lock! Your stealth team earns Chapter 1's treasure: Stealth Wristband!",
+                        "SZZZT! Blazing orange flamesilk melts straight through the rusted iron lock! Pushing the gate open reveals warm torchlight deep below—and earns Chapter 1's treasure: Stealth Wristband!",
                         true
                     ],
                     [
@@ -1471,7 +1471,7 @@ export const worlds = [
                     [
                         "送|sòng/发光|fā guāng/的|de/丝灯|sī dēng",
                         "Offer a glowing silk lantern",
-                        "Axolotl gasps in delight as Luna's silk lantern lights the whole cavern! Trust earned, Axolotl maps out the hidden route to the Abyss.",
+                        "Axolotl gasps in delight as Luna's silk lantern lights the whole cavern! Trust earned, Axolotl maps a hidden tunnel down into the misty Abyss—where a tiny voice suddenly cries for help!",
                         true
                     ],
                     [
@@ -1498,7 +1498,7 @@ export const worlds = [
                     [
                         "问|wèn/他|tā/童年|tóng nián/的|de/小事|xiǎo shì",
                         "Ask him about a childhood memory",
-                        "Dusky laughs nervously and describes his favorite honey-drop candy—definitely his own mind! He trots beside Luna as your loyal partner.",
+                        "Dusky laughs nervously and describes his favorite honey-drop candy—definitely his own mind! Taking Luna's talon, he points ahead to a wall of glowing purple vines blocking the cavern!",
                         true
                     ],
                     [
@@ -1525,7 +1525,7 @@ export const worlds = [
                     [
                         "屏住|bǐng zhù/呼吸|hū xī/无声|wú shēng/滑翔|huá xiáng",
                         "Hold your breath and glide silently",
-                        "Wings wide and totally silent, Luna and Dusky glide high over the sleeping vines without waking a single spore!",
+                        "Wings wide and totally silent, Luna and Dusky glide high over the sleeping vines—straight into a shimmering silver mist that pulls their minds into the Mindspace!",
                         true
                     ],
                     [
@@ -1552,7 +1552,7 @@ export const worlds = [
                     [
                         "推开|tuī kāi/银色|yín sè/的|de/门|mén",
                         "Open the silver door",
-                        "AHA! Flipping Cottonmouth's lie reveals Lizard's true childhood memories! Cottonmouth sputters in fury, and you earn Chapter 2's treasure: Glowsilk Spool!",
+                        "AHA! Flipping Cottonmouth's lie swings open the silver door into Lizard's deepest memory vault! Cottonmouth sputters in fury, and you earn Chapter 2's treasure: Glowsilk Spool!",
                         true
                     ],
                     [
@@ -1579,7 +1579,7 @@ export const worlds = [
                     [
                         "选|xuǎn/自由|zì yóu/当|dāng/名字|míng zi",
                         "Choose 'Freedom' as her name",
-                        "Golden light bursts across the Mindspace! 'Freedom,' she whispers with a real smile—and Cottonmouth's chains begin to crack!",
+                        "Golden light bursts across the Mindspace! 'Freedom,' she whispers with a real smile—cracking Cottonmouth's chains and revealing the giant Breath of Evil vine heart right ahead!",
                         true
                     ],
                     [
@@ -1606,7 +1606,7 @@ export const worlds = [
                     [
                         "先|xiān/切|qiē/中间|zhōng jiān/的|de/黄结|huáng jié",
                         "Cut the yellow knot in the middle first",
-                        "CRACK! Luna's blazing flamesilk slices cleanly through the central knot! Freedom cheers as Cottonmouth's ancient mind-control shatters forever!",
+                        "CRACK! Luna's blazing flamesilk slices cleanly through the central knot! Cottonmouth's ancient spell shatters—and as Luna snaps awake in the real Abyss, one last black root pulses in the mud!",
                         true
                     ],
                     [
@@ -1633,7 +1633,7 @@ export const worlds = [
                     [
                         "先|xiān/挖|wā/出来|chū lai/再|zài/烧|shāo",
                         "Dig it out first, then burn it",
-                        "Luna and Dusky haul the whole root clear of the damp mud—and golden flamesilk turns it into harmless sparkling ash! Every dragon on Pantala wakes up free!",
+                        "Luna and Dusky haul the whole root clear and burn it to sparkling ash! Across Pantala, every dragon wakes up free—and sunlight pours in as Swordtail and the stealth team rush to celebrate!",
                         true
                     ],
                     [
@@ -2102,4 +2102,20 @@ export const readingReasons = {
     "flames_of_hope:11": "The tapestry isn't about weapons or one ruler—it celebrates dragons and humans standing side by side as partners in peace.",
     "flames_of_hope:4:alt": "Among one, two, and three knots, the safe route has more than one but is not the most—so two knots.",
     "flames_of_hope:8:alt": "One long beam means retreat and three rapid sparks mean danger/ambush, leaving two short sparks as the regroup signal."
+};
+export const storyTransitions = {
+    "flames_of_hope": [
+        "Leaving Pyrrhia behind, Luna and the stealth team launch a daring mission to free Pantala.",
+        "Skimming low above the waves kept every wristband invisible—until a mysterious storm island looms right across your flight path.",
+        "Pineapple's camouflaged scout cleared the island crossing, bringing the stealth team at last to Pantala's misty coast.",
+        "Having slipped past the midnight HiveWing patrols into the Poison Jungle, Sundew leads you to a rusted iron tunnel gate.",
+        "Stepping through the iron gate your scorching flamesilk just melted open, warm torchlight beckons deep underground.",
+        "Descending into the shadowy Abyss from the tunnels above, Luna gets separated in the mist—and hears a tiny SilkWing crying out.",
+        "With Dusky's memory check passed, the two of you hurry deeper into the Abyss—straight into a wall of twisting purple vines.",
+        "Having glided silently past the Breath of Evil spores, a sudden silver flash pulls Luna and Dusky into Cottonmouth's Mindspace.",
+        "Through the silver door you opened by flipping Cottonmouth's lie, Lizard's hidden memory vault glows brightly ahead.",
+        "With Freedom standing beside Luna and the chains cracking, the giant Breath of Evil vine heart rises in the center of the Abyss.",
+        "Cottonmouth's Mindspace shatters, snapping Luna awake in the real Abyss—just as one last dark root twitches beneath the mud.",
+        "With the final Breath of Evil root burned to ash, Pantala awakens in golden sunlight as Swordtail, Wren, Sky, and the whole team gather around Luna's loom."
+    ]
 };

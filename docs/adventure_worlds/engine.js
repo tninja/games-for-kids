@@ -1,6 +1,6 @@
 export const KEY = "adventure-worlds-v1";
 export function fresh() {
-    return { difficulty: "easy", xp: 0, progress: {}, words: {}, routes: {}, mode: "all" };
+    return { difficulty: "easy", xp: 0, progress: {}, words: {}, routes: {}, stars: {}, mode: "all" };
 }
 export function tokens(line) {
     return line.split("/").map(piece => { const [zh, py = ""] = piece.split("|"); return { zh, py }; });
@@ -17,10 +17,11 @@ export function restore(raw) {
             s.difficulty = v.difficulty;
         if (["all", "tap", "adaptive"].includes(v.mode))
             s.mode = v.mode;
-        for (const field of ["progress", "words", "routes"]) {
+        for (const field of ["progress", "words", "routes", "stars"]) {
             if (v[field] && typeof v[field] === "object") {
                 for (const [k, n] of Object.entries(v[field])) {
-                    if (!["__proto__", "constructor", "prototype"].includes(k) && typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && (field !== "routes" || n <= 1))
+                    const maxBound = field === "routes" || field === "stars" ? 1 : Number.MAX_SAFE_INTEGER;
+                    if (!["__proto__", "constructor", "prototype"].includes(k) && typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= maxBound)
                         s[field][k] = n;
                 }
             }
@@ -65,4 +66,26 @@ export function solveBanner(firstTry, helped) {
     if (firstTry)
         return { title: "✨ Great deduction!", badge: "First-try solve! · 一次通关" };
     return { title: "✨ Great adventure!", badge: "" };
+}
+export function awardChineseStar(s, worldKey, index, usedEnglish, firstTry) {
+    if (usedEnglish || !firstTry)
+        return false;
+    s.stars[routeKey(worldKey, index)] = 1;
+    return true;
+}
+export function countStars(s, worldKey) {
+    return Object.entries(s.stars).filter(([k, n]) => n === 1 && (!worldKey || k.slice(0, k.lastIndexOf(":")) === worldKey)).length;
+}
+export function chapterSteps(titles, index) {
+    const start = Math.floor(index / 4) * 4;
+    return titles.slice(start, start + 4).map((title, offset) => {
+        const pos = start + offset;
+        return { number: pos + 1, title, state: pos < index ? "done" : pos === index ? "current" : "upcoming" };
+    });
+}
+export function nextSceneLabel(total, index, nextTitle, hasNextFork = false) {
+    if (index + 1 >= total)
+        return "Finish adventure";
+    const target = hasNextFork ? "Choose your route" : (nextTitle || "Next scene");
+    return (index + 1) % 4 === 0 ? "Next chapter: " + target + " →" : "Continue → " + target;
 }
