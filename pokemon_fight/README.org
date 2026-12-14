@@ -220,6 +220,25 @@ have at most six fields per owner, and use half damage for buddy-owned fields.
 Nearby web hits refresh a patch instead of stacking unlimited circles. Fields
 expire, pause with the game, and clear when the leader arrives or a new round starts.
 
+* Card movement, elemental hits and sound
+
+The selected card has a foil glint. In battle the artwork leans into movement,
+lunges with attacks and recoils on damage. The circle on the floor always marks
+the actual hit area. Silver and gold inner borders show the two upgrades. A
+rainbow border marks a combination and a bright edge shows nearly full energy.
+
+All eight attack types leave their own trails and scatter matching fragments
+on impact. A shield splits when a guard first breaks. Sustained damage uses its
+existing aura or field until the final hit. A short filtered noise layer adds
+texture to the synthesized launch and impact tones. Nearby hits share a sound
+cue, and the player's contact takes priority over the buddy's. Sound off mutes
+the effects. No additional audio files are required.
+
+Reduced motion disables the new foil sweep, card transforms and particles.
+Slow frames automatically reduce the canvas resolution and decorative detail.
+Sustained smooth rendering restores them one step at a time. These changes
+leave the simulation, camera bounds and attack warnings intact.
+
 * Full-energy special presentation
 
 Full energy still triggers automatically when an exposed target is available.

@@ -3,6 +3,8 @@ import { ArenaGame, type Options, type Phase } from "./game";
 import { Artwork } from "./artwork";
 import { ArenaRenderer } from "./renderer";
 import { Sounds } from "./audio";
+import { FORMS, INTRO_SECONDS } from "./evolution";
+import { defaultMix, type Mix } from "./music";
 import { COMBOS, UPGRADES } from "./upgrades";
 import { STAGES, stage, type StageId } from "./stages";
 import { adventureTrick } from "./tricks";
@@ -17,16 +19,23 @@ export { UPGRADES } from "./upgrades";
 export { arenaView } from "./view";
 export { STAGES } from "./stages";
 
-interface Preferences { character: HeroId; buddy: HeroId; companion: boolean; difficulty: DifficultyId; difficultyVersion: 2; practiced: boolean; sound: boolean; stage: StageId; cleared: StageId[]; bonuses: StageId[] }
+interface Preferences { character: HeroId; buddy: HeroId; companion: boolean; difficulty: DifficultyId; difficultyVersion: 2; practiced: boolean; sound: boolean; mix: Mix; stage: StageId; cleared: StageId[]; bonuses: StageId[] }
 const ADVENTURES_PER_ROW = 5;
 const validHero = (id: unknown): id is HeroId => HEROES.some(item => item.id === id);
 const validStage = (id: unknown): id is StageId => STAGES.some(item => item.id === id);
 function preferences(): Preferences {
-  const defaults: Preferences = { character: "steelix", buddy: "duskull", companion: true, difficulty: DEFAULT_DIFFICULTY, difficultyVersion: 2, practiced: false, sound: true, stage: 0, cleared: [], bonuses: [] };
+  const defaults: Preferences = { character: "steelix", buddy: "duskull", companion: true, difficulty: DEFAULT_DIFFICULTY, difficultyVersion: 2, practiced: false, sound: true, mix: { ...defaultMix }, stage: 0, cleared: [], bonuses: [] };
   try {
     const saved = JSON.parse(localStorage.getItem("pocket-arena-v1") ?? "null") as Partial<Preferences> | null;
     if (!saved || typeof saved !== "object") return defaults;
+    for (const channel of Object.keys(defaultMix) as (keyof Mix)[]) {
+      const level = saved.mix?.[channel];
+      if (typeof level === "number" && Number.isFinite(level) && level >= 0 && level <= 100) {
+        defaults.mix[channel] = Math.round(level);
+      }
+    }
     return {
+      mix: defaults.mix,
       character: validHero(saved.character) ? saved.character : defaults.character,
       buddy: validHero(saved.buddy) ? saved.buddy : defaults.buddy,
       companion: typeof saved.companion === "boolean" ? saved.companion : true,
@@ -59,10 +68,13 @@ export class PocketArenaApp {
   private lastPhase: Phase | null = null;
   private lastHp = -1;
   private progressFinished = false;
+  private focusLost = false;
+  private previousLevels = { ...defaultMix };
 
   constructor() {
     this.renderer = new ArenaRenderer(element<HTMLCanvasElement>("arena"), this.art);
     this.sound.enabled = this.prefs.sound;
+    this.sound.mix = this.prefs.mix;
     this.makeSelection();
     this.makeStages();
     this.bindControls();
@@ -90,6 +102,7 @@ export class PocketArenaApp {
       button.style.setProperty("--hero-color", item.color);
       button.innerHTML = '<span class="portrait-frame"><canvas id="portrait-' + item.id + '" width="384" height="256" aria-hidden="true"></canvas><span class="selected-mark" aria-hidden="true">&#10003;</span></span><span class="character-name">' + item.name + '</span><span class="character-title">' + item.title + '</span>';
       button.addEventListener("click", () => {
+        this.sound.unlock();
         this.prefs.character = item.id;
         if (this.prefs.buddy === item.id) this.prefs.buddy = HEROES.find(other => other.id !== item.id)!.id;
         this.refreshSelection(); this.save();
@@ -133,7 +146,7 @@ export class PocketArenaApp {
         const button = document.createElement("button");
         button.type = "button"; button.className = "stage-card"; button.dataset.stage = String(item.id);
         button.style.setProperty("--stage-color", item.colors.accent);
-        button.addEventListener("click", () => { this.prefs.stage = item.id; this.refreshStages(); this.save(); });
+        button.addEventListener("click", () => { this.sound.unlock(); this.prefs.stage = item.id; this.refreshStages(); this.save(); });
         row.append(button);
       }
       element("stage-list").append(row);
@@ -163,6 +176,10 @@ export class PocketArenaApp {
     });
     element("choose-again").addEventListener("click", () => this.home());
     element("pause-home").addEventListener("click", () => this.home());
+    element("skip-evolution").addEventListener("click", () => {
+      this.game?.finishEvolution();
+      element("arena").focus({ preventScroll: true });
+    });
     element("pause").addEventListener("click", () => this.pause());
     element("resume").addEventListener("click", () => this.resume());
     element("restart").addEventListener("click", () => this.start(false));
@@ -170,10 +187,23 @@ export class PocketArenaApp {
       this.game?.finishPractice(); this.prefs.practiced = true; this.save(); this.clearInput();
     });
     element("practice-again").addEventListener("click", () => { this.prefs.practiced = false; this.start(true); });
-    element("sound").addEventListener("click", () => {
+    for (const id of ["sound", "pause-sound"]) element(id).addEventListener("click", () => {
       this.sound.enabled = !this.sound.enabled; this.prefs.sound = this.sound.enabled;
-      this.sound.unlock(); this.updateSound(); this.save();
+      if (this.sound.enabled) this.sound.unlock(); else this.sound.stop();
+      this.updateSound(); this.save();
     });
+    for (const channel of Object.keys(defaultMix) as (keyof Mix)[]) {
+      const slider = element<HTMLInputElement>("level-" + channel);
+      const button = element("toggle-" + channel);
+      const set = (level: number): void => {
+        if (this.prefs.mix[channel] > 0) this.previousLevels[channel] = this.prefs.mix[channel];
+        this.prefs.mix[channel] = level;
+        if (channel === "effects" && !level) this.sound.stopEffects();
+        this.sound.unlock(); this.updateSound(); this.save();
+      };
+      slider.addEventListener("input", () => set(Number(slider.value)));
+      button.addEventListener("click", () => set(this.prefs.mix[channel] ? 0 : this.previousLevels[channel]));
+    }
     element("companion").addEventListener("change", () => {
       this.prefs.companion = element<HTMLInputElement>("companion").checked;
       this.refreshSelection(); this.save();
@@ -191,12 +221,17 @@ export class PocketArenaApp {
     window.addEventListener("keydown", event => {
       const modal = !element("upgrade-panel").hidden ? element("upgrade-panel") : !element("pause-panel").hidden ? element("pause-panel") : !element("result-panel").hidden ? element("result-panel") : null;
       if (modal && event.key === "Tab") {
-        const buttons = Array.from(modal.querySelectorAll<HTMLButtonElement>("button")).filter(button => !button.hidden && !button.disabled);
+        const buttons = Array.from(modal.querySelectorAll<HTMLElement & { disabled: boolean }>("button, input")).filter(button => !button.hidden && !button.disabled);
         const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
         if (event.shiftKey && index <= 0) { event.preventDefault(); buttons[buttons.length - 1].focus(); }
         else if (!event.shiftKey && (index < 0 || index === buttons.length - 1)) { event.preventDefault(); buttons[0].focus(); }
       }
       if (!this.game) return;
+      if (this.game.evolution.intro && this.game.phase === "playing" && (event.code === "Space" || event.code === "Enter")) {
+        event.preventDefault();
+        this.game.finishEvolution();
+        return;
+      }
       if (this.game.phase === "upgrade") {
         if (!event.repeat && ["Digit1", "Digit2", "Digit3"].includes(event.code)) {
           event.preventDefault();
@@ -214,8 +249,13 @@ export class PocketArenaApp {
       }
     });
     window.addEventListener("keyup", event => this.keys.delete(event.code));
-    window.addEventListener("blur", () => this.pause());
-    document.addEventListener("visibilitychange", () => { if (document.hidden) this.pause(); });
+    const quiet = (): void => {
+      if (this.game?.phase === "playing" || this.game?.phase === "practice") this.pause();
+      else this.sound.stop(false);
+    };
+    window.addEventListener("blur", () => { this.focusLost = true; quiet(); });
+    window.addEventListener("focus", () => { this.focusLost = false; });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) quiet(); });
     const joystick = element("joystick");
     const update = (event: PointerEvent): void => {
       const bounds = joystick.getBoundingClientRect();
@@ -237,8 +277,16 @@ export class PocketArenaApp {
     });
   }
   private updateSound(): void {
-    text("sound", this.sound.enabled ? "Sound on" : "Sound off");
-    element("sound").setAttribute("aria-pressed", String(this.sound.enabled));
+    for (const id of ["sound", "pause-sound"]) {
+      text(id, this.sound.enabled ? "Sound on" : "Sound off");
+      element(id).setAttribute("aria-pressed", String(this.sound.enabled));
+    }
+    for (const channel of Object.keys(defaultMix) as (keyof Mix)[]) {
+      const level = this.prefs.mix[channel];
+      element<HTMLInputElement>("level-" + channel).value = String(level);
+      element("toggle-" + channel).setAttribute("aria-pressed", String(level > 0));
+      text("value-" + channel, level ? level + "%" : "Off");
+    }
   }
   private clearInput(): void {
     this.keys.clear(); this.stick = { x: 0, y: 0 };
@@ -248,7 +296,7 @@ export class PocketArenaApp {
     element("stick-knob").style.transform = "translate(0,0)";
   }
   private start(practice = !this.prefs.practiced): void {
-    this.sound.unlock(); this.save(); this.clearInput();
+    this.sound.stop(); this.sound.unlock(); this.save(); this.clearInput();
     const options: Options = { character: this.prefs.character, buddy: this.prefs.companion ? this.prefs.buddy : null, difficulty: this.prefs.difficulty, stage: this.prefs.stage, practice };
     this.game = new ArenaGame(options);
     document.body.classList.add("in-battle");
@@ -262,23 +310,25 @@ export class PocketArenaApp {
     element("arena").focus({ preventScroll: true });
   }
   private home(): void {
-    this.game = null; this.clearInput();
+    this.sound.stop(); this.game = null; this.clearInput();
     document.body.classList.remove("in-battle");
     element("battle").hidden = true; element("selection").hidden = false;
     element("pause-panel").hidden = true; element("result-panel").hidden = true;
     element("upgrade-panel").hidden = true;
+    element("menu-mix").append(element("mix"));
     this.refreshStages();
     element("start").focus({ preventScroll: true });
   }
   private pause(): void {
     this.clearInput();
     if (!this.game || !["practice", "playing"].includes(this.game.phase)) return;
-    this.game.pause(); element("pause-panel").hidden = false;
+    element("pause-mix").append(element("mix"));
+    this.sound.stop(false); this.game.pause(); element("pause-panel").hidden = false;
     element("resume").focus({ preventScroll: true });
   }
   private resume(): void {
     if (!this.game || this.game.phase !== "paused") return;
-    this.game.resume(); this.clearInput(); this.lastTime = 0; this.accumulator = 0;
+    this.sound.unlock(); this.game.resume(); this.clearInput(); this.lastTime = 0; this.accumulator = 0;
     element("pause-panel").hidden = true;
     element("arena").focus({ preventScroll: true });
   }
@@ -326,10 +376,16 @@ export class PocketArenaApp {
     if (this.game) {
       this.accumulator += delta;
       while (this.accumulator >= 1 / 60) { this.game.step(1 / 60, this.input()); this.accumulator -= 1 / 60; }
-      for (const event of this.game.events.splice(0)) this.sound.play(event);
+      if (this.renderer.reducedMotion && this.game.evolution.intro > 0 && this.game.evolution.intro < INTRO_SECONDS - 0.55) {
+        this.game.finishEvolution();
+      }
+      for (const event of this.game.events.splice(0)) this.sound.play(event, this.game.options.character);
+      this.sound.impacts(this.game.impacts);
       this.renderer.draw(this.game, time / 1000);
+      this.game.impacts.length = 0;
       this.hud();
     }
+    if (!document.hidden && !this.focusLost) this.sound.update(this.game);
     requestAnimationFrame(next => this.frame(next));
   }
   private hud(): void {
@@ -353,7 +409,7 @@ export class PocketArenaApp {
         text("next-stage", next ? "Next: " + next.name : "Adventure complete");
         text("result-title", game.phase === "won" ? this.prefs.cleared.length === STAGES.length ? "All " + STAGES.length + " badges earned!" : game.level.name + " cleared!" : "A good try, trainer!");
         text("result-description", game.phase === "won" ? "You defeated " + game.level.boss.name + " with " + hero(this.prefs.character).name + ". " + (game.objectiveComplete ? "Bonus badge earned, too!" : "Try the bonus mission next time.") : "Every battle is practice. Try moving away from the glowing danger zones.");
-        text("result-stats", game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played" + (game.crystals.length ? "  /  " + game.crystalsBroken + " crystal tricks" : "") + (game.lanterns.length ? "  /  " + game.moonlightsLit + " moonlights lit" : "") + (game.tricks.length ? "  /  " + game.tricksUsed + " arena tricks" : ""));
+        text("result-stats", (game.evolution.used ? FORMS[game.options.character].name + " / " : "") + game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played" + (game.crystals.length ? "  /  " + game.crystalsBroken + " crystal tricks" : "") + (game.lanterns.length ? "  /  " + game.moonlightsLit + " moonlights lit" : "") + (game.tricks.length ? "  /  " + game.tricksUsed + " arena tricks" : ""));
         const playerCombo = game.comboForActor(game.player);
         text("result-powerups", game.upgradesTaken.map(id => UPGRADES.find(item => item.id === id)?.name ?? "").join(" + ") + (playerCombo ? " / Combo: " + playerCombo.name : ""));
         element("result-powerups").hidden = game.upgradesTaken.length === 0;
@@ -384,8 +440,17 @@ export class PocketArenaApp {
     const warning = game.hazards.find(hazard => !hazard.fired);
     text("boss-tip", warning && game.lanterns.some(lantern => lantern.light > 0) ? "Dodge the ground marks! Moonlight catches shots." : warning && game.crystalFocus ? "Lure the cracks into a tall crystal!" : warning ? warning.kind === "line" ? "Dodge the stripe!" : "Leave the circle!" : "Find an opening!");
     element("practice-tip").hidden = game.stage !== "PRACTICE";
-    text("toast", game.announcementTime > 0 ? game.announcement : "");
-    element("toast").hidden = game.announcementTime <= 0;
+    const evo = game.evolution;
+    const ready = evo.energy === 100 && game.upgradesTaken.length === 2;
+    const hint = ready && game.phase === "playing" && !warning && !game.featuredSpecial && game.announcementTime <= 0;
+    text("toast", hint ? "Super ready! Move close to a rival." : game.announcementTime > 0 ? game.announcement : "");
+    element("toast").hidden = (!hint && game.announcementTime <= 0) || evo.intro > 0;
+    element("skip-evolution").hidden = evo.intro <= 0 || game.phase !== "playing";
+    element("evolution-status").hidden = game.stage === "PRACTICE";
+    const form = FORMS[game.options.character];
+    text("evolution-status", evo.intro ? form.name : evo.active > 0 ? "Super " + Math.ceil(evo.active) + "s" :
+      evo.used ? "Super used" : evo.energy === 100 ? (ready ? "Super ready!" : "Super at Lv 3") : "Super " + evo.energy + "%");
+    element("evolution-status").classList.toggle("active", evo.active > 0);
     this.updateSpecialNotice(game);
   }
   private updateSpecialNotice(game: ArenaGame): void {

@@ -222,7 +222,22 @@ h1 em {
   display:block;
   object-fit:cover
 }
+@media (prefers-reduced-motion:no-preference) {
+  .character[aria-pressed=true] .portrait-frame::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background:linear-gradient(115deg,transparent 32%,#92fff944 41%,#fff9 46%,#ffb3f34d 51%,transparent 64%);
+    animation:card-foil 4s ease-in-out infinite;
+  }
+  @keyframes card-foil {
+    0% { transform:translateX(-100%) }
+    40%,100% { transform:translateX(100%) }
+  }
+}
 .selected-mark {
+  z-index:1;
   display:none;
   position:absolute;
   right:8px;
@@ -1637,4 +1652,89 @@ progress::-moz-progress-bar {
 .upgrade-choice.combo-ready .combo-preview {
   color: var(--gold);
   font-weight: 750;
+}
+
+/* The same mixer moves between the selection screen and the pause dialog. */
+#menu-mix {
+  container-type:inline-size;
+  margin-top:18px;
+}
+#menu-mix #mix {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:0 24px;
+  padding:8px 12px;
+  border-radius:15px;
+  border:1px solid var(--line);
+  background:#0f253433;
+}
+@container (max-width:835px) {
+  #menu-mix #mix { grid-template-columns:1fr }
+}
+.mix-channel,.mix-heading {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:14px;
+}
+.mix-heading {
+  justify-content:space-between;
+  margin:16px 0 6px;
+  font-weight:750;
+}
+.mix-channel button {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-width:100px;
+  padding:0;
+  border:0;
+  background:transparent;
+  font-weight:680;
+}
+.mix-channel button::before {
+  content:"";
+  width:8px;
+  height:8px;
+  border:2px solid currentColor;
+  border-radius:50%;
+}
+.mix-channel button[aria-pressed=true] { color:var(--mint) }
+.mix-channel button[aria-pressed=true]::before { background:currentColor }
+.mix-channel button[aria-pressed=false] { color:var(--muted) }
+.mix-channel input {
+  flex:1;
+  width:0;
+  min-width:0;
+  height:44px;
+  margin:0;
+  cursor:pointer;
+  accent-color:var(--mint);
+}
+.mix-channel output {
+  width:42px;
+  font-variant-numeric:tabular-nums;
+  text-align:right;
+  font-size:13px;
+  color:var(--muted);
+}
+#pause-panel .dialog { margin:auto }
+#skip-evolution {
+  position:absolute;
+  bottom:6px;
+  right:6px;
+  background:#142735de;
+  color:var(--ink);
+}
+#evolution-status {
+  display:block;
+  color:#e6ceff;
+  font-size:12px;
+  font-weight:800;
+  line-height:1.2;
+}
+#evolution-status::before { content:"✦ "; color:var(--gold) }
+#evolution-status.active { color:var(--gold) }
+@media (max-height:520px) and (orientation:landscape) {
+  #evolution-status { font-size:10px }
 }

@@ -4,6 +4,11 @@ import { Artwork } from "./artwork";
 import { arenaView, type ArenaView } from "./view";
 import { MOONLIGHT_RADIUS, MOONLIGHT_SECONDS } from "./woodland";
 import { clamp } from "./physics";
+import { ArenaLighting } from "./lighting";
+import { evolutionField, evolutionScene } from "./evolution-effects";
+import { landscape } from "./environment";
+import { BattleParticles, EffectsQuality } from "./particles";
+import { CardMotion, foil } from "./card-animation";
 import { drawSpecialMove } from "./special-effects";
 
 function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number): void {
@@ -36,6 +41,13 @@ export class ArenaRenderer {
   private dpr = 1;
   private camera: { x: number; y: number } | undefined;
   private previousTime = 0;
+  private previousFrame = 0;
+  private scene?: ArenaGame;
+  private practice = false;
+  private lighting = new ArenaLighting();
+  private particles = new BattleParticles();
+  private motion = new CardMotion();
+  private quality = new EffectsQuality();
   private portraitScale = 1;
   readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   constructor(readonly canvas: HTMLCanvasElement, readonly art: Artwork) {
@@ -45,12 +57,28 @@ export class ArenaRenderer {
     const bounds = this.canvas.getBoundingClientRect();
     this.cssWidth = Math.max(1, bounds.width);
     this.cssHeight = Math.max(1, bounds.height);
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.quality.budget.dpr);
     this.canvas.width = Math.round(this.cssWidth * this.dpr);
     this.canvas.height = Math.round(this.cssHeight * this.dpr);
     this.camera = undefined;
   }
-  draw(game: ArenaGame, time: number): void {
+  draw(game: ArenaGame, frameTime: number): void {
+    const practice = game.stage === "PRACTICE";
+    const active = game.phase === "playing" || game.phase === "practice";
+    const time = practice ? game.practiceTime : game.elapsed;
+    if (game !== this.scene || this.practice !== practice) {
+      this.scene = game; this.practice = practice;
+      this.previousTime = time; this.previousFrame = 0;
+      this.lighting.reset(); this.particles.reset(); this.motion = new CardMotion(); this.camera = undefined;
+    }
+    const interval = active && this.previousFrame ? frameTime - this.previousFrame : 0;
+    if (this.quality.sample(interval)) {
+      const camera = this.camera;
+      this.resize();
+      this.camera = camera;
+    }
+    this.previousFrame = active ? frameTime : 0;
+    if (!this.reducedMotion) this.particles.update(Math.max(0, time - this.previousTime), game.shots, game.impacts, this.quality.budget);
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.cssWidth, this.cssHeight);
@@ -86,7 +114,10 @@ export class ArenaRenderer {
       }
       ctx.restore();
     }
+    this.lighting.draw(ctx, game, time, this.quality.budget.density, this.reducedMotion);
+    evolutionField(ctx, game, this.reducedMotion);
     this.specialMoves(game);
+    this.particles.draw(ctx);
     for (const enemy of game.enemies) {
       if ((enemy.windup ?? 0) <= 0) continue;
       const end = game.chargeEnd(enemy);
@@ -124,7 +155,7 @@ export class ArenaRenderer {
       ctx.save();
       ctx.translate(item.x, item.y + (this.reducedMotion ? 0 : Math.sin(time * 3 + item.id) * 3));
       ctx.shadowColor = item.kind === "health" ? "#b3ffce" : "#ffe49a";
-      ctx.shadowBlur = 12; ctx.fillStyle = item.kind === "health" ? "#c4ffcb" : "#ffe49a";
+      ctx.shadowBlur = this.quality.budget.dpr === 1 ? 0 : 12; ctx.fillStyle = item.kind === "health" ? "#c4ffcb" : "#ffe49a";
       if (item.kind === "health") {
         rounded(ctx, -7, -13, 14, 26, 3); ctx.fill(); rounded(ctx, -13, -7, 26, 14, 3); ctx.fill();
       } else if (item.kind === "crystal") {
@@ -147,7 +178,8 @@ export class ArenaRenderer {
     const actors: (Actor | Enemy)[] = [game.player, ...(game.buddy ? [game.buddy] : []), ...game.enemies];
     actors.sort((a, b) => a.y - b.y);
     for (const actor of actors) {
-      this.actor(actor, actor === game.player ? "player" : actor === game.buddy ? "buddy" : "enemy", time, actor.id === game.targetId, game.comboForActor(actor)?.name);
+      this.actor(actor, actor === game.player ? "player" : actor === game.buddy ? "buddy" : "enemy", time, actor.id === game.targetId, game.comboForActor(actor)?.name,
+        actor === game.player ? game.upgradesTaken.length : actor === game.buddy ? game.buddyUpgrades.length : 0);
     }
     this.friendlySpirits(game);
     this.fireflySwarms(game, time);
@@ -159,7 +191,7 @@ export class ArenaRenderer {
         const angle = Math.atan2(shot.vy, shot.vx);
         const spread = shot.spread ?? 0.58;
         ctx.translate(shot.from!.x, shot.from!.y); ctx.rotate(angle);
-        ctx.strokeStyle = "#ffe6a3"; ctx.fillStyle = "#ffd56a60"; ctx.lineWidth = shot.charged ? 8 : 5; ctx.shadowColor = "#ffd56a"; ctx.shadowBlur = 12;
+        ctx.strokeStyle = "#ffe6a3"; ctx.fillStyle = "#ffd56a60"; ctx.lineWidth = shot.charged ? 8 : 5; ctx.shadowColor = "#ffd56a"; ctx.shadowBlur = this.quality.budget.dpr === 1 ? 0 : 12;
         ctx.beginPath(); ctx.arc(0, 0, radius, -spread, spread); ctx.arc(0, 0, Math.max(1, radius - 24), spread, -spread, true); ctx.closePath(); ctx.fill();
         ctx.beginPath(); ctx.arc(0, 0, radius, -spread, spread); ctx.stroke();
         if (spread >= Math.PI) {
@@ -174,7 +206,7 @@ export class ArenaRenderer {
         ctx.strokeStyle = "#b8f2d299"; ctx.lineWidth = 2; ctx.setLineDash([5, 7]);
         circle(ctx, shot.to!.x, shot.to!.y, shot.splash * 0.65); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = "#132c3144"; ctx.beginPath(); ctx.ellipse(shot.x, shot.y + 2, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = "#ff9c50"; ctx.shadowBlur = 18;
+        ctx.shadowColor = "#ff9c50"; ctx.shadowBlur = this.quality.budget.dpr === 1 ? 0 : 18;
         this.flame(shot.x, shot.y - lift, shot.charged ? 30 : 19, "#ff934d");
         ctx.restore(); continue;
       }
@@ -184,8 +216,8 @@ export class ArenaRenderer {
           circle(ctx, shot.x - shot.vx * i * 0.065, shot.y - shot.vy * i * 0.065 + Math.sin((shot.age ?? 0) * 14 + i) * 5, 9 - i * 2);
           ctx.fillStyle = shot.ally ? "#c6a0ff" : "#ff9abb"; ctx.fill();
         }
-        ctx.globalAlpha = 1; ctx.shadowColor = "#c6a0ff"; ctx.shadowBlur = 15;
-        this.flame(shot.x, shot.y, shot.charged ? 20 : 15, shot.ally ? "#bda0ff" : "#ff8faf");
+        ctx.globalAlpha = 1; ctx.shadowColor = "#c6a0ff"; ctx.shadowBlur = this.quality.budget.dpr === 1 ? 0 : 15;
+        this.flame(shot.x, shot.y, shot.ultimate ? 28 : shot.charged ? 20 : 15, shot.ally ? "#bda0ff" : "#ff8faf");
         ctx.fillStyle = "#273044"; circle(ctx, shot.x - 3, shot.y, 1.7); ctx.fill(); circle(ctx, shot.x + 3, shot.y, 1.7); ctx.fill();
         ctx.restore(); continue;
       }
@@ -194,7 +226,7 @@ export class ArenaRenderer {
         ctx.beginPath(); ctx.moveTo(shot.x - shot.vx * 0.03, shot.y - shot.vy * 0.03); ctx.lineTo(shot.x, shot.y); ctx.stroke();
         ctx.translate(shot.x, shot.y); ctx.rotate((this.reducedMotion ? 0 : time * 15) * (shot.returning ? -1 : 1));
         ctx.fillStyle = shot.ally ? "#75dcff" : "#ff8c9f"; ctx.strokeStyle = shot.ally ? "#e5ffff" : "#ffe5d6"; ctx.lineWidth = 2;
-        star(ctx, 0, 0, shot.charged ? 18 : 13); ctx.fill(); ctx.stroke(); circle(ctx, 0, 0, 3); ctx.stroke();
+        star(ctx, 0, 0, shot.ultimate ? 37 : shot.charged ? 18 : 13); ctx.fill(); ctx.stroke(); circle(ctx, 0, 0, 3); ctx.stroke();
         ctx.restore(); continue;
       }
       ctx.lineWidth = shot.radius * 1.3; ctx.lineCap = "round"; ctx.strokeStyle = shot.color + "88";
@@ -221,6 +253,18 @@ export class ArenaRenderer {
         }
         ctx.restore(); continue;
       }
+      if (effect.kind === "shatter") {
+        const split = this.reducedMotion ? 0.45 : progress;
+        ctx.translate(effect.x, effect.y - 24 - 18 * split);
+        ctx.strokeStyle = "#214260"; ctx.lineWidth = 2.5;
+        for (const side of [-1, 1]) {
+          ctx.save(); ctx.scale(side, 1); ctx.translate(3 + 20 * split, 0); ctx.rotate(0.5 * split);
+          ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(16, -12); ctx.lineTo(15, 5);
+          ctx.lineTo(0, 19); ctx.lineTo(5, 3); ctx.lineTo(-2, -1); ctx.lineTo(4, -9);
+          ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+        ctx.restore(); continue;
+      }
       if (effect.kind === "block") {
         ctx.translate(effect.x, effect.y - 22); ctx.rotate(-0.2 + progress * 0.3);
         ctx.beginPath(); ctx.moveTo(-15, -17); ctx.lineTo(15, -17); ctx.lineTo(15, 4); ctx.lineTo(0, 19); ctx.lineTo(-15, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -238,12 +282,13 @@ export class ArenaRenderer {
     if (game.phase === "won") {
       for (let i = 0; i < 30; i++) {
         ctx.fillStyle = ["#ffe49a", "#a4f4d0", "#c6a0ff", "#ff9c78"][i % 4];
-        star(ctx, 40 + i * 33 % 920, 30 + (i * 83 + (this.reducedMotion ? 0 : time * 30)) % 550, 6 + i % 5); ctx.fill();
+        star(ctx, 40 + i * 33 % 920, 30 + (i * 83 + (this.reducedMotion ? 0 : frameTime * 30)) % 550, 6 + i % 5); ctx.fill();
       }
     }
     ctx.restore();
     if (view.closeup) { this.indicators(game, view); this.goalIndicator(game, view); }
-    this.specialBanner(game);
+    if (game.evolution.intro > 0) evolutionScene(ctx, game, this.art, this.cssWidth, this.cssHeight, this.reducedMotion);
+    else this.specialBanner(game);
   }
   private specialMoves(game: ArenaGame): void {
     for (const cast of game.specialCasts) drawSpecialMove(this.ctx, cast, this.reducedMotion);
@@ -620,6 +665,7 @@ export class ArenaRenderer {
     ctx.beginPath(); ctx.moveTo(386, 310); ctx.lineTo(614, 310); ctx.stroke();
     ctx.fillStyle = palette.ground; circle(ctx, 500, 310, 27); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#d9e7a52b"; star(ctx, 500, 310, 15); ctx.fill();
+    landscape(ctx, game.level.theme, this.reducedMotion ? 0 : time, this.quality.budget.density);
     for (const [x, y] of [[65, 38], [920, 36], [62, 570], [930, 572]]) {
       ctx.fillStyle = "#244b3d"; circle(ctx, x, y, 28); ctx.fill();
       ctx.fillStyle = palette.leaf; circle(ctx, x - 8, y - 8, 19); ctx.fill(); circle(ctx, x + 11, y - 1, 16); ctx.fill();
@@ -658,7 +704,7 @@ export class ArenaRenderer {
       for (let i = 0; i < 8; i++) { circle(ctx, (i * 137 + time * 7) % 940 + 30, 50 + (i * 79) % 520, 1.6); ctx.fill(); }
     }
   }
-  private actor(actor: Actor | Enemy, role: "player" | "buddy" | "enemy", time: number, targeted: boolean, combo?: string): void {
+  private actor(actor: Actor | Enemy, role: "player" | "buddy" | "enemy", time: number, targeted: boolean, combo: string | undefined, upgrades: number): void {
     const ctx = this.ctx;
     const boss = role === "enemy" && (actor as Enemy).kind === "boss";
     const enemy = role === "enemy" ? actor as Enemy : undefined;
@@ -668,8 +714,7 @@ export class ArenaRenderer {
     const bob = this.reducedMotion || actor.hp <= 0 ? 0 : Math.sin(time * 4 + actor.id) * 2;
     ctx.save();
     if (actor.hp <= 0) ctx.globalAlpha = 0.4;
-    ctx.fillStyle = "#0d25284d";
-    ctx.beginPath(); ctx.ellipse(actor.x, actor.y + 3, width * 0.41, 12, 0, 0, Math.PI * 2); ctx.fill();
+    this.lighting.shadow(ctx, actor, width);
     ctx.strokeStyle = role === "buddy" ? "#e5fbff" : color; ctx.lineWidth = role === "enemy" ? 2 : 3;
     if (role === "buddy") ctx.setLineDash([5, 4]);
     circle(ctx, actor.x, actor.y, actor.radius + 3); ctx.stroke(); ctx.setLineDash([]);
@@ -694,12 +739,36 @@ export class ArenaRenderer {
       }
     }
     ctx.save();
+    if (!this.reducedMotion && actor.hp > 0) this.motion.apply(ctx, actor, time, top + height / 2);
+    const charged = !enemy && actor.energy >= 85;
+    if (charged && this.quality.budget.dpr > 1) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = this.reducedMotion ? 10 : 14 + Math.sin(time * 6) * 5;
+      ctx.fillStyle = color; rounded(ctx, actor.x - width / 2, top, width, height, 12); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.save();
     rounded(ctx, actor.x - width / 2, top, width, height, 12); ctx.clip();
     this.art.paint(ctx, actor.art, actor.x - width / 2, top, width, height);
-    if (actor.hurt > 0 && Math.floor(actor.hurt * 16) % 2) { ctx.fillStyle = "#fff4e66b"; ctx.fillRect(actor.x - width / 2, top, width, height); }
+    if (!enemy && !this.reducedMotion && actor.hp > 0 && this.quality.budget.dpr > 1) {
+      foil(ctx, actor.x - width / 2, top, width, height, time + (role === "buddy" ? 1.8 : 0));
+    }
+    if (actor.hurt > 0 && (this.reducedMotion || Math.floor(actor.hurt * 16) % 2)) { ctx.fillStyle = "#fff4e66b"; ctx.fillRect(actor.x - width / 2, top, width, height); }
     ctx.restore();
     ctx.strokeStyle = color; ctx.lineWidth = role === "player" ? 4 : 2;
     rounded(ctx, actor.x - width / 2, top, width, height, 12); ctx.stroke();
+    if (upgrades || charged) {
+      ctx.strokeStyle = charged ? "#fffed7" : upgrades === 2 ? "#ffdc69" : "#e3f2ff";
+      ctx.lineWidth = 2;
+      if (combo) {
+        const sheen = ctx.createLinearGradient(actor.x - width / 2, top, actor.x + width / 2, top + height);
+        sheen.addColorStop(0, "#64fff2"); sheen.addColorStop(0.35, "#ffdc69");
+        sheen.addColorStop(0.65, "#ff94dd"); sheen.addColorStop(1, "#c2a2ff");
+        ctx.strokeStyle = sheen;
+      }
+      rounded(ctx, actor.x - width / 2 + 3, top + 3, width - 6, height - 6, 9); ctx.stroke();
+    }
+    ctx.restore();
     if (enemy?.kind === "guard") {
       ctx.strokeStyle = (enemy.guardBroken ?? 0) > 0 ? "#b7edff55" : "#b7edff";
       ctx.lineWidth = 9;

@@ -580,6 +580,108 @@ var __PocketArena = (() => {
     return TRICKS[stage2];
   }
 
+  // pokemon_fight/ts/evolution.ts
+  var INTRO_SECONDS = 2;
+  var SUPER_SECONDS = 18;
+  var FORMS = {
+    steelix: { name: "Golden Titan", move: "Titan Earthquake", note: 196 },
+    duskull: { name: "Ghost King", move: "Phantom Army", note: 330 },
+    greninja: { name: "Water Master", move: "Ocean Shuriken", note: 587 },
+    darmanitan: { name: "Volcano King", move: "Volcanic Festival", note: 147 },
+    salamence: { name: "Storm Dragon", move: "Dragon Hurricane", note: 247 },
+    espathra: { name: "Psychic Queen", move: "Cosmic Pulse", note: 494 },
+    metagross: { name: "Meteor Titan", move: "Meteor Rain", note: 165 },
+    araquanid: { name: "Bubble Emperor", move: "Bubble Kingdom", note: 392 }
+  };
+  var Evolution = class {
+    constructor() {
+      this.energy = 0;
+      this.intro = 0;
+      this.active = 0;
+      this.used = false;
+      this.stars = [];
+      this.strikes = [];
+      this.nextStar = 10;
+      this.direction = 0;
+      this.lastTrick = -10;
+      this.easyStar = false;
+    }
+    gain(amount) {
+      if (!this.used) this.energy = Math.min(100, this.energy + amount);
+    }
+    trick(time) {
+      if (time - this.lastTrick < 8) return;
+      this.lastTrick = time;
+      this.gain(10);
+    }
+    // Stars cannot be vacuumed up by standing still. Put them within a short,
+    // unobstructed walk and keep stale offscreen stars from filling the arena.
+    collect(time, origin, easyBoss, reachable) {
+      if (this.used || this.energy === 100) {
+        this.stars.length = 0;
+        return false;
+      }
+      const bonus = easyBoss && !this.easyStar;
+      if (time >= this.nextStar || bonus) {
+        if (bonus) this.easyStar = true;
+        else this.nextStar = time + 13;
+        for (let i = 0; i < 16; i++) {
+          const angle = (this.direction + i) * Math.PI / 8;
+          const radius = bonus ? 80 : 124;
+          const spot = { x: origin.x + Math.cos(angle) * radius, y: origin.y + Math.sin(angle) * radius };
+          if (!reachable(spot) || this.stars.some((star3) => distance(spot, star3) < 68)) continue;
+          this.stars.push(spot);
+          if (this.stars.length > 3) this.stars.shift();
+          this.direction += 7;
+          break;
+        }
+      }
+      const index = this.stars.findIndex((star3) => distance(origin, star3) < 37);
+      if (index < 0) return false;
+      this.stars.splice(index, 1);
+      this.gain(15);
+      return true;
+    }
+    start() {
+      this.used = true;
+      this.energy = 0;
+      this.intro = INTRO_SECONDS;
+      this.stars.length = 0;
+    }
+    // One cast may have several separately timed hits. Snapshot only coordinates.
+    unleash(id, player, targets) {
+      this.intro = 0;
+      this.active = SUPER_SECONDS;
+      const add = (point, radius, delay, damage) => {
+        this.strikes.push({ x: point.x, y: point.y, radius, wait: delay, delay, damage });
+      };
+      switch (id) {
+        case "steelix":
+          for (let i = 0; i < 3; i++) add(player, 190 + i * 70, 0.12 + i * 0.36, 38);
+          break;
+        case "espathra":
+          for (let i = 0; i < 3; i++) add(player, 330, 0.1 + i * 0.48, 32);
+          break;
+        case "salamence":
+          for (let i = 0; i < 6; i++) add(player, 370, 0.1 + i * 0.38, 17);
+          break;
+        case "darmanitan":
+        case "metagross":
+          for (let i = 0; i < (id === "metagross" ? 5 : 4); i++) {
+            add(targets[i % targets.length], id === "metagross" ? 96 : 105, 0.32 + i * 0.27, id === "metagross" ? 27 : 26);
+          }
+          break;
+        case "araquanid":
+          for (let i = 0; i < 5; i++) add(player, 350, 0.1 + i * 0.8, 20);
+          break;
+        // Phantom Army and Ocean Shuriken use actual moving projectiles.
+        case "duskull":
+        case "greninja":
+          break;
+      }
+    }
+  };
+
   // pokemon_fight/ts/specials.ts
   var SPECIAL_SECONDS = 1.6;
   var SPECIAL_SOUNDS = {
@@ -594,6 +696,7 @@ var __PocketArena = (() => {
   };
 
   // pokemon_fight/ts/game.ts
+  var hauntTick = { kind: "ghost", ongoing: true };
   var ArenaGame = class {
     constructor(options) {
       this.enemies = [];
@@ -618,6 +721,9 @@ var __PocketArena = (() => {
       this.upgradeRound = 0;
       this.bossEnraged = false;
       this.events = [];
+      this.evolution = new Evolution();
+      this.starHint = false;
+      this.impacts = [];
       this.elapsed = 0;
       this.practiceTime = 0;
       this.traveled = 0;
@@ -696,6 +802,7 @@ var __PocketArena = (() => {
     }
     shatterCrystal(pillar) {
       if (pillar.broken || this.terminal()) return;
+      this.evolution.trick(this.elapsed);
       pillar.broken = true;
       const index = this.obstacles.indexOf(pillar.rect);
       if (index >= 0) this.obstacles.splice(index, 1);
@@ -709,9 +816,9 @@ var __PocketArena = (() => {
         enemy.stun = Math.max(enemy.stun ?? 0, enemy.kind === "boss" ? 1.8 : 3);
         enemy.dash = 0;
         enemy.windup = 0;
-        enemy.guardBroken = Math.max(enemy.guardBroken ?? 0, 3);
+        this.breakGuard(enemy, Math.max(enemy.guardBroken ?? 0, 3));
         enemy.timer = Math.max(enemy.timer, enemy.stun + 1);
-        this.hitEnemy(enemy, 45, pillar, true);
+        this.hitEnemy(enemy, 45, pillar, true, { kind: "psychic" });
         if (this.terminal()) return;
       }
     }
@@ -720,9 +827,11 @@ var __PocketArena = (() => {
       return comboFor(actor.art, upgrades);
     }
     spiritPositions(actor) {
-      if (actor.hp <= 0 || this.comboForActor(actor)?.id !== "ghost-orbit") return [];
-      return [0, 1, 2].map((index) => {
-        const angle = this.elapsed * 2.4 + actor.id * 0.2 + index * Math.PI * 2 / 3;
+      const phantom = actor === this.player && actor.art === "duskull" && this.evolution.active > 0;
+      if (actor.hp <= 0 || !phantom && this.comboForActor(actor)?.id !== "ghost-orbit") return [];
+      const count = phantom ? 5 : 3;
+      return Array.from({ length: count }, (_, index) => {
+        const angle = this.elapsed * 2.4 + actor.id * 0.2 + index * Math.PI * 2 / count;
         return { x: actor.x + Math.cos(angle) * 66, y: actor.y + Math.sin(angle) * 66 };
       });
     }
@@ -748,7 +857,7 @@ var __PocketArena = (() => {
           enemy.haunt = Math.max(enemy.haunt ?? 0, 2.4);
           enemy.hauntDps = Math.max(enemy.hauntDps ?? 0, 3 * power);
           enemy.hauntSlow = Math.min(enemy.hauntSlow ?? 1, 0.5);
-          this.hitEnemy(enemy, 7 * power, actor, true);
+          this.hitEnemy(enemy, 7 * power, actor, true, { kind: "ghost", source: actor.id });
           if (this.terminal()) return;
         }
       }
@@ -802,6 +911,7 @@ var __PocketArena = (() => {
           lantern.charge = 0;
           lantern.light = MOONLIGHT_SECONDS;
           lantern.tick = 0;
+          this.evolution.trick(this.elapsed);
           this.moonlightsLit++;
           this.effect(lantern, "#c6e9ff", MOONLIGHT_RADIUS, "ring");
           this.emit("moonlight");
@@ -823,7 +933,7 @@ var __PocketArena = (() => {
         lantern.tick += 0.6;
         for (const enemy of this.enemies) {
           if (enemy.hp <= 0 || distance(enemy, lantern) > MOONLIGHT_RADIUS + enemy.radius) continue;
-          this.hitEnemy(enemy, 6, lantern, true);
+          this.hitEnemy(enemy, 6, lantern, true, { kind: "psychic", ongoing: true });
           if (this.terminal()) return;
         }
       }
@@ -860,6 +970,7 @@ var __PocketArena = (() => {
       }
     }
     activateTrick(trick, spec) {
+      this.evolution.trick(this.elapsed);
       trick.cooldown = spec.cooldown;
       trick.active = spec.duration;
       this.tricksUsed++;
@@ -892,8 +1003,8 @@ var __PocketArena = (() => {
           enemy.windup = 0;
           enemy.dash = 0;
           if (trick.kind === "magnet") {
-            enemy.guardBroken = Math.max(enemy.guardBroken ?? 0, 3);
-            this.hitEnemy(enemy, 18, trick, true);
+            this.breakGuard(enemy, Math.max(enemy.guardBroken ?? 0, 3));
+            this.hitEnemy(enemy, 18, trick, true, { kind: "meteor" });
             if (this.terminal()) return;
           }
         }
@@ -981,9 +1092,9 @@ var __PocketArena = (() => {
         const echo = field.kind === "meteor-echo";
         for (const enemy of this.enemies) {
           if (enemy.hp <= 0 || distance(enemy, field) > field.radius + enemy.radius || this.blocked(field, enemy)) continue;
-          if (echo) enemy.guardBroken = Math.max(enemy.guardBroken ?? 0, 3);
+          if (echo) this.breakGuard(enemy, Math.max(enemy.guardBroken ?? 0, 3));
           else enemy.slow = Math.max(enemy.slow ?? 0, 0.6);
-          if (echo || field.tick <= 0) this.hitEnemy(enemy, (echo ? 14 : 3) * field.power, field, echo);
+          if (echo || field.tick <= 0) this.hitEnemy(enemy, (echo ? 14 : 3) * field.power, field, echo, { kind: echo ? "meteor" : "bubble", source: field.source, ongoing: !echo });
           if (this.terminal()) return;
         }
         if (echo) {
@@ -1066,6 +1177,7 @@ var __PocketArena = (() => {
       this.setupTricks();
       this.comboFields = [];
       this.specialCasts = [];
+      this.impacts.length = 0;
       this.enemies = [];
       this.shots = [];
       this.effects = [];
@@ -1088,6 +1200,11 @@ var __PocketArena = (() => {
     step(dt, input = { x: 0, y: 0 }) {
       if (this.phase !== "playing" && this.phase !== "practice") return;
       dt = clamp(dt, 0, 1 / 30);
+      if (this.evolution.intro > 0) {
+        if (this.evolution.intro <= dt + 1e-8) this.finishEvolution();
+        else this.evolution.intro -= dt;
+        return;
+      }
       const practice = this.phase === "practice";
       if (practice) this.practiceTime += dt;
       else this.elapsed += dt;
@@ -1111,7 +1228,7 @@ var __PocketArena = (() => {
       const length = Math.hypot(input.x, input.y);
       const direction = length > 1 ? unit(input.x, input.y) : input;
       const old = { x: this.player.x, y: this.player.y };
-      const speed = hero(this.options.character).speed * (this.has(this.player, "swift-feet") ? 1.15 : 1) * ((this.player.slow ?? 0) > 0 ? 0.65 : 1) * ((this.player.tailwind ?? 0) > 0 ? 1.3 : 1);
+      const speed = hero(this.options.character).speed * (this.evolution.active > 0 ? 1.1 : 1) * (this.has(this.player, "swift-feet") ? 1.15 : 1) * ((this.player.slow ?? 0) > 0 ? 0.65 : 1) * ((this.player.tailwind ?? 0) > 0 ? 1.3 : 1);
       this.move(this.player, direction.x * speed * dt, direction.y * speed * dt, RADIUS);
       this.traveled += distance(old, this.player);
       if (!practice) {
@@ -1119,6 +1236,7 @@ var __PocketArena = (() => {
         this.updateWoodland(dt);
       }
       if (!practice) this.updateTricks(dt);
+      if (!practice && !this.terminal()) this.updateEvolution(dt);
       if (this.terminal()) return;
       this.player.energy = Math.min(100, this.player.energy + dt * (this.has(this.player, "quick-charge") ? 8.4 : 6));
       this.updateHaunts(dt);
@@ -1147,7 +1265,111 @@ var __PocketArena = (() => {
       this.updateFlames(dt);
       if (this.terminal()) return;
       this.collect(dt);
+      if (!practice && !this.terminal()) this.chargeEvolution();
       if (practice && this.traveled > 110 && this.hits > 0) this.finishPractice();
+    }
+    evolutionTargets() {
+      const spec = hero(this.options.character);
+      return this.enemies.filter((enemy) => this.inRange(this.player, spec, enemy)).sort((a, b) => distance(this.player, a) - distance(this.player, b));
+    }
+    chargeEvolution() {
+      const evo = this.evolution;
+      if (evo.used) return;
+      if (evo.collect(
+        this.elapsed,
+        this.player,
+        this.bossArrived && this.challenge.id === "relaxed",
+        (point) => this.walkable(point, RADIUS) && !this.blocked(this.player, point, RADIUS)
+      )) {
+        this.effect(this.player, "#fff29e", 42, "heal");
+        this.emit("pickup");
+      }
+      if (this.elapsed >= 10 && !this.starHint && evo.energy < 100) {
+        this.starHint = true;
+        this.announce("Walk to rainbow stars for Super Evolution!");
+      }
+      if (evo.energy >= 100 && this.upgradesTaken.length === 2 && this.evolutionTargets().length) {
+        evo.start();
+        this.emit("evolve");
+      }
+    }
+    finishEvolution() {
+      const evo = this.evolution;
+      if (this.phase !== "playing" || evo.intro <= 0) return;
+      const player = this.player, id = this.options.character;
+      const targets = this.evolutionTargets();
+      evo.unleash(id, player, targets.length ? targets : [player]);
+      player.shield = Math.max(player.shield, 1);
+      player.cooldown = 0;
+      if (id === "araquanid" && this.buddy && this.buddy.hp > 0) this.buddy.shield = Math.max(this.buddy.shield, 4);
+      if ((id === "duskull" || id === "greninja") && targets.length) {
+        const water = id === "greninja";
+        for (let i = 0; i < (water ? 1 : 5); i++) {
+          const target = targets[i % targets.length];
+          const aim = Math.atan2(target.y - player.y, target.x - player.x) + (water ? 0 : (i - 2) * 0.39);
+          const speed = water ? 630 : 220;
+          this.shots.push({
+            x: player.x,
+            y: player.y,
+            id: ++this.serial,
+            source: player.id,
+            target: target.id,
+            kind: water ? "water" : "ghost",
+            ultimate: true,
+            ally: true,
+            damage: water ? 66 : 21,
+            vx: speed * Math.cos(aim),
+            vy: speed * Math.sin(aim),
+            life: water ? 1.9 : 3,
+            age: 0,
+            radius: water ? 22 : 14,
+            splash: 0,
+            hits: [],
+            color: hero(id).color,
+            boomerang: water,
+            returnAt: 0.59,
+            pierce: 8
+          });
+        }
+      }
+      this.announce(FORMS[id].move + "!");
+      this.emit("ultimate");
+    }
+    updateEvolution(dt) {
+      const evo = this.evolution;
+      if (evo.active <= 0) return;
+      evo.active = Math.max(0, evo.active - dt);
+      if (!evo.active) this.player.shield = Math.max(this.player.shield, 1);
+      if (!evo.strikes.length) return;
+      const id = this.options.character, spec = hero(id);
+      for (const strike of evo.strikes) {
+        strike.wait -= dt;
+        if (strike.wait > 0) continue;
+        const final = strike === evo.strikes[evo.strikes.length - 1];
+        this.effect(strike, spec.color, strike.radius, id === "darmanitan" ? "fire" : "ring");
+        if (id === "darmanitan") this.makeFlame(strike, strike.radius, 4, this.player.id);
+        if (id === "espathra") {
+          for (const ally of [this.player, this.buddy]) {
+            if (ally && ally.hp > 0) ally.hp = Math.min(ally.maxHp, ally.hp + 1);
+          }
+        }
+        for (const enemy of this.enemies) {
+          if (enemy.hp <= 0 || distance(enemy, strike) > strike.radius + enemy.radius || id !== "espathra" && this.blocked(strike, enemy)) continue;
+          const boss = enemy.kind === "boss";
+          if (id === "steelix" || id === "metagross") this.breakGuard(enemy, Math.max(enemy.guardBroken ?? 0, 3));
+          if (id === "espathra" || id === "salamence") enemy.stun = Math.max(enemy.stun ?? 0, boss ? 0.08 : 0.35);
+          if (id === "araquanid") enemy.slow = Math.max(enemy.slow ?? 0, boss ? 0.35 : 1.4);
+          this.hitEnemy(enemy, strike.damage, strike, true, { kind: spec.attack, source: this.player.id });
+          if (this.terminal()) return;
+          if (!boss && enemy.hp > 0 && (id === "steelix" || id === "salamence")) {
+            const away = unit(enemy.x - strike.x, enemy.y - strike.y);
+            const pull = clamp(distance(enemy, strike) - 65, 0, 46);
+            const force = id === "steelix" ? 24 : final ? 100 : -pull;
+            this.move(enemy, away.x * force, away.y * force, enemy.radius);
+          }
+        }
+      }
+      evo.strikes = evo.strikes.filter((strike) => strike.wait > 0);
     }
     has(actor, upgrade) {
       return actor === this.player ? this.upgradesTaken.includes(upgrade) : actor === this.buddy && this.buddyUpgrades.includes(upgrade);
@@ -1198,6 +1420,7 @@ var __PocketArena = (() => {
       }
       if (!this.objectiveRewarded && this.objectiveComplete) {
         this.objectiveRewarded = true;
+        this.evolution.gain(25);
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + 2);
         this.player.energy = 100;
         this.announce("Bonus complete! Two hearts and a charged special.");
@@ -1210,6 +1433,7 @@ var __PocketArena = (() => {
       const choice = this.upgradeChoices.find((item) => item.id === id);
       const beforeCombo = this.comboForActor(this.player);
       this.upgradesTaken.push(id);
+      this.evolution.gain(20);
       if (id === "big-heart" || id === "steel-armor" || id === "meteor-armor") {
         this.player.maxHp += 3;
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3);
@@ -1280,10 +1504,13 @@ var __PocketArena = (() => {
       }
       this.enemies.push(challenger);
     }
+    inRange(actor, spec, enemy) {
+      return enemy.hp > 0 && distance(actor, enemy) <= spec.range && (actor.art === "duskull" || actor.art === "darmanitan" || actor.art === "espathra" || !this.blocked(actor, enemy, actor.art === "greninja" ? 9 : actor.art === "metagross" ? 14 : actor.art === "araquanid" ? 13 : actor.art === "salamence" ? 12 : 3));
+    }
     attack(actor, companion) {
       if (actor.hp <= 0) return;
       const spec = hero(actor.art);
-      const eligible = (enemy) => enemy.hp > 0 && distance(actor, enemy) <= spec.range && (actor.art === "duskull" || actor.art === "darmanitan" || actor.art === "espathra" || !this.blocked(actor, enemy, actor.art === "greninja" ? 9 : actor.art === "metagross" ? 14 : actor.art === "araquanid" ? 13 : actor.art === "salamence" ? 12 : 3));
+      const eligible = (enemy) => this.inRange(actor, spec, enemy);
       let target = this.enemies.find((enemy) => enemy.id === this.targetOwner.get(actor.id) && eligible(enemy));
       if (!target) target = this.enemies.filter(eligible).sort((a, b) => distance(actor, a) - distance(actor, b))[0];
       if (!companion) this.targetId = target?.id ?? null;
@@ -1295,10 +1522,11 @@ var __PocketArena = (() => {
       if (actor.energy >= 100) this.special(actor, companion, target);
       if (actor.cooldown > 0 || target.hp <= 0) return;
       const charged = (actor.crystalPower ?? 0) > 0;
-      actor.cooldown = spec.interval * (companion ? 1.3 : charged ? 0.78 : 1);
+      const evolved = !companion && this.evolution.active > 0;
+      actor.cooldown = spec.interval * (companion ? 1.3 : charged ? 0.78 : evolved ? 0.85 : 1);
       actor.attackTime = 0.3;
       actor.aim = Math.atan2(target.y - actor.y, target.x - actor.x);
-      const power = companion ? 0.5 : charged ? 1.3 : 1;
+      const power = companion ? 0.5 : charged ? 1.3 : evolved ? 1.25 : 1;
       const kind = spec.attack;
       this.launch(actor, target, kind, power);
       let extra = kind === "water" ? 2 : this.has(actor, "steel-double") || this.has(actor, "ghost-twins") || this.has(actor, "fire-twins") || this.has(actor, "psy-twins") || this.has(actor, "meteor-twins") ? 1 : 0;
@@ -1441,10 +1669,10 @@ var __PocketArena = (() => {
         }
       } else for (const enemy of this.enemies.slice()) {
         if (enemy.hp > 0 && distance(center, enemy) <= radius && (actor.art === "espathra" || !this.blocked(center, enemy))) {
-          if (actor.art === "steelix") enemy.guardBroken = 3;
-          if (actor.art === "metagross") enemy.guardBroken = 4;
+          if (actor.art === "steelix") this.breakGuard(enemy, 3);
+          if (actor.art === "metagross") this.breakGuard(enemy, 4);
           if (actor.art === "araquanid") enemy.slow = Math.max(enemy.slow ?? 0, this.has(actor, "bubble-sticky") ? 3 : 1.8);
-          this.hitEnemy(enemy, 44 * power, center, true);
+          this.hitEnemy(enemy, 44 * power, center, true, { kind: spec.attack, source: actor.id });
           if (actor.art === "salamence" && enemy.hp > 0) {
             enemy.stun = Math.max(enemy.stun ?? 0, enemy.kind === "boss" ? 0.5 : 1.2);
             const away = unit(enemy.x - actor.x, enemy.y - actor.y);
@@ -1462,6 +1690,7 @@ var __PocketArena = (() => {
       if (buddy.hp <= 0) {
         buddy.revive = distance(this.player, buddy) < 85 ? buddy.revive + dt : 0;
         if (buddy.revive >= 1.5) {
+          this.evolution.gain(15);
           buddy.hp = Math.ceil(buddy.maxHp / 2);
           buddy.shield = 3;
           buddy.revive = 0;
@@ -1712,7 +1941,7 @@ var __PocketArena = (() => {
         if ((enemy.haunt ?? 0) > 0 && enemy.hp > 0) {
           const damage = Math.min(dt, enemy.haunt) * (enemy.hauntDps ?? 0);
           enemy.haunt = Math.max(0, enemy.haunt - dt);
-          this.hitEnemy(enemy, damage, void 0, true);
+          this.hitEnemy(enemy, damage, void 0, true, hauntTick);
           if (this.terminal()) return;
         }
       }
@@ -1775,7 +2004,7 @@ var __PocketArena = (() => {
       shot.returning = true;
       shot.hits = [];
       const actor = this.actorById(shot.source);
-      shot.pierce = actor && this.has(actor, "water-pierce") ? 5 : 2;
+      shot.pierce = shot.ultimate ? 8 : actor && this.has(actor, "water-pierce") ? 5 : 2;
     }
     homeShot(shot, dt) {
       if (shot.kind !== "ghost" && !(shot.kind === "bubble" && shot.ally)) return;
@@ -1810,7 +2039,7 @@ var __PocketArena = (() => {
             const spread = (shot.spread ?? 0.58) + Math.asin(Math.min(1, enemy.radius / Math.max(1, gap)));
             if (gap > front + enemy.radius || gap < previous - enemy.radius || Math.cos(angle) < Math.cos(spread) || this.blocked(origin, enemy)) continue;
             shot.hits.push(enemy.id);
-            this.hitEnemy(enemy, shot.damage, origin);
+            this.hitEnemy(enemy, shot.damage, origin, false, shot);
             if (enemy.hp > 0 && enemy.kind !== "boss") {
               const push = unit(enemy.x - origin.x, enemy.y - origin.y);
               this.move(enemy, push.x * 32, push.y * 32, enemy.radius);
@@ -1824,7 +2053,7 @@ var __PocketArena = (() => {
           shot.y = shot.from.y + (shot.to.y - shot.from.y) * progress;
           if (progress >= 1) {
             for (const enemy of this.enemies) {
-              if (enemy.hp > 0 && distance(shot, enemy) < shot.splash + enemy.radius && !this.blocked(shot, enemy)) this.hitEnemy(enemy, shot.damage, shot, true);
+              if (enemy.hp > 0 && distance(shot, enemy) < shot.splash + enemy.radius && !this.blocked(shot, enemy)) this.hitEnemy(enemy, shot.damage, shot, true, shot);
             }
             this.makeFlame(shot, shot.splash, shot.damage * 0.14, shot.source);
             this.effect(shot, shot.color, shot.splash, "fire");
@@ -1834,7 +2063,8 @@ var __PocketArena = (() => {
         }
         this.homeShot(shot, dt);
         if (shot.kind === "water" && shot.boomerang) {
-          if (!shot.returning && shot.age >= (shot.returnAt ?? 0.65)) this.beginReturn(shot);
+          const edge = shot.ultimate && (shot.x + shot.vx * dt < 0 || shot.x + shot.vx * dt > WIDTH || shot.y + shot.vy * dt < 0 || shot.y + shot.vy * dt > HEIGHT);
+          if (!shot.returning && (edge || shot.age >= (shot.returnAt ?? 0.65))) this.beginReturn(shot);
           if (shot.returning) {
             const owner = this.actorById(shot.source);
             if (owner) {
@@ -1858,10 +2088,10 @@ var __PocketArena = (() => {
           for (const enemy of this.enemies) {
             if (enemy.hp <= 0 || shot.hits?.includes(enemy.id) || segmentDistance(enemy, before, shot) > enemy.radius + shot.radius) continue;
             const owner = this.actorById(shot.source);
-            if (shot.kind === "meteor") enemy.guardBroken = Math.max(enemy.guardBroken ?? 0, owner && this.has(owner, "meteor-burst") ? 3 : 1.5);
+            if (shot.kind === "meteor") this.breakGuard(enemy, Math.max(enemy.guardBroken ?? 0, owner && this.has(owner, "meteor-burst") ? 3 : 1.5));
             if (shot.kind === "bubble") enemy.slow = Math.max(enemy.slow ?? 0, owner && this.has(owner, "bubble-sticky") ? 3 : 1.8);
             this.leaveComboField(shot, enemy);
-            this.hitEnemy(enemy, shot.damage, before, shot.kind === "ghost" || shot.kind === "psychic");
+            this.hitEnemy(enemy, shot.damage, before, shot.kind === "ghost" || shot.kind === "psychic", shot);
             (shot.hits ?? (shot.hits = [])).push(enemy.id);
             if (shot.kind === "ghost" && enemy.hp > 0) {
               const owner2 = this.actorById(shot.source);
@@ -1878,7 +2108,7 @@ var __PocketArena = (() => {
             if (shot.kind === "psychic" && enemy.hp > 0) enemy.stun = Math.max(enemy.stun ?? 0, enemy.kind === "boss" ? 0.08 : 0.3);
             if (shot.splash) {
               for (const other of this.enemies.slice()) {
-                if (other !== enemy && other.hp > 0 && distance(other, enemy) < shot.splash && !this.blocked(enemy, other)) this.hitEnemy(other, shot.damage * 0.55, enemy);
+                if (other !== enemy && other.hp > 0 && distance(other, enemy) < shot.splash && !this.blocked(enemy, other)) this.hitEnemy(other, shot.damage * 0.55, enemy, false, shot);
               }
               this.effect(enemy, shot.color, shot.splash);
             }
@@ -1929,18 +2159,33 @@ var __PocketArena = (() => {
         if (flame.life <= 0 || flame.tick > 0) continue;
         flame.tick += 0.4;
         for (const enemy of this.enemies) {
-          if (enemy.hp > 0 && distance(flame, enemy) < flame.radius + enemy.radius && !this.blocked(flame, enemy)) this.hitEnemy(enemy, flame.damage, flame, true);
+          if (enemy.hp > 0 && distance(flame, enemy) < flame.radius + enemy.radius && !this.blocked(flame, enemy)) {
+            this.hitEnemy(enemy, flame.damage, flame, true, { kind: "fire", source: flame.source, ongoing: true });
+          }
         }
         if (this.terminal()) return;
       }
       this.flames = this.flames.filter((flame) => flame.life > 0);
       this.enemies = this.enemies.filter((enemy) => enemy.hp > 0);
     }
-    hitEnemy(enemy, damage, source, bypassShield = false) {
+    // Capture positions before knockback or removal. Never queue a reference to a live actor.
+    impact(point, result, element2, companion = false) {
+      if (this.impacts.length < 64) this.impacts.push({ x: point.x, y: point.y, element: element2, result, companion });
+    }
+    breakGuard(enemy, seconds2) {
+      if (enemy.kind === "guard" && !enemy.guardBroken) {
+        this.impact(enemy, "break", "meteor");
+        this.effect(enemy, "#b7edff", 34, "shatter");
+      }
+      enemy.guardBroken = seconds2;
+    }
+    hitEnemy(enemy, damage, source, bypassShield, contact) {
       if (enemy.hp <= 0) return;
+      let blocked2 = false;
       if (enemy.kind === "guard" && (enemy.guardBroken ?? 0) <= 0 && source && !bypassShield) {
         const toSource = Math.atan2(source.y - enemy.y, source.x - enemy.x);
         if (Math.cos(toSource - (enemy.facing ?? 0)) > 0.25) {
+          blocked2 = true;
           damage *= 0.2;
           this.effect(enemy, "#b7edff", 32, "block");
           this.emit("block");
@@ -1949,6 +2194,11 @@ var __PocketArena = (() => {
       enemy.hp = Math.max(0, enemy.hp - damage);
       if (damage >= 0.5) enemy.hurt = 0.12;
       this.hits++;
+      if (!contact.ongoing || enemy.hp <= 0) {
+        const result = enemy.hp <= 0 ? "defeat" : blocked2 ? "block" : "hit";
+        const element2 = contact.kind && contact.kind !== "pellet" ? contact.kind : "metal";
+        this.impact(enemy, result, element2, !!this.buddy && contact.source === this.buddy.id);
+      }
       if (enemy.hp > 0) return;
       this.effect(enemy, "#ffe49a", 44);
       if (enemy.kind === "boss") {
@@ -1967,10 +2217,12 @@ var __PocketArena = (() => {
       actor.hurt = this.challenge.hurtGrace;
       this.effect(actor, "#ff937d", 42);
       if (actor !== this.player) return;
+      this.impact(actor, "hurt", "fire");
       this.emit("hurt");
       if (actor.hp > 0) return;
       if (this.buddy && this.buddy.hp > 0 && !this.rescueUsed) {
         this.rescueUsed = true;
+        this.evolution.gain(15);
         actor.hp = Math.ceil(actor.maxHp * 0.5);
         actor.shield = 4;
         this.announce("Buddy rescue! Back in the battle.");
@@ -2112,6 +2364,836 @@ var __PocketArena = (() => {
       y: visibleHeight >= HEIGHT + padding * 2 ? HEIGHT / 2 : clamp(focusY, visibleHeight / 2 - padding, HEIGHT + padding - visibleHeight / 2)
     };
   }
+
+  // pokemon_fight/ts/lighting.ts
+  var colors = new Map(HEROES.map((spec) => [spec.attack, spec.color]));
+  var ArenaLighting = class {
+    constructor() {
+      this.sprites = /* @__PURE__ */ new Map();
+      this.flares = [];
+    }
+    reset() {
+      this.flares = [];
+      this.light = void 0;
+    }
+    illuminate(ctx, p, radius, color, alpha) {
+      let tile = this.sprites.get(color);
+      if (!tile) {
+        tile = document.createElement("canvas");
+        tile.width = tile.height = 96;
+        const paint = tile.getContext("2d");
+        const glow = paint.createRadialGradient(48, 48, 0, 48, 48, 48);
+        glow.addColorStop(0, color);
+        glow.addColorStop(0.42, color + "77");
+        glow.addColorStop(1, color + "00");
+        paint.fillStyle = glow;
+        paint.fillRect(0, 0, 96, 96);
+        this.sprites.set(color, tile);
+      }
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(tile, p.x - radius, p.y - radius, radius * 2, radius * 2);
+    }
+    draw(ctx, game, time, detail, still) {
+      const player = game.player, color = hero(game.options.character).color;
+      const full = detail > 0.5 && !still;
+      this.light = full && (game.evolution.active || game.featuredSpecial) ? game.featuredSpecial ?? player : void 0;
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      if (game.evolution.active > 0 || player.energy >= 85 || player.crystalPower) {
+        this.illuminate(ctx, player, game.evolution.active ? 157 : 92, color, full ? 0.39 + 0.09 * Math.sin(time * 5) : 0.25);
+      }
+      if (full) {
+        for (const star3 of game.evolution.stars) this.illuminate(ctx, star3, 55, "#ffd6fa", 0.34);
+        for (const lamp of game.lanterns) if (lamp.light > 0) this.illuminate(ctx, lamp, 180, "#c3ecff", 0.35);
+        for (const cast of game.specialCasts) {
+          this.illuminate(ctx, cast, cast.radius, hero(cast.hero).color, 0.55 * cast.life / cast.duration);
+        }
+        let remaining = Math.round(12 * detail);
+        for (const shot of game.shots) {
+          if (!shot.ally || !shot.kind || shot.kind === "pellet") continue;
+          this.illuminate(ctx, shot, shot.ultimate ? 115 : 56, colors.get(shot.kind), shot.ultimate ? 0.64 : 0.22);
+          if (--remaining === 0) break;
+        }
+      }
+      if (this.flares.length) this.flares = this.flares.filter((hit) => time - hit.created < 0.22);
+      for (const hit of game.impacts) {
+        if (this.flares.length >= 12) break;
+        this.flares.push({ ...hit, created: time });
+      }
+      for (const hit of this.flares) {
+        const p = (time - hit.created) / 0.22;
+        const radius = hit.result === "defeat" || hit.result === "break" ? 88 : 50;
+        const light = hit.result === "block" ? "#c5ecff" : colors.get(hit.element);
+        this.illuminate(ctx, hit, radius, light, (still ? 0.34 : 0.85) * (1 - p));
+        if (!full) continue;
+        ctx.save();
+        ctx.translate(hit.x, hit.y);
+        ctx.rotate(-0.42);
+        ctx.strokeStyle = "#fffce7";
+        ctx.lineWidth = 3 * (1 - p);
+        for (let i = 0; i < 6; i++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.moveTo(radius * (0.15 + p * 0.5), 0);
+          ctx.lineTo(radius * (0.56 + p * 0.3), 0);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    shadow(ctx, point, width) {
+      let offset = 0;
+      if (this.light) {
+        const d = Math.hypot(point.x - this.light.x, point.y - this.light.y);
+        offset = (point.x - this.light.x) * Math.max(0, 1 - d / 330) * 0.15;
+      }
+      ctx.fillStyle = "#0d25284d";
+      ctx.beginPath();
+      ctx.ellipse(point.x + offset, point.y + 3, width * 0.41 + Math.abs(offset), 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+
+  // pokemon_fight/ts/card-animation.ts
+  var CardMotion = class {
+    constructor() {
+      this.poses = /* @__PURE__ */ new WeakMap();
+    }
+    apply(ctx, actor, time, centerY) {
+      let pose = this.poses.get(actor);
+      if (!pose || time < pose.time) {
+        pose = { x: actor.x, y: actor.y, time, lean: 0, lift: 0, hurt: 0, impactTime: -1 };
+        this.poses.set(actor, pose);
+      }
+      const dt = time - pose.time;
+      if (dt > 0) {
+        const ease = 1 - Math.exp(-dt * 14);
+        pose.lean += (clamp((actor.x - pose.x) / (dt * 195), -1, 1) - pose.lean) * ease;
+        pose.lift += (clamp((actor.y - pose.y) / (dt * 195), -1, 1) - pose.lift) * ease;
+        pose.x = actor.x;
+        pose.y = actor.y;
+        pose.time = time;
+      }
+      const t = clamp((0.3 - (actor.attackTime ?? 0)) / 0.18, 0, 1);
+      const punch = Math.sin(t * Math.PI) * (1.35 - t);
+      const angle = actor.aim ?? 0;
+      if (actor.hurt > pose.hurt) pose.impactTime = time;
+      pose.hurt = actor.hurt;
+      const flinch = Math.max(0, 1 - (time - pose.impactTime) / 0.12);
+      ctx.translate(actor.x + Math.cos(angle) * punch * 8, centerY + Math.sin(angle) * punch * 6 + pose.lift * 2);
+      ctx.rotate(pose.lean * 0.095 + Math.cos(angle) * punch * 0.055 - flinch * 0.04);
+      ctx.scale(1 + punch * 0.055, 1 + punch * 0.045 - flinch * 0.035);
+      ctx.translate(-actor.x, -centerY);
+    }
+  };
+  function foil(ctx, x, y, width, height, time) {
+    const slide = time % 3.6 / 1.2;
+    if (slide > 1) return;
+    ctx.save();
+    ctx.translate(x - width * 0.55 + slide * width * 2.1, y);
+    ctx.transform(1, 0, -0.45, 1, 0, 0);
+    ctx.fillStyle = "#9afffd2e";
+    ctx.fillRect(0, 0, width * 0.14, height);
+    ctx.fillStyle = "#ffffff59";
+    ctx.fillRect(width * 0.14, 0, width * 0.08, height);
+    ctx.fillStyle = "#ffb1f838";
+    ctx.fillRect(width * 0.22, 0, width * 0.09, height);
+    ctx.fillStyle = "#fff3ae4d";
+    ctx.fillRect(width * 0.36, 0, width * 0.035, height);
+    ctx.restore();
+  }
+
+  // pokemon_fight/ts/evolution-effects.ts
+  var tau = Math.PI * 2;
+  function ring(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, tau);
+    ctx.stroke();
+  }
+  function crest(ctx, id, t) {
+    const color = hero(id).color;
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3;
+    ctx.fillStyle = color + "80";
+    ctx.strokeStyle = color;
+    switch (id) {
+      case "steelix":
+        ctx.rotate(t * 0.78);
+        for (let i = 0; i < 16; i++) {
+          ctx.rotate(tau / 16);
+          ctx.beginPath();
+          ctx.moveTo(0, -96);
+          ctx.lineTo(17, -75);
+          ctx.lineTo(0, -61);
+          ctx.lineTo(-17, -75);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = i % 2 ? "#fff6bc88" : "#d1873788";
+        }
+        break;
+      case "duskull":
+        for (let i = 0; i < 5; i++) {
+          const a = i * tau / 5 + t * 0.75;
+          ctx.save();
+          ctx.translate(Math.cos(a) * 79, Math.sin(a) * 74);
+          ctx.beginPath();
+          ctx.arc(0, 0, 13, Math.PI, tau);
+          ctx.lineTo(14, 15);
+          ctx.lineTo(5, 11);
+          ctx.lineTo(-2, 19);
+          ctx.lineTo(-12, 13);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#2d2147";
+          ctx.fillRect(-7, -2, 4, 6);
+          ctx.fillRect(3, -2, 4, 6);
+          ctx.restore();
+        }
+        break;
+      case "greninja":
+        ctx.rotate(t * 1.5);
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(tau / 4);
+          ctx.beginPath();
+          ctx.moveTo(-40, -30);
+          ctx.quadraticCurveTo(-5, -70, 5, -105);
+          ctx.quadraticCurveTo(8, -54, 44, -34);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ring(ctx, 0, 0, 67);
+        break;
+      case "darmanitan":
+        for (let i = 0; i < 14; i++) {
+          ctx.rotate(tau / 14);
+          ctx.fillStyle = i % 2 ? "#ff942ab3" : "#fee49082";
+          ctx.beginPath();
+          ctx.moveTo(-16, -49);
+          ctx.quadraticCurveTo(-17, -68, 11, -88 - 14 * Math.sin(t * 5 + i));
+          ctx.quadraticCurveTo(4, -70, 18, -50);
+          ctx.fill();
+          ctx.stroke();
+        }
+        break;
+      case "salamence":
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.scale(side, 1);
+          ctx.rotate(Math.sin(t * 4) * 0.09);
+          ctx.beginPath();
+          ctx.moveTo(24, 22);
+          ctx.quadraticCurveTo(45, -70, 129, -84);
+          ctx.lineTo(104, -45);
+          ctx.lineTo(122, -51);
+          ctx.lineTo(97, -16);
+          ctx.lineTo(115, -21);
+          ctx.quadraticCurveTo(94, 14, 24, 22);
+          ctx.fill();
+          ctx.stroke();
+          ctx.moveTo(38, 11);
+          ctx.lineTo(113, -67);
+          ctx.stroke();
+          ctx.restore();
+        }
+        break;
+      case "espathra":
+        ctx.rotate(t * 0.4);
+        for (let i = 0; i < 8; i++) {
+          ctx.rotate(tau / 8);
+          ctx.beginPath();
+          ctx.moveTo(0, -91);
+          ctx.lineTo(64, 64);
+          ctx.stroke();
+          ctx.fillStyle = "#fff1ff";
+          ctx.fillRect(-4, -95, 8, 8);
+        }
+        ring(ctx, 0, 0, 78);
+        break;
+      case "metagross":
+        ctx.rotate(Math.PI / 4);
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(tau / 4);
+          const y = -94 + 7 * Math.sin(t * 4);
+          ctx.fillRect(-18, y, 36, 60);
+          ctx.strokeRect(-18, y, 36, 60);
+          for (let j = 0; j < 3; j++) {
+            ctx.fillRect(-27 + j * 18, y, 18, 24);
+            ctx.strokeRect(-27 + j * 18, y, 18, 24);
+          }
+        }
+        break;
+      case "araquanid":
+        ring(ctx, 0, 0, 79);
+        for (let i = 0; i < 12; i++) {
+          const a = i * tau / 12 + t * 0.54;
+          const x = Math.cos(a) * 80, y = Math.sin(a) * 80;
+          ctx.strokeStyle = ["#afffe1", "#a2eaff", "#ffd4fa"][i % 3];
+          ring(ctx, x, y, 8 + i % 4 * 3);
+          ctx.fillStyle = "#ffffffcc";
+          ctx.fillRect(x - 6, y - 6, 5, 4);
+        }
+        break;
+    }
+    ctx.restore();
+  }
+  function evolutionScene(ctx, game, art, width, height, still) {
+    const id = game.options.character, color = hero(id).color;
+    const form = FORMS[id];
+    const p = still ? 0.8 : 1 - game.evolution.intro / INTRO_SECONDS;
+    const size = Math.min(width / 354, height / 336, 1.64);
+    ctx.save();
+    ctx.fillStyle = "#071830";
+    ctx.globalAlpha = 0.93 * Math.min(1, 0.45 + p * 5);
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalAlpha = 1;
+    ctx.translate(width / 2, height * 0.43);
+    ctx.scale(size, size);
+    const glow = ctx.createRadialGradient(0, 0, 12, 0, 0, 182);
+    glow.addColorStop(0, color + "ca");
+    glow.addColorStop(1, color + "00");
+    ctx.fillStyle = glow;
+    ctx.fillRect(-182, -182, 364, 364);
+    ctx.save();
+    ctx.rotate(p * 0.65);
+    ctx.fillStyle = color + "30";
+    for (let i = 0; i < 24; i++) {
+      ctx.rotate(tau / 24);
+      const reach = 65 + 155 * ((i * 0.71 + 2 - p * 1.4) % 1);
+      ctx.beginPath();
+      ctx.moveTo(0, -30);
+      ctx.lineTo(-7, -reach);
+      ctx.lineTo(6, -reach);
+      ctx.fill();
+    }
+    ctx.restore();
+    const bloom = Math.min(1, Math.max(0, (p - 0.24) * 4));
+    if (bloom > 0) {
+      ctx.save();
+      ctx.scale(bloom * 1.22, bloom * 1.22);
+      crest(ctx, id, p * 2.5);
+      ctx.restore();
+    }
+    const scale = 0.65 + Math.sin(Math.min(1, p * 2) * Math.PI / 2) * 0.35;
+    ctx.save();
+    ctx.scale(scale, scale);
+    ctx.rotate(-0.15 * (1 - bloom));
+    ctx.beginPath();
+    ctx.roundRect(-76, -51, 152, 102, 12);
+    ctx.save();
+    ctx.clip();
+    art.paint(ctx, id, -76, -51, 152, 102);
+    if (!still) foil(ctx, -76, -51, 152, 102, p * 1.55);
+    ctx.restore();
+    ctx.strokeStyle = "#ffde80";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+    if (p > 0.67 && !still) {
+      ctx.globalAlpha = (1 - p) * 2;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 5;
+      ring(ctx, 0, 0, 78 + (p - 0.67) * 340);
+      ctx.globalAlpha = 1;
+    }
+    ctx.textAlign = "center";
+    ctx.font = "900 14px system-ui";
+    ctx.fillStyle = "#ffdf85";
+    ctx.fillText("S U P E R   E V O L U T I O N", 0, -115, 278);
+    ctx.fillStyle = "#fff9ec";
+    ctx.font = "900 28px system-ui";
+    ctx.fillText(form.name, 0, 129, 288);
+    ctx.font = "bold 17px system-ui";
+    ctx.fillStyle = color;
+    ctx.fillText(form.move, 0, 154, 270);
+    ctx.restore();
+  }
+  function evolutionField(ctx, game, still) {
+    const t = still ? 0 : game.elapsed;
+    const id = game.options.character, evo = game.evolution;
+    for (const star3 of evo.stars) {
+      ctx.save();
+      ctx.translate(star3.x, star3.y + Math.sin(t * 3) * 3);
+      ctx.fillStyle = "#202d59";
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, tau);
+      ctx.fill();
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = ["#8fffd5", "#ffe083", "#ff9dd8", "#a8bfff"][i];
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, i * tau / 4 + t, (i + 1) * tau / 4 + t);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#ffe880";
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 6 : 14;
+        ctx.lineTo(Math.sin(i * tau / 10) * r, -Math.cos(i * tau / 10) * r);
+      }
+      ctx.fill();
+      ctx.restore();
+    }
+    if (evo.active <= 0) return;
+    ctx.save();
+    ctx.translate(game.player.x, game.player.y - 53);
+    ctx.scale(0.82, 0.82);
+    ctx.globalAlpha = 0.78;
+    crest(ctx, id, t);
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = "#99ffe2";
+    ctx.lineWidth = 3;
+    for (const strike of evo.strikes) {
+      if (strike.wait > 0.4) continue;
+      const p = still ? 0.5 : 1 - strike.wait / Math.min(0.4, strike.delay);
+      ctx.globalAlpha = 0.2 + 0.38 * p;
+      ring(ctx, strike.x, strike.y, strike.radius * (0.7 + 0.3 * p));
+      if (id === "metagross" || id === "darmanitan") {
+        const y = strike.y - 195 * (1 - p);
+        ctx.fillStyle = hero(id).color;
+        ctx.beginPath();
+        ctx.moveTo(strike.x, y - 65);
+        ctx.lineTo(strike.x + 14, y);
+        ctx.arc(strike.x, y, 14, 0, Math.PI);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // pokemon_fight/ts/environment.ts
+  var tau2 = Math.PI * 2;
+  function glint(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x, y, x + r * 0.72, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r * 0.72, y);
+    ctx.quadraticCurveTo(x, y, x, y - r);
+    ctx.fill();
+  }
+  function leaf(ctx, x, y, angle, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(-size, 0);
+    ctx.quadraticCurveTo(0, -size, size, 0);
+    ctx.quadraticCurveTo(0, size, -size, 0);
+    ctx.fill();
+    ctx.strokeStyle = "#40562b99";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-size, 0);
+    ctx.lineTo(size * 0.6, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function landscape(ctx, theme, t, detail) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(24, 24, 952, 572);
+    ctx.clip();
+    const count = Math.ceil(18 * detail);
+    switch (theme) {
+      case "meadow":
+        for (let i = 0; i < count * 2; i++) {
+          const x = 45 + i * 179 % 910, y = 55 + i * 97 % 520;
+          const wind = Math.sin(t * 2 + x * 0.014 + y * 0.01) * 5;
+          ctx.strokeStyle = i % 2 ? "#c1ea895e" : "#23463255";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let j = -1; j <= 1; j++) {
+            ctx.moveTo(x + j * 3, y);
+            ctx.quadraticCurveTo(x + j * 5, y - 7, x + wind + j * 8, y - 15 + Math.abs(j) * 4);
+          }
+          ctx.stroke();
+        }
+        for (let i = 0; i < Math.ceil(5 * detail); i++) {
+          const x = 105 + i * 183 + 65 * Math.sin(t * 0.52 + i * 2.1), y = 110 + i * 173 % 420 + 34 * Math.sin(t + i);
+          const flap = 1.5 + 4 * (1 + Math.cos(8 * t + i * 4));
+          ctx.fillStyle = i % 2 ? "#ffdb8cbf" : "#ffbdd7bb";
+          for (const sign of [-1, 1]) {
+            ctx.beginPath();
+            ctx.ellipse(x + sign * flap * 0.55, y, flap * 0.64, 7, sign * 0.48, 0, tau2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#3c423c";
+          ctx.fillRect(x - 1, y - 4, 2, 10);
+        }
+        break;
+      case "woods":
+        for (let i = 0; i < 4; i++) {
+          const x = 95 + i * 240 + Math.sin(t * 0.32 + i) * 38;
+          const light = ctx.createLinearGradient(x, 20, x + 140, 580);
+          light.addColorStop(0, "#dcfaff21");
+          light.addColorStop(1, "#adcaff00");
+          ctx.fillStyle = light;
+          ctx.beginPath();
+          ctx.moveTo(x, 20);
+          ctx.lineTo(x + 32, 20);
+          ctx.lineTo(x + 284, 610);
+          ctx.lineTo(x + 65, 610);
+          ctx.fill();
+        }
+        for (let i = 0; i < count; i++) {
+          ctx.fillStyle = "#dedcff";
+          ctx.globalAlpha = 0.35 + Math.sin(t * 1.6 + i) * 0.24;
+          glint(ctx, 45 + i * 149 % 915, 64 + i * 283 % 485 + Math.sin(i + t) * 12, 5);
+        }
+        break;
+      case "quarry":
+        for (let i = 0; i < count; i++) {
+          const x = 60 + i * 133 % 880, y = 62 + i * 73 % 510;
+          const shine = (1 + Math.cos(t * 1.6 - x * 0.018 - y * 6e-3)) / 2;
+          ctx.fillStyle = "#99f8ff";
+          ctx.globalAlpha = 0.08 + shine * 0.14;
+          ctx.beginPath();
+          ctx.moveTo(x - 22, y + 10);
+          ctx.lineTo(x - 5, y - 13);
+          ctx.lineTo(x + 26, y - 9);
+          ctx.lineTo(x + 4, y + 13);
+          ctx.fill();
+          ctx.fillStyle = "#edffff";
+          ctx.globalAlpha = shine ** 3 * 0.84;
+          glint(ctx, x + 5, y - 8, 4 + 8 * shine);
+        }
+        break;
+      case "ember":
+        for (const y of [39, 581]) {
+          ctx.beginPath();
+          for (let x = 0; x <= 1020; x += 30) ctx.lineTo(x, y + Math.sin(x * 12.1) * 7 + Math.sin(x / 39 + t) * 5);
+          ctx.strokeStyle = "#512e32";
+          ctx.lineWidth = 16;
+          ctx.stroke();
+          ctx.strokeStyle = "#ff884c";
+          ctx.lineWidth = 7;
+          ctx.stroke();
+          ctx.setLineDash([32, 18]);
+          ctx.lineDashOffset = -t * 23;
+          ctx.strokeStyle = "#ffd58c";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        for (let i = 0; i < count; i++) {
+          const age = (i * 0.371 + t * 0.29) % 1;
+          ctx.fillStyle = "#ffcd7a";
+          ctx.globalAlpha = Math.sin(age * Math.PI) * 0.82;
+          ctx.beginPath();
+          ctx.ellipse(45 + i * 127 % 913 + Math.sin(t + i) * 12, 575 - i * 149 % 360 - age * 180, 1.8, 5, 0.3, 0, tau2);
+          ctx.fill();
+        }
+        break;
+      case "sky":
+        for (let i = 0; i < Math.ceil(9 * detail); i++) {
+          const x = (i * 319 + t * (i % 2 ? 24 : 13)) % 1320 - 160;
+          const y = 68 + i * 153 % 490;
+          ctx.fillStyle = i % 2 ? "#ffffff1c" : "#c8fcff14";
+          ctx.beginPath();
+          for (let j = -1; j <= 1; j++) {
+            ctx.moveTo(x + j * 46 + 52, y);
+            ctx.ellipse(x + 46 * j, y, 52, j === 0 ? 33 : 20, 0, 0, tau2);
+          }
+          ctx.fill();
+        }
+        break;
+      case "orchard":
+        for (let i = 0; i < count; i++) {
+          const age = (t * (0.11 + i % 3 * 0.025) + i * 0.343) % 1;
+          const x = 50 + i * 159 % 875 + 42 * Math.sin(t * 1.1 + i);
+          ctx.globalAlpha = Math.sin(age * Math.PI) * 0.86;
+          ctx.fillStyle = ["#ffab6a", "#d0e882", "#f5ce7c"][i % 3];
+          leaf(ctx, x, 15 + age * 590, Math.sin(i + t * 1.8) * 1.2, 7 + i % 4);
+        }
+        break;
+      case "foundry":
+        for (let i = 0; i < 4; i++) {
+          ctx.save();
+          ctx.translate(i % 2 ? 865 : 135, i < 2 ? 150 : 470);
+          ctx.rotate((i % 2 ? 1 : -1) * t * 0.42);
+          ctx.fillStyle = "#a2c4ff22";
+          ctx.strokeStyle = "#a2c4ff33";
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.arc(0, 0, 29, 0, tau2);
+          ctx.stroke();
+          for (let j = 0; j < 10; j++) {
+            ctx.fillRect(-6, -41, 12, 10);
+            ctx.rotate(tau2 / 10);
+          }
+          ctx.fillRect(-12, -12, 24, 24);
+          ctx.restore();
+        }
+        ctx.fillStyle = "#b1ebff88";
+        for (let i = 0; i < count; i++) {
+          const x = (t * 80 + i * 97) % 820;
+          ctx.fillRect(i % 2 ? 80 + x : 900 - x, i % 2 ? 113 : 503, 16, 4);
+        }
+        break;
+      case "marsh":
+        for (let i = 0; i < count; i++) {
+          const age = (t * 0.36 + i * 0.71) % 1;
+          const x = 65 + i * 127 % 877, y = 65 + i * 167 % 495;
+          ctx.globalAlpha = Math.sin(Math.PI * age) * 0.4;
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#b6faff";
+          ctx.beginPath();
+          ctx.ellipse(x, y, 6 + 38 * age, 3 + 13 * age, -0.08, 0, tau2);
+          ctx.stroke();
+          ctx.fillStyle = "#b6faff";
+          ctx.beginPath();
+          ctx.arc(x + 4, y - age * 35, 3, 0, tau2);
+          ctx.fill();
+        }
+        break;
+      case "cliffs":
+        for (let i = 0; i < count; i++) {
+          const x = (t * (165 + i % 4 * 30) + i * 191) % 1280 - 180;
+          const y = 65 + i * 131 % 490 + Math.sin(t * 3 + i) * 16;
+          ctx.strokeStyle = "#c5ffe53d";
+          ctx.lineWidth = i % 2 + 1;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.bezierCurveTo(x + 62, y + 21, x + 90, y - 32, x + 146, y - 18);
+          ctx.stroke();
+          if (i % 3 === 0) {
+            ctx.fillStyle = "#bfe3a983";
+            leaf(ctx, x + 149, y - 18, t * 5 + i, 8);
+          }
+        }
+        break;
+      case "aurora":
+        for (let i = 0; i < 3; i++) {
+          const y = 130 + i * 163, wave = Math.sin(t * 0.54 + i) * 85;
+          const curtain = ctx.createLinearGradient(0, y - 70, 0, y + 70);
+          curtain.addColorStop(0, "#7dfdff00");
+          curtain.addColorStop(0.55, i % 2 ? "#9affdf42" : "#c4b1ff55");
+          curtain.addColorStop(1, "#ffabfa00");
+          ctx.strokeStyle = curtain;
+          ctx.lineWidth = 55;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.bezierCurveTo(290, y + wave * 2, 670, y - wave * 2, 1e3, y);
+          ctx.stroke();
+        }
+        for (let i = 0; i < count; i++) {
+          ctx.fillStyle = "#fff4fc";
+          ctx.globalAlpha = 0.42 + Math.sin(t * 1.3 + i) * 0.34;
+          glint(ctx, 50 + i * 229 % 900, 48 + i * 97 % 535, 4 + i % 6);
+        }
+        break;
+    }
+    ctx.restore();
+  }
+
+  // pokemon_fight/ts/particles.ts
+  var styles = {
+    metal: { color: "#ffcc45", count: 12, trail: 0.18, gravity: 240 },
+    ghost: { color: "#cb92ff", count: 8, trail: 0.35, gravity: -140 },
+    water: { color: "#57dfff", count: 6, trail: 0.12, gravity: 420 },
+    fire: { color: "#ff873d", count: 16, trail: 0.3, gravity: -210 },
+    gust: { color: "#82ffca", count: 10, trail: 0.22, gravity: -65 },
+    psychic: { color: "#f899ff", count: 10, trail: 0.28, gravity: -80 },
+    meteor: { color: "#9dbaff", count: 14, trail: 0.18, gravity: 340 },
+    bubble: { color: "#98fff2", count: 8, trail: 0.25, gravity: -165 }
+  };
+  var budgets = [
+    { limit: 60, dpr: 1, interval: 0.066, density: 0.38 },
+    { limit: 150, dpr: 1.5, interval: 0.035, density: 0.65 },
+    { limit: 250, dpr: 2, interval: 0.022, density: 1 }
+  ];
+  var EffectsQuality = class {
+    constructor() {
+      this.level = 2;
+      this.seconds = 0;
+      this.frames = 0;
+      this.fastWindows = 0;
+    }
+    get budget() {
+      return budgets[this.level];
+    }
+    // Use full active seconds, ignoring page switches and the first frame after a pause.
+    sample(delta) {
+      if (delta <= 0 || delta > 0.25) {
+        this.frames = this.seconds = this.fastWindows = 0;
+        return false;
+      }
+      this.frames++;
+      this.seconds += delta;
+      if (this.seconds < 1) return false;
+      const fps = this.frames / this.seconds;
+      this.frames = this.seconds = 0;
+      this.fastWindows = fps >= 56 ? this.fastWindows + 1 : 0;
+      if (fps < 45 && this.level > 0) this.level--;
+      else if (this.fastWindows >= 5 && this.level < budgets.length - 1) this.level++;
+      else return false;
+      this.fastWindows = 0;
+      return true;
+    }
+  };
+  var BattleParticles = class {
+    constructor() {
+      this.pool = [];
+      this.count = 0;
+      this.sampleTime = 0;
+    }
+    reset() {
+      this.count = this.sampleTime = 0;
+    }
+    spawn(kind, x, y, angle, speed, size, life, color, trail) {
+      var _a;
+      const index = this.count++;
+      const p = (_a = this.pool)[index] ?? (_a[index] = { x, y, vx: 0, vy: 0, angle, size, age: 0, life, kind, color, trail });
+      p.x = x;
+      p.y = y;
+      p.vx = Math.cos(angle) * speed;
+      p.vy = Math.sin(angle) * speed;
+      p.angle = angle;
+      p.age = 0;
+      p.life = life;
+      p.size = size;
+      p.kind = kind;
+      p.color = color;
+      p.trail = trail;
+    }
+    update(dt, shots, impacts, budget) {
+      this.count = Math.min(this.count, budget.limit);
+      for (let i = this.count - 1; i >= 0; i--) {
+        const p = this.pool[i];
+        p.age += dt;
+        if (p.age >= p.life) {
+          this.pool[i] = this.pool[--this.count];
+          this.pool[this.count] = p;
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (!p.trail) p.vy += styles[p.kind].gravity * dt;
+      }
+      for (const hit of impacts) {
+        const kind = hit.result === "block" ? "meteor" : hit.element;
+        const style = styles[kind];
+        const big = hit.result === "defeat" || hit.result === "break";
+        const amount = Math.ceil(style.count * budget.density * (big ? 1.6 : hit.companion ? 0.6 : 1));
+        for (let i = 0; i < amount && this.count < budget.limit; i++) {
+          const angle = (i + Math.random()) * Math.PI * 2 / amount;
+          const speed = (65 + Math.random() * 115) * (big ? 1.35 : 1);
+          this.spawn(
+            kind,
+            hit.x,
+            hit.y - (big ? 26 : 10),
+            angle,
+            speed,
+            3 + Math.random() * (big ? 7 : 4),
+            (big ? 0.44 : 0.22) + Math.random() * 0.12,
+            i % 3 ? style.color : "#fffce6",
+            false
+          );
+        }
+      }
+      this.sampleTime += dt;
+      if (this.sampleTime < budget.interval) return;
+      this.sampleTime %= budget.interval;
+      for (const shot of shots) {
+        if (this.count >= budget.limit * 0.7) break;
+        const kind = shot.kind;
+        if (!shot.ally || !kind || kind === "pellet") continue;
+        let { x, y } = shot;
+        const angle = Math.atan2(shot.vy, shot.vx);
+        if (kind === "fire") y -= Math.sin(Math.PI * (shot.age ?? 0) / (shot.duration ?? 0.68)) * 85;
+        if (kind === "metal" && shot.from) {
+          const r = Math.hypot(x - shot.from.x, y - shot.from.y);
+          const a = angle + (Math.random() * 2 - 1) * (shot.spread ?? 0.58);
+          x = shot.from.x + Math.cos(a) * r;
+          y = shot.from.y + Math.sin(a) * r;
+        }
+        this.spawn(
+          kind,
+          x,
+          y,
+          angle,
+          0,
+          kind === "ghost" || kind === "fire" ? 9 : 5,
+          styles[kind].trail,
+          shot.returning ? "#e2fff7" : styles[kind].color,
+          true
+        );
+      }
+    }
+    draw(ctx) {
+      for (let i = 0; i < this.count; i++) {
+        const p = this.pool[i], fade = 1 - p.age / p.life, r = p.size * (0.35 + fade * 0.65);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.globalAlpha = fade * (p.trail ? 0.52 : 1);
+        ctx.strokeStyle = ctx.fillStyle = p.color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        switch (p.kind) {
+          case "metal":
+            ctx.moveTo(-2 * r, 0);
+            ctx.lineTo(0, -r * 0.35);
+            ctx.lineTo(r, 0);
+            ctx.lineTo(0, r * 0.35);
+            ctx.fill();
+            break;
+          case "ghost":
+            ctx.globalAlpha *= 0.7;
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#f4e7ff";
+            ctx.fillRect(0, -r / 3, r / 2, r / 2);
+            break;
+          case "water":
+            ctx.ellipse(0, 0, r * 1.35, r * 0.55, 0, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          case "fire":
+            ctx.moveTo(-r * 1.6, 0);
+            ctx.quadraticCurveTo(r, -r * 1.5, r, 0);
+            ctx.quadraticCurveTo(r, r * 1.5, -r * 1.6, 0);
+            ctx.fill();
+            ctx.fillStyle = "#ffe177";
+            ctx.fillRect(0, -r / 4, r / 2, r / 2);
+            break;
+          case "gust":
+            ctx.moveTo(-r * 2, r);
+            ctx.quadraticCurveTo(r, -r, 2 * r, 0);
+            ctx.stroke();
+            break;
+          case "psychic":
+            ctx.rotate(p.age * 5);
+            for (let j = 0; j < 4; j++) {
+              ctx.lineTo(r, 0);
+              ctx.lineTo(r * 0.24, r * 0.24);
+              ctx.rotate(Math.PI / 2);
+            }
+            ctx.fill();
+            break;
+          case "meteor":
+            ctx.rotate(p.age * 7);
+            ctx.fillRect(-r, -r * 0.6, r * 1.8, r * 1.2);
+            ctx.strokeStyle = "#e6eeff";
+            ctx.strokeRect(-r, -r * 0.6, r * 1.8, r * 1.2);
+            break;
+          case "bubble":
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(-r / 2, -r / 2, r / 3, r / 3);
+            break;
+        }
+        ctx.restore();
+      }
+    }
+  };
 
   // pokemon_fight/ts/special-effects.ts
   var TAU = Math.PI * 2;
@@ -2457,6 +3539,12 @@ var __PocketArena = (() => {
       this.cssHeight = 620;
       this.dpr = 1;
       this.previousTime = 0;
+      this.previousFrame = 0;
+      this.practice = false;
+      this.lighting = new ArenaLighting();
+      this.particles = new BattleParticles();
+      this.motion = new CardMotion();
+      this.quality = new EffectsQuality();
       this.portraitScale = 1;
       this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.ctx = canvas.getContext("2d");
@@ -2465,12 +3553,33 @@ var __PocketArena = (() => {
       const bounds = this.canvas.getBoundingClientRect();
       this.cssWidth = Math.max(1, bounds.width);
       this.cssHeight = Math.max(1, bounds.height);
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.dpr = Math.min(window.devicePixelRatio || 1, this.quality.budget.dpr);
       this.canvas.width = Math.round(this.cssWidth * this.dpr);
       this.canvas.height = Math.round(this.cssHeight * this.dpr);
       this.camera = void 0;
     }
-    draw(game, time) {
+    draw(game, frameTime) {
+      const practice = game.stage === "PRACTICE";
+      const active = game.phase === "playing" || game.phase === "practice";
+      const time = practice ? game.practiceTime : game.elapsed;
+      if (game !== this.scene || this.practice !== practice) {
+        this.scene = game;
+        this.practice = practice;
+        this.previousTime = time;
+        this.previousFrame = 0;
+        this.lighting.reset();
+        this.particles.reset();
+        this.motion = new CardMotion();
+        this.camera = void 0;
+      }
+      const interval = active && this.previousFrame ? frameTime - this.previousFrame : 0;
+      if (this.quality.sample(interval)) {
+        const camera = this.camera;
+        this.resize();
+        this.camera = camera;
+      }
+      this.previousFrame = active ? frameTime : 0;
+      if (!this.reducedMotion) this.particles.update(Math.max(0, time - this.previousTime), game.shots, game.impacts, this.quality.budget);
       const ctx = this.ctx;
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.clearRect(0, 0, this.cssWidth, this.cssHeight);
@@ -2520,7 +3629,10 @@ var __PocketArena = (() => {
         }
         ctx.restore();
       }
+      this.lighting.draw(ctx, game, time, this.quality.budget.density, this.reducedMotion);
+      evolutionField(ctx, game, this.reducedMotion);
       this.specialMoves(game);
+      this.particles.draw(ctx);
       for (const enemy of game.enemies) {
         if ((enemy.windup ?? 0) <= 0) continue;
         const end = game.chargeEnd(enemy);
@@ -2578,7 +3690,7 @@ var __PocketArena = (() => {
         ctx.save();
         ctx.translate(item.x, item.y + (this.reducedMotion ? 0 : Math.sin(time * 3 + item.id) * 3));
         ctx.shadowColor = item.kind === "health" ? "#b3ffce" : "#ffe49a";
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = this.quality.budget.dpr === 1 ? 0 : 12;
         ctx.fillStyle = item.kind === "health" ? "#c4ffcb" : "#ffe49a";
         if (item.kind === "health") {
           rounded(ctx, -7, -13, 14, 26, 3);
@@ -2623,7 +3735,14 @@ var __PocketArena = (() => {
       const actors = [game.player, ...game.buddy ? [game.buddy] : [], ...game.enemies];
       actors.sort((a, b) => a.y - b.y);
       for (const actor of actors) {
-        this.actor(actor, actor === game.player ? "player" : actor === game.buddy ? "buddy" : "enemy", time, actor.id === game.targetId, game.comboForActor(actor)?.name);
+        this.actor(
+          actor,
+          actor === game.player ? "player" : actor === game.buddy ? "buddy" : "enemy",
+          time,
+          actor.id === game.targetId,
+          game.comboForActor(actor)?.name,
+          actor === game.player ? game.upgradesTaken.length : actor === game.buddy ? game.buddyUpgrades.length : 0
+        );
       }
       this.friendlySpirits(game);
       this.fireflySwarms(game, time);
@@ -2640,7 +3759,7 @@ var __PocketArena = (() => {
           ctx.fillStyle = "#ffd56a60";
           ctx.lineWidth = shot.charged ? 8 : 5;
           ctx.shadowColor = "#ffd56a";
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = this.quality.budget.dpr === 1 ? 0 : 12;
           ctx.beginPath();
           ctx.arc(0, 0, radius, -spread, spread);
           ctx.arc(0, 0, Math.max(1, radius - 24), spread, -spread, true);
@@ -2674,7 +3793,7 @@ var __PocketArena = (() => {
           ctx.ellipse(shot.x, shot.y + 2, 13, 6, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.shadowColor = "#ff9c50";
-          ctx.shadowBlur = 18;
+          ctx.shadowBlur = this.quality.budget.dpr === 1 ? 0 : 18;
           this.flame(shot.x, shot.y - lift, shot.charged ? 30 : 19, "#ff934d");
           ctx.restore();
           continue;
@@ -2688,8 +3807,8 @@ var __PocketArena = (() => {
           }
           ctx.globalAlpha = 1;
           ctx.shadowColor = "#c6a0ff";
-          ctx.shadowBlur = 15;
-          this.flame(shot.x, shot.y, shot.charged ? 20 : 15, shot.ally ? "#bda0ff" : "#ff8faf");
+          ctx.shadowBlur = this.quality.budget.dpr === 1 ? 0 : 15;
+          this.flame(shot.x, shot.y, shot.ultimate ? 28 : shot.charged ? 20 : 15, shot.ally ? "#bda0ff" : "#ff8faf");
           ctx.fillStyle = "#273044";
           circle2(ctx, shot.x - 3, shot.y, 1.7);
           ctx.fill();
@@ -2711,7 +3830,7 @@ var __PocketArena = (() => {
           ctx.fillStyle = shot.ally ? "#75dcff" : "#ff8c9f";
           ctx.strokeStyle = shot.ally ? "#e5ffff" : "#ffe5d6";
           ctx.lineWidth = 2;
-          star2(ctx, 0, 0, shot.charged ? 18 : 13);
+          star2(ctx, 0, 0, shot.ultimate ? 37 : shot.charged ? 18 : 13);
           ctx.fill();
           ctx.stroke();
           circle2(ctx, 0, 0, 3);
@@ -2759,6 +3878,32 @@ var __PocketArena = (() => {
           ctx.restore();
           continue;
         }
+        if (effect.kind === "shatter") {
+          const split = this.reducedMotion ? 0.45 : progress;
+          ctx.translate(effect.x, effect.y - 24 - 18 * split);
+          ctx.strokeStyle = "#214260";
+          ctx.lineWidth = 2.5;
+          for (const side of [-1, 1]) {
+            ctx.save();
+            ctx.scale(side, 1);
+            ctx.translate(3 + 20 * split, 0);
+            ctx.rotate(0.5 * split);
+            ctx.beginPath();
+            ctx.moveTo(0, -18);
+            ctx.lineTo(16, -12);
+            ctx.lineTo(15, 5);
+            ctx.lineTo(0, 19);
+            ctx.lineTo(5, 3);
+            ctx.lineTo(-2, -1);
+            ctx.lineTo(4, -9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+          continue;
+        }
         if (effect.kind === "block") {
           ctx.translate(effect.x, effect.y - 22);
           ctx.rotate(-0.2 + progress * 0.3);
@@ -2788,7 +3933,7 @@ var __PocketArena = (() => {
       if (game.phase === "won") {
         for (let i = 0; i < 30; i++) {
           ctx.fillStyle = ["#ffe49a", "#a4f4d0", "#c6a0ff", "#ff9c78"][i % 4];
-          star2(ctx, 40 + i * 33 % 920, 30 + (i * 83 + (this.reducedMotion ? 0 : time * 30)) % 550, 6 + i % 5);
+          star2(ctx, 40 + i * 33 % 920, 30 + (i * 83 + (this.reducedMotion ? 0 : frameTime * 30)) % 550, 6 + i % 5);
           ctx.fill();
         }
       }
@@ -2797,7 +3942,8 @@ var __PocketArena = (() => {
         this.indicators(game, view);
         this.goalIndicator(game, view);
       }
-      this.specialBanner(game);
+      if (game.evolution.intro > 0) evolutionScene(ctx, game, this.art, this.cssWidth, this.cssHeight, this.reducedMotion);
+      else this.specialBanner(game);
     }
     specialMoves(game) {
       for (const cast of game.specialCasts) drawSpecialMove(this.ctx, cast, this.reducedMotion);
@@ -3529,6 +4675,7 @@ var __PocketArena = (() => {
       ctx.fillStyle = "#d9e7a52b";
       star2(ctx, 500, 310, 15);
       ctx.fill();
+      landscape(ctx, game.level.theme, this.reducedMotion ? 0 : time, this.quality.budget.density);
       for (const [x, y] of [[65, 38], [920, 36], [62, 570], [930, 572]]) {
         ctx.fillStyle = "#244b3d";
         circle2(ctx, x, y, 28);
@@ -3611,7 +4758,7 @@ var __PocketArena = (() => {
         }
       }
     }
-    actor(actor, role, time, targeted, combo) {
+    actor(actor, role, time, targeted, combo, upgrades) {
       const ctx = this.ctx;
       const boss = role === "enemy" && actor.kind === "boss";
       const enemy = role === "enemy" ? actor : void 0;
@@ -3621,10 +4768,7 @@ var __PocketArena = (() => {
       const bob = this.reducedMotion || actor.hp <= 0 ? 0 : Math.sin(time * 4 + actor.id) * 2;
       ctx.save();
       if (actor.hp <= 0) ctx.globalAlpha = 0.4;
-      ctx.fillStyle = "#0d25284d";
-      ctx.beginPath();
-      ctx.ellipse(actor.x, actor.y + 3, width * 0.41, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
+      this.lighting.shadow(ctx, actor, width);
       ctx.strokeStyle = role === "buddy" ? "#e5fbff" : color;
       ctx.lineWidth = role === "enemy" ? 2 : 3;
       if (role === "buddy") ctx.setLineDash([5, 4]);
@@ -3661,10 +4805,24 @@ var __PocketArena = (() => {
         }
       }
       ctx.save();
+      if (!this.reducedMotion && actor.hp > 0) this.motion.apply(ctx, actor, time, top + height / 2);
+      const charged = !enemy && actor.energy >= 85;
+      if (charged && this.quality.budget.dpr > 1) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = this.reducedMotion ? 10 : 14 + Math.sin(time * 6) * 5;
+        ctx.fillStyle = color;
+        rounded(ctx, actor.x - width / 2, top, width, height, 12);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      ctx.save();
       rounded(ctx, actor.x - width / 2, top, width, height, 12);
       ctx.clip();
       this.art.paint(ctx, actor.art, actor.x - width / 2, top, width, height);
-      if (actor.hurt > 0 && Math.floor(actor.hurt * 16) % 2) {
+      if (!enemy && !this.reducedMotion && actor.hp > 0 && this.quality.budget.dpr > 1) {
+        foil(ctx, actor.x - width / 2, top, width, height, time + (role === "buddy" ? 1.8 : 0));
+      }
+      if (actor.hurt > 0 && (this.reducedMotion || Math.floor(actor.hurt * 16) % 2)) {
         ctx.fillStyle = "#fff4e66b";
         ctx.fillRect(actor.x - width / 2, top, width, height);
       }
@@ -3673,6 +4831,21 @@ var __PocketArena = (() => {
       ctx.lineWidth = role === "player" ? 4 : 2;
       rounded(ctx, actor.x - width / 2, top, width, height, 12);
       ctx.stroke();
+      if (upgrades || charged) {
+        ctx.strokeStyle = charged ? "#fffed7" : upgrades === 2 ? "#ffdc69" : "#e3f2ff";
+        ctx.lineWidth = 2;
+        if (combo) {
+          const sheen = ctx.createLinearGradient(actor.x - width / 2, top, actor.x + width / 2, top + height);
+          sheen.addColorStop(0, "#64fff2");
+          sheen.addColorStop(0.35, "#ffdc69");
+          sheen.addColorStop(0.65, "#ff94dd");
+          sheen.addColorStop(1, "#c2a2ff");
+          ctx.strokeStyle = sheen;
+        }
+        rounded(ctx, actor.x - width / 2 + 3, top + 3, width - 6, height - 6, 9);
+        ctx.stroke();
+      }
+      ctx.restore();
       if (enemy?.kind === "guard") {
         ctx.strokeStyle = (enemy.guardBroken ?? 0) > 0 ? "#b7edff55" : "#b7edff";
         ctx.lineWidth = 9;
@@ -3749,75 +4922,685 @@ var __PocketArena = (() => {
     }
   };
 
+  // pokemon_fight/ts/ambience.ts
+  var rate = 16e3;
+  var seconds = 9;
+  var tau3 = Math.PI * 2;
+  var beds = {
+    meadow: [0.09, 5e-3, 0.23],
+    woods: [0.13, 0.018, 0.22],
+    quarry: [0.025, 6e-3, 0.3],
+    ember: [0.043, 3e-3, 0.85],
+    sky: [0.075, 0.02, 0.32],
+    orchard: [0.34, 0.18, 0.24],
+    foundry: [0.15, 0.06, 0.24],
+    marsh: [0.46, 0.12, 0.33],
+    cliffs: [0.08, 2e-3, 0.61],
+    aurora: [0.035, 0.01, 0.25]
+  };
+  function makeAmbience(ctx, theme) {
+    const buffer = ctx.createBuffer(1, rate * seconds, rate);
+    const samples = buffer.getChannelData(0);
+    const [fast, slow, volume] = beds[theme];
+    let high = 0, low = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const noise = Math.random() * 2 - 1;
+      high += fast * (noise - high);
+      low += slow * (noise - low);
+      const phase = tau3 * i / samples.length;
+      const wind = 0.65 + 0.21 * Math.sin(phase * 3) + 0.14 * Math.sin(phase * 7);
+      samples[i] = (high - low) * volume * wind;
+    }
+    function call(at, duration, from, to, gain, attack = 0.012) {
+      const start = Math.round(at * rate);
+      for (let i = 0; i < duration * rate && start + i < samples.length; i++) {
+        const t = i / rate;
+        const env = Math.min(1, t / attack) * (1 - t / duration) ** 2;
+        samples[start + i] += gain * env * Math.sin(tau3 * t * (from + (to - from) * t / (2 * duration)));
+      }
+    }
+    function bell(at, hz, length) {
+      call(at, length, hz, hz, 0.085);
+      call(at, length * 0.42, hz * 2.72, hz * 2.72, 0.028);
+    }
+    switch (theme) {
+      case "meadow":
+        for (const at of [0.6, 5.7]) {
+          call(at, 0.22, 1420, 2300, 0.085);
+          call(at + 0.21, 0.35, 2110, 1280, 0.065);
+        }
+        break;
+      case "woods":
+        for (const at of [0.55, 1.12, 4.9, 7.6]) {
+          for (let i = 0; i < 4; i++) call(at + i * 0.065, 0.058, 2640, 2890, 0.032);
+        }
+        call(3, 0.9, 425, 370, 0.11, 0.13);
+        call(3.43, 0.85, 390, 332, 0.1, 0.12);
+        break;
+      case "quarry":
+        for (const at of [1.1, 5.2]) {
+          bell(at, 1046.5, 1.3);
+          bell(at + 0.34, 1568, 1.1);
+          call(at + 0.75, 1.8, 1046.5, 1046.5, 0.024);
+        }
+        break;
+      case "ember":
+        for (let i = 0; i < 38; i++) {
+          const at = 0.1 + Math.random() * 8.6;
+          call(at, 0.04, 1200 + 600 * Math.random(), 130, 0.13, 1e-3);
+          if (i % 5 === 0) call(at, 0.27, 165, 72, 0.23);
+        }
+        break;
+      case "sky":
+        [784, 1175, 988, 1568, 1318].forEach((hz, i) => bell([0.6, 1.21, 4.8, 5.03, 5.55][i], hz, 2.1));
+        break;
+      case "orchard":
+        call(1.2, 0.19, 1770, 1350, 0.085);
+        call(1.46, 0.25, 1350, 2300, 0.075);
+        for (const at of [3.8, 7.2]) {
+          call(at, 0.16, 340, 86, 0.24);
+          call(at + 0.23, 0.1, 280, 95, 0.1);
+        }
+        break;
+      case "foundry":
+        for (let i = 0; i < 9; i++) {
+          call(i + 0.12, 0.48, 102, 80, 0.17);
+          call(i + 0.62, 0.17, 410, 397, 0.1);
+          call(i + 0.62, 0.12, 1134, 1120, 0.045);
+        }
+        break;
+      case "marsh":
+        for (let i = 0; i < 22; i++) {
+          const hz = 340 + Math.random() * 440;
+          call(0.1 + Math.random() * 8.6, 0.16, hz, hz * 2.2, 0.1);
+        }
+        break;
+      case "cliffs":
+        call(0.6, 3.4, 240, 370, 0.095, 1.1);
+        for (const at of [4.8, 5.1, 5.47]) call(at, 2.8, 103, 46, 0.2, 0.22);
+        break;
+      case "aurora":
+        [392, 587.33, 784, 987.77].forEach((hz, i) => {
+          call(0.2 + i * 0.88, 6, hz, hz + 1, 0.14, 1.6);
+          call(0.2 + i * 0.88, 6, hz + 1.5, hz, 0.08, 1.6);
+        });
+        break;
+    }
+    for (let i = 0; i < rate / 16; i++) {
+      samples[i] *= i * 16 / rate;
+      samples[samples.length - 1 - i] *= i * 16 / rate;
+    }
+    return buffer;
+  }
+
+  // pokemon_fight/ts/music.ts
+  var defaultMix = { music: 45, effects: 80, ambience: 25 };
+  var scores = {
+    club: {
+      bpm: 100,
+      lead: "pluck",
+      roots: [48, 43, 45, 41, 48, 43, 41, 43],
+      melody: [
+        76,
+        0,
+        79,
+        0,
+        72,
+        0,
+        0,
+        74,
+        71,
+        0,
+        74,
+        76,
+        79,
+        0,
+        0,
+        0,
+        76,
+        0,
+        72,
+        0,
+        69,
+        0,
+        72,
+        76,
+        77,
+        0,
+        0,
+        76,
+        72,
+        0,
+        0,
+        0,
+        79,
+        0,
+        76,
+        0,
+        84,
+        0,
+        83,
+        0,
+        79,
+        0,
+        74,
+        0,
+        71,
+        0,
+        0,
+        74,
+        72,
+        0,
+        69,
+        72,
+        77,
+        0,
+        76,
+        0,
+        74,
+        0,
+        0,
+        71,
+        67,
+        0,
+        0,
+        0
+      ]
+    },
+    adventure: {
+      bpm: 120,
+      lead: "pluck",
+      roots: [48, 45, 41, 43, 48, 40, 41, 43],
+      melody: [
+        72,
+        0,
+        76,
+        79,
+        0,
+        76,
+        74,
+        0,
+        69,
+        0,
+        72,
+        0,
+        76,
+        0,
+        79,
+        0,
+        77,
+        0,
+        76,
+        72,
+        0,
+        69,
+        0,
+        72,
+        74,
+        0,
+        71,
+        74,
+        79,
+        0,
+        0,
+        0,
+        84,
+        0,
+        79,
+        76,
+        0,
+        79,
+        0,
+        72,
+        71,
+        0,
+        76,
+        79,
+        83,
+        0,
+        79,
+        0,
+        81,
+        0,
+        77,
+        0,
+        72,
+        74,
+        76,
+        0,
+        74,
+        0,
+        79,
+        0,
+        71,
+        0,
+        0,
+        74
+      ]
+    },
+    boss: {
+      bpm: 140,
+      lead: "reed",
+      roots: [45, 41, 38, 40, 45, 43, 41, 40],
+      melody: [
+        69,
+        0,
+        69,
+        72,
+        76,
+        0,
+        72,
+        0,
+        77,
+        0,
+        76,
+        72,
+        69,
+        0,
+        0,
+        0,
+        74,
+        0,
+        74,
+        77,
+        81,
+        0,
+        77,
+        0,
+        76,
+        0,
+        71,
+        0,
+        68,
+        0,
+        71,
+        0,
+        81,
+        0,
+        76,
+        72,
+        0,
+        69,
+        72,
+        76,
+        79,
+        0,
+        74,
+        71,
+        0,
+        67,
+        71,
+        74,
+        77,
+        0,
+        72,
+        0,
+        69,
+        0,
+        72,
+        77,
+        76,
+        0,
+        0,
+        71,
+        68,
+        0,
+        0,
+        0
+      ]
+    },
+    victory: {
+      bpm: 128,
+      lead: "bell",
+      roots: [41, 43, 48],
+      melody: [72, 76, 77, 0, 81, 0, 77, 0, 74, 79, 83, 0, 79, 0, 83, 0, 84, 0, 0, 0, 0, 0, 0, 0]
+    },
+    retry: { bpm: 96, lead: "pluck", roots: [48], melody: [67, 0, 64, 0, 72, 0, 0, 0] }
+  };
+  function instrument(ctx, name) {
+    const rate2 = 22050;
+    const life = { pluck: 0.56, reed: 0.43, bass: 0.38, bell: 1.45, tap: 0.085, kick: 0.23 }[name];
+    const buffer = ctx.createBuffer(1, Math.ceil(rate2 * life), rate2);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate2, p = t * 2 * Math.PI * 261.626;
+      const attack = name === "reed" ? 0.033 : 6e-3;
+      const env = Math.min(1, t / attack) * (1 - i / samples.length) ** (name === "reed" ? 1.25 : 3);
+      let wave;
+      switch (name) {
+        case "pluck":
+          wave = Math.sin(p) + 0.36 * Math.sin(2 * p) + 0.28 * Math.sin(4.01 * p) * Math.exp(-24 * t);
+          break;
+        case "reed":
+          wave = Math.sin(p) + 0.38 * Math.sin(2 * p) + 0.22 * Math.sin(3 * p);
+          break;
+        case "bell":
+          wave = Math.sin(p) + 0.3 * Math.sin(2.78 * p) + 0.23 * Math.sin(4.05 * p);
+          break;
+        case "bass":
+          wave = Math.sin(p) + 0.45 * Math.sin(2 * p) + 0.15 * Math.sin(3 * p);
+          break;
+        case "kick":
+          wave = Math.sin(2 * Math.PI * (72 * t + 2.4 * (1 - Math.exp(-55 * t))));
+          break;
+        case "tap":
+          wave = Math.random() * 2 - 1;
+          break;
+      }
+      samples[i] = wave * env * 0.58;
+    }
+    return buffer;
+  }
+  function themeFor(game) {
+    if (!game || game.phase === "practice") return "club";
+    if (game.phase === "won") return "victory";
+    if (game.phase === "lost") return "retry";
+    return game.bossArrived ? "boss" : "adventure";
+  }
+  var Soundtrack = class {
+    constructor(ctx) {
+      this.ctx = ctx;
+      this.samples = /* @__PURE__ */ new Map();
+      this.notes = /* @__PURE__ */ new Set();
+      this.step = 0;
+      this.nextNote = 0;
+      this.musicLevel = -1;
+      this.ambienceLevel = -1;
+      this.duckUntil = 0;
+      this.music = ctx.createGain();
+      this.ambience = ctx.createGain();
+      for (const bus of [this.music, this.ambience]) {
+        bus.gain.value = 0;
+        bus.connect(ctx.destination);
+      }
+    }
+    duck() {
+      this.duckUntil = this.ctx.currentTime + 0.55;
+    }
+    play(name, pitch, at, level) {
+      let sample = this.samples.get(name);
+      if (!sample) {
+        sample = instrument(this.ctx, name);
+        this.samples.set(name, sample);
+      }
+      const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+      source.buffer = sample;
+      source.playbackRate.value = 2 ** ((pitch - 60) / 12);
+      gain.gain.value = level;
+      source.connect(gain);
+      gain.connect(this.music);
+      this.notes.add(source);
+      source.onended = () => {
+        this.notes.delete(source);
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start(at);
+    }
+    barStep(score, step, at, intensity) {
+      const note = score.melody[step], root = score.roots[Math.floor(step / 8)], beat = step % 8;
+      if (note) this.play(score.lead, note, at, 0.083);
+      if (beat === 0 || beat === 4) this.play("bass", beat ? root + 7 : root, at, 0.084);
+      if (this.theme === "club" && beat === 6) this.play("bell", root + 24, at, 0.029);
+      if (this.theme === "victory" && beat === 0) this.play("reed", root + 19, at, 0.08);
+      if (intensity >= 1) {
+        if (beat === 0 || beat === 4) this.play("kick", 60, at, 0.105);
+        if (beat === 2 || beat === 6) this.play("tap", 60, at, 0.051);
+        if (beat === 3 || beat === 7) this.play("bass", root + 12, at, 0.046);
+      }
+      if (intensity >= 2 && beat % 2) this.play("bell", root + (beat === 3 ? 31 : 24), at, 0.041);
+      if (intensity === 3 && beat % 2) this.play("tap", 66, at, 0.028);
+    }
+    stopMusic() {
+      for (const source of this.notes) source.stop();
+      this.notes.clear();
+      this.nextNote = 0;
+    }
+    stopBed() {
+      this.loop?.stop();
+      this.loop?.disconnect();
+      this.loop = void 0;
+    }
+    stop(reset = true) {
+      this.stopMusic();
+      this.stopBed();
+      this.duckUntil = 0;
+      if (reset) {
+        this.theme = void 0;
+        this.step = 0;
+      }
+    }
+    update(game, mix) {
+      const theme = themeFor(game);
+      const stage2 = game?.phase === "playing" && !game.evolution.intro ? game.level.theme : void 0;
+      if (theme !== this.theme) {
+        this.stopMusic();
+        this.theme = theme;
+        this.step = 0;
+      }
+      if (!stage2 || !mix.ambience || stage2 !== this.habitat) this.stopBed();
+      if (stage2 && mix.ambience && !this.loop) {
+        if (this.habitat !== stage2 || !this.bed) {
+          this.bed = makeAmbience(this.ctx, stage2);
+          this.habitat = stage2;
+        }
+        this.loop = this.ctx.createBufferSource();
+        this.loop.buffer = this.bed;
+        this.loop.loop = true;
+        this.loop.connect(this.ambience);
+        this.loop.start();
+      }
+      const now = this.ctx.currentTime;
+      const warning = game?.hazards.some((mark) => !mark.fired && mark.wait < 0.65);
+      const duck = warning || now < this.duckUntil ? 0.35 : 1;
+      const soft = game?.phase === "upgrade" || game?.phase === "practice" || !!game?.evolution.intro;
+      const music = mix.music / 100 * duck * (soft ? 0.38 : 1);
+      const ambience = mix.ambience / 100 * duck;
+      if (music !== this.musicLevel) {
+        this.music.gain.setTargetAtTime(music, now, music < this.musicLevel ? 0.025 : 0.12);
+        this.musicLevel = music;
+      }
+      if (ambience !== this.ambienceLevel) {
+        this.ambience.gain.setTargetAtTime(ambience, now, 0.055);
+        this.ambienceLevel = ambience;
+      }
+      if (!mix.music) {
+        if (this.nextNote) this.stopMusic();
+        return;
+      }
+      const score = scores[theme];
+      if (this.nextNote < now || !this.nextNote) {
+        this.nextNote = now + (this.step === 0 && (theme === "boss" || theme === "victory" || theme === "retry") ? 0.42 : 0.025);
+      }
+      while (this.nextNote < now + 0.13) {
+        if (this.step >= score.melody.length) {
+          if (theme === "victory" || theme === "retry") return;
+          this.step = 0;
+        }
+        const intense = game && game.bossEnraged;
+        const boss = intense ? game.boss : void 0;
+        const intensity = soft || !game || game.phase !== "playing" ? 0 : boss && boss.hp <= boss.maxHp / 4 ? 3 : intense ? 2 : game.elapsed >= 45 || game.bossArrived ? 1 : 0;
+        if (game?.phase === "playing" && !soft && game.evolution.active && this.step % 2 === 0) {
+          const root = score.roots[Math.floor(this.step / 8)];
+          this.play("bell", root + [24, 31, 36, 31][this.step % 8 / 2], this.nextNote, 0.054);
+        }
+        this.barStep(score, this.step++, this.nextNote, intensity);
+        this.nextNote += 30 / score.bpm;
+      }
+    }
+  };
+
   // pokemon_fight/ts/audio.ts
+  var timbres = {
+    metal: { wave: "triangle", launch: [230, 140], hit: [165, 817], sweep: 0.5, band: 2600, decay: 0.14 },
+    ghost: { wave: "sine", launch: [360, 540], hit: [494, 740], sweep: 1.4, band: 680, decay: 0.23 },
+    water: { wave: "sine", launch: [920, 1100, 1320], hit: [680, 1046], sweep: 0.68, band: 3500, decay: 0.08 },
+    fire: { wave: "sawtooth", launch: [155, 85], hit: [145, 92], sweep: 0.4, band: 430, decay: 0.21 },
+    gust: { wave: "triangle", launch: [300, 450, 600], hit: [350, 175], sweep: 0.6, band: 1450, decay: 0.16 },
+    psychic: { wave: "sine", launch: [560, 840, 1120], hit: [880, 1319], sweep: 1.05, band: 2200, decay: 0.19 },
+    meteor: { wave: "triangle", launch: [200, 130, 260], hit: [110, 330], sweep: 0.45, band: 940, decay: 0.18 },
+    bubble: { wave: "sine", launch: [480, 720, 540], hit: [380, 760], sweep: 1.75, band: 1850, decay: 0.1 }
+  };
+  var tones = {
+    attack: [330],
+    hurt: [140, 100],
+    pickup: [620, 830],
+    special: [440, 660, 880],
+    combo: [523, 784, 1046, 1318],
+    firefly: [784, 1046],
+    moonlight: [392, 587, 784, 1175],
+    crystal: [1046, 784, 1318],
+    power: [523, 784, 1046, 1568],
+    block: [750, 510],
+    charge: [180, 230],
+    upgrade: [523, 659, 880],
+    objective: [523, 784, 1046],
+    boss: [160, 200, 240],
+    won: [523, 659, 784, 1046],
+    lost: [330, 260, 220],
+    rescue: [392, 523, 784]
+  };
   var Sounds = class {
     constructor() {
       this.enabled = true;
       this.context = null;
+      this.mix = { ...defaultMix };
       this.recent = /* @__PURE__ */ new Map();
+      this.voices = /* @__PURE__ */ new Set();
     }
     unlock() {
+      if (!this.enabled) return;
       try {
         this.context ?? (this.context = new AudioContext());
         void this.context.resume().catch(() => void 0);
       } catch {
       }
     }
-    play(event) {
-      const context = this.context;
-      if (!this.enabled || !context || context.state !== "running") return;
-      if (context.currentTime - (this.recent.get(event) ?? -10) < (event === "block" ? 0.25 : 0.12)) return;
-      this.recent.set(event, context.currentTime);
-      const tones = {
-        attack: [330],
-        hurt: [140, 100],
-        pickup: [620, 830],
-        special: [440, 660, 880],
-        metal: [230, 140],
-        ghost: [360, 540],
-        water: [920, 1100, 1320],
-        fire: [155, 85],
-        combo: [523, 784, 1046, 1318],
-        firefly: [784, 1046],
-        moonlight: [392, 587, 784, 1175],
-        meteor: [200, 130, 260],
-        bubble: [480, 720, 540],
-        gust: [300, 450, 600],
-        psychic: [560, 840, 1120],
-        crystal: [1046, 784, 1318],
-        power: [523, 784, 1046, 1568],
-        block: [750],
-        charge: [180, 230],
-        upgrade: [523, 659, 880],
-        objective: [523, 784, 1046],
-        boss: [160, 200, 240],
-        won: [523, 659, 784, 1046],
-        lost: [330, 260, 220],
-        rescue: [392, 523, 784]
+    update(game) {
+      if (!this.enabled || !this.context || this.context.state !== "running" || game?.phase === "paused") return;
+      this.background ?? (this.background = new Soundtrack(this.context));
+      this.background.update(game, this.mix);
+    }
+    stop(reset = true) {
+      this.background?.stop(reset);
+      this.stopEffects();
+    }
+    stopEffects() {
+      for (const source of this.voices) source.stop();
+      this.voices.clear();
+      this.recent.clear();
+    }
+    ready(key, interval) {
+      const ctx = this.context;
+      if (!this.enabled || !this.mix.effects || !ctx || ctx.state !== "running") return null;
+      if (ctx.currentTime - (this.recent.get(key) ?? -10) < interval) return null;
+      this.recent.set(key, ctx.currentTime);
+      return ctx;
+    }
+    // Keep six slots free for alerts and signature moves, including scheduled notes.
+    voice(ctx, source, start, duration, volume, filter) {
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(volume * this.mix.effects / 80, start + 6e-3);
+      gain.gain.exponentialRampToValueAtTime(1e-4, start + duration);
+      if (filter) {
+        source.connect(filter);
+        filter.connect(gain);
+      } else source.connect(gain);
+      gain.connect(ctx.destination);
+      this.voices.add(source);
+      source.onended = () => {
+        this.voices.delete(source);
+        source.disconnect();
+        filter?.disconnect();
+        gain.disconnect();
       };
+      source.start(start);
+      source.stop(start + duration + 0.01);
+    }
+    notes(ctx, frequencies, wave, spacing, duration, sweep, volume, limit = 16) {
+      const now = ctx.currentTime;
+      for (let i = 0; i < frequencies.length && this.voices.size < limit; i++) {
+        const osc = ctx.createOscillator(), start = now + i * spacing;
+        osc.type = wave;
+        osc.frequency.setValueAtTime(frequencies[i], start);
+        osc.frequency.exponentialRampToValueAtTime(frequencies[i] * sweep, start + duration);
+        this.voice(ctx, osc, start, duration, volume);
+      }
+    }
+    element(ctx, kind, hit, companion = false) {
+      const tone = timbres[kind], level = companion ? 0.46 : 1;
+      const pitch = 0.96 + Math.random() * 0.08;
+      this.notes(
+        ctx,
+        hit ? tone.hit : tone.launch,
+        tone.wave,
+        hit ? 0.022 : 0.048,
+        tone.decay,
+        tone.sweep * pitch,
+        (hit ? 0.039 : 0.021) * level,
+        10
+      );
+      if (this.voices.size >= 10) return;
+      if (!this.noise) {
+        this.noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.26), ctx.sampleRate);
+        const data = this.noise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      }
+      const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+      source.buffer = this.noise;
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(tone.band * pitch, ctx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(tone.band * (hit ? 0.38 : 1.6), ctx.currentTime + tone.decay);
+      this.voice(ctx, source, ctx.currentTime, tone.decay, (hit ? 0.055 : 0.03) * level, filter);
+    }
+    impacts(batch) {
+      if (!batch.length) return;
+      const breaking = batch.some((hit2) => hit2.result === "break");
+      const defeat = batch.some((hit2) => hit2.result === "defeat");
+      if (breaking || defeat) {
+        const ctx2 = this.ready(breaking ? "break" : "defeat", 0.16);
+        if (ctx2) this.notes(ctx2, breaking ? [1320, 830, 440] : [660, 988], "triangle", 0.045, 0.13, breaking ? 0.64 : 1.05, 0.036, 12);
+      }
+      const hit = batch.find((item) => !item.companion && (item.result === "hit" || item.result === "defeat")) ?? batch.find((item) => item.result === "hit" || item.result === "defeat");
+      if (!hit) return;
+      const ctx = this.ready("contact", 0.08);
+      if (ctx) this.element(ctx, hit.element, true, hit.companion);
+    }
+    play(event, character = "steelix") {
+      if (event === "charge" || event === "hurt" || event === "boss" || event.startsWith("special-")) this.background?.duck();
+      const ctx = this.ready(event, event === "block" ? 0.25 : 0.12);
+      if (!ctx) return;
+      if (event === "evolve" || event === "ultimate") {
+        const root = FORMS[character].note;
+        const reveal = event === "evolve";
+        const chord = reveal ? [1, 1.25, 1.5, 2, 2.5, 3] : [1, 1.5, 2, 3];
+        this.notes(
+          ctx,
+          chord.map((ratio) => root * ratio),
+          reveal ? "sine" : "triangle",
+          reveal ? 0.15 : 0.044,
+          reveal ? 0.48 : 0.42,
+          reveal ? 1.09 : 0.98,
+          0.044
+        );
+        return;
+      }
+      if (event in timbres) {
+        this.element(ctx, event, false);
+        return;
+      }
       const signature = event.startsWith("special-") ? SPECIAL_SOUNDS[event.slice(8)] : void 0;
-      const notes = signature?.notes ?? tones[event];
-      notes.forEach((frequency, index) => {
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        const attack = ["attack", "metal", "ghost", "water", "fire", "gust", "psychic", "meteor", "bubble"].includes(event);
-        const start = context.currentTime + index * (signature?.spacing ?? (event === "water" ? 0.045 : 0.09));
-        const duration = signature?.duration ?? (event === "ghost" ? 0.2 : event === "water" ? 0.065 : 0.14);
-        oscillator.type = signature?.wave ?? (event === "ghost" || event === "attack" ? "sine" : event === "water" ? "square" : event === "fire" ? "sawtooth" : "triangle");
-        oscillator.frequency.setValueAtTime(frequency, start);
-        oscillator.frequency.exponentialRampToValueAtTime(frequency * (signature?.sweep ?? (event === "ghost" ? 1.4 : event === "metal" || event === "fire" ? 0.5 : 0.85)), start + duration);
-        gain.gain.setValueAtTime(0, start);
-        gain.gain.linearRampToValueAtTime(attack ? 0.023 : 0.05, start + 8e-3);
-        gain.gain.exponentialRampToValueAtTime(1e-3, start + duration);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.onended = () => {
-          oscillator.disconnect();
-          gain.disconnect();
-        };
-        oscillator.start(start);
-        oscillator.stop(start + duration + 0.02);
-      });
+      const frequencies = signature?.notes ?? tones[event];
+      this.notes(
+        ctx,
+        frequencies,
+        signature?.wave ?? "triangle",
+        signature?.spacing ?? 0.09,
+        signature?.duration ?? 0.14,
+        signature?.sweep ?? 0.85,
+        0.05
+      );
     }
   };
 
@@ -3826,11 +5609,18 @@ var __PocketArena = (() => {
   var validHero = (id) => HEROES.some((item) => item.id === id);
   var validStage = (id) => STAGES.some((item) => item.id === id);
   function preferences() {
-    const defaults = { character: "steelix", buddy: "duskull", companion: true, difficulty: DEFAULT_DIFFICULTY, difficultyVersion: 2, practiced: false, sound: true, stage: 0, cleared: [], bonuses: [] };
+    const defaults = { character: "steelix", buddy: "duskull", companion: true, difficulty: DEFAULT_DIFFICULTY, difficultyVersion: 2, practiced: false, sound: true, mix: { ...defaultMix }, stage: 0, cleared: [], bonuses: [] };
     try {
       const saved = JSON.parse(localStorage.getItem("pocket-arena-v1") ?? "null");
       if (!saved || typeof saved !== "object") return defaults;
+      for (const channel of Object.keys(defaultMix)) {
+        const level = saved.mix?.[channel];
+        if (typeof level === "number" && Number.isFinite(level) && level >= 0 && level <= 100) {
+          defaults.mix[channel] = Math.round(level);
+        }
+      }
       return {
+        mix: defaults.mix,
         character: validHero(saved.character) ? saved.character : defaults.character,
         buddy: validHero(saved.buddy) ? saved.buddy : defaults.buddy,
         companion: typeof saved.companion === "boolean" ? saved.companion : true,
@@ -3869,8 +5659,11 @@ var __PocketArena = (() => {
       this.lastPhase = null;
       this.lastHp = -1;
       this.progressFinished = false;
+      this.focusLost = false;
+      this.previousLevels = { ...defaultMix };
       this.renderer = new ArenaRenderer(element("arena"), this.art);
       this.sound.enabled = this.prefs.sound;
+      this.sound.mix = this.prefs.mix;
       this.makeSelection();
       this.makeStages();
       this.bindControls();
@@ -3901,6 +5694,7 @@ var __PocketArena = (() => {
         button.style.setProperty("--hero-color", item.color);
         button.innerHTML = '<span class="portrait-frame"><canvas id="portrait-' + item.id + '" width="384" height="256" aria-hidden="true"></canvas><span class="selected-mark" aria-hidden="true">&#10003;</span></span><span class="character-name">' + item.name + '</span><span class="character-title">' + item.title + "</span>";
         button.addEventListener("click", () => {
+          this.sound.unlock();
           this.prefs.character = item.id;
           if (this.prefs.buddy === item.id) this.prefs.buddy = HEROES.find((other) => other.id !== item.id).id;
           this.refreshSelection();
@@ -3952,6 +5746,7 @@ var __PocketArena = (() => {
           button.dataset.stage = String(item.id);
           button.style.setProperty("--stage-color", item.colors.accent);
           button.addEventListener("click", () => {
+            this.sound.unlock();
             this.prefs.stage = item.id;
             this.refreshStages();
             this.save();
@@ -3987,6 +5782,10 @@ var __PocketArena = (() => {
       });
       element("choose-again").addEventListener("click", () => this.home());
       element("pause-home").addEventListener("click", () => this.home());
+      element("skip-evolution").addEventListener("click", () => {
+        this.game?.finishEvolution();
+        element("arena").focus({ preventScroll: true });
+      });
       element("pause").addEventListener("click", () => this.pause());
       element("resume").addEventListener("click", () => this.resume());
       element("restart").addEventListener("click", () => this.start(false));
@@ -4000,13 +5799,28 @@ var __PocketArena = (() => {
         this.prefs.practiced = false;
         this.start(true);
       });
-      element("sound").addEventListener("click", () => {
+      for (const id of ["sound", "pause-sound"]) element(id).addEventListener("click", () => {
         this.sound.enabled = !this.sound.enabled;
         this.prefs.sound = this.sound.enabled;
-        this.sound.unlock();
+        if (this.sound.enabled) this.sound.unlock();
+        else this.sound.stop();
         this.updateSound();
         this.save();
       });
+      for (const channel of Object.keys(defaultMix)) {
+        const slider = element("level-" + channel);
+        const button = element("toggle-" + channel);
+        const set = (level) => {
+          if (this.prefs.mix[channel] > 0) this.previousLevels[channel] = this.prefs.mix[channel];
+          this.prefs.mix[channel] = level;
+          if (channel === "effects" && !level) this.sound.stopEffects();
+          this.sound.unlock();
+          this.updateSound();
+          this.save();
+        };
+        slider.addEventListener("input", () => set(Number(slider.value)));
+        button.addEventListener("click", () => set(this.prefs.mix[channel] ? 0 : this.previousLevels[channel]));
+      }
       element("companion").addEventListener("change", () => {
         this.prefs.companion = element("companion").checked;
         this.refreshSelection();
@@ -4026,7 +5840,7 @@ var __PocketArena = (() => {
       window.addEventListener("keydown", (event) => {
         const modal = !element("upgrade-panel").hidden ? element("upgrade-panel") : !element("pause-panel").hidden ? element("pause-panel") : !element("result-panel").hidden ? element("result-panel") : null;
         if (modal && event.key === "Tab") {
-          const buttons = Array.from(modal.querySelectorAll("button")).filter((button) => !button.hidden && !button.disabled);
+          const buttons = Array.from(modal.querySelectorAll("button, input")).filter((button) => !button.hidden && !button.disabled);
           const index = buttons.indexOf(document.activeElement);
           if (event.shiftKey && index <= 0) {
             event.preventDefault();
@@ -4037,6 +5851,11 @@ var __PocketArena = (() => {
           }
         }
         if (!this.game) return;
+        if (this.game.evolution.intro && this.game.phase === "playing" && (event.code === "Space" || event.code === "Enter")) {
+          event.preventDefault();
+          this.game.finishEvolution();
+          return;
+        }
         if (this.game.phase === "upgrade") {
           if (!event.repeat && ["Digit1", "Digit2", "Digit3"].includes(event.code)) {
             event.preventDefault();
@@ -4056,9 +5875,19 @@ var __PocketArena = (() => {
         }
       });
       window.addEventListener("keyup", (event) => this.keys.delete(event.code));
-      window.addEventListener("blur", () => this.pause());
+      const quiet = () => {
+        if (this.game?.phase === "playing" || this.game?.phase === "practice") this.pause();
+        else this.sound.stop(false);
+      };
+      window.addEventListener("blur", () => {
+        this.focusLost = true;
+        quiet();
+      });
+      window.addEventListener("focus", () => {
+        this.focusLost = false;
+      });
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) this.pause();
+        if (document.hidden) quiet();
       });
       const joystick = element("joystick");
       const update = (event) => {
@@ -4093,8 +5922,16 @@ var __PocketArena = (() => {
       });
     }
     updateSound() {
-      text("sound", this.sound.enabled ? "Sound on" : "Sound off");
-      element("sound").setAttribute("aria-pressed", String(this.sound.enabled));
+      for (const id of ["sound", "pause-sound"]) {
+        text(id, this.sound.enabled ? "Sound on" : "Sound off");
+        element(id).setAttribute("aria-pressed", String(this.sound.enabled));
+      }
+      for (const channel of Object.keys(defaultMix)) {
+        const level = this.prefs.mix[channel];
+        element("level-" + channel).value = String(level);
+        element("toggle-" + channel).setAttribute("aria-pressed", String(level > 0));
+        text("value-" + channel, level ? level + "%" : "Off");
+      }
     }
     clearInput() {
       this.keys.clear();
@@ -4106,6 +5943,7 @@ var __PocketArena = (() => {
       element("stick-knob").style.transform = "translate(0,0)";
     }
     start(practice = !this.prefs.practiced) {
+      this.sound.stop();
       this.sound.unlock();
       this.save();
       this.clearInput();
@@ -4127,6 +5965,7 @@ var __PocketArena = (() => {
       element("arena").focus({ preventScroll: true });
     }
     home() {
+      this.sound.stop();
       this.game = null;
       this.clearInput();
       document.body.classList.remove("in-battle");
@@ -4135,18 +5974,22 @@ var __PocketArena = (() => {
       element("pause-panel").hidden = true;
       element("result-panel").hidden = true;
       element("upgrade-panel").hidden = true;
+      element("menu-mix").append(element("mix"));
       this.refreshStages();
       element("start").focus({ preventScroll: true });
     }
     pause() {
       this.clearInput();
       if (!this.game || !["practice", "playing"].includes(this.game.phase)) return;
+      element("pause-mix").append(element("mix"));
+      this.sound.stop(false);
       this.game.pause();
       element("pause-panel").hidden = false;
       element("resume").focus({ preventScroll: true });
     }
     resume() {
       if (!this.game || this.game.phase !== "paused") return;
+      this.sound.unlock();
       this.game.resume();
       this.clearInput();
       this.lastTime = 0;
@@ -4205,10 +6048,16 @@ var __PocketArena = (() => {
           this.game.step(1 / 60, this.input());
           this.accumulator -= 1 / 60;
         }
-        for (const event of this.game.events.splice(0)) this.sound.play(event);
+        if (this.renderer.reducedMotion && this.game.evolution.intro > 0 && this.game.evolution.intro < INTRO_SECONDS - 0.55) {
+          this.game.finishEvolution();
+        }
+        for (const event of this.game.events.splice(0)) this.sound.play(event, this.game.options.character);
+        this.sound.impacts(this.game.impacts);
         this.renderer.draw(this.game, time / 1e3);
+        this.game.impacts.length = 0;
         this.hud();
       }
+      if (!document.hidden && !this.focusLost) this.sound.update(this.game);
       requestAnimationFrame((next) => this.frame(next));
     }
     hud() {
@@ -4236,7 +6085,7 @@ var __PocketArena = (() => {
           text("next-stage", next ? "Next: " + next.name : "Adventure complete");
           text("result-title", game.phase === "won" ? this.prefs.cleared.length === STAGES.length ? "All " + STAGES.length + " badges earned!" : game.level.name + " cleared!" : "A good try, trainer!");
           text("result-description", game.phase === "won" ? "You defeated " + game.level.boss.name + " with " + hero(this.prefs.character).name + ". " + (game.objectiveComplete ? "Bonus badge earned, too!" : "Try the bonus mission next time.") : "Every battle is practice. Try moving away from the glowing danger zones.");
-          text("result-stats", game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played" + (game.crystals.length ? "  /  " + game.crystalsBroken + " crystal tricks" : "") + (game.lanterns.length ? "  /  " + game.moonlightsLit + " moonlights lit" : "") + (game.tricks.length ? "  /  " + game.tricksUsed + " arena tricks" : ""));
+          text("result-stats", (game.evolution.used ? FORMS[game.options.character].name + " / " : "") + game.defeated + " challengers cleared  /  " + this.clock(game.elapsed) + " played" + (game.crystals.length ? "  /  " + game.crystalsBroken + " crystal tricks" : "") + (game.lanterns.length ? "  /  " + game.moonlightsLit + " moonlights lit" : "") + (game.tricks.length ? "  /  " + game.tricksUsed + " arena tricks" : ""));
           const playerCombo2 = game.comboForActor(game.player);
           text("result-powerups", game.upgradesTaken.map((id) => UPGRADES.find((item) => item.id === id)?.name ?? "").join(" + ") + (playerCombo2 ? " / Combo: " + playerCombo2.name : ""));
           element("result-powerups").hidden = game.upgradesTaken.length === 0;
@@ -4267,8 +6116,16 @@ var __PocketArena = (() => {
       const warning = game.hazards.find((hazard) => !hazard.fired);
       text("boss-tip", warning && game.lanterns.some((lantern) => lantern.light > 0) ? "Dodge the ground marks! Moonlight catches shots." : warning && game.crystalFocus ? "Lure the cracks into a tall crystal!" : warning ? warning.kind === "line" ? "Dodge the stripe!" : "Leave the circle!" : "Find an opening!");
       element("practice-tip").hidden = game.stage !== "PRACTICE";
-      text("toast", game.announcementTime > 0 ? game.announcement : "");
-      element("toast").hidden = game.announcementTime <= 0;
+      const evo = game.evolution;
+      const ready = evo.energy === 100 && game.upgradesTaken.length === 2;
+      const hint = ready && game.phase === "playing" && !warning && !game.featuredSpecial && game.announcementTime <= 0;
+      text("toast", hint ? "Super ready! Move close to a rival." : game.announcementTime > 0 ? game.announcement : "");
+      element("toast").hidden = !hint && game.announcementTime <= 0 || evo.intro > 0;
+      element("skip-evolution").hidden = evo.intro <= 0 || game.phase !== "playing";
+      element("evolution-status").hidden = game.stage === "PRACTICE";
+      const form = FORMS[game.options.character];
+      text("evolution-status", evo.intro ? form.name : evo.active > 0 ? "Super " + Math.ceil(evo.active) + "s" : evo.used ? "Super used" : evo.energy === 100 ? ready ? "Super ready!" : "Super at Lv 3" : "Super " + evo.energy + "%");
+      element("evolution-status").classList.toggle("active", evo.active > 0);
       this.updateSpecialNotice(game);
     }
     updateSpecialNotice(game) {
@@ -4277,8 +6134,8 @@ var __PocketArena = (() => {
       const spec = special ? hero(special.hero) : void 0;
       text("special-status", special?.companion && spec ? "Buddy special! " + spec.name + ": " + spec.special : "");
     }
-    clock(seconds) {
-      return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+    clock(seconds2) {
+      return Math.floor(seconds2 / 60) + ":" + String(Math.floor(seconds2 % 60)).padStart(2, "0");
     }
   };
   var app;

@@ -263,3 +263,165 @@ test("Bubble springs stop fast hostile shots and aurora mirrors return them as f
     game.phase = "won"; const state = JSON.stringify(game); game.step(dt); assert.equal(JSON.stringify(game), state);
   }
 });
+
+test("Every hero reports its own direct contact and defeat at the target, without replaying damage ticks", () => {
+  for (const spec of HEROES) {
+    const game = new ArenaGame({ character: spec.id, buddy: null, difficulty: "standard", seed: 10 });
+    game.bossArrived = true;
+    const target = rival("dummy");
+    game.enemies = [target];
+    const initial = { x: target.x, y: target.y };
+    for (let i = 0; i < 90 && !game.impacts.length; i++) game.step(dt);
+    assert.deepEqual(game.impacts[0], { ...initial, result: "hit", element: spec.attack, companion: false }, spec.id);
+    target.hp = 0.001;
+    advance(game, 2);
+    const defeats = game.impacts.filter(item => item.result === "defeat");
+    assert.equal(defeats.length, 1, spec.id);
+    assert.equal(defeats[0].element, spec.attack);
+  }
+  const game = new ArenaGame({ character: "duskull", buddy: null, difficulty: "standard", seed: 3 });
+  game.bossArrived = true;
+  game.player.cooldown = 100;
+  game.enemies = [{ ...rival("dummy"), haunt: 3, hauntDps: 10, hp: 15 }];
+  advance(game, 1);
+  assert.equal(game.hits, 60);
+  assert.equal(game.impacts.length, 0);
+  advance(game, 1);
+  assert.deepEqual(game.impacts.map(event => [event.element, event.result]), [["ghost", "defeat"]]);
+});
+
+test("Blocks, the first guard break, repeat hits and buddy hits have separate feedback", () => {
+  for (const character of ["steelix", "metagross"]) {
+    const game = new ArenaGame({ character, buddy: null, difficulty: "relaxed", seed: 4 });
+    game.bossArrived = true;
+    game.enemies = [rival("guard")];
+    advance(game, 1.7);
+    const results = game.impacts.map(event => event.result);
+    if (character === "steelix") assert.ok(results.includes("block") && !results.includes("break"));
+    else {
+      assert.equal(results.filter(result => result === "break").length, 1);
+      assert.ok(results.filter(result => result === "hit").length >= 2);
+    }
+  }
+  const game = new ArenaGame({ character: "steelix", buddy: "greninja", difficulty: "standard", seed: 10 });
+  game.bossArrived = true;
+  game.player.cooldown = 100;
+  game.enemies = [rival("dummy")];
+  advance(game, 0.7);
+  assert.ok(game.impacts.length > 0 && game.impacts.every(item => item.companion && item.element === "water"));
+});
+
+function readyToEvolve(character, buddy = null) {
+  const game = new ArenaGame({ character, buddy, difficulty: "standard", seed: 42 });
+  for (const time of [27.99, 57.99]) {
+    game.elapsed = time;
+    game.step(dt);
+    game.chooseUpgrade(game.upgradeChoices[0].id);
+  }
+  assert.equal(game.evolution.energy, 40);
+  game.evolution.gain(60);
+  if (game.buddy) game.buddy.cooldown = 100; // Isolate the ultimate from buddy knockback.
+  game.bossArrived = true;
+  game.player.cooldown = 100;
+  game.player.energy = 0;
+  game.enemies = [rival("dummy")];
+  game.step(dt);
+  assert.equal(game.evolution.intro, 2);
+  return game;
+}
+
+test("Super Evolution freezes combat, supports skip, lasts 18 combat seconds and cannot repeat", () => {
+  for (const skip of [false, true]) {
+    const game = readyToEvolve("steelix");
+    const frozen = JSON.stringify([game.player, game.elapsed, game.enemies, game.shots]);
+    for (let i = 0; i < 60; i++) game.step(dt, { x: 1, y: 0 });
+    assert.equal(JSON.stringify([game.player, game.elapsed, game.enemies, game.shots]), frozen);
+    game.pause();
+    const remaining = game.evolution.intro;
+    advance(game, 3); game.finishEvolution();
+    assert.equal(game.evolution.intro, remaining);
+    game.resume();
+    if (skip) game.finishEvolution();
+    else advance(game, 1);
+    assert.equal(game.evolution.active, 18);
+    game.finishEvolution();
+    assert.equal(game.evolution.strikes.length, 3);
+    game.pause(); advance(game, 5);
+    assert.equal(game.evolution.active, 18);
+    game.resume();
+    advance(game, 18.1);
+    assert.equal(game.evolution.active, 0);
+    assert.ok(game.player.shield > 0);
+    game.evolution.gain(100);
+    advance(game, 1);
+    assert.equal(game.evolution.energy, 0);
+    assert.equal(game.events.filter(event => event === "ultimate").length, 1);
+    assert.equal(new ArenaGame(game.options).evolution.used, false);
+  }
+});
+
+test("All eight ultimates have real combat effects including control, ally support and returning shots", () => {
+  for (const { id } of HEROES) {
+    const game = readyToEvolve(id, "steelix");
+    const enemy = game.enemies[0];
+    game.buddy.cooldown = 100; game.buddy.energy = 0;
+    game.player.hp = 2; game.buddy.hp = 2;
+    game.finishEvolution();
+    const evo = game.evolution;
+    game.player.cooldown = 100;
+    if (id === "duskull") {
+      assert.equal(game.shots.filter(s => s.ultimate && s.kind === "ghost").length, 5);
+      assert.equal(game.spiritPositions(game.player).length, 5);
+    }
+    if (id === "greninja") {
+      assert.ok(game.shots.some(s => s.ultimate && s.boomerang));
+      advance(game, 0.65);
+      assert.ok(game.shots.some(s => s.ultimate && s.returning));
+    }
+    if (id === "metagross") assert.equal(evo.strikes.length, 5);
+    if (id === "darmanitan") assert.equal(evo.strikes.length, 4);
+    if (id === "araquanid") assert.ok(game.buddy.shield >= 4);
+    advance(game, 0.45);
+    if (id === "salamence") assert.ok(enemy.y > 350, "Hurricane pulls a normal rival inward");
+    if (id === "steelix") assert.ok(enemy.y < 350 && enemy.guardBroken > 0);
+    if (id === "espathra") assert.ok(game.player.hp > 2 && game.buddy.hp > 2);
+    if (id === "araquanid") assert.ok(enemy.slow > 0);
+    if (id === "darmanitan") assert.ok(game.flames.length > 0);
+    if (id === "metagross") assert.ok(enemy.guardBroken > 0);
+    advance(game, 3);
+    assert.ok(enemy.hp < 5000, id);
+    assert.equal(evo.strikes.length, 0);
+  }
+});
+
+test("Evolution stars are reachable on every stage and cannot be collected from spawn by auto-attacking", () => {
+  for (const stage of STAGES) {
+    const game = new ArenaGame({ character: "steelix", buddy: null, stage: stage.id, difficulty: "standard", seed: 1 });
+    game.elapsed = 10; game.step(dt);
+    const star = game.evolution.stars[0];
+    assert.ok(star && game.walkable(star, game.player.radius), stage.name);
+    assert.ok(!game.blocked(game.player, star, game.player.radius));
+    assert.equal(game.evolution.energy, 0);
+    Object.assign(game.player, star);
+    game.step(dt); game.step(dt);
+    assert.equal(game.evolution.energy, 15);
+    game.evolution.gain(100);
+    advance(game, 0.5);
+    assert.equal(game.evolution.energy, 100);
+    assert.equal(game.evolution.used, false, "Two upgrade choices are required");
+  }
+});
+
+test("Super stats respect the stronger crystal modifiers, and never boost a buddy's attacks", () => {
+  for (const crystal of [false, true]) {
+    const game = readyToEvolve("steelix", "steelix");
+    game.finishEvolution();
+    game.player.crystalPower = crystal ? 10 : 0;
+    game.buddy.cooldown = 0;
+    game.step(dt);
+    const find = actor => game.shots.find(s => s.source === actor.id);
+    assert.equal(find(game.player).damage, crystal ? 26 : 25);
+    assert.equal(find(game.buddy).damage, 10);
+    assert.equal(game.player.cooldown, 0.8 * (crystal ? 0.78 : 0.85));
+  }
+});

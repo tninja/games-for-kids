@@ -10,12 +10,13 @@ const bundle = fs.readFileSync(new URL("../docs/pokemon_fight/app.js", import.me
 
 async function browser(width = 390, height = 470, storage = new Map(), reducedMotion = false) {
   const nodes = new Map(), all = [], handlers = new Map(), frames = [];
-  const draws = new Map(), tones = [];
+  const draws = new Map(), tones = [], score = [];
   const calls = [], texts = [];
   let now = 0;
   const context = new Proxy({}, {
     get(target, name) {
       if (name in target) return target[name];
+      if (name === "createLinearGradient" || name === "createRadialGradient") return () => ({ addColorStop() {} });
       return (...args) => {
         draws.set(name, (draws.get(name) ?? 0) + 1);
         if (calls.length < 20000 && name !== "drawImage") calls.push([name, ...args]);
@@ -62,9 +63,9 @@ async function browser(width = 390, height = 470, storage = new Map(), reducedMo
     hasPointerCapture(id) { return this.captures.has(id); }
     releasePointerCapture(id) { this.captures.delete(id); this.dispatch("lostpointercapture", { pointerId: id }); }
     querySelectorAll(selector) {
-      if (selector !== "button") return [];
+      if (selector !== "button" && selector !== "button, input") return [];
       if (this.id === "upgrade-panel") return nodes.get("upgrade-choices").children;
-      if (this.id === "pause-panel") return ["resume", "restart", "pause-home"].map(id => nodes.get(id));
+      if (this.id === "pause-panel") return ["resume", "pause-sound", "toggle-music", "level-music", "toggle-effects", "level-effects", "toggle-ambience", "level-ambience", "restart", "pause-home"].map(id => nodes.get(id));
       if (this.id === "result-panel") return ["next-stage", "retry", "choose-again"].map(id => nodes.get(id));
       return this.children.filter(child => child.tag === "button");
     }
@@ -96,7 +97,25 @@ async function browser(width = 390, height = 470, storage = new Map(), reducedMo
     destination = {};
     get currentTime() { return now / 1000; }
     resume() { return Promise.resolve(); }
-    createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
+    sampleRate = 44100;
+    createBuffer(_, size, sampleRate) {
+      const data = new Float32Array(size);
+      return { sampleRate, getChannelData() { return data; } };
+    }
+    createBufferSource() {
+      return {
+        playbackRate: { value: 1 }, loop: false, connect() {}, disconnect() {},
+        start(at) {
+          if (this.buffer.sampleRate === 44100) tones.push({ type: "noise" });
+          else score.push({ at, source: this });
+        },
+        stop() { this.stopped = true; this.onended?.(); }
+      };
+    }
+    createBiquadFilter() {
+      return { frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} };
+    }
+    createGain() { return { gain: { setTargetAtTime(value) { this.value = value; }, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
     createOscillator() {
       const record = { type: "", frequency: 0, end: 0 };
       const oscillator = {
@@ -129,7 +148,7 @@ async function browser(width = 390, height = 470, storage = new Map(), reducedMo
     frame();
     return exported.app.game;
   };
-  return { nodes, document, exported, frame, key, start, draws, tones, storage, calls, texts };
+  return { nodes, document, exported, frame, key, start, draws, tones, storage, calls, texts, score, handlers };
 }
 
 test("All eight full-energy moves have distinct silhouettes, sound profiles and phone-readable titles", async () => {
@@ -424,4 +443,257 @@ test("Adventures occupy two rows of five and progression crosses into row two wi
   restored.document.querySelectorAll(".stage-card")[9].click();
   const final = restored.start("metagross", "araquanid"); final.phase = "won"; restored.frame();
   assert.equal(restored.nodes.get("next-stage").hidden, true);
+});
+
+test("The eight new impact sounds layer a unique pitched pair with filtered noise, then throttle repeats", async () => {
+  const ui = await browser();
+  const { sound } = ui.exported.app;
+  const signatures = new Set();
+  for (const hero of ui.exported.HEROES) {
+    const game = ui.start(hero.id);
+    const impact = { x: 500, y: 410, element: hero.attack, result: "hit", companion: false };
+    ui.tones.length = 0;
+    game.impacts.push(impact, impact);
+    ui.frame();
+    assert.equal(game.impacts.length, 0);
+    assert.equal(ui.tones.length, 3);
+    assert.equal(ui.tones[2].type, "noise");
+    signatures.add(ui.tones.slice(0, 2).map(note => note.frequency).join(","));
+    sound.impacts([impact]);
+    assert.equal(ui.tones.length, 3);
+    ui.frame(6);
+    sound.impacts([impact]);
+    assert.equal(ui.tones.length, 6);
+  }
+  assert.equal(signatures.size, 8);
+  ui.nodes.get("sound").click();
+  ui.tones.length = 0;
+  sound.play("fire");
+  sound.impacts([{ result: "break" }, { result: "defeat", element: "fire" }]);
+  assert.equal(ui.tones.length, 0);
+});
+
+test("Voice limits reserve space for warnings and pause releases scheduled sources", async () => {
+  const ui = await browser();
+  ui.start("steelix");
+  const sound = ui.exported.app.sound;
+  let stopped = 0;
+  const ctx = sound.context;
+  for (const factory of ["createBufferSource", "createOscillator"]) {
+    const make = ctx[factory].bind(ctx);
+    ctx[factory] = () => {
+      const source = make();
+      source.stop = when => { if (when === undefined) { stopped++; source.onended(); } };
+      return source;
+    };
+  }
+  for (const hero of ui.exported.HEROES) sound.play(hero.attack);
+  assert.equal(sound.voices.size, 10);
+  sound.play("charge");
+  assert.equal(sound.voices.size, 12);
+  sound.play("special-espathra");
+  assert.equal(sound.voices.size, 16);
+  ui.nodes.get("pause").click();
+  assert.equal(sound.voices.size, 0);
+  assert.equal(stopped, 16);
+});
+
+test("Card motion and particles freeze in pause, clear on restart and honor reduced motion", async () => {
+  for (const reduced of [false, true]) {
+    const ui = await browser(390, 470, new Map(), reduced);
+    const game = ui.start("greninja");
+    const renderer = ui.exported.app.renderer;
+    ui.calls.length = 0;
+    game.enemies = [{ ...game.player, id: 777, kind: "dummy", x: 500, y: 380, hp: 500, timer: 100, turn: 0 }];
+    ui.key("ArrowRight"); ui.frame(7);
+    assert.equal(renderer.particles.count > 0, !reduced);
+    assert.equal(ui.calls.some(call => call[0] === "scale" && call[1] > 1), !reduced);
+    const trace = () => {
+      ui.calls.length = 0;
+      ui.frame();
+      return JSON.stringify(ui.calls);
+    };
+    ui.nodes.get("pause").click();
+    const frozen = trace();
+    ui.frame(7);
+    assert.equal(trace(), frozen);
+    ui.nodes.get("restart").click();
+    ui.frame();
+    assert.equal(renderer.particles.count, 0);
+  }
+});
+
+test("Sustained slow frames reduce rendering costs, stable frames restore detail without changing the game", async () => {
+  const ui = await browser();
+  const game = ui.start("steelix");
+  const { renderer } = ui.exported.app;
+  const canvas = ui.nodes.get("arena");
+  const before = JSON.stringify(game);
+  let time = 1;
+  const frames = (n, rate) => {
+    for (let i = 0; i < n; i++) renderer.draw(game, time += 1 / rate);
+  };
+  frames(25, 24);
+  assert.equal(canvas.width, 390 * 1.5);
+  frames(26, 24);
+  assert.equal(canvas.width, 390);
+  frames(180, 60);
+  assert.equal(canvas.width, 390);
+  frames(450, 60);
+  assert.equal(canvas.width, 780);
+  assert.equal(JSON.stringify(game), before);
+});
+
+test("Music follows the match, softens for upgrades and stops after the victory phrase", async () => {
+  const ui = await browser();
+  ui.frame(2);
+  assert.equal(ui.score.length, 0, "Wait for a gesture");
+  ui.document.querySelectorAll(".character")[0].click(); ui.frame();
+  const sound = ui.exported.app.sound;
+  const track = sound.background;
+  assert.equal(track.theme, "club");
+  const game = ui.start("steelix");
+  assert.equal(track.theme, "adventure");
+  const normal = track.musicLevel;
+  game.elapsed = 27.99; ui.frame(2);
+  assert.equal(game.phase, "upgrade");
+  assert.ok(track.musicLevel < normal && !track.loop);
+  ui.key("Digit1");
+  game.elapsed = 45; ui.frame(135);
+  assert.ok(track.samples.has("kick") && track.samples.has("tap"));
+  game.upgradeRound = 2; game.elapsed = 89.99; ui.frame(2);
+  assert.equal(track.theme, "boss");
+  assert.ok(track.musicLevel < normal);
+  game.boss.hp *= 0.45; ui.frame(70);
+  assert.ok(game.bossEnraged && track.samples.has("bell"));
+  game.phase = "won"; ui.frame(400);
+  assert.equal(track.theme, "victory");
+  assert.ok(!track.loop);
+  const count = ui.score.length;
+  ui.frame(100);
+  assert.equal(ui.score.length, count);
+});
+
+test("Ten habitats have audible bounded loops, distinct living scenery and no animation when paused", async () => {
+  const ui = await browser();
+  const signatures = new Set();
+  for (const stage of ui.exported.STAGES) {
+    ui.document.querySelectorAll(".stage-card")[stage.id].click();
+    const game = ui.start("steelix");
+    const { sound, renderer } = ui.exported.app;
+    const loop = sound.background.loop;
+    assert.equal(sound.background.habitat, stage.theme);
+    assert.ok(loop.loop);
+    const samples = loop.buffer.getChannelData(0);
+    let peak = 0;
+    for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    assert.ok(peak > 0.01 && peak < 1, stage.theme);
+    assert.equal(Math.abs(samples[0]) + Math.abs(samples.at(-1)), 0);
+    const trace = time => {
+      ui.calls.length = 0;
+      renderer.field(time, game);
+      return JSON.stringify(ui.calls);
+    };
+    const first = trace(0);
+    signatures.add(first);
+    assert.notEqual(first, trace(1.6));
+    ui.nodes.get("pause").click(); ui.frame();
+    assert.ok(loop.stopped);
+    assert.equal(sound.background.notes.size, 0);
+    const elapsed = game.elapsed;
+    ui.frame(4); assert.equal(game.elapsed, elapsed);
+    ui.nodes.get("resume").click(); ui.frame();
+    assert.notEqual(loop, sound.background.loop);
+    assert.equal(loop.buffer, sound.background.loop.buffer);
+  }
+  assert.equal(signatures.size, 10);
+});
+
+test("Mixer levels survive reload, independent mutes, pause and focus changes", async () => {
+  const ui = await browser();
+  ui.start("greninja");
+  const sound = ui.exported.app.sound;
+  const slider = ui.nodes.get("level-music");
+  slider.value = "31"; slider.dispatch("input"); ui.frame();
+  assert.equal(sound.background.musicLevel, 0.31);
+  ui.nodes.get("toggle-music").click(); ui.frame();
+  assert.equal(sound.background.notes.size, 0);
+  assert.ok(sound.background.loop);
+  ui.nodes.get("toggle-music").click(); ui.frame();
+  assert.equal(slider.value, "31");
+  ui.nodes.get("toggle-ambience").click(); ui.frame();
+  assert.ok(!sound.background.loop);
+  ui.nodes.get("toggle-effects").click(); ui.tones.length = 0; sound.play("charge");
+  assert.equal(ui.tones.length, 0);
+  ui.nodes.get("pause").click(); ui.nodes.get("pause-sound").click();
+  ui.nodes.get("resume").click(); ui.frame();
+  assert.equal(sound.enabled, false);
+  const restored = await browser(390, 470, ui.storage);
+  assert.deepEqual({ ...restored.exported.app.sound.mix }, { music: 31, effects: 0, ambience: 0 });
+  assert.equal(restored.exported.app.sound.enabled, false);
+  ui.nodes.get("sound").click(); ui.frame();
+  assert.ok(sound.background.notes.size > 0);
+  ui.handlers.get("blur")(); ui.frame();
+  assert.equal(sound.background.notes.size, 0);
+  assert.equal(ui.exported.app.game.phase, "paused");
+});
+
+test("All eight card reveals show their own name and move, support touch skip and restore the arena", async () => {
+  const ui = await browser();
+  const names = new Set(), moves = new Set();
+  for (const { id } of ui.exported.HEROES) {
+    const game = ui.start(id);
+    game.upgradesTaken = ["swift-feet", "big-heart"]; game.upgradeRound = 2;
+    game.evolution.gain(100);
+    game.enemies = [{ ...game.player, kind: "dummy", id: 777, y: 365, hp: 5000, timer: 100, turn: 0 }];
+    ui.texts.length = 0;
+    ui.frame(45);
+    assert.ok(game.evolution.intro > 0);
+    assert.equal(ui.nodes.get("skip-evolution").hidden, false);
+    const banner = ui.texts.findIndex(args => args[0] === "S U P E R   E V O L U T I O N");
+    assert.ok(banner >= 0);
+    names.add(ui.texts[banner + 1][0]); moves.add(ui.texts[banner + 2][0]);
+    ui.nodes.get("skip-evolution").click(); ui.frame();
+    assert.ok(game.evolution.active > 17);
+    assert.equal(ui.nodes.get("skip-evolution").hidden, true);
+    assert.match(ui.nodes.get("evolution-status").textContent, /Super 18s/);
+    ui.frame(4);
+  }
+  assert.equal(names.size, 8);
+  assert.equal(moves.size, 8);
+});
+
+test("Reduced motion gives a short static reveal, and local hit lights expire on simulation time", async () => {
+  const ui = await browser(390, 360, new Map(), true);
+  const game = ui.start("greninja");
+  game.upgradesTaken = ["swift-feet", "big-heart"]; game.upgradeRound = 2;
+  game.evolution.gain(100);
+  game.enemies = [{ ...game.player, id: 778, kind: "dummy", y: 365, hp: 5000, timer: 100, turn: 0 }];
+  ui.frame(5); assert.ok(game.evolution.intro > 0);
+  ui.frame(36); assert.ok(game.evolution.active > 17);
+  game.shots = []; game.enemies = []; game.bossArrived = true;
+  game.impacts.push({ element: "water", result: "hit", companion: false, x: 220, y: 210 });
+  ui.frame();
+  const light = ui.exported.app.renderer.lighting;
+  assert.ok(light.flares.length > 0);
+  ui.nodes.get("pause").click(); ui.frame(30);
+  assert.ok(light.flares.length > 0);
+  ui.nodes.get("resume").click(); ui.frame(25);
+  assert.equal(light.flares.length, 0);
+});
+
+test("A full Super meter behind cover invites movement before the reveal", async () => {
+  const ui = await browser();
+  const game = ui.start("steelix");
+  game.upgradesTaken = ["swift-feet", "big-heart"]; game.upgradeRound = 2;
+  game.evolution.gain(100); game.announcementTime = 0;
+  Object.assign(game.player, { x: 200, y: 270 });
+  game.enemies = [{ ...game.player, id: 778, kind: "dummy", x: 425, hp: 5000, timer: 100, turn: 0 }];
+  ui.frame(3);
+  assert.equal(game.evolution.used, false);
+  assert.match(ui.nodes.get("toast").textContent, /Move close/);
+  Object.assign(game.player, { x: 425, y: 390 });
+  ui.frame(2);
+  assert.ok(game.evolution.intro > 0);
+  assert.equal(ui.nodes.get("toast").hidden, true);
 });
