@@ -1,0 +1,2825 @@
+#+TITLE: Thankful Journey with Jesus V2.0 - Design and Production Guide
+#+SUBTITLE: A Little Adventure of Faith, Hope & Love
+#+DATE: 2026-12-14
+#+LANGUAGE: en
+#+OPTIONS: toc:3 num:nil
+#+STARTUP: overview
+
+* How to use this guide
+:PROPERTIES:
+:CUSTOM_ID: start
+:END:
+
+This is the agreed V2 design and a set of prompts for future work. The current
+game lives in [[file:ts/][thankful_jesus/ts/]] and [[file:../docs/thankful_jesus/][docs/thankful_jesus/]]. The original
+[[file:design.org][design.org]] remains available for historical context. Use the running code
+and tests to establish current behavior when the older design differs.
+
+- Read [[#decisions][the 23 decisions]] for the product scope and [[#journey][the journey]] for the children's experience.
+- Use [[#delivery][the milestone plan]] and [[#acceptance][the release checklist]] to review progress.
+- For a new AI session start with [[#handoff][the handoff instructions]]. Choose [[#full-v2][full V2]], [[#five-studies][five reference images only]], or [[#m1][Milestone 1 only]].
+- For art production, start with [[#art][the art director's brief]], then use the individual English prompts in [[#plates][the shot list]]. Each output has its own filename, reference list, format and copyable prompt.
+- Use [[#sound][the music plan]], [[#media][media production prompts]] and [[#future][later implementation prompts]] for M2-M5. See [[#proof][the verification and resume template]] for a change of session.
+
+The prompts describe work to do. Asset names, timings and size budgets are
+production proposals. Nothing in this guide certifies a built V2, generated art,
+recorded audio, licensing clearance or a device test.
+
+* Start here when handing the project to another AI
+:PROPERTIES:
+:CUSTOM_ID: handoff
+:END:
+
+This file contains the product decisions, plans and prompts. No earlier chat
+is required. The file itself does not contain the source tree, recordings or
+finished artwork. Give a coding assistant the repository checkout AND this
+file at =thankful_jesus/v2-plan.org=. A local untracked copy will be absent
+from a fresh clone. If using attachments, include the guide separately or
+verify that it is in the archive. For the five art studies alone, this file
+and an image generation tool are sufficient.
+
+** Choose one assignment
+| Requested result | Start with | Stopping point |
+|------------------+------------+----------------|
+| Whole game | [[#full-v2][Full V2 implementation]] | M5 verification and local release review |
+| Five visual references, previously called option 1 | [[#five-studies][R01-R05 art-only batch]] | Five reviewed studies and a report |
+| First playable prototype | [[#m1][M1 implementation]] plus [[#art][art]] and [[#media][audio]] | Complete first story and working onward journey |
+| Remaining milestone | [[#future][M2-M5 prompts]] and the matching journey section | Its exit checks and a progress report |
+| Audio production only | [[#sound][Music direction]] and [[#media][recording instructions]] | Reviewed local media and source records |
+
+The following blocks are instructions for a future session. The selected
+assignment sets the scope. For a small context window, read one Org subtree
+at a time, searching for its CUSTOM_ID. Read each shot and its listed
+references when producing it. Keep the 23 decisions available across sessions.
+
+** Full V2 implementation - copy this prompt
+:PROPERTIES:
+:CUSTOM_ID: full-v2
+:END:
+#+begin_example
+Implement Thankful Journey with Jesus V2.0 in this checkout of games-for-kids.
+Use thankful_jesus/v2-plan.org as the complete agreed brief. Read the
+decisions, journey, repository map, production plans, release checklist and
+milestone prompts. No prior chat is needed. Inspect the existing code and
+tests first. Preserve unrelated changes and the separate thanksgiving game.
+
+Execute M1 through M5 in order. Within M1 produce and review R01-R05 using
+the five-studies block, then follow the shot list and the full M1 prompt.
+The art-only stopping point applies only to a separate art-only assignment.
+The M1 deferrals expire when their assigned milestones begin. Review the
+working opening and first story before expanding the game. Continue with
+M2, M3, M4 and M5 using their implementation, media and verification sections.
+Keep earlier milestones playable. Treat existing source as evidence of
+current behavior and the decisions in this file as the target behavior.
+
+Keep code and technical files in English and preserve the ASCII convention
+and bilingual runtime. Use project-local licensed or original resources.
+Use the documented fallbacks if production tools are unavailable. Identify
+substitutions and unfinished work honestly. Never claim that a prompt,
+mock or generated filename is a finished asset. Do not upload private
+material, purchase services, commit, push or deploy without authorization.
+
+At every milestone run the checks in this guide and inspect the result.
+If interrupted, return a precise checkpoint using the proof template.
+Finish with a Simplified Chinese report of playable changes, asset paths,
+test and review evidence, limitations and any outstanding release checks.
+#+end_example
+
+** Five reference studies only - copy this prompt
+:PROPERTIES:
+:CUSTOM_ID: five-studies
+:END:
+#+begin_example
+Produce the five original reference images R01, R02, R03, R04 and R05 for
+Thankful Journey with Jesus. Use the art director's brief and the exact
+individual image prompts in this guide under shot-R01 through shot-R05.
+Use one image per request, with the format and output filename on each shot.
+Do not begin implementation or create the other 56 M1 runtime images.
+
+1. Generate R01 as the master Jesus design. Inspect all views for identity,
+   anatomy, mantle side, outfit and emotion. Select the coherent version.
+2. Attach that R01 image to each of three separate requests for R02, R03
+   and R04. Create the boy, dove and landscape color study respectively.
+3. Attach the actual R01, R02 and R04 images together for R05. Keep the boy
+   left, Jesus right and a single shared basket at the child's waist.
+   Inspect the hands, line of sight, common ground and direction of light.
+4. Check all five together at full size and phone size. Correct mismatches
+   before preparing derivative assets. If references cannot be attached,
+   carry the identity and palette descriptions forward and state the limit.
+5. Return five separately named image files, dimensions, reference IDs,
+   review notes and outstanding issues. With a writable project, resolve
+   studies/ relative to thankful_jesus/art-source/. Otherwise return those
+   five files as attachments. Keep studies outside the public docs tree.
+   Preserve earlier selected versions. Leave game code and app.js unchanged.
+
+If the tool can only produce text, return the exact image requests and
+dependencies for a capable image tool. Mark all pending outputs ungenerated.
+#+end_example
+
+| Step | Target | Attach these selected images |
+|------+--------+------------------------------|
+| 1 | [[#shot-R01][R01 Jesus]] | None |
+| 2a | [[#shot-R02][R02 boy]] | R01 |
+| 2b | [[#shot-R03][R03 dove]] | R01 |
+| 2c | [[#shot-R04][R04 Galilee]] | R01 |
+| 3 | [[#shot-R05][R05 handoff]] | R01, R02, R04 |
+
+** Coding environment and baseline
+Use a checkout with =package.json=, =package-lock.json=, =tsconfig.json=,
+the source, tests, published files and other TypeScript directories included
+by the root configuration. Use Node.js and npm compatible with the lockfile.
+Run from the root. If dependencies are absent in a fresh checkout, install
+with =npm ci=. Keep a working dependency tree intact when it is already usable.
+
+#+begin_example
+git status --short
+node --version
+npm --version
+node_modules/.bin/tsc --noEmit
+node thankful_jesus/ts/build.mjs --check
+node thankful_jesus/test_thankful_jesus.mjs
+#+end_example
+
+The tests load the published bundle. After editing, rebuild before running
+them as specified in M1 section 23. A local preview can be served with
+=python3 -m http.server 8000 --bind 127.0.0.1 --directory docs= when available.
+Open =http://127.0.0.1:8000/thankful_jesus/= and also verify the catalog link.
+Record pre-existing failures separately from regressions.
+
+* Five rounds of decisions
+:PROPERTIES:
+:CUSTOM_ID: decisions
+:END:
+
+The game serves children aged 6-9, families and Sunday school teachers. A good
+session gives a child a story to retell, a melody to hum, a verse to remember
+and an opportunity to thank Jesus in their own words.
+
+** Round 1 - Direction
+| ID  | Choice | Agreed direction |
+|-----+--------+------------------|
+| Q1  | B + C  | Sunday school game with moments of worship, prayer and quiet reflection. |
+| Q2  | B      | Warm watercolor Bible illustrations, moving characters and layered light. |
+| Q3  | B      | Retain four themes and redesign the actions to tell each story. |
+
+** Round 2 - Experience
+| ID  | Choice | Agreed direction |
+|-----+--------+------------------|
+| Q4  | B      | Traditional hymn melodies with original accompaniment and original themes. |
+| Q5  | B      | Local illustrations, instrument samples and ambience with Canvas animation. |
+| Q6  | B      | A consistent, expressive, compassionate and dignified depiction of Jesus. |
+| Q7  | B      | An 8-12 minute journey with skippable scenes and room to linger. |
+| Q8  | B      | Reward play skills and collect stories, verses and music. Never score devotion. |
+
+** Round 3 - Interaction and faith
+| ID  | Choice | Agreed direction |
+|-----+--------+------------------|
+| Q9  | C      | Find five loaves and two fish, share food and gather twelve baskets. |
+| Q10 | B      | Turn voluntarily and follow footprints back to Jesus without a timer. |
+| Q11 | C      | Play recognizable hymns and provide a separate music room with free play. |
+| Q12 | C      | Combine pictures, listening, verse recall and everyday situations. |
+| Q13 | B      | End with a short, gentle account of the cross, resurrection and salvation. |
+| Q14 | B      | Keep non-personal progress locally, excluding names and private prayers. |
+
+** Round 4 - Presentation
+| ID  | Choice | Agreed direction |
+|-----+--------+------------------|
+| Q15 | B      | Articulated characters, expression changes and hand-drawn key poses. |
+| Q16 | B      | Warm cinematic lighting, restrained camera movement and quiet pauses. |
+| Q17 | D      | Primarily children's worship with hymns and occasional orchestral passages. |
+| Q18 | B      | Produced English and Chinese narration for fixed content, with speech fallback. |
+| Q19 | C      | Direct access to music, accompaniment, Bible collection and prayer garden. |
+
+** Round 5 - Production
+| ID  | Choice | Agreed direction |
+|-----+--------+------------------|
+| Q20 | B      | Original AI-assisted artwork, reviewed for consistency, with real-time animation. |
+| Q21 | B      | Cleared samples, original arrangements and pre-produced bilingual narration. |
+| Q22 | B      | Prototype the opening and the whole first story before expanding. |
+| Q23 | B      | Preview milestones internally and release the complete, coherent experience together. |
+
+* Journey, teaching and interaction
+:PROPERTIES:
+:CUSTOM_ID: journey
+:END:
+
+** Menu and opening
+Morning light falls across a Bible on a wooden table. A dove lands. The child
+opens the book and the illustrated lake fills the scene. Start sound on a valid
+gesture. Keep the first opening around 6-10 seconds with Skip and Replay.
+
+Place the game title and primary Start action above secondary destinations.
+When available, offer Praise Music Room, My Thankful Bible and Garden of Prayer.
+Keep age, player count, language, sound, narration, motion and back navigation
+easy to find. Show only destinations that work.
+
+Offer English, Simplified Chinese and stacked bilingual text throughout. Keep
+Explorer for ages 6-7, Adventurer for 8-9, solo and 2-4 person pass-and-play.
+Never run a skill timer during reading, handoff, prayer or a hidden tab.
+
+** Stage 1 - God's provision, John 6:1-14
+Aim for about two minutes. A hungry crowd sits on the hillside. The child
+helps gather five barley loaves and two small fish, offers the basket and
+watches Jesus give thanks. The child may join a short prayer or simply watch.
+
+Combine catching with delivery. A family smiles as it receives food, the
+basket remains supplied and more families come into view. Gather leftovers
+in small groups. Pull back to show exactly twelve filled baskets. Read John
+6:11. Offer a picture card and ask, "Who could you share something with today?"
+
+Distinguish the biblical account from a child's imagined participation. Keep
+Jesus' thanksgiving in the story even when the child skips personal prayer.
+The child's gesture never causes the miracle.
+
+** Stage 2 - Returning to thank Jesus, Luke 17:11-19
+Aim for 1.5-2 minutes. Ten people call out. Jesus sends them to show themselves
+to the priests. They discover they have been cleansed on the way. Show relief
+in posture and expression without distressing medical imagery.
+
+Keep the three-lane village road, carts, sheep, footsteps, rustling fabric
+and age-appropriate dodging. The other nine recede. End the scored section.
+Let the traveler stop, look back and turn at the child's touch. Each footprint
+moves him closer to Jesus. Slow the camera and thin the music as he bows
+at Jesus' feet. Read Luke 17:15-16. Ask, "Who helped you today? How could
+you thank them?" Preserve this ending for slow players and missed inputs.
+
+** Stage 3 - David's thankful harp, Psalm 100:4
+Aim for 1.5-2 minutes. Introduce young David with his harp at sunset among
+sheep. Turn a page to invite children today to worship Jesus. Keep those
+periods distinct. Use Psalm 100:4 as the invitation to give thanks.
+
+Replace random melody changes with a score containing pitch, onset in beats,
+duration, fingering, difficulty and accompaniment. Drive hit windows, note
+positions, string highlights and music from a shared audio clock with a
+deterministic visual clock when muted. Vibrate strings from their fixed ends.
+Let soft visual waves respond to successful plucks.
+
+| Mode | Controls | Assistance |
+|------+----------+------------|
+| Explorer | Four large keys mapped to the current phrase | Let the phrase wait, guide with the dove and gently fill missed notes. |
+| Adventurer | Seven or eight pitches with keyboard equivalents | Follow the beat, keep harmony going and reward rhythmic accuracy. |
+
+Build the arrangement from solo harp to piano, flute and strings, then a soft
+choir-like texture. Finish one short tune in the journey. The independent
+music room offers Learn, Free Play, Listen and Sing Along with accompaniment.
+Include lyrics only after verifying permission for the chosen versions.
+
+** Stage 4 - Treasure God's Word
+Aim for about two minutes. Revisit John 6:11 and Luke 17:15-16. Rotate Psalm
+100:4, Psalm 107:1 and 1 Thessalonians 5:18 in illustrated phrase activities.
+For Psalm 107:1 use hands, sunlight, an embrace and a wide night sky to cue
+successive phrases. Read each selected group aloud and reveal a living picture.
+
+After reading, hide selected words for recall. Keep picture and listening
+support for Explorer. Offer harder recall, story questions and retry hints
+for Adventurer. Check both languages for natural phrase boundaries.
+Use one everyday situation per play, such as a shared toy, dinner, classroom
+help or a difficult day. Allow sadness and questions. Offer prayer as a choice.
+
+** The Greatest Gift
+Allow 30-45 seconds. Open a separate illustrated spread showing Jesus welcoming
+children, a distant cross on a quiet hillside and the empty tomb at dawn.
+Use gentle light and non-graphic images. A proposed narrator paraphrase follows.
+
+#+begin_example
+Jesus loves us. He died for our sins and rose again. Through his love we
+can be forgiven and come to God. What a precious gift to thank God for!
+#+end_example
+
+Review the teaching with John 3:16, 1 Corinthians 15:3-4 and Ephesians 2:8-9.
+Invite an appropriate church educator to review children's wording before
+release. Label paraphrases distinctly from Scripture and verify translations.
+
+** Garden of Prayer and keepsake
+Settle under an olive tree at dusk with quiet piano, fireflies and soft wind.
+Offer gratitude for Jesus' love, the cross and resurrection, family, food,
+friends, church, Scripture and creation. Include asking for help to love
+others and a private free-text option. Each chosen prayer opens a new leaf.
+
+Offer Listen, Pray quietly, Write my own and Skip. Never invent a personal
+prayer on behalf of someone who skips. Offer a blank or verse-only keepsake.
+The current empty-prayer fallback in =game.ts= and its tests need revisiting
+during M4. Keep PNG sharing explicit and initiated by the family.
+
+#+begin_example
+Dear Lord Jesus, thank You for loving me. Thank You for dying for me and
+rising again. Thank You for my family, my friends and the food I eat.
+Please help me be thankful and love the people around me.
+In Jesus' name, amen.
+#+end_example
+
+End with "Who will you thank today?" and a gentle reprise of the opening.
+Leave time for the child's response and for family conversation.
+
+** My Thankful Bible
+Keep story illustrations, verse IDs, unlocked songs, garden decorations,
+skill results and preferences in versioned local browser storage. Include
+a confirmed reset. Support a usable in-memory session when storage fails.
+Offer acts of kindness as ideas. Never rank children by prayer or faith.
+Exclude names, prayer text, recordings and personal identifiers from storage.
+No accounts, backend, advertising, tracking or public leaderboard.
+
+* Visual direction and engineering
+:PROPERTIES:
+:CUSTOM_ID: architecture
+:END:
+
+** Visual continuity
+Move from morning at the window to sunny Galilee, warm afternoon roads,
+a sunset pasture, a twilight Bible and a starlit garden. Present the empty
+tomb at dawn inside its own illustrated spread. Use larger story framing
+for faces and restore accessible controls for play.
+
+| Swatch | Value | Use |
+|--------+-------+-----|
+| Sunlight Gold | #F6C453 | Light and emphasis |
+| Galilee Blue | #83C5D8 | Water and sky |
+| Olive Green | #78965B | Vegetation |
+| Terracotta | #BD674A | Mantle and village |
+| Parchment | #FFF3D8 | Pages |
+| Twilight Purple | #726495 | Twilight |
+| Linen White | #FFF6E5 | Tunic |
+| Ink Brown | #493326 | Outlines and type |
+
+Arrange sky, distant mountains, water, village, vegetation, crowds, actors,
+interactive objects, foreground, illumination and live UI back to front.
+Keep touch targets clear of high-contrast detail. Animate wind consistently
+across the scene. Use local joints, dedicated hand poses, stable foot contacts,
+weight shifts and synchronized held objects. Give the dove an unambiguous
+helper role. See [[#art][the art brief]] for the complete M1 resource list.
+
+** Repository map and compatibility
+| Existing location | Responsibility and planned change |
+|-------------------+-----------------------------------|
+| [[file:ts/app.ts][app.ts]] | Menu, input mapping, HUD, scene transitions and synchronization. |
+| [[file:ts/game.ts][game.ts]] | Journey, player handoff, score, unlocks and transitions. |
+| [[file:ts/types.ts][types.ts]], [[file:ts/constants.ts][constants.ts]] | Explicit state, resource IDs, scene parameters and timings. |
+| [[file:ts/minigames.ts][minigames.ts]] | Deterministic gameplay, age differences and scoring. |
+| [[file:ts/artwork.ts][artwork.ts]], [[file:ts/renderer.ts][renderer.ts]] | Layered presentation, animation, camera and procedural fallback. |
+| [[file:ts/audio.ts][audio.ts]], [[file:ts/speech.ts][speech.ts]] | Mixing, samples, schedules and fallback speech. |
+| [[file:ts/i18n.ts][i18n.ts]], [[file:ts/verses.ts][verses.ts]] | Localized story copy, verified Scripture, phrase tiles and questions. |
+| [[file:ts/gratitude.ts][gratitude.ts]], [[file:ts/postcard.ts][postcard.ts]] | Prayer choices, user-initiated sharing and illustrated keepsakes. |
+| [[file:ts/build.mjs][build.mjs]], [[file:build_web.sh][build_web.sh]] | Build from TypeScript, keep the generated bundle synchronized. |
+| [[file:test_thankful_jesus.mjs][test_thankful_jesus.mjs]] | Headless progression, language, speech, Canvas and export regression tests. |
+| [[file:../docs/thankful_jesus/index.html][published HTML]] | Responsive shell, controls, captions and safe areas. |
+
+Add focused modules as needed. Candidates include =assets.ts=, =animation.ts=,
+=characters.ts=, =effects.ts=, =scenes.ts=, =cinematics.ts=, =music.ts= and
+=narration.ts=. Later work may need =songs.ts=, =instruments.ts=, =collection.ts=
+and =storage.ts=. Keep simulation independent of resource availability.
+
+** Asset and performance estimates
+Whole-game planning ranges include 8-10 scenes, 5-7 principal characters,
+35-50 pose and expression assets, 10-15 supporting groups, 5-8 animal designs,
+25-40 props, 8-12 story cards and 15-25 UI details. Reuse art across scenes.
+The first milestone shot list below takes precedence over rough art counts.
+
+| Payload | Provisional compressed budget |
+|---------+-------------------------------|
+| Essential first screen, a subset of the total | Up to 3 MB |
+| Backgrounds | 6-10 MB |
+| Characters and animation | 5-9 MB |
+| Music | 6-10 MB |
+| Effects and instruments | 2-4 MB |
+| Narration | 4-8 MB |
+| UI and collection | 2-4 MB |
+| Complete game | Approximately 25-45 MB |
+
+Load the current language and scene first. Prefetch upcoming assets during
+quiet periods and reclaim decoded resources. Track decoded memory separately
+from network weight. Target 60 FPS on typical phones and 30 FPS on lower-end
+devices. Measure these values and record the real devices and conditions.
+
+* Music, sound and narration plan
+:PROPERTIES:
+:CUSTOM_ID: sound
+:END:
+
+Use traditional hymn melodies alongside an original recurring theme called
+"Thank You, Jesus". Introduce a short singable phrase and vary its
+instrumentation to recall earlier moments during the finale.
+
+| Proposed cue | Scene and approximate duration | Arrangement |
+|--------------+--------------------------------+-------------|
+| Morning by Galilee | Lake, 60-90 s | Flute and acoustic guitar over gentle piano |
+| Five Loaves of Love | Sharing, 60-90 s | Add hand percussion and strings as families receive food |
+| The Thankful Heart | Return, 60-90 s | Piano and cello with space for footsteps and a pause |
+| David's Little Harp | Pasture, 60 s | Plucked strings, then a child-led ensemble |
+| Words of Light | Scripture, 60 s | Soft piano and occasional bell tones |
+| Garden of Prayer | Garden, 90-120 s | Quiet piano, sustained strings and breathing space |
+| He Is Risen | Gospel, 30-45 s | Dawn, gradually opening harmony |
+| Thank You, Jesus | Finale, 90-120 s | Full theme with optional choir timbre |
+
+| Proposed hymn | Use | Difficulty |
+|---------------+-----+------------|
+| Jesus Loves Me | Opening piano and harp tutorial | Introductory |
+| Amazing Grace | The return journey and music room | Intermediate |
+| Doxology | Scripture, praise and music room | Intermediate |
+| What a Friend We Have in Jesus | Prayer and music room | Advanced |
+
+Verify the individual tunes, lyric translations, arrangements, samples and
+recordings separately before distribution. Maintain provenance and required
+attribution. Prefer suitable no-cost material and original recordings.
+
+Budget roughly 30-50 effects and 40-70 short bilingual narration segments,
+subject to the final script. Separate music, ambience, playable instruments,
+game effects, narration and UI under master gain. Duck music during speech.
+Keep a silent visual path for all actions. Use wind, water, distant chatter,
+footfalls, leaves, woven reeds and page sounds to distinguish locations.
+
+** Reusable M1 audio production prompt
+#+begin_example
+Compose an original, gently looping 60-90 second lakeside instrumental for
+children aged 6-9. Write a short singable phrase with an answering phrase.
+Deliver aligned layers of soft piano, acoustic guitar and flute, restrained
+hand percussion, and warm strings. Keep a quiet version for giving thanks,
+a lively variation for deliveries and a short resolved ending for the wide
+reveal. Make the loop clean at a musical boundary. Leave room for narration.
+Supply stems with identical start times, tempo, meter, cue markers and a
+source and rights record. Test on a phone speaker and headphones.
+
+Record short, warm story narration in English and Simplified Chinese as
+separate takes keyed to the same scene IDs. Use natural pauses, especially
+after a question. Distinguish Scripture, narrator paraphrase, directions and
+optional prayer. Follow the verified script for each translation. Keep
+captions available without audio. Deliver dry voice tracks with clean starts
+and ends. Never include children's personal prayer text in the recording set.
+#+end_example
+
+* Milestones and release review
+:PROPERTIES:
+:CUSTOM_ID: delivery
+:END:
+
+Plan the work in five playable increments. The first prototype combines the
+audiovisual foundation with the first story. Estimates are relative planning
+ranges, not calendar commitments. Re-estimate after the first device review.
+
+| Milestone | Principal work | Exit evidence |
+|-----------+----------------+---------------|
+| M1 | Opening, menu, Galilee, five loaves, two fish and full story | Play from title to Stage 2 in both age modes with visible and audible improvements. |
+| M2 | Healing, road, return and gratitude | Player can finish slowly, see the bow and hear Luke 17 without a rating on gratitude. |
+| M3 | Scored music, hymn arrangements and music room | Recognizable tune, synchronized prompts, free play and accompaniment. |
+| M4 | Verse learning, everyday choices, Gospel, garden and keepsake | Optional response works, including a complete skip with no invented prayer. |
+| M5 | Collection, integration, performance, accessibility, QA | Full journey, all independent destinations, measured results and release review. |
+
+The initial effort model allocates 20-30% to presentation, 20-25% to the first
+two stories, 15-20% to music, 15-20% to Scripture and the garden, and 10-20%
+to collection and verification. These ranges overlap milestone boundaries.
+Producing consistent art and voice tracks is a major source of uncertainty.
+
+** Release checklist
+:PROPERTIES:
+:CUSTOM_ID: acceptance
+:END:
+- [ ] Four connected stories, a brief Gospel ending and optional prayer fit the target session when played at a natural pace.
+- [ ] Trials with suitable readers check story recall, humming, verse learning and a voluntary response. These are qualitative observations, never in-game faith scores.
+- [ ] Check Scripture, references, translation labels, paraphrases, licensing and child-appropriate imagery.
+- [ ] Review character continuity, hand contacts, depth, light, motion, silhouettes and captions in each supported layout.
+- [ ] Both age modes, all player counts, device handoffs and live language changes preserve progress.
+- [ ] Test mute, volume, music loops, narration, interruption, backgrounding, reduced motion and speech failure.
+- [ ] Complete every stage by touch and keyboard. Check navigation, focus and large text at phone and projection sizes.
+- [ ] Verify local progress, reset and blocked storage. No names or private prayers persist.
+- [ ] Verify bilingual PNG export and user-initiated sharing, including a verse-only option.
+- [ ] Review local paths, missing asset recovery, payload, decoded memory and frame rate on named devices.
+- [ ] Run type checks, headless tests, bundle checks and browser tests. Inspect screenshots and listen to actual audio.
+- [ ] Keep milestone previews separate from formal publication. Obtain separate authorization for deployment.
+
+* Milestone 1 Codex implementation prompt
+:PROPERTIES:
+:CUSTOM_ID: m1
+:END:
+
+Copy the block as a single task. It consolidates the previous 26-part
+implementation prompt, including repository-specific checks. The detailed
+image requests are provided separately below in the same file.
+
+#+begin_example
+# Thankful Journey with Jesus V2.0
+# Milestone 1 - Interactive Illustrated Bible and Loaves & Fish
+
+## 1. Goal
+
+Implement a complete, playable opening, main menu, audiovisual foundation and
+redesigned Loaves & Fish stage based on John 6:1-14. Create a living watercolor
+Bible for children aged 6-9, families and Sunday school classrooms. The first
+30 seconds should establish the art, sound and warmth of the entire journey.
+Preserve a playable path through all four existing stages and the finale.
+
+## 2. Scope and starting point
+
+Work from the games-for-kids repository root. Inspect the working tree and
+preserve unrelated changes. Limit edits to thankful_jesus/ and
+docs/thankful_jesus/. Touch docs/index.html only if the launch card needs
+an update. Leave the separate thanksgiving game and other games alone.
+
+Read thankful_jesus/design.org, thankful_jesus/v2-plan.org, the TypeScript
+modules in thankful_jesus/ts/, test_thankful_jesus.mjs, build_web.sh,
+ts/build.mjs and docs/thankful_jesus/index.html. Compare the older design
+with the current implementation. Use the agreed V2 scope for the new work.
+
+Write English-only code, identifiers, comments, filenames and technical
+documentation. Keep the ASCII-only TypeScript and generated JavaScript
+convention. Encode Chinese localization with Unicode escapes. Preserve English,
+Simplified Chinese and bilingual display modes.
+
+## 3. Technical architecture
+
+Use strict TypeScript, Canvas 2D, Web Audio, Web Speech fallback, esbuild and
+the existing static GitHub Pages structure. Preserve the Node-compatible
+bundle, exported API and deterministic simulation. Run entirely client-side
+with project-local media. Avoid new frameworks, runtime third-party calls,
+accounts, tracking, advertising and backend dependencies.
+
+## 4. Milestone boundaries
+
+Deliver the opening, menu, audiovisual and asset systems, layered Galilee,
+character acting, bilingual narration, complete Stage 1 interaction, Scripture
+and reflection, responsive controls, tests and browser review.
+
+Keep Run Back to Thank Jesus, David's Thankful Harp, Thankful Verse Builder,
+Prayer Card, Journey Finale and bilingual PNG export playable. Preserve both
+age modes. Verify solo and real 2-4 player handoffs. Check that selection
+actually advances activePlayerIndex and reaches pass_banner. Fix integration
+gaps, keep handoffs between stages and freeze timers until confirmation.
+
+Leave the Stage 2 redesign, score-based hymn engine, independent music room,
+prayer garden, persistent collection, Gospel ending and new stories for later.
+Show only working destinations.
+
+## 5. Art direction
+
+Create original warm watercolor illustrations on lightly textured paper with
+painterly landscapes, warm sunlight, atmospheric depth, natural proportions,
+fine expressive outlines, contact shadows and readable silhouettes. Use
+historically plausible everyday clothing and objects. Favor warm, peaceful
+compositions with a clear focal point. Keep Jesus welcoming and dignified.
+
+Use Sunlight Gold #F6C453, Galilee Blue #83C5D8, Olive Green #78965B,
+Terracotta #BD674A, Parchment #FFF3D8, Twilight Purple #726495, Linen White
+#FFF6E5 and Ink Brown #493326. Avoid neon, generic placeholder people, emoji
+as primary art, flashy particles, distracting shake and baked-in labels.
+
+## 6. Artwork production and loading
+
+Use the individual image prompts in thankful_jesus/v2-plan.org. Generate
+original reference art first. Review identity, poses and composition before
+making derivatives. Generate transparent cutouts for actors, animals and
+props. Render typography, captions, controls and Scripture separately.
+
+Store optimized runtime media under docs/thankful_jesus/assets/ in descriptive
+folders such as backgrounds, characters, animals, objects, effects, ui,
+stories, music, instruments, sounds, narration/en, narration/zh and licenses.
+Use relative paths, suitable WebP scenery and alpha-preserving PNG or lossless
+WebP sprites. Keep reference sheets out of the runtime download.
+
+Implement a typed manifest, loading progress, preload and decode of current
+assets, lazy loading of later scenes, resource reuse, failure recovery and
+memory cleanup. Reuse existing procedural art as fallback. If bitmap tools
+are unavailable, make coherent original layered vector or procedural artwork.
+Avoid missing files, dead references and placeholder screens. Explain any
+production limits and identify the assets actually used by the game.
+
+## 7. Required visual resources
+
+Opening: wood table, closed and open Bible, window light, curtain, distant
+landscape, dust, dove and turning page.
+Galilee: sky, clouds, mountain silhouettes, layered hills, lake, boats, village,
+olive trees, grass, flowers, rocks, foreground leaves, seated crowd and families.
+Actors: Jesus, boy, disciple, distinct receiving families, children and dove.
+Objects: five distinct barley loaves, two small fish, woven basket, food
+portions, twelve filled baskets, Scripture scroll and story reward card.
+Reuse verified individual sprites for exact counts and live composition.
+
+## 8. Jesus and supporting characters
+
+Use warm brown skin, dark hair, well-kept beard, kind eyes, cream linen robe,
+terracotta mantle and natural adult proportions. Provide idle breathing,
+blink, smile, gaze toward boy, welcome, receive, raise bread, give thanks,
+break and share bread, blessing and listening poses. Match the reference in
+each shot. Use articulated layers and dedicated key poses for changes in
+weight, arms and hands. Align sleeves, fingers, props and gaze. Keep feet
+grounded. Avoid stretching a single picture to simulate a complex action.
+Use warm light and expression for reverent moments. Keep the dove a helper.
+
+## 9. Environment and cinematic effects
+
+Draw sky, clouds, distant hills, lake, village and boats, trees and crowds,
+main actors, interactions, foreground, light and live UI in depth order.
+Animate cloud drift, water reflections, buoyant boats, grass, olive leaves,
+occasional birds and butterflies, character breathing, soft shadows and dust.
+Keep related motion coherent with the wind. Add subtle parallax, fades,
+gentle pushes and pullbacks, page turns and object feedback. Support the OS
+and in-game reduced-motion preference with still alternatives. Retain finite
+nonnegative Canvas radius guards and check gradients, transforms and scales.
+
+## 10. Opening sequence
+
+Allow 6-10 seconds of animation, excluding time waiting for the first gesture.
+Morning light enters a wooden room. A white dove lands near a Bible. Invite
+the child to open the book. Unlock audio on a valid gesture, start gentle
+piano, turn a page and move through the lake illustration into the menu.
+Include Skip and Replay. Avoid forcing the full introduction on every restart.
+
+Sample narrator line:
+"Come with me on a thankful journey. Let us discover how much Jesus loves
+us and learn to thank Him."
+
+Supply natural Chinese localization through the existing string catalog.
+
+## 11. Main menu
+
+Show "Thankful Journey with Jesus", the subtitle "A Little Adventure of Faith,
+Hope & Love", a Galilee landscape, welcoming Jesus, a child, dove and olive
+tree. Make "Start Thankful Journey" the clear primary action. Retain Explorer
+6-7, Adventurer 8-9, solo, 2-4 player pass-and-play, EN, Chinese, Dual, mute,
+auto-read and back navigation. Add compact controls for music, sound effects,
+narration, reduced motion and replay. Use generous spacing and contrast.
+
+## 12. Stage 1 - God's provision
+
+Target about two minutes for a typical first playthrough with unlimited
+reading and reflection time. The story teaches that Jesus provides for our
+needs and we can give thanks to God and share with others.
+
+12.1 Introduction. Establish the hungry crowd, disciples and the boy.
+Provide captions, Listen, Replay, Continue and Skip animation. Example
+narrator paraphrase:
+"A large crowd had followed Jesus. The people needed something to eat.
+A boy had five small barley loaves and two little fish."
+
+12.2 Find food. Let children find exactly five distinct loaves and two fish.
+Show separate live counters with icons, such as Bread 0 / 5 and Fish 0 / 2.
+Animate each object entering the basket, show its contents and prevent
+duplicate collection. Accept touch, mouse, keyboard and tap or drag. Explorer
+uses large targets, pulses and dove guidance after inactivity, without time
+pressure. Adventurer can have harder placement. Avoid decoy offerings.
+
+12.3 Offer the basket. Enable the handoff only when all seven items are
+present. Show the boy lifting his basket, Jesus looking toward him and
+receiving it with a smile. Offer a tap and keyboard equivalent to dragging.
+Keep the player's participation clearly identifiable as a game interaction.
+
+12.4 Give thanks. Show Jesus taking bread and giving thanks. Move closer,
+soften ambient sounds, adjust sunlight and pause. Invite the child to
+"Give Thanks with Jesus" or continue listening. Suggested optional prayer:
+"Dear God, thank You for the food You give us. Help us share with others.
+Amen."
+
+Keep the story intact for either choice. Never imply a button causes a
+miracle. No prayer points, bonuses, stars, streak changes, countdown or
+required recitation. Remove the current 100-point award in both the
+PRAY_WITH_JESUS branch of game.ts and the primaryTap path of stepLoavesStage
+in minigames.ts. Centralize the transition so rapid input cannot apply twice.
+
+12.5 Share. Alternate short basket-catching interactions with delivering food
+to a visible family. Support drag and drop, tap-select then tap-deliver and
+keyboard activation. Count delivery when food reaches the family. Show a
+child reach, parents smile and families share. The basket stays supplied.
+Preserve Explorer help, dove rescue and generous targets. Give Adventurer
+wind, accuracy and streak challenges limited to gameplay. If a timer expires,
+resolve the skill result and allow the story to continue through leftovers,
+reveal and Scripture. Remove direct early completion paths that bypass them.
+
+12.6 Gather. Collect groups of leftovers while a live counter advances
+to Baskets 12 / 12. Keep the task short. Render twelve distinct, countable
+filled baskets. Pull back to show Jesus, disciples, the boy, the hillside
+and families who have eaten. Bring the ensemble into the scene.
+Sample narrator paraphrase:
+"Everyone had enough to eat. The disciples gathered twelve baskets of
+pieces that were left over. Jesus had provided more than enough!"
+
+12.7 Scripture and reflection. Reuse and verify john_6_11 in verses.ts.
+Provide an illustrated story reward, bilingual Scripture, read-aloud,
+picture view, replay without duplicate credit and continuation to Stage 2.
+Ask "Who could you share something with today?" No answer is required.
+Keep a modest gameplay summary separate from Scripture and prayer.
+
+## 13. State, input and outcomes
+
+Extend LoavesStageState with explicit subphases such as story_intro,
+collect_food, offer_basket, give_thanks, share_food, gather_leftovers,
+reveal_miracle and reflection. Map them to existing top-level phases where
+appropriate. Keep stage completion in one path.
+
+Represent unique food IDs, counts, basket position, selected item, family
+targets, delivery status, leftover count, animation time, narration IDs,
+skill timers, score, help and completion as typed simulation data.
+Keep runtime images, DOM nodes, promises, audio objects and decoding outside
+game state. Use seeded randomness. Keep rendering free of gameplay mutations.
+Update HUD, deck keys, captions, speech payloads and all input paths together.
+Prevent double rewards after replay, pointer cancellation, repeated keydown
+and rapid activation. Record the result and unlock John 6:11 exactly once.
+Check START_JOURNEY, NEXT_STAGE and PLAY_AGAIN through the entire journey.
+
+## 14. Audio mixer
+
+Use master gain with separate music, environment, interactive instruments,
+effects, narration and UI groups. Implement volume controls, fades, ducking
+during speech, user gesture unlock, mute, visibility pause and resume, stale
+speech cancellation, node cleanup and unsupported-audio recovery. Keep Stage 3
+harp accompaniment. Stop the previous scene's music before harp playback.
+Never make progression depend on audio.
+
+## 15. Music
+
+Arrange a verified usable version of Jesus Loves Me for opening piano with
+light harp, flute and strings. Write an original pastoral Galilee theme with
+flute, acoustic guitar, gentle strings and sparse hand percussion. Add rhythm
+during delivery, thin the music for thanksgiving and resolve with piano and
+strings at the wide reveal. Keep a shared clock, musical loop boundaries and
+smooth crossfades. Prefer locally rendered arrangements and cleared samples.
+
+If suitable recordings or tools are unavailable, make a coherent Web Audio
+score with melodic phrases, harmony, expressive dynamics, instrument-like
+envelopes, deliberate duration and subtle stereo placement. Identify fallback
+music accurately. Verify the rights for each tune, arrangement, sample and
+recording before distribution. Keep provenance and attribution.
+
+## 16. Sound effects
+
+Use page turns, dove wings, lake ripples, breeze, birds, grass, woven basket,
+food collection, delivery, family reactions, footsteps, filling baskets,
+Scripture reveal and soft interface feedback. Vary repeated events gently
+and cap simultaneous effects. Avoid celebration sounds during prayer.
+Every essential audio cue needs a visible equivalent.
+
+## 17. Bilingual narration
+
+Use warm pre-produced English and Simplified Chinese recordings for fixed
+copy when available and permitted. Retain Web Speech fallback. Centralize
+language choice, playback, fallback, bilingual order, cancellation, replay,
+skip, mute, volume and ducking. Restore music on end, skip, failure and
+language change. Do not play overlapping old and new lines. Keep readable
+captions and manual continuation even when speech fails. Never invent a
+quotation attributed to Jesus. Differentiate Scripture, narrator paraphrase,
+game instructions and optional prayers.
+
+## 18. Layout and interaction
+
+Verify at 320x568, 375x667, 390x844, 430x932, 768x1024, 1366x768 and
+1920x1080. Aim for primary controls at least 56 CSS pixels high. Respect
+safe areas. Let cinematics use more than the current 46dvh limit. Keep
+controls visible in play. Retain 420x440 logical coordinates where practical
+and respect the existing device pixel ratio cap. Correct input mapping for
+scaling, object-fit letterboxing and orientation changes. Handle touch,
+mouse, keyboard, pointer capture, cancellation and interrupted drags.
+Prevent accidental scrolling during play while keeping other content usable.
+Provide visible focus, accessible names and alternatives to dragging.
+Inspect stacked bilingual text, long Scripture and small phone layouts.
+
+## 19. Module boundaries
+
+Consider assets.ts, animation.ts, characters.ts, effects.ts, scenes.ts,
+cinematics.ts, music.ts and narration.ts as focused extensions. Reuse existing
+modules where appropriate. Avoid duplicate state machines and speculative
+interfaces. Keep runtime startup safe when imported without a browser.
+
+## 20. Performance
+
+Target less than 3 MB required for the first screen. Aim for 60 FPS on
+typical phones and 30 FPS on lower-performance supported devices. Track
+decoded image memory. Cache static layers, cap particles, avoid per-frame
+DOM rebuilding and unnecessary allocations. Stop hidden-tab progression.
+Check for leaked audio nodes, event handlers and scheduled tasks after replay.
+Provide lower-cost rendering when needed. Distinguish measurements from goals.
+
+## 21. Automated tests
+
+Run existing tests before and after implementation. Update tests whose old
+flow conflicts with the new story. Preserve unrelated regression coverage.
+Drive full-play tests through public actions and frame inputs.
+
+Test five loaves, two fish, duplicate rejection, invalid input, offering
+preconditions, prayer neutrality, skip equivalence, family delivery, Explorer
+assistance, Adventurer timeout, all twelve baskets, replay, one result, one
+verse unlock and Stage 2 progression. Test both complete age-mode journeys,
+actual multiplayer handoffs, language changes, muting, restart, Scripture
+quizzes, prayer cards and PNG rendering. Test missing images, failed audio,
+missing narration, unavailable speech, duplicate loads and Node without DOM.
+Exercise every Stage 1 subphase before and after resource loading. Assert
+valid Canvas values and rendering without simulation mutation.
+
+## 22. Browser review
+
+Serve docs locally when possible. Capture and inspect phone and desktop
+screens of the opening, menu, story intro, collection, offer, thanksgiving,
+sharing, twelve-basket reveal, Scripture reward and transition into Stage 2.
+Inspect for missing or stretched assets, bad hand contacts, clipped text,
+Chinese and bilingual layout issues, touch offset, console errors, failed
+requests, audio overlap and blocked progression. Listen to audio when
+possible. Refine issues and repeat the checks. Clearly state any browser,
+device or listening limitations. Passing unit tests alone cannot verify art.
+
+## 23. Build and validation
+
+From the repository root run:
+
+node_modules/.bin/tsc --noEmit
+node thankful_jesus/ts/build.mjs
+node thankful_jesus/test_thankful_jesus.mjs
+node thankful_jesus/ts/build.mjs --check
+
+The existing build_web.sh wrapper is also available. Generate the published
+docs/thankful_jesus/app.js from its TypeScript sources. Verify ASCII checks,
+asset references and the final git diff. Preserve unrelated work. Do not
+commit, push or deploy without explicit authorization.
+
+## 24. Definition of done
+
+A child can open the Bible, start a game, collect exactly five loaves and
+two fish, offer the basket, watch Jesus give thanks, choose participation,
+share with families, see twelve baskets, listen to John 6:11 and continue
+through the remaining journey. The art is coherent, characters expressive,
+scenery alive, sound coordinated, UI readable and every supported language
+and input usable. Required media ships locally. Performance and accessibility
+have been reviewed. Build, tests and bundle checks pass. Report any gaps.
+
+## 25. Workflow
+
+Inspect and baseline. Establish references and art direction. Produce and
+review resources. Implement the loader and renderer. Build the opening,
+Galilee and character actions. Implement the complete Stage 1 flow. Integrate
+music, effects, narration, Scripture and reflection. Extend tests, build,
+inspect in a browser, refine and rerun checks. Complete the playable work
+within scope, even if an optional production tool requires a fallback.
+
+## 26. Final response
+
+Reply in Simplified Chinese. Summarize implemented features, visual changes,
+sound and music, Christian storytelling, important files, assets and sources,
+test results, browser evidence, measured size and performance, outstanding
+limitations or licensing checks and the recommended next milestone. Identify
+the playable entry point at docs/thankful_jesus/index.html.
+#+end_example
+
+* Milestone 1 art director's brief
+:PROPERTIES:
+:CUSTOM_ID: art
+:END:
+
+** Copyable production prompt
+#+begin_example
+Create the original art package for the illustrated opening and John 6:1-14
+stage of Thankful Journey with Jesus. Work from the individual shot list
+below. Make one image per request. Begin with the reference studies R01-R05.
+Review them together. Reuse the selected images as visual references for
+later shots. Match identity, costume, hand proportions, light, materials and
+paint texture across shots. Put only reviewed game assets in the static
+game tree. Keep source studies and unused alternatives out of the release.
+
+For each shot, attach the listed reference images, use the specified aspect
+and transparency, and follow the individual prompt. Create clean silhouettes,
+intentional negative space and readable shapes at phone scale. Keep people
+and props separable from landscapes. Check matching poses side by side and
+composite a sample frame before generating many variants. Rework defects
+at the source. Preserve transparency through optimization.
+
+Create original artwork. Avoid imitation of named artists, brands, films,
+games or pre-existing illustrations. No embedded lettering, watermarks, UI,
+fake captions or checkerboard patterns. Avoid decorative elements that can
+be mistaken for collectible food. Never generate text on a Bible page.
+Only the runtime should supply the words children read.
+
+Deliver a list of reviewed outputs, their dimensions, transparency,
+source and reference IDs, intended scene, actual compressed bytes and any
+unresolved visual issues. If this is an art-only task, leave gameplay code
+and the published JavaScript bundle unchanged.
+#+end_example
+
+** Art specifications and assembly
+- Reference IDs are production dependencies. Attach selected images when the tool supports them. If a reference is missing, produce that study first. Do not rely on an asset filename alone to convey appearance.
+- Study images are for review only. Other paths are relative to =docs/thankful_jesus/assets/=. Names indicate optimized destinations. Preserve lossless originals separately during production.
+- Ratios describe intended composition. Suggested masters use a 2048 px long edge for scenery, 1536 for actors and 768 for objects. Check the actual output before resizing or converting. No upscaling to disguise missing detail.
+- For character cutouts, retain 8-10% breathing room, a consistent scale and a ground pivot at the midpoint between the feet. Use the same canvas for aligned variants. Keep visible joints plausible and front hands separately maskable.
+- Stage coordinates are normalized from the upper left. Keep the central 70% of a landscape readable in portrait. In Galilee place the distant ridge around y=0.30, shore around y=0.44 and near grass below y=0.56. Let edges bleed into adjacent layers.
+- At the offer, place the boy at screen left facing right and Jesus at screen right facing left. Match both pairs of hands around one runtime basket. At the blessing use one loaf in the actor pose and remove the corresponding separate prop. At the reveal use a four-column by three-row arrangement of twelve filled baskets and clear the original offering basket from that view.
+- Use live light, water glints, soft contact shadows, dust, grass sway, focus rings, counts, score, captions, page curvature and button text. No separate raster is needed for these. Use dedicated poses for turns and handoffs. Restrict small rig motions to actual joints.
+- Recommended proof set before scaling production: R01-R05, O01-O03, G01, G03, G04, G07, J01, J05, B02, P01 and D01. Verify two composites, the invitation and the basket handoff. A proof set does not replace the remaining shots.
+- Assemble the opening page illustration from the same Galilee layers that fill the next screen. Render interactive food separately in the collection. Reserve the story-card illustration for the reward. Never use a finished card as an interactive background.
+
+** Image review checklist
+- [ ] Inspect faces, costume edges, complexion, hair, handedness, finger counts, eye lines, grounded feet and shared prop scale against the studies.
+- [ ] Check silhouettes and alpha fringes over both light parchment and dark blue. Reject checkerboards, matte halos, clipping, extra characters and floating shadows.
+- [ ] Check alignment of open and closed book, page hinge, horizon, waterline, side bleed, interaction zones and bright reflections.
+- [ ] Preview at 320 px wide, the 420 x 440 logical stage and desktop projection. Can a child identify the next action from the picture?
+- [ ] Verify a complete seven-item set and exactly twelve visible baskets in the final composite. Check no duplicate food appears in the background.
+- [ ] Verify EN, Chinese and dual captions in the actual layout. Test the still composition with animations disabled.
+- [ ] Record source, permitted use, reference IDs, exported size and manifest key. Confirm each runtime path loads and is used.
+
+* Individual image generation prompts
+:PROPERTIES:
+:CUSTOM_ID: plates
+:END:
+
+Every example is a standalone English image prompt. Supply the indicated
+visual references in addition to the text. Each reference must come from a
+previously selected output. The filename is a destination, never lettering
+to put inside the image.
+
+** Quick index by shot ID
+
+There are 61 requests, including five reference studies and 56 proposed game
+images. Each group below runs in reference order. Use the links to jump to
+an individual prompt.
+
+- Reference studies :: [[#shot-R01][R01]] [[#shot-R02][R02]] [[#shot-R03][R03]] [[#shot-R04][R04]] [[#shot-R05][R05]]
+- Opening and page turn :: [[#shot-O01][O01]] [[#shot-O02][O02]] [[#shot-O03][O03]] [[#shot-O04][O04]]
+- Galilee layers :: [[#shot-G01][G01]] [[#shot-G02][G02]] [[#shot-G03][G03]] [[#shot-G04][G04]] [[#shot-G05][G05]] [[#shot-G06][G06]] [[#shot-G07][G07]] [[#shot-G08][G08]] [[#shot-G09][G09]] [[#shot-G10][G10]] [[#shot-G11][G11]] [[#shot-G12][G12]]
+- Food and baskets :: [[#shot-P01][P01]] [[#shot-P02][P02]] [[#shot-P03][P03]] [[#shot-P04][P04]] [[#shot-P05][P05]] [[#shot-P06][P06]] [[#shot-P07][P07]] [[#shot-P08][P08]] [[#shot-P09][P09]] [[#shot-P10][P10]] [[#shot-P11][P11]] [[#shot-P12][P12]]
+- Jesus - full poses and expression variants :: [[#shot-J01][J01]] [[#shot-J02][J02]] [[#shot-J03][J03]] [[#shot-J04][J04]] [[#shot-J05][J05]] [[#shot-J06][J06]] [[#shot-J07][J07]] [[#shot-J08][J08]] [[#shot-J09][J09]] [[#shot-J10][J10]] [[#shot-J11][J11]]
+- The boy, disciple and receiving families :: [[#shot-B01][B01]] [[#shot-B02][B02]] [[#shot-B03][B03]] [[#shot-B04][B04]] [[#shot-F01][F01]] [[#shot-F02][F02]] [[#shot-F03][F03]] [[#shot-F04][F04]] [[#shot-F05][F05]] [[#shot-F06][F06]]
+- White dove helper :: [[#shot-D01][D01]] [[#shot-D02][D02]] [[#shot-D03][D03]] [[#shot-D04][D04]] [[#shot-D05][D05]]
+- Scripture and reward art :: [[#shot-U01][U01]] [[#shot-U02][U02]]
+
+** Reference studies
+
+*** R01 - jesus reference
+:PROPERTIES:
+:CUSTOM_ID: shot-R01
+:END:
+
+- Output =studies/jesus-reference.png=
+- Format 3:2, opaque study
+- References original design
+
+#+begin_example
+Create one original 3:2 watercolor reference study for a children's Bible
+game for ages 6-9. Use transparent washes, fine warm brown outlines, subtle
+paper tooth and soft upper-left morning light.
+
+Make a model sheet of the same adult Jesus in front, three-quarter facing
+left and left profile, full length at equal scale on one baseline. Include a
+small calm face study at the side. Give him warm brown skin, deep brown kind
+eyes, gently waved dark hair to the neck, a short full beard and a softly
+squared jaw. Dress him in an ankle-length unbleached cream tunic, simple
+brown sandals and a muted terracotta mantle over his anatomical left
+shoulder. One narrow ochre hem, no jewelry. Keep his changing silhouette
+recognizable to an early reader.
+
+Use an opaque, warm, pale paper ground. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** R02 - boy reference
+:PROPERTIES:
+:CUSTOM_ID: shot-R02
+:END:
+
+- Output =studies/boy-reference.png=
+- Format 3:2, opaque study
+- References [[#shot-R01][R01]]
+
+#+begin_example
+Create one original 3:2 watercolor reference study for a children's Bible
+game for ages 6-9. Use the attached R01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Design one lively child about eight years old in three matching views, front,
+three-quarter facing right and right profile. Short tight dark curls, large
+brown eyes, warm medium brown skin, sea-blue knee-length tunic, narrow ochre
+sash, plain leather sandals. Match the adult reference's naturalistic
+proportions and ink weight. Show curiosity, concentration and a small pleased
+smile. Keep hands empty and readable. No other figures.
+
+Use an opaque, warm, pale paper ground. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** R03 - dove reference
+:PROPERTIES:
+:CUSTOM_ID: shot-R03
+:END:
+
+- Output =studies/dove-reference.png=
+- Format 3:2, opaque study
+- References [[#shot-R01][R01]]
+
+#+begin_example
+Create one original 3:2 watercolor reference study for a children's Bible
+game for ages 6-9. Use the attached R01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Study the same small white dove perched, gliding and landing in three
+separated poses. Warm ivory wing coverts, blue-gray shadow under the wings,
+muted coral feet, a tiny charcoal eye with one catchlight and dove-gray beak.
+Use believable wing joints, tail spread and folded flight feathers. Make its
+round breast and head clear at icon size. No clothing or speech bubble.
+
+Use an opaque, warm, pale paper ground. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** R04 - galilee color key
+:PROPERTIES:
+:CUSTOM_ID: shot-R04
+:END:
+
+- Output =studies/galilee-color-key.png=
+- Format 3:2, opaque study
+- References [[#shot-R01][R01]]
+
+#+begin_example
+Create one original 3:2 watercolor reference study for a children's Bible
+game for ages 6-9. Use the attached R01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Fill the frame with a panoramic color study for the Sea of Galilee on a clear
+morning. A hazy ridge, calm blue lake, distant low limestone village and
+grassy olive hillside form four clean depth bands. Keep the shore at 44
+percent of picture height. Leave a clear sunlit grass stage at center and a
+darker olive canopy to the right. Use no people, food or buildings in the
+foreground. Establish the light direction for all later layers.
+
+Use an opaque, warm, pale paper ground. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** R05 - handoff key
+:PROPERTIES:
+:CUSTOM_ID: shot-R05
+:END:
+
+- Output =studies/handoff-key.png=
+- Format 1:1, opaque study
+- References [[#shot-R01][R01]], [[#shot-R02][R02]], [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 1:1 watercolor reference study for a children's Bible
+game for ages 6-9. Use the attached R01, R02, R04 studies for visual
+continuity. Use transparent washes, fine warm brown outlines, subtle paper
+tooth and soft upper-left morning light.
+
+Paint a composition study of the boy on the left offering a shallow woven
+reed basket to Jesus on the right. The boy looks up. Jesus bends slightly and
+looks back. Both figures stand on the same ground. Compose the basket just
+left of center at the child's waist height. The boy supports the near
+underside while the adult reaches for the far rim. Check the four hands,
+weight, eye line and common perspective. Background is quiet pale grass. This
+is a handoff reference, never a playable sprite.
+
+Use an opaque, warm, pale paper ground. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+** Opening and page turn
+
+*** O01 - window table
+:PROPERTIES:
+:CUSTOM_ID: shot-O01
+:END:
+
+- Output =backgrounds/window-table.webp=
+- Format 4:3, opaque
+- References [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 4:3 watercolor illustration for a children's Bible game
+for ages 6-9. Use the attached R04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Paint a quiet interior seen from slightly above a warm olive-wood table. A
+window at upper left shows pale distant hills, with a cream curtain and a
+narrow strip of wall. Indirect sunlight falls diagonally across uninterrupted
+wood grain. Keep the central lower two thirds clear for a large book. Keep
+the upper right calm for a dove silhouette. Empty room, no book or tabletop
+props.
+
+Use an opaque full-bleed scene without margins. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** O02 - bible closed
+:PROPERTIES:
+:CUSTOM_ID: shot-O02
+:END:
+
+- Output =objects/bible-closed.png=
+- Format 4:3, transparent
+- References [[#shot-O01][O01]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached O01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One closed, substantial children's Bible viewed slightly from above, spine on
+the left, long axis vertical and parallel to the image plane. Warm chestnut
+leather, blind-tooled simple border, a small understated embossed cross and a
+sand-colored ribbon emerging below. Show the cream page block at the right.
+Use straight edges and a clear hinge. Only the book, without the table or a
+floor shadow.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** O03 - bible open
+:PROPERTIES:
+:CUSTOM_ID: shot-O03
+:END:
+
+- Output =objects/bible-open.png=
+- Format 4:3, transparent
+- References [[#shot-O01][O01]], [[#shot-O02][O02]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached O01, O02 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Open the same chestnut Bible flat in the exact viewing direction of the
+closed book. Center the vertical gutter, give the two pages equal width and
+preserve the cover corners, slender page block and sand ribbon. Both warm
+ivory pages are completely blank with generous rectangular interiors for live
+content. Avoid deep painted shadows across the writing areas. Include no hand
+or turning page.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** O04 - bible page
+:PROPERTIES:
+:CUSTOM_ID: shot-O04
+:END:
+
+- Output =objects/bible-page.png=
+- Format 3:4, transparent
+- References [[#shot-O03][O03]]
+
+#+begin_example
+Create one original 3:4 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached O03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One separate unprinted right-hand leaf from the reference Bible, fully
+extended with a straight left hinge, slightly softened outer corners, subtle
+paper grain and a faint amber thickness along the right edge. Preserve the
+flat rectangular surface needed for a page-turn mesh. Show this single sheet
+only, without the rest of the book or a curled fold.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+** Galilee layers
+
+*** G01 - galilee sky
+:PROPERTIES:
+:CUSTOM_ID: shot-G01
+:END:
+
+- Output =backgrounds/galilee-sky.webp=
+- Format 3:2, opaque
+- References [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 3:2 watercolor illustration for a children's Bible game
+for ages 6-9. Use the attached R04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Fill the entire frame with a cloudless morning sky, pale turquoise blue at
+the top dissolving through soft blue into warm pearl near the lower third.
+Show broad translucent watercolor washes with very subtle paper tooth. Keep
+the upper middle quiet for a title. No visible sun disc, birds, clouds,
+horizon or land.
+
+Use an opaque full-bleed scene without margins. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G02 - cloud bank
+:PROPERTIES:
+:CUSTOM_ID: shot-G02
+:END:
+
+- Output =backgrounds/cloud-bank.png=
+- Format 3:1, transparent
+- References [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 3:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Paint one elongated, uneven bank of three joined cumulus forms for lateral
+drift, brightest on the left crest with fine lavender-gray shadows
+underneath. Use tapering edges and sparse translucent wisps at the ends.
+Leave generous space at both tips. No rectangular sky wash.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G03 - far shore
+:PROPERTIES:
+:CUSTOM_ID: shot-G03
+:END:
+
+- Output =backgrounds/far-shore.png=
+- Format 3:2, transparent
+- References [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 3:2 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Isolate the distant blue-green ridge of Galilee and a low warm limestone
+village on the far right bank. Make an uninterrupted shoreline across the
+full width at 44 percent image height with peaks near 30 percent. Keep
+brightness low and the scale tiny to communicate distance. Preserve the full
+registration canvas. Only this land band, with clear space above and below.
+No sky, boats, people or lake.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G04 - lake
+:PROPERTIES:
+:CUSTOM_ID: shot-G04
+:END:
+
+- Output =backgrounds/lake.png=
+- Format 3:2, transparent
+- References [[#shot-R04][R04]], [[#shot-G03][G03]]
+
+#+begin_example
+Create one original 3:2 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04, G03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Create the lake layer only, on the same full registration canvas. Begin its
+far waterline at 43 percent height behind the reference shore and extend the
+water below 76 percent. Paint calm, horizontal blue-green translucent washes
+with dark, sparse ripples. Keep the top edge straight across the frame and
+the rest soft. No bright moving glints, boats, shoreline, land or sky.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G05 - fishing boat
+:PROPERTIES:
+:CUSTOM_ID: shot-G05
+:END:
+
+- Output =objects/fishing-boat.png=
+- Format 2:1, transparent
+- References [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 2:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+A single small ancient Galilean wooden fishing boat, broadside with bow to
+the left. Keep its proportions low, with a furled linen sail, one simple
+mast, a coil of rope and a suggestion of bundled net. Weathered honey-brown
+planks, delicate rigging, no engine or flag. Clean lower hull for animated
+waterline masking, no water or reflection.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G06 - olive tree
+:PROPERTIES:
+:CUSTOM_ID: shot-G06
+:END:
+
+- Output =backgrounds/olive-tree.png=
+- Format 3:4, transparent
+- References [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 3:4 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One mature olive tree with a split, gently twisting gray-brown trunk rising
+from visible roots, a broad crown with irregular airy clusters of silvery
+green leaves and a long branch reaching left. Use gaps that reveal the
+scenery between clusters. Keep roots, tips and outer branches intact. No sky,
+grass patch or painted ground.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G07 - grass hillside
+:PROPERTIES:
+:CUSTOM_ID: shot-G07
+:END:
+
+- Output =backgrounds/grass-hillside.png=
+- Format 3:2, transparent
+- References [[#shot-R04][R04]], [[#shot-G04][G04]]
+
+#+begin_example
+Create one original 3:2 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04, G04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Paint only the grassy near hillside on the shared canvas. Its rolling crest
+starts near 56 percent height, higher along the right edge and lower left of
+center. Fill the entire area below it with softly lit ochre-green grass. Give
+the middle a quiet flat clearing for feet, baskets and silhouettes. A couple
+of small stones at the outer edges only. No lake, sky, tall plants, people,
+food or props.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G08 - foreground left
+:PROPERTIES:
+:CUSTOM_ID: shot-G08
+:END:
+
+- Output =backgrounds/foreground-left.png=
+- Format 4:3, transparent
+- References [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Isolate a low cluster of straw-green grasses, two warm gray stones and three
+tiny ivory wildflowers. Grow it from the lower left, gently leaning right.
+Keep most of the center and all of the right half empty. Close, broken
+brushwork at the front with a few loose grass tips. No horizon.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G09 - foreground right
+:PROPERTIES:
+:CUSTOM_ID: shot-G09
+:END:
+
+- Output =backgrounds/foreground-right.png=
+- Format 4:3, transparent
+- References [[#shot-G06][G06]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached G06 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+A small sprig of pointed silver-green olive leaves entering from the upper
+right corner and arching toward the middle. Leaves on clearly legible curved
+stems, no fruits, trunk, frame or scenery. All detail stays within the upper
+right third to frame the figure below.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G10 - hillside crowd
+:PROPERTIES:
+:CUSTOM_ID: shot-G10
+:END:
+
+- Output =characters/hillside-crowd.png=
+- Format 3:1, transparent
+- References [[#shot-R04][R04]], [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 3:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04, R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+A shallow irregular band of many distant seated listeners, small clusters of
+children, adults and elders in muted linen, olive, ochre and clay. Vary
+attitudes and head spacing. Faces are tiny painted suggestions. Leave a break
+in the center for the main action. Crop no heads. No foreground characters,
+food, baskets, grass or sky.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G11 - swallow
+:PROPERTIES:
+:CUSTOM_ID: shot-G11
+:END:
+
+- Output =animals/swallow.png=
+- Format 2:1, transparent
+- References [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 2:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One distant swallow in a shallow bank, swept crescent wings and forked tail
+seen in silhouette from below. Blue-gray with one quiet pale breast mark.
+Keep the entire wing span in frame. No sky or landscape.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** G12 - butterfly
+:PROPERTIES:
+:CUSTOM_ID: shot-G12
+:END:
+
+- Output =animals/butterfly.png=
+- Format 1:1, transparent
+- References [[#shot-R04][R04]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+A single small golden meadow butterfly, dorsal view with both pairs of wings
+open and centered, understated umber spots, warm body, two curved antennae.
+Separate wing contours clearly at the roots for an optional flap cycle. No
+flower or background.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+** Food and baskets
+
+*** P01 - basket empty
+:PROPERTIES:
+:CUSTOM_ID: shot-P01
+:END:
+
+- Output =objects/basket-empty.png=
+- Format 4:3, transparent
+- References [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Isolate the handoff basket. A simple shallow oval basket of woven golden
+reeds with a slightly darker inner base, broad elliptical opening and a thick
+braided lip. Same angle, proportions and scale as the handoff. No handle
+across the opening. Empty, with clear woven rim and no hands, contents or
+cast shadow.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P02 - basket front
+:PROPERTIES:
+:CUSTOM_ID: shot-P02
+:END:
+
+- Output =objects/basket-front.png=
+- Format 4:3, transparent
+- References [[#shot-P01][P01]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached P01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Extract only the near wall and front half of the braided lip from the same
+basket. Preserve exact canvas, edge shape, weave, placement, scale, and
+perspective. Clear the opening, floor and far wall to transparency. This
+foreground piece will cover the lower edge of food placed inside the basket.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P03 - loaf 01
+:PROPERTIES:
+:CUSTOM_ID: shot-P03
+:END:
+
+- Output =objects/loaf-01.png=
+- Format 1:1, transparent
+- References [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One small, rustic, round flat barley loaf with a central shallow slash and
+warm ochre crust. Show three-quarter overhead perspective, a low side profile
+and a hand-shaped irregular edge. Soft coarse grain, readable silhouette,
+uncut and whole. Fill about 75 percent of the square. No plate, basket,
+hands, other food or floating crumbs.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P04 - loaf 02
+:PROPERTIES:
+:CUSTOM_ID: shot-P04
+:END:
+
+- Output =objects/loaf-02.png=
+- Format 1:1, transparent
+- References [[#shot-P03][P03]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached P03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One small, rustic, round flat barley loaf with two short angled scoring marks
+and a slightly toasted left edge. Show three-quarter overhead perspective, a
+low side profile and a hand-shaped irregular edge. Soft coarse grain,
+readable silhouette, uncut and whole. Fill about 75 percent of the square. No
+plate, basket, hands, other food or floating crumbs.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P05 - loaf 03
+:PROPERTIES:
+:CUSTOM_ID: shot-P05
+:END:
+
+- Output =objects/loaf-03.png=
+- Format 1:1, transparent
+- References [[#shot-P03][P03]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached P03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One small, rustic, round flat barley loaf with a flour-dusted crescent along
+its upper edge and a gently flattened shape. Show three-quarter overhead
+perspective, a low side profile and a hand-shaped irregular edge. Soft coarse
+grain, readable silhouette, uncut and whole. Fill about 75 percent of the
+square. No plate, basket, hands, other food or floating crumbs.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P06 - loaf 04
+:PROPERTIES:
+:CUSTOM_ID: shot-P06
+:END:
+
+- Output =objects/loaf-04.png=
+- Format 1:1, transparent
+- References [[#shot-P03][P03]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached P03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One small, rustic, round flat barley loaf with one uneven central dimple and
+scattered darker baked freckles. Show three-quarter overhead perspective, a
+low side profile and a hand-shaped irregular edge. Soft coarse grain,
+readable silhouette, uncut and whole. Fill about 75 percent of the square. No
+plate, basket, hands, other food or floating crumbs.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P07 - loaf 05
+:PROPERTIES:
+:CUSTOM_ID: shot-P07
+:END:
+
+- Output =objects/loaf-05.png=
+- Format 1:1, transparent
+- References [[#shot-P03][P03]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached P03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One small, rustic, round flat barley loaf with a small natural edge split and
+a subtle raised ridge across the top. Show three-quarter overhead
+perspective, a low side profile and a hand-shaped irregular edge. Soft coarse
+grain, readable silhouette, uncut and whole. Fill about 75 percent of the
+square. No plate, basket, hands, other food or floating crumbs.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P08 - fish 01
+:PROPERTIES:
+:CUSTOM_ID: shot-P08
+:END:
+
+- Output =objects/fish-01.png=
+- Format 2:1, transparent
+- References [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 2:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One small silver-blue fish in simple side view, facing left, neatly curved
+body with an olive back, pale belly and a light forked tail. Soft reflective
+scales, child-friendly natural appearance and no distress. Full silhouette
+with fins intact. No water, plate or other food.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P09 - fish 02
+:PROPERTIES:
+:CUSTOM_ID: shot-P09
+:END:
+
+- Output =objects/fish-02.png=
+- Format 2:1, transparent
+- References [[#shot-P08][P08]]
+
+#+begin_example
+Create one original 2:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached P08 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+A second distinct small fish of comparable size and the same species. Facing
+right, a touch warmer in the scales with a shallower curve, silver-green back
+and a gold-tinted fin. Gentle natural appearance. Only one fish, complete
+with tail and fins, no plate or water.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P10 - basket full
+:PROPERTIES:
+:CUSTOM_ID: shot-P10
+:END:
+
+- Output =objects/basket-full.png=
+- Format 4:3, transparent
+- References [[#shot-P01][P01]], [[#shot-P03][P03]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached P01, P03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Fill the reference basket with irregular pieces of leftover barley bread,
+showing broken pale crumb and toasted crusts above the rim. Retain the same
+weave and silhouette. A single basket, no loose pieces on the ground, hands
+or scenery. It must remain countable when displayed small in a group.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P11 - bread portion
+:PROPERTIES:
+:CUSTOM_ID: shot-P11
+:END:
+
+- Output =objects/bread-portion.png=
+- Format 1:1, transparent
+- References [[#shot-P03][P03]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached P03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+A single generous torn portion of the same small round barley loaf. Show warm
+pale crumb along one irregular broken edge and the original crust on the
+other side. Recognizable at thumbnail scale. No additional pieces, hand,
+plate or basket.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** P12 - fish portion
+:PROPERTIES:
+:CUSTOM_ID: shot-P12
+:END:
+
+- Output =objects/fish-portion.png=
+- Format 1:1, transparent
+- References [[#shot-P08][P08]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached P08 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One simple cooked fish portion suitable for a family meal, with a narrow
+strip of silver-blue skin and pale flakes. Soft warm surface, clear
+silhouette, no sharp bones or raw detail. Omit all utensils, dishes and other
+food.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+** Jesus - full poses and expression variants
+
+*** J01 - jesus idle
+:PROPERTIES:
+:CUSTOM_ID: shot-J01
+:END:
+
+- Output =characters/jesus-idle.png=
+- Format 2:3, transparent
+- References [[#shot-R01][R01]], [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R01, R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Create one full-length cutout of Jesus, relaxed three-quarter stance facing
+screen left, both feet firmly planted, elbows relaxed, hands open at his
+sides and a small reassuring smile. Anatomical left shoulder bears the
+terracotta mantle. Anchor feet near the bottom center. This neutral pose
+determines scale and lighting for the remaining poses.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J02 - jesus blink
+:PROPERTIES:
+:CUSTOM_ID: shot-J02
+:END:
+
+- Output =characters/jesus-blink.png=
+- Format 2:3, transparent
+- References [[#shot-J01][J01]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached J01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Produce a blink frame by editing the neutral pose. Keep the exact framing,
+head angle, eyebrows, expression, garment folds, outline, feet and body
+position unchanged. Close only the eyelids in a brief natural blink. The eyes
+should align when overlaid on the reference.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J03 - jesus smile
+:PROPERTIES:
+:CUSTOM_ID: shot-J03
+:END:
+
+- Output =characters/jesus-smile.png=
+- Format 2:3, transparent
+- References [[#shot-J01][J01]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached J01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Edit the reference with the same framing and grounded stance. Relax the brow
+and lift the cheeks into a gentle smile. Bring the eyes slightly down and
+left toward a child. Preserve the hair, beard, mantle, hands, feet and body
+outline for a clean expression transition.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J04 - jesus welcome
+:PROPERTIES:
+:CUSTOM_ID: shot-J04
+:END:
+
+- Output =characters/jesus-welcome.png=
+- Format 2:3, transparent
+- References [[#shot-R01][R01]], [[#shot-J01][J01]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R01, J01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Create one full-length welcoming pose with an open posture. Use slightly
+lifted arms extending outward at waist height, elbows soft and palms visible.
+Turn the gaze gently toward a child at screen left. Leave margin around both
+hands. Stable stance, natural drape from each elbow, recognizable smile.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J05 - jesus receive
+:PROPERTIES:
+:CUSTOM_ID: shot-J05
+:END:
+
+- Output =characters/jesus-receive.png=
+- Format 2:3, transparent
+- References [[#shot-J01][J01]], [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached J01, R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Isolate Jesus from the handoff study. Turn his torso left and incline forward
+from the hips. Lower his gaze toward the boy. Reach both hands toward the far
+rim at the level shown in the study. Open the fingers around an empty space
+sized for the runtime basket. Keep wrists, hands and sleeves legible. Omit
+the basket and the boy entirely.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J06 - jesus raise bread
+:PROPERTIES:
+:CUSTOM_ID: shot-J06
+:END:
+
+- Output =characters/jesus-raise-bread.png=
+- Format 2:3, transparent
+- References [[#shot-J01][J01]], [[#shot-P03][P03]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached J01, P03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Show Jesus lifting one small barley loaf from chest height. Support it
+between two natural hands, fingers curled below and thumbs near its top rim.
+He looks down briefly at the bread. Keep the same feet placement as the
+reference. The loaf is part of this pose. No additional food or basket.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J07 - jesus give thanks
+:PROPERTIES:
+:CUSTOM_ID: shot-J07
+:END:
+
+- Output =characters/jesus-give-thanks.png=
+- Format 2:3, transparent
+- References [[#shot-J06][J06]], [[#shot-R01][R01]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached J06, R01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Advance the previous pose modestly. Jesus holds the same single loaf in both
+hands, below chin height so his face remains visible. Lift his gaze gently,
+calm and grateful. The elbows carry the weight and the folds follow the
+raised wrists. Keep the same feet, proportions and mantle. No rays, halo,
+sparkles or extra objects.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J08 - jesus break bread
+:PROPERTIES:
+:CUSTOM_ID: shot-J08
+:END:
+
+- Output =characters/jesus-break-bread.png=
+- Format 2:3, transparent
+- References [[#shot-J06][J06]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached J06 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Move both hands to lower chest height, gaze following them. Show the instant
+the same loaf separates into two halves with pale uneven crumb and a narrow
+clean gap. One half rests securely in each hand. Keep the face readable and
+the fingers distinct. No floating crumbs, extra pieces or baskets.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J09 - jesus share bread
+:PROPERTIES:
+:CUSTOM_ID: shot-J09
+:END:
+
+- Output =characters/jesus-share-bread.png=
+- Format 2:3, transparent
+- References [[#shot-J08][J08]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached J08 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Paint Jesus extending one bread half toward a disciple off frame to the left.
+Hold the other half close to his chest. Shift weight subtly toward the
+receiving person, preserve the foot baseline and let his eyes follow the
+offering. Only this actor and the two held halves.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J10 - jesus bless
+:PROPERTIES:
+:CUSTOM_ID: shot-J10
+:END:
+
+- Output =characters/jesus-bless.png=
+- Format 2:3, transparent
+- References [[#shot-J01][J01]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached J01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Show a gentle blessing gesture. One open hand is lifted to shoulder height
+with relaxed fingers and the other hand rests naturally near the robe. Keep a
+soft attentive expression and the same adult face and costume. No bread,
+effects or symbols.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** J11 - jesus listen
+:PROPERTIES:
+:CUSTOM_ID: shot-J11
+:END:
+
+- Output =characters/jesus-listen.png=
+- Format 2:3, transparent
+- References [[#shot-J01][J01]], [[#shot-R02][R02]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached J01, R02 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Jesus listens attentively to a child standing outside the frame at screen
+left. Lean forward a little with the knees relaxed, eyes lowered and head
+inclined. Hands are empty and relaxed at waist height. Maintain the neutral
+costume and visible sandals. Omit the child.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+** The boy, disciple and receiving families
+
+*** B01 - boy idle
+:PROPERTIES:
+:CUSTOM_ID: shot-B01
+:END:
+
+- Output =characters/boy-idle.png=
+- Format 2:3, transparent
+- References [[#shot-R02][R02]], [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R02, R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One full-length boy in a blue tunic and ochre sash standing at ease, facing
+right toward an adult. Tilt his head up with a hopeful expression. His hands
+are empty and loosely gathered at waist level. Keep the curls, natural
+proportions and both sandals fully visible.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** B02 - boy offer
+:PROPERTIES:
+:CUSTOM_ID: shot-B02
+:END:
+
+- Output =characters/boy-offer.png=
+- Format 2:3, transparent
+- References [[#shot-B01][B01]], [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached B01, R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Use the handoff study for the pose. Draw only the boy facing screen right,
+stepping forward slightly and supporting the imaginary near underside of the
+shallow basket with both upturned hands. Preserve hand spacing and gaze
+toward Jesus. Leave the space between hands and chest clear. No basket, food
+or other people.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** B03 - boy smile
+:PROPERTIES:
+:CUSTOM_ID: shot-B03
+:END:
+
+- Output =characters/boy-smile.png=
+- Format 2:3, transparent
+- References [[#shot-B01][B01]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached B01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Same child after offering his food, shoulders relaxed, looking up and right
+with a pleased, quiet smile. His arms have settled by his sides. Keep
+identical clothes, curls, stance scale and grounded feet. No props.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** B04 - disciple
+:PROPERTIES:
+:CUSTOM_ID: shot-B04
+:END:
+
+- Output =characters/disciple.png=
+- Format 2:3, transparent
+- References [[#shot-R01][R01]], [[#shot-J09][J09]]
+
+#+begin_example
+Create one original 2:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R01, J09 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Paint one adult disciple distinctly different from Jesus. Short curly hair,
+close dark beard, olive tunic, sand headcloth and weathered sandals. Face
+right with hands ready to accept bread at the height of the extended hand in
+the sharing reference. Natural attentive posture. Leave both palms empty. No
+other person.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** F01 - family a ready
+:PROPERTIES:
+:CUSTOM_ID: shot-F01
+:END:
+
+- Output =characters/family-a-ready.png=
+- Format 4:3, transparent
+- References [[#shot-R04][R04]], [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04, R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+A seated mother wearing a sage head covering and her small daughter in ochre.
+Paint this single seated family group in three-quarter view. The nearest
+child extends both empty hands toward center front to receive food. Separate
+hands from clothing with clear values. Show every person from head to seated
+base, with an inviting expression. No food, baskets, ground or other
+families.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** F02 - family a served
+:PROPERTIES:
+:CUSTOM_ID: shot-F02
+:END:
+
+- Output =characters/family-a-served.png=
+- Format 4:3, transparent
+- References [[#shot-F01][F01]], [[#shot-P11][P11]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached F01, P11 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Edit this same family group in place. A seated mother wearing a sage head
+covering and her small daughter in ochre. Keep every figure, garment,
+baseline and framing consistent. A small piece of bread now rests in the
+nearest child's palms. Let the child smile and the adult meet the child's
+eyes. No basket, scenery or extra people.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** F03 - family b ready
+:PROPERTIES:
+:CUSTOM_ID: shot-F03
+:END:
+
+- Output =characters/family-b-ready.png=
+- Format 4:3, transparent
+- References [[#shot-R04][R04]], [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04, R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+A kneeling father in a muted blue tunic with a curly-haired boy in cream.
+Paint this single seated family group in three-quarter view. The nearest
+child extends both empty hands toward center front to receive food. Separate
+hands from clothing with clear values. Show every person from head to seated
+base, with an inviting expression. No food, baskets, ground or other
+families.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** F04 - family b served
+:PROPERTIES:
+:CUSTOM_ID: shot-F04
+:END:
+
+- Output =characters/family-b-served.png=
+- Format 4:3, transparent
+- References [[#shot-F03][F03]], [[#shot-P11][P11]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached F03, P11 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Edit this same family group in place. A kneeling father in a muted blue tunic
+with a curly-haired boy in cream. Keep every figure, garment, baseline and
+framing consistent. A small piece of bread now rests in the nearest child's
+palms. Let the child smile and the adult meet the child's eyes. No basket,
+scenery or extra people.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** F05 - family c ready
+:PROPERTIES:
+:CUSTOM_ID: shot-F05
+:END:
+
+- Output =characters/family-c-ready.png=
+- Format 4:3, transparent
+- References [[#shot-R04][R04]], [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R04, R05 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+An older woman in a plum shawl with a boy and a girl in muted olive and blue.
+Paint this single seated family group in three-quarter view. The nearest
+child extends both empty hands toward center front to receive food. Separate
+hands from clothing with clear values. Show every person from head to seated
+base, with an inviting expression. No food, baskets, ground or other
+families.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** F06 - family c served
+:PROPERTIES:
+:CUSTOM_ID: shot-F06
+:END:
+
+- Output =characters/family-c-served.png=
+- Format 4:3, transparent
+- References [[#shot-F05][F05]], [[#shot-P11][P11]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached F05, P11 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Edit this same family group in place. An older woman in a plum shawl with a
+boy and a girl in muted olive and blue. Keep every figure, garment, baseline
+and framing consistent. A small piece of bread now rests in the nearest
+child's palms. Let the child smile and the adult meet the child's eyes. No
+basket, scenery or extra people.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+** White dove helper
+
+*** D01 - dove perch
+:PROPERTIES:
+:CUSTOM_ID: shot-D01
+:END:
+
+- Output =animals/dove-perch.png=
+- Format 1:1, transparent
+- References [[#shot-R03][R03]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+A single white dove facing left in a calm perched pose. Both feet rest at the
+same baseline, wings folded, beak tilted slightly up, ivory feathers defined
+by cool gray shade. Keep the tail visible and the toes clear of any prop. No
+branch or book.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** D02 - dove land
+:PROPERTIES:
+:CUSTOM_ID: shot-D02
+:END:
+
+- Output =animals/dove-land.png=
+- Format 1:1, transparent
+- References [[#shot-R03][R03]], [[#shot-D01][D01]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached R03, D01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One landing frame of the same dove facing left, coral feet reaching forward
+as the wings sweep up, primary feathers fanned with believable overlap. Keep
+the head and tail readable. Include wing tips within the square. No surface
+or motion trails.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** D03 - dove glide
+:PROPERTIES:
+:CUSTOM_ID: shot-D03
+:END:
+
+- Output =animals/dove-glide.png=
+- Format 1:1, transparent
+- References [[#shot-D02][D02]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached D02 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One matching flight frame. The same dove facing left glides with wings
+extended nearly horizontal and feet tucked. Match the head position and body
+scale of the landing frame. Show the entire near wing and the visible part of
+the far wing.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** D04 - dove downstroke
+:PROPERTIES:
+:CUSTOM_ID: shot-D04
+:END:
+
+- Output =animals/dove-downstroke.png=
+- Format 1:1, transparent
+- References [[#shot-D03][D03]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached D03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Edit the gliding pose to a downstroke. Wings angle below the body from the
+shoulder with slightly swept primaries. Keep the eye, breast, tail and body
+size registered to the gliding pose. Preserve the feet tucked and a distinct
+white silhouette.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** D05 - dove guide
+:PROPERTIES:
+:CUSTOM_ID: shot-D05
+:END:
+
+- Output =animals/dove-guide.png=
+- Format 1:1, transparent
+- References [[#shot-D01][D01]]
+
+#+begin_example
+Create one original 1:1 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached D01 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+Edit the perched dove to look gently down and left, head tilted toward a
+possible touch target. Keep beak, eyes, feet, folded wings and tail aligned
+with the same character. No arrows, glow, object or text.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+** Scripture and reward art
+
+*** U01 - scripture scroll
+:PROPERTIES:
+:CUSTOM_ID: shot-U01
+:END:
+
+- Output =ui/scripture-scroll.png=
+- Format 4:3, transparent
+- References [[#shot-O03][O03]]
+
+#+begin_example
+Create one original 4:3 watercolor game cutout for a children's Bible game
+for ages 6-9. Use the attached O03 studies for visual continuity. Use
+transparent washes, fine warm brown outlines, subtle paper tooth and soft
+upper-left morning light.
+
+One open parchment scroll with modest rolled ends and a soft cream paper
+grain. Keep the middle 80 percent width and 70 percent height clear, flat and
+light for bilingual Scripture overlaid by the game. Small olive sprig
+decoration confined to an outer corner. Blank surface, no letters, rules or
+symbols.
+
+Use a true transparent background with clean alpha edges. No matte,
+checkerboard, ground shadow or unrelated objects. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+*** U02 - loaves and fish
+:PROPERTIES:
+:CUSTOM_ID: shot-U02
+:END:
+
+- Output =stories/loaves-and-fish.webp=
+- Format 4:3, opaque
+- References [[#shot-R01][R01]], [[#shot-R02][R02]], [[#shot-R04][R04]], [[#shot-R05][R05]]
+
+#+begin_example
+Create one original 4:3 watercolor illustration for a children's Bible game
+for ages 6-9. Use the attached R01, R02, R04, R05 studies for visual
+continuity. Use transparent washes, fine warm brown outlines, subtle paper
+tooth and soft upper-left morning light.
+
+Create a complete reward illustration. The boy on the left and Jesus on the
+right meet each other's gaze above one basket. A seated family in the middle
+distance shares bread by the lake. Gentle smiles and sunlight carry the
+scene. Focus on faces, natural hand anatomy and warm gestures. Keep the
+principal figures within the middle 70 percent so the card crops safely. No
+extra isolated baskets, captions, decorative frame or lettering.
+
+Use an opaque full-bleed scene without margins. No lettering, logos, UI or
+watermarks.
+#+end_example
+
+* Media production prompts for the full journey
+:PROPERTIES:
+:CUSTOM_ID: media
+:END:
+
+** Additional art for M2-M5
+The 61 individual image requests above cover M1. The later batches use the
+following shared prompt with one row per request. For a pose sequence, render
+one file per named pose. These are proposed asset IDs, subject to the final
+scene layout. Reuse an existing asset when it satisfies the same purpose.
+
+#+begin_example
+Produce the single artwork named by the selected row. Use the original
+watercolor Bible art direction, palette and children's readability rules
+in this guide. Attach the actual selected reference images named by the
+row. Treat an earlier batch ID as its approved visual study. Keep the same
+light direction, proportions and identity. For subsequent poses, attach
+the actor's earlier pose and maintain registration, scale and foot baseline.
+Place no text, UI, embedded counts or logos in the image.
+
+Paint widescreen scenes at 3:2 with safe central portrait composition,
+separating foreground, middle ground and distance for moving scenes.
+Use transparent 2:3 standing actors, 1:1 props with clear silhouettes,
+and 4:3 opaque story cards. Keep all hands and points of contact visible.
+Use the given shot ID as an English filename stem with a pose or layer
+suffix where needed. Follow the M1 export, rights and visual checks.
+#+end_example
+
+| ID | Reference | Individual shot direction |
+|----+-----------+---------------------------|
+| road | R04 | Paint warm hills, pale stone village, olive grove and an open road narrowing toward center. Keep the three playing paths uncluttered and obstacles separate. |
+| traveler | R01 | Create a distinct adult Samaritan traveler with cropped dark curls, a clay tunic and blue-gray wrap. Provide distant calling, walking away, noticing healing, looking back, returning and kneeling poses. |
+| companions | traveler | Paint three distinct groups of three adult companions in varied natural linens. Check that the traveler makes ten in the assembled scene. Create corresponding receding groups. |
+| village-props | road | Produce a wooden cart, a low crate and a sandal print separately. Use side light and a bold readable silhouette. Keep collision shadows separate. |
+| gratitude | J04, traveler | Compose Jesus welcoming the returning man and the man bowing near his feet. Use a quiet patch of sun on the path. Reserve room below for live Scripture captions. |
+| pasture | R04 | Create a golden evening hillside, distant sheep path and wind-shaped tree. Leave the lower half calm for the playable harp. |
+| david | pasture | Paint young David in a plain ochre shepherd's tunic seated with a wooden harp. Produce rest and pluck poses. Keep his hands aligned to the instrument. |
+| harp | david | In a front view, isolate a warm carved wooden harp frame with open space for a dynamic set of strings. Keep all notes and highlights out of the art. |
+| sheep | pasture | Paint one relaxed lamb in rest, attentive and head-raised poses on a common baseline. Keep hoof contact stable. |
+| verse-icons | O03 | Produce separate small illustrations of thankful hands, sunrise, a family embrace and a vast starry sky for the four Psalm 107:1 cues. |
+| daily-life | R02 | Create separate modern family cards for a shared toy, dinner, help in class, assistance after a fall and comfort on a sad day. Use compassionate expressions. |
+| welcome | R01 | Paint Jesus welcoming children at eye level in a quiet garden. Use a single visual focus and a generous margin for captions. |
+| cross | R04 | Paint a distant simple cross on a quiet hill with soft evening clouds. Keep the landscape restrained and free of graphic detail. |
+| dawn | cross | Paint a rock-cut empty tomb at first light with the stone already moved aside. Use warm sunlit grass and a clear open entrance. |
+| garden | G06, R04 | Paint a twilight garden with a stone bench, clear sky and open foreground for Jesus and a child. Leave room on the right for a separate olive tree and selectable leaves. |
+| garden-actors | J11, B01 | Produce separate seated listening and quiet child poses with open natural hands. Match the bench height and evening light. |
+| leaves | G06 | Isolate one olive twig and a single gold, green, red and blue leaf in separate files. Preserve a stable stem pivot. Add names or prayer text only at runtime. |
+| album | O03, U01 | Paint one open clothbound keepsake album with quiet blank pages and a ribbon marker. Compose the collected illustrations and readable controls in the app. |
+
+** Music and sound effects - copy with the cue tables
+#+begin_example
+Use the cue and hymn tables under "Music, sound and narration plan" and the
+M1 recording prompt. Produce a separate local track for each named cue.
+For each song in the music room supply the playable note score, an example
+performance and a compatible backing part with the lead removed. Use a
+single tempo map and bar markers shared by all parts of an arrangement.
+Keep stems aligned, separate loops from endings and test successive repeats.
+For each cue set a stable ID, intended scene, key, meter, tempo, duration,
+loop bounds and a list of files with provenance. State whether each cue is
+an original, a verified hymn arrangement or a synthesized fallback.
+
+Make one clean effect or uninterrupted ambience per request in the table.
+Keep voice, musical pitches, UI and natural sounds on separate tracks.
+Avoid recognizable speech in crowd beds. Deliver clean masters, lightweight
+browser exports and an event map. Check playback with speech, on mute, after
+interruption and with rapid taps. No paid purchases or unverified recordings.
+#+end_example
+
+| Scene | Separate sound requests | Trigger and mix |
+|-------+-------------------------+-----------------|
+| Book | cover lifting, thin leaf turn, wings, single UI tap | Match visible contacts and cancel on skip. |
+| Shore | lake wash, distant birds, breeze, grass, soft crowd murmur | Loop independently and fade beneath narration. |
+| Food | reed basket, bread landing, fish settling, cloth movement, family response, basket filled | Vary repeated events and avoid stacking six rewards. |
+| Road | sandals on dust, cart wheel, distant sheep, village bed, last quiet step | Let footsteps separate as the traveler slows. |
+| Harp | clean single pluck per used pitch, soft release, low accompaniment, lamb call | Keep attacks precise and reserve space for the player's part. |
+| Bible | page turn, paper tile settling, soft retry, phrase resolved | Keep the spoken phrase clear. |
+| Garden | evening breeze, leaf opening, branch rustle, insects, closing chord | Leave silence during reflection and avoid scoring cues. |
+
+** Narration and localization - copy with the script list
+#+begin_example
+Prepare matching English and natural Simplified Chinese scripts for the
+listed IDs. Reuse verified passages in verses.ts where appropriate. Treat
+non-verse lines as narrator drafts. Preserve distinctions between narrator,
+an optional prayer, a direction and Scripture. Use the approved translation
+for each language when quoting. Keep theological meaning intact, preserve
+the language labels and never fabricate dialogue for Jesus.
+
+Record one warm, clear, unhurried adult narrator per language. Use separate
+dry clips for each language and ID. Allow a gentle breath between clauses.
+Read the spoken line only. Do not read identifiers, markup or UI controls.
+Export local narration/en/<id> and narration/zh/<id> files in a supported
+codec. Include localized captions, speaker, duration and source in the cue
+manifest. Keep runtime captions usable even if recording is unavailable.
+Never upload a player's name or personal prayer for voice production.
+Review each pair for meaning, pacing and intelligibility. For dual mode play
+the English and Chinese clips in order, with immediate cancellation on skip.
+#+end_example
+
+| ID | Source or English recording draft |
+|----+-----------------------------------|
+| opening | Use M1 section 10. |
+| hillside | Use M1 section 12.1. |
+| find_food | Can you find five barley loaves and two little fish? |
+| offer | Bring the basket to Jesus. |
+| thanks | Jesus took the bread and gave thanks. |
+| prayer_food | Use the optional prayer in M1 section 12.4 only on request. |
+| share | Bring some food to a family on the hillside. |
+| gather | Let us gather the pieces that are left. |
+| baskets | Use M1 section 12.6. |
+| john_6_11 | Read the verified verse and cite its reference. |
+| share_today | Who could you share something with today? |
+| ten | Ten people called out to Jesus for mercy. |
+| road | Jesus sent them to the priests. As they went, they were healed. |
+| turn | One man saw that he was healed. He turned back, praising God. |
+| footsteps | Follow the footprints back to Jesus. |
+| luke_17_15_16 | Read the verified verses and cite their reference. |
+| thank_today | Who helped you today? How could you thank them? |
+| david | David played the harp. Today we can use music to praise God too. |
+| pluck | Touch the glowing string to join the song. |
+| psalm_100_4 | Read the verified verse and cite its reference. |
+| verse | Listen to the words, then put the pictures in order. |
+| psalm_107_1 | Read the verified verse and cite its reference. |
+| thess_5_18 | Read the verified verse and cite its reference. |
+| hard_day | It is okay to feel sad. What would you like to tell God? |
+| gift | Split the narrator paragraph under The Greatest Gift across its three pictures. |
+| garden | You can listen, pray quietly, write your own words or continue. |
+| prayer_close | Use the garden prayer only when the child chooses to hear it. |
+| goodbye | Who will you thank today? |
+
+Use the existing catalog for phrase clips, question feedback, optional prayer
+presets and other repeatable directions. Split the list at natural pauses to
+fit the device. Counts are estimates. Review the final translations and audio
+against the displayed text before release.
+
+* Later milestone prompts
+:PROPERTIES:
+:CUSTOM_ID: future
+:END:
+
+Use each task prompt with this guide after M1 has been evaluated.
+For each task, preserve functional earlier milestones, existing locales, player
+modes, local media and the English/ASCII code convention. Run the M1 build,
+regression and browser checks again for changed screens. Report in Simplified
+Chinese. Keep deployment separate from implementation.
+
+** M2 - Return to thank Jesus
+:PROPERTIES:
+:CUSTOM_ID: m2
+:END:
+#+begin_example
+Implement the Stage 2 plan in thankful_jesus/v2-plan.org. Establish all ten
+travelers and the instruction to show themselves to the priests. Show healing
+on the road. Retain age-appropriate lane play and move performance scoring
+entirely into the road activity. Replace the rapid-tap return and automatic
+timeout with a deliberate turn and untimed footprints leading to a grateful
+bow. Let the camera settle and leave space for Luke 17:15-16. Make the same
+ending available after a slow or interrupted return. Verify both difficulties,
+keyboard and touch, reduced motion, handoff, both language tracks and mute.
+
+Inspect RunBackStageState, stepRunBackStage, computeStageResult, the mobile
+deck, keyboard handlers and renderRunBackPlay. Separate the scored road
+result from progress toward Jesus. End the road using the existing difficulty
+rules. Freeze road statistics before the invitation. Stop the current tap
+score, timer drain, progress decay and time-based auto-finish on the return.
+Provide a deliberate Turn action, then accessible footprint targets. Permit
+watching the scene without simulating a personal profession of gratitude.
+
+Use the road, traveler, companions, village-props and gratitude art requests.
+Play the return cue, thin it near the bow and cancel it cleanly on skip.
+Deliver the story card, Scripture and reflection before transitioning to
+Stage 3. Test that a long pause during the return changes neither position
+nor score. Compare fast and slow returns after identical road inputs.
+Check ten people before the turn, nine continuing and one returning, in
+both screen orientations. Verify no duplicate result after replay.
+#+end_example
+
+** M3 - Worship through music
+:PROPERTIES:
+:CUSTOM_ID: m3
+:END:
+#+begin_example
+Implement the David scene, shared musical timing, hymn repertoire and
+independent music room from thankful_jesus/v2-plan.org. Replace randomized
+notes and independent beat timers with authored musical phrases. Drive
+visual cues, input timing and audio from the same score. Offer four guided
+keys and a more complete range for older children. Include free play,
+learning, listening and accompaniment. Separate David's historical setting
+from present-day praise. Check melody accuracy, latency, pauses, replay,
+interruption, silence, accessibility and rights for each arrangement.
+
+Inspect HARP_STRING_SPECS, the current four-value input types, note spawn
+logic, stepDavidHarpStage, JourneyAudio and the renderer beat calculation.
+Update input, hit testing, keyboard hints, sound mapping and artwork together.
+Replace separately timed accompaniment and random pitches with song data.
+Define the song ID, meter, tempo, pitch, start beat, duration, fingering and
+arrangement. Derive the target time from the song clock. Pause consistently
+when Explorer waits. Pause and resume without a burst of overdue notes.
+Never double-trigger the lead when help supplies a missed note.
+
+Use the pasture, david, harp and sheep art requests. Complete one hymn in
+the journey. Make the four music room modes usable from the menu and return
+without adding journey credit. Keep the melody recognizable on four guided
+keys. Choose a verified version for each hymn. Document unavailable versions
+and use original music only as an explicitly labeled fallback.
+
+Compare emitted note events against authored fixtures for every arrangement.
+Test at different frame rates, late hits, long holds, repeated notes, missed
+beats, mute, interruption, keyboard and touch. Check that restarting or leaving
+the room releases every playback source. Listen to a full song and report
+which modes, instruments and devices were actually checked.
+#+end_example
+
+** M4 - Scripture, the Gospel and the garden
+:PROPERTIES:
+:CUSTOM_ID: m4
+:END:
+#+begin_example
+Build illustrated Scripture recall and everyday reflection, a gentle Gospel
+spread and an independently accessible prayer garden. Follow the passages
+and child-facing examples in thankful_jesus/v2-plan.org. Distinguish quoted
+verses from paraphrases. Make every personal response optional. Remove the
+empty-prayer fallback that currently authors a prayer when the player skips.
+Support a verse-only PNG, intentional sharing and session-only private text.
+Check bilingual output, read-aloud, long notes, empty notes, handoff privacy
+and quiet completion without prayer, penalty or fabricated personal content.
+
+Trace handleVerseTileTap, handleQuizAnswer, getBuilderVerseQueue, NEXT_STAGE,
+FINISH_PRAYERS, buildPrayerTreeSegments and postcard export. Keep existing
+verse rotation and both age levels. Sequence illustrated listening, assembly,
+optional recall, one daily-life reflection, the three Gospel pictures, then
+the garden and keepsake. Give every reflective screen a clear Continue action.
+Use the verse-icons, daily-life, welcome, cross, dawn, garden, garden-actors
+and leaves art requests. Keep canonical verse wording separate from prompts.
+
+Offer the garden directly from the title. Direct visits return to the menu
+without stage credit, fabricated results or changes to replay rotation.
+Cancel speech on exits, clear sensitive drafts on handoff and ensure cached
+postcards cannot expose a previous player's text. Respect intentional shared
+group prayers within the current session. Provide verse-only export on skip.
+Never share automatically.
+
+Test existing quiz retries, age differences, changing language halfway
+through recall, long bilingual captions, skip from each scene, garden-only
+entry, empty trees, maximum leaves, repeated export and a fresh next game.
+Inspect the actual PNG in all language modes and a small-screen preview.
+#+end_example
+
+** M5 - Collection and release review
+:PROPERTIES:
+:CUSTOM_ID: m5
+:END:
+#+begin_example
+Implement My Thankful Bible using local storage for the agreed non-personal
+progress only. Test migration, denied storage, corrupted data, reset, reload
+and privacy. Complete the release checklist in thankful_jesus/v2-plan.org.
+Validate all destinations, age and language modes, player counts, responsive
+layouts, real asset requests, build reproducibility and licensing records.
+Report device measurements and untested conditions separately. Keep the
+review build local unless publication has been explicitly requested.
+
+Use the album artwork with live story, Scripture, music, garden and kindness
+pages. Build a small versioned schema and a project-specific storage key.
+Serialize only whitelisted durable IDs, best skill results, decoration IDs
+and preferences. Keep optional personal content in the current session.
+Never serialize the entire GameState. Validate values when loading. Recover
+gracefully from invalid versions, missing IDs, denied access and write errors.
+Use a confirmation step for reset and delete only this game's saved key.
+
+Test one-time unlocks on normal completion, replay without duplicate entries,
+restoration in a second session, error recovery and reset cancellation.
+Inspect the stored data after a uniquely identifiable test prayer and name.
+Verify both are absent. Check that unrelated browser data survives reset.
+Retest the full journey and every direct menu destination. Include the
+release checklist, known limitations, asset provenance and final build
+results in the handoff. Keep missing measurements marked unverified.
+#+end_example
+
+* Verification and resume template
+:PROPERTIES:
+:CUSTOM_ID: proof
+:END:
+
+Use this block to hand work between tools or sessions. Supply the actual
+working tree or a patch plus new media along with the checkpoint. A written
+summary alone cannot transfer uncommitted files. Keep private data out of
+screenshots and logs.
+
+#+begin_example
+Project and revision
+Requested assignment and milestone
+Completed playable path and exact remaining tasks
+Changed source, generated bundle and new asset paths
+Reference images selected and dependent shots still pending
+Media sources, permissions, fallbacks and review needs
+Build, type check, bundle check and test commands with actual outcomes
+Viewport, browser and device matrix with screenshot or recording paths
+Audio listened to, accessibility review and uncovered cases
+Measured first load, complete payload, frame rate and test conditions
+Known issues, reproduction steps and any pre-existing failures
+Next action, entry point and relevant Org CUSTOM_ID
+#+end_example
+
+** Resume prompt
+#+begin_example
+Resume the assigned work using thankful_jesus/v2-plan.org and the attached
+checkpoint. Inspect the actual checkout, assets and tests against the report.
+Continue at the first unfinished acceptance criterion, preserving working
+features and user changes. Reuse approved visual references and media.
+Do not regenerate accepted assets without a reason. Recheck the last
+playable path, run the relevant milestone checks and report what remains.
+#+end_example
