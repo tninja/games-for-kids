@@ -1,0 +1,422 @@
+{
+  "project": "Thankful Journey with Jesus V2.0",
+  "generatedAt": "2026-12-14",
+  "totalRuntimeAssetBytes": 7611812,
+  "totalRuntimeAssets": 44,
+  "referenceStudiesDir": "thankful_jesus/art-source/studies",
+  "referenceStudiesCount": 5,
+  "narrationNote": "Localized EN/ZH speech runs via browser Web Speech API (SpeechSynthesis) using verified NIV/CUV verses and project-authored captions; pre-recorded narration audio files not present in this local review build.",
+  "remainingArtworkFallbackNote": "Remaining character/prop variants outside the 14 generated/derived raster files render via cohesive procedural Canvas 2D watercolor primitives after generate_image rate-limit (HTTP 429).",
+  "assets": [
+    {
+      "path": "assets/animals/dove-downstroke.png",
+      "bytes": 280547,
+      "format": "png",
+      "dimensions": "640x640",
+      "mode": "RGBA",
+      "origin": "derived_from_approved_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Derived wing-downstroke flight variant from R03/D01 dove art"
+    },
+    {
+      "path": "assets/animals/dove-glide.png",
+      "bytes": 273756,
+      "format": "png",
+      "dimensions": "640x640",
+      "mode": "RGBA",
+      "origin": "derived_from_approved_study",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Derived flight glide cutout from approved R03 dove-reference study"
+    },
+    {
+      "path": "assets/animals/dove-guide.png",
+      "bytes": 210266,
+      "format": "png",
+      "dimensions": "640x640",
+      "mode": "RGBA",
+      "origin": "derived_from_approved_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Derived golden halo guide dove variant from D01 dove-perch"
+    },
+    {
+      "path": "assets/animals/dove-land.png",
+      "bytes": 254896,
+      "format": "png",
+      "dimensions": "640x640",
+      "mode": "RGBA",
+      "origin": "derived_from_approved_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Derived wing-tucked landing variant from D01 dove-perch"
+    },
+    {
+      "path": "assets/animals/dove-perch.png",
+      "bytes": 212429,
+      "format": "png",
+      "dimensions": "640x640",
+      "mode": "RGBA",
+      "origin": "generated_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Shot D01 via generate_image tool from R03 dove reference, alpha-extracted RGBA"
+    },
+    {
+      "path": "assets/backgrounds/far-shore.png",
+      "bytes": 359795,
+      "format": "png",
+      "dimensions": "1248x832",
+      "mode": "RGBA",
+      "origin": "generated_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Shot G03 via generate_image tool, alpha-extracted RGBA"
+    },
+    {
+      "path": "assets/backgrounds/galilee-sky.webp",
+      "bytes": 69604,
+      "format": "webp",
+      "dimensions": "1248x832",
+      "mode": "RGB",
+      "origin": "generated_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Shot G01 via generate_image tool, matched to R04 Galilee color key"
+    },
+    {
+      "path": "assets/backgrounds/window-table.webp",
+      "bytes": 137596,
+      "format": "webp",
+      "dimensions": "1152x864",
+      "mode": "RGB",
+      "origin": "generated_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Shot O01 via generate_image tool (Nano Banana), compressed WebP from lossless archive"
+    },
+    {
+      "path": "assets/characters/boy-idle.png",
+      "bytes": 373271,
+      "format": "png",
+      "dimensions": "683x1024",
+      "mode": "RGBA",
+      "origin": "generated_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Shot B01 via generate_image tool from R02 boy reference, alpha-extracted RGBA"
+    },
+    {
+      "path": "assets/characters/jesus-blink.png",
+      "bytes": 434869,
+      "format": "png",
+      "dimensions": "683x1024",
+      "mode": "RGBA",
+      "origin": "derived_from_approved_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Derived expression variant (gentle blink) from J01 jesus-idle"
+    },
+    {
+      "path": "assets/characters/jesus-idle.png",
+      "bytes": 435172,
+      "format": "png",
+      "dimensions": "683x1024",
+      "mode": "RGBA",
+      "origin": "generated_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Shot J01 via generate_image tool from R01 Jesus reference, alpha-extracted RGBA"
+    },
+    {
+      "path": "assets/characters/jesus-smile.png",
+      "bytes": 435146,
+      "format": "png",
+      "dimensions": "683x1024",
+      "mode": "RGBA",
+      "origin": "derived_from_approved_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Derived expression variant (warm smile) from J01 jesus-idle"
+    },
+    {
+      "path": "assets/instruments/harp_a4.mp3",
+      "bytes": 22076,
+      "format": "mp3",
+      "durationSec": 1.75,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Karplus-Strong plucked harp note synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/instruments/harp_b4.mp3",
+      "bytes": 22076,
+      "format": "mp3",
+      "durationSec": 1.75,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Karplus-Strong plucked harp note synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/instruments/harp_c4.mp3",
+      "bytes": 22076,
+      "format": "mp3",
+      "durationSec": 1.75,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Karplus-Strong plucked harp note synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/instruments/harp_c5.mp3",
+      "bytes": 22076,
+      "format": "mp3",
+      "durationSec": 1.75,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Karplus-Strong plucked harp note synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/instruments/harp_d4.mp3",
+      "bytes": 22076,
+      "format": "mp3",
+      "durationSec": 1.75,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Karplus-Strong plucked harp note synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/instruments/harp_e4.mp3",
+      "bytes": 22076,
+      "format": "mp3",
+      "durationSec": 1.75,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Karplus-Strong plucked harp note synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/instruments/harp_f4.mp3",
+      "bytes": 22076,
+      "format": "mp3",
+      "durationSec": 1.75,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Karplus-Strong plucked harp note synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/instruments/harp_g4.mp3",
+      "bytes": 22076,
+      "format": "mp3",
+      "durationSec": 1.75,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Karplus-Strong plucked harp note synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/music/david_little_harp.mp3",
+      "bytes": 269180,
+      "format": "mp3",
+      "durationSec": 22.33,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original meditative theme synthesized locally in Python + ffmpeg libmp3lame (no GPL SoundFont samples copied)"
+    },
+    {
+      "path": "assets/music/five_loaves_sharing.mp3",
+      "bytes": 241100,
+      "format": "mp3",
+      "durationSec": 20.0,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original meditative theme synthesized locally in Python + ffmpeg libmp3lame (no GPL SoundFont samples copied)"
+    },
+    {
+      "path": "assets/music/garden_of_prayer.mp3",
+      "bytes": 340028,
+      "format": "mp3",
+      "durationSec": 28.24,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original meditative theme synthesized locally in Python + ffmpeg libmp3lame (no GPL SoundFont samples copied)"
+    },
+    {
+      "path": "assets/music/he_is_risen.mp3",
+      "bytes": 161180,
+      "format": "mp3",
+      "durationSec": 13.33,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original meditative theme synthesized locally in Python + ffmpeg libmp3lame (no GPL SoundFont samples copied)"
+    },
+    {
+      "path": "assets/music/hymn_amazing_grace_backing.mp3",
+      "bytes": 111932,
+      "format": "mp3",
+      "durationSec": 9.23,
+      "origin": "public_domain_hymn_arrangement",
+      "rightsStatus": "public_domain_melody_and_text_with_original_synthesis",
+      "notes": "Public domain melody: New Britain (traditional, 1835), text John Newton (1779); original Python/numpy + ffmpeg synthesis"
+    },
+    {
+      "path": "assets/music/hymn_doxology_backing.mp3",
+      "bytes": 106316,
+      "format": "mp3",
+      "durationSec": 8.78,
+      "origin": "public_domain_hymn_arrangement",
+      "rightsStatus": "public_domain_melody_and_text_with_original_synthesis",
+      "notes": "Public domain melody: Old 100th (Louis Bourgeois, 1551), text Thomas Ken (1674); original Python/numpy + ffmpeg synthesis"
+    },
+    {
+      "path": "assets/music/hymn_jesus_loves_me_backing.mp3",
+      "bytes": 275228,
+      "format": "mp3",
+      "durationSec": 22.86,
+      "origin": "public_domain_hymn_arrangement",
+      "rightsStatus": "public_domain_melody_and_text_with_original_synthesis",
+      "notes": "Public domain hymn backing: William Batchelder Bradbury (1862); original Python/numpy + ffmpeg synthesis"
+    },
+    {
+      "path": "assets/music/hymn_what_a_friend_backing.mp3",
+      "bytes": 73052,
+      "format": "mp3",
+      "durationSec": 6.0,
+      "origin": "public_domain_hymn_arrangement",
+      "rightsStatus": "public_domain_melody_and_text_with_original_synthesis",
+      "notes": "Public domain melody: Charles Crozat Converse (1868), text Joseph M. Scriven (1855); original Python/numpy + ffmpeg synthesis"
+    },
+    {
+      "path": "assets/music/morning_galilee.mp3",
+      "bytes": 275228,
+      "format": "mp3",
+      "durationSec": 22.86,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original meditative theme synthesized locally in Python + ffmpeg libmp3lame (no GPL SoundFont samples copied)"
+    },
+    {
+      "path": "assets/music/opening_jesus_loves_me.mp3",
+      "bytes": 275228,
+      "format": "mp3",
+      "durationSec": 22.86,
+      "origin": "public_domain_hymn_arrangement",
+      "rightsStatus": "public_domain_melody_and_text_with_original_synthesis",
+      "notes": "Public domain melody: William Batchelder Bradbury (1862), lyrics Anna Bartlett Warner (1860); original Karplus-Strong harp & flute synthesis"
+    },
+    {
+      "path": "assets/music/thank_you_jesus_finale.mp3",
+      "bytes": 275228,
+      "format": "mp3",
+      "durationSec": 22.86,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original meditative theme synthesized locally in Python + ffmpeg libmp3lame (no GPL SoundFont samples copied)"
+    },
+    {
+      "path": "assets/music/thankful_heart_return.mp3",
+      "bytes": 296396,
+      "format": "mp3",
+      "durationSec": 24.62,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original meditative theme synthesized locally in Python + ffmpeg libmp3lame (no GPL SoundFont samples copied)"
+    },
+    {
+      "path": "assets/music/words_of_light.mp3",
+      "bytes": 304172,
+      "format": "mp3",
+      "durationSec": 25.26,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original meditative theme synthesized locally in Python + ffmpeg libmp3lame (no GPL SoundFont samples copied)"
+    },
+    {
+      "path": "assets/objects/basket-empty.png",
+      "bytes": 383521,
+      "format": "png",
+      "dimensions": "768x576",
+      "mode": "RGBA",
+      "origin": "generated_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Shot P01 via generate_image tool, alpha-extracted RGBA"
+    },
+    {
+      "path": "assets/objects/basket-front.png",
+      "bytes": 382760,
+      "format": "png",
+      "dimensions": "768x576",
+      "mode": "RGBA",
+      "origin": "derived_from_approved_master",
+      "rightsStatus": "project_generated_local_asset",
+      "notes": "Derived layered front rim/half from P01 basket-empty"
+    },
+    {
+      "path": "assets/sounds/ambience_galilee.mp3",
+      "bytes": 80684,
+      "format": "mp3",
+      "durationSec": 10.0,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original procedural foley/ambience synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/sounds/ambience_garden.mp3",
+      "bytes": 80684,
+      "format": "mp3",
+      "durationSec": 10.0,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original procedural foley/ambience synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/sounds/sfx_dove_wings.mp3",
+      "bytes": 4364,
+      "format": "mp3",
+      "durationSec": 0.45,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original procedural foley/ambience synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/sounds/sfx_food_collect.mp3",
+      "bytes": 3500,
+      "format": "mp3",
+      "durationSec": 0.35,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original procedural foley/ambience synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/sounds/sfx_food_deliver.mp3",
+      "bytes": 4364,
+      "format": "mp3",
+      "durationSec": 0.45,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original procedural foley/ambience synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/sounds/sfx_footstep.mp3",
+      "bytes": 1772,
+      "format": "mp3",
+      "durationSec": 0.11,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original procedural foley/ambience synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/sounds/sfx_leaf_open.mp3",
+      "bytes": 5228,
+      "format": "mp3",
+      "durationSec": 0.55,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original procedural foley/ambience synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/sounds/sfx_page_turn.mp3",
+      "bytes": 3212,
+      "format": "mp3",
+      "durationSec": 0.32,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original procedural foley/ambience synthesized locally in Python + ffmpeg libmp3lame"
+    },
+    {
+      "path": "assets/sounds/sfx_ui_tap.mp3",
+      "bytes": 3500,
+      "format": "mp3",
+      "durationSec": 0.34,
+      "origin": "original_synthesized_audio",
+      "rightsStatus": "original_synthesized_cc0_equivalent",
+      "notes": "Original procedural foley/ambience synthesized locally in Python + ffmpeg libmp3lame"
+    }
+  ]
+}

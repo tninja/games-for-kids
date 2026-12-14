@@ -3,24 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Thankful Journey with Jesus - Church Thanksgiving Kids Game</title>
+  <title>Thankful Journey with Jesus - V2.0</title>
   <style>
     :root {
       color-scheme: light;
-      --bg-top: #CAE5F1;
-      --bg-mid: #FCEAD0;
+      --bg-top: #83C5D8;
+      --bg-mid: #FFF3D8;
       --bg-bot: #F3CFA0;
       --card: #FFFDF7;
       --panel: #FAECD4;
-      --ink: #2E241E;
-      --muted: #685143;
-      --terracotta: #D46A43;
-      --terracotta-dark: #A64422;
+      --ink: #493326;
+      --muted: #6E5546;
+      --terracotta: #BD674A;
+      --terracotta-dark: #94462D;
       --gold: #F6C453;
       --gold-soft: #FFE8A8;
-      --olive: #6B9260;
-      --olive-dark: #4B6E43;
-      --border: #4A3528;
+      --olive: #78965B;
+      --olive-dark: #4B6A42;
+      --twilight: #726495;
+      --border: #493326;
     }
     * {
       box-sizing: border-box;
@@ -32,8 +33,8 @@
       width: 100%;
       min-height: 100dvh;
       background:
-        radial-gradient(circle at 82% 8%, rgba(255, 241, 186, 0.72) 0%, rgba(255, 241, 186, 0) 42%),
-        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+        radial-gradient(circle at 18% 8%, rgba(246, 196, 83, 0.36) 0%, rgba(246, 196, 83, 0) 44%),
+        linear-gradient(180deg, #CAE5F1 0%, var(--bg-mid) 54%, var(--bg-bot) 100%);
       color: var(--ink);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overscroll-behavior: none;
@@ -43,9 +44,13 @@
       justify-content: center;
       padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid #BD674A;
+      outline-offset: 2px;
+    }
     .shell {
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       min-height: calc(100dvh - max(18px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
       display: flex;
       flex-direction: column;
@@ -58,6 +63,7 @@
       gap: 6px;
       font-size: 0.82rem;
       font-weight: 700;
+      flex-wrap: wrap;
     }
     .topbar a {
       color: var(--terracotta-dark);
@@ -67,6 +73,9 @@
       border: 2px solid var(--border);
       border-radius: 999px;
       white-space: nowrap;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
     }
     .lang-group {
       display: inline-flex;
@@ -79,10 +88,11 @@
       border: 0;
       background: transparent;
       color: var(--ink);
-      padding: 5px 9px;
+      padding: 6px 10px;
       font-size: 0.78rem;
       font-weight: 800;
       cursor: pointer;
+      min-height: 34px;
     }
     .lang-btn.active {
       background: var(--gold);
@@ -92,18 +102,19 @@
       color: var(--ink);
       border: 2px solid var(--border);
       border-radius: 999px;
-      padding: 5px 10px;
+      padding: 6px 10px;
       font-size: 0.78rem;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      min-height: 36px;
     }
     .stage-card {
       background: var(--card);
       border: 2.5px solid var(--border);
       border-radius: 22px;
       overflow: hidden;
-      box-shadow: 0 12px 26px rgba(74, 46, 22, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      box-shadow: 0 12px 26px rgba(73, 51, 38, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
       display: flex;
       flex-direction: column;
     }
@@ -111,15 +122,18 @@
       width: 100%;
       height: auto;
       aspect-ratio: 420 / 440;
-      max-height: 46dvh;
+      max-height: 52dvh;
       object-fit: contain;
       display: block;
-      background: #FFF8EB;
+      background: #FFF3D8;
       touch-action: none;
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
       cursor: pointer;
+    }
+    body.is-cinematic canvas#stage-canvas {
+      max-height: 62dvh;
     }
     .hud-strip {
       display: flex;
@@ -130,7 +144,7 @@
       background: var(--panel);
       border-top: 2px solid var(--border);
       font-weight: 800;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
     }
     .hud-right {
       display: flex;
@@ -148,18 +162,19 @@
       color: #FFFDF8;
       border: 2px solid var(--border);
       border-radius: 999px;
-      padding: 4px 10px;
+      padding: 5px 11px;
       font-size: 0.76rem;
       font-weight: 800;
       cursor: pointer;
+      min-height: 32px;
     }
     .control-deck {
       flex: 1;
       background: linear-gradient(180deg, #FFFDF8 0%, #FDF3E2 100%);
       border: 2.5px solid var(--border);
       border-radius: 22px;
-      padding: 13px;
-      box-shadow: 0 10px 22px rgba(74, 46, 22, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      padding: 12px;
+      box-shadow: 0 10px 22px rgba(73, 51, 38, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -167,7 +182,7 @@
     .deck-stack {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
       width: 100%;
     }
     .center-stack {
@@ -208,7 +223,7 @@
       color: var(--ink);
     }
     .bi-secondary {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       line-height: 1.38;
       color: var(--muted);
@@ -217,32 +232,32 @@
       background: linear-gradient(180deg, #FFF9EB 0%, #FBEBD0 100%);
       border: 2px solid #B88652;
       border-radius: 16px;
-      padding: 11px 13px;
+      padding: 10px 12px;
       text-align: center;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 3px 8px rgba(74, 46, 22, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 3px 8px rgba(73, 51, 38, 0.08);
     }
     .verse-ref, .prompt-kicker {
       font-size: 0.78rem;
       font-weight: 800;
       letter-spacing: 0.04em;
       color: var(--terracotta-dark);
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     .verse-main, .prompt-text {
       font-family: Georgia, "Songti SC", "Noto Serif SC", serif;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 700;
       line-height: 1.42;
       color: var(--ink);
     }
     .verse-sub, .prompt-sub {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       line-height: 1.4;
       color: var(--muted);
     }
     .deck-note {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--muted);
       text-align: center;
       font-weight: 700;
@@ -254,18 +269,18 @@
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: 1fr;
-      gap: 7px;
+      gap: 6px;
       width: 100%;
     }
     .seg-btn {
-      min-height: 46px;
-      padding: 6px;
+      min-height: 48px;
+      padding: 6px 4px;
       border-radius: 12px;
       border: 2px solid var(--border);
       background: #FFFDF8;
       color: var(--ink);
       font-weight: 700;
-      font-size: 0.82rem;
+      font-size: 0.80rem;
       cursor: pointer;
     }
     .seg-btn.active {
@@ -274,11 +289,11 @@
     }
     .primary-btn {
       width: 100%;
-      min-height: 56px;
+      min-height: 58px;
       padding: 10px 14px;
       border-radius: 16px;
       border: 2.5px solid var(--border);
-      background: linear-gradient(180deg, #E27A50 0%, var(--terracotta) 58%, #C05631 100%);
+      background: linear-gradient(180deg, #D57D5D 0%, var(--terracotta) 58%, #A24F34 100%);
       color: #FFFDF9;
       font-weight: 800;
       font-size: 1rem;
@@ -290,16 +305,20 @@
       transform: translateY(2px);
       box-shadow: 0 2px 0 var(--border);
     }
+    .primary-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
     .giant-btn {
-      min-height: 74px;
-      font-size: 1.12rem;
+      min-height: 68px;
+      font-size: 1.08rem;
     }
     .big-btn {
       min-height: 60px;
     }
     .lane-btn {
-      min-height: 76px;
-      font-size: 0.95rem;
+      min-height: 72px;
+      font-size: 0.94rem;
     }
     .harp-grid {
       display: grid;
@@ -307,8 +326,11 @@
       gap: 8px;
       width: 100%;
     }
+    .harp-grid.eight-keys {
+      grid-template-columns: repeat(4, 1fr);
+    }
     .harp-btn {
-      min-height: 82px;
+      min-height: 76px;
       border-radius: 16px;
       border: 2.5px solid var(--border);
       color: #FFFDF8;
@@ -326,11 +348,11 @@
       box-shadow: 0 2px 0 var(--border);
     }
     .harp-note {
-      font-size: 1.12rem;
+      font-size: 1.05rem;
       font-weight: 800;
     }
     .harp-key {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       opacity: 0.9;
     }
@@ -338,7 +360,7 @@
       border-radius: 14px;
       border: 2px solid #C89B5B;
       background: linear-gradient(180deg, #FFFBF0 0%, #FCEFD2 100%);
-      padding: 8px 11px;
+      padding: 8px 10px;
       text-align: center;
     }
     .mode-desc.adventurer {
@@ -354,14 +376,14 @@
     }
     .secondary-btn {
       width: 100%;
-      min-height: 54px;
+      min-height: 56px;
       padding: 9px 12px;
       border-radius: 14px;
       border: 2.5px solid var(--border);
-      background: linear-gradient(180deg, #7DA670 0%, var(--olive) 62%, var(--olive-dark) 100%);
+      background: linear-gradient(180deg, #8AAA6C 0%, var(--olive) 62%, var(--olive-dark) 100%);
       color: #FFFDF9;
       font-weight: 800;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       cursor: pointer;
       box-shadow: 0 3px 0 var(--border), inset 0 1px 0 rgba(255, 255, 255, 0.35);
       transition: transform 0.08s ease;
@@ -375,19 +397,44 @@
     }
     .ghost-btn, .choice-btn {
       width: 100%;
-      min-height: 48px;
+      min-height: 50px;
       padding: 8px 10px;
       border-radius: 12px;
       border: 2px solid var(--border);
       background: var(--panel);
       color: var(--ink);
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       cursor: pointer;
     }
     .choice-btn {
       background: #FFFDF8;
       box-shadow: 0 2px 0 var(--border);
+    }
+    .food-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .food-btn {
+      min-height: 56px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #FFF9EB;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px;
+    }
+    .food-btn.collected {
+      opacity: 0.42;
+      background: #E8DCC8;
     }
     .pass-badge {
       background: var(--gold);
@@ -399,7 +446,7 @@
     }
     .slide-track {
       width: 100%;
-      min-height: 72px;
+      min-height: 68px;
       border-radius: 16px;
       border: 2.5px dashed var(--terracotta);
       background: #FFF2DC;
@@ -437,7 +484,7 @@
     .tile-btn.hint-glow {
       background: #FFF0BE;
       border-color: var(--terracotta);
-      box-shadow: 0 0 0 3px rgba(212, 106, 67, 0.28), 0 3px 0 var(--border);
+      box-shadow: 0 0 0 3px rgba(189, 103, 74, 0.28), 0 3px 0 var(--border);
     }
     .tile-btn.placed {
       opacity: 0.36;
@@ -462,7 +509,7 @@
       justify-content: center;
       gap: 2px;
       padding: 5px 2px;
-      min-height: 60px;
+      min-height: 58px;
       border-radius: 12px;
       border: 2px solid var(--border);
       background: #FFFDF8;
@@ -474,7 +521,7 @@
     .sticker-btn.active {
       background: #FFE5B4;
       border-color: var(--terracotta);
-      box-shadow: 0 0 0 2px rgba(212, 106, 67, 0.25);
+      box-shadow: 0 0 0 2px rgba(189, 103, 74, 0.25);
     }
     .color-row {
       display: flex;
@@ -551,20 +598,28 @@
       color: var(--muted);
       text-align: center;
     }
+    @media (max-width: 350px) {
+      .topbar { font-size: 0.75rem; }
+      .seg-btn { font-size: 0.72rem; }
+      .control-deck { padding: 9px; }
+    }
     @media (min-width: 820px) {
       .shell {
-        max-width: 900px;
+        max-width: 940px;
         min-height: auto;
         padding-top: 12px;
       }
       .main-grid {
         display: grid;
-        grid-template-columns: 440px 1fr;
+        grid-template-columns: 450px 1fr;
         gap: 16px;
         align-items: stretch;
       }
       canvas#stage-canvas {
-        max-height: 460px;
+        max-height: 472px;
+      }
+      body.is-cinematic canvas#stage-canvas {
+        max-height: 520px;
       }
     }
   </style>

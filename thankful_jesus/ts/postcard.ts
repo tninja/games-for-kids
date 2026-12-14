@@ -180,52 +180,86 @@ export function renderPostcardCanvas(state: GameState): HTMLCanvasElement {
     ctx.fillText(zhLines[0], W / 2, 838);
   }
 
-  // Prayers Section
+  // Prayers Section or Verse-Only Keepsake Section
   ctx.fillStyle = PALETTE.terracotta;
   ctx.font = "800 32px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
-  const prayerHeadSec = formatSecondary(UI_TEXT.pcPrayerSection, state.langMode);
+  const headerKey = state.prayers.length > 0 ? UI_TEXT.pcPrayerSection : UI_TEXT.pcVerseOnlySection;
+  const prayerHeadSec = formatSecondary(headerKey, state.langMode);
   ctx.fillText(
-    formatPrimary(UI_TEXT.pcPrayerSection, state.langMode) +
+    formatPrimary(headerKey, state.langMode) +
       (prayerHeadSec ? "  /  " + prayerHeadSec : ""),
     W / 2,
     924
   );
 
-  const notes = state.prayers.slice(0, 6);
-  const cols = notes.length > 3 ? 2 : 1;
-  const colW = cols === 2 ? 438 : 880;
-  const startX = cols === 2 ? 90 : 100;
-  const yStart = 954;
-
-  for (let i = 0; i < notes.length; i++) {
-    const leaf = notes[i];
-    const col = cols === 2 ? i % 2 : 0;
-    const row = cols === 2 ? Math.floor(i / 2) : i;
-    const x = startX + col * (colW + 24);
-    const y = yStart + row * 116;
-
-    drawRoundedRect(ctx, x, y, colW, 100, 18);
+  if (state.prayers.length === 0) {
+    const verse2 = getVerseById("john_6_11");
+    drawRoundedRect(ctx, 90, 960, W - 180, 260, 22);
     ctx.fillStyle = PALETTE.robeCream;
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = PALETTE.ink;
     ctx.stroke();
 
-    drawLeaf(ctx, x + 36, y + 50, 18, leaf.leafColor, -0.2);
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = PALETTE.sandalwood;
-    ctx.font = "700 21px system-ui, -apple-system, sans-serif";
-    ctx.fillText(leaf.authorLabel, x + 68, y + 32);
-
+    ctx.textAlign = "center";
+    ctx.fillStyle = PALETTE.terracottaDark;
+    ctx.font = "800 24px system-ui, -apple-system, sans-serif";
+    const r2Sec = formatSecondary(verse2.reference, state.langMode);
+    ctx.fillText(
+      formatPrimary(verse2.reference, state.langMode) + (r2Sec ? "  |  " + r2Sec : ""),
+      W / 2,
+      1006
+    );
     ctx.fillStyle = PALETTE.ink;
-    ctx.font = "600 22px system-ui, -apple-system, sans-serif";
-    const lines = wrapBilingualText(ctx, leaf.message, colW - 86);
-    ctx.fillText(lines[0], x + 68, y + 64);
-    if (lines[1]) {
-      ctx.font = "600 18px system-ui, -apple-system, sans-serif";
-      ctx.fillText(lines[1], x + 68, y + 88);
+    ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+    const p2 = wrapBilingualText(ctx, formatPrimary(verse2.text, state.langMode), W - 240);
+    for (let li = 0; li < Math.min(3, p2.length); li++) {
+      ctx.fillText(p2[li], W / 2, 1050 + li * 34);
+    }
+    const s2 = formatSecondary(verse2.text, state.langMode);
+    if (s2) {
+      ctx.fillStyle = PALETTE.mutedInk;
+      ctx.font = "600 20px system-ui, -apple-system, sans-serif";
+      const z2 = wrapBilingualText(ctx, s2, W - 240);
+      ctx.fillText(z2[0], W / 2, 1170);
+    }
+  } else {
+    const notes = state.prayers.slice(0, 6);
+    const cols = notes.length > 3 ? 2 : 1;
+    const colW = cols === 2 ? 438 : 880;
+    const startX = cols === 2 ? 90 : 100;
+    const yStart = 954;
+
+    for (let i = 0; i < notes.length; i++) {
+      const leaf = notes[i];
+      const col = cols === 2 ? i % 2 : 0;
+      const row = cols === 2 ? Math.floor(i / 2) : i;
+      const x = startX + col * (colW + 24);
+      const y = yStart + row * 116;
+
+      drawRoundedRect(ctx, x, y, colW, 100, 18);
+      ctx.fillStyle = PALETTE.robeCream;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+
+      drawLeaf(ctx, x + 36, y + 50, 18, leaf.leafColor, -0.2);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = PALETTE.sandalwood;
+      ctx.font = "700 21px system-ui, -apple-system, sans-serif";
+      ctx.fillText(leaf.authorLabel, x + 68, y + 32);
+
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "600 22px system-ui, -apple-system, sans-serif";
+      const lines = wrapBilingualText(ctx, leaf.message, colW - 86);
+      ctx.fillText(lines[0], x + 68, y + 64);
+      if (lines[1]) {
+        ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+        ctx.fillText(lines[1], x + 68, y + 88);
+      }
     }
   }
 

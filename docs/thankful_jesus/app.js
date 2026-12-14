@@ -30,28 +30,39 @@ var __ThankfulJesusBundle = (() => {
   var app_exports = {};
   __export(app_exports, {
     ADVENTURER_QUIZ_ORDER: () => ADVENTURER_QUIZ_ORDER,
+    AssetStore: () => AssetStore,
     BUILDER_VERSE_QUEUE: () => BUILDER_VERSE_QUEUE,
     CHURCH_PROMPTS: () => CHURCH_PROMPTS,
+    DAILY_LIFE_SCENARIOS: () => DAILY_LIFE_SCENARIOS,
     EMPTY_INPUT: () => EMPTY_INPUT,
     FRIEND_EASTER_LINES: () => FRIEND_EASTER_LINES,
+    HARP_FULL_SPECS: () => HARP_FULL_SPECS,
     HARP_STRING_SPECS: () => HARP_STRING_SPECS,
+    HYMN_SCORES: () => HYMN_SCORES,
+    IMAGE_ASSET_MANIFEST: () => IMAGE_ASSET_MANIFEST,
     JESUS_EASTER_LINES: () => JESUS_EASTER_LINES,
     JourneyAudio: () => JourneyAudio,
     JourneySpeech: () => JourneySpeech,
+    KINDNESS_IDEAS: () => KINDNESS_IDEAS,
     LEAF_COLORS: () => LEAF_COLORS,
     LEAF_COLOR_ORDER: () => LEAF_COLOR_ORDER,
     MAX_CUSTOM_NOTE_LEN: () => MAX_CUSTOM_NOTE_LEN,
     MAX_PRAYERS: () => MAX_PRAYERS,
+    NarrationController: () => NarrationController,
     QUIZ_QUESTIONS: () => QUIZ_QUESTIONS,
+    SCHEMA_VERSION: () => SCHEMA_VERSION,
     STAGE_SEQUENCE: () => STAGE_SEQUENCE,
     STAGE_TEXT: () => STAGE_TEXT,
     STICKER_PRESETS: () => STICKER_PRESETS,
+    STORAGE_KEY: () => STORAGE_KEY,
     TREE_EASTER_LINES: () => TREE_EASTER_LINES,
     UI_TEXT: () => UI_TEXT,
     VERSES: () => VERSES,
     VERSE_ORDER: () => VERSE_ORDER,
     applyAction: () => applyAction,
     buildPrayerTreeSegments: () => buildPrayerTreeSegments,
+    canvasEventToNorm: () => canvasEventToNorm,
+    createDefaultSavedProgress: () => createDefaultSavedProgress,
     createInitialState: () => createInitialState,
     createPrayerLeaf: () => createPrayerLeaf,
     detectLangTag: () => detectLangTag,
@@ -59,46 +70,54 @@ var __ThankfulJesusBundle = (() => {
     drawStickerIcon: () => drawStickerIcon,
     drawTileIcon: () => drawTileIcon,
     exportPostcard: () => exportPostcard,
+    extractSavedProgress: () => extractSavedProgress,
     formatLocalized: () => formatLocalized,
     formatPrimary: () => formatPrimary,
     formatSecondary: () => formatSecondary,
     getChurchPrompt: () => getChurchPrompt,
     getEasterLine: () => getEasterLine,
+    getHymnScore: () => getHymnScore,
     getStickerPreset: () => getStickerPreset,
     getVerseById: () => getVerseById,
     getVerseDecoyTile: () => getVerseDecoyTile,
     getVerseTiles: () => getVerseTiles,
+    loadSavedProgress: () => loadSavedProgress,
     mountThankfulJesusApp: () => mountThankfulJesusApp,
     renderPostcardCanvas: () => renderPostcardCanvas,
     renderStageCanvas: () => renderStageCanvas,
+    resetSavedProgress: () => resetSavedProgress,
+    sanitizeLoadedProgress: () => sanitizeLoadedProgress,
     sanitizeNote: () => sanitizeNote,
+    saveProgress: () => saveProgress,
+    sharedAssetStore: () => sharedAssetStore,
     stepGame: () => stepGame
   });
 
   // thankful_jesus/ts/constants.ts
   var PALETTE = {
-    parchment: "#FFF8EB",
+    parchment: "#FFF3D8",
     warmSky: "#E8F4FA",
-    galileeBlue: "#AED9E8",
+    galileeBlue: "#83C5D8",
     warmPanel: "#F9EBD3",
     sunGold: "#F6C453",
     warmGold: "#E5A93B",
-    oliveGreen: "#6F9463",
+    oliveGreen: "#78965B",
     oliveDark: "#4B6A42",
-    terracotta: "#D46A43",
-    terracottaDark: "#A94A27",
+    terracotta: "#BD674A",
+    terracottaDark: "#94462D",
     sandalwood: "#B87A4B",
-    robeCream: "#FFFDF7",
+    robeCream: "#FFF6E5",
+    twilightPurple: "#726495",
     sashCrimson: "#C64B3B",
-    ink: "#2E241E",
-    mutedInk: "#665042",
+    ink: "#493326",
+    mutedInk: "#6E5546",
     skyAccent: "#5A95B8"
   };
   var LEAF_COLORS = {
-    gold: { fill: "#F2C14E", vein: "#9C7516" },
-    olive: { fill: "#6F9463", vein: "#3F5D37" },
-    crimson: { fill: "#D46A43", vein: "#8C381A" },
-    sky: { fill: "#6BA8C9", vein: "#3B6A85" }
+    gold: { fill: "#F6C453", vein: "#9C7516" },
+    olive: { fill: "#78965B", vein: "#3F5D37" },
+    crimson: { fill: "#BD674A", vein: "#823822" },
+    sky: { fill: "#83C5D8", vein: "#3B6A85" }
   };
   var LEAF_COLOR_ORDER = ["gold", "olive", "crimson", "sky"];
   var STAGE_SEQUENCE = [
@@ -108,32 +127,42 @@ var __ThankfulJesusBundle = (() => {
     "verse_builder"
   ];
   var HARP_STRING_SPECS = [
-    { index: 0, noteLabel: "Do", keyHint: "1", color: "#D46A43" },
-    { index: 1, noteLabel: "Re", keyHint: "2", color: "#E5A93B" },
-    { index: 2, noteLabel: "Mi", keyHint: "3", color: "#6F9463" },
-    { index: 3, noteLabel: "Sol", keyHint: "4", color: "#5A95B8" }
+    { index: 0, noteLabel: "Do", solfege: "C5", midi: 72, freqHz: 523.25, sampleId: "harp_c5", keyHint: "1", color: "#BD674A" },
+    { index: 1, noteLabel: "Re", solfege: "D4", midi: 62, freqHz: 293.66, sampleId: "harp_d4", keyHint: "2", color: "#E5A93B" },
+    { index: 2, noteLabel: "Mi", solfege: "E4", midi: 64, freqHz: 329.63, sampleId: "harp_e4", keyHint: "3", color: "#78965B" },
+    { index: 3, noteLabel: "Sol", solfege: "G4", midi: 67, freqHz: 392, sampleId: "harp_g4", keyHint: "4", color: "#5A95B8" }
+  ];
+  var HARP_FULL_SPECS = [
+    { index: 0, noteLabel: "C4", solfege: "Do", midi: 60, freqHz: 261.63, sampleId: "harp_c4", keyHint: "1", color: "#BD674A" },
+    { index: 1, noteLabel: "D4", solfege: "Re", midi: 62, freqHz: 293.66, sampleId: "harp_d4", keyHint: "2", color: "#D68A3E" },
+    { index: 2, noteLabel: "E4", solfege: "Mi", midi: 64, freqHz: 329.63, sampleId: "harp_e4", keyHint: "3", color: "#E5A93B" },
+    { index: 3, noteLabel: "F4", solfege: "Fa", midi: 65, freqHz: 349.23, sampleId: "harp_f4", keyHint: "4", color: "#9EB05A" },
+    { index: 4, noteLabel: "G4", solfege: "Sol", midi: 67, freqHz: 392, sampleId: "harp_g4", keyHint: "5", color: "#78965B" },
+    { index: 5, noteLabel: "A4", solfege: "La", midi: 69, freqHz: 440, sampleId: "harp_a4", keyHint: "6", color: "#5A95B8" },
+    { index: 6, noteLabel: "B4", solfege: "Ti", midi: 71, freqHz: 493.88, sampleId: "harp_b4", keyHint: "7", color: "#726495" },
+    { index: 7, noteLabel: "C5", solfege: "Do+", midi: 72, freqHz: 523.25, sampleId: "harp_c5", keyHint: "8", color: "#BD674A" }
   ];
   var STAGE_SPECS = {
     loaves_and_fish: {
       id: "loaves_and_fish",
       verseId: "john_6_11",
-      explorerTarget: 8,
-      adventurerTarget: 18,
-      adventurerTimeSec: 28
+      explorerTarget: 6,
+      adventurerTarget: 10,
+      adventurerTimeSec: 26
     },
     run_back_to_jesus: {
       id: "run_back_to_jesus",
       verseId: "luke_17_15_16",
       explorerTarget: 6,
-      adventurerTarget: 14,
-      adventurerTimeSec: 26
+      adventurerTarget: 12,
+      adventurerTimeSec: 24
     },
     david_harp: {
       id: "david_harp",
       verseId: "psalm_100_4",
       explorerTarget: 8,
-      adventurerTarget: 18,
-      adventurerTimeSec: 28
+      adventurerTarget: 14,
+      adventurerTimeSec: 32
     },
     verse_builder: {
       id: "verse_builder",
@@ -143,6 +172,29 @@ var __ThankfulJesusBundle = (() => {
       adventurerTimeSec: 60
     }
   };
+  var STAGE1_FOOD_PRESETS = [
+    { id: "loaf_1", kind: "loaf", variantIndex: 0, explorerX: 0.18, explorerY: 0.62, adventurerX: 0.14, adventurerY: 0.58 },
+    { id: "loaf_2", kind: "loaf", variantIndex: 1, explorerX: 0.34, explorerY: 0.68, adventurerX: 0.28, adventurerY: 0.72 },
+    { id: "loaf_3", kind: "loaf", variantIndex: 2, explorerX: 0.5, explorerY: 0.61, adventurerX: 0.45, adventurerY: 0.56 },
+    { id: "loaf_4", kind: "loaf", variantIndex: 3, explorerX: 0.67, explorerY: 0.67, adventurerX: 0.68, adventurerY: 0.62 },
+    { id: "loaf_5", kind: "loaf", variantIndex: 4, explorerX: 0.83, explorerY: 0.62, adventurerX: 0.86, adventurerY: 0.71 },
+    { id: "fish_1", kind: "fish", variantIndex: 0, explorerX: 0.26, explorerY: 0.78, adventurerX: 0.21, adventurerY: 0.83 },
+    { id: "fish_2", kind: "fish", variantIndex: 1, explorerX: 0.75, explorerY: 0.78, adventurerX: 0.79, adventurerY: 0.84 }
+  ];
+  var REVEAL_BASKET_GRID = (() => {
+    const out = [];
+    const cols = 4;
+    const rows = 3;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        out.push({
+          xNorm: 0.2 + c * 0.2,
+          yNorm: 0.66 + r * 0.105
+        });
+      }
+    }
+    return out;
+  })();
   var TREE_LEAF_SLOTS = [
     { x: 0.24, y: 0.34, tilt: -0.32 },
     { x: 0.5, y: 0.22, tilt: 0.1 },
@@ -1573,37 +1625,260 @@ var __ThankfulJesusBundle = (() => {
     }
   }
 
+  // thankful_jesus/ts/assets.ts
+  var IMAGE_ASSET_MANIFEST = [
+    { id: "window_table", src: "assets/backgrounds/window-table.webp", group: "opening", width: 1152, height: 864, bytesApprox: 138e3, origin: "generated_master" },
+    { id: "galilee_sky", src: "assets/backgrounds/galilee-sky.webp", group: "menu", width: 1280, height: 853, bytesApprox: 205e3, origin: "generated_master" },
+    { id: "far_shore", src: "assets/backgrounds/far-shore.png", group: "menu", width: 1280, height: 853, bytesApprox: 36e4, origin: "generated_master" },
+    { id: "jesus_idle", src: "assets/characters/jesus-idle.png", group: "menu", width: 683, height: 1024, bytesApprox: 46e4, origin: "generated_master" },
+    { id: "jesus_blink", src: "assets/characters/jesus-blink.png", group: "stage1", width: 683, height: 1024, bytesApprox: 46e4, origin: "derived_from_approved_study" },
+    { id: "jesus_smile", src: "assets/characters/jesus-smile.png", group: "stage1", width: 683, height: 1024, bytesApprox: 46e4, origin: "derived_from_approved_study" },
+    { id: "boy_idle", src: "assets/characters/boy-idle.png", group: "menu", width: 683, height: 1024, bytesApprox: 41e4, origin: "generated_master" },
+    { id: "dove_perch", src: "assets/animals/dove-perch.png", group: "opening", width: 640, height: 640, bytesApprox: 23e4, origin: "generated_master" },
+    { id: "dove_land", src: "assets/animals/dove-land.png", group: "opening", width: 640, height: 640, bytesApprox: 23e4, origin: "derived_from_approved_study" },
+    { id: "dove_glide", src: "assets/animals/dove-glide.png", group: "stage1", width: 640, height: 640, bytesApprox: 23e4, origin: "derived_from_approved_study" },
+    { id: "dove_downstroke", src: "assets/animals/dove-downstroke.png", group: "stage1", width: 640, height: 640, bytesApprox: 23e4, origin: "derived_from_approved_study" },
+    { id: "dove_guide", src: "assets/animals/dove-guide.png", group: "stage1", width: 640, height: 640, bytesApprox: 23e4, origin: "derived_from_approved_study" },
+    { id: "basket_empty", src: "assets/objects/basket-empty.png", group: "stage1", width: 768, height: 576, bytesApprox: 41e4, origin: "generated_master" },
+    { id: "basket_front", src: "assets/objects/basket-front.png", group: "stage1", width: 768, height: 576, bytesApprox: 34e4, origin: "derived_from_approved_study" }
+  ];
+  var AUDIO_ASSET_MANIFEST = [
+    { id: "opening_jesus_loves_me", src: "assets/music/opening_jesus_loves_me.mp3", group: "opening", kind: "music", origin: "public_domain_hymn_arrangement" },
+    { id: "morning_galilee", src: "assets/music/morning_galilee.mp3", group: "menu", kind: "music", origin: "original_synthesized_audio" },
+    { id: "five_loaves_sharing", src: "assets/music/five_loaves_sharing.mp3", group: "stage1", kind: "music", origin: "original_synthesized_audio" },
+    { id: "thankful_heart_return", src: "assets/music/thankful_heart_return.mp3", group: "stage2", kind: "music", origin: "original_synthesized_audio" },
+    { id: "david_little_harp", src: "assets/music/david_little_harp.mp3", group: "stage3", kind: "music", origin: "original_synthesized_audio" },
+    { id: "words_of_light", src: "assets/music/words_of_light.mp3", group: "stage4", kind: "music", origin: "original_synthesized_audio" },
+    { id: "he_is_risen", src: "assets/music/he_is_risen.mp3", group: "garden", kind: "music", origin: "original_synthesized_audio" },
+    { id: "garden_of_prayer", src: "assets/music/garden_of_prayer.mp3", group: "garden", kind: "music", origin: "original_synthesized_audio" },
+    { id: "thank_you_jesus_finale", src: "assets/music/thank_you_jesus_finale.mp3", group: "garden", kind: "music", origin: "original_synthesized_audio" },
+    { id: "hymn_jesus_loves_me_backing", src: "assets/music/hymn_jesus_loves_me_backing.mp3", group: "stage3", kind: "music", origin: "public_domain_hymn_arrangement" },
+    { id: "hymn_amazing_grace_backing", src: "assets/music/hymn_amazing_grace_backing.mp3", group: "stage3", kind: "music", origin: "public_domain_hymn_arrangement" },
+    { id: "hymn_doxology_backing", src: "assets/music/hymn_doxology_backing.mp3", group: "stage3", kind: "music", origin: "public_domain_hymn_arrangement" },
+    { id: "hymn_what_a_friend_backing", src: "assets/music/hymn_what_a_friend_backing.mp3", group: "stage3", kind: "music", origin: "public_domain_hymn_arrangement" },
+    { id: "harp_c4", src: "assets/instruments/harp_c4.mp3", group: "stage3", kind: "instrument", origin: "original_synthesized_audio" },
+    { id: "harp_d4", src: "assets/instruments/harp_d4.mp3", group: "stage3", kind: "instrument", origin: "original_synthesized_audio" },
+    { id: "harp_e4", src: "assets/instruments/harp_e4.mp3", group: "stage3", kind: "instrument", origin: "original_synthesized_audio" },
+    { id: "harp_f4", src: "assets/instruments/harp_f4.mp3", group: "stage3", kind: "instrument", origin: "original_synthesized_audio" },
+    { id: "harp_g4", src: "assets/instruments/harp_g4.mp3", group: "stage3", kind: "instrument", origin: "original_synthesized_audio" },
+    { id: "harp_a4", src: "assets/instruments/harp_a4.mp3", group: "stage3", kind: "instrument", origin: "original_synthesized_audio" },
+    { id: "harp_b4", src: "assets/instruments/harp_b4.mp3", group: "stage3", kind: "instrument", origin: "original_synthesized_audio" },
+    { id: "harp_c5", src: "assets/instruments/harp_c5.mp3", group: "stage3", kind: "instrument", origin: "original_synthesized_audio" },
+    { id: "ambience_galilee", src: "assets/sounds/ambience_galilee.mp3", group: "stage1", kind: "ambience", origin: "original_synthesized_audio" },
+    { id: "ambience_garden", src: "assets/sounds/ambience_garden.mp3", group: "garden", kind: "ambience", origin: "original_synthesized_audio" },
+    { id: "sfx_page_turn", src: "assets/sounds/sfx_page_turn.mp3", group: "opening", kind: "sfx", origin: "original_synthesized_audio" },
+    { id: "sfx_dove_wings", src: "assets/sounds/sfx_dove_wings.mp3", group: "opening", kind: "sfx", origin: "original_synthesized_audio" },
+    { id: "sfx_ui_tap", src: "assets/sounds/sfx_ui_tap.mp3", group: "opening", kind: "sfx", origin: "original_synthesized_audio" },
+    { id: "sfx_food_collect", src: "assets/sounds/sfx_food_collect.mp3", group: "stage1", kind: "sfx", origin: "original_synthesized_audio" },
+    { id: "sfx_food_deliver", src: "assets/sounds/sfx_food_deliver.mp3", group: "stage1", kind: "sfx", origin: "original_synthesized_audio" },
+    { id: "sfx_footstep", src: "assets/sounds/sfx_footstep.mp3", group: "stage2", kind: "sfx", origin: "original_synthesized_audio" },
+    { id: "sfx_leaf_open", src: "assets/sounds/sfx_leaf_open.mp3", group: "garden", kind: "sfx", origin: "original_synthesized_audio" }
+  ];
+  var AssetStore = class {
+    constructor() {
+      this.records = /* @__PURE__ */ new Map();
+      this.progressListeners = [];
+      for (let i = 0; i < IMAGE_ASSET_MANIFEST.length; i++) {
+        const entry = IMAGE_ASSET_MANIFEST[i];
+        this.records.set(entry.id, {
+          entry,
+          status: "idle",
+          image: null,
+          decodedBytes: 0,
+          promise: null
+        });
+      }
+    }
+    onProgress(cb) {
+      this.progressListeners.push(cb);
+    }
+    emitProgress() {
+      let loaded = 0;
+      let total = 0;
+      this.records.forEach((rec) => {
+        total += 1;
+        if (rec.status === "ready" || rec.status === "error") {
+          loaded += 1;
+        }
+      });
+      for (let i = 0; i < this.progressListeners.length; i++) {
+        this.progressListeners[i](loaded, total);
+      }
+    }
+    getReadyImage(id) {
+      const rec = this.records.get(id);
+      if (!rec || rec.status !== "ready" || !rec.image) {
+        return null;
+      }
+      return rec.image;
+    }
+    getStatus(id) {
+      const rec = this.records.get(id);
+      return rec ? rec.status : "error";
+    }
+    getDecodedMemoryBytes() {
+      let total = 0;
+      this.records.forEach((rec) => {
+        total += rec.decodedBytes;
+      });
+      return total;
+    }
+    getManifestCount() {
+      return this.records.size;
+    }
+    loadImage(id) {
+      const rec = this.records.get(id);
+      if (!rec) {
+        return Promise.resolve(null);
+      }
+      if (rec.status === "ready") {
+        return Promise.resolve(rec.image);
+      }
+      if (rec.promise) {
+        return rec.promise;
+      }
+      if (typeof Image === "undefined") {
+        rec.status = "error";
+        this.emitProgress();
+        return Promise.resolve(null);
+      }
+      rec.status = "loading";
+      rec.promise = new Promise((resolve) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          const finish = () => {
+            rec.status = "ready";
+            rec.image = img;
+            const nw = img.naturalWidth || rec.entry.width;
+            const nh = img.naturalHeight || rec.entry.height;
+            rec.decodedBytes = nw * nh * 4;
+            rec.promise = null;
+            this.emitProgress();
+            resolve(img);
+          };
+          if (typeof img.decode === "function") {
+            img.decode().then(finish).catch(finish);
+          } else {
+            finish();
+          }
+        };
+        img.onerror = () => {
+          rec.status = "error";
+          rec.image = null;
+          rec.decodedBytes = 0;
+          rec.promise = null;
+          this.emitProgress();
+          resolve(null);
+        };
+        img.src = rec.entry.src;
+      });
+      return rec.promise;
+    }
+    preloadGroup(group) {
+      const tasks = [];
+      this.records.forEach((rec) => {
+        if (rec.entry.group === group) {
+          tasks.push(this.loadImage(rec.entry.id));
+        }
+      });
+      return Promise.all(tasks).then(() => void 0);
+    }
+    releaseUnusedGroups(keepGroups) {
+      this.records.forEach((rec) => {
+        if (keepGroups.indexOf(rec.entry.group) < 0 && rec.status === "ready") {
+          rec.status = "idle";
+          rec.image = null;
+          rec.decodedBytes = 0;
+          rec.promise = null;
+        }
+      });
+    }
+  };
+  var sharedAssetStore = new AssetStore();
+
   // thankful_jesus/ts/audio.ts
   var PRAISE_CHORDS = [
     { bass: 130.81, mid: 261.63, top: 329.63 },
-    // C major
     { bass: 196, mid: 293.66, top: 392 },
-    // G major
     { bass: 220, mid: 261.63, top: 329.63 },
-    // A minor
     { bass: 174.61, mid: 261.63, top: 349.23 }
-    // F major
   ];
+  var SFX_SAMPLE_BY_EVENT = {
+    page_turn: "sfx_page_turn",
+    dove_wings: "sfx_dove_wings",
+    ui_tap: "sfx_ui_tap",
+    good_catch: "sfx_food_collect",
+    blessing_token: "sfx_food_deliver",
+    turn_step: "sfx_footstep",
+    prayer_hang: "sfx_leaf_open"
+  };
   var JourneyAudio = class {
     constructor() {
       this.ctx = null;
+      this.masterGain = null;
+      this.channelGains = {
+        music: null,
+        ambience: null,
+        instruments: null,
+        sfx: null,
+        narration: null,
+        ui: null
+      };
+      this.channelVolumes = {
+        music: 0.42,
+        ambience: 0.28,
+        instruments: 0.85,
+        sfx: 0.72,
+        narration: 0.92,
+        ui: 0.6
+      };
       this.muted = false;
+      this.hiddenPaused = false;
+      this.ducked = false;
       this.bgTimer = null;
       this.bgActive = false;
       this.bgFast = false;
       this.bgBeat = 0;
+      this.bufferCache = /* @__PURE__ */ new Map();
+      this.loadingBuffers = /* @__PURE__ */ new Map();
+      this.failedBuffers = /* @__PURE__ */ new Set();
+      this.activeMusicSource = null;
+      this.activeMusicId = null;
+      this.activeAmbienceSource = null;
+      this.activeAmbienceId = null;
+      this.activeSfxCount = 0;
+      this.lastEventTime = /* @__PURE__ */ new Map();
     }
-    unlock() {
+    ensureGraph() {
       if (typeof window === "undefined") {
-        return;
+        return false;
       }
       if (!this.ctx) {
         const Ctor = window.AudioContext || window.webkitAudioContext;
-        if (Ctor) {
-          this.ctx = new Ctor();
+        if (!Ctor) {
+          return false;
+        }
+        this.ctx = new Ctor();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted || this.hiddenPaused ? 0 : 1;
+        this.masterGain.connect(this.ctx.destination);
+        const channels = ["music", "ambience", "instruments", "sfx", "narration", "ui"];
+        for (let i = 0; i < channels.length; i++) {
+          const ch = channels[i];
+          const g = this.ctx.createGain();
+          g.gain.value = this.channelVolumes[ch];
+          g.connect(this.masterGain);
+          this.channelGains[ch] = g;
         }
       }
-      if (this.ctx && this.ctx.state === "suspended") {
+      return true;
+    }
+    unlock() {
+      if (!this.ensureGraph() || !this.ctx) {
+        return;
+      }
+      if (this.ctx.state === "suspended" && !this.hiddenPaused) {
         this.ctx.resume().catch(() => {
         });
       }
@@ -1612,13 +1887,181 @@ var __ThankfulJesusBundle = (() => {
       this.muted = muted;
       if (muted) {
         this.stopHarpAccompaniment();
+        this.stopMusic();
+        this.stopAmbience();
+      }
+      this.updateMixGains();
+    }
+    setHiddenPaused(paused) {
+      this.hiddenPaused = paused;
+      if (paused) {
+        this.stopHarpAccompaniment();
+        if (this.ctx && this.ctx.state === "running" && typeof this.ctx.suspend === "function") {
+          this.ctx.suspend().catch(() => {
+          });
+        }
+      } else if (this.ctx && this.ctx.state === "suspended" && !this.muted) {
+        this.ctx.resume().catch(() => {
+        });
+      }
+      this.updateMixGains();
+    }
+    setChannelVolume(channel, volume) {
+      this.channelVolumes[channel] = Math.max(0, Math.min(1, volume));
+      this.updateMixGains();
+    }
+    getChannelVolume(channel) {
+      return this.channelVolumes[channel];
+    }
+    setSpeechDucking(ducked) {
+      if (this.ducked === ducked) {
+        return;
+      }
+      this.ducked = ducked;
+      this.updateMixGains();
+    }
+    updateMixGains() {
+      if (!this.ctx || !this.masterGain) {
+        return;
+      }
+      const now = this.ctx.currentTime;
+      const masterTarget = this.muted || this.hiddenPaused ? 0 : 1;
+      this.masterGain.gain.setTargetAtTime(masterTarget, now, 0.04);
+      const duckFactor = this.ducked ? 0.3 : 1;
+      const channels = ["music", "ambience", "instruments", "sfx", "narration", "ui"];
+      for (let i = 0; i < channels.length; i++) {
+        const ch = channels[i];
+        const g = this.channelGains[ch];
+        if (!g) {
+          continue;
+        }
+        const mult = ch === "music" || ch === "ambience" ? duckFactor : 1;
+        g.gain.setTargetAtTime(this.channelVolumes[ch] * mult, now, 0.06);
+      }
+    }
+    getAssetSrc(id) {
+      for (let i = 0; i < AUDIO_ASSET_MANIFEST.length; i++) {
+        if (AUDIO_ASSET_MANIFEST[i].id === id) {
+          return AUDIO_ASSET_MANIFEST[i].src;
+        }
+      }
+      return null;
+    }
+    loadAudioBuffer(id) {
+      if (this.bufferCache.has(id)) {
+        return Promise.resolve(this.bufferCache.get(id) || null);
+      }
+      if (this.failedBuffers.has(id)) {
+        return Promise.resolve(null);
+      }
+      const existing = this.loadingBuffers.get(id);
+      if (existing) {
+        return existing;
+      }
+      const src = this.getAssetSrc(id);
+      if (!src || typeof fetch !== "function" || !this.ensureGraph() || !this.ctx) {
+        return Promise.resolve(null);
+      }
+      const ctxRef = this.ctx;
+      const p = fetch(src).then((res) => {
+        if (!res.ok) {
+          throw new Error("Audio HTTP " + String(res.status));
+        }
+        return res.arrayBuffer();
+      }).then((arr) => ctxRef.decodeAudioData(arr)).then((buf) => {
+        this.bufferCache.set(id, buf);
+        this.loadingBuffers.delete(id);
+        return buf;
+      }).catch(() => {
+        this.failedBuffers.add(id);
+        this.loadingBuffers.delete(id);
+        return null;
+      });
+      this.loadingBuffers.set(id, p);
+      return p;
+    }
+    playMusicCue(id, loop = true, gainScale = 1) {
+      if (this.muted || this.hiddenPaused || !this.ensureGraph() || !this.ctx) {
+        return;
+      }
+      if (this.activeMusicId === id && this.activeMusicSource) {
+        const musicGain = this.channelGains.music;
+        if (musicGain) {
+          const duckFactor = this.ducked ? 0.3 : 1;
+          musicGain.gain.setTargetAtTime(this.channelVolumes.music * gainScale * duckFactor, this.ctx.currentTime, 0.12);
+        }
+        return;
+      }
+      this.activeMusicId = id;
+      this.loadAudioBuffer(id).then((buf) => {
+        if (!buf || !this.ctx || this.muted || this.hiddenPaused || this.activeMusicId !== id) {
+          return;
+        }
+        this.stopMusic(false);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = loop;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.01, this.ctx.currentTime);
+        g.gain.linearRampToValueAtTime(gainScale, this.ctx.currentTime + 0.35);
+        src.connect(g);
+        g.connect(this.channelGains.music || this.ctx.destination);
+        src.start();
+        this.activeMusicSource = src;
+      });
+    }
+    stopMusic(clearId = true) {
+      if (clearId) {
+        this.activeMusicId = null;
+      }
+      if (this.activeMusicSource) {
+        try {
+          this.activeMusicSource.stop();
+          this.activeMusicSource.disconnect();
+        } catch {
+        }
+        this.activeMusicSource = null;
+      }
+    }
+    playAmbienceCue(id) {
+      if (this.muted || this.hiddenPaused || !this.ensureGraph() || !this.ctx) {
+        return;
+      }
+      if (this.activeAmbienceId === id && this.activeAmbienceSource) {
+        return;
+      }
+      this.activeAmbienceId = id;
+      this.loadAudioBuffer(id).then((buf) => {
+        if (!buf || !this.ctx || this.muted || this.hiddenPaused || this.activeAmbienceId !== id) {
+          return;
+        }
+        this.stopAmbience(false);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(this.channelGains.ambience || this.ctx.destination);
+        src.start();
+        this.activeAmbienceSource = src;
+      });
+    }
+    stopAmbience(clearId = true) {
+      if (clearId) {
+        this.activeAmbienceId = null;
+      }
+      if (this.activeAmbienceSource) {
+        try {
+          this.activeAmbienceSource.stop();
+          this.activeAmbienceSource.disconnect();
+        } catch {
+        }
+        this.activeAmbienceSource = null;
       }
     }
     isHarpAccompanimentPlaying() {
       return this.bgActive && !this.muted;
     }
     setHarpAccompaniment(active, fastTempo) {
-      const shouldRun = active && !this.muted;
+      const shouldRun = active && !this.muted && !this.hiddenPaused;
       if (!shouldRun) {
         this.stopHarpAccompaniment();
         return;
@@ -1627,6 +2070,7 @@ var __ThankfulJesusBundle = (() => {
         return;
       }
       this.stopHarpAccompaniment();
+      this.stopMusic();
       this.bgActive = true;
       this.bgFast = fastTempo;
       this.bgBeat = 0;
@@ -1636,7 +2080,7 @@ var __ThankfulJesusBundle = (() => {
       const beatMs = fastTempo ? 518 : 698;
       this.playAccompanimentBeat();
       this.bgTimer = setInterval(() => {
-        if (!this.bgActive || this.muted) {
+        if (!this.bgActive || this.muted || this.hiddenPaused) {
           this.stopHarpAccompaniment();
           return;
         }
@@ -1651,7 +2095,7 @@ var __ThankfulJesusBundle = (() => {
       }
     }
     playAccompanimentBeat() {
-      if (this.muted || !this.ctx || this.ctx.state !== "running") {
+      if (this.muted || this.hiddenPaused || !this.ctx || this.ctx.state !== "running") {
         return;
       }
       const now = this.ctx.currentTime;
@@ -1659,93 +2103,140 @@ var __ThankfulJesusBundle = (() => {
       const chord = PRAISE_CHORDS[Math.floor(this.bgBeat / 4) % PRAISE_CHORDS.length];
       this.bgBeat += 1;
       if (beatInBar === 0) {
-        this.tone(chord.bass, chord.bass, 0.36, "sine", 0.065, now);
-        this.tone(chord.mid, chord.mid, 0.28, "triangle", 0.042, now + 0.02);
-        this.tone(chord.top, chord.top, 0.26, "sine", 0.036, now + 0.045);
+        this.tone(chord.bass, chord.bass, 0.36, "sine", 0.065, now, "music");
+        this.tone(chord.mid, chord.mid, 0.28, "triangle", 0.042, now + 0.02, "music");
+        this.tone(chord.top, chord.top, 0.26, "sine", 0.036, now + 0.045, "music");
       } else if (beatInBar === 2) {
-        this.tone(chord.bass * 1.5, chord.bass * 1.5, 0.22, "sine", 0.04, now);
-        this.tone(chord.top, chord.top, 0.22, "triangle", 0.036, now + 0.015);
+        this.tone(chord.bass * 1.5, chord.bass * 1.5, 0.22, "sine", 0.04, now, "music");
+        this.tone(chord.top, chord.top, 0.22, "triangle", 0.036, now + 0.015, "music");
       } else {
-        this.tone(chord.mid, chord.mid, 0.14, "sine", 0.028, now);
-        this.tone(880, 620, 0.045, "triangle", 0.024, now);
+        this.tone(chord.mid, chord.mid, 0.14, "sine", 0.028, now, "music");
+        this.tone(880, 620, 0.045, "triangle", 0.024, now, "music");
       }
     }
-    play(event) {
-      if (this.muted || !this.ctx || this.ctx.state !== "running") {
+    playHarpPitch(freqHz, sampleId) {
+      if (this.muted || this.hiddenPaused || !this.ctx || this.ctx.state !== "running") {
         return;
+      }
+      const buf = sampleId ? this.bufferCache.get(sampleId) : void 0;
+      if (buf) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(this.channelGains.instruments || this.ctx.destination);
+        src.start();
+        return;
+      }
+      if (sampleId) {
+        void this.loadAudioBuffer(sampleId);
+      }
+      const now = this.ctx.currentTime;
+      this.tone(freqHz, freqHz, 0.28, "triangle", 0.18, now, "instruments");
+      this.tone(freqHz * 2, freqHz * 2, 0.16, "sine", 0.06, now, "instruments");
+    }
+    play(event) {
+      if (this.muted || this.hiddenPaused || !this.ctx || this.ctx.state !== "running") {
+        return;
+      }
+      const nowMs = Date.now();
+      const prevMs = this.lastEventTime.get(event) || 0;
+      if (nowMs - prevMs < 45) {
+        return;
+      }
+      this.lastEventTime.set(event, nowMs);
+      if (event.startsWith("harp_")) {
+        const idx = Number(event.slice(5));
+        const spec = HARP_FULL_SPECS[idx] || HARP_FULL_SPECS[0];
+        this.playHarpPitch(spec.freqHz, spec.sampleId);
+        return;
+      }
+      const sampleId = SFX_SAMPLE_BY_EVENT[event];
+      if (sampleId) {
+        const buf = this.bufferCache.get(sampleId);
+        if (buf && this.activeSfxCount < 6) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const rateVar = 0.96 + Math.random() * 0.08;
+          src.playbackRate.value = rateVar;
+          const target = event === "ui_tap" || event === "page_turn" ? this.channelGains.ui : this.channelGains.sfx;
+          src.connect(target || this.ctx.destination);
+          this.activeSfxCount += 1;
+          src.onended = () => {
+            this.activeSfxCount = Math.max(0, this.activeSfxCount - 1);
+            try {
+              src.disconnect();
+            } catch {
+            }
+          };
+          src.start();
+          return;
+        }
+        void this.loadAudioBuffer(sampleId);
       }
       const now = this.ctx.currentTime;
       switch (event) {
+        case "page_turn":
+          this.tone(360, 520, 0.1, "sine", 0.08, now, "ui");
+          break;
+        case "dove_wings":
+          this.tone(420, 620, 0.12, "sine", 0.09, now, "sfx");
+          break;
+        case "ui_tap":
+          this.tone(640, 640, 0.06, "sine", 0.08, now, "ui");
+          break;
         case "pray_blessing":
-          this.tone(392, 392, 0.16, "sine", 0.13, now);
-          this.tone(493.88, 493.88, 0.16, "sine", 0.13, now + 0.09);
-          this.tone(587.33, 587.33, 0.2, "sine", 0.14, now + 0.18);
-          this.tone(783.99, 783.99, 0.28, "sine", 0.15, now + 0.28);
+          this.tone(392, 392, 0.16, "sine", 0.13, now, "sfx");
+          this.tone(493.88, 493.88, 0.16, "sine", 0.13, now + 0.09, "sfx");
+          this.tone(587.33, 587.33, 0.2, "sine", 0.14, now + 0.18, "sfx");
+          this.tone(783.99, 783.99, 0.28, "sine", 0.15, now + 0.28, "sfx");
           break;
         case "good_catch":
-          this.tone(523.25, 659.25, 0.11, "sine", 0.15, now);
+          this.tone(523.25, 659.25, 0.11, "sine", 0.15, now, "sfx");
           break;
         case "blessing_token":
-          this.tone(587.33, 659.25, 0.1, "triangle", 0.15, now);
-          this.tone(880, 880, 0.16, "sine", 0.15, now + 0.08);
+          this.tone(587.33, 659.25, 0.1, "triangle", 0.15, now, "sfx");
+          this.tone(880, 880, 0.16, "sine", 0.15, now + 0.08, "sfx");
           break;
         case "gentle_bump":
-          this.tone(240, 175, 0.12, "triangle", 0.1, now);
+          this.tone(240, 175, 0.12, "triangle", 0.1, now, "sfx");
           break;
         case "turn_step":
-          this.tone(440, 587.33, 0.09, "triangle", 0.14, now);
+          this.tone(440, 587.33, 0.09, "triangle", 0.14, now, "sfx");
           break;
         case "tile_place":
-          this.tone(523.25, 659.25, 0.11, "sine", 0.14, now);
-          this.tone(783.99, 783.99, 0.13, "sine", 0.13, now + 0.07);
+          this.tone(523.25, 659.25, 0.11, "sine", 0.14, now, "sfx");
+          this.tone(783.99, 783.99, 0.13, "sine", 0.13, now + 0.07, "sfx");
           break;
         case "tile_hint":
-          this.tone(320, 280, 0.1, "sine", 0.09, now);
+          this.tone(320, 280, 0.1, "sine", 0.09, now, "sfx");
           break;
         case "stage_win":
-          this.tone(523.25, 523.25, 0.11, "triangle", 0.15, now);
-          this.tone(659.25, 659.25, 0.11, "triangle", 0.15, now + 0.1);
-          this.tone(783.99, 783.99, 0.2, "triangle", 0.17, now + 0.2);
+          this.tone(523.25, 523.25, 0.11, "triangle", 0.15, now, "sfx");
+          this.tone(659.25, 659.25, 0.11, "triangle", 0.15, now + 0.1, "sfx");
+          this.tone(783.99, 783.99, 0.2, "triangle", 0.17, now + 0.2, "sfx");
           break;
         case "prayer_hang":
-          this.tone(587.33, 659.25, 0.14, "sine", 0.13, now);
-          this.tone(880, 880, 0.2, "sine", 0.13, now + 0.09);
+          this.tone(587.33, 659.25, 0.14, "sine", 0.13, now, "sfx");
+          this.tone(880, 880, 0.2, "sine", 0.13, now + 0.09, "sfx");
           break;
         case "journey_fanfare":
-          this.tone(523.25, 523.25, 0.12, "triangle", 0.14, now);
-          this.tone(659.25, 659.25, 0.12, "triangle", 0.14, now + 0.11);
-          this.tone(783.99, 783.99, 0.15, "triangle", 0.15, now + 0.22);
-          this.tone(1046.5, 1046.5, 0.34, "sine", 0.17, now + 0.34);
+          this.tone(523.25, 523.25, 0.12, "triangle", 0.14, now, "sfx");
+          this.tone(659.25, 659.25, 0.12, "triangle", 0.14, now + 0.11, "sfx");
+          this.tone(783.99, 783.99, 0.15, "triangle", 0.15, now + 0.22, "sfx");
+          this.tone(1046.5, 1046.5, 0.34, "sine", 0.17, now + 0.34, "sfx");
           break;
         case "jesus_chime":
-          this.tone(523.25, 523.25, 0.14, "sine", 0.12, now);
-          this.tone(659.25, 659.25, 0.14, "sine", 0.12, now + 0.08);
-          this.tone(783.99, 783.99, 0.18, "sine", 0.13, now + 0.16);
-          this.tone(1046.5, 1046.5, 0.26, "sine", 0.12, now + 0.24);
+          this.tone(523.25, 523.25, 0.14, "sine", 0.12, now, "sfx");
+          this.tone(659.25, 659.25, 0.14, "sine", 0.12, now + 0.08, "sfx");
+          this.tone(783.99, 783.99, 0.18, "sine", 0.13, now + 0.16, "sfx");
+          this.tone(1046.5, 1046.5, 0.26, "sine", 0.12, now + 0.24, "sfx");
           break;
         case "tree_rustle":
-          this.tone(698.46, 880, 0.1, "sine", 0.1, now);
-          this.tone(880, 1046.5, 0.12, "sine", 0.09, now + 0.07);
-          break;
-        case "harp_0":
-          this.tone(523.25, 523.25, 0.24, "triangle", 0.16, now);
-          this.tone(1046.5, 1046.5, 0.14, "sine", 0.06, now);
-          break;
-        case "harp_1":
-          this.tone(587.33, 587.33, 0.24, "triangle", 0.16, now);
-          this.tone(1174.66, 1174.66, 0.14, "sine", 0.06, now);
-          break;
-        case "harp_2":
-          this.tone(659.25, 659.25, 0.24, "triangle", 0.16, now);
-          this.tone(1318.51, 1318.51, 0.14, "sine", 0.06, now);
-          break;
-        case "harp_3":
-          this.tone(783.99, 783.99, 0.26, "triangle", 0.16, now);
-          this.tone(1567.98, 1567.98, 0.14, "sine", 0.06, now);
+          this.tone(698.46, 880, 0.1, "sine", 0.1, now, "sfx");
+          this.tone(880, 1046.5, 0.12, "sine", 0.09, now + 0.07, "sfx");
           break;
       }
     }
-    tone(freqStart, freqEnd, duration, type, volume, startTime) {
+    tone(freqStart, freqEnd, duration, type, volume, startTime, channel = "sfx") {
       if (!this.ctx) {
         return;
       }
@@ -1760,7 +2251,7 @@ var __ThankfulJesusBundle = (() => {
       gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
       gain.gain.exponentialRampToValueAtTime(1e-3, startTime + duration);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.channelGains[channel] || this.ctx.destination);
       osc.start(startTime);
       osc.stop(startTime + duration + 0.02);
     }
@@ -1773,12 +2264,16 @@ var __ThankfulJesusBundle = (() => {
       zh: "\u8DDF\u968F\u8036\u7A23\u7684\u611F\u6069\u4E4B\u65C5"
     },
     gameSubtitle: {
-      en: "Church Thanksgiving Game for Ages 6-9",
-      zh: "\u4E3B\u65E5\u5B66\u611F\u6069\u8282\u53CC\u8BED\u4E92\u52A8\u6E38\u620F"
+      en: "A Little Adventure of Faith, Hope & Love",
+      zh: "\u4FE1\u5FC3\u3001\u76FC\u671B\u4E0E\u7231\u7684\u5C0F\u5C0F\u5192\u9669"
     },
     backGames: {
       en: "Games",
       zh: "\u8FD4\u56DE\u6E38\u620F"
+    },
+    backMenuBtn: {
+      en: "Main Menu",
+      zh: "\u8FD4\u56DE\u4E3B\u83DC\u5355"
     },
     langEn: { en: "EN", zh: "EN" },
     langZh: { en: "ZH", zh: "\u4E2D\u6587" },
@@ -1799,9 +2294,21 @@ var __ThankfulJesusBundle = (() => {
       en: "Tap to Read",
       zh: "\u6717\u8BFB:\u624B\u52A8"
     },
+    reducedMotionOn: {
+      en: "Reduced Motion: On",
+      zh: "\u51CF\u5C11\u52A8\u753B:\u5F00"
+    },
+    reducedMotionOff: {
+      en: "Motion: Full",
+      zh: "\u52A8\u753B:\u5B8C\u6574"
+    },
     listenBtn: {
       en: "Listen",
       zh: "\u542C\u4E00\u542C\u6717\u8BFB"
+    },
+    continueBtn: {
+      en: "Continue",
+      zh: "\u7EE7\u7EED"
     },
     listenVerseBtn: {
       en: "Read Bible Verse",
@@ -1810,6 +2317,26 @@ var __ThankfulJesusBundle = (() => {
     listenPrayerBtn: {
       en: "Read Verse & Prayers",
       zh: "\u6717\u8BFB\u91D1\u53E5\u4E0E\u7977\u544A"
+    },
+    openBibleBtn: {
+      en: "Open the Bible",
+      zh: "\u6253\u5F00\u5723\u7ECF"
+    },
+    skipOpeningBtn: {
+      en: "Skip",
+      zh: "\u8DF3\u8FC7"
+    },
+    replayOpeningBtn: {
+      en: "Replay Opening",
+      zh: "\u91CD\u64AD\u5F00\u573A"
+    },
+    openingInvite: {
+      en: "Morning light shines on the table. Tap to open the Bible!",
+      zh: "\u6E05\u6668\u7684\u9633\u5149\u7167\u5728\u684C\u4E0A\uFF0C\u70B9\u51FB\u6253\u5F00\u5723\u7ECF\u5427\uFF01"
+    },
+    openingNarration: {
+      en: "Come with me on a thankful journey. Let us discover how much Jesus loves us and learn to thank Him.",
+      zh: "\u6765\u548C\u6211\u4E00\u8D77\u8E0F\u4E0A\u611F\u6069\u4E4B\u65C5\u5427\u3002\u8BA9\u6211\u4EEC\u4E00\u8D77\u53D1\u73B0\u8036\u7A23\u6709\u591A\u7231\u6211\u4EEC\uFF0C\u5B66\u4F1A\u5411\u4ED6\u8BF4\u8C22\u8C22\u3002"
     },
     explorerLabel: {
       en: "Explorer (6-7)",
@@ -1836,8 +2363,20 @@ var __ThankfulJesusBundle = (() => {
       zh: "4\u4EBA\u8F6E\u6D41"
     },
     startJourney: {
-      en: "Start Thankful Journey!",
-      zh: "\u5F00\u59CB\u611F\u6069\u4E4B\u65C5\uFF01"
+      en: "Start Thankful Journey",
+      zh: "\u5F00\u59CB\u611F\u6069\u4E4B\u65C5"
+    },
+    musicRoomBtn: {
+      en: "Praise Music Room",
+      zh: "\u8D5E\u7F8E\u97F3\u4E50\u5BA4"
+    },
+    gardenDirectBtn: {
+      en: "Garden of Prayer",
+      zh: "\u7977\u544A\u82B1\u56ED"
+    },
+    thankfulBibleBtn: {
+      en: "My Thankful Bible",
+      zh: "\u6211\u7684\u611F\u6069\u5723\u7ECF"
     },
     readyBtn: {
       en: "I'm Ready!",
@@ -1860,28 +2399,120 @@ var __ThankfulJesusBundle = (() => {
       zh: "\u5C0F\u670B\u53CB"
     },
     passTitlePrefix: {
-      en: "Pass the iPhone to",
-      zh: "\u8BF7\u628A\u624B\u673A\u4F20\u7ED9"
+      en: "Pass the device to",
+      zh: "\u8BF7\u628A\u8BBE\u5907\u4F20\u7ED9"
+    },
+    s1IntroNarration: {
+      en: "A large crowd had followed Jesus. The people needed something to eat. A boy had five small barley loaves and two little fish.",
+      zh: "\u5F88\u591A\u4EBA\u8DDF\u7740\u8036\u7A23\uFF0C\u5927\u5BB6\u90FD\u997F\u4E86\u3002\u6709\u4E00\u4E2A\u5C0F\u7537\u5B69\u5E26\u6765\u4E86\u4E94\u4E2A\u5927\u9EA6\u997C\u548C\u4E24\u6761\u5C0F\u9C7C\u3002"
+    },
+    s1FindHint: {
+      en: "Find 5 barley loaves and 2 small fish for the basket!",
+      zh: "\u627E\u51FA 5 \u4E2A\u5927\u9EA6\u997C\u548C 2 \u6761\u5C0F\u9C7C\u653E\u8FDB\u7BEE\u5B50\u91CC\uFF01"
+    },
+    s1BreadUnit: {
+      en: "Bread",
+      zh: "\u5927\u9EA6\u997C"
+    },
+    s1FishUnit: {
+      en: "Fish",
+      zh: "\u5C0F\u9C7C"
+    },
+    s1OfferBtn: {
+      en: "Offer Basket to Jesus",
+      zh: "\u628A\u7BEE\u5B50\u9012\u7ED9\u8036\u7A23"
+    },
+    s1OfferHint: {
+      en: "All 5 loaves and 2 fish are in the basket! Bring it to Jesus.",
+      zh: "\u4E94\u997C\u4E8C\u9C7C\u90FD\u6536\u9F50\u5566\uFF01\u628A\u7BEE\u5B50\u9012\u7ED9\u8036\u7A23\u5427\u3002"
+    },
+    s1ThanksNarration: {
+      en: "Jesus took the bread and gave thanks to God.",
+      zh: "\u8036\u7A23\u62FF\u8D77\u997C\u6765\uFF0C\u5411\u795E\u795D\u8C22\u3002"
+    },
+    s1PrayerFood: {
+      en: "Dear God, thank You for the food You give us. Help us share with others. Amen.",
+      zh: "\u4EB2\u7231\u7684\u795E\uFF0C\u8C22\u8C22\u4F60\u8D50\u7ED9\u6211\u4EEC\u98DF\u7269\u3002\u5E2E\u52A9\u6211\u4EEC\u4E50\u610F\u4E0E\u4EBA\u5206\u4EAB\u3002\u963F\u4EEC\u3002"
     },
     s1PrayBtn: {
-      en: "Give Thanks with Jesus!",
-      zh: "\u4E0E\u8036\u7A23\u4E00\u8D77\u795D\u8C22\uFF01"
+      en: "Give Thanks with Jesus",
+      zh: "\u4E0E\u8036\u7A23\u4E00\u8D77\u795D\u8C22"
+    },
+    s1SkipPrayBtn: {
+      en: "Listen & Watch",
+      zh: "\u5B89\u9759\u89C2\u770B\u5E76\u7EE7\u7EED"
     },
     s1SlideHint: {
-      en: "Slide the basket to share loaves & fish!",
-      zh: "\u5DE6\u53F3\u6ED1\u52A8\u7F16\u7EC7\u7BEE\uFF0C\u5206\u997C\u5206\u9C7C\u5E76\u6536\u96C6\u91D1\u53E5\u7BEE\uFF01"
+      en: "Catch food and tap a family to share!",
+      zh: "\u63A5\u4F4F\u98DF\u7269\u5E76\u70B9\u51FB\u5BB6\u5EAD\u5206\u4EAB\u7ED9\u5927\u5BB6\uFF01"
+    },
+    s1DeliverBtn: {
+      en: "Share with Family",
+      zh: "\u5206\u7ED9\u5BB6\u5EAD"
+    },
+    s1GatherHint: {
+      en: "Gather the leftover pieces into 12 baskets!",
+      zh: "\u628A\u5269\u4E0B\u7684\u96F6\u788E\u6536\u62FE\u8FDB 12 \u4E2A\u7BEE\u5B50\uFF01"
+    },
+    s1GatherBtn: {
+      en: "Gather Baskets",
+      zh: "\u6536\u62FE\u7BEE\u5B50"
+    },
+    s1BasketsUnit: {
+      en: "Baskets",
+      zh: "\u7BEE\u5B50"
+    },
+    s1RevealNarration: {
+      en: "Everyone had enough to eat. The disciples gathered twelve baskets of pieces that were left over. Jesus had provided more than enough!",
+      zh: "\u5927\u5BB6\u90FD\u5403\u9971\u4E86\uFF01\u95E8\u5F92\u628A\u5269\u4E0B\u7684\u96F6\u788E\u6536\u62FE\u8D77\u6765\uFF0C\u88C5\u6EE1\u4E86\u5341\u4E8C\u4E2A\u7BEE\u5B50\u3002\u8036\u7A23\u7684\u4F9B\u5E94\u4E30\u76DB\u6709\u4F59\uFF01"
+    },
+    s1ShareTodayQ: {
+      en: "Who could you share something with today?",
+      zh: "\u4ECA\u5929\u4F60\u53EF\u4EE5\u548C\u8C01\u5206\u4EAB\u4E00\u4EFD\u5584\u610F\u5462\uFF1F"
+    },
+    s1ReplayStageBtn: {
+      en: "Replay Story",
+      zh: "\u518D\u770B\u4E00\u904D\u6545\u4E8B"
     },
     s1HudUnit: {
       en: "Shared",
       zh: "\u4EFD\u5206\u4EAB"
     },
+    s2RoadNarration: {
+      en: "Ten people called out to Jesus. Jesus sent them to show themselves to the priests, and as they went, they were healed!",
+      zh: "\u5341\u4E2A\u4EBA\u5411\u8036\u7A23\u547C\u6C42\u3002\u8036\u7A23\u8BA9\u4ED6\u4EEC\u53BB\u7ED9\u796D\u53F8\u67E5\u770B\uFF0C\u4ED6\u4EEC\u53BB\u7684\u65F6\u5019\u5C31\u6D01\u51C0\u4E86\uFF01"
+    },
     s2TurnPrompt: {
-      en: "Crossroads! Tap fast to run back to Jesus!",
-      zh: "\u5230\u5C94\u8DEF\u53E3\u5566\uFF01\u5FEB\u70B9\u6309\u94AE\u8F6C\u8EAB\u8DD1\u56DE\u8036\u7A23\u8EAB\u8FB9\uFF01"
+      en: "One traveler saw he was healed! Will you turn back toward Jesus?",
+      zh: "\u5176\u4E2D\u4E00\u4F4D\u65C5\u4EBA\u53D1\u73B0\u81EA\u5DF1\u5F97\u533B\u6CBB\u4E86\uFF01\u8981\u8F6C\u8EAB\u56DE\u5230\u8036\u7A23\u8EAB\u8FB9\u5417\uFF1F"
     },
     s2TurnBtn: {
-      en: "Turn Back to Thank Jesus!",
-      zh: "\u8F6C\u8EAB\u8DD1\u56DE\u8C22\u8C22\u8036\u7A23\uFF01"
+      en: "Turn Back Toward Jesus",
+      zh: "\u8F6C\u8EAB\u8D70\u5411\u8036\u7A23"
+    },
+    s2WatchBtn: {
+      en: "Watch the Story",
+      zh: "\u89C2\u770B\u6545\u4E8B\u7ED3\u5C40"
+    },
+    s2ReplayBtn: {
+      en: "Replay Story",
+      zh: "\u91CD\u770B\u8FD9\u4E2A\u6545\u4E8B"
+    },
+    s2HealedNote: {
+      en: "As they went along the road, all ten were healed!",
+      zh: "\u4ED6\u4EEC\u5728\u8DEF\u4E0A\u8D70\u7684\u65F6\u5019\uFF0C\u5341\u4E2A\u4EBA\u90FD\u5F97\u4E86\u6D01\u51C0\uFF01"
+    },
+    s2FootprintPrompt: {
+      en: "Follow each footprint back to Jesus at your own pace.",
+      zh: "\u6CBF\u7740\u811A\u5370\uFF0C\u4E0D\u6025\u4E0D\u5F90\u5730\u8D70\u56DE\u8036\u7A23\u9762\u524D\u3002"
+    },
+    s2FootprintBtn: {
+      en: "Step Footprint",
+      zh: "\u8D70\u4E00\u6B65\u811A\u5370"
+    },
+    s2BowPrompt: {
+      en: "He bowed at Jesus' feet and gave thanks. Who helped you today? How could you thank them?",
+      zh: "\u4ED6\u4FEF\u4F0F\u5728\u8036\u7A23\u811A\u524D\u611F\u8C22\u4ED6\u3002\u4ECA\u5929\u8C01\u5E2E\u52A9\u4E86\u4F60\uFF1F\u4F60\u53EF\u4EE5\u600E\u6837\u8C22\u8C22\u4ED6\u4EEC\uFF1F"
     },
     s2LaneLeft: {
       en: "Left",
@@ -1896,12 +2527,20 @@ var __ThankfulJesusBundle = (() => {
       zh: "\u53F3\u8DEF"
     },
     s2HudRoad: {
-      en: "Sparkles",
-      zh: "\u6069\u5178\u5149\u70B9"
+      en: "Journey",
+      zh: "\u8DEF\u7A0B"
     },
     s2HudTurn: {
-      en: "Run to Jesus",
-      zh: "\u56DE\u5230\u8036\u7A23\u811A\u524D"
+      en: "Steps",
+      zh: "\u811A\u5370"
+    },
+    s3PastureNote: {
+      en: "Long ago, young David played his harp under the evening sky to praise God.",
+      zh: "\u5F88\u4E45\u4EE5\u524D\uFF0C\u5C11\u5E74\u5927\u536B\u5728\u508D\u665A\u7684\u8349\u573A\u4E0A\u5F39\u594F\u7AD6\u7434\u8D5E\u7F8E\u795E\u3002"
+    },
+    s3TurnTodayBtn: {
+      en: "Turn Page to Worship Today",
+      zh: "\u7FFB\u9875\uFF1A\u4ECA\u5929\u4E00\u8D77\u8D5E\u7F8E\u8036\u7A23"
     },
     s3Hint: {
       en: "Tap tiles in order to build the verse (tapping reads aloud!)",
@@ -1919,6 +2558,42 @@ var __ThankfulJesusBundle = (() => {
       en: "Awesome answer!",
       zh: "\u7B54\u5BF9\u5566\uFF01\u771F\u68D2\uFF01"
     },
+    s4ListenPrompt: {
+      en: "Listen to each phrase and watch the living picture unfold.",
+      zh: "\u542C\u4E00\u542C\u6BCF\u4E00\u53E5\u7ECF\u6587\uFF0C\u770B\u56FE\u753B\u4E00\u5E45\u5E45\u5C55\u5F00\u3002"
+    },
+    s4NextCueBtn: {
+      en: "Reveal Next Phrase",
+      zh: "\u5C55\u5F00\u4E0B\u4E00\u53E5"
+    },
+    s4DailyTitle: {
+      en: "Everyday Thanksgiving",
+      zh: "\u751F\u6D3B\u4E2D\u7684\u611F\u6069"
+    },
+    s4HardDayPrompt: {
+      en: "Even on a hard or sad day, it is okay to tell Jesus how you feel and ask for help.",
+      zh: "\u5373\u4F7F\u5728\u96BE\u8FC7\u6216\u4E0D\u5F00\u5FC3\u7684\u65E5\u5B50\uFF0C\u4E5F\u53EF\u4EE5\u544A\u8BC9\u8036\u7A23\u4F60\u7684\u611F\u53D7\u5E76\u5411\u4ED6\u6C42\u52A9\u3002"
+    },
+    gospelTitle: {
+      en: "The Greatest Gift",
+      zh: "\u6700\u5B9D\u8D35\u7684\u793C\u7269"
+    },
+    gospelSlide1: {
+      en: "Jesus loves us and welcomes every child with open arms.",
+      zh: "\u8036\u7A23\u7231\u6211\u4EEC\uFF0C\u5F20\u5F00\u53CC\u81C2\u6B22\u8FCE\u6BCF\u4E00\u4E2A\u5B69\u5B50\u3002"
+    },
+    gospelSlide2: {
+      en: "He died for our sins on the cross and rose again in bright morning light.",
+      zh: "\u4ED6\u5728\u5341\u5B57\u67B6\u4E0A\u4E3A\u6211\u4EEC\u7684\u7F6A\u820D\u547D\uFF0C\u5E76\u5728\u6E05\u6668\u7684\u66D9\u5149\u4E2D\u590D\u6D3B\u3002"
+    },
+    gospelSlide3: {
+      en: "Through His love we can be forgiven and come to God. What a precious gift to thank God for!",
+      zh: "\u501F\u7740\u4ED6\u7684\u7231\uFF0C\u6211\u4EEC\u5F97\u4EE5\u88AB\u8D66\u514D\u5E76\u6765\u5230\u795E\u9762\u524D\u3002\u8FD9\u662F\u591A\u4E48\u5B9D\u8D35\u7684\u793C\u7269\uFF01"
+    },
+    gospelNote: {
+      en: "Narrator summary (based on John 3:16, 1 Cor 15:3-4, Eph 2:8-9)",
+      zh: "\u6545\u4E8B\u6982\u62EC\uFF08\u53C2\u8003\u7EA6\u7FF0\u798F\u97F3 3:16\u3001\u6797\u524D 15:3-4\u3001\u4EE5\u5F17\u6240\u4E66 2:8-9\uFF09"
+    },
     stageCompletePrefix: {
       en: "Wonderful! Verse Unlocked:",
       zh: "\u592A\u68D2\u5566\uFF01\u89E3\u9501\u7ECF\u6587\uFF1A"
@@ -1928,28 +2603,44 @@ var __ThankfulJesusBundle = (() => {
       zh: "\u83B7\u5F97\u661F\u661F"
     },
     prayerHeader: {
-      en: "Hang a Thankful Prayer Leaf beside Jesus",
-      zh: "\u628A\u611F\u6069\u53F6\u5B50\u6302\u5728\u8036\u7A23\u65C1\u7684\u6811\u4E0A"
+      en: "Garden of Prayer: Hang a Leaf or Rest Quietly",
+      zh: "\u7977\u544A\u82B1\u56ED\uFF1A\u6302\u4E0A\u611F\u6069\u53F6\u5B50\u6216\u5B89\u9759\u9ED8\u7977"
+    },
+    gardenListenBtn: {
+      en: "Listen to Sample Prayer",
+      zh: "\u542C\u793A\u8303\u7977\u544A"
+    },
+    gardenQuietBtn: {
+      en: "Pray Quietly",
+      zh: "\u5B89\u9759\u9ED8\u7977"
+    },
+    gardenSamplePrayer: {
+      en: "Dear Lord Jesus, thank You for loving me. Thank You for dying for me and rising again. Thank You for my family, my friends and the food I eat. Please help me be thankful and love the people around me. In Jesus' name, amen.",
+      zh: "\u4EB2\u7231\u7684\u4E3B\u8036\u7A23\uFF0C\u8C22\u8C22\u4F60\u7231\u6211\uFF0C\u8C22\u8C22\u4F60\u4E3A\u6211\u820D\u547D\u5E76\u590D\u6D3B\u3002\u8C22\u8C22\u4F60\u8D50\u7ED9\u6211\u5BB6\u4EBA\u3001\u670B\u53CB\u548C\u6BCF\u65E5\u996E\u98DF\u3002\u6C42\u4F60\u5E2E\u52A9\u6211\u5E38\u5B58\u611F\u6069\uFF0C\u7231\u8EAB\u8FB9\u7684\u4EBA\u3002\u5949\u8036\u7A23\u7684\u540D\uFF0C\u963F\u4EEC\u3002"
+    },
+    gardenSkipBtn: {
+      en: "Skip Prayer & Continue",
+      zh: "\u8DF3\u8FC7\u7977\u544A\u5E76\u7EE7\u7EED"
     },
     prayerNamePh: {
-      en: "Name (optional)",
-      zh: "\u540D\u5B57\uFF08\u53EF\u9009\uFF09"
+      en: "Name (optional, never saved)",
+      zh: "\u540D\u5B57\uFF08\u53EF\u9009\uFF0C\u4E0D\u4F1A\u4FDD\u5B58\uFF09"
     },
     prayerNotePh: {
-      en: "Or type your own thank-you prayer to Jesus...",
-      zh: "\u6216\u5199\u4E00\u53E5\u7ED9\u8036\u7A23\u7684\u611F\u6069\u7977\u544A..."
+      en: "Write your own thank-you prayer (optional)...",
+      zh: "\u5199\u4E0B\u4F60\u81EA\u5DF1\u7684\u611F\u6069\u7977\u544A\uFF08\u53EF\u9009\uFF09..."
     },
     hangPrayerBtn: {
       en: "Hang Prayer Leaf!",
-      zh: "\u6302\u4E0A\u611F\u6069\u7977\u544A\uFF01"
+      zh: "\u6302\u4E0A\u611F\u6069\u53F6\u5B50\uFF01"
     },
     finishJourneyBtn: {
-      en: "Celebrate & View Keepsake!",
-      zh: "\u5B8C\u6210\u65C5\u7A0B\uFF0C\u770B\u7EAA\u5FF5\u5361\uFF01"
+      en: "Continue to Keepsake",
+      zh: "\u524D\u5F80\u7EAA\u5FF5\u5361"
     },
     finaleKicker: {
-      en: "Church & Table Sharing Prompt",
-      zh: "\u6559\u4F1A / \u9910\u684C\u611F\u6069\u5206\u4EAB\u63D0\u95EE"
+      en: "Who will you thank today?",
+      zh: "\u4ECA\u5929\u4F60\u60F3\u611F\u8C22\u8C01\u5462\uFF1F"
     },
     newPromptBtn: {
       en: "New Question",
@@ -1984,24 +2675,28 @@ var __ThankfulJesusBundle = (() => {
       zh: "\u5DF2\u4E0B\u8F7D\u53CC\u8BED\u611F\u6069\u7EAA\u5FF5\u5361 PNG\uFF01"
     },
     pcTitle: {
-      en: "Happy Thanksgiving!",
-      zh: "\u611F\u6069\u8282\u5FEB\u4E50\uFF01"
-    },
-    pcSubtitle: {
       en: "Thankful Journey with Jesus",
       zh: "\u8DDF\u968F\u8036\u7A23\u7684\u611F\u6069\u4E4B\u65C5"
     },
+    pcSubtitle: {
+      en: "A Little Adventure of Faith, Hope & Love",
+      zh: "\u4FE1\u5FC3\u3001\u76FC\u671B\u4E0E\u7231\u7684\u5C0F\u5C0F\u5192\u9669"
+    },
     pcPrayerSection: {
-      en: "Our Thank-You Prayers to Jesus",
-      zh: "\u6211\u4EEC\u732E\u7ED9\u8036\u7A23\u7684\u611F\u6069\u7977\u544A"
+      en: "Thank-You Prayers",
+      zh: "\u611F\u6069\u7977\u544A"
+    },
+    pcVerseOnlySection: {
+      en: "Scripture Keepsake",
+      zh: "\u5723\u7ECF\u91D1\u53E5\u7EAA\u5FF5"
     },
     pcFooter: {
       en: "Give thanks in Christ Jesus - games-for-kids",
       zh: "\u5728\u57FA\u7763\u8036\u7A23\u91CC\u51E1\u4E8B\u8C22\u6069"
     },
     s1TapPrayCanvas: {
-      en: "Tap below to give thanks with Jesus!",
-      zh: "\u70B9\u51FB\u4E0B\u65B9\uFF0C\u5148\u4E0E\u8036\u7A23\u4E00\u8D77\u795D\u8C22\uFF01"
+      en: "Give thanks with Jesus or listen quietly.",
+      zh: "\u53EF\u4E0E\u8036\u7A23\u4E00\u8D77\u795D\u8C22\uFF0C\u6216\u5B89\u9759\u8046\u542C\u3002"
     },
     popAmen: {
       en: "Amen! Thank You!",
@@ -2011,37 +2706,45 @@ var __ThankfulJesusBundle = (() => {
       en: "+1 Shared!",
       zh: "+1 \u5206\u4EAB\u7ED9\u670B\u53CB\uFF01"
     },
+    popFamilyFed: {
+      en: "Family Served!",
+      zh: "\u5BB6\u5EAD\u5403\u9971\u5566\uFF01"
+    },
+    popLeftover: {
+      en: "+Baskets Gathered!",
+      zh: "\u6536\u62FE\u597D\u7BEE\u5B50\u5566\uFF01"
+    },
     popBlessing: {
-      en: "+1 Blessing Basket!",
-      zh: "+1 \u5341\u4E8C\u7BEE\u6069\u5178\uFF01"
+      en: "+1 Blessing!",
+      zh: "+1 \u6069\u5178\u5206\u4EAB\uFF01"
     },
     popGrace: {
-      en: "+1 Grace Sparkle!",
-      zh: "+1 \u6069\u5178\u5149\u70B9\uFF01"
+      en: "Healed & Thankful!",
+      zh: "\u5F97\u533B\u6CBB\u5E76\u611F\u6069\uFF01"
     },
     popOops: {
-      en: "Stay focused!",
-      zh: "\u5C0F\u5FC3\u522B\u5206\u5FC3\u54E6\uFF01"
+      en: "Watch the road!",
+      zh: "\u5C0F\u5FC3\u8DEF\u9762\u54E6\uFF01"
     },
     popTurnBack: {
-      en: "Run back to Jesus!",
-      zh: "\u8F6C\u8EAB\u8DD1\u5411\u8036\u7A23\uFF01"
+      en: "Turning back to Jesus!",
+      zh: "\u8F6C\u8EAB\u8D70\u5411\u8036\u7A23\uFF01"
     },
     popThankJesus: {
       en: "Thank You Jesus!",
       zh: "\u8C22\u8C22\u8036\u7A23\uFF01"
     },
     easterHint: {
-      en: "Tip: Tap Jesus or the Olive Tree!",
-      zh: "\u5C0F\u5F69\u86CB\uFF1A\u70B9\u4E00\u70B9\u753B\u9762\u91CC\u7684\u8036\u7A23\u6216\u6A44\u6984\u6811\uFF01"
+      en: "Tip: Tap Jesus, the child, or the Olive Tree!",
+      zh: "\u5C0F\u5F69\u86CB\uFF1A\u70B9\u4E00\u70B9\u753B\u9762\u91CC\u7684\u8036\u7A23\u3001\u5B69\u7AE5\u6216\u6A44\u6984\u6811\uFF01"
     },
     readTreeBtn: {
       en: "Read All Tree Prayers",
       zh: "\u6717\u8BFB\u611F\u6069\u6811\u4E0A\u7684\u7977\u544A"
     },
     sHarpHint: {
-      en: "Tap each harp string when notes enter the golden glow!",
-      zh: "\u97F3\u7B26\u843D\u8FDB\u53D1\u5149\u533A\u65F6\u8F7B\u70B9\u5BF9\u5E94\u7434\u5F26\uFF08\u7434\u5F26\u53EF\u81EA\u7531\u5F39\u54CD\u54E6\uFF01\uFF09"
+      en: "Pluck each harp string in time with the praise song!",
+      zh: "\u8DDF\u7740\u8D5E\u7F8E\u65CB\u5F8B\u8F7B\u62E8\u53D1\u5149\u7684\u7434\u5F26\uFF01"
     },
     sHarpHudUnit: {
       en: "Praise Notes",
@@ -2056,12 +2759,12 @@ var __ThankfulJesusBundle = (() => {
       zh: "+1 \u548C\u8C10\u611F\u6069\uFF01"
     },
     explorerDesc: {
-      en: "Relaxed: Dove Helper rescues misses, glowing harp keys, verse hints, no timer!",
-      zh: "\u8F7B\u677E\u6A21\u5F0F\uFF1A\u767D\u9E3D\u5E2E\u624B\u81EA\u52A8\u6551\u63F4\u3001\u7AD6\u7434\u7434\u5F26\u4EAE\u706F\u5F15\u5BFC\u3001\u7ECF\u6587\u9AD8\u4EAE\u63D0\u793A\u3001\u65E0\u5012\u8BA1\u65F6\uFF01"
+      en: "Relaxed (6-7): Gentle guidance, dove helper, 4 guided harp keys, no timer.",
+      zh: "\u8F7B\u677E\u6A21\u5F0F (6-7\u5C81)\uFF1A\u767D\u9E3D\u5E2E\u624B\u63D0\u793A\u30014\u952E\u7AD6\u7434\u7B49\u5019\u5F15\u5BFC\u3001\u65E0\u5012\u8BA1\u65F6\u3002"
     },
     adventurerDesc: {
-      en: "Challenge: Countdown bar, Galilee wind & 2-lane dodges, double-beat harp, decoy word + 3 Bible quizzes!",
-      zh: "\u6311\u6218\u6A21\u5F0F\uFF1A\u9876\u90E8\u5012\u8BA1\u65F6\u6761\u3001\u52A0\u5229\u5229\u6D77\u98CE\u4E0E\u53CC\u9053\u969C\u788D\u3001\u5FEB\u62CD\u53CC\u8FDE\u97F3\u7AD6\u7434\u3001\u5E72\u6270\u8BCD\u5757 + 3\u9053\u5723\u7ECF\u95EE\u7B54\uFF01"
+      en: "Challenge (8-9): Skill timers, 2-lane obstacles, 8-note harp, decoy tiles & quizzes.",
+      zh: "\u6311\u6218\u6A21\u5F0F (8-9\u5C81)\uFF1A\u6280\u5DE7\u8BA1\u65F6\u3001\u53CC\u9053\u969C\u788D\u30018\u97F3\u7AD6\u7434\u3001\u5E72\u6270\u8BCD\u5757\u4E0E\u5723\u7ECF\u95EE\u7B54\u3002"
     },
     popDoveHelp: {
       en: "Dove Helped!",
@@ -2082,6 +2785,66 @@ var __ThankfulJesusBundle = (() => {
     harpMusicOff: {
       en: "Praise Beat: Off",
       zh: "\u4F34\u594F\u97F3\u5F8B: \u5173"
+    },
+    musicModeLearn: { en: "Learn", zh: "\u5B66\u5F39" },
+    musicModeFree: { en: "Free Play", zh: "\u81EA\u7531\u5F39" },
+    musicModeListen: { en: "Listen", zh: "\u542C\u793A\u8303" },
+    musicModeSing: { en: "Sing Along", zh: "\u4F34\u594F\u8DDF\u5531" },
+    resetProgressBtn: {
+      en: "Reset Saved Progress",
+      zh: "\u6E05\u9664\u672C\u5730\u6536\u85CF\u8FDB\u5EA6"
+    },
+    resetConfirmBtn: {
+      en: "Confirm Reset",
+      zh: "\u786E\u8BA4\u6E05\u9664"
+    },
+    resetCancelBtn: {
+      en: "Keep Progress",
+      zh: "\u4FDD\u7559\u8FDB\u5EA6"
+    },
+    bibleTitle: {
+      en: "My Thankful Bible",
+      zh: "\u6211\u7684\u611F\u6069\u5723\u7ECF"
+    },
+    bibleTabStories: {
+      en: "Stories",
+      zh: "\u6545\u4E8B"
+    },
+    bibleTabVerses: {
+      en: "Verses",
+      zh: "\u7ECF\u6587"
+    },
+    bibleTabSongs: {
+      en: "Songs",
+      zh: "\u8D5E\u7F8E\u8BD7"
+    },
+    bibleTabKindness: {
+      en: "Kindness",
+      zh: "\u884C\u5584\u6E05\u5355"
+    },
+    bibleLockedBadge: {
+      en: "Locked",
+      zh: "\u5F85\u89E3\u9501"
+    },
+    bibleLockedHint: {
+      en: "Complete story chapters to unlock your keepsake collection!",
+      zh: "\u5B8C\u6210\u6545\u4E8B\u65C5\u7A0B\u5373\u53EF\u89E3\u9501\u6536\u85CF\uFF01"
+    },
+    bibleBestLabel: {
+      en: "Best",
+      zh: "\u6700\u4F73"
+    },
+    biblePlayInMusicRoom: {
+      en: "Play in Music Room",
+      zh: "\u5728\u97F3\u4E50\u5BA4\u5F39\u594F"
+    },
+    biblePrivacyNote: {
+      en: "Saved locally: unlocked stories, verses, songs & settings only (never names or personal prayers).",
+      zh: "\u4EC5\u5728\u672C\u5730\u4FDD\u5B58\u6545\u4E8B\u3001\u7ECF\u6587\u3001\u8BD7\u6B4C\u4E0E\u8BBE\u7F6E\uFF08\u7EDD\u4E0D\u4FDD\u5B58\u59D3\u540D\u6216\u79C1\u4EBA\u7977\u544A\uFF09\u3002"
+    },
+    bibleResetPrompt: {
+      en: "Clear your saved stories, verses, songs, and preferences on this device?",
+      zh: "\u786E\u5B9A\u8981\u6E05\u9664\u672C\u8BBE\u5907\u4E0A\u5DF2\u4FDD\u5B58\u7684\u6536\u96C6\u4E0E\u504F\u597D\u8BBE\u7F6E\u5417\uFF1F"
     }
   };
   var JESUS_EASTER_LINES = [
@@ -2105,7 +2868,7 @@ var __ThankfulJesusBundle = (() => {
   var TREE_EASTER_LINES = [
     {
       en: "Rustling leaves! Count Jesus' wonderful blessings!",
-      zh: "\u79CB\u53F6\u98D8\u5440\u98D8\uFF0C\u6570\u7B97\u8036\u7A23\u6EE1\u6EE1\u7684\u6069\u5178\uFF01"
+      zh: "\u6A44\u6984\u53F6\u6447\u5440\u6447\uFF0C\u6570\u7B97\u8036\u7A23\u6EE1\u6EE1\u7684\u6069\u5178\uFF01"
     },
     {
       en: "Look! Our Gratitude Olive Tree is shining bright!",
@@ -2141,30 +2904,30 @@ var __ThankfulJesusBundle = (() => {
   var STAGE_TEXT = {
     loaves_and_fish: {
       title: {
-        en: "Loaves & Fish Feast",
-        zh: "\u4E94\u997C\u4E8C\u9C7C\uFF1A\u5148\u5411\u8036\u7A23\u795D\u8C22"
+        en: "God's Provision: Loaves & Fish",
+        zh: "\u4E94\u997C\u4E8C\u9C7C\uFF1A\u795E\u7684\u4F9B\u5E94"
       },
       shortTitle: {
         en: "Loaves & Fish",
         zh: "\u4E94\u997C\u4E8C\u9C7C"
       },
       story: {
-        en: "By the Sea of Galilee, a boy brings five barley loaves and two small fish. Tap to give thanks with Jesus, then slide your basket to share with everyone!",
-        zh: "\u5728\u52A0\u5229\u5229\u6E56\u8FB9\uFF0C\u4E00\u4E2A\u5B69\u7AE5\u5E26\u6765\u4E94\u4E2A\u5927\u9EA6\u997C\u548C\u4E24\u6761\u9C7C\u3002\u6211\u4EEC\u5148\u548C\u8036\u7A23\u4E00\u8D77\u795D\u8C22\uFF0C\u518D\u6ED1\u52A8\u7F16\u7EC7\u7BEE\u628A\u6069\u5178\u5206\u7ED9\u5927\u5BB6\uFF01"
+        en: "By the Sea of Galilee, a boy brings five barley loaves and two little fish. Gather the food, offer the basket to Jesus, share with families, and count twelve baskets!",
+        zh: "\u5728\u52A0\u5229\u5229\u6E56\u8FB9\uFF0C\u4E00\u4E2A\u5B69\u7AE5\u5E26\u6765\u4E94\u4E2A\u5927\u9EA6\u997C\u548C\u4E24\u6761\u5C0F\u9C7C\u3002\u627E\u51FA\u98DF\u7269\u9012\u7ED9\u8036\u7A23\uFF0C\u5206\u7ED9\u5927\u5BB6\uFF0C\u518D\u6570\u4E00\u6570\u5341\u4E8C\u4E2A\u7BEE\u5B50\uFF01"
       }
     },
     run_back_to_jesus: {
       title: {
-        en: "Run Back to Thank Jesus",
-        zh: "\u8F6C\u8EAB\u8DD1\u56DE\u8C22\u8C22\u8036\u7A23"
+        en: "Returning to Thank Jesus",
+        zh: "\u8F6C\u8EAB\u56DE\u5230\u8036\u7A23\u9762\u524D"
       },
       shortTitle: {
-        en: "Run Back",
+        en: "Return & Thank",
         zh: "\u56DE\u5934\u611F\u6069"
       },
       story: {
-        en: "Jesus healed ten men, and one Samaritan man came back praising God loudly and fell at Jesus' feet to thank Him! In this game, dodge road distractions, then turn back at the crossroads to thank Jesus!",
-        zh: "\u8036\u7A23\u533B\u6CBB\u4E86\u5341\u4E2A\u4EBA\uFF0C\u53EA\u6709\u4E00\u4F4D\u6492\u739B\u5229\u4E9A\u4EBA\u5927\u58F0\u5F52\u8363\u8000\u4E0E\u795E\uFF0C\u56DE\u6765\u4FEF\u4F0F\u5728\u8036\u7A23\u811A\u524D\u611F\u8C22\u4ED6\uFF01\u5728\u6E38\u620F\u4E2D\u907F\u5F00\u8DEF\u4E0A\u7684\u5206\u5FC3\u6742\u7269\uFF0C\u5230\u5C94\u8DEF\u53E3\u8F6C\u8EAB\u8DD1\u5411\u8036\u7A23\uFF01"
+        en: "Ten people called out and were healed along the road. One traveler turned back, praising God, and knelt at Jesus' feet to thank Him!",
+        zh: "\u5341\u4E2A\u4EBA\u5411\u8036\u7A23\u547C\u6C42\u5E76\u5728\u8DEF\u4E0A\u5F97\u4E86\u533B\u6CBB\u3002\u5176\u4E2D\u4E00\u4EBA\u8F6C\u8EAB\u56DE\u6765\u8D5E\u7F8E\u795E\uFF0C\u4FEF\u4F0F\u5728\u8036\u7A23\u811A\u524D\u611F\u8C22\u4ED6\uFF01"
       }
     },
     david_harp: {
@@ -2177,25 +2940,56 @@ var __ThankfulJesusBundle = (() => {
         zh: "\u611F\u6069\u7AD6\u7434"
       },
       story: {
-        en: "In the Bible, David loved playing his harp to praise God, and Psalm 100:4 calls us to enter God's gates with thanksgiving! Tap the glowing strings to play a joyful praise song to Jesus!",
-        zh: "\u5723\u7ECF\u91CC\u5927\u536B\u7231\u5F39\u7AD6\u7434\u8D5E\u7F8E\u795E\uFF0C\u8BD7\u7BC7100:4\u4E5F\u547C\u53EC\u6211\u4EEC\u79F0\u8C22\u8FDB\u5165\u795E\u7684\u95E8\uFF01\u5F53\u97F3\u7B26\u843D\u8FDB\u53D1\u5149\u533A\u65F6\u8F7B\u70B9\u7434\u5F26\uFF0C\u594F\u54CD\u7ED9\u8036\u7A23\u7684\u611F\u6069\u8D5E\u7F8E\u4E4B\u6B4C\uFF01"
+        en: "David praised God with his harp under the sunset sky. Today we can enter God's gates with thanksgiving and play a hymn of praise to Jesus!",
+        zh: "\u5927\u536B\u5728\u65E5\u843D\u65F6\u5F39\u594F\u7AD6\u7434\u8D5E\u7F8E\u795E\u3002\u4ECA\u5929\u6211\u4EEC\u4E5F\u5E26\u7740\u611F\u8C22\u8FDB\u5165\u795E\u7684\u95E8\uFF0C\u5411\u8036\u7A23\u594F\u54CD\u8D5E\u7F8E\u8BD7\u6B4C\uFF01"
       }
     },
     verse_builder: {
       title: {
-        en: "Thankful Verse Builder",
-        zh: "\u611F\u6069\u91D1\u53E5\u5B9D\u85CF\u62FC\u62FC\u4E50"
+        en: "Treasure God's Word",
+        zh: "\u73CD\u85CF\u795E\u7684\u8BDD\u8BED"
       },
       shortTitle: {
-        en: "Verse Builder",
-        zh: "\u62FC\u51FA\u91D1\u53E5"
+        en: "God's Word",
+        zh: "\u73CD\u85CF\u5723\u8A00"
       },
       story: {
-        en: "Open the blessing scroll and tap the Bible verse tiles in order! Every tile reads aloud when you tap it.",
-        zh: "\u628A\u6536\u96C6\u5230\u7684\u5723\u7ECF\u8BCD\u5757\u6309\u987A\u5E8F\u62FC\u6210\u611F\u6069\u91D1\u53E5\uFF01\u70B9\u51FB\u4EFB\u610F\u8BCD\u5757\u90FD\u53EF\u4EE5\u542C\u6717\u8BFB\u54E6\uFF01"
+        en: "Listen to God's promises, picture each phrase, piece together the Scripture, and think about how to give thanks in everyday life!",
+        zh: "\u8046\u542C\u795E\u7684\u5E94\u8BB8\uFF0C\u770B\u56FE\u7406\u89E3\u7ECF\u6587\uFF0C\u62FC\u51FA\u611F\u6069\u91D1\u53E5\uFF0C\u5E76\u60F3\u60F3\u65E5\u5E38\u751F\u6D3B\u4E2D\u600E\u6837\u8C22\u6069\uFF01"
       }
     }
   };
+  var DAILY_LIFE_SCENARIOS = [
+    {
+      title: { en: "Shared Toy", zh: "\u5206\u4EAB\u73A9\u5177" },
+      prompt: {
+        en: "A friend shares a favorite toy with you. How can you say thank you and share back?",
+        zh: "\u597D\u670B\u53CB\u628A\u5FC3\u7231\u7684\u73A9\u5177\u5206\u7ED9\u4F60\u73A9\u3002\u4F60\u53EF\u4EE5\u600E\u6837\u9053\u8C22\u5E76\u4E0E\u4ED6\u5206\u4EAB\u5462\uFF1F"
+      }
+    },
+    {
+      title: { en: "Family Dinner", zh: "\u5BB6\u5EAD\u665A\u9910" },
+      prompt: {
+        en: "Before eating warm food at home, we can thank God and the people who cooked it.",
+        zh: "\u5728\u5BB6\u5403\u70ED\u4E4E\u4E4E\u7684\u996D\u83DC\u524D\uFF0C\u6211\u4EEC\u53EF\u4EE5\u611F\u8C22\u795E\uFF0C\u4E5F\u8C22\u8C22\u505A\u996D\u7684\u5BB6\u4EBA\u3002"
+      }
+    },
+    {
+      title: { en: "Classroom Help", zh: "\u8BFE\u5802\u5E2E\u52A9" },
+      prompt: {
+        en: "Someone helps pick up your dropped pencils at school. Who can you thank or help today?",
+        zh: "\u5728\u5B66\u6821\u6709\u4EBA\u5E2E\u4F60\u6361\u8D77\u6389\u5730\u4E0A\u7684\u94C5\u7B14\u3002\u4ECA\u5929\u4F60\u60F3\u611F\u8C22\u6216\u5E2E\u52A9\u8C01\uFF1F"
+      }
+    },
+    {
+      title: { en: "A Difficult Day", zh: "\u96BE\u8FC7\u7684\u4E00\u5929" },
+      prompt: {
+        en: "It is okay to feel sad on a hard day. What would you like to tell Jesus, or ask Him for?",
+        zh: "\u9047\u5230\u96BE\u8FC7\u7684\u4E8B\u53EF\u4EE5\u4F24\u5FC3\u3002\u4F60\u60F3\u5411\u8036\u7A23\u503E\u8BC9\u4EC0\u4E48\uFF0C\u6216\u8BF7\u4ED6\u5E2E\u52A9\u4EC0\u4E48\uFF1F"
+      },
+      isHardDay: true
+    }
+  ];
   var STICKER_PRESETS = [
     {
       id: "jesus_love",
@@ -2204,7 +2998,7 @@ var __ThankfulJesusBundle = (() => {
         en: "Thank You Jesus for loving me!",
         zh: "\u8C22\u8C22\u8036\u7A23\u8FD9\u4E48\u7231\u6211\uFF01"
       },
-      accent: "#D46A43"
+      accent: "#BD674A"
     },
     {
       id: "bible",
@@ -2249,7 +3043,7 @@ var __ThankfulJesusBundle = (() => {
         en: "Thank You Jesus for helping and healing us!",
         zh: "\u8C22\u8C22\u8036\u7A23\u770B\u987E\u5E76\u533B\u6CBB\u6211\u4EEC\uFF01"
       },
-      accent: "#6F9463"
+      accent: "#78965B"
     },
     {
       id: "creation",
@@ -2262,10 +3056,10 @@ var __ThankfulJesusBundle = (() => {
     },
     {
       id: "joy",
-      label: { en: "Joy", zh: "\u559C\u4E50\u7684\u5FC3" },
+      label: { en: "Love Others", zh: "\u7231\u8EAB\u8FB9\u7684\u4EBA" },
       caption: {
-        en: "Thank You Jesus for filling my heart with joy!",
-        zh: "\u8C22\u8C22\u8036\u7A23\u8BA9\u6211\u5FC3\u91CC\u5145\u6EE1\u559C\u4E50\uFF01"
+        en: "Jesus, help me love and thank the people around me!",
+        zh: "\u4E3B\u8036\u7A23\uFF0C\u5E2E\u52A9\u6211\u53BB\u7231\u5E76\u611F\u8C22\u8EAB\u8FB9\u7684\u4EBA\uFF01"
       },
       accent: "#D98A2B"
     }
@@ -2284,16 +3078,30 @@ var __ThankfulJesusBundle = (() => {
       zh: "\u5927\u58F0\u4E00\u8D77\u80CC\u4E00\u904D\uFF1A\u51E1\u4E8B\u8C22\u6069\uFF1B\u56E0\u4E3A\u8FD9\u662F\u795E\u5728\u57FA\u7763\u8036\u7A23\u91CC\u5411\u4F60\u4EEC\u6240\u5B9A\u7684\u65E8\u610F\uFF01"
     },
     {
-      en: "Just like the thankful man in Luke 17, who is one person you can run over and thank today?",
-      zh: "\u60F3\u60F3\u90A3\u4F4D\u56DE\u5934\u8C22\u8C22\u8036\u7A23\u7684\u65C5\u4EBA\uFF0C\u4ECA\u5929\u4F60\u60F3\u4E3B\u52A8\u5411\u8C01\u8BF4\u4E00\u58F0\u8C22\u8C22\uFF1F"
+      en: "Just like the thankful man in Luke 17, who is one person you can thank today?",
+      zh: "\u60F3\u60F3\u8DEF\u52A0\u798F\u97F317\u7AE0\u90A3\u4F4D\u56DE\u5934\u8C22\u8C22\u8036\u7A23\u7684\u65C5\u4EBA\uFF0C\u4ECA\u5929\u4F60\u60F3\u5411\u8C01\u8BF4\u4E00\u58F0\u8C22\u8C22\uFF1F"
     },
     {
-      en: "Say a short one-sentence prayer thanking Jesus for food, church, and kind friends!",
-      zh: "\u7528\u4E00\u53E5\u7B80\u77ED\u7684\u7977\u544A\uFF0C\u8C22\u8C22\u8036\u7A23\u4ECA\u5929\u8D50\u7ED9\u6211\u4EEC\u7F8E\u98DF\u3001\u6559\u4F1A\u548C\u597D\u670B\u53CB\uFF01"
+      en: "Who will you thank today? Share a quiet prayer or a kind note with someone at home.",
+      zh: "\u4ECA\u5929\u4F60\u60F3\u611F\u8C22\u8C01\uFF1F\u53EF\u4EE5\u4E3A\u5BB6\u4EBA\u505A\u4E00\u4E2A\u5C0F\u7977\u544A\u6216\u9001\u4E00\u4EFD\u6E29\u6696\u7684\u8C22\u610F\u3002"
+    }
+  ];
+  var KINDNESS_IDEAS = [
+    {
+      en: "Draw a small thank-you picture for someone who cooked your meal.",
+      zh: "\u4E3A\u7ED9\u4F60\u505A\u996D\u7684\u4EBA\u753B\u4E00\u5F20\u5C0F\u5C0F\u7684\u611F\u8C22\u5361\u3002"
     },
     {
-      en: "Which of today's four Bible stories about Jesus and thanksgiving was your favorite, and why?",
-      zh: "\u4ECA\u5929\u56DB\u5173\u91CC\uFF0C\u4F60\u6700\u559C\u6B22\u54EA\u4E00\u4E2A\u5173\u4E8E\u8036\u7A23\u548C\u611F\u6069\u7684\u5723\u7ECF\u6545\u4E8B\uFF1F\u4E3A\u4EC0\u4E48\uFF1F"
+      en: "Share a snack, book, or turn at play with a brother, sister, or friend.",
+      zh: "\u548C\u5144\u5F1F\u59D0\u59B9\u6216\u670B\u53CB\u5206\u4EAB\u4E00\u4EFD\u70B9\u5FC3\u3001\u4E00\u672C\u4E66\u6216\u4E00\u6B21\u6E38\u620F\u673A\u4F1A\u3002"
+    },
+    {
+      en: "Say thank you out loud to a parent, teacher, or church helper today.",
+      zh: "\u4ECA\u5929\u5927\u58F0\u5411\u7238\u7238\u5988\u5988\u3001\u8001\u5E08\u6216\u6559\u4F1A\u540C\u5DE5\u8BF4\u4E00\u58F0\u8C22\u8C22\u3002"
+    },
+    {
+      en: "Help tidy up toys or chairs without waiting to be asked.",
+      zh: "\u4E3B\u52A8\u5E2E\u5FD9\u6536\u62FE\u73A9\u5177\u6216\u6446\u6574\u9F50\u6905\u5B50\u3002"
     }
   ];
   function formatLocalized(text, langMode, separator = " / ") {
@@ -2356,6 +3164,175 @@ var __ThankfulJesusBundle = (() => {
     }
     const safe = (index % CHURCH_PROMPTS.length + CHURCH_PROMPTS.length) % CHURCH_PROMPTS.length;
     return CHURCH_PROMPTS[safe];
+  }
+
+  // thankful_jesus/ts/songs.ts
+  function midiTo4Key(midi) {
+    const pc = midi % 12;
+    if (pc === 0) return 0;
+    if (pc === 2) return 1;
+    if (pc === 4 || pc === 5) return 2;
+    return 3;
+  }
+  function midiTo8Key(midi) {
+    const map = {
+      60: 0,
+      62: 1,
+      64: 2,
+      65: 3,
+      67: 4,
+      69: 5,
+      71: 6,
+      72: 7
+    };
+    return map[midi] ?? 4;
+  }
+  function makeNotes(raw) {
+    return raw.map(([onsetBeat, durationBeats, midi, golden, lyricEn]) => ({
+      onsetBeat,
+      durationBeats,
+      midi,
+      string4: midiTo4Key(midi),
+      string8: midiTo8Key(midi),
+      golden: Boolean(golden),
+      lyricEn
+    }));
+  }
+  var HYMN_SCORES = [
+    {
+      id: "jesus_loves_me",
+      title: {
+        en: "Jesus Loves Me",
+        zh: "\u8036\u7A23\u7231\u6211"
+      },
+      composerAttribution: "William B. Bradbury (1862) / Anna B. Warner (1860) - Public Domain",
+      rightsStatus: "public_domain",
+      meter: "4/4",
+      tempoBpm: 84,
+      backingTrackId: "hymn_jesus_loves_me_backing",
+      difficulty: "introductory",
+      lyricsPublicDomain: {
+        en: "Jesus loves me! This I know, for the Bible tells me so. Little ones to Him belong; they are weak, but He is strong.",
+        zh: "\u4E3B\u8036\u7A23\u7231\u6211\uFF0C\u56E0\u6709\u5723\u7ECF\u544A\u8BC9\u6211\uFF1B\u5C0F\u5B69\u5B50\u90FD\u5C5E\u4E8E\u4ED6\uFF0C\u6211\u867D\u8F6F\u5F31\u4ED6\u521A\u5F3A\u3002"
+      },
+      notes: makeNotes([
+        [0, 1, 67, false, "Je-"],
+        [1, 1, 64, false, "sus"],
+        [2, 1, 64, false, "loves"],
+        [3, 1, 62, false, "me!"],
+        [4, 1, 64, false, "This"],
+        [5, 1, 67, false, "I"],
+        [6, 2, 67, true, "know,"],
+        [8, 1, 69, false, "for"],
+        [9, 1, 69, false, "the"],
+        [10, 1, 72, false, "Bi-"],
+        [11, 1, 69, false, "ble"],
+        [12, 1, 69, false, "tells"],
+        [13, 1, 67, false, "me"],
+        [14, 2, 67, true, "so."]
+      ])
+    },
+    {
+      id: "amazing_grace",
+      title: {
+        en: "Amazing Grace",
+        zh: "\u5947\u5F02\u6069\u5178"
+      },
+      composerAttribution: "New Britain (1829) / John Newton (1779) - Public Domain",
+      rightsStatus: "public_domain",
+      meter: "3/4",
+      tempoBpm: 78,
+      backingTrackId: "hymn_amazing_grace_backing",
+      difficulty: "intermediate",
+      lyricsPublicDomain: {
+        en: "Amazing grace! How sweet the sound that saved a wretch like me! I once was lost, but now am found; was blind, but now I see.",
+        zh: "\u5947\u5F02\u6069\u5178\uFF0C\u4F55\u7B49\u7518\u751C\uFF0C\u62EF\u6551\u50CF\u6211\u8FD9\u6837\u7684\u4EBA\uFF1B\u4ECE\u524D\u8FF7\u5931\u4ECA\u88AB\u5BFB\u56DE\uFF0C\u778E\u773C\u5982\u4ECA\u5F97\u770B\u89C1\u3002"
+      },
+      notes: makeNotes([
+        [0, 1, 60, false, "A-"],
+        [1, 2, 64, false, "ma-"],
+        [3, 1, 67, false, "zing"],
+        [4, 2, 64, true, "grace!"],
+        [6, 2, 67, false, "How"],
+        [8, 1, 64, false, "sweet"],
+        [9, 2, 62, false, "the"],
+        [11, 1, 60, false, "sound"],
+        [12, 2, 60, false, "that"],
+        [14, 2, 64, true, "saved!"]
+      ])
+    },
+    {
+      id: "doxology",
+      title: {
+        en: "Praise God from Whom All Blessings Flow",
+        zh: "\u4E09\u4E00\u9882\uFF08\u8D5E\u7F8E\u771F\u795E\u4E07\u798F\u4E4B\u6E90\uFF09"
+      },
+      composerAttribution: "Old Hundredth (1551) / Thomas Ken (1674) - Public Domain",
+      rightsStatus: "public_domain",
+      meter: "4/4",
+      tempoBpm: 82,
+      backingTrackId: "hymn_doxology_backing",
+      difficulty: "intermediate",
+      lyricsPublicDomain: {
+        en: "Praise God, from whom all blessings flow; Praise Him, all creatures here below.",
+        zh: "\u8D5E\u7F8E\u771F\u795E\u4E07\u798F\u4E4B\u6E90\uFF0C\u4E16\u4E0A\u4E07\u6C11\u90FD\u5F53\u9882\u626C\u3002"
+      },
+      notes: makeNotes([
+        [0, 2, 60, false, "Praise"],
+        [2, 1, 60, false, "God"],
+        [3, 1, 59, false, "from"],
+        [4, 1, 57, false, "whom"],
+        [5, 1, 55, false, "all"],
+        [6, 1, 60, false, "bless-"],
+        [7, 1, 62, false, "ings"],
+        [8, 3, 64, true, "flow;"],
+        [11, 1, 64, false, "Praise"],
+        [12, 1, 64, false, "Him"],
+        [13, 1, 62, false, "above"],
+        [14, 2, 60, true, "now."]
+      ])
+    },
+    {
+      id: "what_a_friend",
+      title: {
+        en: "What a Friend We Have in Jesus",
+        zh: "\u8036\u7A23\u6069\u53CB"
+      },
+      composerAttribution: "Charles C. Converse (1868) / Joseph M. Scriven (1855) - Public Domain",
+      rightsStatus: "public_domain",
+      meter: "4/4",
+      tempoBpm: 80,
+      backingTrackId: "hymn_what_a_friend_backing",
+      difficulty: "advanced",
+      lyricsPublicDomain: {
+        en: "What a friend we have in Jesus, all our sins and griefs to bear! What a privilege to carry everything to God in prayer!",
+        zh: "\u4F55\u7B49\u6069\u53CB\u6211\u4E3B\u8036\u7A23\uFF0C\u8D1F\u62C5\u6211\u7F6A\u66FF\u6211\u5FE7\uFF1B\u4F55\u7B49\u6743\u5229\u80FD\u5C06\u4E07\u4E8B\uFF0C\u5E26\u5230\u4E3B\u6069\u5EA7\u524D\u6C42\u3002"
+      },
+      notes: makeNotes([
+        [0, 1.5, 67, false, "What"],
+        [1.5, 0.5, 67, false, "a"],
+        [2, 1, 69, false, "friend"],
+        [3, 1, 67, false, "we"],
+        [4, 1.5, 64, false, "have"],
+        [5.5, 0.5, 60, false, "in"],
+        [6, 2, 60, true, "Je-sus,"],
+        [8, 1.5, 60, false, "all"],
+        [9.5, 0.5, 65, false, "our"],
+        [10, 1, 69, false, "sins"],
+        [11, 1, 67, false, "and"],
+        [12, 1.5, 64, false, "griefs"],
+        [13.5, 0.5, 62, false, "to"],
+        [14, 2, 60, true, "bear!"]
+      ])
+    }
+  ];
+  function getHymnScore(songId) {
+    for (let i = 0; i < HYMN_SCORES.length; i++) {
+      if (HYMN_SCORES[i].id === songId) {
+        return HYMN_SCORES[i];
+      }
+    }
+    return HYMN_SCORES[0];
   }
 
   // thankful_jesus/ts/verses.ts
@@ -2732,83 +3709,158 @@ var __ThankfulJesusBundle = (() => {
       decoyTileId: decoy ? decoy.id : null
     };
   }
+  function createLoavesStageState(ageMode) {
+    const spec = STAGE_SPECS.loaves_and_fish;
+    const isExplorer = ageMode === "explorer";
+    return {
+      kind: "loaves_and_fish",
+      subPhase: "story_intro",
+      subPhaseTimer: 0,
+      foodItems: STAGE1_FOOD_PRESETS.map((p) => ({
+        id: p.id,
+        kind: p.kind,
+        variantIndex: p.variantIndex,
+        x: isExplorer ? p.explorerX : p.adventurerX,
+        y: isExplorer ? p.explorerY : p.adventurerY,
+        collected: false,
+        animProgress: 0
+      })),
+      loavesCollected: 0,
+      fishCollected: 0,
+      inactivityTimer: 0,
+      offerProgress: 0,
+      prayedWithJesus: false,
+      choseQuietThanks: false,
+      prayGlowTimer: 0,
+      basketX: 0.5,
+      basketFoodReady: 2,
+      families: [
+        { id: "family_a", variant: "a", x: 0.17, y: 0.9, servedCount: 0, smileTimer: 0 },
+        { id: "family_b", variant: "b", x: 0.5, y: 0.91, servedCount: 0, smileTimer: 0 },
+        { id: "family_c", variant: "c", x: 0.83, y: 0.9, servedCount: 0, smileTimer: 0 }
+      ],
+      selectedFamilyId: null,
+      deliveriesCount: 0,
+      sharedCount: 0,
+      targetCount: isExplorer ? spec.explorerTarget : spec.adventurerTarget,
+      blessingsCollected: 0,
+      streak: 0,
+      score: 0,
+      timeLeftSec: isExplorer ? 999 : spec.adventurerTimeSec,
+      totalTimeSec: spec.adventurerTimeSec,
+      skillTimedOut: false,
+      wobbleTimer: 0,
+      doveRescueTimer: 0,
+      doveRescueX: 0.5,
+      spawnTimer: 0.25,
+      nextItemId: 1,
+      items: [],
+      leftoverGroups: [
+        { id: "leftover_1", x: 0.23, y: 0.74, basketsValue: 4, collected: false },
+        { id: "leftover_2", x: 0.5, y: 0.77, basketsValue: 4, collected: false },
+        { id: "leftover_3", x: 0.77, y: 0.74, basketsValue: 4, collected: false }
+      ],
+      leftoverBaskets: 0,
+      reflectionSeen: false,
+      lastPopKey: "",
+      lastPopTimer: 0
+    };
+  }
+  function createRunBackStageState(ageMode) {
+    const spec = STAGE_SPECS.run_back_to_jesus;
+    const isExplorer = ageMode === "explorer";
+    return {
+      kind: "run_back_to_jesus",
+      subPhase: "road",
+      lane: 1,
+      sparklesCollected: 0,
+      targetSparkles: isExplorer ? spec.explorerTarget : spec.adventurerTarget,
+      roadProgress: 0,
+      healedOnRoad: false,
+      roadScoreFrozen: false,
+      hasTurned: false,
+      watchedOnly: false,
+      footprintsStepped: 0,
+      footprintsTotal: isExplorer ? 4 : 5,
+      turnBackProgress: 0,
+      streak: 0,
+      wobbleTimer: 0,
+      score: 0,
+      timeLeftSec: isExplorer ? 999 : spec.adventurerTimeSec,
+      totalTimeSec: spec.adventurerTimeSec,
+      spawnTimer: 0.28,
+      nextItemId: 1,
+      items: [],
+      lastPopKey: "",
+      lastPopTimer: 0
+    };
+  }
+  function createDavidHarpStageState(ageMode, playCount = 0) {
+    const isExplorer = ageMode === "explorer";
+    const songPool = ["jesus_loves_me", "doxology", "amazing_grace", "what_a_friend"];
+    const songId = songPool[playCount % songPool.length];
+    const score = getHymnScore(songId);
+    const stringCount = isExplorer ? 4 : 8;
+    const glow = [];
+    for (let i = 0; i < stringCount; i++) {
+      glow.push(0);
+    }
+    const notes = score.notes.map((n, idx) => ({
+      id: idx + 1,
+      stringIndex: isExplorer ? n.string4 : n.string8,
+      onsetBeat: n.onsetBeat + 2.5,
+      durationBeats: n.durationBeats,
+      y: 0.12,
+      golden: Boolean(n.golden),
+      hit: false,
+      missed: false
+    }));
+    return {
+      kind: "david_harp",
+      subPhase: "david_pasture",
+      songId,
+      songClockSec: 0,
+      tempoBpm: score.tempoBpm,
+      notesPlayed: 0,
+      targetNotes: notes.length,
+      streak: 0,
+      score: 0,
+      timeLeftSec: isExplorer ? 999 : 36,
+      totalTimeSec: 36,
+      spawnTimer: 0,
+      doubleBeatPending: false,
+      melodyStep: 0,
+      missedCounter: 0,
+      waitingForExplorerNote: false,
+      doveRescueTimer: 0,
+      doveRescueX: 0.5,
+      nextNoteId: notes.length + 1,
+      notes,
+      stringGlow: glow,
+      lastPopKey: "",
+      lastPopTimer: 0
+    };
+  }
   function createStageState(stageId, ageMode, rng, playCount = 0) {
-    const spec = STAGE_SPECS[stageId];
     const isExplorer = ageMode === "explorer";
     if (stageId === "loaves_and_fish") {
-      return {
-        kind: "loaves_and_fish",
-        prayedWithJesus: false,
-        prayGlowTimer: 0,
-        basketX: 0.5,
-        sharedCount: 0,
-        targetCount: isExplorer ? spec.explorerTarget : spec.adventurerTarget,
-        blessingsCollected: 0,
-        streak: 0,
-        score: 0,
-        timeLeftSec: isExplorer ? 999 : spec.adventurerTimeSec,
-        totalTimeSec: spec.adventurerTimeSec,
-        wobbleTimer: 0,
-        doveRescueTimer: 0,
-        doveRescueX: 0.5,
-        spawnTimer: 0.3,
-        nextItemId: 1,
-        items: [],
-        lastPopKey: "",
-        lastPopTimer: 0
-      };
+      return createLoavesStageState(ageMode);
     }
     if (stageId === "run_back_to_jesus") {
-      return {
-        kind: "run_back_to_jesus",
-        subPhase: "road",
-        lane: 1,
-        sparklesCollected: 0,
-        targetSparkles: isExplorer ? spec.explorerTarget : spec.adventurerTarget,
-        roadProgress: 0,
-        turnBackProgress: 0,
-        streak: 0,
-        wobbleTimer: 0,
-        score: 0,
-        timeLeftSec: isExplorer ? 999 : spec.adventurerTimeSec,
-        totalTimeSec: spec.adventurerTimeSec,
-        spawnTimer: 0.28,
-        nextItemId: 1,
-        items: [],
-        lastPopKey: "",
-        lastPopTimer: 0
-      };
+      return createRunBackStageState(ageMode);
     }
     if (stageId === "david_harp") {
-      return {
-        kind: "david_harp",
-        notesPlayed: 0,
-        targetNotes: isExplorer ? spec.explorerTarget : spec.adventurerTarget,
-        streak: 0,
-        score: 0,
-        timeLeftSec: isExplorer ? 999 : spec.adventurerTimeSec,
-        totalTimeSec: spec.adventurerTimeSec,
-        spawnTimer: 0.35,
-        doubleBeatPending: false,
-        melodyStep: 0,
-        missedCounter: 0,
-        doveRescueTimer: 0,
-        doveRescueX: 0.5,
-        nextNoteId: 1,
-        notes: [],
-        stringGlow: [0, 0, 0, 0],
-        lastPopKey: "",
-        lastPopTimer: 0
-      };
+      return createDavidHarpStageState(ageMode, playCount);
     }
     const queue = getBuilderVerseQueue(playCount);
     const firstVerse = queue[0];
     const initialTiles = buildShuffledVerseIds(firstVerse, ageMode, rng);
     return {
       kind: "verse_builder",
-      subPhase: "tiles",
+      subPhase: "listen_reveal",
       verseQueue: queue,
       verseCursor: 0,
+      revealedCueCount: 1,
       placedTileIds: [],
       shuffledTileIds: initialTiles.shuffledTileIds,
       decoyTileId: initialTiles.decoyTileId,
@@ -2821,11 +3873,121 @@ var __ThankfulJesusBundle = (() => {
       quizCursor: 0,
       quizFeedback: "none",
       quizFeedbackTimer: 0,
+      dailyScenarioIndex: playCount % 4,
+      dailyReflectionChosen: false,
       score: 0
     };
   }
+  function collectFoodItem(stage, itemId, sounds) {
+    if (stage.subPhase !== "collect_food") {
+      return false;
+    }
+    const target = stage.foodItems.find((f) => f.id === itemId);
+    if (!target || target.collected) {
+      return false;
+    }
+    target.collected = true;
+    target.animProgress = 0.01;
+    stage.inactivityTimer = 0;
+    if (target.kind === "loaf") {
+      stage.loavesCollected += 1;
+    } else {
+      stage.fishCollected += 1;
+    }
+    sounds.push("good_catch");
+    if (stage.loavesCollected >= 5 && stage.fishCollected >= 2) {
+      stage.subPhase = "offer_basket";
+      stage.subPhaseTimer = 0;
+    }
+    return true;
+  }
+  function offerLoavesBasket(stage, sounds) {
+    if (stage.subPhase !== "offer_basket") {
+      return false;
+    }
+    if (stage.loavesCollected < 5 || stage.fishCollected < 2) {
+      return false;
+    }
+    stage.offerProgress = 1;
+    stage.subPhase = "give_thanks";
+    stage.subPhaseTimer = 0;
+    sounds.push("pray_blessing");
+    return true;
+  }
+  function resolveLoavesThanks(stage, joinedPrayer, sounds) {
+    if (stage.subPhase !== "give_thanks") {
+      return false;
+    }
+    if (joinedPrayer) {
+      stage.prayedWithJesus = true;
+      stage.prayGlowTimer = 1.6;
+      stage.lastPopKey = "popAmen";
+      stage.lastPopTimer = 1.1;
+      sounds.push("pray_blessing");
+    } else {
+      stage.choseQuietThanks = true;
+      stage.prayGlowTimer = 1.1;
+    }
+    stage.subPhase = "share_food";
+    stage.subPhaseTimer = 0;
+    stage.items = [];
+    return true;
+  }
+  function deliverFoodToFamily(stage, ageMode, familyId, sounds) {
+    if (stage.subPhase !== "share_food") {
+      return false;
+    }
+    const fam = stage.families.find((f) => f.id === familyId);
+    if (!fam) {
+      return false;
+    }
+    if (stage.basketFoodReady <= 0 && ageMode !== "explorer") {
+      return false;
+    }
+    if (stage.basketFoodReady > 0) {
+      stage.basketFoodReady -= 1;
+    }
+    fam.servedCount += 1;
+    fam.smileTimer = 1.6;
+    stage.selectedFamilyId = familyId;
+    stage.deliveriesCount += 1;
+    stage.sharedCount += 1;
+    stage.streak += 1;
+    const mult = ageMode === "adventurer" && stage.streak >= 6 ? 3 : ageMode === "adventurer" && stage.streak >= 3 ? 2 : 1;
+    stage.score += 80 * mult;
+    stage.lastPopKey = "popFamilyFed";
+    stage.lastPopTimer = 0.75;
+    sounds.push("blessing_token");
+    if (stage.sharedCount >= stage.targetCount) {
+      stage.subPhase = "gather_leftovers";
+      stage.subPhaseTimer = 0;
+      stage.items = [];
+    }
+    return true;
+  }
+  function collectLeftoverGroup(stage, groupId, sounds) {
+    if (stage.subPhase !== "gather_leftovers") {
+      return false;
+    }
+    const grp = stage.leftoverGroups.find((g) => g.id === groupId);
+    if (!grp || grp.collected) {
+      return false;
+    }
+    grp.collected = true;
+    stage.leftoverBaskets = Math.min(12, stage.leftoverBaskets + grp.basketsValue);
+    stage.lastPopKey = "popLeftover";
+    stage.lastPopTimer = 0.75;
+    sounds.push("good_catch");
+    if (stage.leftoverBaskets >= 12) {
+      stage.subPhase = "reveal_miracle";
+      stage.subPhaseTimer = 0;
+      sounds.push("pray_blessing");
+    }
+    return true;
+  }
   function stepLoavesStage(stage, ageMode, dt, input, rng, sounds) {
     const isExplorer = ageMode === "explorer";
+    stage.subPhaseTimer += dt;
     if (stage.lastPopTimer > 0) {
       stage.lastPopTimer = Math.max(0, stage.lastPopTimer - dt);
     }
@@ -2838,14 +4000,74 @@ var __ThankfulJesusBundle = (() => {
     if (stage.doveRescueTimer > 0) {
       stage.doveRescueTimer = Math.max(0, stage.doveRescueTimer - dt);
     }
-    if (!stage.prayedWithJesus) {
+    for (let i = 0; i < stage.foodItems.length; i++) {
+      const f = stage.foodItems[i];
+      if (f.collected && f.animProgress < 1) {
+        f.animProgress = Math.min(1, f.animProgress + dt * 3.5);
+      }
+    }
+    for (let i = 0; i < stage.families.length; i++) {
+      if (stage.families[i].smileTimer > 0) {
+        stage.families[i].smileTimer = Math.max(0, stage.families[i].smileTimer - dt);
+      }
+    }
+    if (stage.subPhase === "story_intro") {
       if (input.primaryTap) {
-        stage.prayedWithJesus = true;
-        stage.prayGlowTimer = 1.6;
-        stage.score += 100;
-        stage.lastPopKey = "popAmen";
-        stage.lastPopTimer = 1.1;
-        sounds.push("pray_blessing");
+        stage.subPhase = "collect_food";
+        stage.subPhaseTimer = 0;
+      }
+      return false;
+    }
+    if (stage.subPhase === "collect_food") {
+      stage.inactivityTimer += dt;
+      if (input.primaryTap) {
+        const nextUncollected = stage.foodItems.find((f) => !f.collected);
+        if (nextUncollected) {
+          collectFoodItem(stage, nextUncollected.id, sounds);
+        }
+      }
+      if (isExplorer && stage.inactivityTimer > 4.5) {
+        const nextUncollected = stage.foodItems.find((f) => !f.collected);
+        if (nextUncollected) {
+          stage.doveRescueTimer = 0.8;
+          stage.doveRescueX = nextUncollected.x;
+        }
+      }
+      return false;
+    }
+    if (stage.subPhase === "offer_basket") {
+      if (input.primaryTap) {
+        offerLoavesBasket(stage, sounds);
+      }
+      return false;
+    }
+    if (stage.subPhase === "give_thanks") {
+      if (input.primaryTap) {
+        resolveLoavesThanks(stage, true, sounds);
+      }
+      return false;
+    }
+    if (stage.subPhase === "gather_leftovers") {
+      if (input.primaryTap) {
+        const nextGrp = stage.leftoverGroups.find((g) => !g.collected);
+        if (nextGrp) {
+          collectLeftoverGroup(stage, nextGrp.id, sounds);
+        }
+      }
+      return false;
+    }
+    if (stage.subPhase === "reveal_miracle") {
+      if (input.primaryTap) {
+        stage.subPhase = "reflection";
+        stage.subPhaseTimer = 0;
+        stage.reflectionSeen = true;
+      }
+      return false;
+    }
+    if (stage.subPhase === "reflection") {
+      stage.reflectionSeen = true;
+      if (input.primaryTap) {
+        return true;
       }
       return false;
     }
@@ -2857,24 +4079,27 @@ var __ThankfulJesusBundle = (() => {
     } else if (input.moveDir !== 0) {
       stage.basketX = clamp(stage.basketX + input.moveDir * dt * 0.96, 0.14, 0.86);
     }
+    if (input.lanePick !== null && stage.families[input.lanePick]) {
+      deliverFoodToFamily(stage, ageMode, stage.families[input.lanePick].id, sounds);
+    }
     stage.spawnTimer -= dt;
     if (stage.spawnTimer <= 0) {
       const r = rng();
       let itemType;
       if (isExplorer) {
-        itemType = r < 0.28 ? "blessing" : r < 0.66 ? "loaf" : "fish";
+        itemType = r < 0.25 ? "blessing" : r < 0.65 ? "loaf" : "fish";
       } else {
         itemType = r < 0.22 ? "gust" : r < 0.42 ? "blessing" : r < 0.72 ? "loaf" : "fish";
       }
       stage.items.push({
         id: stage.nextItemId++,
         x: 0.16 + rng() * 0.68,
-        y: 0.1,
-        vy: isExplorer ? 0.25 + rng() * 0.07 : 0.44 + rng() * 0.12,
+        y: 0.12,
+        vy: isExplorer ? 0.24 + rng() * 0.06 : 0.43 + rng() * 0.11,
         swayPhase: rng() * Math.PI * 2,
         itemType
       });
-      stage.spawnTimer = isExplorer ? 0.88 : 0.48;
+      stage.spawnTimer = isExplorer ? 0.92 : 0.5;
     }
     const catchRadius = isExplorer ? 0.18 : 0.12;
     const remaining = [];
@@ -2888,7 +4113,7 @@ var __ThankfulJesusBundle = (() => {
       } else {
         item.x = clamp(item.x + Math.sin(item.swayPhase + item.y * 8.5) * dt * 0.24, 0.12, 0.88);
       }
-      if (item.y >= 0.72 && item.y <= 0.88 && Math.abs(item.x - stage.basketX) <= catchRadius) {
+      if (item.y >= 0.7 && item.y <= 0.85 && Math.abs(item.x - stage.basketX) <= catchRadius) {
         if (item.itemType === "gust") {
           stage.wobbleTimer = 0.6;
           stage.streak = 0;
@@ -2897,12 +4122,13 @@ var __ThankfulJesusBundle = (() => {
           sounds.push("gentle_bump");
           continue;
         }
+        stage.basketFoodReady = Math.min(6, stage.basketFoodReady + 1);
         stage.sharedCount += 1;
         stage.streak += 1;
         const mult = !isExplorer && stage.streak >= 6 ? 3 : !isExplorer && stage.streak >= 3 ? 2 : 1;
         if (item.itemType === "blessing") {
           stage.blessingsCollected += 1;
-          stage.score += 120 * mult;
+          stage.score += 110 * mult;
           stage.lastPopKey = "popBlessing";
           sounds.push("blessing_token");
         } else {
@@ -2913,8 +4139,9 @@ var __ThankfulJesusBundle = (() => {
         stage.lastPopTimer = 0.65;
         continue;
       }
-      if (item.y > 0.92) {
+      if (item.y > 0.9) {
         if (isExplorer && item.itemType !== "gust") {
+          stage.basketFoodReady = Math.min(6, stage.basketFoodReady + 1);
           stage.sharedCount += 1;
           stage.score += 55;
           stage.doveRescueTimer = 0.95;
@@ -2931,10 +4158,17 @@ var __ThankfulJesusBundle = (() => {
     }
     stage.items = remaining;
     if (stage.sharedCount >= stage.targetCount) {
-      return true;
+      stage.subPhase = "gather_leftovers";
+      stage.subPhaseTimer = 0;
+      stage.items = [];
+      return false;
     }
     if (!isExplorer && stage.timeLeftSec <= 0) {
-      return true;
+      stage.skillTimedOut = true;
+      stage.subPhase = "gather_leftovers";
+      stage.subPhaseTimer = 0;
+      stage.items = [];
+      return false;
     }
     return false;
   }
@@ -2946,10 +4180,10 @@ var __ThankfulJesusBundle = (() => {
     if (stage.wobbleTimer > 0) {
       stage.wobbleTimer = Math.max(0, stage.wobbleTimer - dt);
     }
-    if (!isExplorer) {
-      stage.timeLeftSec = Math.max(0, stage.timeLeftSec - dt);
-    }
     if (stage.subPhase === "road") {
+      if (!isExplorer) {
+        stage.timeLeftSec = Math.max(0, stage.timeLeftSec - dt);
+      }
       if (input.lanePick !== null) {
         stage.lane = input.lanePick;
       } else if (input.pointerXNorm !== null) {
@@ -2960,14 +4194,14 @@ var __ThankfulJesusBundle = (() => {
         stage.lane = stage.lane === 0 ? 1 : 2;
       }
       if (isExplorer || stage.wobbleTimer <= 0) {
-        stage.roadProgress = clamp(stage.roadProgress + dt * (isExplorer ? 0.055 : 0.042), 0, 1);
+        stage.roadProgress = clamp(stage.roadProgress + dt * (isExplorer ? 0.055 : 0.045), 0, 1);
       }
       stage.spawnTimer -= dt;
       if (stage.spawnTimer <= 0) {
         if (isExplorer) {
           const r = rng();
           const lane = Math.floor(rng() * 3) % 3;
-          const itemType = r < 0.78 ? "sparkle" : r < 0.9 ? "cart" : "toy";
+          const itemType = r < 0.74 ? "sparkle" : r < 0.85 ? "cart" : r < 0.93 ? "sheep" : "toy";
           stage.items.push({ id: stage.nextItemId++, lane, y: 0.08, itemType });
           stage.spawnTimer = 0.86;
         } else {
@@ -2982,7 +4216,7 @@ var __ThankfulJesusBundle = (() => {
                   id: stage.nextItemId++,
                   lane: ln,
                   y: 0.08,
-                  itemType: ln % 2 === 0 ? "cart" : "toy"
+                  itemType: ln % 2 === 0 ? "cart" : "sheep"
                 });
               }
             }
@@ -2992,11 +4226,16 @@ var __ThankfulJesusBundle = (() => {
               id: stage.nextItemId++,
               lane: safeLane,
               y: 0.08,
-              itemType: rng() < 0.65 ? "sparkle" : "cart"
+              itemType: rng() < 0.65 ? "sparkle" : rng() < 0.5 ? "cart" : "toy"
             });
             stage.spawnTimer = 0.48;
           }
         }
+      }
+      if (stage.roadProgress >= 0.35 && !stage.healedOnRoad) {
+        stage.healedOnRoad = true;
+        stage.lastPopKey = "popGrace";
+        stage.lastPopTimer = 0.9;
       }
       const speed = isExplorer ? 0.34 : 0.6;
       const remaining = [];
@@ -3007,7 +4246,7 @@ var __ThankfulJesusBundle = (() => {
           if (it.itemType === "sparkle") {
             stage.sparklesCollected += 1;
             stage.streak += 1;
-            stage.roadProgress = clamp(stage.roadProgress + (isExplorer ? 0.12 : 0.075), 0, 1);
+            stage.roadProgress = clamp(stage.roadProgress + (isExplorer ? 0.12 : 0.08), 0, 1);
             const mult = !isExplorer && stage.streak >= 5 ? 3 : !isExplorer && stage.streak >= 3 ? 2 : 1;
             stage.score += 80 * mult;
             stage.lastPopKey = "popGrace";
@@ -3028,8 +4267,9 @@ var __ThankfulJesusBundle = (() => {
         remaining.push(it);
       }
       stage.items = remaining;
-      if (stage.sparklesCollected >= stage.targetSparkles || stage.roadProgress >= 1 || !isExplorer && stage.timeLeftSec <= 7.5) {
-        stage.subPhase = "turn_back";
+      if (stage.sparklesCollected >= stage.targetSparkles || stage.roadProgress >= 1 || !isExplorer && stage.timeLeftSec <= 0) {
+        stage.roadScoreFrozen = true;
+        stage.subPhase = "turn_decision";
         stage.items = [];
         stage.lastPopKey = "popTurnBack";
         stage.lastPopTimer = 1.1;
@@ -3037,30 +4277,45 @@ var __ThankfulJesusBundle = (() => {
       }
       return false;
     }
-    const tapped = input.primaryTap || input.lanePick !== null;
-    if (tapped) {
-      const step = isExplorer ? 22 : 11;
-      stage.turnBackProgress = clamp(stage.turnBackProgress + step, 0, 100);
-      stage.score += 45;
-      stage.lastPopKey = "popThankJesus";
-      stage.lastPopTimer = 0.65;
-      sounds.push("turn_step");
-    } else if (!isExplorer && stage.turnBackProgress > 10) {
-      stage.turnBackProgress = Math.max(10, stage.turnBackProgress - dt * 12);
+    if (stage.subPhase === "turn_decision") {
+      if (input.primaryTap) {
+        stage.hasTurned = true;
+        stage.subPhase = "return_walk";
+        sounds.push("turn_step");
+      }
+      return false;
     }
-    if (stage.turnBackProgress >= 100) {
-      stage.score += 180;
-      return true;
+    if (stage.subPhase === "return_walk") {
+      const tapped = input.primaryTap || input.lanePick !== null;
+      if (tapped) {
+        stage.footprintsStepped = Math.min(stage.footprintsTotal, stage.footprintsStepped + 1);
+        stage.turnBackProgress = Math.round(stage.footprintsStepped / stage.footprintsTotal * 100);
+        stage.lastPopKey = "popThankJesus";
+        stage.lastPopTimer = 0.7;
+        sounds.push("turn_step");
+        if (stage.footprintsStepped >= stage.footprintsTotal) {
+          stage.subPhase = "bow_scripture";
+          sounds.push("pray_blessing");
+        }
+      }
+      return false;
     }
-    if (!isExplorer && stage.timeLeftSec <= 0) {
-      stage.turnBackProgress = 100;
+    if (input.primaryTap) {
       return true;
     }
     return false;
   }
-  var HARP_MELODY_PATTERN = [0, 1, 2, 3, 2, 1, 2, 3, 1, 2, 0, 3];
-  var HARP_SOUND_BY_STRING = ["harp_0", "harp_1", "harp_2", "harp_3"];
-  function stepDavidHarpStage(stage, ageMode, dt, input, rng, sounds) {
+  var HARP_SOUND_BY_STRING = [
+    "harp_0",
+    "harp_1",
+    "harp_2",
+    "harp_3",
+    "harp_4",
+    "harp_5",
+    "harp_6",
+    "harp_7"
+  ];
+  function stepDavidHarpStage(stage, ageMode, dt, input, _rng, sounds) {
     const isExplorer = ageMode === "explorer";
     if (stage.lastPopTimer > 0) {
       stage.lastPopTimer = Math.max(0, stage.lastPopTimer - dt);
@@ -3068,101 +4323,143 @@ var __ThankfulJesusBundle = (() => {
     if (stage.doveRescueTimer > 0) {
       stage.doveRescueTimer = Math.max(0, stage.doveRescueTimer - dt);
     }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < stage.stringGlow.length; i++) {
       if (stage.stringGlow[i] > 0) {
         stage.stringGlow[i] = Math.max(0, stage.stringGlow[i] - dt);
       }
     }
-    if (!isExplorer) {
-      stage.timeLeftSec = Math.max(0, stage.timeLeftSec - dt);
+    if (stage.subPhase === "david_pasture") {
+      if (input.primaryTap) {
+        stage.subPhase = "page_to_today";
+        sounds.push("page_turn");
+      }
+      return false;
     }
-    stage.spawnTimer -= dt;
-    if (stage.spawnTimer <= 0) {
-      const baseStr = HARP_MELODY_PATTERN[stage.melodyStep % HARP_MELODY_PATTERN.length];
-      stage.melodyStep += 1;
-      const stringIndex = rng() < 0.74 ? baseStr : Math.floor(rng() * 4) % 4;
-      stage.notes.push({
-        id: stage.nextNoteId++,
-        stringIndex,
-        y: 0.12,
-        golden: stage.melodyStep % 4 === 0
-      });
-      if (isExplorer) {
-        stage.spawnTimer = 0.98;
-      } else if (stage.doubleBeatPending) {
-        stage.doubleBeatPending = false;
-        stage.spawnTimer = 0.62;
-      } else if (rng() < 0.36) {
-        stage.doubleBeatPending = true;
-        stage.spawnTimer = 0.28;
-      } else {
-        stage.spawnTimer = 0.56;
+    if (stage.subPhase === "page_to_today") {
+      if (input.primaryTap) {
+        stage.subPhase = "play_song";
+      }
+      return false;
+    }
+    const beatsPerSec = stage.tempoBpm / 60;
+    let currentBeat = stage.songClockSec * beatsPerSec;
+    let blockedNote = false;
+    if (isExplorer) {
+      for (let i = 0; i < stage.notes.length; i++) {
+        const n = stage.notes[i];
+        if (!n.hit && !n.missed && currentBeat >= n.onsetBeat) {
+          blockedNote = true;
+          break;
+        }
       }
     }
-    const fallSpeed = isExplorer ? 0.28 : 0.54;
-    const zoneMin = isExplorer ? 0.54 : 0.66;
-    const zoneMax = isExplorer ? 0.96 : 0.9;
+    stage.waitingForExplorerNote = blockedNote;
+    if (!blockedNote) {
+      stage.songClockSec += dt;
+      currentBeat = stage.songClockSec * beatsPerSec;
+      if (!isExplorer) {
+        stage.timeLeftSec = Math.max(0, stage.timeLeftSec - dt);
+      }
+    } else {
+      stage.spawnTimer += dt;
+      const waitingNote = stage.notes.find((n) => !n.hit && !n.missed && currentBeat >= n.onsetBeat);
+      if (waitingNote) {
+        stage.doveRescueTimer = 0.5;
+        stage.doveRescueX = (waitingNote.stringIndex + 0.5) / stage.stringGlow.length;
+        if (stage.spawnTimer >= 2.4) {
+          stage.spawnTimer = 0;
+          waitingNote.hit = true;
+          stage.notesPlayed += 1;
+          stage.score += 55;
+          stage.stringGlow[waitingNote.stringIndex] = 0.4;
+          stage.lastPopKey = "popDoveHelp";
+          stage.lastPopTimer = 0.7;
+          sounds.push(HARP_SOUND_BY_STRING[waitingNote.stringIndex] || "harp_0");
+        }
+      }
+    }
+    for (let i = 0; i < stage.notes.length; i++) {
+      const n = stage.notes[i];
+      if (n.hit || n.missed) {
+        continue;
+      }
+      const beatsAway = n.onsetBeat - currentBeat;
+      n.y = 0.78 - beatsAway * 0.22;
+      if (!isExplorer && n.y > 0.96) {
+        n.missed = true;
+        stage.missedCounter += 1;
+        stage.streak = 0;
+      }
+    }
+    const zoneMin = isExplorer ? 0.5 : 0.62;
+    const zoneMax = isExplorer ? 0.94 : 0.92;
     if (input.harpString !== null) {
-      const s = input.harpString;
+      const s = input.harpString % stage.stringGlow.length;
       stage.stringGlow[s] = 0.45;
-      sounds.push(HARP_SOUND_BY_STRING[s]);
-      let bestIdx = -1;
+      sounds.push(HARP_SOUND_BY_STRING[s] || "harp_0");
+      let bestNote = null;
       let bestDist = 999;
       for (let i = 0; i < stage.notes.length; i++) {
         const n = stage.notes[i];
-        if (n.stringIndex === s && n.y >= zoneMin && n.y <= zoneMax) {
+        if (!n.hit && !n.missed && n.stringIndex === s && n.y >= zoneMin && n.y <= zoneMax) {
           const dist = Math.abs(n.y - 0.78);
           if (dist < bestDist) {
             bestDist = dist;
-            bestIdx = i;
+            bestNote = n;
           }
         }
       }
-      if (bestIdx >= 0) {
-        const hit = stage.notes[bestIdx];
-        stage.notes.splice(bestIdx, 1);
+      if (bestNote) {
+        bestNote.hit = true;
+        stage.spawnTimer = 0;
         stage.notesPlayed += 1;
         stage.streak += 1;
         const mult = !isExplorer && stage.streak >= 6 ? 3 : !isExplorer && stage.streak >= 3 ? 2 : 1;
-        stage.score += (hit.golden ? 120 : 75) * mult;
-        stage.lastPopKey = hit.golden || stage.streak >= 3 ? "popHarmony" : "popPraise";
+        stage.score += (bestNote.golden ? 120 : 80) * mult;
+        stage.lastPopKey = bestNote.golden || stage.streak >= 3 ? "popHarmony" : "popPraise";
         stage.lastPopTimer = 0.72;
-        if (hit.golden) {
+        if (bestNote.golden) {
           sounds.push("blessing_token");
         }
       } else if (!isExplorer) {
         stage.streak = 0;
       }
     }
-    const remaining = [];
-    for (let i = 0; i < stage.notes.length; i++) {
-      const n = stage.notes[i];
-      n.y += fallSpeed * dt;
-      if (n.y > 0.98) {
-        stage.missedCounter += 1;
-        stage.streak = 0;
-        if (isExplorer && stage.missedCounter % 2 === 0) {
-          stage.notesPlayed += 1;
-          stage.score += 55;
-          stage.stringGlow[n.stringIndex] = 0.4;
-          stage.doveRescueTimer = 0.85;
-          stage.doveRescueX = 0.16 + n.stringIndex * 0.22;
-          stage.lastPopKey = "popDoveHelp";
-          stage.lastPopTimer = 0.7;
-          sounds.push(HARP_SOUND_BY_STRING[n.stringIndex]);
-        }
-        continue;
-      }
-      remaining.push(n);
-    }
-    stage.notes = remaining;
-    if (stage.notesPlayed >= stage.targetNotes) {
-      return true;
-    }
-    if (!isExplorer && stage.timeLeftSec <= 0) {
+    const remainingUnresolved = stage.notes.some((n) => !n.hit && !n.missed);
+    if (!remainingUnresolved || !isExplorer && stage.timeLeftSec <= 0) {
       return true;
     }
     return false;
+  }
+  function stepMusicRoom(room, dt, sounds) {
+    for (let i = 0; i < room.stringGlow.length; i++) {
+      if (room.stringGlow[i] > 0) {
+        room.stringGlow[i] = Math.max(0, room.stringGlow[i] - dt);
+      }
+    }
+    if (!room.playing) {
+      return;
+    }
+    const song = getHymnScore(room.songId);
+    const beatsPerSec = song.tempoBpm / 60;
+    const prevBeat = room.songClockSec * beatsPerSec;
+    room.songClockSec += dt;
+    const curBeat = room.songClockSec * beatsPerSec;
+    const lastBeat = song.notes.length > 0 ? song.notes[song.notes.length - 1].onsetBeat + 2 : 16;
+    for (let i = 0; i < song.notes.length; i++) {
+      const n = song.notes[i];
+      if (n.onsetBeat > prevBeat && n.onsetBeat <= curBeat) {
+        room.activeNoteIndex = i;
+        room.stringGlow[n.string8] = 0.42;
+        if (room.mode === "listen" || room.mode === "learn") {
+          sounds.push(HARP_SOUND_BY_STRING[n.string8] || "harp_0");
+        }
+      }
+    }
+    if (curBeat > lastBeat) {
+      room.songClockSec = 0;
+      room.activeNoteIndex = 0;
+    }
   }
   function stepVerseBuilderStage(stage, dt) {
     if (stage.wrongShakeTimer > 0) {
@@ -3207,6 +4504,8 @@ var __ThankfulJesusBundle = (() => {
           const nextVerseId = stage.verseQueue[stage.verseCursor];
           const nextPack = buildShuffledVerseIds(nextVerseId, ageMode, rng);
           stage.placedTileIds = [];
+          stage.revealedCueCount = 1;
+          stage.subPhase = "listen_reveal";
           stage.shuffledTileIds = nextPack.shuffledTileIds;
           stage.decoyTileId = nextPack.decoyTileId;
         } else if (stage.quizQueue.length > 0) {
@@ -3214,7 +4513,7 @@ var __ThankfulJesusBundle = (() => {
           stage.quizCursor = 0;
           stage.quizFeedback = "none";
         } else {
-          return true;
+          stage.subPhase = "daily_life";
         }
       }
       return false;
@@ -3242,7 +4541,8 @@ var __ThankfulJesusBundle = (() => {
       sounds.push("tile_place");
       stage.quizCursor += 1;
       if (stage.quizCursor >= stage.quizQueue.length) {
-        return true;
+        stage.subPhase = "daily_life";
+        return false;
       }
       return false;
     }
@@ -3257,19 +4557,19 @@ var __ThankfulJesusBundle = (() => {
     const spec = STAGE_SPECS[stage.kind];
     if (stage.kind === "loaves_and_fish") {
       const ratio = stage.targetCount > 0 ? stage.sharedCount / stage.targetCount : 1;
-      const stars2 = ratio >= 1 && (isExplorer || stage.blessingsCollected >= 2) ? 3 : ratio >= 0.65 ? 2 : 1;
+      const stars2 = ratio >= 1 && (isExplorer || stage.blessingsCollected >= 1) ? 3 : ratio >= 0.65 ? 2 : 1;
       return {
         stageId: stage.kind,
         playerIndex,
         stars: stars2,
         score: stage.score,
-        tokensCollected: stage.blessingsCollected,
+        tokensCollected: stage.deliveriesCount + stage.blessingsCollected,
         verseUnlocked: spec.verseId
       };
     }
     if (stage.kind === "run_back_to_jesus") {
       const ratio = stage.targetSparkles > 0 ? stage.sparklesCollected / stage.targetSparkles : 1;
-      const stars2 = stage.turnBackProgress >= 100 && (isExplorer || ratio >= 0.75) ? 3 : stage.turnBackProgress >= 80 ? 2 : 1;
+      const stars2 = isExplorer || ratio >= 0.75 ? 3 : ratio >= 0.45 ? 2 : 1;
       return {
         stageId: stage.kind,
         playerIndex,
@@ -3318,16 +4618,40 @@ var __ThankfulJesusBundle = (() => {
     if (state.unlockedVerses.indexOf(verseId) < 0) {
       state.unlockedVerses.push(verseId);
     }
+    if (state.savedVerses.indexOf(verseId) < 0) {
+      state.savedVerses.push(verseId);
+    }
+  }
+  function addUnlockedStory(state, stageId) {
+    if (state.unlockedStories.indexOf(stageId) < 0) {
+      state.unlockedStories.push(stageId);
+    }
   }
   function finishActiveStage(state) {
-    if (!state.stageState) {
+    if (!state.stageState || state.phase === "stage_complete") {
       return;
     }
+    const kind = state.stageState.kind;
+    const alreadyRecorded = state.results.some(
+      (r) => r.stageId === kind && r.playerIndex === state.activePlayerIndex
+    );
     const res = computeStageResult(state.stageState, state.ageMode, state.activePlayerIndex);
-    state.results.push(res);
-    state.totalStars += res.stars;
+    if (!alreadyRecorded) {
+      state.results.push(res);
+      state.totalStars += res.stars;
+    }
+    const prevBest = state.bestScores[kind];
+    state.bestScores[kind] = {
+      stars: prevBest ? Math.max(prevBest.stars, res.stars) : res.stars,
+      score: prevBest ? Math.max(prevBest.score, res.score) : res.score
+    };
+    addUnlockedStory(state, kind);
     addUnlockedVerse(state, res.verseUnlocked);
-    if (state.stageState.kind === "verse_builder") {
+    if (state.stageState.kind === "david_harp") {
+      if (state.unlockedSongs.indexOf(state.stageState.songId) < 0) {
+        state.unlockedSongs.push(state.stageState.songId);
+      }
+    } else if (state.stageState.kind === "verse_builder") {
       for (let i = 0; i < state.stageState.verseQueue.length; i++) {
         addUnlockedVerse(state, state.stageState.verseQueue[i]);
       }
@@ -3338,27 +4662,62 @@ var __ThankfulJesusBundle = (() => {
   function enterCurrentStage(state) {
     const stageId = STAGE_SEQUENCE[state.stageIndex];
     state.stageState = createStageState(stageId, state.ageMode, () => nextRng(state), state.playCount);
-    state.phase = "stage_intro";
+    if (stageId === "loaves_and_fish") {
+      state.phase = "stage_play";
+    } else {
+      state.phase = "stage_intro";
+    }
   }
   function createInitialState(config = {}) {
+    const skipOpening = Boolean(config.skipOpening);
+    const saved = config.savedProgress;
     return {
-      phase: "title",
-      ageMode: config.ageMode || "explorer",
-      langMode: config.langMode || "dual",
-      playMode: "solo",
-      playerCount: 1,
+      phase: skipOpening ? "title" : "opening",
+      ageMode: config.ageMode || (saved ? saved.preferences.ageMode : "explorer"),
+      langMode: config.langMode || (saved ? saved.preferences.langMode : "dual"),
+      playMode: config.playMode || "solo",
+      playerCount: config.playMode === "pass_and_play" ? Math.max(2, Math.min(4, config.playerCount ?? 2)) : 1,
       activePlayerIndex: 0,
       stageIndex: 0,
+      opening: {
+        step: skipOpening ? "done" : "waiting_gesture",
+        elapsedSec: 0,
+        stepTimerSec: 0
+      },
       stageState: null,
+      gospelSpread: null,
+      musicRoom: {
+        songId: "jesus_loves_me",
+        mode: "learn",
+        playing: false,
+        songClockSec: 0,
+        stringGlow: [0, 0, 0, 0, 0, 0, 0, 0],
+        activeNoteIndex: 0
+      },
+      thankfulBible: {
+        tab: "stories",
+        confirmReset: false,
+        selectedId: null
+      },
+      directDestination: false,
       results: [],
       unlockedVerses: [],
+      savedVerses: saved ? saved.unlockedVerses.slice() : [],
+      unlockedStories: saved ? saved.unlockedStories.slice() : [],
+      unlockedSongs: saved && saved.unlockedSongs.length > 0 ? saved.unlockedSongs.slice() : ["jesus_loves_me"],
+      gardenDecorations: saved ? saved.gardenDecorations.slice() : [],
+      bestScores: saved ? { ...saved.bestScores } : {},
       prayers: [],
       promptIndex: 0,
       totalStars: 0,
       playCount: 0,
-      muted: false,
-      autoRead: false,
-      harpMusic: true,
+      muted: saved ? saved.preferences.muted : false,
+      musicVolume: 0.42,
+      sfxVolume: 0.72,
+      narrationVolume: 0.92,
+      autoRead: saved ? saved.preferences.autoRead : false,
+      harpMusic: saved ? saved.preferences.harpMusic : true,
+      reducedMotion: config.reducedMotion !== void 0 ? Boolean(config.reducedMotion) : Boolean(saved?.preferences.reducedMotion),
       elapsedSec: 0,
       rngState: (config.seed ?? 20261125) >>> 0,
       pendingSounds: [],
@@ -3369,6 +4728,24 @@ var __ThankfulJesusBundle = (() => {
       treeRustleTimer: 0,
       friendHopTimer: 0
     };
+  }
+  function stepOpening(state, dt) {
+    const op = state.opening;
+    op.elapsedSec += dt;
+    op.stepTimerSec += dt;
+    const speed = state.reducedMotion ? 2.4 : 1;
+    if (op.step === "dove_landing" && op.stepTimerSec * speed >= 1.6) {
+      op.step = "book_opening";
+      op.stepTimerSec = 0;
+      state.pendingSounds.push("page_turn");
+    } else if (op.step === "book_opening" && op.stepTimerSec * speed >= 2.6) {
+      op.step = "lake_zoom";
+      op.stepTimerSec = 0;
+    } else if (op.step === "lake_zoom" && op.stepTimerSec * speed >= 2) {
+      op.step = "done";
+      op.stepTimerSec = 0;
+      state.phase = "title";
+    }
   }
   function stepGame(state, dtSec, input = EMPTY_INPUT) {
     const dt = Math.max(0, Math.min(0.08, dtSec));
@@ -3387,6 +4764,14 @@ var __ThankfulJesusBundle = (() => {
     }
     if (state.friendHopTimer > 0) {
       state.friendHopTimer = Math.max(0, state.friendHopTimer - dt);
+    }
+    if (state.phase === "opening") {
+      stepOpening(state, dt);
+      return state;
+    }
+    if (state.phase === "music_room") {
+      stepMusicRoom(state.musicRoom, dt, state.pendingSounds);
+      return state;
     }
     if (state.phase !== "stage_play" || !state.stageState) {
       return state;
@@ -3439,19 +4824,49 @@ var __ThankfulJesusBundle = (() => {
         state.playMode = action.playMode;
         if (action.playMode === "solo") {
           state.playerCount = 1;
+          state.activePlayerIndex = 0;
         } else {
           const count = action.playerCount ?? Math.max(2, state.playerCount);
           state.playerCount = Math.max(2, Math.min(4, count));
         }
         break;
+      case "OPEN_BIBLE":
+        if (state.phase === "opening" && state.opening.step === "waiting_gesture") {
+          state.opening.step = "dove_landing";
+          state.opening.stepTimerSec = 0;
+          state.pendingSounds.push("dove_wings");
+        }
+        break;
+      case "SKIP_OPENING":
+        if (state.phase === "opening") {
+          state.opening.step = "done";
+          state.phase = "title";
+          state.pendingSounds.push("ui_tap");
+        }
+        break;
+      case "REPLAY_OPENING":
+        state.phase = "opening";
+        state.opening = {
+          step: "dove_landing",
+          elapsedSec: 0,
+          stepTimerSec: 0
+        };
+        state.pendingSounds.push("dove_wings");
+        break;
       case "START_JOURNEY":
         state.stageIndex = 0;
         state.activePlayerIndex = 0;
+        state.directDestination = false;
         state.results = [];
         state.unlockedVerses = [];
         state.prayers = [];
         state.totalStars = 0;
-        enterCurrentStage(state);
+        if (state.playMode === "pass_and_play" && state.playerCount > 1) {
+          state.stageState = null;
+          state.phase = "pass_banner";
+        } else {
+          enterCurrentStage(state);
+        }
         break;
       case "CONFIRM_PASS":
         if (state.phase === "pass_banner") {
@@ -3463,18 +4878,118 @@ var __ThankfulJesusBundle = (() => {
           state.phase = "stage_play";
         }
         break;
+      case "LOAVES_ADVANCE_INTRO":
+        if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish" && state.stageState.subPhase === "story_intro") {
+          state.stageState.subPhase = "collect_food";
+          state.stageState.subPhaseTimer = 0;
+          state.pendingSounds.push("page_turn");
+        }
+        break;
+      case "COLLECT_FOOD_ITEM":
+        if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish") {
+          collectFoodItem(state.stageState, action.itemId, state.pendingSounds);
+        }
+        break;
+      case "OFFER_BASKET":
+        if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish") {
+          offerLoavesBasket(state.stageState, state.pendingSounds);
+        }
+        break;
       case "PRAY_WITH_JESUS":
-        if (state.phase === "stage_play" && state.stageState && state.stageState.kind === "loaves_and_fish" && !state.stageState.prayedWithJesus) {
-          state.stageState.prayedWithJesus = true;
-          state.stageState.prayGlowTimer = 1.6;
-          state.stageState.score += 100;
-          state.stageState.lastPopKey = "popAmen";
-          state.stageState.lastPopTimer = 1.1;
+        if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish") {
+          resolveLoavesThanks(state.stageState, true, state.pendingSounds);
+        }
+        break;
+      case "SKIP_PRAYER_LISTEN":
+        if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish") {
+          resolveLoavesThanks(state.stageState, false, state.pendingSounds);
+        }
+        break;
+      case "SELECT_FAMILY":
+        if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish") {
+          state.stageState.selectedFamilyId = action.familyId;
+        }
+        break;
+      case "DELIVER_TO_FAMILY":
+        if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish") {
+          deliverFoodToFamily(state.stageState, state.ageMode, action.familyId, state.pendingSounds);
+        }
+        break;
+      case "COLLECT_LEFTOVER":
+        if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish") {
+          collectLeftoverGroup(state.stageState, action.groupId, state.pendingSounds);
+        }
+        break;
+      case "ADVANCE_LOAVES_REVEAL":
+        if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish") {
+          if (state.stageState.subPhase === "reveal_miracle") {
+            state.stageState.subPhase = "reflection";
+            state.stageState.subPhaseTimer = 0;
+            state.stageState.reflectionSeen = true;
+            state.pendingSounds.push("page_turn");
+          } else if (state.stageState.subPhase === "reflection") {
+            finishActiveStage(state);
+          }
+        }
+        break;
+      case "REPLAY_STAGE_1":
+        if (state.stageIndex === 0) {
+          state.stageState = createLoavesStageState(state.ageMode);
+          state.phase = "stage_play";
+        }
+        break;
+      case "RUNBACK_TURN_AROUND":
+        if (state.phase === "stage_play" && state.stageState?.kind === "run_back_to_jesus" && state.stageState.subPhase === "turn_decision") {
+          state.stageState.hasTurned = true;
+          state.stageState.subPhase = "return_walk";
+          state.pendingSounds.push("turn_step");
+        }
+        break;
+      case "RUNBACK_WATCH_STORY":
+        if (state.phase === "stage_play" && state.stageState?.kind === "run_back_to_jesus" && state.stageState.subPhase === "turn_decision") {
+          state.stageState.hasTurned = true;
+          state.stageState.watchedOnly = true;
+          state.stageState.footprintsStepped = state.stageState.footprintsTotal;
+          state.stageState.turnBackProgress = 100;
+          state.stageState.subPhase = "bow_scripture";
           state.pendingSounds.push("pray_blessing");
         }
         break;
+      case "RUNBACK_STEP_FOOTPRINT":
+        if (state.phase === "stage_play" && state.stageState?.kind === "run_back_to_jesus" && state.stageState.subPhase === "return_walk") {
+          state.stageState.footprintsStepped = Math.min(state.stageState.footprintsTotal, state.stageState.footprintsStepped + 1);
+          state.stageState.turnBackProgress = Math.round(state.stageState.footprintsStepped / state.stageState.footprintsTotal * 100);
+          state.pendingSounds.push("turn_step");
+          if (state.stageState.footprintsStepped >= state.stageState.footprintsTotal) {
+            state.stageState.subPhase = "bow_scripture";
+            state.pendingSounds.push("pray_blessing");
+          }
+        }
+        break;
+      case "RUNBACK_FINISH_BOW":
+        if (state.phase === "stage_play" && state.stageState?.kind === "run_back_to_jesus" && state.stageState.subPhase === "bow_scripture") {
+          finishActiveStage(state);
+        }
+        break;
+      case "REPLAY_STAGE_2":
+        if (state.stageIndex === 1) {
+          state.stageState = createRunBackStageState(state.ageMode);
+          state.phase = "stage_play";
+        }
+        break;
+      case "HARP_BEGIN_TODAY":
+        if (state.phase === "stage_play" && state.stageState?.kind === "david_harp" && state.stageState.subPhase === "david_pasture") {
+          state.stageState.subPhase = "page_to_today";
+          state.pendingSounds.push("page_turn");
+        }
+        break;
+      case "HARP_START_SONG":
+        if (state.phase === "stage_play" && state.stageState?.kind === "david_harp") {
+          state.stageState.subPhase = "play_song";
+        }
+        break;
       case "TAP_VERSE_TILE":
-        if (state.phase === "stage_play" && state.stageState && state.stageState.kind === "verse_builder") {
+        if (state.phase === "stage_play" && state.stageState?.kind === "verse_builder") {
           const done = handleVerseTileTap(
             state.stageState,
             state.ageMode,
@@ -3487,23 +5002,139 @@ var __ThankfulJesusBundle = (() => {
           }
         }
         break;
+      case "VERSE_ADVANCE_CUE":
+        if (state.phase === "stage_play" && state.stageState?.kind === "verse_builder" && state.stageState.subPhase === "listen_reveal") {
+          const tiles = getVerseTiles(state.stageState.verseQueue[state.stageState.verseCursor], state.ageMode);
+          if (state.stageState.revealedCueCount < tiles.length) {
+            state.stageState.revealedCueCount += 1;
+            state.pendingSounds.push("tile_place");
+          } else {
+            state.stageState.subPhase = "tiles";
+            state.pendingSounds.push("page_turn");
+          }
+        }
+        break;
       case "ANSWER_QUIZ":
-        if (state.phase === "stage_play" && state.stageState && state.stageState.kind === "verse_builder") {
+        if (state.phase === "stage_play" && state.stageState?.kind === "verse_builder") {
           const done = handleQuizAnswer(state.stageState, action.choiceIndex, state.pendingSounds);
           if (done) {
             finishActiveStage(state);
           }
         }
         break;
+      case "CHOOSE_DAILY_REFLECTION":
+        if (state.phase === "stage_play" && state.stageState?.kind === "verse_builder") {
+          state.stageState.dailyReflectionChosen = true;
+          finishActiveStage(state);
+        }
+        break;
       case "NEXT_STAGE":
         if (state.phase === "stage_complete") {
           if (state.stageIndex + 1 < STAGE_SEQUENCE.length) {
             state.stageIndex += 1;
-            enterCurrentStage(state);
+            if (state.playMode === "pass_and_play" && state.playerCount > 1) {
+              state.activePlayerIndex = (state.activePlayerIndex + 1) % state.playerCount;
+              state.stageState = null;
+              state.phase = "pass_banner";
+            } else {
+              enterCurrentStage(state);
+            }
           } else {
             state.stageState = null;
+            state.gospelSpread = { slideIndex: 0, elapsedSec: 0 };
+            state.phase = "gospel_spread";
+          }
+        }
+        break;
+      case "GOSPEL_NEXT_SLIDE":
+        if (state.phase === "gospel_spread" && state.gospelSpread) {
+          if (state.gospelSpread.slideIndex < 2) {
+            state.gospelSpread.slideIndex = state.gospelSpread.slideIndex + 1;
+            state.pendingSounds.push("page_turn");
+          } else {
             state.phase = "prayer_card";
           }
+        }
+        break;
+      case "GOSPEL_PREV_SLIDE":
+        if (state.phase === "gospel_spread" && state.gospelSpread && state.gospelSpread.slideIndex > 0) {
+          state.gospelSpread.slideIndex = state.gospelSpread.slideIndex - 1;
+        }
+        break;
+      case "GOSPEL_COMPLETE":
+        if (state.phase === "gospel_spread") {
+          state.phase = "prayer_card";
+        }
+        break;
+      case "OPEN_GARDEN_DIRECT":
+        state.directDestination = true;
+        state.stageState = null;
+        state.phase = "prayer_card";
+        break;
+      case "OPEN_MUSIC_ROOM":
+        state.directDestination = true;
+        state.stageState = null;
+        if (action.songId) {
+          state.musicRoom.songId = action.songId;
+          state.musicRoom.songClockSec = 0;
+          state.musicRoom.activeNoteIndex = 0;
+        }
+        state.phase = "music_room";
+        break;
+      case "OPEN_THANKFUL_BIBLE":
+        state.directDestination = true;
+        state.stageState = null;
+        state.thankfulBible.confirmReset = false;
+        state.phase = "thankful_bible";
+        break;
+      case "SET_THANKFUL_BIBLE_TAB":
+        state.thankfulBible.tab = action.tab;
+        state.thankfulBible.confirmReset = false;
+        if (action.selectedId !== void 0) {
+          state.thankfulBible.selectedId = action.selectedId;
+        }
+        break;
+      case "REQUEST_PROGRESS_RESET":
+        state.thankfulBible.confirmReset = true;
+        break;
+      case "CANCEL_PROGRESS_RESET":
+        state.thankfulBible.confirmReset = false;
+        break;
+      case "CONFIRM_PROGRESS_RESET":
+        state.unlockedStories = [];
+        state.savedVerses = [];
+        state.unlockedVerses = [];
+        state.unlockedSongs = ["jesus_loves_me"];
+        state.gardenDecorations = [];
+        state.bestScores = {};
+        state.results = [];
+        state.prayers = [];
+        state.totalStars = 0;
+        state.thankfulBible.confirmReset = false;
+        state.thankfulBible.selectedId = null;
+        break;
+      case "RETURN_TO_MENU":
+        state.directDestination = false;
+        state.stageState = null;
+        state.musicRoom.playing = false;
+        state.thankfulBible.confirmReset = false;
+        state.phase = "title";
+        break;
+      case "SET_MUSIC_ROOM_MODE":
+        state.musicRoom.mode = action.mode;
+        if (action.songId) {
+          state.musicRoom.songId = action.songId;
+        }
+        state.musicRoom.songClockSec = 0;
+        state.musicRoom.activeNoteIndex = 0;
+        break;
+      case "TOGGLE_MUSIC_ROOM_PLAY":
+        state.musicRoom.playing = !state.musicRoom.playing;
+        break;
+      case "PLUCK_MUSIC_ROOM_STRING":
+        if (action.stringIndex >= 0 && action.stringIndex < state.musicRoom.stringGlow.length) {
+          state.musicRoom.stringGlow[action.stringIndex] = 0.45;
+          state.pendingSounds.push("harp_" + String(action.stringIndex));
         }
         break;
       case "ADD_PRAYER":
@@ -3518,18 +5149,15 @@ var __ThankfulJesusBundle = (() => {
           );
           if (leaf) {
             state.prayers.push(leaf);
+            if (state.gardenDecorations.indexOf(action.stickerId) < 0) {
+              state.gardenDecorations.push(action.stickerId);
+            }
             state.pendingSounds.push("prayer_hang");
           }
         }
         break;
       case "FINISH_PRAYERS":
         if (state.phase === "prayer_card") {
-          if (state.prayers.length === 0) {
-            const fallback = createPrayerLeaf(0, "jesus_love", "gold", "", "", state.langMode);
-            if (fallback) {
-              state.prayers.push(fallback);
-            }
-          }
           state.phase = "journey_finale";
           state.pendingSounds.push("journey_fanfare");
         }
@@ -3561,18 +5189,28 @@ var __ThankfulJesusBundle = (() => {
       case "TOGGLE_MUTE":
         state.muted = !state.muted;
         break;
+      case "SET_CHANNEL_VOLUME":
+        if (action.channel === "music") state.musicVolume = Math.max(0, Math.min(1, action.value));
+        else if (action.channel === "sfx") state.sfxVolume = Math.max(0, Math.min(1, action.value));
+        else state.narrationVolume = Math.max(0, Math.min(1, action.value));
+        break;
       case "TOGGLE_AUTO_READ":
         state.autoRead = !state.autoRead;
         break;
       case "TOGGLE_HARP_MUSIC":
         state.harpMusic = !state.harpMusic;
         break;
+      case "TOGGLE_REDUCED_MOTION":
+        state.reducedMotion = !state.reducedMotion;
+        break;
       case "PLAY_AGAIN":
         state.phase = "title";
+        state.directDestination = false;
         state.playCount += 1;
         state.stageIndex = 0;
         state.activePlayerIndex = 0;
         state.stageState = null;
+        state.gospelSpread = null;
         state.results = [];
         state.unlockedVerses = [];
         state.prayers = [];
@@ -3589,6 +5227,243 @@ var __ThankfulJesusBundle = (() => {
     state.pendingSounds.length = 0;
     return out;
   }
+
+  // thankful_jesus/ts/music.ts
+  function resolveMusicPlan(state) {
+    if (state.muted) {
+      return { musicId: null, musicGain: 0, ambienceId: null, harpLoop: false, harpFast: false };
+    }
+    if (state.phase === "opening") {
+      return {
+        musicId: state.opening.step === "waiting_gesture" ? null : "opening_jesus_loves_me",
+        musicGain: 0.9,
+        ambienceId: null,
+        harpLoop: false,
+        harpFast: false
+      };
+    }
+    if (state.phase === "title" || state.phase === "pass_banner" || state.phase === "thankful_bible") {
+      return {
+        musicId: "morning_galilee",
+        musicGain: 0.78,
+        ambienceId: "ambience_galilee",
+        harpLoop: false,
+        harpFast: false
+      };
+    }
+    if (state.phase === "music_room") {
+      if (state.musicRoom.playing && (state.musicRoom.mode === "sing_along" || state.musicRoom.mode === "listen")) {
+        const song = getHymnScore(state.musicRoom.songId);
+        return {
+          musicId: song.backingTrackId,
+          musicGain: 0.72,
+          ambienceId: null,
+          harpLoop: false,
+          harpFast: false
+        };
+      }
+      return {
+        musicId: null,
+        musicGain: 0,
+        ambienceId: null,
+        harpLoop: false,
+        harpFast: false
+      };
+    }
+    if (state.phase === "gospel_spread") {
+      return {
+        musicId: "he_is_risen",
+        musicGain: 0.88,
+        ambienceId: null,
+        harpLoop: false,
+        harpFast: false
+      };
+    }
+    if (state.phase === "prayer_card") {
+      return {
+        musicId: "garden_of_prayer",
+        musicGain: 0.72,
+        ambienceId: "ambience_garden",
+        harpLoop: false,
+        harpFast: false
+      };
+    }
+    if (state.phase === "journey_finale") {
+      return {
+        musicId: "thank_you_jesus_finale",
+        musicGain: 0.9,
+        ambienceId: "ambience_garden",
+        harpLoop: false,
+        harpFast: false
+      };
+    }
+    if (state.stageState?.kind === "loaves_and_fish") {
+      const sub = state.stageState.subPhase;
+      if (sub === "give_thanks") {
+        return {
+          musicId: "morning_galilee",
+          musicGain: 0.35,
+          ambienceId: "ambience_galilee",
+          harpLoop: false,
+          harpFast: false
+        };
+      }
+      if (sub === "share_food" || sub === "gather_leftovers") {
+        return {
+          musicId: "five_loaves_sharing",
+          musicGain: 0.88,
+          ambienceId: "ambience_galilee",
+          harpLoop: false,
+          harpFast: false
+        };
+      }
+      return {
+        musicId: "morning_galilee",
+        musicGain: 0.85,
+        ambienceId: "ambience_galilee",
+        harpLoop: false,
+        harpFast: false
+      };
+    }
+    if (state.stageState?.kind === "run_back_to_jesus") {
+      const sub = state.stageState.subPhase;
+      const thin = sub === "bow_scripture";
+      return {
+        musicId: "thankful_heart_return",
+        musicGain: thin ? 0.36 : 0.82,
+        ambienceId: "ambience_galilee",
+        harpLoop: false,
+        harpFast: false
+      };
+    }
+    if (state.stageState?.kind === "david_harp") {
+      if (state.phase === "stage_play" && state.stageState.subPhase === "play_song") {
+        const song = getHymnScore(state.stageState.songId);
+        return {
+          musicId: state.harpMusic ? song.backingTrackId : null,
+          musicGain: state.harpMusic ? 0.62 : 0,
+          ambienceId: null,
+          harpLoop: false,
+          harpFast: state.ageMode === "adventurer"
+        };
+      }
+      return {
+        musicId: "david_little_harp",
+        musicGain: 0.8,
+        ambienceId: null,
+        harpLoop: false,
+        harpFast: false
+      };
+    }
+    return {
+      musicId: "words_of_light",
+      musicGain: 0.82,
+      ambienceId: null,
+      harpLoop: false,
+      harpFast: false
+    };
+  }
+  function syncSceneMusic(audio, state, visible) {
+    audio.setHiddenPaused(!visible);
+    if (!visible || state.muted) {
+      audio.stopHarpAccompaniment();
+      audio.stopMusic();
+      audio.stopAmbience();
+      return;
+    }
+    const plan = resolveMusicPlan(state);
+    if (plan.harpLoop) {
+      audio.stopMusic();
+      audio.stopAmbience();
+      audio.setHarpAccompaniment(true, plan.harpFast);
+      return;
+    }
+    audio.stopHarpAccompaniment();
+    if (plan.musicId) {
+      audio.playMusicCue(plan.musicId, true, plan.musicGain);
+    } else {
+      audio.stopMusic();
+    }
+    if (plan.ambienceId) {
+      audio.playAmbienceCue(plan.ambienceId);
+    } else {
+      audio.stopAmbience();
+    }
+  }
+
+  // thankful_jesus/ts/narration.ts
+  var NarrationController = class {
+    constructor(speech, audio) {
+      this.activeId = null;
+      this.duckTimer = null;
+      this.speech = speech;
+      this.audio = audio;
+    }
+    isSupported() {
+      return this.speech.isSupported();
+    }
+    setMuted(muted) {
+      this.speech.setMuted(muted);
+      if (muted) {
+        this.endDuck();
+      }
+    }
+    stop() {
+      this.activeId = null;
+      this.speech.stop();
+      this.endDuck();
+    }
+    beginDuck(estimatedMs) {
+      this.audio.setSpeechDucking(true);
+      if (this.duckTimer !== null && typeof clearTimeout === "function") {
+        clearTimeout(this.duckTimer);
+        this.duckTimer = null;
+      }
+      if (typeof setTimeout === "function") {
+        this.duckTimer = setTimeout(() => {
+          this.endDuck();
+        }, Math.max(1200, Math.min(18e3, estimatedMs)));
+      }
+    }
+    endDuck() {
+      this.audio.setSpeechDucking(false);
+      if (this.duckTimer !== null && typeof clearTimeout === "function") {
+        clearTimeout(this.duckTimer);
+        this.duckTimer = null;
+      }
+    }
+    speakCue(cue, langMode) {
+      this.activeId = cue.id;
+      if (!this.speech.isSupported()) {
+        this.endDuck();
+        return false;
+      }
+      const textLen = langMode === "en" ? cue.text.en.length : langMode === "zh" ? cue.text.zh.length * 2 : cue.text.en.length + cue.text.zh.length * 2;
+      this.beginDuck(textLen * 75 + 900);
+      const ok = this.speech.speakLocalized(cue.text, langMode);
+      if (!ok) {
+        this.endDuck();
+      }
+      return ok;
+    }
+    speakSequence(id, segments) {
+      this.activeId = id;
+      if (!this.speech.isSupported()) {
+        this.endDuck();
+        return false;
+      }
+      const totalChars = segments.reduce((acc, s) => acc + s.text.length, 0);
+      this.beginDuck(totalChars * 85 + 1e3);
+      const ok = this.speech.speakSequence(segments);
+      if (!ok) {
+        this.endDuck();
+      }
+      return ok;
+    }
+    getActiveCueId() {
+      return this.activeId;
+    }
+  };
 
   // thankful_jesus/ts/postcard.ts
   function wrapBilingualText(ctx, text, maxWidth) {
@@ -3729,41 +5604,74 @@ var __ThankfulJesusBundle = (() => {
     ctx.fillStyle = PALETTE.terracotta;
     ctx.font = "800 32px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "center";
-    const prayerHeadSec = formatSecondary(UI_TEXT.pcPrayerSection, state.langMode);
+    const headerKey = state.prayers.length > 0 ? UI_TEXT.pcPrayerSection : UI_TEXT.pcVerseOnlySection;
+    const prayerHeadSec = formatSecondary(headerKey, state.langMode);
     ctx.fillText(
-      formatPrimary(UI_TEXT.pcPrayerSection, state.langMode) + (prayerHeadSec ? "  /  " + prayerHeadSec : ""),
+      formatPrimary(headerKey, state.langMode) + (prayerHeadSec ? "  /  " + prayerHeadSec : ""),
       W / 2,
       924
     );
-    const notes = state.prayers.slice(0, 6);
-    const cols = notes.length > 3 ? 2 : 1;
-    const colW = cols === 2 ? 438 : 880;
-    const startX = cols === 2 ? 90 : 100;
-    const yStart = 954;
-    for (let i = 0; i < notes.length; i++) {
-      const leaf = notes[i];
-      const col = cols === 2 ? i % 2 : 0;
-      const row = cols === 2 ? Math.floor(i / 2) : i;
-      const x = startX + col * (colW + 24);
-      const y = yStart + row * 116;
-      drawRoundedRect(ctx, x, y, colW, 100, 18);
+    if (state.prayers.length === 0) {
+      const verse2 = getVerseById("john_6_11");
+      drawRoundedRect(ctx, 90, 960, W - 180, 260, 22);
       ctx.fillStyle = PALETTE.robeCream;
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = PALETTE.ink;
       ctx.stroke();
-      drawLeaf(ctx, x + 36, y + 50, 18, leaf.leafColor, -0.2);
-      ctx.textAlign = "left";
-      ctx.fillStyle = PALETTE.sandalwood;
-      ctx.font = "700 21px system-ui, -apple-system, sans-serif";
-      ctx.fillText(leaf.authorLabel, x + 68, y + 32);
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.terracottaDark;
+      ctx.font = "800 24px system-ui, -apple-system, sans-serif";
+      const r2Sec = formatSecondary(verse2.reference, state.langMode);
+      ctx.fillText(
+        formatPrimary(verse2.reference, state.langMode) + (r2Sec ? "  |  " + r2Sec : ""),
+        W / 2,
+        1006
+      );
       ctx.fillStyle = PALETTE.ink;
-      ctx.font = "600 22px system-ui, -apple-system, sans-serif";
-      const lines = wrapBilingualText(ctx, leaf.message, colW - 86);
-      ctx.fillText(lines[0], x + 68, y + 64);
-      if (lines[1]) {
-        ctx.font = "600 18px system-ui, -apple-system, sans-serif";
-        ctx.fillText(lines[1], x + 68, y + 88);
+      ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+      const p2 = wrapBilingualText(ctx, formatPrimary(verse2.text, state.langMode), W - 240);
+      for (let li = 0; li < Math.min(3, p2.length); li++) {
+        ctx.fillText(p2[li], W / 2, 1050 + li * 34);
+      }
+      const s2 = formatSecondary(verse2.text, state.langMode);
+      if (s2) {
+        ctx.fillStyle = PALETTE.mutedInk;
+        ctx.font = "600 20px system-ui, -apple-system, sans-serif";
+        const z2 = wrapBilingualText(ctx, s2, W - 240);
+        ctx.fillText(z2[0], W / 2, 1170);
+      }
+    } else {
+      const notes = state.prayers.slice(0, 6);
+      const cols = notes.length > 3 ? 2 : 1;
+      const colW = cols === 2 ? 438 : 880;
+      const startX = cols === 2 ? 90 : 100;
+      const yStart = 954;
+      for (let i = 0; i < notes.length; i++) {
+        const leaf = notes[i];
+        const col = cols === 2 ? i % 2 : 0;
+        const row = cols === 2 ? Math.floor(i / 2) : i;
+        const x = startX + col * (colW + 24);
+        const y = yStart + row * 116;
+        drawRoundedRect(ctx, x, y, colW, 100, 18);
+        ctx.fillStyle = PALETTE.robeCream;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.stroke();
+        drawLeaf(ctx, x + 36, y + 50, 18, leaf.leafColor, -0.2);
+        ctx.textAlign = "left";
+        ctx.fillStyle = PALETTE.sandalwood;
+        ctx.font = "700 21px system-ui, -apple-system, sans-serif";
+        ctx.fillText(leaf.authorLabel, x + 68, y + 32);
+        ctx.fillStyle = PALETTE.ink;
+        ctx.font = "600 22px system-ui, -apple-system, sans-serif";
+        const lines = wrapBilingualText(ctx, leaf.message, colW - 86);
+        ctx.fillText(lines[0], x + 68, y + 64);
+        if (lines[1]) {
+          ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+          ctx.fillText(lines[1], x + 68, y + 88);
+        }
       }
     }
     ctx.textAlign = "center";
@@ -3809,8 +5717,666 @@ var __ThankfulJesusBundle = (() => {
     return { method: "preview", dataUrl };
   }
 
+  // thankful_jesus/ts/characters.ts
+  function drawBitmapAnchored(ctx, img, cx, baseY, targetH, flipX = false) {
+    const natW = img.naturalWidth || img.width || 683;
+    const natH = img.naturalHeight || img.height || 1024;
+    const w = natW / natH * targetH;
+    ctx.save();
+    ctx.translate(cx, baseY);
+    if (flipX) {
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(img, -w * 0.5, -targetH, w, targetH);
+    ctx.restore();
+  }
+  function drawJesusActor(ctx, cx, baseY, heightPx, pose, timeSec, reducedMotion = false, flipX = false) {
+    const t = reducedMotion ? 0 : timeSec;
+    const breath = reducedMotion ? 1 : 1 + Math.sin(t * 1.9) * 0.012;
+    const blinkPhase = t % 4.6;
+    const isBlinking = !reducedMotion && blinkPhase > 4.42;
+    const spriteId = isBlinking ? "jesus_blink" : pose === "smile" || pose === "welcome" || pose === "receive" || pose === "share_bread" || pose === "bless" ? "jesus_smile" : "jesus_idle";
+    const img = sharedAssetStore.getReadyImage(spriteId) || sharedAssetStore.getReadyImage("jesus_idle");
+    drawGroundShadow(ctx, cx, baseY + 2, heightPx * 0.24, heightPx * 0.045);
+    if (img) {
+      ctx.save();
+      ctx.translate(cx, baseY);
+      ctx.scale(1, breath);
+      drawBitmapAnchored(ctx, img, 0, 0, heightPx, flipX);
+      if (pose === "raise_bread" || pose === "give_thanks" || pose === "break_bread" || pose === "share_bread") {
+        const s = heightPx / 160;
+        const breadY = pose === "give_thanks" ? -heightPx * 0.66 : -heightPx * 0.56;
+        const breadX = flipX ? 12 * s : -12 * s;
+        if (pose === "break_bread" || pose === "share_bread") {
+          drawBarleyLoaf(ctx, breadX - 7 * s, breadY, 0.72 * s);
+          drawBarleyLoaf(ctx, breadX + (pose === "share_bread" ? -18 * s : 7 * s), breadY + (pose === "share_bread" ? 3 * s : 0), 0.72 * s);
+        } else {
+          drawBarleyLoaf(ctx, breadX, breadY, 0.92 * s);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+    const procPose = pose === "give_thanks" || pose === "raise_bread" ? "bless" : pose === "bless" ? "celebrate" : "welcome";
+    drawJesus(ctx, cx, baseY, heightPx / 92, procPose, t);
+    if (pose === "raise_bread" || pose === "give_thanks") {
+      drawBarleyLoaf(ctx, cx, baseY - heightPx * 0.65, heightPx / 135);
+    }
+  }
+  function drawBoyActor(ctx, cx, baseY, heightPx, pose, timeSec, reducedMotion = false, flipX = false) {
+    const t = reducedMotion ? 0 : timeSec;
+    const breath = reducedMotion ? 1 : 1 + Math.sin(t * 2.2 + 0.6) * 0.014;
+    const img = sharedAssetStore.getReadyImage("boy_idle");
+    drawGroundShadow(ctx, cx, baseY + 2, heightPx * 0.22, heightPx * 0.045);
+    if (img) {
+      ctx.save();
+      ctx.translate(cx, baseY);
+      ctx.scale(1, breath);
+      drawBitmapAnchored(ctx, img, 0, 0, heightPx, flipX);
+      if (pose === "offer") {
+        const dir = flipX ? -1 : 1;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.2;
+        ctx.fillStyle = "#D79B70";
+        ctx.beginPath();
+        safeArc(ctx, dir * heightPx * 0.22, -heightPx * 0.44, Math.max(3, heightPx * 0.045), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+    drawChildFriend(ctx, cx, baseY, heightPx / 62, "#5A95B8", pose === "smile", t);
+  }
+  function drawDoveActor(ctx, cx, cy, sizePx, pose, timeSec, reducedMotion = false, flipX = false) {
+    const t = reducedMotion ? 0 : timeSec;
+    let activePose = pose;
+    if (!reducedMotion && pose === "glide" && Math.sin(t * 7.5) > 0.25) {
+      activePose = "downstroke";
+    }
+    const idMap = {
+      perch: "dove_perch",
+      land: "dove_land",
+      glide: "dove_glide",
+      downstroke: "dove_downstroke",
+      guide: "dove_guide"
+    };
+    const img = sharedAssetStore.getReadyImage(idMap[activePose]) || sharedAssetStore.getReadyImage("dove_perch");
+    const bob = reducedMotion ? 0 : Math.sin(t * 3.5) * 2.5;
+    if (img) {
+      ctx.save();
+      ctx.translate(cx, cy + (pose === "perch" || pose === "guide" ? 0 : bob));
+      if (flipX) {
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(img, -sizePx * 0.5, -sizePx * 0.5, sizePx, sizePx);
+      ctx.restore();
+      return;
+    }
+    drawWhiteDove(ctx, cx, cy + bob, sizePx / 34, t);
+  }
+  function drawReceivingFamily(ctx, cx, baseY, scale, variant, served, timeSec, reducedMotion = false) {
+    const t = reducedMotion ? 0 : timeSec;
+    const s = Math.max(0.4, scale);
+    const adultTunic = variant === "a" ? "#78965B" : variant === "b" ? "#5A95B8" : "#726495";
+    const childTunic = variant === "a" ? "#E5A93B" : variant === "b" ? "#FFF6E5" : "#83C5D8";
+    ctx.save();
+    drawGroundShadow(ctx, cx, baseY + 3 * s, 32 * s, 6 * s);
+    ctx.translate(cx, baseY);
+    ctx.scale(s, s);
+    ctx.fillStyle = adultTunic;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-24, -30);
+    ctx.lineTo(-4, -30);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(-28, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#E6B38B";
+    ctx.beginPath();
+    safeArc(ctx, -14, -40, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (variant !== "b") {
+      ctx.fillStyle = variant === "a" ? "#9CB58A" : "#6D5B8A";
+      ctx.beginPath();
+      safeArc(ctx, -14, -41, 10.2, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.fill();
+      ctx.stroke();
+    }
+    const bounce = served && !reducedMotion ? Math.abs(Math.sin(t * 5)) * 2.5 : 0;
+    ctx.fillStyle = childTunic;
+    ctx.beginPath();
+    ctx.moveTo(4, -22 - bounce);
+    ctx.lineTo(22, -22 - bounce);
+    ctx.lineTo(24, 0 - bounce);
+    ctx.lineTo(2, 0 - bounce);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#EAB890";
+    ctx.beginPath();
+    safeArc(ctx, 13, -31 - bounce, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (served) {
+      drawBarleyLoaf(ctx, 12, -13 - bounce, 0.55);
+    } else {
+      ctx.fillStyle = "#EAB890";
+      ctx.beginPath();
+      safeArc(ctx, 2, -14, 2.8, 0, Math.PI * 2);
+      safeArc(ctx, 24, -14, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawHillsideCrowdBand(ctx, w, yBase) {
+    const colors = ["#FFF6E5", "#78965B", "#BD674A", "#83C5D8", "#E5A93B"];
+    ctx.save();
+    for (let i = 0; i < 16; i++) {
+      const norm = i < 8 ? 0.06 + i * 0.042 : 0.64 + (i - 8) * 0.044;
+      const x = w * norm;
+      const y = yBase + i % 3 * 4;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.strokeStyle = "rgba(73, 51, 38, 0.45)";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      safeEllipse(ctx, x, y - 5, 5.2, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#D4A37E";
+      ctx.beginPath();
+      safeArc(ctx, x, y - 13, 3.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawSamaritanTraveler(ctx, cx, baseY, scale, pose, timeSec, reducedMotion = false) {
+    const t = reducedMotion ? 0 : timeSec;
+    const s = Math.max(0.4, scale);
+    const stepBob = pose === "walk" && !reducedMotion ? Math.abs(Math.sin(t * 7)) * 3 * s : 0;
+    ctx.save();
+    drawGroundShadow(ctx, cx, baseY + 3 * s, 20 * s, 5 * s);
+    ctx.translate(cx, baseY - stepBob);
+    ctx.scale(s, s);
+    if (pose === "bow") {
+      ctx.fillStyle = "#BD674A";
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      safeEllipse(ctx, 2, -16, 18, 12, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#5A7D95";
+      ctx.beginPath();
+      safeEllipse(ctx, 4, -20, 14, 7, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#D49B72";
+      ctx.beginPath();
+      safeArc(ctx, -14, -22, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#3B281E";
+      ctx.beginPath();
+      safeArc(ctx, -12, -25, 9, Math.PI * 0.85, Math.PI * 2.05);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    const lean = pose === "turn" ? -0.06 : 0;
+    ctx.rotate(lean);
+    ctx.fillStyle = "#BD674A";
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.1;
+    drawRoundedRect(ctx, -13, -44, 26, 40, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#6B8BA4";
+    ctx.beginPath();
+    ctx.moveTo(-13, -42);
+    ctx.lineTo(10, -42);
+    ctx.lineTo(13, -18);
+    ctx.lineTo(-4, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#D49B72";
+    ctx.beginPath();
+    safeArc(ctx, 0, -56, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#3B281E";
+    ctx.beginPath();
+    safeArc(ctx, 0, -59, 10.5, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.ink;
+    ctx.beginPath();
+    safeArc(ctx, -3.5, -56, 1.5, 0, Math.PI * 2);
+    safeArc(ctx, 3.5, -56, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawPastureEnsemble(ctx, w, baseY, timeSec, reducedMotion) {
+    const t = reducedMotion ? 0 : timeSec;
+    drawChildFriend(ctx, w * 0.42, baseY, 1, "#E5A93B", true, t);
+    drawLittleSheep(ctx, w * 0.72, baseY + 2, 1.05, t);
+    drawLittleSheep(ctx, w * 0.86, baseY + 6, 0.85, t + 1.2);
+  }
+
+  // thankful_jesus/ts/effects.ts
+  function drawMorningSunbeams(ctx, x, y, radius, timeSec, alpha, reducedMotion) {
+    const t = reducedMotion ? 0 : timeSec;
+    drawSunRays(ctx, x, y, radius, t, alpha);
+  }
+  function drawDustMotes(ctx, w, h, timeSec, reducedMotion) {
+    if (reducedMotion) {
+      return;
+    }
+    drawLightMotes(ctx, w, h, timeSec);
+  }
+  function drawWaterGlints(ctx, w, yTop, yBot, timeSec, reducedMotion) {
+    const t = reducedMotion ? 0.5 : timeSec;
+    ctx.save();
+    for (let i = 0; i < 8; i++) {
+      const wy = yTop + (i + 0.5) / 8 * (yBot - yTop);
+      const wx = w * (0.16 + i * 0.19 % 0.72) + Math.sin(t * 1.4 + i) * 6;
+      const rw = 10 + i % 3 * 7 + Math.sin(t * 2.5 + i) * 2.5;
+      const alpha = 0.24 + 0.18 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.3));
+      ctx.fillStyle = "rgba(255, 244, 198, " + alpha.toFixed(2) + ")";
+      ctx.beginPath();
+      safeEllipse(ctx, wx, wy, Math.max(2, rw), 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawFireflies(ctx, w, h, timeSec, reducedMotion) {
+    const t = reducedMotion ? 0 : timeSec;
+    ctx.save();
+    for (let i = 0; i < 11; i++) {
+      const fx = w * (0.08 + i * 0.17 % 0.84) + Math.sin(t * 0.9 + i * 1.7) * 14;
+      const fy = h * (0.28 + i * 0.13 % 0.52) + Math.cos(t * 1.1 + i * 2.1) * 10;
+      const glow = reducedMotion ? 0.65 : 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.1 + i * 1.9));
+      ctx.fillStyle = "rgba(246, 196, 83, " + (glow * 0.32).toFixed(2) + ")";
+      ctx.beginPath();
+      safeArc(ctx, fx, fy, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 248, 198, " + glow.toFixed(2) + ")";
+      ctx.beginPath();
+      safeArc(ctx, fx, fy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawFocusRing(ctx, cx, cy, rx, ry, timeSec, reducedMotion) {
+    const pulse = reducedMotion ? 1 : 1 + Math.sin(timeSec * 4.5) * 0.08;
+    ctx.save();
+    ctx.strokeStyle = PALETTE.sunGold;
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    safeEllipse(ctx, cx, cy, Math.max(4, rx * pulse), Math.max(4, ry * pulse), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // thankful_jesus/ts/scenes.ts
+  function drawLayeredGalileeScene(ctx, w, h, timeSec, reducedMotion, options = {}) {
+    const t = reducedMotion ? 0 : timeSec;
+    const skyImg = sharedAssetStore.getReadyImage("galilee_sky");
+    const shoreImg = sharedAssetStore.getReadyImage("far_shore");
+    if (!skyImg) {
+      drawGalileeBackdrop(ctx, w, h, t);
+      if (options.showTree !== false) {
+        drawGratitudeOliveTree(
+          ctx,
+          w * 0.8,
+          h * 0.72,
+          152,
+          168,
+          options.prayers || [],
+          t,
+          options.treeRustleTimer || 0
+        );
+      }
+      return;
+    }
+    ctx.drawImage(skyImg, 0, 0, w, h * 0.65);
+    drawMorningSunbeams(ctx, w * 0.14, h * 0.12, 165, t, 0.16 + (options.sunBoost || 0), reducedMotion);
+    const c1x = (t * 5.5 + w * 0.2) % (w + 90) - 45;
+    const c2x = (t * 3.8 + w * 0.68) % (w + 90) - 45;
+    drawSoftCloud(ctx, c1x, h * 0.13, 0.85);
+    drawSoftCloud(ctx, c2x, h * 0.21, 0.68);
+    const lakeTop = h * 0.43;
+    const lakeBot = h * 0.68;
+    const lakeGrad = ctx.createLinearGradient(0, lakeTop, 0, lakeBot);
+    lakeGrad.addColorStop(0, "#8AC4D6");
+    lakeGrad.addColorStop(0.5, "#83C5D8");
+    lakeGrad.addColorStop(1, "#6DA7BC");
+    ctx.fillStyle = lakeGrad;
+    ctx.fillRect(0, lakeTop, w, lakeBot - lakeTop);
+    drawWaterGlints(ctx, w, lakeTop + 8, lakeTop + 56, t, reducedMotion);
+    if (shoreImg) {
+      const shoreH = w * (shoreImg.naturalHeight / Math.max(1, shoreImg.naturalWidth));
+      const drawY = h * 0.44 - shoreH * 0.44;
+      ctx.drawImage(shoreImg, 0, drawY, w, shoreH);
+    }
+    if (options.showBoat !== false) {
+      drawGalileeBoat(ctx, w * 0.26 + Math.sin(t * 0.35) * 10, h * 0.495, 0.68, t);
+    }
+    const grassGrad = ctx.createLinearGradient(0, h * 0.54, 0, h);
+    grassGrad.addColorStop(0, "#B8C77F");
+    grassGrad.addColorStop(0.36, "#91AD67");
+    grassGrad.addColorStop(1, "#6E8E4F");
+    ctx.fillStyle = grassGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.57);
+    ctx.quadraticCurveTo(w * 0.28, h * 0.59, w * 0.55, h * 0.555);
+    ctx.quadraticCurveTo(w * 0.8, h * 0.52, w, h * 0.545);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 243, 216, 0.24)";
+    ctx.beginPath();
+    safeEllipse(ctx, w * 0.46, h * 0.72, w * 0.34, h * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (options.showTree !== false) {
+      drawGratitudeOliveTree(
+        ctx,
+        w * 0.84,
+        h * 0.68,
+        148,
+        166,
+        options.prayers || [],
+        t,
+        options.treeRustleTimer || 0
+      );
+    }
+    drawWildflower(ctx, w * 0.09, h * 0.88, 0.85, "#FFF3D8", t);
+    drawWildflower(ctx, w * 0.16, h * 0.93, 0.75, "#F6C453", t + 0.6);
+    drawWildflower(ctx, w * 0.91, h * 0.89, 0.82, "#FFF3D8", t + 1.2);
+    drawDustMotes(ctx, w, h, t, reducedMotion);
+  }
+  function drawLayeredBasket(ctx, cx, cy, widthPx, loavesCount, fishCount) {
+    const emptyImg = sharedAssetStore.getReadyImage("basket_empty");
+    const frontImg = sharedAssetStore.getReadyImage("basket_front");
+    if (!emptyImg) {
+      drawWovenBasket(ctx, cx, cy, widthPx / 74, loavesCount + fishCount);
+      return;
+    }
+    const h = widthPx * (emptyImg.naturalHeight / Math.max(1, emptyImg.naturalWidth));
+    drawGroundShadow(ctx, cx, cy + h * 0.34, widthPx * 0.38, h * 0.12);
+    ctx.drawImage(emptyImg, cx - widthPx * 0.5, cy - h * 0.5, widthPx, h);
+    const foodScale = widthPx / 108;
+    const maxL = Math.min(5, loavesCount);
+    for (let i = 0; i < maxL; i++) {
+      const lx = cx + (-0.2 + i * 0.1) * widthPx;
+      const ly = cy - h * (0.06 + i % 2 * 0.04);
+      drawBarleyLoaf(ctx, lx, ly, foodScale * 0.72);
+    }
+    const maxF = Math.min(2, fishCount);
+    for (let i = 0; i < maxF; i++) {
+      const fx = cx + (i === 0 ? -0.11 : 0.12) * widthPx;
+      const fy = cy - h * 0.14;
+      drawFish(ctx, fx, fy, foodScale * 0.72);
+    }
+    if (frontImg) {
+      ctx.drawImage(frontImg, cx - widthPx * 0.5, cy - h * 0.5, widthPx, h);
+    }
+  }
+  function drawDistinctLoaf(ctx, cx, cy, scale, variantIndex) {
+    drawBarleyLoaf(ctx, cx, cy, scale);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = variantIndex % 2 === 0 ? "#8C4E18" : "rgba(255, 246, 229, 0.78)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    if (variantIndex === 0) {
+      ctx.moveTo(-4, -3);
+      ctx.lineTo(4, 2);
+    } else if (variantIndex === 2) {
+      safeArc(ctx, 0, -2, 6, 3.4, 5.9);
+    } else if (variantIndex === 3) {
+      safeArc(ctx, 3, -1, 1.4, 0, Math.PI * 2);
+    } else if (variantIndex === 4) {
+      ctx.moveTo(-8, 1);
+      ctx.lineTo(7, -1);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawDistinctFish(ctx, cx, cy, scale, variantIndex) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (variantIndex % 2 === 1) {
+      ctx.scale(-1, 1);
+    }
+    drawFish(ctx, 0, 0, scale);
+    ctx.restore();
+  }
+  function drawPastureSunsetBackdrop(ctx, w, h, timeSec, reducedMotion) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+    sky.addColorStop(0, "#726495");
+    sky.addColorStop(0.45, "#D9926E");
+    sky.addColorStop(0.85, "#F6C453");
+    sky.addColorStop(1, "#FCE6B0");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    drawMorningSunbeams(ctx, w * 0.72, h * 0.34, 150, timeSec, 0.24, reducedMotion);
+    const hill = ctx.createLinearGradient(0, h * 0.48, 0, h);
+    hill.addColorStop(0, "#9EAB64");
+    hill.addColorStop(1, "#627C47");
+    ctx.fillStyle = hill;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.56);
+    ctx.quadraticCurveTo(w * 0.35, h * 0.46, w * 0.72, h * 0.54);
+    ctx.quadraticCurveTo(w * 0.88, h * 0.56, w, h * 0.51);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function drawEveningGardenBackdrop(ctx, w, h, timeSec, reducedMotion, prayers, treeRustleTimer) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.7);
+    sky.addColorStop(0, "#3D385C");
+    sky.addColorStop(0.55, "#726495");
+    sky.addColorStop(1, "#D89E7A");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255, 246, 229, 0.78)";
+    const stars = [[0.14, 0.14], [0.29, 0.09], [0.48, 0.16], [0.66, 0.11], [0.84, 0.18]];
+    for (let i = 0; i < stars.length; i++) {
+      ctx.beginPath();
+      safeArc(ctx, w * stars[i][0], h * stars[i][1], 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const meadow = ctx.createLinearGradient(0, h * 0.58, 0, h);
+    meadow.addColorStop(0, "#5E7B4F");
+    meadow.addColorStop(1, "#3E5835");
+    ctx.fillStyle = meadow;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.62);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.56, w, h * 0.62);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+    drawRoundedRect(ctx, w * 0.12, h * 0.8, w * 0.34, 16, 5);
+    ctx.fillStyle = "#D8C8B0";
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    drawGratitudeOliveTree(
+      ctx,
+      w * 0.67,
+      h - 24,
+      218,
+      244,
+      prayers,
+      reducedMotion ? 0 : timeSec,
+      treeRustleTimer
+    );
+    drawFireflies(ctx, w, h, timeSec, reducedMotion);
+  }
+
+  // thankful_jesus/ts/cinematics.ts
+  function renderOpeningScene(ctx, state, w, h) {
+    const t = state.reducedMotion ? 0 : state.elapsedSec;
+    const open = state.opening;
+    const tableImg = sharedAssetStore.getReadyImage("window_table");
+    if (tableImg) {
+      const imgRatio = tableImg.naturalWidth / Math.max(1, tableImg.naturalHeight);
+      const drawH = h;
+      const drawW = drawH * imgRatio;
+      ctx.drawImage(tableImg, (w - drawW) * 0.5, 0, drawW, drawH);
+    } else {
+      const wall = ctx.createLinearGradient(0, 0, 0, h);
+      wall.addColorStop(0, "#F2DFC2");
+      wall.addColorStop(0.52, "#E3C398");
+      wall.addColorStop(1, "#9B6D43");
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, w, h);
+      drawRoundedRect(ctx, 24, 24, 110, 140, 8);
+      ctx.fillStyle = PALETTE.galileeBlue;
+      ctx.fill();
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    drawMorningSunbeams(ctx, w * 0.18, h * 0.16, 175, t, 0.24, state.reducedMotion);
+    if (open.step === "lake_zoom") {
+      const p = Math.min(1, open.stepTimerSec / 2.2);
+      ctx.save();
+      ctx.globalAlpha = p;
+      drawLayeredGalileeScene(ctx, w, h, t, state.reducedMotion);
+      ctx.restore();
+      return;
+    }
+    const bx = w * 0.5;
+    const by = h * 0.67;
+    if (open.step === "waiting_gesture" || open.step === "dove_landing") {
+      drawRoundedRect(ctx, bx - 74, by - 88, 148, 176, 10);
+      ctx.fillStyle = "rgba(44, 24, 14, 0.24)";
+      ctx.fill();
+      drawRoundedRect(ctx, bx - 78, by - 92, 148, 176, 10);
+      const leather = ctx.createLinearGradient(bx - 78, by - 92, bx + 70, by + 84);
+      leather.addColorStop(0, "#8B5434");
+      leather.addColorStop(1, "#5C341E");
+      ctx.fillStyle = leather;
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      ctx.fillStyle = "#4A2715";
+      ctx.fillRect(bx - 78, by - 92, 16, 176);
+      ctx.fillStyle = "#FFF3D8";
+      ctx.fillRect(bx + 62, by - 86, 8, 164);
+      drawRoundedRect(ctx, bx - 54, by - 76, 110, 144, 6);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "rgba(246, 196, 83, 0.72)";
+      ctx.stroke();
+      drawCross(ctx, bx, by - 8, 22, PALETTE.sunGold);
+      ctx.fillStyle = "#D4A36A";
+      ctx.fillRect(bx + 12, by + 82, 10, 26);
+      if (open.step === "waiting_gesture") {
+        const pulse = state.reducedMotion ? 0.45 : 0.35 + 0.25 * Math.sin(t * 3);
+        ctx.strokeStyle = "rgba(246, 196, 83, " + pulse.toFixed(2) + ")";
+        ctx.lineWidth = 4;
+        drawRoundedRect(ctx, bx - 84, by - 98, 160, 188, 14);
+        ctx.stroke();
+        drawDoveActor(ctx, w * 0.78, h * 0.34, 88, "perch", t, state.reducedMotion);
+      } else {
+        const p = Math.min(1, open.stepTimerSec / 1.8);
+        const dx = w * (0.88 - p * 0.22);
+        const dy = h * (0.2 + p * 0.26);
+        drawDoveActor(ctx, dx, dy, 92, p < 0.75 ? "land" : "perch", t, state.reducedMotion);
+      }
+    } else {
+      const pageP = Math.min(1, open.stepTimerSec / 2.6);
+      drawRoundedRect(ctx, bx - 166, by - 96, 332, 184, 12);
+      ctx.fillStyle = "#6B3D24";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      drawRoundedRect(ctx, bx - 156, by - 86, 152, 164, 5);
+      ctx.fillStyle = PALETTE.parchment;
+      ctx.fill();
+      ctx.stroke();
+      drawRoundedRect(ctx, bx + 4, by - 86, 152, 164, 5);
+      ctx.fillStyle = PALETTE.parchment;
+      ctx.fill();
+      ctx.stroke();
+      ctx.save();
+      drawRoundedRect(ctx, bx + 12, by - 78, 136, 148, 4);
+      ctx.clip();
+      ctx.translate(bx + 12, by - 78);
+      drawLayeredGalileeScene(ctx, 136, 148, t, state.reducedMotion, { showTree: false });
+      ctx.restore();
+      const turnW = Math.max(8, Math.abs(1 - pageP * 2) * 144);
+      const turnX = pageP < 0.5 ? bx + 4 : bx + 4 - turnW;
+      drawRoundedRect(ctx, turnX, by - 84, turnW, 160, 4);
+      ctx.fillStyle = "rgba(255, 246, 229, 0.92)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(73, 51, 38, 0.45)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      drawDoveActor(ctx, w * 0.22, h * 0.38, 86, "guide", t, state.reducedMotion, true);
+    }
+    if (open.step === "waiting_gesture") {
+      drawRoundedRect(ctx, 20, 14, w - 40, 56, 14);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.92)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "800 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(UI_TEXT.openingInvite, state.langMode), w / 2, 38);
+      const sec = formatSecondary(UI_TEXT.openingInvite, state.langMode);
+      if (sec) {
+        ctx.fillStyle = PALETTE.terracottaDark;
+        ctx.font = "700 12px system-ui, -apple-system, sans-serif";
+        ctx.fillText(sec, w / 2, 58);
+      }
+    } else {
+      drawRoundedRect(ctx, 18, 14, w - 36, 58, 14);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "700 12px system-ui, -apple-system, sans-serif";
+      const line = formatPrimary(UI_TEXT.openingNarration, state.langMode);
+      ctx.fillText(line.length > 52 ? line.slice(0, 51) + "..." : line, w / 2, 37);
+      const sec = formatSecondary(UI_TEXT.openingNarration, state.langMode);
+      if (sec) {
+        ctx.fillStyle = PALETTE.terracottaDark;
+        ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+        ctx.fillText(sec.length > 34 ? sec.slice(0, 33) + "..." : sec, w / 2, 57);
+      }
+    }
+    drawDustMotes(ctx, w, h, t, state.reducedMotion);
+    ctx.save();
+    ctx.beginPath();
+    safeArc(ctx, 0, 0, 0.5, 0, Math.PI * 2);
+    ctx.restore();
+  }
+
   // thankful_jesus/ts/renderer.ts
-  function drawFloatingLeaves(ctx, w, h, timeSec) {
+  function drawFloatingLeaves(ctx, w, h, timeSec, reducedMotion) {
+    if (reducedMotion) {
+      return;
+    }
     const colors = ["gold", "olive", "crimson", "sky"];
     for (let i = 0; i < 6; i++) {
       const x = (i * 83 + timeSec * 22) % (w + 40) - 20;
@@ -3824,8 +6390,8 @@ var __ThankfulJesusBundle = (() => {
     ctx.fill();
     drawRoundedRect(ctx, 20, 16, w - 40, 80, 18);
     const bg = ctx.createLinearGradient(0, 16, 0, 96);
-    bg.addColorStop(0, "#FFFEFA");
-    bg.addColorStop(1, "#FBEAD0");
+    bg.addColorStop(0, "#FFFDF7");
+    bg.addColorStop(1, "#FFF3D8");
     ctx.fillStyle = bg;
     ctx.fill();
     ctx.lineWidth = 2.5;
@@ -3843,7 +6409,7 @@ var __ThankfulJesusBundle = (() => {
     ctx.fillText(formatPrimary(UI_TEXT.gameTitle, state.langMode), w / 2, 50);
     const sub = formatSecondary(UI_TEXT.gameTitle, state.langMode) || formatPrimary(UI_TEXT.gameSubtitle, state.langMode);
     ctx.fillStyle = PALETTE.terracottaDark;
-    ctx.font = "700 15px system-ui, -apple-system, sans-serif";
+    ctx.font = "700 14px system-ui, -apple-system, sans-serif";
     ctx.fillText(sub, w / 2, 78);
   }
   function drawEasterOverlay(ctx, state, w, jesusX, treeX, friendX, topY) {
@@ -3866,100 +6432,258 @@ var __ThankfulJesusBundle = (() => {
     );
   }
   function renderLoavesPlay(ctx, state, stage, w, h, timeSec) {
-    drawGalileeBackdrop(ctx, w, h, timeSec);
-    if (stage.prayGlowTimer > 0 || !stage.prayedWithJesus) {
-      drawSunRays(ctx, w * 0.5, 118, stage.prayedWithJesus ? 165 : 105, timeSec, 0.34);
-    }
-    drawJesus(ctx, w * 0.5, 162, 1.05, stage.prayedWithJesus ? "celebrate" : "bless", timeSec);
-    if (stage.prayGlowTimer > 0) {
-      drawHeartBurst(ctx, w * 0.5, 106, stage.prayGlowTimer / 1.6, timeSec);
-    }
-    if (!stage.prayedWithJesus) {
-      drawChildFriend(ctx, w * 0.25, 186, 0.92, "#6BA8C9", true, timeSec);
-      drawWovenBasket(ctx, w * 0.5, 212, 1, 3);
-      const johnRef = getVerseById("john_6_11").reference;
-      drawRoundedRect(ctx, 32, 256, w - 64, 82, 16);
-      ctx.fillStyle = "rgba(255, 248, 235, 0.95)";
+    const red = state.reducedMotion;
+    const sunBoost = stage.subPhase === "give_thanks" || stage.subPhase === "reveal_miracle" ? 0.16 : 0;
+    drawLayeredGalileeScene(ctx, w, h, timeSec, red, { showTree: stage.subPhase !== "reveal_miracle", sunBoost });
+    if (stage.subPhase === "story_intro") {
+      drawHillsideCrowdBand(ctx, w, h * 0.56);
+      drawJesusActor(ctx, w * 0.66, h * 0.8, 152, "welcome", timeSec, red);
+      drawBoyActor(ctx, w * 0.3, h * 0.83, 108, "idle", timeSec, red);
+      drawLayeredBasket(ctx, w * 0.44, h * 0.78, 66, 5, 2);
+      drawDoveActor(ctx, w * 0.84, h * 0.3, 74, "perch", timeSec, red);
+      drawRoundedRect(ctx, 20, 14, w - 40, 70, 14);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
       ctx.fill();
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2;
       ctx.strokeStyle = PALETTE.ink;
       ctx.stroke();
       ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.terracottaDark;
-      ctx.font = "800 16px system-ui, -apple-system, sans-serif";
-      ctx.fillText(formatPrimary(johnRef, state.langMode), w / 2, 282);
-      ctx.fillStyle = PALETTE.ink;
-      ctx.font = "700 14px system-ui, -apple-system, sans-serif";
-      ctx.fillText(formatPrimary(UI_TEXT.s1TapPrayCanvas, state.langMode), w / 2, 306);
-      const secHint = formatSecondary(UI_TEXT.s1TapPrayCanvas, state.langMode);
-      if (secHint) {
-        ctx.fillStyle = PALETTE.mutedInk;
-        ctx.font = "700 12px system-ui, -apple-system, sans-serif";
-        ctx.fillText(secHint, w / 2, 326);
+      ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(STAGE_TEXT.loaves_and_fish.title, state.langMode), w / 2, 40);
+      const sec = formatSecondary(STAGE_TEXT.loaves_and_fish.title, state.langMode);
+      if (sec) {
+        ctx.fillStyle = PALETTE.ink;
+        ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+        ctx.fillText(sec, w / 2, 62);
       }
       return;
     }
-    const seats = [0.14, 0.3, 0.7, 0.86];
-    const tunics = ["#D46A43", "#6BA8C9", "#6F9463", "#E5A93B"];
-    for (let i = 0; i < seats.length; i++) {
-      drawChildFriend(ctx, w * seats[i], h - 18, 0.65, tunics[i], stage.sharedCount > i * 2, timeSec + i);
-    }
-    if (state.ageMode === "adventurer") {
-      ctx.save();
-      ctx.strokeStyle = "rgba(255, 253, 245, 0.45)";
+    if (stage.subPhase === "collect_food") {
+      drawHillsideCrowdBand(ctx, w, h * 0.54);
+      drawJesusActor(ctx, w * 0.78, h * 0.59, 98, "idle", timeSec, red);
+      drawBoyActor(ctx, w * 0.16, h * 0.61, 82, "idle", timeSec, red);
+      drawLayeredBasket(ctx, w * 0.5, h * 0.52, 86, stage.loavesCollected, stage.fishCollected);
+      const nextHint = stage.foodItems.find((f) => !f.collected);
+      for (let i = 0; i < stage.foodItems.length; i++) {
+        const f = stage.foodItems[i];
+        if (f.collected) {
+          continue;
+        }
+        const fx = f.x * w;
+        const fy = f.y * h;
+        if (state.ageMode === "explorer" && nextHint && nextHint.id === f.id) {
+          drawFocusRing(ctx, fx, fy, 26, 20, timeSec, red);
+        }
+        if (f.kind === "loaf") {
+          drawDistinctLoaf(ctx, fx, fy, 1.25, f.variantIndex);
+        } else {
+          drawDistinctFish(ctx, fx, fy, 1.25, f.variantIndex);
+        }
+      }
+      if (stage.doveRescueTimer > 0 && nextHint) {
+        drawDoveActor(ctx, nextHint.x * w + 28, nextHint.y * h - 32, 68, "guide", timeSec, red);
+      }
+      drawRoundedRect(ctx, 20, 14, w - 40, 42, 14);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
+      ctx.fill();
       ctx.lineWidth = 2;
-      for (let i = 0; i < 3; i++) {
-        const wx = (timeSec * 90 + i * 140) % (w + 60) - 30;
-        const wy = 195 + i * 58;
-        ctx.beginPath();
-        ctx.moveTo(wx, wy);
-        ctx.quadraticCurveTo(wx + 22, wy - 7, wx + 44, wy);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-    for (let i = 0; i < stage.items.length; i++) {
-      const it = stage.items[i];
-      const ix = it.x * w;
-      const iy = it.y * h;
-      if (it.itemType === "loaf") {
-        drawBarleyLoaf(ctx, ix, iy, 1.05);
-      } else if (it.itemType === "fish") {
-        drawFish(ctx, ix, iy, 1.05);
-      } else if (it.itemType === "gust") {
-        drawWindGustLeaf(ctx, ix, iy, 1.05, timeSec);
-      } else {
-        drawBlessingToken(ctx, ix, iy, 1, timeSec);
-      }
-    }
-    if (stage.doveRescueTimer > 0) {
-      const p = 1 - stage.doveRescueTimer / 0.95;
-      const dx = stage.doveRescueX * w + (stage.basketX * w - stage.doveRescueX * w) * p;
-      const dy = h * (0.86 - Math.sin(p * Math.PI) * 0.16);
-      drawWhiteDove(ctx, dx, dy, 1.15, timeSec * 1.8);
-    }
-    const wobbleX = stage.wobbleTimer > 0 ? Math.sin(timeSec * 44) * 7 : 0;
-    drawWovenBasket(ctx, stage.basketX * w + wobbleX, h * 0.81, 1.15, stage.sharedCount);
-    if (state.ageMode === "adventurer") {
-      drawAdventurerTimerAndCombo(ctx, w, stage.timeLeftSec, stage.totalTimeSec, stage.streak);
-    }
-    if (stage.lastPopTimer > 0 && stage.lastPopKey) {
-      const pop = UI_TEXT[stage.lastPopKey];
-      drawSpeechBubble(
-        ctx,
-        stage.basketX * w,
-        h * 0.56,
-        formatPrimary(pop, state.langMode),
-        formatSecondary(pop, state.langMode),
-        w,
-        stage.basketX * w
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      drawBarleyLoaf(ctx, 64, 35, 0.72);
+      drawFish(ctx, 248, 35, 0.72);
+      ctx.textAlign = "left";
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "800 14px system-ui, -apple-system, sans-serif";
+      ctx.fillText(
+        formatPrimary(UI_TEXT.s1BreadUnit, state.langMode) + " " + String(stage.loavesCollected) + " / 5",
+        88,
+        40
       );
+      ctx.fillText(
+        formatPrimary(UI_TEXT.s1FishUnit, state.langMode) + " " + String(stage.fishCollected) + " / 2",
+        274,
+        40
+      );
+      return;
+    }
+    if (stage.subPhase === "offer_basket") {
+      drawHillsideCrowdBand(ctx, w, h * 0.55);
+      drawBoyActor(ctx, w * 0.31, h * 0.86, 134, "offer", timeSec, red);
+      drawJesusActor(ctx, w * 0.69, h * 0.86, 184, "receive", timeSec, red);
+      drawLayeredBasket(ctx, w * 0.48, h * 0.67, 88, 5, 2);
+      drawFocusRing(ctx, w * 0.48, h * 0.67, 50, 32, timeSec, red);
+      drawDoveActor(ctx, w * 0.16, h * 0.3, 72, "perch", timeSec, red, true);
+      return;
+    }
+    if (stage.subPhase === "give_thanks") {
+      drawMorningSunbeams(ctx, w * 0.5, 118, 175, timeSec, 0.34, red);
+      drawJesusActor(ctx, w * 0.56, h * 0.85, 206, "give_thanks", timeSec, red);
+      drawBoyActor(ctx, w * 0.24, h * 0.86, 128, "smile", timeSec, red);
+      drawLayeredBasket(ctx, w * 0.4, h * 0.82, 76, 4, 2);
+      if (stage.prayGlowTimer > 0) {
+        drawHeartBurst(ctx, w * 0.56, 110, stage.prayGlowTimer / 1.6, timeSec);
+      }
+      const johnRef = getVerseById("john_6_11").reference;
+      drawRoundedRect(ctx, 28, 16, w - 56, 66, 14);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.terracottaDark;
+      ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(johnRef, state.langMode), w / 2, 41);
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(UI_TEXT.s1TapPrayCanvas, state.langMode), w / 2, 63);
+      return;
+    }
+    if (stage.subPhase === "share_food") {
+      drawJesusActor(ctx, w * 0.5, h * 0.54, 102, "share_bread", timeSec, red);
+      for (let i = 0; i < stage.families.length; i++) {
+        const fam = stage.families[i];
+        drawReceivingFamily(
+          ctx,
+          fam.x * w,
+          fam.y * h,
+          0.92,
+          fam.variant,
+          fam.servedCount > 0 || fam.smileTimer > 0,
+          timeSec + i,
+          red
+        );
+        if (stage.basketFoodReady > 0 && fam.servedCount === 0) {
+          drawFocusRing(ctx, fam.x * w, fam.y * h - 22, 34, 22, timeSec, red);
+        }
+      }
+      for (let i = 0; i < stage.items.length; i++) {
+        const it = stage.items[i];
+        const ix = it.x * w;
+        const iy = it.y * h;
+        if (it.itemType === "loaf") {
+          drawDistinctLoaf(ctx, ix, iy, 1.05, it.id % 5);
+        } else if (it.itemType === "fish") {
+          drawDistinctFish(ctx, ix, iy, 1.05, it.id % 2);
+        } else if (it.itemType === "gust") {
+          drawWindGustLeaf(ctx, ix, iy, 1.05, timeSec);
+        } else {
+          drawBlessingToken(ctx, ix, iy, 1, timeSec);
+        }
+      }
+      if (stage.doveRescueTimer > 0) {
+        const p = 1 - stage.doveRescueTimer / 0.95;
+        const dx = stage.doveRescueX * w + (stage.basketX * w - stage.doveRescueX * w) * p;
+        const dy = h * (0.82 - Math.sin(p * Math.PI) * 0.14);
+        drawDoveActor(ctx, dx, dy, 66, "glide", timeSec * 1.6, red);
+      }
+      const wobbleX = stage.wobbleTimer > 0 && !red ? Math.sin(timeSec * 44) * 7 : 0;
+      drawLayeredBasket(
+        ctx,
+        stage.basketX * w + wobbleX,
+        h * 0.77,
+        86,
+        Math.min(5, stage.basketFoodReady),
+        stage.basketFoodReady > 0 ? 1 : 0
+      );
+      if (state.ageMode === "adventurer") {
+        drawAdventurerTimerAndCombo(ctx, w, stage.timeLeftSec, stage.totalTimeSec, stage.streak);
+      }
+      if (stage.lastPopTimer > 0 && stage.lastPopKey) {
+        const pop = UI_TEXT[stage.lastPopKey];
+        drawSpeechBubble(
+          ctx,
+          stage.basketX * w,
+          h * 0.52,
+          formatPrimary(pop, state.langMode),
+          formatSecondary(pop, state.langMode),
+          w,
+          stage.basketX * w
+        );
+      }
+      return;
+    }
+    if (stage.subPhase === "gather_leftovers") {
+      drawJesusActor(ctx, w * 0.24, h * 0.62, 114, "smile", timeSec, red);
+      drawBoyActor(ctx, w * 0.78, h * 0.64, 88, "smile", timeSec, red, true);
+      for (let i = 0; i < stage.leftoverGroups.length; i++) {
+        const grp = stage.leftoverGroups[i];
+        const gx = grp.x * w;
+        const gy = grp.y * h;
+        if (!grp.collected) {
+          drawFocusRing(ctx, gx, gy, 36, 24, timeSec, red);
+          drawDistinctLoaf(ctx, gx - 10, gy, 1, i);
+          drawDistinctLoaf(ctx, gx + 10, gy + 4, 1, (i + 1) % 5);
+        } else {
+          drawWovenBasket(ctx, gx, gy, 0.85, 4);
+        }
+      }
+      drawRoundedRect(ctx, 20, 14, w - 40, 42, 14);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+      ctx.fillText(
+        formatPrimary(UI_TEXT.s1BasketsUnit, state.langMode) + " " + String(stage.leftoverBaskets) + " / 12",
+        w / 2,
+        40
+      );
+      return;
+    }
+    if (stage.subPhase === "reveal_miracle") {
+      drawHillsideCrowdBand(ctx, w, h * 0.52);
+      drawJesusActor(ctx, w * 0.44, h * 0.56, 118, "bless", timeSec, red);
+      drawBoyActor(ctx, w * 0.26, h * 0.57, 84, "smile", timeSec, red);
+      drawReceivingFamily(ctx, w * 0.76, h * 0.56, 0.76, "a", true, timeSec, red);
+      for (let i = 0; i < REVEAL_BASKET_GRID.length; i++) {
+        const cell = REVEAL_BASKET_GRID[i];
+        drawWovenBasket(ctx, cell.xNorm * w, cell.yNorm * h, 0.72, 4);
+      }
+      drawRoundedRect(ctx, 20, 12, w - 40, 40, 14);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.terracottaDark;
+      ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(UI_TEXT.s1BasketsUnit, state.langMode) + ": 12 / 12", w / 2, 37);
+      return;
+    }
+    drawJesusActor(ctx, w * 0.3, h * 0.62, 134, "smile", timeSec, red);
+    drawBoyActor(ctx, w * 0.68, h * 0.63, 96, "smile", timeSec, red, true);
+    drawRoundedRect(ctx, 26, 250, w - 52, 152, 16);
+    ctx.fillStyle = "rgba(255, 243, 216, 0.96)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.stroke();
+    const john = getVerseById("john_6_11");
+    ctx.textAlign = "center";
+    ctx.fillStyle = PALETTE.terracottaDark;
+    ctx.font = "800 16px system-ui, -apple-system, sans-serif";
+    ctx.fillText(formatPrimary(john.reference, state.langMode), w / 2, 282);
+    ctx.fillStyle = PALETTE.ink;
+    ctx.font = "700 14px system-ui, -apple-system, sans-serif";
+    ctx.fillText(formatPrimary(UI_TEXT.s1ShareTodayQ, state.langMode), w / 2, 326);
+    const secQ = formatSecondary(UI_TEXT.s1ShareTodayQ, state.langMode);
+    if (secQ) {
+      ctx.fillStyle = PALETTE.mutedInk;
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(secQ, w / 2, 354);
     }
   }
   function renderRunBackPlay(ctx, state, stage, w, h, timeSec) {
-    drawGalileeBackdrop(ctx, w, h, timeSec);
-    if (stage.subPhase === "turn_back") {
-      drawSunRays(ctx, w * 0.5, 130, 180, timeSec, 0.34);
+    const red = state.reducedMotion;
+    drawLayeredGalileeScene(ctx, w, h, timeSec, red, { showTree: false });
+    if (stage.subPhase === "turn_decision" || stage.subPhase === "return_walk" || stage.subPhase === "bow_scripture") {
+      drawMorningSunbeams(ctx, w * 0.5, 130, 180, timeSec, 0.32, red);
       ctx.fillStyle = "#EAD1A6";
       ctx.beginPath();
       ctx.moveTo(w * 0.38, 175);
@@ -3971,45 +6695,48 @@ var __ThankfulJesusBundle = (() => {
       ctx.strokeStyle = PALETTE.sandalwood;
       ctx.lineWidth = 2.5;
       ctx.stroke();
+      for (let i = 0; i < 9; i++) {
+        const ox = w * (0.64 + i % 3 * 0.07);
+        const oy = 165 + Math.floor(i / 3) * 14;
+        drawChildFriend(ctx, ox, oy, 0.32, i % 2 === 0 ? "#D8C6A8" : "#B59E7D", false, timeSec);
+      }
       const p = stage.turnBackProgress / 100;
       const ty = h - 38 - p * (h - 236);
-      const stepCount = Math.min(7, Math.floor(p * 8));
-      for (let i = 0; i < stepCount; i++) {
-        const fy = h - 24 - i * 26;
-        if (fy > ty + 14) {
-          const fx = w * 0.5 + (i % 2 === 0 ? -13 : 13);
+      const stepCount = stage.footprintsStepped;
+      for (let i = 0; i < stage.footprintsTotal; i++) {
+        const fy = h - 30 - i * 34;
+        const fx = w * 0.5 + (i % 2 === 0 ? -13 : 13);
+        if (i < stepCount) {
           drawGoldenFootprint(ctx, fx, fy, 1, i % 2 === 0 ? -0.15 : 0.15);
+        } else if (stage.subPhase === "return_walk") {
+          drawFocusRing(ctx, fx, fy, 11, 14, timeSec, red);
         }
       }
-      drawJesus(ctx, w * 0.5, 176, 1.18, "welcome", timeSec);
-      if (p > 0.55) {
-        drawHeartBurst(ctx, w * 0.5, 118, 1 - Math.min(1, (p - 0.55) * 2), timeSec);
-      }
-      const tScale = 1.15 - p * 0.22;
-      drawChildFriend(ctx, w * 0.5, ty, tScale, "#D46A43", true, timeSec * 1.6);
-      drawRoundedRect(ctx, 52, 28, w - 104, 24, 12);
-      ctx.fillStyle = "#FFF8EB";
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = PALETTE.ink;
-      ctx.stroke();
-      drawRoundedRect(ctx, 56, 32, Math.max(12, (w - 112) * p), 16, 8);
-      ctx.fillStyle = PALETTE.sunGold;
-      ctx.fill();
-      if (state.ageMode === "adventurer") {
-        drawAdventurerTimerAndCombo(ctx, w, stage.timeLeftSec, stage.totalTimeSec, stage.streak);
-      }
-      if (stage.lastPopTimer > 0 && stage.lastPopKey) {
-        const pop = UI_TEXT[stage.lastPopKey];
-        drawSpeechBubble(
-          ctx,
-          w * 0.5,
-          Math.max(54, ty - 116),
-          formatPrimary(pop, state.langMode),
-          formatSecondary(pop, state.langMode),
-          w,
-          w * 0.5
-        );
+      drawJesusActor(ctx, w * 0.5, 198, 138, stage.subPhase === "bow_scripture" ? "bless" : "welcome", timeSec, red);
+      drawSamaritanTraveler(
+        ctx,
+        w * 0.5,
+        stage.subPhase === "bow_scripture" ? 214 : ty,
+        stage.subPhase === "bow_scripture" ? 1 : 1.08 - p * 0.16,
+        stage.subPhase === "bow_scripture" ? "bow" : stage.hasTurned ? "turn" : "walk",
+        timeSec,
+        red
+      );
+      if (stage.subPhase === "bow_scripture") {
+        const luke = getVerseById("luke_17_15_16");
+        drawRoundedRect(ctx, 22, 260, w - 44, 152, 16);
+        ctx.fillStyle = "rgba(255, 243, 216, 0.95)";
+        ctx.fill();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillStyle = PALETTE.terracottaDark;
+        ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+        ctx.fillText(formatPrimary(luke.reference, state.langMode), w / 2, 290);
+        ctx.fillStyle = PALETTE.ink;
+        ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+        ctx.fillText(formatPrimary(UI_TEXT.s2BowPrompt, state.langMode).slice(0, 48), w / 2, 330);
       }
       return;
     }
@@ -4035,7 +6762,11 @@ var __ThankfulJesusBundle = (() => {
     ctx.lineTo(w * 0.64, h);
     ctx.stroke();
     ctx.restore();
-    drawCross(ctx, w * 0.5, 86, 15, PALETTE.sunGold);
+    for (let i = 0; i < 9; i++) {
+      const cx = w * (0.34 + i % 3 * 0.14);
+      const cy = 96 + Math.floor(i / 3) * 14;
+      drawChildFriend(ctx, cx, cy, 0.34, i % 2 === 0 ? "#D8C6A8" : "#B59E7D", stage.healedOnRoad, timeSec + i);
+    }
     const laneX = [w * 0.24, w * 0.5, w * 0.76];
     for (let i = 0; i < stage.items.length; i++) {
       const it = stage.items[i];
@@ -4045,12 +6776,14 @@ var __ThankfulJesusBundle = (() => {
         drawBlessingToken(ctx, x, y, 0.95, timeSec + i);
       } else if (it.itemType === "cart") {
         drawMarketCart(ctx, x, y, 0.95);
+      } else if (it.itemType === "sheep") {
+        drawLittleSheep(ctx, x, y, 0.95, red ? 0 : timeSec);
       } else {
         drawToyBlock(ctx, x, y, 0.95);
       }
     }
-    const wobbleX = stage.wobbleTimer > 0 ? Math.sin(timeSec * 42) * 7 : 0;
-    drawChildFriend(ctx, laneX[stage.lane] + wobbleX, h - 26, 1.05, "#D46A43", stage.wobbleTimer === 0, timeSec);
+    const wobbleX = stage.wobbleTimer > 0 && !red ? Math.sin(timeSec * 42) * 7 : 0;
+    drawSamaritanTraveler(ctx, laneX[stage.lane] + wobbleX, h - 22, 1, "walk", timeSec, red);
     if (state.ageMode === "adventurer") {
       drawAdventurerTimerAndCombo(ctx, w, stage.timeLeftSec, stage.totalTimeSec, stage.streak);
     }
@@ -4068,17 +6801,62 @@ var __ThankfulJesusBundle = (() => {
     }
   }
   function renderDavidHarpPlay(ctx, state, stage, w, h, timeSec) {
-    drawGalileeBackdrop(ctx, w, h, timeSec);
-    const beatHz = state.ageMode === "adventurer" ? 116 / 60 : 86 / 60;
-    const musicPulse = state.harpMusic && !state.muted ? 0.5 + 0.5 * Math.sin(timeSec * Math.PI * 2 * beatHz) : 0;
-    drawSunRays(ctx, w * 0.5, 92, 126 + musicPulse * 18, timeSec, 0.22 + musicPulse * 0.12);
-    drawJesus(ctx, w * 0.19, 136, 0.86, "welcome", timeSec);
-    drawChildFriend(ctx, w * 0.5, 136, 0.82, "#6BA8C9", true, timeSec);
-    drawGoldenHarp(ctx, w * 0.61, 114 - musicPulse * 2, 0.88 + musicPulse * 0.04, timeSec);
-    drawLittleSheep(ctx, w * 0.84, 134 - musicPulse * 3, 1, timeSec);
-    const boardX = 28;
+    const red = state.reducedMotion;
+    if (stage.subPhase === "david_pasture") {
+      drawPastureSunsetBackdrop(ctx, w, h, timeSec, red);
+      drawPastureEnsemble(ctx, w, h * 0.72, timeSec, red);
+      drawGoldenHarp(ctx, w * 0.53, h * 0.65, 1.35, red ? 0 : timeSec);
+      drawRoundedRect(ctx, 24, 18, w - 48, 68, 16);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(UI_TEXT.s3PastureNote, state.langMode).slice(0, 52), w / 2, 46);
+      const sec = formatSecondary(UI_TEXT.s3PastureNote, state.langMode);
+      if (sec) {
+        ctx.fillStyle = PALETTE.terracottaDark;
+        ctx.font = "700 12px system-ui, -apple-system, sans-serif";
+        ctx.fillText(sec.slice(0, 32), w / 2, 68);
+      }
+      return;
+    }
+    if (stage.subPhase === "page_to_today") {
+      drawLayeredGalileeScene(ctx, w, h, timeSec, red);
+      drawJesusActor(ctx, w * 0.32, h * 0.72, 152, "welcome", timeSec, red);
+      drawBoyActor(ctx, w * 0.62, h * 0.74, 108, "smile", timeSec, red, true);
+      drawGoldenHarp(ctx, w * 0.5, h * 0.66, 1.15, red ? 0 : timeSec);
+      const ps = getVerseById("psalm_100_4");
+      drawRoundedRect(ctx, 24, 18, w - 48, 66, 16);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.95)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.terracottaDark;
+      ctx.font = "800 16px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(ps.reference, state.langMode), w / 2, 45);
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(getHymnScore(stage.songId).title, state.langMode), w / 2, 68);
+      return;
+    }
+    drawPastureSunsetBackdrop(ctx, w, h, timeSec, red);
+    const song = getHymnScore(stage.songId);
+    const beatHz = song.tempoBpm / 60;
+    const musicPulse = state.harpMusic && !state.muted && !red ? 0.5 + 0.5 * Math.sin(stage.songClockSec * Math.PI * 2 * beatHz) : 0;
+    drawSunRays(ctx, w * 0.5, 92, 126 + musicPulse * 18, red ? 0 : timeSec, 0.22 + musicPulse * 0.12);
+    drawJesusActor(ctx, w * 0.19, 146, 112, "welcome", timeSec, red);
+    drawBoyActor(ctx, w * 0.49, 144, 88, "smile", timeSec, red);
+    drawGoldenHarp(ctx, w * 0.61, 114 - musicPulse * 2, 0.88 + musicPulse * 0.04, red ? 0 : timeSec);
+    drawLittleSheep(ctx, w * 0.84, 134 - musicPulse * 3, 1, red ? 0 : timeSec);
+    const boardX = 24;
     const boardY = 148;
-    const boardW = w - 56;
+    const boardW = w - 48;
     const boardH = h - 164;
     drawRoundedRect(ctx, boardX + 2, boardY + 4, boardW, boardH, 20);
     ctx.fillStyle = "rgba(56, 36, 20, 0.16)";
@@ -4102,7 +6880,7 @@ var __ThankfulJesusBundle = (() => {
     ctx.strokeStyle = PALETTE.ink;
     ctx.stroke();
     const zoneCenterY = boardY + boardH * 0.78;
-    const zoneH = state.ageMode === "explorer" ? 62 : 36;
+    const zoneH = state.ageMode === "explorer" ? 62 : 38;
     drawRoundedRect(ctx, boardX + 10, zoneCenterY - zoneH / 2, boardW - 20, zoneH, 14);
     const zoneGrad = ctx.createLinearGradient(boardX, zoneCenterY - zoneH / 2, boardX, zoneCenterY + zoneH / 2);
     zoneGrad.addColorStop(0, "rgba(255, 236, 158, 0.52)");
@@ -4112,41 +6890,53 @@ var __ThankfulJesusBundle = (() => {
     ctx.lineWidth = 2;
     ctx.strokeStyle = PALETTE.warmGold;
     ctx.stroke();
-    const colW = boardW / 4;
-    for (let i = 0; i < 4; i++) {
-      const spec = HARP_STRING_SPECS[i];
+    const specs = state.ageMode === "explorer" ? HARP_STRING_SPECS : HARP_FULL_SPECS;
+    const numStrings = specs.length;
+    const colW = boardW / numStrings;
+    for (let i = 0; i < numStrings; i++) {
+      const spec = specs[i];
       const sx = boardX + colW * (i + 0.5);
-      const glow = stage.stringGlow[i];
-      const vibrate = glow > 0 ? Math.sin(timeSec * 55) * 4 * (glow / 0.45) : 0;
+      const glow = stage.stringGlow[i] || 0;
+      const vibrate = glow > 0 && !red ? Math.sin(timeSec * 55) * 4 * (glow / 0.45) : 0;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(sx, boardY + 14);
       ctx.quadraticCurveTo(sx + vibrate, boardY + boardH * 0.5, sx, boardY + boardH - 26);
       ctx.strokeStyle = glow > 0 ? PALETTE.sunGold : spec.color;
-      ctx.lineWidth = glow > 0 ? 5.5 : 3;
+      ctx.lineWidth = glow > 0 ? 5.2 : 2.8;
       ctx.stroke();
+      if (glow > 0) {
+        ctx.beginPath();
+        safeArc(ctx, sx, zoneCenterY, 20 + (0.45 - glow) * 28, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(246, 196, 83, " + (glow * 1.4).toFixed(2) + ")";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       ctx.beginPath();
-      safeArc(ctx, sx, zoneCenterY, glow > 0 ? 18 : 13, 0, Math.PI * 2);
+      safeArc(ctx, sx, zoneCenterY, glow > 0 ? 15 : 11, 0, Math.PI * 2);
       ctx.fillStyle = glow > 0 ? "rgba(246, 196, 83, 0.75)" : "rgba(255, 253, 247, 0.9)";
       ctx.fill();
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2;
       ctx.strokeStyle = spec.color;
       ctx.stroke();
       ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.ink;
-      ctx.font = "800 12px system-ui, -apple-system, sans-serif";
+      ctx.font = numStrings > 4 ? "800 10px system-ui, -apple-system, sans-serif" : "800 12px system-ui, -apple-system, sans-serif";
       ctx.fillText(spec.noteLabel, sx, boardY + boardH - 8);
       ctx.restore();
     }
     for (let i = 0; i < stage.notes.length; i++) {
       const n = stage.notes[i];
-      const spec = HARP_STRING_SPECS[n.stringIndex];
-      const nx = boardX + colW * (n.stringIndex + 0.5);
+      if (n.hit || n.missed || n.y < 0.02 || n.y > 0.98) {
+        continue;
+      }
+      const spec = specs[n.stringIndex % numStrings];
+      const nx = boardX + colW * (n.stringIndex % numStrings + 0.5);
       const ny = boardY + 14 + n.y * (boardH - 40);
-      drawMusicNote(ctx, nx, ny, 1, spec.color, n.golden);
+      drawMusicNote(ctx, nx, ny, numStrings > 4 ? 0.85 : 1, spec.color, n.golden);
     }
     if (stage.doveRescueTimer > 0) {
-      drawWhiteDove(ctx, stage.doveRescueX * w, zoneCenterY - 18, 1.08, timeSec * 2);
+      drawDoveActor(ctx, stage.doveRescueX * w, zoneCenterY - 18, 56, "guide", timeSec * 1.6, red);
     }
     if (state.ageMode === "adventurer") {
       drawAdventurerTimerAndCombo(ctx, w, stage.timeLeftSec, stage.totalTimeSec, stage.streak);
@@ -4163,17 +6953,64 @@ var __ThankfulJesusBundle = (() => {
       );
     }
   }
+  function renderMusicRoom(ctx, state, w, h, timeSec) {
+    const red = state.reducedMotion;
+    drawPastureSunsetBackdrop(ctx, w, h, timeSec, red);
+    const song = getHymnScore(state.musicRoom.songId);
+    drawJesusActor(ctx, w * 0.19, 146, 110, "smile", timeSec, red);
+    drawBoyActor(ctx, w * 0.5, 144, 84, "smile", timeSec, red);
+    drawLittleSheep(ctx, w * 0.82, 134, 1, red ? 0 : timeSec);
+    const boardX = 22;
+    const boardY = 152;
+    const boardW = w - 44;
+    const boardH = h - 170;
+    drawRoundedRect(ctx, boardX, boardY, boardW, boardH, 18);
+    ctx.fillStyle = "rgba(255, 250, 236, 0.96)";
+    ctx.fill();
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillStyle = PALETTE.terracottaDark;
+    ctx.font = "800 15px system-ui, -apple-system, sans-serif";
+    ctx.fillText(formatPrimary(song.title, state.langMode), w / 2, boardY + 26);
+    const colW = boardW / 8;
+    const activeNote = song.notes[state.musicRoom.activeNoteIndex];
+    for (let i = 0; i < 8; i++) {
+      const spec = HARP_FULL_SPECS[i];
+      const sx = boardX + colW * (i + 0.5);
+      const glow = state.musicRoom.stringGlow[i] || 0;
+      const isGuided = state.musicRoom.mode === "learn" && activeNote && activeNote.string8 === i;
+      const vib = glow > 0 && !red ? Math.sin(timeSec * 52) * 3.5 : 0;
+      ctx.beginPath();
+      ctx.moveTo(sx, boardY + 42);
+      ctx.quadraticCurveTo(sx + vib, boardY + boardH * 0.58, sx, boardY + boardH - 30);
+      ctx.strokeStyle = glow > 0 || isGuided ? PALETTE.sunGold : spec.color;
+      ctx.lineWidth = glow > 0 || isGuided ? 5 : 2.6;
+      ctx.stroke();
+      ctx.beginPath();
+      safeArc(ctx, sx, boardY + boardH * 0.72, glow > 0 || isGuided ? 14 : 10, 0, Math.PI * 2);
+      ctx.fillStyle = isGuided ? "rgba(246, 196, 83, 0.8)" : "rgba(255, 253, 247, 0.92)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = spec.color;
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "800 10px system-ui, -apple-system, sans-serif";
+      ctx.fillText(spec.noteLabel, sx, boardY + boardH - 12);
+    }
+  }
   function renderVerseBuilderPlay(ctx, state, stage, w, h, timeSec) {
-    drawGalileeBackdrop(ctx, w, h, timeSec);
-    drawJesus(ctx, w * 0.2, 178, 0.88, "welcome", timeSec);
-    drawGratitudeOliveTree(ctx, w * 0.82, 200, 128, 126, [], timeSec);
+    const red = state.reducedMotion;
+    drawLayeredGalileeScene(ctx, w, h, timeSec, red);
+    drawJesusActor(ctx, w * 0.2, 184, 118, "welcome", timeSec, red);
     drawRoundedRect(ctx, 24, 188, w - 44, h - 208, 18);
     ctx.fillStyle = "rgba(56, 36, 20, 0.14)";
     ctx.fill();
     drawRoundedRect(ctx, 22, 184, w - 44, h - 208, 18);
     const scrollGrad = ctx.createLinearGradient(22, 184, 22, h - 24);
     scrollGrad.addColorStop(0, "#FFFDF7");
-    scrollGrad.addColorStop(0.5, "#FFF6E0");
+    scrollGrad.addColorStop(0.5, "#FFF3D8");
     scrollGrad.addColorStop(1, "#F5DFB6");
     ctx.fillStyle = scrollGrad;
     ctx.fill();
@@ -4194,6 +7031,49 @@ var __ThankfulJesusBundle = (() => {
     ctx.lineWidth = 1.4;
     ctx.strokeStyle = "rgba(229, 169, 59, 0.65)";
     ctx.stroke();
+    if (stage.subPhase === "listen_reveal") {
+      const verseId2 = stage.verseQueue[stage.verseCursor];
+      const verse2 = getVerseById(verseId2);
+      const tiles2 = getVerseTiles(verseId2, state.ageMode);
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.terracottaDark;
+      ctx.font = "800 17px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(verse2.reference, state.langMode), w / 2, 218);
+      const cueCount = Math.min(tiles2.length, stage.revealedCueCount);
+      const colW = (w - 84) / 2;
+      for (let i = 0; i < cueCount; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const cx = 36 + col * (colW + 12) + colW / 2;
+        const cy = 266 + row * 68;
+        drawRoundedRect(ctx, cx - colW / 2, cy - 26, colW, 56, 12);
+        ctx.fillStyle = "#FFF4D6";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = PALETTE.sandalwood;
+        ctx.stroke();
+        drawTileIcon(ctx, tiles2[i].icon, cx - colW * 0.34, cy + 2, 24);
+        ctx.fillStyle = PALETTE.ink;
+        ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+        const lbl = formatPrimary(tiles2[i].text, state.langMode);
+        ctx.fillText(lbl.length > 18 ? lbl.slice(0, 17) + "..." : lbl, cx + 14, cy + 5);
+      }
+      return;
+    }
+    if (stage.subPhase === "daily_life") {
+      const sc = DAILY_LIFE_SCENARIOS[stage.dailyScenarioIndex % DAILY_LIFE_SCENARIOS.length];
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.terracottaDark;
+      ctx.font = "800 18px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(sc.title, state.langMode), w / 2, 232);
+      if (sc.isHardDay) {
+        drawHeart(ctx, w / 2, 294, 24, "#83C5D8");
+      } else {
+        drawChildFriend(ctx, w * 0.4, 336, 0.9, "#78965B", true, red ? 0 : timeSec);
+        drawChildFriend(ctx, w * 0.6, 336, 0.9, "#BD674A", true, red ? 0 : timeSec + 0.5);
+      }
+      return;
+    }
     if (stage.subPhase === "quiz") {
       ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.terracottaDark;
@@ -4261,53 +7141,298 @@ var __ThankfulJesusBundle = (() => {
       }
     }
   }
+  function renderGospelSpread(ctx, state, w, h, timeSec) {
+    const red = state.reducedMotion;
+    const slide = state.gospelSpread ? state.gospelSpread.slideIndex : 0;
+    if (slide === 0) {
+      drawLayeredGalileeScene(ctx, w, h, timeSec, red);
+      drawMorningSunbeams(ctx, w * 0.5, 130, 165, timeSec, 0.28, red);
+      drawJesusActor(ctx, w * 0.42, h * 0.78, 172, "welcome", timeSec, red);
+      drawBoyActor(ctx, w * 0.68, h * 0.8, 114, "smile", timeSec, red, true);
+    } else if (slide === 1) {
+      drawPastureSunsetBackdrop(ctx, w, h, timeSec, red);
+      drawCross(ctx, w * 0.5, h * 0.42, 46, "#6E4A2E");
+    } else {
+      const dawn = ctx.createLinearGradient(0, 0, 0, h);
+      dawn.addColorStop(0, "#FFE4A3");
+      dawn.addColorStop(0.55, "#FFF3D8");
+      dawn.addColorStop(1, "#78965B");
+      ctx.fillStyle = dawn;
+      ctx.fillRect(0, 0, w, h);
+      drawMorningSunbeams(ctx, w * 0.5, h * 0.24, 210, timeSec, 0.42, red);
+      ctx.fillStyle = "#B8A58E";
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      safeArc(ctx, w * 0.46, h * 0.66, 98, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#5B4A3C";
+      ctx.beginPath();
+      safeArc(ctx, w * 0.46, h * 0.66, 42, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#CBBAA2";
+      ctx.beginPath();
+      safeArc(ctx, w * 0.66, h * 0.63, 38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    drawRoundedRect(ctx, 24, 16, w - 48, 56, 14);
+    ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillStyle = PALETTE.terracottaDark;
+    ctx.font = "800 16px system-ui, -apple-system, sans-serif";
+    ctx.fillText(formatPrimary(UI_TEXT.gospelTitle, state.langMode), w / 2, 42);
+    ctx.fillStyle = PALETTE.mutedInk;
+    ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+    ctx.fillText(String(slide + 1) + " / 3", w / 2, 62);
+  }
+  function renderThankfulBible(ctx, state, w, h, t) {
+    const deskImg = sharedAssetStore.getReadyImage("window_table");
+    if (deskImg) {
+      ctx.drawImage(deskImg, 0, 0, w, h);
+      ctx.fillStyle = "rgba(255, 243, 216, 0.22)";
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, PALETTE.parchment);
+      grad.addColorStop(0.55, "#F2DFC0");
+      grad.addColorStop(1, "#D6B083");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+    drawMorningSunbeams(ctx, w * 0.25, 90, 140, t, 0.22, state.reducedMotion);
+    drawRoundedRect(ctx, 26, 26, w - 52, h - 52, 22);
+    ctx.fillStyle = "#2E4F74";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.stroke();
+    drawRoundedRect(ctx, 40, 38, w / 2 - 44, h - 76, 12);
+    ctx.fillStyle = PALETTE.robeCream;
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "#C8AF88";
+    ctx.stroke();
+    drawRoundedRect(ctx, w / 2 + 4, 38, w / 2 - 44, h - 76, 12);
+    ctx.fillStyle = PALETTE.robeCream;
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "#9D805B";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 42);
+    ctx.lineTo(w / 2, h - 42);
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.sashCrimson;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 8, 34);
+    ctx.lineTo(w / 2 + 8, 34);
+    ctx.lineTo(w / 2 + 8, h - 24);
+    ctx.lineTo(w / 2, h - 36);
+    ctx.lineTo(w / 2 - 8, h - 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.textAlign = "center";
+    ctx.fillStyle = PALETTE.terracottaDark;
+    ctx.font = "800 18px system-ui, -apple-system, sans-serif";
+    ctx.fillText(formatPrimary(UI_TEXT.bibleTitle, state.langMode), w * 0.27, 74);
+    const tab = state.thankfulBible.tab;
+    const unlockedVerses = state.savedVerses.length > 0 ? state.savedVerses : state.unlockedVerses;
+    if (tab === "stories") {
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(UI_TEXT.bibleTabStories, state.langMode), w * 0.27, 98);
+      drawDoveActor(ctx, w * 0.27, 174, 72, "perch", t, state.reducedMotion, true);
+      drawHeart(ctx, w * 0.27, 250, 14, PALETTE.sashCrimson);
+      ctx.fillStyle = PALETTE.mutedInk;
+      ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+      ctx.fillText(String(state.unlockedStories.length) + " / " + String(STAGE_SEQUENCE.length), w * 0.27, 286);
+      for (let i = 0; i < STAGE_SEQUENCE.length; i++) {
+        const sId = STAGE_SEQUENCE[i];
+        const unlocked = state.unlockedStories.indexOf(sId) >= 0;
+        const best = state.bestScores[sId];
+        const y = 62 + i * 76;
+        drawRoundedRect(ctx, w * 0.54, y, w * 0.39, 64, 12);
+        ctx.fillStyle = unlocked ? "#FFF7E5" : "#EFE3CC";
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = unlocked ? PALETTE.sunGold : "#B8A58B";
+        ctx.stroke();
+        ctx.textAlign = "left";
+        ctx.fillStyle = unlocked ? PALETTE.ink : PALETTE.mutedInk;
+        ctx.font = "800 13px system-ui, -apple-system, sans-serif";
+        ctx.fillText(formatPrimary(STAGE_TEXT[sId].shortTitle, state.langMode), w * 0.565, y + 26);
+        if (unlocked) {
+          const starCount = best ? best.stars : 3;
+          for (let st = 0; st < 3; st++) {
+            drawStar(ctx, w * 0.575 + st * 22, y + 46, 8, st < starCount ? PALETTE.sunGold : "#D5C5AA");
+          }
+        } else {
+          ctx.fillStyle = PALETTE.mutedInk;
+          ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+          ctx.fillText(formatPrimary(UI_TEXT.bibleLockedBadge, state.langMode), w * 0.565, y + 48);
+        }
+      }
+    } else if (tab === "verses") {
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(UI_TEXT.bibleTabVerses, state.langMode), w * 0.27, 98);
+      drawTileIcon(ctx, "scroll", w * 0.27, 178, 32);
+      ctx.fillStyle = PALETTE.mutedInk;
+      ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+      ctx.fillText(String(unlockedVerses.length) + " / " + String(VERSE_ORDER.length), w * 0.27, 250);
+      for (let i = 0; i < VERSE_ORDER.length; i++) {
+        const vId = VERSE_ORDER[i];
+        const unlocked = unlockedVerses.indexOf(vId) >= 0;
+        const v = getVerseById(vId);
+        const y = 58 + i * 62;
+        drawRoundedRect(ctx, w * 0.54, y, w * 0.39, 52, 10);
+        ctx.fillStyle = unlocked ? "#FFF7E5" : "#EFE3CC";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = unlocked ? PALETTE.oliveGreen : "#B8A58B";
+        ctx.stroke();
+        ctx.textAlign = "left";
+        ctx.fillStyle = unlocked ? PALETTE.oliveDark : PALETTE.mutedInk;
+        ctx.font = "800 12px system-ui, -apple-system, sans-serif";
+        ctx.fillText(formatPrimary(v.reference, state.langMode), w * 0.565, y + 22);
+        ctx.fillStyle = unlocked ? PALETTE.ink : PALETTE.mutedInk;
+        ctx.font = "600 10.5px system-ui, -apple-system, sans-serif";
+        const snippet = unlocked ? formatPrimary(v.text, state.langMode).slice(0, 28) + "..." : formatPrimary(UI_TEXT.bibleLockedBadge, state.langMode);
+        ctx.fillText(snippet, w * 0.565, y + 40);
+      }
+    } else if (tab === "songs") {
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(UI_TEXT.bibleTabSongs, state.langMode), w * 0.27, 98);
+      drawGoldenHarp(ctx, w * 0.27, 186, 1, t);
+      drawMusicNote(ctx, w * 0.21, 134, 9, PALETTE.sunGold);
+      drawMusicNote(ctx, w * 0.33, 128, 9, PALETTE.sashCrimson);
+      for (let i = 0; i < HYMN_SCORES.length; i++) {
+        const song = HYMN_SCORES[i];
+        const unlocked = state.unlockedSongs.indexOf(song.id) >= 0;
+        const y = 62 + i * 76;
+        drawRoundedRect(ctx, w * 0.54, y, w * 0.39, 64, 12);
+        ctx.fillStyle = unlocked ? "#FFF7E5" : "#EFE3CC";
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = unlocked ? PALETTE.skyAccent : "#B8A58B";
+        ctx.stroke();
+        ctx.textAlign = "left";
+        ctx.fillStyle = unlocked ? PALETTE.ink : PALETTE.mutedInk;
+        ctx.font = "800 12.5px system-ui, -apple-system, sans-serif";
+        ctx.fillText(formatPrimary(song.title, state.langMode), w * 0.565, y + 28);
+        ctx.fillStyle = unlocked ? PALETTE.skyAccent : PALETTE.mutedInk;
+        ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+        ctx.fillText(
+          unlocked ? String(song.tempoBpm) + " BPM | " + song.meter : formatPrimary(UI_TEXT.bibleLockedBadge, state.langMode),
+          w * 0.565,
+          y + 48
+        );
+      }
+    } else {
+      ctx.fillStyle = PALETTE.ink;
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(formatPrimary(UI_TEXT.bibleTabKindness, state.langMode), w * 0.27, 98);
+      drawLeaf(ctx, w * 0.22, 168, 16, "gold", -0.35);
+      drawLeaf(ctx, w * 0.32, 174, 16, "olive", 0.35);
+      drawLeaf(ctx, w * 0.27, 214, 16, "crimson", 0.1);
+      ctx.fillStyle = PALETTE.mutedInk;
+      ctx.font = "600 11.5px system-ui, -apple-system, sans-serif";
+      ctx.fillText(String(state.gardenDecorations.length) + " / 8", w * 0.27, 266);
+      for (let i = 0; i < KINDNESS_IDEAS.length; i++) {
+        const y = 58 + i * 62;
+        drawRoundedRect(ctx, w * 0.54, y, w * 0.39, 52, 10);
+        ctx.fillStyle = "#FFF7E5";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = PALETTE.oliveGreen;
+        ctx.stroke();
+        drawLeaf(ctx, w * 0.568, y + 26, 9, i % 2 === 0 ? "gold" : "olive", 0.2);
+        ctx.textAlign = "left";
+        ctx.fillStyle = PALETTE.ink;
+        ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+        ctx.fillText(formatPrimary(KINDNESS_IDEAS[i], state.langMode).slice(0, 32) + "...", w * 0.59, y + 30);
+      }
+    }
+  }
   function renderStageCanvas(ctx, state) {
     const w = STAGE_LOGICAL_W;
     const h = STAGE_LOGICAL_H;
-    const t = state.elapsedSec;
+    const t = state.reducedMotion ? 0 : state.elapsedSec;
     ctx.clearRect(0, 0, w, h);
+    if (state.phase === "opening") {
+      renderOpeningScene(ctx, state, w, h);
+      drawStorybookFrame(ctx, w, h);
+      return;
+    }
+    if (state.phase === "music_room") {
+      renderMusicRoom(ctx, state, w, h, t);
+      drawStorybookFrame(ctx, w, h);
+      return;
+    }
+    if (state.phase === "gospel_spread") {
+      renderGospelSpread(ctx, state, w, h, t);
+      drawStorybookFrame(ctx, w, h);
+      return;
+    }
+    if (state.phase === "thankful_bible") {
+      renderThankfulBible(ctx, state, w, h, t);
+      drawStorybookFrame(ctx, w, h);
+      return;
+    }
     if (state.phase === "title") {
-      drawGalileeBackdrop(ctx, w, h, t);
-      drawGratitudeOliveTree(ctx, w * 0.77, h - 34, 175, 175, [], t, state.treeRustleTimer);
+      drawLayeredGalileeScene(ctx, w, h, t, state.reducedMotion, {
+        treeRustleTimer: state.treeRustleTimer
+      });
       if (state.jesusGlowTimer > 0) {
         drawSunRays(ctx, w * 0.34, h - 120, 120, t, 0.36);
         drawHeartBurst(ctx, w * 0.34, h - 122, state.jesusGlowTimer / 2.4, t);
       }
-      drawJesus(
+      drawJesusActor(
         ctx,
-        w * 0.34,
-        h - 36,
-        1.32,
-        state.jesusGlowTimer > 0 ? "celebrate" : "welcome",
-        t
+        w * 0.32,
+        h - 26,
+        172,
+        state.jesusGlowTimer > 0 ? "bless" : "welcome",
+        t,
+        state.reducedMotion
       );
-      drawChildFriend(
+      drawBoyActor(
         ctx,
-        w * 0.56,
-        h - 32,
-        0.92,
-        "#D46A43",
-        true,
-        state.friendHopTimer > 0 ? t * 2.4 : t
+        w * 0.55,
+        h - 24,
+        118,
+        state.friendHopTimer > 0 ? "smile" : "idle",
+        t,
+        state.reducedMotion
       );
       if (state.friendHopTimer > 0) {
-        drawStar(ctx, w * 0.56 - 20, h - 98, 8, PALETTE.sunGold);
-        drawStar(ctx, w * 0.56 + 20, h - 94, 8, PALETTE.sunGold);
+        drawStar(ctx, w * 0.55 - 20, h - 120, 8, PALETTE.sunGold);
+        drawStar(ctx, w * 0.55 + 20, h - 116, 8, PALETTE.sunGold);
       }
-      drawWovenBasket(ctx, w * 0.16, h - 38, 0.78, 3);
-      drawFloatingLeaves(ctx, w, h, t);
+      drawDoveActor(ctx, w * 0.14, h * 0.33, 66, "perch", t, state.reducedMotion, true);
+      drawLayeredBasket(ctx, w * 0.14, h - 42, 68, 3, 1);
+      drawFloatingLeaves(ctx, w, h, t, state.reducedMotion);
       drawTitleBanner(ctx, state, w);
-      drawEasterOverlay(ctx, state, w, w * 0.34, w * 0.77, w * 0.56, 106);
+      drawEasterOverlay(ctx, state, w, w * 0.32, w * 0.8, w * 0.55, 106);
       drawStorybookFrame(ctx, w, h);
       return;
     }
     if (state.phase === "pass_banner") {
-      drawGalileeBackdrop(ctx, w, h, t);
+      drawLayeredGalileeScene(ctx, w, h, t, state.reducedMotion);
       drawSunRays(ctx, w * 0.5, 165, 140, t, 0.28);
-      drawJesus(ctx, w * 0.5, 250, 1.3, "welcome", t);
-      drawFloatingLeaves(ctx, w, h, t);
+      drawJesusActor(ctx, w * 0.5, 270, 168, "welcome", t, state.reducedMotion);
+      drawFloatingLeaves(ctx, w, h, t, state.reducedMotion);
       drawRoundedRect(ctx, 36, 286, w - 72, 110, 20);
-      ctx.fillStyle = "rgba(255, 248, 235, 0.94)";
+      ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
       ctx.fill();
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = PALETTE.ink;
@@ -4327,31 +7452,32 @@ var __ThankfulJesusBundle = (() => {
       return;
     }
     if (state.phase === "stage_intro") {
-      drawGalileeBackdrop(ctx, w, h, t);
+      drawLayeredGalileeScene(ctx, w, h, t, state.reducedMotion);
       const stageId = STAGE_SEQUENCE[state.stageIndex];
       drawSunRays(ctx, w * 0.5, 175, 145, t, 0.25);
       if (stageId === "loaves_and_fish") {
-        drawJesus(ctx, w * 0.5, 275, 1.32, "bless", t);
-        drawWovenBasket(ctx, w * 0.5, 336, 1.2, 3);
-        drawChildFriend(ctx, w * 0.24, 305, 0.95, "#6BA8C9", true, t);
+        drawJesusActor(ctx, w * 0.55, 290, 165, "bless", t, state.reducedMotion);
+        drawBoyActor(ctx, w * 0.25, 294, 112, "idle", t, state.reducedMotion);
+        drawLayeredBasket(ctx, w * 0.42, 314, 72, 5, 2);
       } else if (stageId === "run_back_to_jesus") {
-        drawJesus(ctx, w * 0.34, 286, 1.28, "welcome", t);
-        drawChildFriend(ctx, w * 0.68, 294, 1.05, "#D46A43", true, t);
-        drawBlessingToken(ctx, w * 0.52, 192, 1.15, t);
+        drawJesusActor(ctx, w * 0.22, 294, 152, "welcome", t, state.reducedMotion);
+        for (let i = 0; i < 9; i++) {
+          drawChildFriend(ctx, w * (0.46 + i % 5 * 0.09), 266 + Math.floor(i / 5) * 26, 0.54, i % 2 === 0 ? "#D8C6A8" : "#B59E7D", false, t + i);
+        }
+        drawSamaritanTraveler(ctx, w * 0.74, 304, 1, "turn", t, state.reducedMotion);
       } else if (stageId === "david_harp") {
-        drawJesus(ctx, w * 0.25, 288, 1.22, "welcome", t);
+        drawJesusActor(ctx, w * 0.25, 292, 152, "welcome", t, state.reducedMotion);
         drawChildFriend(ctx, w * 0.55, 292, 1.02, "#6BA8C9", true, t);
         drawGoldenHarp(ctx, w * 0.68, 266, 1.15, t);
         drawLittleSheep(ctx, w * 0.84, 300, 1.1, t);
         drawMusicNote(ctx, w * 0.56, 178, 1, "#D46A43", true);
         drawMusicNote(ctx, w * 0.72, 162, 0.9, "#6F9463", false);
       } else {
-        drawJesus(ctx, w * 0.3, 288, 1.2, "celebrate", t);
-        drawGratitudeOliveTree(ctx, w * 0.72, 298, 155, 155, [], t);
+        drawJesusActor(ctx, w * 0.3, 292, 152, "welcome", t, state.reducedMotion);
         drawStar(ctx, w * 0.5, 146, 22, PALETTE.sunGold);
       }
       drawRoundedRect(ctx, 24, 18, w - 48, 66, 16);
-      ctx.fillStyle = "rgba(255, 248, 235, 0.94)";
+      ctx.fillStyle = "rgba(255, 243, 216, 0.94)";
       ctx.fill();
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = PALETTE.ink;
@@ -4382,10 +7508,10 @@ var __ThankfulJesusBundle = (() => {
       return;
     }
     if (state.phase === "stage_complete") {
-      drawGalileeBackdrop(ctx, w, h, t);
+      drawLayeredGalileeScene(ctx, w, h, t, state.reducedMotion);
       drawSunRays(ctx, w * 0.5, 150, 170, t, 0.34);
-      drawJesus(ctx, w * 0.5, 266, 1.32, "celebrate", t);
-      drawFloatingLeaves(ctx, w, h, t);
+      drawJesusActor(ctx, w * 0.5, 278, 168, "bless", t, state.reducedMotion);
+      drawFloatingLeaves(ctx, w, h, t, state.reducedMotion);
       const lastRes = state.results[state.results.length - 1];
       const stars = lastRes ? lastRes.stars : 3;
       for (let i = 0; i < 3; i++) {
@@ -4400,7 +7526,7 @@ var __ThankfulJesusBundle = (() => {
       if (lastRes) {
         const verse = getVerseById(lastRes.verseUnlocked);
         drawRoundedRect(ctx, 26, 294, w - 52, 118, 18);
-        ctx.fillStyle = "rgba(255, 248, 235, 0.95)";
+        ctx.fillStyle = "rgba(255, 243, 216, 0.95)";
         ctx.fill();
         ctx.lineWidth = 2.5;
         ctx.strokeStyle = PALETTE.ink;
@@ -4425,47 +7551,38 @@ var __ThankfulJesusBundle = (() => {
       }
       return;
     }
-    drawGalileeBackdrop(ctx, w, h, t);
+    drawEveningGardenBackdrop(ctx, w, h, t, state.reducedMotion, state.prayers, state.treeRustleTimer);
     if (state.phase === "journey_finale") {
-      drawSunRays(ctx, w * 0.5, 128, 185, t, 0.3);
-      drawFloatingLeaves(ctx, w, h, t);
+      drawSunRays(ctx, w * 0.5, 128, 185, t, 0.25);
+      drawFloatingLeaves(ctx, w, h, t, state.reducedMotion);
     }
-    drawGratitudeOliveTree(ctx, w * 0.64, h - 30, 224, 248, state.prayers, t, state.treeRustleTimer);
     if (state.jesusGlowTimer > 0) {
       drawSunRays(ctx, w * 0.24, h - 118, 115, t, 0.35);
       drawHeartBurst(ctx, w * 0.24, h - 120, state.jesusGlowTimer / 2.4, t);
     }
-    drawJesus(
+    drawJesusActor(
       ctx,
-      w * 0.24,
-      h - 32,
-      1.28,
-      state.phase === "journey_finale" || state.jesusGlowTimer > 0 ? "celebrate" : "welcome",
-      t
+      w * 0.22,
+      h - 24,
+      162,
+      state.phase === "journey_finale" || state.jesusGlowTimer > 0 ? "bless" : "listen",
+      t,
+      state.reducedMotion
     );
-    drawChildFriend(
+    drawBoyActor(
       ctx,
       w * 0.42,
-      h - 26,
-      0.85,
-      "#D46A43",
-      true,
-      state.friendHopTimer > 0 ? t * 2.4 : t
+      h - 22,
+      108,
+      state.friendHopTimer > 0 ? "smile" : "idle",
+      t,
+      state.reducedMotion
     );
     if (state.friendHopTimer > 0) {
-      drawStar(ctx, w * 0.42 - 18, h - 88, 7.5, PALETTE.sunGold);
-      drawStar(ctx, w * 0.42 + 18, h - 84, 7.5, PALETTE.sunGold);
+      drawStar(ctx, w * 0.42 - 18, h - 108, 7.5, PALETTE.sunGold);
+      drawStar(ctx, w * 0.42 + 18, h - 104, 7.5, PALETTE.sunGold);
     }
-    if (state.phase === "journey_finale") {
-      for (let i = 0; i < 3; i++) {
-        const a = t * 1.4 + i * 2.1;
-        ctx.beginPath();
-        safeArc(ctx, w * 0.5 + Math.cos(a) * 145, 58 + Math.sin(a) * 16, 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = PALETTE.sunGold;
-        ctx.fill();
-      }
-    }
-    drawEasterOverlay(ctx, state, w, w * 0.24, w * 0.64, w * 0.42, 18);
+    drawEasterOverlay(ctx, state, w, w * 0.22, w * 0.67, w * 0.42, 18);
     drawStorybookFrame(ctx, w, h);
   }
 
@@ -4683,6 +7800,161 @@ var __ThankfulJesusBundle = (() => {
     }
   };
 
+  // thankful_jesus/ts/storage.ts
+  var STORAGE_KEY = "thankful_jesus_v2_progress";
+  var SCHEMA_VERSION = 2;
+  var VALID_STAGES = ["loaves_and_fish", "run_back_to_jesus", "david_harp", "verse_builder"];
+  var VALID_VERSES = ["john_6_11", "luke_17_15_16", "psalm_100_4", "psalm_107_1", "thess_5_18"];
+  var VALID_SONGS = ["jesus_loves_me", "amazing_grace", "doxology", "what_a_friend"];
+  var VALID_DECORATIONS = ["jesus_love", "bible", "family", "church", "food", "healing", "creation", "joy"];
+  function createDefaultSavedProgress() {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      unlockedStories: [],
+      unlockedVerses: [],
+      unlockedSongs: ["jesus_loves_me"],
+      gardenDecorations: [],
+      bestScores: {},
+      preferences: {
+        ageMode: "explorer",
+        langMode: "dual",
+        muted: false,
+        autoRead: false,
+        harpMusic: true,
+        reducedMotion: false
+      }
+    };
+  }
+  function uniqueValid(arr, allowed) {
+    if (!Array.isArray(arr)) {
+      return [];
+    }
+    const out = [];
+    for (let i = 0; i < arr.length; i++) {
+      const v = arr[i];
+      if (typeof v === "string" && allowed.indexOf(v) >= 0 && out.indexOf(v) < 0) {
+        out.push(v);
+      }
+    }
+    return out;
+  }
+  function sanitizeLoadedProgress(raw) {
+    const def = createDefaultSavedProgress();
+    if (!raw || typeof raw !== "object") {
+      return def;
+    }
+    const obj = raw;
+    if (obj.schemaVersion !== SCHEMA_VERSION) {
+      return def;
+    }
+    const unlockedStories = uniqueValid(obj.unlockedStories, VALID_STAGES);
+    const unlockedVerses = uniqueValid(obj.unlockedVerses, VALID_VERSES);
+    const unlockedSongs = uniqueValid(obj.unlockedSongs, VALID_SONGS);
+    if (unlockedSongs.indexOf("jesus_loves_me") < 0) {
+      unlockedSongs.unshift("jesus_loves_me");
+    }
+    const gardenDecorations = uniqueValid(obj.gardenDecorations, VALID_DECORATIONS);
+    const bestScores = {};
+    if (obj.bestScores && typeof obj.bestScores === "object") {
+      const bs = obj.bestScores;
+      for (let i = 0; i < VALID_STAGES.length; i++) {
+        const st = VALID_STAGES[i];
+        const rec = bs[st];
+        if (rec && typeof rec === "object") {
+          const r = rec;
+          const stars = typeof r.stars === "number" && Number.isFinite(r.stars) ? Math.max(1, Math.min(3, Math.round(r.stars))) : 1;
+          const score = typeof r.score === "number" && Number.isFinite(r.score) ? Math.max(0, Math.round(r.score)) : 0;
+          bestScores[st] = { stars, score };
+        }
+      }
+    }
+    const prefsObj = obj.preferences && typeof obj.preferences === "object" ? obj.preferences : {};
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      unlockedStories,
+      unlockedVerses,
+      unlockedSongs,
+      gardenDecorations,
+      bestScores,
+      preferences: {
+        ageMode: prefsObj.ageMode === "adventurer" ? "adventurer" : "explorer",
+        langMode: prefsObj.langMode === "en" || prefsObj.langMode === "zh" ? prefsObj.langMode : "dual",
+        muted: Boolean(prefsObj.muted),
+        autoRead: Boolean(prefsObj.autoRead),
+        harpMusic: prefsObj.harpMusic === void 0 ? true : Boolean(prefsObj.harpMusic),
+        reducedMotion: Boolean(prefsObj.reducedMotion)
+      }
+    };
+  }
+  var inMemoryFallback = createDefaultSavedProgress();
+  function loadSavedProgress(storageOverride) {
+    const store = storageOverride || (typeof localStorage !== "undefined" ? localStorage : null);
+    if (!store) {
+      return inMemoryFallback;
+    }
+    let txt = null;
+    try {
+      txt = store.getItem(STORAGE_KEY);
+    } catch {
+      return inMemoryFallback;
+    }
+    if (!txt) {
+      return createDefaultSavedProgress();
+    }
+    try {
+      const parsed = JSON.parse(txt);
+      const clean = sanitizeLoadedProgress(parsed);
+      inMemoryFallback = clean;
+      return clean;
+    } catch {
+      inMemoryFallback = createDefaultSavedProgress();
+      return inMemoryFallback;
+    }
+  }
+  function extractSavedProgress(state) {
+    return sanitizeLoadedProgress({
+      schemaVersion: SCHEMA_VERSION,
+      unlockedStories: state.unlockedStories,
+      unlockedVerses: state.savedVerses,
+      unlockedSongs: state.unlockedSongs,
+      gardenDecorations: state.gardenDecorations,
+      bestScores: state.bestScores,
+      preferences: {
+        ageMode: state.ageMode,
+        langMode: state.langMode,
+        muted: state.muted,
+        autoRead: state.autoRead,
+        harpMusic: state.harpMusic,
+        reducedMotion: state.reducedMotion
+      }
+    });
+  }
+  function saveProgress(progress, storageOverride) {
+    const clean = sanitizeLoadedProgress(progress);
+    inMemoryFallback = clean;
+    const store = storageOverride || (typeof localStorage !== "undefined" ? localStorage : null);
+    if (!store) {
+      return false;
+    }
+    try {
+      store.setItem(STORAGE_KEY, JSON.stringify(clean));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function resetSavedProgress(storageOverride) {
+    inMemoryFallback = createDefaultSavedProgress();
+    const store = storageOverride || (typeof localStorage !== "undefined" ? localStorage : null);
+    if (store) {
+      try {
+        store.removeItem(STORAGE_KEY);
+      } catch {
+      }
+    }
+    return inMemoryFallback;
+  }
+
   // thankful_jesus/ts/app.ts
   function makeDualButtonContent(text, langMode) {
     const wrap = document.createElement("span");
@@ -4716,6 +7988,28 @@ var __ThankfulJesusBundle = (() => {
     }
     return box;
   }
+  function canvasEventToNorm(canvas, clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      return { xNorm: 0.5, yNorm: 0.5 };
+    }
+    const logicalAspect = STAGE_LOGICAL_W / STAGE_LOGICAL_H;
+    const rectAspect = rect.width / rect.height;
+    let drawW = rect.width;
+    let drawH = rect.height;
+    let offsetX = 0;
+    let offsetY = 0;
+    if (rectAspect > logicalAspect) {
+      drawW = rect.height * logicalAspect;
+      offsetX = (rect.width - drawW) * 0.5;
+    } else if (rectAspect < logicalAspect) {
+      drawH = rect.width / logicalAspect;
+      offsetY = (rect.height - drawH) * 0.5;
+    }
+    const xNorm = Math.max(0, Math.min(1, (clientX - rect.left - offsetX) / drawW));
+    const yNorm = Math.max(0, Math.min(1, (clientY - rect.top - offsetY) / drawH));
+    return { xNorm, yNorm };
+  }
   function mountThankfulJesusApp() {
     if (typeof document === "undefined") {
       return;
@@ -4745,14 +8039,21 @@ var __ThankfulJesusBundle = (() => {
       return;
     }
     const stageCtx = ctx;
+    const prefersReduced = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const initialSaved = loadSavedProgress();
     const state = createInitialState({
-      ageMode: "explorer",
-      langMode: "dual",
       playMode: "solo",
-      seed: Date.now() & 268435455
+      seed: Date.now() & 268435455,
+      reducedMotion: prefersReduced || initialSaved.preferences.reducedMotion,
+      savedProgress: initialSaved
     });
+    let lastSavedJson = JSON.stringify(extractSavedProgress(state));
     const audio = new JourneyAudio();
     const speech = new JourneySpeech();
+    const narration = new NarrationController(speech, audio);
+    void sharedAssetStore.preloadGroup("opening").then(() => {
+      void sharedAssetStore.preloadGroup("menu");
+    });
     let selectedSticker = "jesus_love";
     let selectedLeafColor = "gold";
     let draftAuthor = "";
@@ -4779,6 +8080,9 @@ var __ThankfulJesusBundle = (() => {
       stageCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     function getCurrentSpeechPayload() {
+      if (state.phase === "opening") {
+        return state.opening.step === "waiting_gesture" ? UI_TEXT.openingInvite : UI_TEXT.openingNarration;
+      }
       if (state.phase === "title") {
         return {
           en: UI_TEXT.gameTitle.en + ". " + UI_TEXT.gameSubtitle.en,
@@ -4794,16 +8098,25 @@ var __ThankfulJesusBundle = (() => {
       }
       if (state.phase === "stage_play" && state.stageState) {
         if (state.stageState.kind === "loaves_and_fish") {
+          const sub = state.stageState.subPhase;
+          if (sub === "story_intro") return UI_TEXT.s1IntroNarration;
+          if (sub === "collect_food") return UI_TEXT.s1FindHint;
+          if (sub === "offer_basket") return UI_TEXT.s1OfferHint;
+          if (sub === "give_thanks") return UI_TEXT.s1ThanksNarration;
+          if (sub === "share_food") return UI_TEXT.s1SlideHint;
+          if (sub === "gather_leftovers") return UI_TEXT.s1GatherHint;
+          if (sub === "reveal_miracle") return UI_TEXT.s1RevealNarration;
           const v = getVerseById("john_6_11");
-          return v.text;
+          return {
+            en: v.reference.en + ". " + v.text.en + " " + UI_TEXT.s1ShareTodayQ.en,
+            zh: v.reference.zh + "\u3002" + v.text.zh + " " + UI_TEXT.s1ShareTodayQ.zh
+          };
         }
         if (state.stageState.kind === "run_back_to_jesus") {
-          const v = getVerseById("luke_17_15_16");
-          return v.text;
+          return getVerseById("luke_17_15_16").text;
         }
         if (state.stageState.kind === "david_harp") {
-          const v = getVerseById("psalm_100_4");
-          return v.text;
+          return getVerseById("psalm_100_4").text;
         }
         if (state.stageState.subPhase === "quiz") {
           const q = QUIZ_QUESTIONS[state.stageState.quizQueue[state.stageState.quizCursor]];
@@ -4824,11 +8137,15 @@ var __ThankfulJesusBundle = (() => {
       }
       if (state.phase === "journey_finale") {
         const v = getVerseById("thess_5_18");
-        const prayerEn = state.prayers.map((p) => p.message).join(". ");
-        return {
-          en: v.text.en + (prayerEn ? " " + prayerEn : ""),
-          zh: v.text.zh + (prayerEn ? " " + prayerEn : "")
-        };
+        return v.text;
+      }
+      if (state.phase === "gospel_spread") {
+        const slide = state.gospelSpread ? state.gospelSpread.slideIndex : 0;
+        const slideTexts = [UI_TEXT.gospelSlide1, UI_TEXT.gospelSlide2, UI_TEXT.gospelSlide3];
+        return slideTexts[slide] || UI_TEXT.gospelTitle;
+      }
+      if (state.phase === "thankful_bible") {
+        return UI_TEXT.bibleTitle;
       }
       if (state.phase === "prayer_card") {
         return UI_TEXT.prayerHeader;
@@ -4843,36 +8160,41 @@ var __ThankfulJesusBundle = (() => {
           state.langMode,
           getVerseById("thess_5_18").text
         );
-        speech.speakSequence(segs);
+        narration.speakSequence("finale", segs);
         return;
       }
       if (state.phase === "prayer_card" && state.prayers.length > 0) {
         const segs = buildPrayerTreeSegments(state.prayers, state.langMode);
-        speech.speakSequence(segs);
+        narration.speakSequence("prayer_tree", segs);
         return;
       }
       const payload = getCurrentSpeechPayload();
       if (payload) {
-        speech.speakLocalized(payload, state.langMode);
+        narration.speakCue({ id: state.phase, speaker: "narrator", text: payload }, state.langMode);
       }
     }
     function maybeAutoRead() {
-      if (!state.autoRead || state.muted || !speech.isSupported()) {
+      if (!state.autoRead || state.muted || !narration.isSupported()) {
         return;
       }
-      const key = state.phase + ":" + String(state.stageIndex) + ":" + (state.stageState && state.stageState.kind === "verse_builder" ? state.stageState.subPhase + ":" + String(state.stageState.quizCursor) : "");
+      const subKey = state.stageState && state.stageState.kind === "loaves_and_fish" ? state.stageState.subPhase : state.stageState && state.stageState.kind === "verse_builder" ? state.stageState.subPhase + ":" + String(state.stageState.quizCursor) : "";
+      const key = state.phase + ":" + String(state.stageIndex) + ":" + subKey;
       if (key === lastSpokenAutoKey) {
         return;
       }
-      if (state.phase === "stage_intro" || state.phase === "stage_complete" || state.phase === "journey_finale") {
+      if (state.phase === "stage_intro" || state.phase === "stage_complete" || state.phase === "journey_finale" || state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish") {
         lastSpokenAutoKey = key;
         const payload = getCurrentSpeechPayload();
         if (payload) {
-          speech.speakLocalized(payload, state.langMode);
+          narration.speakCue({ id: key, speaker: "narrator", text: payload }, state.langMode);
         }
       }
     }
     function updateTopBar() {
+      if (typeof document !== "undefined") {
+        const isCin = state.phase === "opening" || state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish" && (state.stageState.subPhase === "story_intro" || state.stageState.subPhase === "give_thanks" || state.stageState.subPhase === "reveal_miracle");
+        document.body.classList.toggle("is-cinematic", Boolean(isCin));
+      }
       if (backLink) {
         backLink.textContent = "<- " + formatPrimary(UI_TEXT.backGames, state.langMode);
       }
@@ -4900,8 +8222,13 @@ var __ThankfulJesusBundle = (() => {
         return;
       }
       if (hudListenBtn) {
-        hudListenBtn.style.display = speech.isSupported() ? "inline-flex" : "none";
+        hudListenBtn.style.display = narration.isSupported() ? "inline-flex" : "none";
         hudListenBtn.textContent = formatPrimary(UI_TEXT.listenBtn, state.langMode);
+      }
+      if (state.phase === "opening") {
+        hudTitle.textContent = formatPrimary(UI_TEXT.gameTitle, state.langMode);
+        hudMeter.textContent = formatPrimary(UI_TEXT.openBibleBtn, state.langMode);
+        return;
       }
       if (state.phase === "title") {
         hudTitle.textContent = formatPrimary(UI_TEXT.gameTitle, state.langMode);
@@ -4909,6 +8236,26 @@ var __ThankfulJesusBundle = (() => {
           state.ageMode === "explorer" ? UI_TEXT.explorerLabel : UI_TEXT.adventurerLabel,
           state.langMode
         );
+        return;
+      }
+      if (state.phase === "pass_banner") {
+        hudTitle.textContent = formatPrimary(UI_TEXT.friendPrefix, state.langMode) + " " + String(state.activePlayerIndex + 1);
+        hudMeter.textContent = String(state.stageIndex + 1) + "/" + String(STAGE_SEQUENCE.length);
+        return;
+      }
+      if (state.phase === "music_room") {
+        hudTitle.textContent = formatPrimary(UI_TEXT.musicRoomBtn, state.langMode);
+        hudMeter.textContent = formatPrimary(getHymnScore(state.musicRoom.songId).title, state.langMode);
+        return;
+      }
+      if (state.phase === "gospel_spread") {
+        hudTitle.textContent = formatPrimary(UI_TEXT.gospelTitle, state.langMode);
+        hudMeter.textContent = String((state.gospelSpread ? state.gospelSpread.slideIndex : 0) + 1) + " / 3";
+        return;
+      }
+      if (state.phase === "thankful_bible") {
+        hudTitle.textContent = formatPrimary(UI_TEXT.bibleTitle, state.langMode);
+        hudMeter.textContent = String(state.unlockedStories.length) + " / " + String(STAGE_SEQUENCE.length);
         return;
       }
       if (state.phase === "stage_intro") {
@@ -4924,14 +8271,23 @@ var __ThankfulJesusBundle = (() => {
         const stageId = state.stageState.kind;
         hudTitle.textContent = formatPrimary(STAGE_TEXT[stageId].shortTitle, state.langMode);
         if (state.stageState.kind === "loaves_and_fish") {
-          const timerStr = state.ageMode === "adventurer" ? " | " + String(Math.ceil(state.stageState.timeLeftSec)) + "s" : "";
-          hudMeter.textContent = formatPrimary(UI_TEXT.s1HudUnit, state.langMode) + " " + String(state.stageState.sharedCount) + "/" + String(state.stageState.targetCount) + timerStr;
-        } else if (state.stageState.kind === "run_back_to_jesus") {
-          const timerStr = state.ageMode === "adventurer" ? " | " + String(Math.ceil(state.stageState.timeLeftSec)) + "s" : "";
-          if (state.stageState.subPhase === "turn_back") {
-            hudMeter.textContent = formatPrimary(UI_TEXT.s2HudTurn, state.langMode) + " " + String(Math.round(state.stageState.turnBackProgress)) + "%" + timerStr;
+          const s = state.stageState;
+          if (s.subPhase === "collect_food") {
+            hudMeter.textContent = formatPrimary(UI_TEXT.s1BreadUnit, state.langMode) + " " + String(s.loavesCollected) + "/5 | " + formatPrimary(UI_TEXT.s1FishUnit, state.langMode) + " " + String(s.fishCollected) + "/2";
+          } else if (s.subPhase === "share_food") {
+            const timerStr = state.ageMode === "adventurer" ? " | " + String(Math.ceil(s.timeLeftSec)) + "s" : "";
+            hudMeter.textContent = formatPrimary(UI_TEXT.s1HudUnit, state.langMode) + " " + String(s.sharedCount) + "/" + String(s.targetCount) + timerStr;
+          } else if (s.subPhase === "gather_leftovers" || s.subPhase === "reveal_miracle") {
+            hudMeter.textContent = formatPrimary(UI_TEXT.s1BasketsUnit, state.langMode) + " " + String(s.subPhase === "reveal_miracle" ? 12 : s.leftoverBaskets) + "/12";
           } else {
+            hudMeter.textContent = formatPrimary(STAGE_TEXT.loaves_and_fish.shortTitle, state.langMode);
+          }
+        } else if (state.stageState.kind === "run_back_to_jesus") {
+          const timerStr = state.ageMode === "adventurer" && state.stageState.subPhase === "road" ? " | " + String(Math.ceil(state.stageState.timeLeftSec)) + "s" : "";
+          if (state.stageState.subPhase === "road") {
             hudMeter.textContent = formatPrimary(UI_TEXT.s2HudRoad, state.langMode) + " " + String(state.stageState.sparklesCollected) + "/" + String(state.stageState.targetSparkles) + timerStr;
+          } else {
+            hudMeter.textContent = formatPrimary(UI_TEXT.s2HudTurn, state.langMode) + " " + String(state.stageState.footprintsStepped) + "/" + String(state.stageState.footprintsTotal);
           }
         } else if (state.stageState.kind === "david_harp") {
           const timerStr = state.ageMode === "adventurer" ? " | " + String(Math.ceil(state.stageState.timeLeftSec)) + "s" : "";
@@ -4961,15 +8317,17 @@ var __ThankfulJesusBundle = (() => {
     }
     function computeDeckKey() {
       let extra = "";
-      if (state.stageState) {
+      if (state.phase === "opening") {
+        extra = state.opening.step;
+      } else if (state.stageState) {
         if (state.stageState.kind === "loaves_and_fish") {
-          extra = state.stageState.prayedWithJesus ? "prayed" : "wait_pray";
+          extra = state.stageState.subPhase + ":" + String(state.stageState.loavesCollected) + ":" + String(state.stageState.fishCollected) + ":" + String(state.stageState.basketFoodReady) + ":" + String(state.stageState.deliveriesCount) + ":" + String(state.stageState.leftoverBaskets);
         } else if (state.stageState.kind === "run_back_to_jesus") {
-          extra = state.stageState.subPhase;
+          extra = state.stageState.subPhase + ":" + String(state.stageState.footprintsStepped);
         } else if (state.stageState.kind === "david_harp") {
-          extra = "harp";
+          extra = state.stageState.subPhase;
         } else {
-          extra = state.stageState.subPhase + ":" + String(state.stageState.verseCursor) + ":" + String(state.stageState.placedTileIds.length) + ":" + String(state.stageState.wrongShakeTileId || "") + ":" + String(state.stageState.wrongShakeWasDecoy) + ":" + String(state.stageState.quizCursor) + ":" + state.stageState.quizFeedback;
+          extra = state.stageState.subPhase + ":" + String(state.stageState.verseCursor) + ":" + String(state.stageState.revealedCueCount) + ":" + String(state.stageState.placedTileIds.length) + ":" + String(state.stageState.wrongShakeTileId || "") + ":" + String(state.stageState.wrongShakeWasDecoy) + ":" + String(state.stageState.quizCursor) + ":" + state.stageState.quizFeedback;
         }
       }
       return [
@@ -4984,6 +8342,18 @@ var __ThankfulJesusBundle = (() => {
         String(state.promptIndex),
         String(state.autoRead),
         String(state.harpMusic),
+        String(state.reducedMotion),
+        String(state.directDestination),
+        String(state.gospelSpread ? state.gospelSpread.slideIndex : -1),
+        state.musicRoom.mode,
+        state.musicRoom.songId,
+        String(state.musicRoom.playing),
+        state.thankfulBible.tab,
+        String(state.thankfulBible.confirmReset),
+        String(state.thankfulBible.selectedId || ""),
+        String(state.unlockedStories.length),
+        String(state.savedVerses.length),
+        String(state.unlockedSongs.length),
         selectedSticker,
         selectedLeafColor,
         extra
@@ -4998,6 +8368,42 @@ var __ThankfulJesusBundle = (() => {
       controlDeck.innerHTML = "";
       const stack = document.createElement("div");
       stack.className = "deck-stack";
+      if (state.phase === "opening") {
+        const card = document.createElement("div");
+        card.className = "story-card";
+        card.appendChild(
+          makeBilingualBlock(
+            state.opening.step === "waiting_gesture" ? UI_TEXT.openingInvite : UI_TEXT.openingNarration,
+            state.langMode
+          )
+        );
+        stack.appendChild(card);
+        if (state.opening.step === "waiting_gesture") {
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "primary-btn giant-btn";
+          openBtn.appendChild(makeDualButtonContent(UI_TEXT.openBibleBtn, state.langMode));
+          openBtn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "OPEN_BIBLE" });
+            syncAll(true);
+          });
+          stack.appendChild(openBtn);
+        }
+        const skipBtn = document.createElement("button");
+        skipBtn.type = "button";
+        skipBtn.className = "ghost-btn";
+        skipBtn.appendChild(makeDualButtonContent(UI_TEXT.skipOpeningBtn, state.langMode));
+        skipBtn.addEventListener("click", () => {
+          unlockAudio();
+          narration.stop();
+          applyAction(state, { type: "SKIP_OPENING" });
+          syncAll(true);
+        });
+        stack.appendChild(skipBtn);
+        controlDeck.appendChild(stack);
+        return;
+      }
       if (state.phase === "title") {
         const ageRow = document.createElement("div");
         ageRow.className = "seg-row";
@@ -5019,6 +8425,29 @@ var __ThankfulJesusBundle = (() => {
           ageRow.appendChild(btn);
         }
         stack.appendChild(ageRow);
+        const playerRow = document.createElement("div");
+        playerRow.className = "seg-row";
+        const pOpts = [
+          { playMode: "solo", count: 1, text: UI_TEXT.soloLabel },
+          { playMode: "pass_and_play", count: 2, text: UI_TEXT.pass2Label },
+          { playMode: "pass_and_play", count: 3, text: UI_TEXT.pass3Label },
+          { playMode: "pass_and_play", count: 4, text: UI_TEXT.pass4Label }
+        ];
+        for (let i = 0; i < pOpts.length; i++) {
+          const opt = pOpts[i];
+          const active = opt.playMode === "solo" && state.playMode === "solo" || opt.playMode === "pass_and_play" && state.playMode === "pass_and_play" && state.playerCount === opt.count;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "seg-btn" + (active ? " active" : "");
+          btn.appendChild(makeDualButtonContent(opt.text, state.langMode));
+          btn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "SET_PLAY_MODE", playMode: opt.playMode, playerCount: opt.count });
+            syncAll(true);
+          });
+          playerRow.appendChild(btn);
+        }
+        stack.appendChild(playerRow);
         const modeDesc = document.createElement("div");
         modeDesc.className = "mode-desc " + (state.ageMode === "adventurer" ? "adventurer" : "explorer");
         modeDesc.appendChild(
@@ -5028,41 +8457,366 @@ var __ThankfulJesusBundle = (() => {
           )
         );
         stack.appendChild(modeDesc);
-        if (speech.isSupported()) {
-          const speechRow = document.createElement("div");
-          speechRow.className = "seg-row";
-          const autoBtn = document.createElement("button");
-          autoBtn.type = "button";
-          autoBtn.className = "ghost-btn";
-          autoBtn.appendChild(
-            makeDualButtonContent(
-              state.autoRead ? UI_TEXT.autoReadOn : UI_TEXT.autoReadOff,
-              state.langMode
-            )
-          );
-          autoBtn.addEventListener("click", () => {
-            unlockAudio();
-            applyAction(state, { type: "TOGGLE_AUTO_READ" });
-            syncAll(true);
-          });
-          speechRow.appendChild(autoBtn);
-          stack.appendChild(speechRow);
-        }
         const startBtn = document.createElement("button");
         startBtn.type = "button";
         startBtn.className = "primary-btn giant-btn";
         startBtn.appendChild(makeDualButtonContent(UI_TEXT.startJourney, state.langMode));
         startBtn.addEventListener("click", () => {
           unlockAudio();
+          void sharedAssetStore.preloadGroup("stage1");
           applyAction(state, { type: "START_JOURNEY" });
           syncAll(true);
           maybeAutoRead();
         });
         stack.appendChild(startBtn);
+        const destRow = document.createElement("div");
+        destRow.className = "seg-row";
+        const musicRoomBtn = document.createElement("button");
+        musicRoomBtn.type = "button";
+        musicRoomBtn.className = "secondary-btn";
+        musicRoomBtn.appendChild(makeDualButtonContent(UI_TEXT.musicRoomBtn, state.langMode));
+        musicRoomBtn.addEventListener("click", () => {
+          unlockAudio();
+          applyAction(state, { type: "OPEN_MUSIC_ROOM" });
+          syncAll(true);
+        });
+        const gardenBtn = document.createElement("button");
+        gardenBtn.type = "button";
+        gardenBtn.className = "secondary-btn";
+        gardenBtn.appendChild(makeDualButtonContent(UI_TEXT.gardenDirectBtn, state.langMode));
+        gardenBtn.addEventListener("click", () => {
+          unlockAudio();
+          draftAuthor = "";
+          draftPrayer = "";
+          cachedPostcardCanvas = null;
+          applyAction(state, { type: "OPEN_GARDEN_DIRECT" });
+          syncAll(true);
+        });
+        destRow.appendChild(musicRoomBtn);
+        destRow.appendChild(gardenBtn);
+        const bibleBtn = document.createElement("button");
+        bibleBtn.type = "button";
+        bibleBtn.className = "secondary-btn";
+        bibleBtn.appendChild(makeDualButtonContent(UI_TEXT.thankfulBibleBtn, state.langMode));
+        bibleBtn.addEventListener("click", () => {
+          unlockAudio();
+          applyAction(state, { type: "OPEN_THANKFUL_BIBLE" });
+          syncAll(true);
+        });
+        destRow.appendChild(bibleBtn);
+        stack.appendChild(destRow);
+        const utilRow = document.createElement("div");
+        utilRow.className = "seg-row";
+        if (narration.isSupported()) {
+          const autoBtn = document.createElement("button");
+          autoBtn.type = "button";
+          autoBtn.className = "ghost-btn";
+          autoBtn.appendChild(
+            makeDualButtonContent(state.autoRead ? UI_TEXT.autoReadOn : UI_TEXT.autoReadOff, state.langMode)
+          );
+          autoBtn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "TOGGLE_AUTO_READ" });
+            syncAll(true);
+          });
+          utilRow.appendChild(autoBtn);
+        }
+        const motionBtn = document.createElement("button");
+        motionBtn.type = "button";
+        motionBtn.className = "ghost-btn";
+        motionBtn.appendChild(
+          makeDualButtonContent(state.reducedMotion ? UI_TEXT.reducedMotionOn : UI_TEXT.reducedMotionOff, state.langMode)
+        );
+        motionBtn.addEventListener("click", () => {
+          unlockAudio();
+          applyAction(state, { type: "TOGGLE_REDUCED_MOTION" });
+          syncAll(true);
+        });
+        utilRow.appendChild(motionBtn);
+        const replayOpenBtn = document.createElement("button");
+        replayOpenBtn.type = "button";
+        replayOpenBtn.className = "ghost-btn";
+        replayOpenBtn.appendChild(makeDualButtonContent(UI_TEXT.replayOpeningBtn, state.langMode));
+        replayOpenBtn.addEventListener("click", () => {
+          unlockAudio();
+          applyAction(state, { type: "REPLAY_OPENING" });
+          syncAll(true);
+        });
+        utilRow.appendChild(replayOpenBtn);
+        stack.appendChild(utilRow);
         const easterHint = document.createElement("div");
         easterHint.className = "deck-note";
         easterHint.textContent = formatLocalized(UI_TEXT.easterHint, state.langMode, " / ");
         stack.appendChild(easterHint);
+        controlDeck.appendChild(stack);
+        return;
+      }
+      if (state.phase === "music_room") {
+        const modeRow = document.createElement("div");
+        modeRow.className = "seg-row";
+        const modes = [
+          { id: "learn", text: UI_TEXT.musicModeLearn },
+          { id: "free_play", text: UI_TEXT.musicModeFree },
+          { id: "listen", text: UI_TEXT.musicModeListen },
+          { id: "sing_along", text: UI_TEXT.musicModeSing }
+        ];
+        for (let i = 0; i < modes.length; i++) {
+          const m = modes[i];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "seg-btn" + (state.musicRoom.mode === m.id ? " active" : "");
+          btn.appendChild(makeDualButtonContent(m.text, state.langMode));
+          btn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "SET_MUSIC_ROOM_MODE", mode: m.id });
+            syncAll(true);
+          });
+          modeRow.appendChild(btn);
+        }
+        stack.appendChild(modeRow);
+        const songRow = document.createElement("div");
+        songRow.className = "seg-row";
+        for (let i = 0; i < HYMN_SCORES.length; i++) {
+          const song = HYMN_SCORES[i];
+          const sBtn = document.createElement("button");
+          sBtn.type = "button";
+          sBtn.className = "seg-btn" + (state.musicRoom.songId === song.id ? " active" : "");
+          sBtn.textContent = formatPrimary(song.title, state.langMode).split(" ").slice(0, 2).join(" ");
+          sBtn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "SET_MUSIC_ROOM_MODE", mode: state.musicRoom.mode, songId: song.id });
+            syncAll(true);
+          });
+          songRow.appendChild(sBtn);
+        }
+        stack.appendChild(songRow);
+        const curSong = getHymnScore(state.musicRoom.songId);
+        if (state.musicRoom.mode === "sing_along" || state.musicRoom.mode === "listen") {
+          const lyricCard = document.createElement("div");
+          lyricCard.className = "verse-card";
+          lyricCard.appendChild(makeBilingualBlock(curSong.lyricsPublicDomain, state.langMode, "verse-main", "verse-sub"));
+          stack.appendChild(lyricCard);
+        }
+        const harpGrid = document.createElement("div");
+        harpGrid.className = "harp-grid eight-keys";
+        for (let i = 0; i < HARP_FULL_SPECS.length; i++) {
+          const spec = HARP_FULL_SPECS[i];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "harp-btn";
+          btn.style.background = spec.color;
+          const noteSpan = document.createElement("span");
+          noteSpan.className = "harp-note";
+          noteSpan.textContent = spec.noteLabel;
+          const keySpan = document.createElement("span");
+          keySpan.className = "harp-key";
+          keySpan.textContent = spec.keyHint;
+          btn.appendChild(noteSpan);
+          btn.appendChild(keySpan);
+          btn.addEventListener("pointerdown", () => {
+            unlockAudio();
+            applyAction(state, { type: "PLUCK_MUSIC_ROOM_STRING", stringIndex: spec.index });
+            syncAll(false);
+          });
+          harpGrid.appendChild(btn);
+        }
+        stack.appendChild(harpGrid);
+        const ctrlRow = document.createElement("div");
+        ctrlRow.className = "seg-row";
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "secondary-btn";
+        playBtn.textContent = state.musicRoom.playing ? "Pause" : "Play Song";
+        playBtn.addEventListener("click", () => {
+          unlockAudio();
+          applyAction(state, { type: "TOGGLE_MUSIC_ROOM_PLAY" });
+          syncAll(true);
+        });
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "ghost-btn";
+        backBtn.appendChild(makeDualButtonContent(UI_TEXT.backMenuBtn, state.langMode));
+        backBtn.addEventListener("click", () => {
+          unlockAudio();
+          applyAction(state, { type: "RETURN_TO_MENU" });
+          syncAll(true);
+        });
+        ctrlRow.appendChild(playBtn);
+        ctrlRow.appendChild(backBtn);
+        stack.appendChild(ctrlRow);
+        controlDeck.appendChild(stack);
+        return;
+      }
+      if (state.phase === "thankful_bible") {
+        const tabRow = document.createElement("div");
+        tabRow.className = "seg-row";
+        const tabs = [
+          { id: "stories", label: UI_TEXT.bibleTabStories },
+          { id: "verses", label: UI_TEXT.bibleTabVerses },
+          { id: "songs", label: UI_TEXT.bibleTabSongs },
+          { id: "kindness", label: UI_TEXT.bibleTabKindness }
+        ];
+        for (let i = 0; i < tabs.length; i++) {
+          const t = tabs[i];
+          const tBtn = document.createElement("button");
+          tBtn.type = "button";
+          tBtn.className = "seg-btn" + (state.thankfulBible.tab === t.id ? " active" : "");
+          tBtn.appendChild(makeDualButtonContent(t.label, state.langMode));
+          tBtn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "SET_THANKFUL_BIBLE_TAB", tab: t.id });
+            syncAll(true);
+          });
+          tabRow.appendChild(tBtn);
+        }
+        stack.appendChild(tabRow);
+        const curTab = state.thankfulBible.tab;
+        const unlockedVerses = state.savedVerses.length > 0 ? state.savedVerses : state.unlockedVerses;
+        if (curTab === "stories") {
+          if (state.unlockedStories.length === 0) {
+            const hint = document.createElement("div");
+            hint.className = "deck-note";
+            hint.textContent = formatLocalized(UI_TEXT.bibleLockedHint, state.langMode, " | ");
+            stack.appendChild(hint);
+          }
+          for (let i = 0; i < STAGE_SEQUENCE.length; i++) {
+            const sId = STAGE_SEQUENCE[i];
+            const unlocked = state.unlockedStories.indexOf(sId) >= 0;
+            const card = document.createElement("div");
+            card.className = "verse-card";
+            const best = state.bestScores[sId];
+            const refEl = document.createElement("div");
+            refEl.className = "verse-ref";
+            refEl.textContent = formatPrimary(STAGE_TEXT[sId].title, state.langMode) + (unlocked && best ? " (" + formatPrimary(UI_TEXT.bibleBestLabel, state.langMode) + ": " + String(best.stars) + "* / " + String(best.score) + ")" : " (" + formatPrimary(UI_TEXT.bibleLockedBadge, state.langMode) + ")");
+            card.appendChild(refEl);
+            if (unlocked) {
+              card.appendChild(makeBilingualBlock(STAGE_TEXT[sId].story, state.langMode, "verse-main", "verse-sub"));
+            }
+            stack.appendChild(card);
+          }
+        } else if (curTab === "verses") {
+          for (let i = 0; i < VERSE_ORDER.length; i++) {
+            const vId = VERSE_ORDER[i];
+            const v = getVerseById(vId);
+            const unlocked = unlockedVerses.indexOf(vId) >= 0;
+            const card = document.createElement("div");
+            card.className = "verse-card";
+            const refEl = document.createElement("div");
+            refEl.className = "verse-ref";
+            refEl.textContent = formatLocalized(v.reference, state.langMode, " | ") + (unlocked ? "" : " (" + formatPrimary(UI_TEXT.bibleLockedBadge, state.langMode) + ")");
+            card.appendChild(refEl);
+            if (unlocked) {
+              card.appendChild(makeBilingualBlock(v.text, state.langMode, "verse-main", "verse-sub"));
+              if (narration.isSupported()) {
+                const rBtn = document.createElement("button");
+                rBtn.type = "button";
+                rBtn.className = "ghost-btn";
+                rBtn.appendChild(makeDualButtonContent(UI_TEXT.listenBtn, state.langMode));
+                rBtn.addEventListener("click", () => {
+                  unlockAudio();
+                  narration.speakCue({ id: "bible_verse_" + vId, speaker: "scripture", text: v.text }, state.langMode);
+                });
+                card.appendChild(rBtn);
+              }
+            }
+            stack.appendChild(card);
+          }
+        } else if (curTab === "songs") {
+          for (let i = 0; i < HYMN_SCORES.length; i++) {
+            const song = HYMN_SCORES[i];
+            const unlocked = state.unlockedSongs.indexOf(song.id) >= 0;
+            const card = document.createElement("div");
+            card.className = "verse-card";
+            const refEl = document.createElement("div");
+            refEl.className = "verse-ref";
+            refEl.textContent = formatLocalized(song.title, state.langMode, " | ") + (unlocked ? " (" + String(song.tempoBpm) + " BPM)" : " (" + formatPrimary(UI_TEXT.bibleLockedBadge, state.langMode) + ")");
+            card.appendChild(refEl);
+            if (unlocked) {
+              card.appendChild(makeBilingualBlock(song.lyricsPublicDomain, state.langMode, "verse-main", "verse-sub"));
+              const openSongBtn = document.createElement("button");
+              openSongBtn.type = "button";
+              openSongBtn.className = "secondary-btn";
+              openSongBtn.appendChild(makeDualButtonContent(UI_TEXT.biblePlayInMusicRoom, state.langMode));
+              openSongBtn.addEventListener("click", () => {
+                unlockAudio();
+                applyAction(state, { type: "OPEN_MUSIC_ROOM", songId: song.id });
+                syncAll(true);
+              });
+              card.appendChild(openSongBtn);
+            }
+            stack.appendChild(card);
+          }
+        } else {
+          for (let i = 0; i < KINDNESS_IDEAS.length; i++) {
+            const card = document.createElement("div");
+            card.className = "verse-card";
+            card.appendChild(makeBilingualBlock(KINDNESS_IDEAS[i], state.langMode, "verse-main", "verse-sub"));
+            stack.appendChild(card);
+          }
+        }
+        const privNote = document.createElement("div");
+        privNote.className = "deck-note";
+        privNote.textContent = formatLocalized(UI_TEXT.biblePrivacyNote, state.langMode, " / ");
+        stack.appendChild(privNote);
+        if (state.thankfulBible.confirmReset) {
+          const warnCard = document.createElement("div");
+          warnCard.className = "story-card";
+          warnCard.appendChild(makeBilingualBlock(UI_TEXT.bibleResetPrompt, state.langMode));
+          stack.appendChild(warnCard);
+          const cRow = document.createElement("div");
+          cRow.className = "seg-row";
+          const confirmBtn = document.createElement("button");
+          confirmBtn.type = "button";
+          confirmBtn.className = "secondary-btn";
+          confirmBtn.appendChild(makeDualButtonContent(UI_TEXT.resetConfirmBtn, state.langMode));
+          confirmBtn.addEventListener("click", () => {
+            unlockAudio();
+            resetSavedProgress();
+            draftAuthor = "";
+            draftPrayer = "";
+            cachedPostcardCanvas = null;
+            applyAction(state, { type: "CONFIRM_PROGRESS_RESET" });
+            lastSavedJson = JSON.stringify(extractSavedProgress(state));
+            syncAll(true);
+          });
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "ghost-btn";
+          cancelBtn.appendChild(makeDualButtonContent(UI_TEXT.resetCancelBtn, state.langMode));
+          cancelBtn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "CANCEL_PROGRESS_RESET" });
+            syncAll(true);
+          });
+          cRow.appendChild(confirmBtn);
+          cRow.appendChild(cancelBtn);
+          stack.appendChild(cRow);
+        } else {
+          const actRow = document.createElement("div");
+          actRow.className = "seg-row";
+          const resetBtn = document.createElement("button");
+          resetBtn.type = "button";
+          resetBtn.className = "ghost-btn";
+          resetBtn.appendChild(makeDualButtonContent(UI_TEXT.resetProgressBtn, state.langMode));
+          resetBtn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "REQUEST_PROGRESS_RESET" });
+            syncAll(true);
+          });
+          const backBtn = document.createElement("button");
+          backBtn.type = "button";
+          backBtn.className = "primary-btn";
+          backBtn.appendChild(makeDualButtonContent(UI_TEXT.backMenuBtn, state.langMode));
+          backBtn.addEventListener("click", () => {
+            unlockAudio();
+            narration.stop();
+            applyAction(state, { type: "RETURN_TO_MENU" });
+            syncAll(true);
+          });
+          actRow.appendChild(resetBtn);
+          actRow.appendChild(backBtn);
+          stack.appendChild(actRow);
+        }
         controlDeck.appendChild(stack);
         return;
       }
@@ -5092,14 +8846,12 @@ var __ThankfulJesusBundle = (() => {
         card.className = "story-card";
         card.appendChild(makeBilingualBlock(STAGE_TEXT[stageId].story, state.langMode));
         stack.appendChild(card);
-        if (speech.isSupported()) {
+        if (narration.isSupported()) {
           const listenBtn = document.createElement("button");
           listenBtn.type = "button";
           listenBtn.className = "secondary-btn";
           listenBtn.appendChild(makeDualButtonContent(UI_TEXT.listenBtn, state.langMode));
-          listenBtn.addEventListener("click", () => {
-            speakCurrentScreen();
-          });
+          listenBtn.addEventListener("click", () => speakCurrentScreen());
           stack.appendChild(listenBtn);
         }
         const goBtn = document.createElement("button");
@@ -5108,7 +8860,7 @@ var __ThankfulJesusBundle = (() => {
         goBtn.appendChild(makeDualButtonContent(UI_TEXT.beginStageBtn, state.langMode));
         goBtn.addEventListener("click", () => {
           unlockAudio();
-          speech.stop();
+          narration.stop();
           applyAction(state, { type: "BEGIN_STAGE" });
           syncAll(true);
         });
@@ -5118,18 +8870,121 @@ var __ThankfulJesusBundle = (() => {
       }
       if (state.phase === "stage_play" && state.stageState) {
         if (state.stageState.kind === "loaves_and_fish") {
-          if (!state.stageState.prayedWithJesus) {
+          const s = state.stageState;
+          if (s.subPhase === "story_intro") {
+            const card = document.createElement("div");
+            card.className = "story-card";
+            card.appendChild(makeBilingualBlock(UI_TEXT.s1IntroNarration, state.langMode));
+            stack.appendChild(card);
+            if (narration.isSupported()) {
+              const listenBtn = document.createElement("button");
+              listenBtn.type = "button";
+              listenBtn.className = "secondary-btn";
+              listenBtn.appendChild(makeDualButtonContent(UI_TEXT.listenBtn, state.langMode));
+              listenBtn.addEventListener("click", () => speakCurrentScreen());
+              stack.appendChild(listenBtn);
+            }
+            const contBtn = document.createElement("button");
+            contBtn.type = "button";
+            contBtn.className = "primary-btn big-btn";
+            contBtn.appendChild(makeDualButtonContent(UI_TEXT.continueBtn, state.langMode));
+            contBtn.addEventListener("click", () => {
+              unlockAudio();
+              narration.stop();
+              applyAction(state, { type: "LOAVES_ADVANCE_INTRO" });
+              syncAll(true);
+            });
+            stack.appendChild(contBtn);
+            controlDeck.appendChild(stack);
+            return;
+          }
+          if (s.subPhase === "collect_food") {
+            const hint2 = document.createElement("div");
+            hint2.className = "story-card";
+            hint2.appendChild(makeBilingualBlock(UI_TEXT.s1FindHint, state.langMode));
+            stack.appendChild(hint2);
+            const grid = document.createElement("div");
+            grid.className = "food-grid";
+            for (let i = 0; i < s.foodItems.length; i++) {
+              const item = s.foodItems[i];
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.disabled = item.collected;
+              btn.className = "food-btn" + (item.collected ? " collected" : "");
+              const ic = document.createElement("canvas");
+              ic.width = 24;
+              ic.height = 24;
+              const ictx = ic.getContext("2d");
+              if (ictx) {
+                drawTileIcon(ictx, item.kind === "loaf" ? "bread" : "fish", 12, 12, 20);
+              }
+              btn.appendChild(ic);
+              const lbl = document.createElement("span");
+              lbl.textContent = item.kind === "loaf" ? formatPrimary(UI_TEXT.s1BreadUnit, state.langMode) + " " + String(item.variantIndex + 1) : formatPrimary(UI_TEXT.s1FishUnit, state.langMode) + " " + String(item.variantIndex + 1);
+              btn.appendChild(lbl);
+              btn.addEventListener("click", () => {
+                unlockAudio();
+                applyAction(state, { type: "COLLECT_FOOD_ITEM", itemId: item.id });
+                syncAll(true);
+              });
+              grid.appendChild(btn);
+            }
+            stack.appendChild(grid);
+            controlDeck.appendChild(stack);
+            return;
+          }
+          if (s.subPhase === "offer_basket") {
+            const card = document.createElement("div");
+            card.className = "story-card";
+            card.appendChild(makeBilingualBlock(UI_TEXT.s1OfferHint, state.langMode));
+            stack.appendChild(card);
+            const offerBtn = document.createElement("button");
+            offerBtn.type = "button";
+            offerBtn.className = "primary-btn giant-btn";
+            offerBtn.appendChild(makeDualButtonContent(UI_TEXT.s1OfferBtn, state.langMode));
+            offerBtn.addEventListener("click", () => {
+              unlockAudio();
+              applyAction(state, { type: "OFFER_BASKET" });
+              syncAll(true);
+            });
+            stack.appendChild(offerBtn);
+            controlDeck.appendChild(stack);
+            return;
+          }
+          if (s.subPhase === "give_thanks") {
+            const card = document.createElement("div");
+            card.className = "story-card";
+            card.appendChild(makeBilingualBlock(UI_TEXT.s1ThanksNarration, state.langMode));
+            stack.appendChild(card);
+            const prayerCard = document.createElement("div");
+            prayerCard.className = "verse-card";
+            prayerCard.appendChild(makeBilingualBlock(UI_TEXT.s1PrayerFood, state.langMode, "verse-main", "verse-sub"));
+            stack.appendChild(prayerCard);
             const prayBtn = document.createElement("button");
             prayBtn.type = "button";
-            prayBtn.className = "primary-btn giant-btn";
+            prayBtn.className = "primary-btn big-btn";
             prayBtn.appendChild(makeDualButtonContent(UI_TEXT.s1PrayBtn, state.langMode));
             prayBtn.addEventListener("click", () => {
               unlockAudio();
+              narration.speakCue({ id: "prayer_food", speaker: "prayer", text: UI_TEXT.s1PrayerFood }, state.langMode);
               applyAction(state, { type: "PRAY_WITH_JESUS" });
               syncAll(true);
             });
             stack.appendChild(prayBtn);
-          } else {
+            const listenSkipBtn = document.createElement("button");
+            listenSkipBtn.type = "button";
+            listenSkipBtn.className = "secondary-btn";
+            listenSkipBtn.appendChild(makeDualButtonContent(UI_TEXT.s1SkipPrayBtn, state.langMode));
+            listenSkipBtn.addEventListener("click", () => {
+              unlockAudio();
+              applyAction(state, { type: "SKIP_PRAYER_LISTEN" });
+              syncAll(true);
+            });
+            stack.appendChild(listenSkipBtn);
+            controlDeck.appendChild(stack);
+            return;
+          }
+          if (s.subPhase === "share_food") {
             const track = document.createElement("div");
             track.className = "slide-track";
             track.appendChild(makeBilingualBlock(UI_TEXT.s1SlideHint, state.langMode));
@@ -5148,9 +9003,7 @@ var __ThankfulJesusBundle = (() => {
               updateTrackPointer(ev);
             });
             track.addEventListener("pointermove", (ev) => {
-              if (ev.buttons > 0 || ev.pointerType === "touch") {
-                updateTrackPointer(ev);
-              }
+              if (ev.buttons > 0 || ev.pointerType === "touch") updateTrackPointer(ev);
             });
             track.addEventListener("pointerup", () => {
               activePointerXNorm = null;
@@ -5159,37 +9012,111 @@ var __ThankfulJesusBundle = (() => {
               activePointerXNorm = null;
             });
             stack.appendChild(track);
-            const btnRow = document.createElement("div");
-            btnRow.className = "seg-row";
-            const leftBtn = document.createElement("button");
-            leftBtn.type = "button";
-            leftBtn.className = "secondary-btn";
-            leftBtn.textContent = "<- " + formatPrimary(UI_TEXT.s2LaneLeft, state.langMode);
-            leftBtn.addEventListener("pointerdown", () => {
-              unlockAudio();
-              keysHeld.add("ArrowLeft");
-            });
-            leftBtn.addEventListener("pointerup", () => keysHeld.delete("ArrowLeft"));
-            leftBtn.addEventListener("pointerleave", () => keysHeld.delete("ArrowLeft"));
-            const rightBtn = document.createElement("button");
-            rightBtn.type = "button";
-            rightBtn.className = "secondary-btn";
-            rightBtn.textContent = formatPrimary(UI_TEXT.s2LaneRight, state.langMode) + " ->";
-            rightBtn.addEventListener("pointerdown", () => {
-              unlockAudio();
-              keysHeld.add("ArrowRight");
-            });
-            rightBtn.addEventListener("pointerup", () => keysHeld.delete("ArrowRight"));
-            rightBtn.addEventListener("pointerleave", () => keysHeld.delete("ArrowRight"));
-            btnRow.appendChild(leftBtn);
-            btnRow.appendChild(rightBtn);
-            stack.appendChild(btnRow);
+            const famRow = document.createElement("div");
+            famRow.className = "seg-row";
+            for (let i = 0; i < s.families.length; i++) {
+              const fam = s.families[i];
+              const fBtn = document.createElement("button");
+              fBtn.type = "button";
+              fBtn.className = "secondary-btn";
+              fBtn.textContent = formatPrimary(UI_TEXT.s1DeliverBtn, state.langMode) + " " + String(i + 1) + " (" + String(fam.servedCount) + ")";
+              fBtn.addEventListener("click", () => {
+                unlockAudio();
+                applyAction(state, { type: "DELIVER_TO_FAMILY", familyId: fam.id });
+                syncAll(true);
+              });
+              famRow.appendChild(fBtn);
+            }
+            stack.appendChild(famRow);
+            controlDeck.appendChild(stack);
+            return;
           }
+          if (s.subPhase === "gather_leftovers") {
+            const card = document.createElement("div");
+            card.className = "story-card";
+            card.appendChild(makeBilingualBlock(UI_TEXT.s1GatherHint, state.langMode));
+            stack.appendChild(card);
+            const row = document.createElement("div");
+            row.className = "seg-row";
+            for (let i = 0; i < s.leftoverGroups.length; i++) {
+              const grp = s.leftoverGroups[i];
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.disabled = grp.collected;
+              btn.className = "primary-btn";
+              btn.textContent = grp.collected ? "4/4" : formatPrimary(UI_TEXT.s1GatherBtn, state.langMode) + " +" + String(grp.basketsValue);
+              btn.addEventListener("click", () => {
+                unlockAudio();
+                applyAction(state, { type: "COLLECT_LEFTOVER", groupId: grp.id });
+                syncAll(true);
+              });
+              row.appendChild(btn);
+            }
+            stack.appendChild(row);
+            controlDeck.appendChild(stack);
+            return;
+          }
+          if (s.subPhase === "reveal_miracle") {
+            const card = document.createElement("div");
+            card.className = "story-card";
+            card.appendChild(makeBilingualBlock(UI_TEXT.s1RevealNarration, state.langMode));
+            stack.appendChild(card);
+            const contBtn = document.createElement("button");
+            contBtn.type = "button";
+            contBtn.className = "primary-btn big-btn";
+            contBtn.appendChild(makeDualButtonContent(UI_TEXT.continueBtn, state.langMode));
+            contBtn.addEventListener("click", () => {
+              unlockAudio();
+              applyAction(state, { type: "ADVANCE_LOAVES_REVEAL" });
+              syncAll(true);
+            });
+            stack.appendChild(contBtn);
+            controlDeck.appendChild(stack);
+            return;
+          }
+          const john = getVerseById("john_6_11");
+          const verseCard = document.createElement("div");
+          verseCard.className = "verse-card";
+          const ref = document.createElement("div");
+          ref.className = "verse-ref";
+          ref.textContent = formatLocalized(john.reference, state.langMode, " | ");
+          verseCard.appendChild(ref);
+          verseCard.appendChild(makeBilingualBlock(john.text, state.langMode, "verse-main", "verse-sub"));
+          stack.appendChild(verseCard);
+          const qCard = document.createElement("div");
+          qCard.className = "prompt-card";
+          qCard.appendChild(makeBilingualBlock(UI_TEXT.s1ShareTodayQ, state.langMode));
+          stack.appendChild(qCard);
+          const btnRow = document.createElement("div");
+          btnRow.className = "seg-row";
+          const replayBtn2 = document.createElement("button");
+          replayBtn2.type = "button";
+          replayBtn2.className = "ghost-btn";
+          replayBtn2.appendChild(makeDualButtonContent(UI_TEXT.s1ReplayStageBtn, state.langMode));
+          replayBtn2.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "REPLAY_STAGE_1" });
+            syncAll(true);
+          });
+          const finishBtn = document.createElement("button");
+          finishBtn.type = "button";
+          finishBtn.className = "primary-btn";
+          finishBtn.appendChild(makeDualButtonContent(UI_TEXT.nextStageBtn, state.langMode));
+          finishBtn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "ADVANCE_LOAVES_REVEAL" });
+            syncAll(true);
+            maybeAutoRead();
+          });
+          btnRow.appendChild(replayBtn2);
+          btnRow.appendChild(finishBtn);
+          stack.appendChild(btnRow);
           controlDeck.appendChild(stack);
           return;
         }
         if (state.stageState.kind === "run_back_to_jesus") {
-          if (state.stageState.subPhase === "turn_back") {
+          const rb = state.stageState;
+          if (rb.subPhase === "turn_decision") {
             const note = document.createElement("div");
             note.className = "story-card";
             note.appendChild(makeBilingualBlock(UI_TEXT.s2TurnPrompt, state.langMode));
@@ -5198,12 +9125,81 @@ var __ThankfulJesusBundle = (() => {
             turnBtn.type = "button";
             turnBtn.className = "primary-btn giant-btn pulse-btn";
             turnBtn.appendChild(makeDualButtonContent(UI_TEXT.s2TurnBtn, state.langMode));
-            turnBtn.addEventListener("pointerdown", () => {
+            turnBtn.addEventListener("click", () => {
               unlockAudio();
-              pendingPrimaryTap = true;
+              applyAction(state, { type: "RUNBACK_TURN_AROUND" });
+              syncAll(true);
             });
             stack.appendChild(turnBtn);
+            const watchBtn = document.createElement("button");
+            watchBtn.type = "button";
+            watchBtn.className = "ghost-btn";
+            watchBtn.appendChild(makeDualButtonContent(UI_TEXT.s2WatchBtn, state.langMode));
+            watchBtn.addEventListener("click", () => {
+              unlockAudio();
+              applyAction(state, { type: "RUNBACK_WATCH_STORY" });
+              syncAll(true);
+            });
+            stack.appendChild(watchBtn);
+          } else if (rb.subPhase === "return_walk") {
+            const note = document.createElement("div");
+            note.className = "story-card";
+            note.appendChild(makeBilingualBlock(UI_TEXT.s2FootprintPrompt, state.langMode));
+            stack.appendChild(note);
+            const stepBtn = document.createElement("button");
+            stepBtn.type = "button";
+            stepBtn.className = "primary-btn giant-btn";
+            stepBtn.appendChild(makeDualButtonContent(UI_TEXT.s2FootprintBtn, state.langMode));
+            stepBtn.addEventListener("click", () => {
+              unlockAudio();
+              applyAction(state, { type: "RUNBACK_STEP_FOOTPRINT" });
+              syncAll(true);
+            });
+            stack.appendChild(stepBtn);
+          } else if (rb.subPhase === "bow_scripture") {
+            const luke = getVerseById("luke_17_15_16");
+            const vCard = document.createElement("div");
+            vCard.className = "verse-card";
+            const refEl = document.createElement("div");
+            refEl.className = "verse-ref";
+            refEl.textContent = formatLocalized(luke.reference, state.langMode, " | ");
+            vCard.appendChild(refEl);
+            vCard.appendChild(makeBilingualBlock(luke.text, state.langMode, "verse-main", "verse-sub"));
+            stack.appendChild(vCard);
+            const note = document.createElement("div");
+            note.className = "prompt-card";
+            note.appendChild(makeBilingualBlock(UI_TEXT.s2BowPrompt, state.langMode));
+            stack.appendChild(note);
+            const row = document.createElement("div");
+            row.className = "seg-row";
+            const replayBtn2 = document.createElement("button");
+            replayBtn2.type = "button";
+            replayBtn2.className = "ghost-btn";
+            replayBtn2.appendChild(makeDualButtonContent(UI_TEXT.s2ReplayBtn, state.langMode));
+            replayBtn2.addEventListener("click", () => {
+              unlockAudio();
+              applyAction(state, { type: "REPLAY_STAGE_2" });
+              syncAll(true);
+            });
+            const contBtn = document.createElement("button");
+            contBtn.type = "button";
+            contBtn.className = "primary-btn";
+            contBtn.appendChild(makeDualButtonContent(UI_TEXT.continueBtn, state.langMode));
+            contBtn.addEventListener("click", () => {
+              unlockAudio();
+              applyAction(state, { type: "RUNBACK_FINISH_BOW" });
+              syncAll(true);
+            });
+            row.appendChild(replayBtn2);
+            row.appendChild(contBtn);
+            stack.appendChild(row);
           } else {
+            if (rb.healedOnRoad) {
+              const healedBanner = document.createElement("div");
+              healedBanner.className = "deck-note";
+              healedBanner.textContent = formatPrimary(UI_TEXT.s2HealedNote, state.langMode);
+              stack.appendChild(healedBanner);
+            }
             const laneRow = document.createElement("div");
             laneRow.className = "seg-row";
             const lanes = [
@@ -5229,14 +9225,53 @@ var __ThankfulJesusBundle = (() => {
           return;
         }
         if (state.stageState.kind === "david_harp") {
+          const hs = state.stageState;
+          if (hs.subPhase === "david_pasture") {
+            const card = document.createElement("div");
+            card.className = "story-card";
+            card.appendChild(makeBilingualBlock(UI_TEXT.s3PastureNote, state.langMode));
+            stack.appendChild(card);
+            const nextBtn = document.createElement("button");
+            nextBtn.type = "button";
+            nextBtn.className = "primary-btn big-btn";
+            nextBtn.appendChild(makeDualButtonContent(UI_TEXT.s3TurnTodayBtn, state.langMode));
+            nextBtn.addEventListener("click", () => {
+              unlockAudio();
+              applyAction(state, { type: "HARP_BEGIN_TODAY" });
+              syncAll(true);
+            });
+            stack.appendChild(nextBtn);
+            controlDeck.appendChild(stack);
+            return;
+          }
+          if (hs.subPhase === "page_to_today") {
+            const ps = getVerseById("psalm_100_4");
+            const card = document.createElement("div");
+            card.className = "verse-card";
+            card.appendChild(makeBilingualBlock(ps.text, state.langMode, "verse-main", "verse-sub"));
+            stack.appendChild(card);
+            const playBtn = document.createElement("button");
+            playBtn.type = "button";
+            playBtn.className = "primary-btn big-btn";
+            playBtn.appendChild(makeDualButtonContent(UI_TEXT.beginStageBtn, state.langMode));
+            playBtn.addEventListener("click", () => {
+              unlockAudio();
+              applyAction(state, { type: "HARP_START_SONG" });
+              syncAll(true);
+            });
+            stack.appendChild(playBtn);
+            controlDeck.appendChild(stack);
+            return;
+          }
           const hint2 = document.createElement("div");
           hint2.className = "deck-note";
           hint2.textContent = formatLocalized(UI_TEXT.sHarpHint, state.langMode, " / ");
           stack.appendChild(hint2);
+          const specs = state.ageMode === "explorer" ? HARP_STRING_SPECS : HARP_FULL_SPECS;
           const harpRow = document.createElement("div");
-          harpRow.className = "harp-grid";
-          for (let i = 0; i < HARP_STRING_SPECS.length; i++) {
-            const spec = HARP_STRING_SPECS[i];
+          harpRow.className = "harp-grid" + (specs.length > 4 ? " eight-keys" : "");
+          for (let i = 0; i < specs.length; i++) {
+            const spec = specs[i];
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "harp-btn";
@@ -5261,10 +9296,7 @@ var __ThankfulJesusBundle = (() => {
           bgBtn.type = "button";
           bgBtn.className = "ghost-btn";
           bgBtn.appendChild(
-            makeDualButtonContent(
-              state.harpMusic ? UI_TEXT.harpMusicOn : UI_TEXT.harpMusicOff,
-              state.langMode
-            )
+            makeDualButtonContent(state.harpMusic ? UI_TEXT.harpMusicOn : UI_TEXT.harpMusicOff, state.langMode)
           );
           bgBtn.addEventListener("click", () => {
             unlockAudio();
@@ -5276,6 +9308,71 @@ var __ThankfulJesusBundle = (() => {
           return;
         }
         const vb = state.stageState;
+        if (vb.subPhase === "listen_reveal") {
+          const verseId2 = vb.verseQueue[vb.verseCursor];
+          const tiles = getVerseTiles(verseId2, state.ageMode);
+          const prompt = document.createElement("div");
+          prompt.className = "story-card";
+          prompt.appendChild(makeBilingualBlock(UI_TEXT.s4ListenPrompt, state.langMode));
+          stack.appendChild(prompt);
+          const curTile = tiles[Math.min(tiles.length - 1, Math.max(0, vb.revealedCueCount - 1))];
+          if (curTile) {
+            const phraseCard = document.createElement("div");
+            phraseCard.className = "verse-card";
+            phraseCard.appendChild(makeBilingualBlock(curTile.text, state.langMode, "verse-main", "verse-sub"));
+            stack.appendChild(phraseCard);
+          }
+          const nextBtn = document.createElement("button");
+          nextBtn.type = "button";
+          nextBtn.className = "primary-btn big-btn";
+          nextBtn.appendChild(
+            makeDualButtonContent(
+              vb.revealedCueCount < tiles.length ? UI_TEXT.s4NextCueBtn : UI_TEXT.beginStageBtn,
+              state.langMode
+            )
+          );
+          nextBtn.addEventListener("click", () => {
+            unlockAudio();
+            const nextIdx = Math.min(tiles.length - 1, vb.revealedCueCount);
+            if (vb.revealedCueCount < tiles.length && tiles[nextIdx]) {
+              narration.speakCue({ id: tiles[nextIdx].id, speaker: "scripture", text: tiles[nextIdx].text }, state.langMode);
+            }
+            applyAction(state, { type: "VERSE_ADVANCE_CUE" });
+            syncAll(true);
+          });
+          stack.appendChild(nextBtn);
+          controlDeck.appendChild(stack);
+          return;
+        }
+        if (vb.subPhase === "daily_life") {
+          const sc = DAILY_LIFE_SCENARIOS[vb.dailyScenarioIndex % DAILY_LIFE_SCENARIOS.length];
+          const card = document.createElement("div");
+          card.className = "story-card";
+          const kicker2 = document.createElement("div");
+          kicker2.className = "verse-ref";
+          kicker2.textContent = formatLocalized(UI_TEXT.s4DailyTitle, state.langMode, " | ");
+          card.appendChild(kicker2);
+          card.appendChild(makeBilingualBlock(sc.prompt, state.langMode));
+          stack.appendChild(card);
+          if (sc.isHardDay) {
+            const hardNote = document.createElement("div");
+            hardNote.className = "deck-note";
+            hardNote.textContent = formatPrimary(UI_TEXT.s4HardDayPrompt, state.langMode);
+            stack.appendChild(hardNote);
+          }
+          const doneBtn = document.createElement("button");
+          doneBtn.type = "button";
+          doneBtn.className = "primary-btn big-btn";
+          doneBtn.appendChild(makeDualButtonContent(UI_TEXT.continueBtn, state.langMode));
+          doneBtn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "CHOOSE_DAILY_REFLECTION" });
+            syncAll(true);
+          });
+          stack.appendChild(doneBtn);
+          controlDeck.appendChild(stack);
+          return;
+        }
         if (vb.subPhase === "quiz") {
           const qId = vb.quizQueue[vb.quizCursor];
           const q = QUIZ_QUESTIONS[qId];
@@ -5299,7 +9396,7 @@ var __ThankfulJesusBundle = (() => {
               cBtn.addEventListener("click", () => {
                 unlockAudio();
                 if (choiceIdx === q.correctIndex) {
-                  speech.speakLocalized(q.encouragement, state.langMode);
+                  narration.speakCue({ id: q.id, speaker: "narrator", text: q.encouragement }, state.langMode);
                 }
                 applyAction(state, { type: "ANSWER_QUIZ", choiceIndex: choiceIdx });
                 syncAll(true);
@@ -5344,7 +9441,7 @@ var __ThankfulJesusBundle = (() => {
           btn.appendChild(makeDualButtonContent(def.text, state.langMode));
           btn.addEventListener("click", () => {
             unlockAudio();
-            speech.speakLocalized(def.text, state.langMode);
+            narration.speakCue({ id: def.id, speaker: "scripture", text: def.text }, state.langMode);
             applyAction(state, { type: "TAP_VERSE_TILE", tileId: def.id });
             syncAll(true);
           });
@@ -5365,14 +9462,12 @@ var __ThankfulJesusBundle = (() => {
         verseBox.appendChild(refEl);
         verseBox.appendChild(makeBilingualBlock(verse.text, state.langMode, "verse-main", "verse-sub"));
         stack.appendChild(verseBox);
-        if (speech.isSupported()) {
+        if (narration.isSupported()) {
           const readBtn = document.createElement("button");
           readBtn.type = "button";
           readBtn.className = "secondary-btn";
           readBtn.appendChild(makeDualButtonContent(UI_TEXT.listenVerseBtn, state.langMode));
-          readBtn.addEventListener("click", () => {
-            speakCurrentScreen();
-          });
+          readBtn.addEventListener("click", () => speakCurrentScreen());
           stack.appendChild(readBtn);
         }
         const hasMore = state.stageIndex + 1 < STAGE_SEQUENCE.length;
@@ -5384,12 +9479,66 @@ var __ThankfulJesusBundle = (() => {
         );
         nextBtn.addEventListener("click", () => {
           unlockAudio();
-          speech.stop();
+          narration.stop();
           applyAction(state, { type: "NEXT_STAGE" });
           syncAll(true);
           maybeAutoRead();
         });
         stack.appendChild(nextBtn);
+        controlDeck.appendChild(stack);
+        return;
+      }
+      if (state.phase === "gospel_spread") {
+        const slide = state.gospelSpread ? state.gospelSpread.slideIndex : 0;
+        const slideTexts = [UI_TEXT.gospelSlide1, UI_TEXT.gospelSlide2, UI_TEXT.gospelSlide3];
+        const card = document.createElement("div");
+        card.className = "verse-card";
+        const noteEl = document.createElement("div");
+        noteEl.className = "verse-ref";
+        noteEl.textContent = formatLocalized(UI_TEXT.gospelNote, state.langMode, " | ");
+        card.appendChild(noteEl);
+        card.appendChild(makeBilingualBlock(slideTexts[slide] || UI_TEXT.gospelSlide1, state.langMode, "verse-main", "verse-sub"));
+        stack.appendChild(card);
+        if (narration.isSupported()) {
+          const readBtn = document.createElement("button");
+          readBtn.type = "button";
+          readBtn.className = "secondary-btn";
+          readBtn.appendChild(makeDualButtonContent(UI_TEXT.listenBtn, state.langMode));
+          readBtn.addEventListener("click", () => {
+            unlockAudio();
+            narration.speakCue(
+              { id: "gospel_" + String(slide), speaker: "narrator", text: slideTexts[slide] || UI_TEXT.gospelSlide1 },
+              state.langMode
+            );
+          });
+          stack.appendChild(readBtn);
+        }
+        const navRow = document.createElement("div");
+        navRow.className = "seg-row";
+        if (slide > 0) {
+          const prevBtn = document.createElement("button");
+          prevBtn.type = "button";
+          prevBtn.className = "ghost-btn";
+          prevBtn.textContent = "<-";
+          prevBtn.addEventListener("click", () => {
+            unlockAudio();
+            applyAction(state, { type: "GOSPEL_PREV_SLIDE" });
+            syncAll(true);
+          });
+          navRow.appendChild(prevBtn);
+        }
+        const nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.className = "primary-btn";
+        nextBtn.appendChild(makeDualButtonContent(UI_TEXT.continueBtn, state.langMode));
+        nextBtn.addEventListener("click", () => {
+          unlockAudio();
+          narration.stop();
+          applyAction(state, { type: "GOSPEL_NEXT_SLIDE" });
+          syncAll(true);
+        });
+        navRow.appendChild(nextBtn);
+        stack.appendChild(navRow);
         controlDeck.appendChild(stack);
         return;
       }
@@ -5445,7 +9594,7 @@ var __ThankfulJesusBundle = (() => {
           sBtn.addEventListener("click", () => {
             unlockAudio();
             selectedSticker = st.id;
-            speech.speakLocalized(st.caption, state.langMode);
+            narration.speakCue({ id: st.id, speaker: "prayer", text: st.caption }, state.langMode);
             buildDeck(true);
           });
           stickerGrid.appendChild(sBtn);
@@ -5484,17 +9633,43 @@ var __ThankfulJesusBundle = (() => {
         const doneBtn = document.createElement("button");
         doneBtn.type = "button";
         doneBtn.className = "primary-btn";
-        doneBtn.appendChild(makeDualButtonContent(UI_TEXT.finishJourneyBtn, state.langMode));
+        doneBtn.appendChild(
+          makeDualButtonContent(
+            state.prayers.length > 0 ? UI_TEXT.finishJourneyBtn : UI_TEXT.gardenSkipBtn,
+            state.langMode
+          )
+        );
         doneBtn.addEventListener("click", () => {
           unlockAudio();
-          applyAction(state, { type: "FINISH_PRAYERS" });
+          draftAuthor = "";
+          draftPrayer = "";
+          cachedPostcardCanvas = null;
+          if (state.directDestination) {
+            narration.stop();
+            applyAction(state, { type: "RETURN_TO_MENU" });
+          } else {
+            applyAction(state, { type: "FINISH_PRAYERS" });
+          }
           syncAll(true);
           maybeAutoRead();
         });
         actionRow.appendChild(hangBtn);
         actionRow.appendChild(doneBtn);
         stack.appendChild(actionRow);
-        if (speech.isSupported() && state.prayers.length > 0) {
+        const gardenUtilRow = document.createElement("div");
+        gardenUtilRow.className = "seg-row";
+        if (narration.isSupported()) {
+          const listenSampleBtn = document.createElement("button");
+          listenSampleBtn.type = "button";
+          listenSampleBtn.className = "ghost-btn";
+          listenSampleBtn.appendChild(makeDualButtonContent(UI_TEXT.gardenListenBtn, state.langMode));
+          listenSampleBtn.addEventListener("click", () => {
+            unlockAudio();
+            narration.speakCue({ id: "prayer_close", speaker: "prayer", text: UI_TEXT.gardenSamplePrayer }, state.langMode);
+          });
+          gardenUtilRow.appendChild(listenSampleBtn);
+        }
+        if (narration.isSupported() && state.prayers.length > 0) {
           const readTreeBtn = document.createElement("button");
           readTreeBtn.type = "button";
           readTreeBtn.className = "ghost-btn";
@@ -5502,9 +9677,28 @@ var __ThankfulJesusBundle = (() => {
           readTreeBtn.addEventListener("click", () => {
             unlockAudio();
             const segs = buildPrayerTreeSegments(state.prayers, state.langMode);
-            speech.speakSequence(segs);
+            narration.speakSequence("prayer_tree", segs);
           });
-          stack.appendChild(readTreeBtn);
+          gardenUtilRow.appendChild(readTreeBtn);
+        }
+        if (state.directDestination) {
+          const backBtn = document.createElement("button");
+          backBtn.type = "button";
+          backBtn.className = "ghost-btn";
+          backBtn.appendChild(makeDualButtonContent(UI_TEXT.backMenuBtn, state.langMode));
+          backBtn.addEventListener("click", () => {
+            unlockAudio();
+            narration.stop();
+            draftAuthor = "";
+            draftPrayer = "";
+            cachedPostcardCanvas = null;
+            applyAction(state, { type: "RETURN_TO_MENU" });
+            syncAll(true);
+          });
+          gardenUtilRow.appendChild(backBtn);
+        }
+        if (gardenUtilRow.children.length > 0) {
+          stack.appendChild(gardenUtilRow);
         }
         controlDeck.appendChild(stack);
         return;
@@ -5519,14 +9713,12 @@ var __ThankfulJesusBundle = (() => {
         makeBilingualBlock(getChurchPrompt(state.promptIndex), state.langMode, "prompt-text", "prompt-sub")
       );
       stack.appendChild(promptCard);
-      if (speech.isSupported()) {
+      if (narration.isSupported()) {
         const readBtn = document.createElement("button");
         readBtn.type = "button";
         readBtn.className = "secondary-btn";
         readBtn.appendChild(makeDualButtonContent(UI_TEXT.listenPrayerBtn, state.langMode));
-        readBtn.addEventListener("click", () => {
-          speakCurrentScreen();
-        });
+        readBtn.addEventListener("click", () => speakCurrentScreen());
         stack.appendChild(readBtn);
       }
       const saveBtn = document.createElement("button");
@@ -5567,7 +9759,10 @@ var __ThankfulJesusBundle = (() => {
       replayBtn.textContent = formatPrimary(UI_TEXT.playAgainBtn, state.langMode);
       replayBtn.addEventListener("click", () => {
         unlockAudio();
-        speech.stop();
+        narration.stop();
+        cachedPostcardCanvas = null;
+        draftAuthor = "";
+        draftPrayer = "";
         applyAction(state, { type: "PLAY_AGAIN" });
         syncAll(true);
       });
@@ -5582,18 +9777,23 @@ var __ThankfulJesusBundle = (() => {
         audio.play(sounds[i]);
       }
     }
-    function syncAccompaniment() {
-      const inHarpStage = state.phase === "stage_play" && Boolean(state.stageState && state.stageState.kind === "david_harp");
+    function syncAudioState() {
+      audio.setMuted(state.muted);
+      narration.setMuted(state.muted);
       const visible = typeof document === "undefined" || document.visibilityState !== "hidden";
-      audio.setHarpAccompaniment(
-        inHarpStage && state.harpMusic && visible,
-        state.ageMode === "adventurer"
-      );
+      syncSceneMusic(audio, state, visible);
+    }
+    function persistWhitelistedIfChanged() {
+      const snap = extractSavedProgress(state);
+      const json = JSON.stringify(snap);
+      if (json !== lastSavedJson) {
+        saveProgress(snap);
+        lastSavedJson = json;
+      }
     }
     function syncAll(forceDeck = false) {
-      audio.setMuted(state.muted);
-      speech.setMuted(state.muted);
-      syncAccompaniment();
+      persistWhitelistedIfChanged();
+      syncAudioState();
       flushSounds();
       updateTopBar();
       updateHud();
@@ -5606,6 +9806,7 @@ var __ThankfulJesusBundle = (() => {
       }
       btn.addEventListener("click", () => {
         unlockAudio();
+        narration.stop();
         applyAction(state, { type: "SET_LANG_MODE", langMode: mode });
         syncAll(true);
       });
@@ -5621,9 +9822,7 @@ var __ThankfulJesusBundle = (() => {
       });
     }
     if (hudListenBtn) {
-      hudListenBtn.addEventListener("click", () => {
-        speakCurrentScreen();
-      });
+      hudListenBtn.addEventListener("click", () => speakCurrentScreen());
     }
     if (modalCloseBtn && modal) {
       modalCloseBtn.addEventListener("click", () => {
@@ -5641,12 +9840,15 @@ var __ThankfulJesusBundle = (() => {
     }
     stageCanvas.addEventListener("pointerdown", (ev) => {
       unlockAudio();
-      const rect = stageCanvas.getBoundingClientRect();
-      const xNorm = rect.width > 0 ? Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width)) : 0.5;
-      const yNorm = rect.height > 0 ? Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height)) : 0.5;
+      const { xNorm, yNorm } = canvasEventToNorm(stageCanvas, ev.clientX, ev.clientY);
+      if (state.phase === "opening" && state.opening.step === "waiting_gesture") {
+        applyAction(state, { type: "OPEN_BIBLE" });
+        syncAll(true);
+        return;
+      }
       if (state.phase === "title" || state.phase === "prayer_card" || state.phase === "journey_finale") {
         const jesusCutoff = state.phase === "title" ? 0.44 : 0.35;
-        const friendCutoff = state.phase === "title" ? 0.62 : 0.5;
+        const friendCutoff = state.phase === "title" ? 0.64 : 0.52;
         if (yNorm > 0.24) {
           if (xNorm < jesusCutoff) {
             applyAction(state, { type: "POKE_JESUS" });
@@ -5657,7 +9859,7 @@ var __ThankfulJesusBundle = (() => {
           }
           const line = getEasterLine(state.easterSource, state.easterLineIndex);
           if (line) {
-            speech.speakLocalized(line, state.langMode);
+            narration.speakCue({ id: "easter", speaker: "narrator", text: line }, state.langMode);
           }
           syncAll(false);
         }
@@ -5665,30 +9867,75 @@ var __ThankfulJesusBundle = (() => {
       }
       if (state.phase === "stage_play" && state.stageState) {
         if (state.stageState.kind === "loaves_and_fish") {
-          if (!state.stageState.prayedWithJesus) {
-            applyAction(state, { type: "PRAY_WITH_JESUS" });
+          const s = state.stageState;
+          if (s.subPhase === "collect_food") {
+            for (let i = 0; i < s.foodItems.length; i++) {
+              const f = s.foodItems[i];
+              if (!f.collected && Math.hypot(f.x - xNorm, f.y - yNorm) < 0.095) {
+                applyAction(state, { type: "COLLECT_FOOD_ITEM", itemId: f.id });
+                syncAll(true);
+                return;
+              }
+            }
+          } else if (s.subPhase === "offer_basket") {
+            applyAction(state, { type: "OFFER_BASKET" });
             syncAll(true);
-          } else {
+          } else if (s.subPhase === "share_food") {
+            if (yNorm > 0.8) {
+              for (let i = 0; i < s.families.length; i++) {
+                if (Math.abs(s.families[i].x - xNorm) < 0.14) {
+                  applyAction(state, { type: "DELIVER_TO_FAMILY", familyId: s.families[i].id });
+                  syncAll(true);
+                  return;
+                }
+              }
+            }
+            try {
+              stageCanvas.setPointerCapture(ev.pointerId);
+            } catch {
+            }
             activePointerXNorm = xNorm;
+          } else if (s.subPhase === "gather_leftovers") {
+            for (let i = 0; i < s.leftoverGroups.length; i++) {
+              const grp = s.leftoverGroups[i];
+              if (!grp.collected && Math.hypot(grp.x - xNorm, grp.y - yNorm) < 0.14) {
+                applyAction(state, { type: "COLLECT_LEFTOVER", groupId: grp.id });
+                syncAll(true);
+                return;
+              }
+            }
           }
         } else if (state.stageState.kind === "run_back_to_jesus") {
-          if (state.stageState.subPhase === "turn_back") {
-            pendingPrimaryTap = true;
-          } else {
+          if (state.stageState.subPhase === "turn_decision") {
+            applyAction(state, { type: "RUNBACK_TURN_AROUND" });
+            syncAll(true);
+          } else if (state.stageState.subPhase === "return_walk") {
+            applyAction(state, { type: "RUNBACK_STEP_FOOTPRINT" });
+            syncAll(true);
+          } else if (state.stageState.subPhase === "road") {
             pendingLanePick = xNorm < 0.36 ? 0 : xNorm > 0.64 ? 2 : 1;
           }
         } else if (state.stageState.kind === "david_harp") {
-          const idx = Math.min(3, Math.max(0, Math.floor(xNorm * 4)));
-          pendingHarpString = idx;
+          if (state.stageState.subPhase === "david_pasture") {
+            applyAction(state, { type: "HARP_BEGIN_TODAY" });
+            syncAll(true);
+          } else if (state.stageState.subPhase === "page_to_today") {
+            applyAction(state, { type: "HARP_START_SONG" });
+            syncAll(true);
+          } else {
+            const cnt = state.ageMode === "explorer" ? 4 : 8;
+            pendingHarpString = Math.min(cnt - 1, Math.max(0, Math.floor(xNorm * cnt)));
+          }
         }
+      } else if (state.phase === "music_room") {
+        const idx = Math.min(7, Math.max(0, Math.floor(xNorm * 8)));
+        applyAction(state, { type: "PLUCK_MUSIC_ROOM_STRING", stringIndex: idx });
+        syncAll(false);
       }
     });
     stageCanvas.addEventListener("pointermove", (ev) => {
-      if ((ev.buttons > 0 || ev.pointerType === "touch") && state.phase === "stage_play" && state.stageState && state.stageState.kind === "loaves_and_fish" && state.stageState.prayedWithJesus) {
-        const rect = stageCanvas.getBoundingClientRect();
-        if (rect.width > 0) {
-          activePointerXNorm = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-        }
+      if ((ev.buttons > 0 || ev.pointerType === "touch") && state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish" && state.stageState.subPhase === "share_food") {
+        activePointerXNorm = canvasEventToNorm(stageCanvas, ev.clientX, ev.clientY).xNorm;
       }
     });
     stageCanvas.addEventListener("pointerup", () => {
@@ -5701,26 +9948,47 @@ var __ThankfulJesusBundle = (() => {
       if (document.activeElement && document.activeElement.tagName === "INPUT") {
         return;
       }
+      if (ev.repeat) {
+        return;
+      }
       if (ev.key === "ArrowLeft" || ev.key === "a" || ev.key === "A") {
         keysHeld.add("ArrowLeft");
-        if (state.phase === "stage_play" && state.stageState && state.stageState.kind === "run_back_to_jesus" && state.stageState.subPhase === "road") {
+        if (state.phase === "stage_play" && state.stageState?.kind === "run_back_to_jesus" && state.stageState.subPhase === "road") {
           pendingLanePick = state.stageState.lane === 2 ? 1 : 0;
         }
       } else if (ev.key === "ArrowRight" || ev.key === "d" || ev.key === "D") {
         keysHeld.add("ArrowRight");
-        if (state.phase === "stage_play" && state.stageState && state.stageState.kind === "run_back_to_jesus" && state.stageState.subPhase === "road") {
+        if (state.phase === "stage_play" && state.stageState?.kind === "run_back_to_jesus" && state.stageState.subPhase === "road") {
           pendingLanePick = state.stageState.lane === 0 ? 1 : 2;
         }
       } else if (ev.key === " " || ev.key === "Enter") {
+        if (ev.target instanceof HTMLButtonElement) {
+          return;
+        }
         ev.preventDefault();
         unlockAudio();
+        if (state.phase === "opening" && state.opening.step === "waiting_gesture") {
+          applyAction(state, { type: "OPEN_BIBLE" });
+          syncAll(true);
+          return;
+        }
         pendingPrimaryTap = true;
       } else if (ev.key === "l" || ev.key === "L") {
         speakCurrentScreen();
-      } else if (ev.key === "1" || ev.key === "2" || ev.key === "3" || ev.key === "4") {
-        if (state.phase === "stage_play" && state.stageState && state.stageState.kind === "david_harp") {
+      } else if (ev.key >= "1" && ev.key <= "8") {
+        const num = Number(ev.key);
+        if (state.phase === "music_room") {
           unlockAudio();
-          pendingHarpString = Number(ev.key) - 1;
+          applyAction(state, { type: "PLUCK_MUSIC_ROOM_STRING", stringIndex: num - 1 });
+          syncAll(false);
+        } else if (state.phase === "stage_play" && state.stageState?.kind === "david_harp") {
+          const maxKeys = state.ageMode === "explorer" ? 4 : 8;
+          if (num <= maxKeys) {
+            unlockAudio();
+            pendingHarpString = num - 1;
+          }
+        } else if (state.phase === "stage_play" && state.stageState?.kind === "loaves_and_fish" && state.stageState.subPhase === "share_food" && num <= 3) {
+          pendingLanePick = num - 1;
         }
       }
     });
@@ -5736,7 +10004,7 @@ var __ThankfulJesusBundle = (() => {
       renderStageCanvas(stageCtx, state);
     });
     document.addEventListener("visibilitychange", () => {
-      syncAccompaniment();
+      syncAudioState();
     });
     resizeCanvas();
     syncAll(true);
@@ -5744,6 +10012,10 @@ var __ThankfulJesusBundle = (() => {
     function tick(now) {
       const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1e3));
       lastTs = now;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        window.requestAnimationFrame(tick);
+        return;
+      }
       const moveDir = (keysHeld.has("ArrowRight") ? 1 : 0) - (keysHeld.has("ArrowLeft") ? 1 : 0);
       const frameInput = {
         primaryTap: pendingPrimaryTap,
@@ -5756,11 +10028,12 @@ var __ThankfulJesusBundle = (() => {
       pendingLanePick = null;
       pendingHarpString = null;
       const prevPhase = state.phase;
+      const prevSub = state.stageState?.kind === "loaves_and_fish" ? state.stageState.subPhase : "";
       stepGame(state, dt, frameInput);
       flushSounds();
       updateHud();
       buildDeck(false);
-      if (state.phase === "stage_play" && state.stageState && state.stageState.kind === "david_harp") {
+      if (state.phase === "stage_play" && state.stageState?.kind === "david_harp") {
         const harpButtons = controlDeck.querySelectorAll(".harp-btn[data-harp-string]");
         for (let i = 0; i < harpButtons.length; i++) {
           const idx = Number(harpButtons[i].dataset.harpString);
@@ -5770,8 +10043,9 @@ var __ThankfulJesusBundle = (() => {
           harpButtons[i].classList.toggle("guide-glow", shouldGlow);
         }
       }
-      if (state.phase !== prevPhase) {
-        syncAccompaniment();
+      const curSub = state.stageState?.kind === "loaves_and_fish" ? state.stageState.subPhase : "";
+      if (state.phase !== prevPhase || curSub !== prevSub) {
+        syncAudioState();
         maybeAutoRead();
       }
       renderStageCanvas(stageCtx, state);
