@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF3D8">
+  <meta name="description" content="Thankful Journey with Jesus in 3D! A warm sunlit storybook diorama with pop-up Bible, Sea of Galilee, 3D chase road, Golden Harp, and 360-degree Gratitude Olive Tree.">
+  <title>Thankful Journey with Jesus · 3D Storybook</title>
+  <link rel="stylesheet" href="style.css?v=1">
+  <script src="app.js?v=1" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="top-left">
+        <a href="../index.html">&larr; All Games</a>
+        <button id="home-btn" class="pill-btn" type="button" hidden>Menu</button>
+      </div>
+      <div class="lang-group" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        <button type="button" class="lang-btn active" data-lang="dual">EN/中</button>
+      </div>
+      <div class="top-right">
+        <button id="listen-btn" class="listen-chip" type="button" aria-label="Read aloud">🔊 Read</button>
+        <button id="mute-btn" class="pill-btn" type="button" aria-label="Toggle sound">🔊</button>
+      </div>
+    </header>
+
+    <section id="stage-card" class="stage-card" aria-label="3D Storybook Stage">
+      <div class="viewport-wrap">
+        <canvas id="stage-canvas" width="960" height="580" aria-label="3D interactive storybook scene"></canvas>
+        <div id="easter-bubble" class="easter-bubble" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="hud-strip">
+        <span id="hud-stage">3D Storybook Opening</span>
+        <span id="hud-meter" class="hud-meter"></span>
+      </div>
+    </section>
+
+    <section id="control-deck" class="control-deck" aria-live="polite"></section>
+  </main>
+</body>
+</html>
