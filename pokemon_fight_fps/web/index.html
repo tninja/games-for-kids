@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102030">
+  <meta name="description" content="First-person 3D Pokemon arena shooter built from John and Luke's real cards. Aim, strafe, and battle in Three.js 3D.">
+  <title>Pokemon Pocket Arena 3D FPS</title>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="app.js?v=2" defer></script>
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <a class="brand" href="../index.html" aria-label="Back to Games for Kids"><span class="brand-ball" aria-hidden="true"></span><span>POCKET<span class="brand-small">FPS 3D</span></span></a>
+      <span class="club">3D FIRST-PERSON TRAINER ARENA</span>
+      <button type="button" id="sound" class="quiet-button" aria-pressed="true">Sound on</button>
+    </header>
+
+    <section id="selection" class="selection" aria-labelledby="welcome">
+      <div class="welcome">
+        <span class="eyebrow"><span class="sparkle" aria-hidden="true">&#10022;</span> STEP INSIDE THE 3D ARENA</span>
+        <h1 id="welcome">Your cards.<br><em>First-person 3D battle.</em></h1>
+        <p>Aim with mouse, arrows, or touch swipe. Soft aim-assist helps every shot feel awesome.</p>
+      </div>
+      <div class="selection-content">
+        <div class="section-label"><h2>Choose your Pokemon</h2><span>8 HEROES · REAL CARD ART</span></div>
+        <div id="characters" class="characters" aria-label="Choose your Pokemon"></div>
+        <p id="selection-description" class="selection-description"></p>
+
+        <div class="section-label adventure-label"><h2>Choose your 3D arena</h2><span id="badge-count">0 / 3 badges</span></div>
+        <div id="stage-list" class="stage-list" aria-label="Choose a 3D arena stage"></div>
+        <p id="stage-hint" class="stage-hint"></p>
+
+        <div class="settings">
+          <div class="buddy-setting">
+            <label class="switch-label" for="companion"><input id="companion" type="checkbox" checked><span class="switch" aria-hidden="true"></span><span>Bring a 3D computer buddy<small>Fights alongside you and levels up.</small></span></label>
+            <label id="buddy-choice" class="select-label">Buddy <select id="buddy-character" aria-label="Choose computer buddy"></select></label>
+          </div>
+          <label class="select-label">Challenge level
+            <select id="difficulty" aria-describedby="difficulty-hint">
+              <option value="relaxed">Easy - take your time</option>
+              <option value="standard" selected>Normal - ready for action</option>
+              <option value="hard">Hard - keep moving</option>
+              <option value="expert">Expert - a big challenge</option>
+            </select>
+          </label>
+        </div>
+        <p id="difficulty-hint" class="stage-hint" aria-live="polite"></p>
+
+        <div class="launch-row">
+          <button id="start" type="button" class="primary-button" disabled>Enter 3D Arena <span aria-hidden="true">&#10022;</span></button>
+          <div class="control-description">
+            <strong>PC &amp; iPhone ready.</strong>
+            <span>PC: WASD move · Mouse or Left/Right turn · Click/Space fire · E special. Phone: Stick + swipe look.</span>
+          </div>
+        </div>
+
+        <div id="menu-mix">
+          <div id="mix" role="group" aria-label="Sound mixer">
+            <div class="mix-channel">
+              <button type="button" id="toggle-music" aria-pressed="true">Music</button>
+              <input id="level-music" aria-label="Music volume" type="range" min="0" max="100" step="1">
+              <output id="value-music" for="level-music"></output>
+            </div>
+            <div class="mix-channel">
+              <button type="button" id="toggle-effects" aria-pressed="true">Effects</button>
+              <input id="level-effects" aria-label="Effects volume" type="range" min="0" max="100" step="1">
+              <output id="value-effects" for="level-effects"></output>
+            </div>
+            <div class="mix-channel">
+              <button type="button" id="toggle-ambience" aria-pressed="true">Ambience</button>
+              <input id="level-ambience" aria-label="Ambience volume" type="range" min="0" max="100" step="1">
+              <output id="value-ambience" for="level-ambience"></output>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-footer">
+          <p id="art-status" role="status">Opening your card pictures...</p>
+          <button id="practice-again" type="button" class="text-button">Try aim &amp; move practice</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="battle" class="battle" aria-label="3D Pokemon FPS arena" hidden>
+      <div class="battle-hud">
+        <div id="health" class="health"><strong id="player-name">Radiant Steelix</strong><div id="hearts" class="hearts" aria-hidden="true"></div></div>
+        <div class="round-info"><span id="stage">ROUND 1</span><strong id="clock">0:00</strong></div>
+        <button id="pause" type="button" class="quiet-button">Pause <span aria-hidden="true">&#10074;&#10074;</span></button>
+      </div>
+      <div class="mission-hud"><strong id="mission-name">1. Meadow Camp</strong><span id="mission-progress">Bonus: Clear 12 challengers (0/12)</span><span id="trick-status" hidden></span></div>
+      <div id="boss-hud" class="boss-hud" hidden><div><strong id="boss-name">MACHAMP</strong><span id="boss-tip">Strafe around warnings!</span></div><progress id="boss-health" max="100" value="100" aria-label="Boss health"></progress></div>
+
+      <div id="arena-wrap" class="arena-wrap">
+        <canvas id="arena" width="960" height="580" tabindex="0" aria-label="3D First-person battle arena."></canvas>
+
+        <!-- Directional warning overlays & hurt flash -->
+        <div id="warn-left" class="edge-warn warn-left" aria-hidden="true"></div>
+        <div id="warn-right" class="edge-warn warn-right" aria-hidden="true"></div>
+        <div id="warn-back" class="edge-warn warn-back" aria-hidden="true"></div>
+        <div id="warn-underfoot" class="edge-warn warn-underfoot" aria-hidden="true">STEP OUT!</div>
+        <div id="hurt-vignette" class="hurt-vignette" aria-hidden="true"></div>
+        <div id="status-vignette" class="status-vignette" aria-hidden="true"></div>
+        <div id="special-banner" class="special-banner" hidden><span id="special-hero">RADIANT STEELIX</span><strong id="special-move">GOLDEN TAIL SWEEP!</strong></div>
+
+        <!-- Center FPS crosshair & target bar -->
+        <div id="crosshair" class="crosshair" aria-hidden="true">
+          <span class="ch-dot"></span>
+          <span class="ch-ring"></span>
+          <span id="hit-marker" class="hit-marker">&#10005;</span>
+        </div>
+        <div id="target-bar" class="target-bar" hidden>
+          <span id="target-name">MACHOKE</span>
+          <progress id="target-hp" max="100" value="100"></progress>
+        </div>
+
+        <!-- Top-right heading-up radar -->
+        <canvas id="radar" class="radar" width="128" height="128" aria-label="Arena radar minimap"></canvas>
+
+        <!-- Bottom-right first-person hero card viewmodel -->
+        <canvas id="viewmodel" class="viewmodel" width="190" height="210" aria-hidden="true"></canvas>
+
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        <div id="lock-hint" class="lock-hint">Click arena for mouse aim · or WASD + Arrows + Space</div>
+        <button id="skip-evolution" type="button" class="quiet-button skip-evo" hidden>Skip</button>
+        <div id="practice-tip" class="practice-tip"><span>Move with WASD, aim at the card, and press Space or Click!</span><button id="skip-practice" type="button">Ready to play</button></div>
+      </div>
+
+      <footer class="battle-controls">
+        <div class="touch-control">
+          <div id="joystick" class="joystick" role="group" aria-label="Movement thumbstick">
+            <span class="stick-cross" aria-hidden="true"></span>
+            <span id="stick-knob" class="stick-knob" aria-hidden="true"></span>
+          </div>
+          <span class="move-label">MOVE</span>
+        </div>
+
+        <div class="battle-readout">
+          <div class="energy-label"><span>Special Energy (E / Auto)</span><span aria-hidden="true">&#10022;</span></div>
+          <progress id="energy" max="100" value="25" aria-label="Special energy"></progress>
+          <span id="buddy-status">Buddy helping</span>
+          <span id="powerup-status">Power-ups 0 / 2</span>
+          <span id="evolution-status" role="status" hidden></span>
+        </div>
+
+        <div class="fps-actions">
+          <button id="touch-fire" type="button" class="fire-button">FIRE</button>
+          <div class="fps-sub-actions">
+            <button id="touch-special" type="button" class="special-button" disabled>SPECIAL (E)</button>
+            <button id="touch-autofire" type="button" class="autofire-button" aria-pressed="false">Auto-Fire: OFF</button>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <section id="upgrade-panel" class="overlay" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" hidden>
+      <div class="dialog upgrade-dialog">
+        <span id="upgrade-count" class="dialog-eyebrow">POWER-UP 1 OF 2</span>
+        <h2 id="upgrade-title">A new power for you!</h2>
+        <p>Battle is paused &amp; mouse unlocked. Pick your favorite.</p>
+        <p id="buddy-upgrade-note" class="buddy-upgrade-note" hidden></p>
+        <div id="upgrade-choices" class="upgrade-choices"></div>
+        <small class="upgrade-key-hint">Click a card, or press 1, 2, or 3.</small>
+      </div>
+    </section>
+
+    <section id="pause-panel" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="dialog">
+        <span class="dialog-eyebrow">TAKE YOUR TIME</span>
+        <h2 id="pause-title">A little breather.</h2>
+        <button id="resume" class="primary-button" type="button">Keep playing</button>
+        <div class="mix-heading">Sound mixer <button type="button" id="pause-sound" class="quiet-button" aria-pressed="true">Sound on</button></div>
+        <div id="pause-mix"></div>
+        <button id="restart" class="secondary-button" type="button">Start this stage again</button>
+        <button id="pause-home" class="text-button" type="button">Choose another Pokemon</button>
+      </div>
+    </section>
+
+    <section id="result-panel" class="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+      <div class="dialog result-dialog">
+        <div id="result-medal" class="result-medal"><span id="result-symbol" aria-hidden="true">&#9733;</span></div>
+        <span class="dialog-eyebrow">POCKET ARENA 3D FPS</span>
+        <h2 id="result-title">Stage badge earned!</h2>
+        <p id="result-description"></p>
+        <p id="result-stats" class="result-stats"></p>
+        <p id="result-powerups" class="result-powerups"></p>
+        <button id="next-stage" class="primary-button" type="button" hidden>Next arena</button>
+        <button id="retry" class="secondary-button" type="button">Play this stage again</button>
+        <button id="choose-again" class="secondary-button" type="button">Choose another arena</button>
+      </div>
+    </section>
+
+    <noscript><p class="no-script">Please enable JavaScript to play Pokemon Pocket Arena 3D FPS.</p></noscript>
+  </main>
+</body>
+</html>
