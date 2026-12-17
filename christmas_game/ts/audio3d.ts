@@ -178,6 +178,11 @@ export class HolidayAudio {
         this.tone(739.99, 0.34, "sine", 0.1, now + 0.22);
         this.tone(880.0, 0.34, "sine", 0.08, now + 0.22);
         break;
+      case "goose_honk":
+        // Playful friendly Foster City Canada Goose double "HONK-HONK!"
+        this.tone(330, 0.12, "sawtooth", 0.075, now, 285);
+        this.tone(355, 0.16, "sawtooth", 0.08, now + 0.16, 295);
+        break;
       case "finale_fanfare":
         this.tone(523.25, 0.15, "triangle", 0.14, now);
         this.tone(659.25, 0.15, "triangle", 0.14, now + 0.14);

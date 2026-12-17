@@ -34,6 +34,15 @@ export function buildKeepsakeSpec(
   if (snap.discoveredZones.includes("ice_cavern") || snap.pikachuEeveeMet) {
     highlights.push("Mt. Fuji Japan");
   }
+  if (snap.discoveredZones.includes("foster_city") || snap.fosterBridgeRung) {
+    highlights.push("Foster City CA");
+  }
+  if (snap.boatRidden) {
+    highlights.push("Lagoon Sailor");
+  }
+  if (snap.soccerGoalsScored > 0) {
+    highlights.push(`Soccer ${snap.soccerGoalsScored}`);
+  }
   if (snap.coopPlayed) {
     highlights.push("2P Co-op Badge");
   }
@@ -45,6 +54,9 @@ export function buildKeepsakeSpec(
   }
   if (snap.skatedOnRink) {
     highlights.push("Ice Skater");
+  }
+  if (snap.slidesRidden > 0) {
+    highlights.push("Ice Slide");
   }
   if (snap.rainbowTreeShow) {
     highlights.push("Rainbow Tree");

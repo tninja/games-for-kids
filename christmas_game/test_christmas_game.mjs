@@ -880,6 +880,144 @@ for (const name of [
     assert.ok(funSim.manualFireworksTimer > 3.5);
     assert.ok(funSim.drainSounds().some((c) => c.kind === "finale_fanfare"));
     funRenderer.render(funSim);
+
+    // 19. Holiday Hat Wardrobe (4 switchable 3D hats) & Candy Cane Ice Slide (downhill zoom + ski-jump launch!)
+    assert.equal(funSim.heroHat, "beanie");
+    assert.equal(funSim.cycleHeroHat(), "santa");
+    funRenderer.render(funSim);
+    assert.equal(funRenderer.getStats().activeHat, "santa");
+    assert.equal(funSim.cycleHeroHat(), "pikachu_ears");
+    assert.equal(funSim.cycleHeroHat(), "diamond_helmet");
+    funRenderer.render(funSim);
+    assert.equal(funRenderer.getStats().activeHat, "diamond_helmet");
+    assert.equal(funRenderer.getStats().hasCandyCaneSlide, true, "Candy Cane Ice Slide must be built in 3D");
+
+    // Walk to Candy Cane Ice Slide entrance and ride all the way to the golden ski-jump launch!
+    funSim.x = -11.5;
+    funSim.z = -17.0;
+    funSim.step(0.02, { interact: false });
+    assert.ok(funSim.interactPrompt && funSim.interactPrompt.includes("Candy Cane Ice Slide"));
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.phase, "ice_slide", "Interacting at slide entrance must start ice_slide ride");
+    for (let i = 0; i < 90; i += 1) {
+      funSim.step(0.04, {});
+      funRenderer.render(funSim);
+      if (funSim.phase === "explore") break;
+    }
+    assert.equal(funSim.phase, "explore", "Ice slide must launch hero smoothly back into explore");
+    assert.equal(funSim.slidesRidden, 1);
+    assert.ok(funSim.jumpY > 1.0, "Ski-jump launch lip must launch hero high into the air");
+    assert.ok(funSim.speedBoostTimer > 3.0);
+
+    const ks19 = buildKeepsakeSpec(funSim.getSnapshot(), "Hat & Slide!", true);
+    assert.ok(ks19.highlightsLine.includes("Ice Slide"));
+
+    const saved19 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved19 && saved19.heroHat === "diamond_helmet" && saved19.slidesRidden === 1);
+    const restored19 = new ChristmasFpsSimulation();
+    restored19.applySave(saved19);
+    assert.equal(restored19.heroHat, "diamond_helmet");
+    assert.equal(restored19.slidesRidden, 1);
+
+    // 20. Foster City, CA Section (Famous Lagoon Lake, Walkable Arched Bridge, Bay Bridge Vista & Harbor Bell!)
+    assert.ok(
+      LANDMARKS.some((lm) => lm.id === "foster_city" && lm.name.includes("Foster City, CA")),
+      "Foster City, CA must be an official landmark"
+    );
+    assert.equal(funRenderer.getStats().hasFosterCityLagoon, true, "Foster City Lagoon must be built in 3D");
+    assert.equal(funRenderer.getStats().hasFosterCityBridge, true, "Foster City Arched Bridge must be built in 3D");
+
+    funSim.visitFosterCity();
+    assert.equal(funSim.currentZone, "foster_city");
+    assert.ok(funSim.discoveredZones.has("foster_city"));
+
+    // Walk East right up and across the arched Foster City Bridge crest over the lagoon!
+    let maxBridgeY = 0;
+    for (let i = 0; i < 30; i += 1) {
+      funSim.step(0.04, { forward: 1 });
+      funRenderer.render(funSim);
+      if (funSim.bridgeY > maxBridgeY) maxBridgeY = funSim.bridgeY;
+    }
+    assert.ok(maxBridgeY > 2.0, `Walking across Foster City Bridge must cross the 2.15m crest (max=${maxBridgeY})`);
+
+    // Ring the golden Harbor Bell on top of the Foster City Bridge!
+    funSim.x = 34.0;
+    funSim.z = -34.0;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(funSim.interactPrompt && funSim.interactPrompt.includes("Foster City Bridge Bell"));
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.fosterBridgeRung, true, "Ringing Foster City Bridge Bell must set fosterBridgeRung");
+    assert.ok(funSim.fosterFireworksTimer > 3.5);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "finale_fanfare"));
+    funRenderer.render(funSim);
+
+    const ks20 = buildKeepsakeSpec(funSim.getSnapshot(), "Hello Foster City!", true);
+    assert.ok(ks20.highlightsLine.includes("Foster City CA"));
+    const saved20 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved20 && saved20.fosterBridgeRung === true);
+    const restored20 = new ChristmasFpsSimulation();
+    restored20.applySave(saved20);
+    assert.equal(restored20.fosterBridgeRung, true);
+
+    // 21. Foster City Lagoon Sailboat Ride + Leo J. Ryan Park Gazebo & Waddling Canada Geese!
+    assert.equal(funRenderer.getStats().hasLeoRyanPark, true, "Leo J. Ryan Park must be built in 3D");
+    assert.equal(funRenderer.getStats().fosterGooseCount, 3, "3 Foster City Canada Geese must exist in 3D");
+    assert.equal(funRenderer.getStats().hasSafewayStore, true, "Foster City Safeway store must exist in 3D");
+    assert.equal(funRenderer.getStats().hasSoccerPlayground, true, "Foster City Soccer Field must exist in 3D");
+
+    // Sail Foster City Lagoon from the wooden Boat Dock (24.2, -25.5)!
+    funSim.x = 24.2;
+    funSim.z = -25.5;
+    funSim.step(0.02, { interact: false });
+    assert.ok(funSim.interactPrompt && funSim.interactPrompt.includes("Sail Foster City Lagoon"));
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.phase, "boat_ride", "Interacting at dock must launch boat_ride");
+    assert.equal(funSim.boatRidden, true);
+    for (let i = 0; i < 8; i += 1) {
+      funSim.step(0.05, {});
+      funRenderer.render(funSim);
+    }
+    funSim.step(0.02, { interact: false });
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.phase, "explore", "Pressing E while sailing must return cleanly to dock");
+
+    // Honk with the friendly Foster City Canada Geese at Leo J. Ryan Park (24.5, -42.5)!
+    funSim.x = 24.5;
+    funSim.z = -42.5;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(funSim.interactPrompt && funSim.interactPrompt.includes("Geese"));
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.geeseHonked, true);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "goose_honk"), "Honking must emit goose_honk SFX");
+    funRenderer.render(funSim);
+
+    // 22. Foster City Soccer Playground: dribble & kick the 3D Soccer Ball into the East Goal!
+    funSim.soccerBallX = 33.1; // Near East goal mouth (center 28.5 + 4.6)
+    funSim.soccerBallZ = -52.5;
+    funSim.x = 32.3;
+    funSim.z = -52.5;
+    funSim.drainSounds();
+    for (let i = 0; i < 12; i += 1) {
+      funSim.step(0.04, {});
+      funRenderer.render(funSim);
+    }
+    assert.equal(funSim.soccerGoalsScored, 1, "Kicking soccer ball into Foster City goal must score a goal");
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "finale_fanfare"));
+    assert.ok(funSim.snowballToast && funSim.snowballToast.includes("GOOOAAAL"));
+
+    const ks22 = buildKeepsakeSpec(funSim.getSnapshot(), "Foster City Fun!", true);
+    assert.ok(ks22.highlightsLine.includes("Lagoon Sailor"));
+    assert.ok(ks22.highlightsLine.includes("Soccer 1"));
+
+    const saved22 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved22 && saved22.boatRidden === true && saved22.geeseHonked === true && saved22.soccerGoalsScored === 1);
+    const restored22 = new ChristmasFpsSimulation();
+    restored22.applySave(saved22);
+    assert.equal(restored22.boatRidden, true);
+    assert.equal(restored22.geeseHonked, true);
+    assert.equal(restored22.soccerGoalsScored, 1);
   }
 }
 

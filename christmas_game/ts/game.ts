@@ -11,6 +11,7 @@ import type {
   GiftBoxItem,
   GingerbreadMan,
   GrinchTossItem,
+  HeroHatId,
   HeroId,
   InteractiveTarget,
   JumpSpring,
@@ -37,12 +38,24 @@ import {
   COLLIDERS,
   EYE_HEIGHT,
   FIREWORK_LAUNCHERS,
+  FOSTER_CITY_X,
+  FOSTER_CITY_Z,
+  FOSTER_DOCK_X,
+  FOSTER_DOCK_Z,
+  FOSTER_PARK_X,
+  FOSTER_PARK_Z,
+  FOSTER_SOCCER_X,
+  FOSTER_SOCCER_Z,
   GRINCH_ARENA_CENTER_X,
   GRINCH_ARENA_CENTER_Z,
   GRINCH_ARENA_RADIUS,
   ICE_RINK_RADIUS,
   ICE_RINK_X,
   ICE_RINK_Z,
+  ICE_SLIDE_BOT_Z,
+  ICE_SLIDE_TOP_Y,
+  ICE_SLIDE_TOP_Z,
+  ICE_SLIDE_X,
   LANDMARKS,
   LANDMARK_BY_ID,
   MAX_PITCH,
@@ -60,7 +73,8 @@ import {
   createInitialSnowflakes,
   createInitialSnowmanPads,
   createInitialSonicRings,
-  createInitialTargets
+  createInitialTargets,
+  getFosterCityBridgeY
 } from "./world";
 
 export const EMPTY_INPUT: FpsInput = {
@@ -80,6 +94,13 @@ export const STRAFE_SPEED = 9.8;
 export const SNOWBALL_SPEED = 30;
 export const DEFAULT_YAW = 0;
 
+export const HERO_HATS: Record<HeroHatId, { label: string; displayName: string }> = {
+  beanie: { label: "Hat: Beanie", displayName: "Cozy Winter Beanie" },
+  santa: { label: "Hat: Santa", displayName: "Jolly Santa Hat" },
+  pikachu_ears: { label: "Hat: Pikachu", displayName: "Pikachu Ears Hood" },
+  diamond_helmet: { label: "Hat: Diamond", displayName: "Enchanted Minecraft Diamond Helmet" }
+};
+
 export function normalizeAngle(angle: number): number {
   let a = angle;
   while (a > Math.PI) a -= Math.PI * 2;
@@ -92,9 +113,11 @@ export class ChristmasFpsSimulation {
   coopMode = false;
   photoMode = false;
   activeHero: HeroId = "john";
+  heroHat: HeroHatId = "beanie";
   x = 0;
   z = 11.5;
   jumpY = 0;
+  bridgeY = 0;
   jumpVy = 0;
   yaw = DEFAULT_YAW;
   pitch = 0.04;
@@ -128,6 +151,19 @@ export class ChristmasFpsSimulation {
   manualFireworksTimer = 0;
   manualFireworkX = 0;
   manualFireworkZ = 0;
+  slidesRidden = 0;
+  iceSlideProgress = 0;
+  fosterBridgeRung = false;
+  fosterFireworksTimer = 0;
+  boatAngle = 2.4;
+  boatRidden = false;
+  geeseHonked = false;
+  geeseHonkTimer = 0;
+  soccerBallX = FOSTER_SOCCER_X;
+  soccerBallZ = FOSTER_SOCCER_Z;
+  soccerBallVx = 0;
+  soccerBallVz = 0;
+  soccerGoalsScored = 0;
 
   currentZone: ZoneId = "plaza";
   trackedZone: ZoneId = "jingle_square";
@@ -214,6 +250,8 @@ export class ChristmasFpsSimulation {
   private prevSaber = false;
   private tourSparkleTimer = 0;
   private skateSparkTimer = 0;
+  private slideSprayTimer = 0;
+  private boatWakeTimer = 0;
 
   startPrologue(): void {
     this.phase = "prologue";
@@ -312,6 +350,28 @@ export class ChristmasFpsSimulation {
     this.pushSound("bell");
   }
 
+  visitFosterCity(): void {
+    this.phase = "explore";
+    // Stand right at the scenic west approach of the Foster City Arched Lagoon Bridge facing East!
+    this.x = FOSTER_CITY_X - 13.8;
+    this.z = FOSTER_CITY_Z;
+    this.jumpY = 0;
+    this.jumpVy = 0;
+    this.bridgeY = getFosterCityBridgeY(this.x, this.z);
+    this.yaw = Math.PI / 2;
+    this.pitch = 0.04;
+    this.currentZone = "foster_city";
+    this.discoveredZones.add("foster_city");
+    const spec = LANDMARK_BY_ID.foster_city;
+    this.dialogue = {
+      speaker: spec.greetingSpeaker,
+      text: spec.greetingText,
+      portrait: spec.portraitImg ?? "img/saber_side.jpg",
+      accent: spec.beaconHex
+    };
+    this.pushSound("bell");
+  }
+
   startMcChallenge(): void {
     this.mcChallengeActive = true;
     this.mcChallengeTimer = 30.0;
@@ -403,6 +463,21 @@ export class ChristmasFpsSimulation {
     this.rainbowTreeShow = false;
     this.fireworksLaunched = 0;
     this.manualFireworksTimer = 0;
+    this.slidesRidden = 0;
+    this.iceSlideProgress = 0;
+    this.heroHat = "beanie";
+    this.bridgeY = 0;
+    this.fosterBridgeRung = false;
+    this.fosterFireworksTimer = 0;
+    this.boatAngle = 2.4;
+    this.boatRidden = false;
+    this.geeseHonked = false;
+    this.geeseHonkTimer = 0;
+    this.soccerBallX = FOSTER_SOCCER_X;
+    this.soccerBallZ = FOSTER_SOCCER_Z;
+    this.soccerBallVx = 0;
+    this.soccerBallVz = 0;
+    this.soccerGoalsScored = 0;
     this.jumpY = 0;
     this.jumpVy = 0;
     this.p2JumpY = 0;
@@ -489,6 +564,12 @@ export class ChristmasFpsSimulation {
       }
     }
     this.rainbowTreeShow = this.gingerbreadMen.every((g) => g.found);
+    this.heroHat = save.heroHat ?? "beanie";
+    this.slidesRidden = save.slidesRidden ?? 0;
+    this.fosterBridgeRung = save.fosterBridgeRung === true;
+    this.boatRidden = save.boatRidden === true;
+    this.geeseHonked = save.geeseHonked === true;
+    this.soccerGoalsScored = save.soccerGoalsScored ?? 0;
     this.syncCompletedQuestWorldFlags();
     this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
     if (this.santaGateUnlocked) {
@@ -526,6 +607,12 @@ export class ChristmasFpsSimulation {
       trainWaved: this.trainWaved,
       skatedOnRink: this.skatedOnRink,
       foundGingerbread: this.gingerbreadMen.filter((g) => g.found).map((g) => g.id),
+      heroHat: this.heroHat,
+      slidesRidden: this.slidesRidden,
+      fosterBridgeRung: this.fosterBridgeRung,
+      boatRidden: this.boatRidden,
+      geeseHonked: this.geeseHonked,
+      soccerGoalsScored: this.soccerGoalsScored,
       santaGateUnlocked: this.santaGateUnlocked,
       act4Stage: this.act4Stage,
       finaleUnlocked: this.finaleUnlocked,
@@ -576,13 +663,52 @@ export class ChristmasFpsSimulation {
     return this.coopMode;
   }
 
+  cycleHeroHat(): HeroHatId {
+    const order: HeroHatId[] = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+    const next = order[(order.indexOf(this.heroHat) + 1) % order.length];
+    this.heroHat = next;
+    this.saveDirty = true;
+    this.pushSound("swap");
+    this.pushVfx({ kind: "burst", x: this.x, y: 2.2, z: this.z, color: 0xffd76a, scale: 2.4 });
+    this.snowballToast = `Holiday Wardrobe: ${HERO_HATS[next].displayName}!`;
+    this.snowballToastTimer = 2.4;
+    return next;
+  }
+
+  startIceSlide(): void {
+    if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+    this.phase = "ice_slide";
+    this.photoMode = false;
+    this.iceSlideProgress = 0;
+    this.slideSprayTimer = 0.08;
+    this.x = ICE_SLIDE_X;
+    this.z = ICE_SLIDE_TOP_Z;
+    this.jumpY = ICE_SLIDE_TOP_Y;
+    this.jumpVy = 0;
+    this.yaw = Math.PI; // Facing South straight down the glistening Candy Cane Ice Slide!
+    this.pitch = -0.16;
+    this.dialogue = null;
+    this.pushSound("cartoon_zip");
+    this.pushVfx({
+      kind: "shockwave",
+      x: ICE_SLIDE_X,
+      y: ICE_SLIDE_TOP_Y,
+      z: ICE_SLIDE_TOP_Z,
+      color: 0xff4b5c,
+      scale: 4.5
+    });
+    this.snowballToast = "WHEEE! Zooming down the Candy Cane Ice Slide!";
+    this.snowballToastTimer = 2.6;
+  }
+
   setPhotoMode(enabled: boolean): void {
     if (
       enabled &&
       this.phase !== "explore" &&
       this.phase !== "grinch_showdown" &&
       this.phase !== "sleigh_tour" &&
-      this.phase !== "train_ride"
+      this.phase !== "train_ride" &&
+      this.phase !== "boat_ride"
     ) {
       return;
     }
@@ -636,6 +762,44 @@ export class ChristmasFpsSimulation {
     this.currentZone = "plaza";
     this.dialogue = null;
     this.snowballToast = "Hopped off the Polar Express back onto Snowflake Village Plaza!";
+    this.snowballToastTimer = 2.6;
+    this.pushSound("discover");
+  }
+
+  startBoatRide(): void {
+    if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+    this.phase = "boat_ride";
+    this.boatAngle = 2.35;
+    this.boatWakeTimer = 0.12;
+    this.boatRidden = true;
+    this.saveDirty = true;
+    this.currentZone = "foster_city";
+    this.discoveredZones.add("foster_city");
+    this.pushSound("bell");
+    this.pushSound("collect");
+    this.pushVfx({ kind: "shockwave", x: FOSTER_DOCK_X, y: 0.4, z: FOSTER_DOCK_Z, color: 0x2dd4bf, scale: 5.5 });
+    this.dialogue = {
+      speaker: "Saber",
+      text: "ROAR-meow! Ahoy! Sailing the Foster City Lagoon right under the famous arched bridge! Press E anytime to return to the dock!",
+      portrait: "img/saber_side.jpg",
+      accent: "#2dd4bf"
+    };
+    this.snowballToast = "AHOY! Sailing the Foster City Lagoon Christmas Sailboat!";
+    this.snowballToastTimer = 3.2;
+  }
+
+  endBoatRide(): void {
+    if (this.phase !== "boat_ride") return;
+    this.phase = "explore";
+    this.photoMode = false;
+    this.x = FOSTER_DOCK_X - 1.2;
+    this.z = FOSTER_DOCK_Z + 1.2;
+    this.jumpY = 0;
+    this.jumpVy = 0;
+    this.bridgeY = 0;
+    this.currentZone = "foster_city";
+    this.dialogue = null;
+    this.snowballToast = "Docked smoothly back at the Foster City Lagoon pier!";
     this.snowballToastTimer = 2.6;
     this.pushSound("discover");
   }
@@ -849,6 +1013,8 @@ export class ChristmasFpsSimulation {
     this.rainbowSnowTimer = Math.max(0, this.rainbowSnowTimer - dt);
     this.rangeFireworksTimer = Math.max(0, this.rangeFireworksTimer - dt);
     this.manualFireworksTimer = Math.max(0, this.manualFireworksTimer - dt);
+    this.fosterFireworksTimer = Math.max(0, this.fosterFireworksTimer - dt);
+    this.geeseHonkTimer = Math.max(0, this.geeseHonkTimer - dt);
     this.trainAngle = normalizeAngle(this.trainAngle + dt * 0.26);
     for (const rt of this.rangeTargets) {
       rt.z = rt.baseZ + Math.sin(this.elapsed * rt.slideSpeed + rt.phase) * rt.slideAmp;
@@ -923,6 +1089,86 @@ export class ChristmasFpsSimulation {
       }
       if (interactPressed) {
         this.endTrainRide();
+      }
+      return;
+    }
+
+    if (this.phase === "boat_ride") {
+      this.boatAngle = normalizeAngle(this.boatAngle + dt * 0.34);
+      const sailR = 8.4;
+      const a = this.boatAngle;
+      this.x = FOSTER_CITY_X + Math.cos(a) * sailR;
+      this.z = FOSTER_CITY_Z + Math.sin(a) * sailR;
+      this.bridgeY = 0;
+      if (this.photoMode) {
+        if (merged.turnDelta !== 0) {
+          this.yaw = normalizeAngle(this.yaw + merged.turnDelta);
+        }
+        if (merged.pitchDelta !== 0) {
+          this.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, this.pitch + merged.pitchDelta));
+        }
+      } else {
+        this.yaw = normalizeAngle(Math.atan2(-Math.sin(a), -Math.cos(a)));
+        this.pitch = 0.04;
+      }
+      this.boatWakeTimer -= dt;
+      if (this.boatWakeTimer <= 0) {
+        this.boatWakeTimer = 0.18;
+        this.pushVfx({
+          kind: "burst",
+          x: this.x,
+          y: 0.28,
+          z: this.z,
+          color: 0x99f6e4,
+          scale: 1.5
+        });
+      }
+      if (interactPressed) {
+        this.endBoatRide();
+      }
+      return;
+    }
+
+    if (this.phase === "ice_slide") {
+      // Smoothly accelerate down the Candy Cane Ice Slide and launch off the golden ski-jump ramp!
+      this.iceSlideProgress = Math.min(1, this.iceSlideProgress + dt * (0.34 + this.iceSlideProgress * 0.32));
+      const t = this.iceSlideProgress;
+      this.x = ICE_SLIDE_X;
+      this.z = ICE_SLIDE_TOP_Z + t * (ICE_SLIDE_BOT_Z - ICE_SLIDE_TOP_Z);
+      // Graceful curved chute slope curving slightly upward at the final ski-jump lip!
+      const baseSlopeY = ICE_SLIDE_TOP_Y * Math.pow(1 - t, 1.35) + 0.85;
+      const lipLift = t > 0.85 ? ((t - 0.85) / 0.15) * 0.65 : 0;
+      this.jumpY = baseSlopeY + lipLift;
+      this.yaw = Math.PI;
+      this.pitch = t > 0.82 ? 0.14 : -0.14;
+
+      this.slideSprayTimer -= dt;
+      if (this.slideSprayTimer <= 0) {
+        this.slideSprayTimer = 0.09;
+        this.pushVfx({
+          kind: "burst",
+          x: this.x,
+          y: this.jumpY + 0.2,
+          z: this.z - 0.6,
+          color: t > 0.5 ? 0x38bdf8 : 0xff4b5c,
+          scale: 1.8
+        });
+      }
+
+      if (this.iceSlideProgress >= 1) {
+        this.phase = "explore";
+        this.slidesRidden += 1;
+        this.saveDirty = true;
+        this.z = ICE_SLIDE_BOT_Z + 1.4;
+        this.jumpY = 1.65;
+        this.jumpVy = 13.4;
+        this.speedBoostTimer = Math.max(this.speedBoostTimer, 3.8);
+        this.pushSound("hippo_boing");
+        this.pushSound("sonic_ring");
+        this.pushVfx({ kind: "shockwave", x: this.x, y: 1.6, z: this.z, color: 0xffd76a, scale: 6.5 });
+        this.pushVfx({ kind: "heart_bloom", x: this.x, y: 3.5, z: this.z, color: 0x38bdf8, scale: 5.5 });
+        this.snowballToast = `WHOOSH! Epic Candy Cane Ice Slide Launch! (Rides: ${this.slidesRidden})`;
+        this.snowballToastTimer = 3.2;
       }
       return;
     }
@@ -1031,12 +1277,14 @@ export class ChristmasFpsSimulation {
     }
 
     if (this.phase === "explore") {
+      this.bridgeY = getFosterCityBridgeY(this.x, this.z);
       this.updateZoneAndDiscovery();
       this.updateSnowflakes();
       this.updateGingerbreadMen();
       this.updateDugSnowPiles(dt);
       this.updateSonicRings(dt);
       this.updateJumpSprings(dt);
+      this.updateSoccerBall(dt);
       this.updateMinecraftMobs(dt);
       this.updateReturnTosses(dt);
     } else {
@@ -1088,9 +1336,11 @@ export class ChristmasFpsSimulation {
       coopMode: this.coopMode,
       photoMode: this.photoMode,
       activeHero: this.activeHero,
+      heroHat: this.heroHat,
       x: this.x,
       z: this.z,
       jumpY: this.jumpY,
+      bridgeY: this.bridgeY,
       yaw: this.yaw,
       pitch: this.pitch,
       p2JumpY: this.p2JumpY,
@@ -1112,6 +1362,12 @@ export class ChristmasFpsSimulation {
       gingerbreadTotal: this.gingerbreadMen.length,
       rainbowTreeShow: this.rainbowTreeShow,
       fireworksLaunched: this.fireworksLaunched,
+      slidesRidden: this.slidesRidden,
+      iceSlideProgress: this.iceSlideProgress,
+      fosterBridgeRung: this.fosterBridgeRung,
+      boatRidden: this.boatRidden,
+      geeseHonked: this.geeseHonked,
+      soccerGoalsScored: this.soccerGoalsScored,
       currentZone: this.currentZone,
       trackedZone: this.trackedZone,
       discoveredZones: [...this.discoveredZones],
@@ -1438,6 +1694,14 @@ export class ChristmasFpsSimulation {
           portrait: spec.portraitImg ?? "img/saber_side.jpg",
           accent: spec.beaconHex
         };
+      } else if (closest === "foster_city") {
+        const spec = LANDMARK_BY_ID.foster_city;
+        this.dialogue = {
+          speaker: spec.greetingSpeaker,
+          text: spec.greetingText,
+          portrait: spec.portraitImg ?? "img/saber_side.jpg",
+          accent: spec.beaconHex
+        };
       } else if (closest === "santas_workshop") {
         this.dialogue = this.santaGateUnlocked
           ? STORY_CARDS.santa_gate_unlocked
@@ -1734,6 +1998,25 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Board Santa's Sleigh (E)";
       return;
     }
+    if (Math.hypot(this.x - FOSTER_CITY_X, this.z - FOSTER_CITY_Z) <= 4.8) {
+      this.interactPrompt = "Ring Foster City Bridge Bell! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - FOSTER_DOCK_X, this.z - FOSTER_DOCK_Z) <= 4.6) {
+      this.interactPrompt = "Sail Foster City Lagoon! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - FOSTER_PARK_X, this.z - FOSTER_PARK_Z) <= 5.0) {
+      this.interactPrompt = "Honk with Foster City Geese! (E)";
+      return;
+    }
+    if (
+      Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 4.6 ||
+      Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.2
+    ) {
+      this.interactPrompt = "Ride Candy Cane Ice Slide! (E)";
+      return;
+    }
     for (const fw of FIREWORK_LAUNCHERS) {
       if (Math.hypot(this.x - fw.x, this.z - fw.z) <= 3.4) {
         this.interactPrompt = "Launch 2026 Fireworks! (E)";
@@ -1816,6 +2099,64 @@ export class ChristmasFpsSimulation {
       return;
     }
 
+    if (Math.hypot(this.x - FOSTER_CITY_X, this.z - FOSTER_CITY_Z) <= 5.2) {
+      this.fosterBridgeRung = true;
+      this.fosterFireworksTimer = 4.2;
+      this.saveDirty = true;
+      this.pushSound("bell");
+      this.pushSound("finale_fanfare");
+      this.pushVfx({
+        kind: "shockwave",
+        x: FOSTER_CITY_X,
+        y: 3.0,
+        z: FOSTER_CITY_Z,
+        color: 0x2dd4bf,
+        scale: 7.0
+      });
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: FOSTER_CITY_X,
+        y: 15,
+        z: FOSTER_CITY_Z - 6,
+        color: 0x2dd4bf,
+        scale: 9.0
+      });
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: FOSTER_CITY_X + 6,
+        y: 17,
+        z: FOSTER_CITY_Z + 5,
+        color: 0xffd76a,
+        scale: 8.5
+      });
+      this.snowballToast =
+        "DING-DONG! Foster City Lagoon Sailboats twirl under California Holiday Fireworks!";
+      this.snowballToastTimer = 3.8;
+      return;
+    }
+    if (Math.hypot(this.x - FOSTER_DOCK_X, this.z - FOSTER_DOCK_Z) <= 5.0) {
+      this.startBoatRide();
+      return;
+    }
+    if (Math.hypot(this.x - FOSTER_PARK_X, this.z - FOSTER_PARK_Z) <= 5.4) {
+      this.geeseHonked = true;
+      this.geeseHonkTimer = 3.0;
+      this.saveDirty = true;
+      this.pushSound("goose_honk");
+      this.pushVfx({ kind: "burst", x: FOSTER_PARK_X, y: 1.5, z: FOSTER_PARK_Z, color: 0xffd76a, scale: 3.2 });
+      this.pushVfx({ kind: "shockwave", x: FOSTER_PARK_X, y: 0.4, z: FOSTER_PARK_Z, color: 0x2dd4bf, scale: 4.5 });
+      this.snowballToast =
+        "HONK-HONK! The friendly Foster City Canada Geese waddle and cheer at Leo J. Ryan Park!";
+      this.snowballToastTimer = 3.2;
+      return;
+    }
+    if (
+      Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 5.0 ||
+      Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.6
+    ) {
+      this.startIceSlide();
+      return;
+    }
     for (const fw of FIREWORK_LAUNCHERS) {
       if (Math.hypot(this.x - fw.x, this.z - fw.z) <= 3.6) {
         this.launchFireworkShow(fw.x, fw.z, fw.label);
@@ -2307,6 +2648,75 @@ export class ChristmasFpsSimulation {
     this.pushVfx({ kind: "heart_bloom", x: fx - 5, y: 17, z: fz + 4, color: 0xffd76a, scale: 9.0 });
     this.snowballToast = `BOOM! 2026 Christmas Firework Show launched over ${label}!`;
     this.snowballToastTimer = 3.6;
+  }
+
+  private updateSoccerBall(dt: number): void {
+    // Players (P1 & P2) can dribble and kick the 3D Soccer Ball into either Foster City goal!
+    const kickers: [number, number][] = [[this.x, this.z]];
+    if (this.coopMode) {
+      kickers.push([this.brotherPose.x, this.brotherPose.z]);
+    }
+    for (const [kx, kz] of kickers) {
+      const dx = this.soccerBallX - kx;
+      const dz = this.soccerBallZ - kz;
+      const d = Math.hypot(dx, dz);
+      if (d < 1.35 && d > 0.001) {
+        this.soccerBallVx = (dx / d) * 11.5;
+        this.soccerBallVz = (dz / d) * 11.5;
+        this.pushSound("hippo_boing");
+      }
+    }
+
+    this.soccerBallX += this.soccerBallVx * dt;
+    this.soccerBallZ += this.soccerBallVz * dt;
+    const damp = Math.max(0, 1 - dt * 2.1);
+    this.soccerBallVx *= damp;
+    this.soccerBallVz *= damp;
+
+    const relX = this.soccerBallX - FOSTER_SOCCER_X;
+    const relZ = this.soccerBallZ - FOSTER_SOCCER_Z;
+
+    // Check Goal Scored at West (-5.4) or East (+5.4) white goal mouth (|relZ| <= 1.7)!
+    if (Math.abs(relX) >= 5.2 && Math.abs(relZ) <= 1.75) {
+      this.soccerGoalsScored += 1;
+      this.saveDirty = true;
+      this.pushSound("finale_fanfare");
+      this.pushSound("bell");
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: this.soccerBallX,
+        y: 3.5,
+        z: this.soccerBallZ,
+        color: 0x4ade80,
+        scale: 7.5
+      });
+      this.pushVfx({
+        kind: "shockwave",
+        x: this.soccerBallX,
+        y: 0.6,
+        z: this.soccerBallZ,
+        color: 0xffd76a,
+        scale: 6.0
+      });
+      this.snowballToast = `GOOOAAAL!! Foster City Soccer Score: ${this.soccerGoalsScored}!`;
+      this.snowballToastTimer = 3.5;
+      // Reset soccer ball to center kickoff circle!
+      this.soccerBallX = FOSTER_SOCCER_X;
+      this.soccerBallZ = FOSTER_SOCCER_Z;
+      this.soccerBallVx = 0;
+      this.soccerBallVz = 0;
+      return;
+    }
+
+    // Bounce cleanly off field touchlines so the soccer ball never gets lost!
+    if (Math.abs(relX) > 5.75) {
+      this.soccerBallX = FOSTER_SOCCER_X + Math.sign(relX) * 5.75;
+      this.soccerBallVx *= -0.65;
+    }
+    if (Math.abs(relZ) > 3.7) {
+      this.soccerBallZ = FOSTER_SOCCER_Z + Math.sign(relZ) * 3.7;
+      this.soccerBallVz *= -0.65;
+    }
   }
 
   private triggerPrimaryAction(fwdX: number, fwdZ: number): void {

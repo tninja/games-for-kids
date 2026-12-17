@@ -1,5 +1,5 @@
 import { HolidayAudio } from "./audio3d";
-import { ChristmasFpsSimulation, DEFAULT_YAW, STRAFE_SPEED, WALK_SPEED } from "./game";
+import { ChristmasFpsSimulation, DEFAULT_YAW, HERO_HATS, STRAFE_SPEED, WALK_SPEED } from "./game";
 import { GLB_MODEL_SLOTS, loadGlbManifest } from "./glbModels";
 import { drawFpsHudOverlay } from "./hud";
 import {
@@ -33,6 +33,7 @@ export {
   DEFAULT_YAW,
   EYE_HEIGHT,
   GLB_MODEL_SLOTS,
+  HERO_HATS,
   HolidayAudio,
   HolidayMusic,
   HolidaySpeech,
@@ -296,6 +297,9 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnQuickSeattle")?.addEventListener("click", () => {
       launchQuickZone(() => this.sim.visitSeattleSonic(), "sonic_dash");
     });
+    el<HTMLButtonElement>("btnQuickFoster")?.addEventListener("click", () => {
+      launchQuickZone(() => this.sim.visitFosterCity(), "jingle_bells");
+    });
     el<HTMLButtonElement>("btnQuickJapan")?.addEventListener("click", () => {
       launchQuickZone(() => this.sim.visitPokemonJapan(), "sakura_bells");
     });
@@ -379,6 +383,12 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnHat")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.cycleHeroHat();
+      this.syncDom();
+    });
+
     el<HTMLButtonElement>("btnSky")?.addEventListener("click", () => {
       this.audio.unlock();
       this.renderer.cycleSkyTheme();
@@ -437,6 +447,12 @@ export class ChristmasFpsApp {
       this.unlockAudioAndMusic();
       this.sim.visitPokemonJapan();
       this.music.selectSong("sakura_bells");
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnFosterCity")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.visitFosterCity();
       this.syncDom();
     });
 
@@ -657,6 +673,8 @@ export class ChristmasFpsApp {
           snap.phase !== "sleigh_flight" &&
           snap.phase !== "sleigh_tour" &&
           snap.phase !== "train_ride" &&
+          snap.phase !== "boat_ride" &&
+          snap.phase !== "ice_slide" &&
           snap.phase !== "grinch_showdown");
     }
 
@@ -715,6 +733,12 @@ export class ChristmasFpsApp {
     if (coopBtn) {
       const label = snap.coopMode ? "Mode: 2P Co-op" : "Mode: 1P";
       if (coopBtn.textContent !== label) coopBtn.textContent = label;
+    }
+
+    const hatBtn = el<HTMLButtonElement>("btnHat");
+    if (hatBtn) {
+      const label = HERO_HATS[snap.heroHat].label;
+      if (hatBtn.textContent !== label) hatBtn.textContent = label;
     }
 
     const skyBtn = el<HTMLButtonElement>("btnSky");
@@ -781,7 +805,11 @@ export class ChristmasFpsApp {
     const swapBtn = el<HTMLButtonElement>("btnSwap");
     if (swapBtn) {
       swapBtn.hidden =
-        snap.coopMode || snap.phase === "sleigh_tour" || snap.phase === "train_ride";
+        snap.coopMode ||
+        snap.phase === "sleigh_tour" ||
+        snap.phase === "train_ride" ||
+        snap.phase === "boat_ride" ||
+        snap.phase === "ice_slide";
     }
 
     const actionBtn = el<HTMLButtonElement>("btnAction");
@@ -834,6 +862,9 @@ export class ChristmasFpsApp {
       } else if (snap.phase === "train_ride") {
         interactBtn.hidden = false;
         interactBtn.textContent = "Hop Off Train (E)";
+      } else if (snap.phase === "boat_ride") {
+        interactBtn.hidden = false;
+        interactBtn.textContent = "Dock Sailboat (E)";
       } else {
         interactBtn.hidden = snap.interactPrompt === null;
         if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
@@ -848,6 +879,7 @@ export class ChristmasFpsApp {
           snap.phase === "sleigh_flight" ||
           snap.phase === "sleigh_tour" ||
           snap.phase === "train_ride" ||
+          snap.phase === "boat_ride" ||
           snap.phase === "grinch_showdown");
       dlgWrap.hidden = !showDlg;
       if (snap.dialogue && showDlg) {
@@ -884,6 +916,8 @@ export class ChristmasFpsApp {
         ` | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal}` +
         ` | Gifts: ${snap.giftsOpened}/${snap.giftsTotal}` +
         ` | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal}` +
+        ` | Ice Slides: ${snap.slidesRidden}` +
+        ` | Soccer Goals: ${snap.soccerGoalsScored}` +
         ` | Range Bullseyes: ${snap.rangeHits}` +
         ` | Springs: ${snap.springBounces}` +
         ` | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"}` +
@@ -919,6 +953,10 @@ export class ChristmasFpsApp {
         ["The Grinch (Redeemed)", snap.finaleUnlocked],
         ["Minecraft 6-Pack", snap.discoveredZones.includes("minecraft_park") || snap.minecraftHits > 0],
         ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0],
+        ["Foster City, CA Lagoon & Bridge", snap.discoveredZones.includes("foster_city") || snap.fosterBridgeRung],
+        ["Foster City Lagoon Sailor", snap.boatRidden],
+        ["Foster City Canada Geese", snap.geeseHonked],
+        ["Foster City Soccer Star", snap.soccerGoalsScored > 0],
         ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
         ["Pikachu & Eevee", snap.pikachuEeveeMet],
         ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
@@ -926,6 +964,7 @@ export class ChristmasFpsApp {
         ["Snow Range Sharpshooter (5+)", snap.sharpshooterUnlocked],
         ["Polar Express Train Wave", snap.trainWaved],
         ["Starlight Ice Skater", snap.skatedOnRink],
+        ["Candy Cane Slide Pro", snap.slidesRidden > 0],
         ["Gingerbread Hunter (5/5)", snap.rainbowTreeShow],
         ["2P Brothers Co-op Team", snap.coopPlayed]
       ];

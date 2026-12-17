@@ -36,17 +36,33 @@ import {
   createWoodLogTexture,
   loadPhotoTexture
 } from "./textures3d";
-import type { InteractiveTarget, OrnamentId, SkyTheme, VfxEvent } from "./types";
+import type { HeroHatId, InteractiveTarget, OrnamentId, SkyTheme, VfxEvent } from "./types";
 import {
   COLLIDERS,
   EYE_HEIGHT,
   FIREWORK_LAUNCHERS,
+  FOSTER_BRIDGE_HALF_LEN,
+  FOSTER_BRIDGE_HALF_WIDTH,
+  FOSTER_CITY_X,
+  FOSTER_CITY_Z,
+  FOSTER_DOCK_X,
+  FOSTER_DOCK_Z,
+  FOSTER_LAGOON_RADIUS,
+  FOSTER_PARK_X,
+  FOSTER_PARK_Z,
+  FOSTER_SOCCER_X,
+  FOSTER_SOCCER_Z,
   ICE_RINK_RADIUS,
   ICE_RINK_X,
   ICE_RINK_Z,
+  ICE_SLIDE_BOT_Z,
+  ICE_SLIDE_TOP_Y,
+  ICE_SLIDE_TOP_Z,
+  ICE_SLIDE_X,
   LANDMARKS,
   POLAR_TRAIN_RADIUS,
-  VILLAGE_RADIUS
+  VILLAGE_RADIUS,
+  getFosterCityBridgeY
 } from "./world";
 
 export type CameraPreset = "close" | "normal" | "wide";
@@ -96,6 +112,14 @@ export interface Scene3DStats {
   hasPolarExpressTrain: boolean;
   rangeTargetCount: number;
   hasIceSkatingRink: boolean;
+  hasCandyCaneSlide: boolean;
+  hasFosterCityLagoon: boolean;
+  hasFosterCityBridge: boolean;
+  hasLeoRyanPark: boolean;
+  fosterGooseCount: number;
+  hasSafewayStore: boolean;
+  hasSoccerPlayground: boolean;
+  activeHat: HeroHatId;
   gingerbreadCount: number;
   fireworkLauncherCount: number;
   hasCoopOverheadBadges: boolean;
@@ -183,6 +207,9 @@ export class ChristmasRenderer3D {
   private shovelDiamondHalo: THREE.Sprite | null = null;
   private shovelSnowHeap: THREE.Mesh | null = null;
   private heroCrownGroup: THREE.Group | null = null;
+  private heroHats: Partial<Record<HeroHatId, THREE.Group>> = {};
+  private brotherHats: Partial<Record<HeroHatId, THREE.Group>> = {};
+  private lastActiveHat: HeroHatId = "beanie";
   private p1OverheadBadge: THREE.Sprite | null = null;
   private p2OverheadBadge: THREE.Sprite | null = null;
   private lukeLauncherTool: THREE.Group;
@@ -224,6 +251,17 @@ export class ChristmasRenderer3D {
   private japanLandmarkCount = 0;
   private hasPolarExpressTrain = false;
   private hasIceSkatingRink = false;
+  private hasCandyCaneSlide = false;
+  private hasFosterCityLagoon = false;
+  private hasFosterCityBridge = false;
+  private hasLeoRyanPark = false;
+  private hasSafewayStore = false;
+  private hasSoccerPlayground = false;
+  private fosterCityBoats: { group: THREE.Group; radius: number; speed: number; phase: number }[] = [];
+  private fosterPlayerBoat: THREE.Group | null = null;
+  private fosterCityGeese: { group: THREE.Group; baseX: number; baseZ: number; phase: number }[] = [];
+  private fosterSoccerBall: THREE.Group | null = null;
+  private fosterFwTimer = 0.2;
   private fireworkLauncherCount = 0;
   private manualFwTimer = 0.2;
   private trainCars: THREE.Group[] = [];
@@ -347,6 +385,7 @@ export class ChristmasRenderer3D {
     this.buildPolarExpressTrain();
     this.buildSnowTargetRange();
     this.buildIceSkatingRink();
+    this.buildCandyCaneIceSlide();
     this.buildFireworkLaunchers();
     this.buildLamppostsAndSnowmen();
     this.buildJingleBellSquare();
@@ -354,6 +393,7 @@ export class ChristmasRenderer3D {
     this.buildCrystalIceCavern();
     this.buildMinecraftSection();
     this.buildSeattleSonicSection();
+    this.buildFosterCitySection();
     this.buildSantasWorkshopAndSleigh();
     this.buildMtGrinchSummitArena();
     this.buildCharacterCast();
@@ -473,7 +513,16 @@ export class ChristmasRenderer3D {
       showHero ||
       sim.phase === "sleigh_flight" ||
       sim.phase === "sleigh_tour" ||
-      sim.phase === "train_ride";
+      sim.phase === "train_ride" ||
+      sim.phase === "boat_ride" ||
+      sim.phase === "ice_slide";
+
+    this.lastActiveHat = sim.heroHat;
+    const hatIds: HeroHatId[] = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+    for (const hId of hatIds) {
+      if (this.heroHats[hId]) this.heroHats[hId]!.visible = hId === sim.heroHat;
+      if (this.brotherHats[hId]) this.brotherHats[hId]!.visible = hId === sim.heroHat;
+    }
 
     if (sim.phase === "sleigh_flight") {
       const flightY = 2.0 + Math.sin(sim.sleighFlightProgress * Math.PI) * 14.0;
@@ -512,11 +561,40 @@ export class ChristmasRenderer3D {
       this.camera.position.set(camX, 3.6, camZ);
       this.camera.lookAt(cx * 0.55, 2.5, cz * 0.55);
       this.lastCameraDistFromHero = Math.hypot(camX - cx, camZ - cz);
+    } else if (sim.phase === "boat_ride") {
+      const sailR = 8.4;
+      const a = sim.boatAngle;
+      const bx = FOSTER_CITY_X + Math.cos(a) * sailR;
+      const bz = FOSTER_CITY_Z + Math.sin(a) * sailR;
+      const bob = Math.sin(sim.elapsed * 3.4) * 0.08;
+      this.activeHeroGroup.position.set(bx, 0.52 + bob, bz);
+      this.activeHeroGroup.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+      this.heroLeftArm.rotation.x = -2.1 + Math.sin(sim.elapsed * 4.5) * 0.25;
+      this.heroRightArm.rotation.x = -2.0 + Math.cos(sim.elapsed * 4.5) * 0.25;
+
+      const camA = a - 0.55;
+      const camX = FOSTER_CITY_X + Math.cos(camA) * (sailR + 2.4);
+      const camZ = FOSTER_CITY_Z + Math.sin(camA) * (sailR + 2.4);
+      this.camera.position.set(camX, 3.4, camZ);
+      this.camera.lookAt(FOSTER_CITY_X + Math.cos(a + 0.35) * 6.0, 2.2, FOSTER_CITY_Z + Math.sin(a + 0.35) * 6.0);
+      this.lastCameraDistFromHero = Math.hypot(camX - bx, camZ - bz);
+    } else if (sim.phase === "ice_slide") {
+      this.activeHeroGroup.position.set(sim.x, sim.jumpY, sim.z);
+      this.activeHeroGroup.rotation.y = 0; // Facing South (+Z) down the Candy Cane Ice Slide!
+      this.activeHeroGroup.rotation.z = Math.sin(sim.elapsed * 8) * 0.1;
+      this.heroLeftArm.rotation.x = -2.45 + Math.sin(sim.elapsed * 9) * 0.2;
+      this.heroRightArm.rotation.x = -2.45 + Math.cos(sim.elapsed * 9) * 0.2;
+      const camX = sim.x + 1.1;
+      const camY = sim.jumpY + 2.85;
+      const camZ = sim.z - 5.2;
+      this.camera.position.set(camX, camY, camZ);
+      this.camera.lookAt(sim.x, Math.max(1.2, sim.jumpY - 0.6), sim.z + 9.5);
+      this.lastCameraDistFromHero = Math.hypot(camX - sim.x, camZ - sim.z);
     } else if (showHero) {
-      // Position active 3D hero at player world coordinates facing forward (+ vertical spring jump arc!)
+      // Position active 3D hero at player world coordinates facing forward (+ bridge arch & spring jump!)
       const walkStride = Math.sin(sim.walkBob);
       const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * 0.08;
-      this.activeHeroGroup.position.set(sim.x, bobY, sim.z);
+      this.activeHeroGroup.position.set(sim.x, sim.bridgeY + bobY, sim.z);
       // Model local +Z faces forward; yaw=0 looks toward -Z, so rotate by PI - yaw
       this.activeHeroGroup.rotation.y = Math.PI - sim.yaw;
       this.activeHeroGroup.rotation.z = sim.isSkating
@@ -635,7 +713,10 @@ export class ChristmasRenderer3D {
       } else {
         const desiredX = sim.x - fwdX * preset.followDist + rightX * preset.shoulderRight;
         const desiredZ = sim.z - fwdZ * preset.followDist + rightZ * preset.shoulderRight;
-        const desiredY = Math.max(1.55, preset.height + sim.jumpY * 0.45 - Math.sin(sim.pitch) * 2.5);
+        const desiredY = Math.max(
+          1.55,
+          preset.height + sim.bridgeY + sim.jumpY * 0.45 - Math.sin(sim.pitch) * 2.5
+        );
         const safe = this.resolveAntiClipCamera(
           sim.x,
           sim.z,
@@ -646,7 +727,7 @@ export class ChristmasRenderer3D {
         );
         this.camera.position.set(safe.x + wiggleX, safe.y, safe.z);
         const lookX = sim.x + fwdX * 13;
-        const lookY = EYE_HEIGHT + 0.35 + sim.jumpY * 0.35 + Math.sin(sim.pitch) * 7.8;
+        const lookY = EYE_HEIGHT + 0.35 + sim.bridgeY + sim.jumpY * 0.35 + Math.sin(sim.pitch) * 7.8;
         const lookZ = sim.z + fwdZ * 13;
         this.camera.lookAt(lookX, lookY, lookZ);
         this.lastCameraDistFromHero = Math.hypot(safe.x - sim.x, safe.z - sim.z);
@@ -820,6 +901,25 @@ export class ChristmasRenderer3D {
       }
     }
 
+    // Periodic aqua & gold California waterfront fireworks over Foster City Lagoon!
+    if (sim.fosterFireworksTimer > 0) {
+      this.fosterFwTimer -= dt;
+      if (this.fosterFwTimer <= 0) {
+        this.fosterFwTimer = 0.52;
+        const fcCols = [0x2dd4bf, 0xffd76a, 0x38bdf8, 0xff6f91, 0x4ade80];
+        const idx = Math.floor(sim.elapsed * 9) % fcCols.length;
+        const a = sim.elapsed * 2.6;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: FOSTER_CITY_X + Math.cos(a) * 8.0,
+          y: 15.5 + (idx % 3) * 3.0,
+          z: FOSTER_CITY_Z + Math.sin(a) * 8.0,
+          color: fcCols[idx],
+          scale: 8.5
+        });
+      }
+    }
+
     // Stamp & fade snowy boot footprints behind walking hero
     this.updateFootprints(sim, dt);
 
@@ -840,15 +940,17 @@ export class ChristmasRenderer3D {
         this.brotherGroup.position.set(2.2, Math.abs(Math.sin(sim.elapsed * 4.5)) * 0.18, 6.2);
         this.brotherGroup.rotation.y = 0;
       } else {
+        const saberBridgeY = getFosterCityBridgeY(sim.saberPose.x, sim.saberPose.z);
         const hop = Math.abs(Math.sin(sim.saberPose.bobPhase)) * (sim.saberHintTimer > 0 ? 0.34 : 0.16);
-        this.saberGroup.position.set(sim.saberPose.x, hop, sim.saberPose.z);
+        this.saberGroup.position.set(sim.saberPose.x, saberBridgeY + hop, sim.saberPose.z);
         this.saberGroup.rotation.y = Math.PI - sim.saberPose.yaw;
 
+        const broBridgeY = getFosterCityBridgeY(sim.brotherPose.x, sim.brotherPose.z);
         const broY =
           sim.p2JumpY > 0.02
             ? sim.p2JumpY
             : 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
-        this.brotherGroup.position.set(sim.brotherPose.x, broY, sim.brotherPose.z);
+        this.brotherGroup.position.set(sim.brotherPose.x, broBridgeY + broY, sim.brotherPose.z);
         this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw;
 
         const broStride = sim.coopMode && !sim.p2Moving ? 0 : Math.sin(sim.brotherPose.bobPhase);
@@ -899,6 +1001,7 @@ export class ChristmasRenderer3D {
     this.syncGiftBoxes(sim);
     this.syncRangeTargets(sim);
     this.syncPolarExpressTrain(sim);
+    this.syncFosterCityBoats(sim);
     this.syncGingerbreadMen(sim);
     this.syncSecretLetters(sim);
     this.syncDugSnowPiles(sim);
@@ -959,6 +1062,14 @@ export class ChristmasRenderer3D {
       hasPolarExpressTrain: this.hasPolarExpressTrain,
       rangeTargetCount: this.rangeTargetMeshes.size,
       hasIceSkatingRink: this.hasIceSkatingRink,
+      hasCandyCaneSlide: this.hasCandyCaneSlide,
+      hasFosterCityLagoon: this.hasFosterCityLagoon,
+      hasFosterCityBridge: this.hasFosterCityBridge,
+      hasLeoRyanPark: this.hasLeoRyanPark,
+      fosterGooseCount: this.fosterCityGeese.length,
+      hasSafewayStore: this.hasSafewayStore,
+      hasSoccerPlayground: this.hasSoccerPlayground,
+      activeHat: this.lastActiveHat,
       gingerbreadCount: this.gingerbreadMeshes.size,
       fireworkLauncherCount: this.fireworkLauncherCount,
       hasCoopOverheadBadges: true,
@@ -1629,6 +1740,125 @@ export class ChristmasRenderer3D {
 
     this.scene.add(rink);
     this.hasIceSkatingRink = true;
+  }
+
+  private buildCandyCaneIceSlide(): void {
+    const slide = new THREE.Group();
+    const candyTex = createCandyStripeTexture();
+    const candyMat = new THREE.MeshStandardMaterial({
+      color: candyTex ? 0xffffff : 0xe11d48,
+      map: candyTex,
+      roughness: 0.35
+    });
+    const iceTrackMat = new THREE.MeshStandardMaterial({
+      color: 0xa5f3fc,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.38,
+      roughness: 0.1,
+      metalness: 0.32
+    });
+    const timberMat = new THREE.MeshStandardMaterial({ color: 0x6b3e1d, roughness: 0.85 });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: 0xb8860b,
+      emissiveIntensity: 0.45,
+      metalness: 0.62,
+      roughness: 0.22
+    });
+
+    // Timber boarding platform at the northern top of the Candy Cane Ice Slide
+    for (const px of [-1.45, 1.45]) {
+      const post = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.26, ICE_SLIDE_TOP_Y + 0.5, 8),
+        timberMat
+      );
+      post.position.set(ICE_SLIDE_X + px, (ICE_SLIDE_TOP_Y + 0.5) * 0.5, ICE_SLIDE_TOP_Z);
+      post.castShadow = true;
+      slide.add(post);
+    }
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.34, 2.8), timberMat);
+    deck.position.set(ICE_SLIDE_X, ICE_SLIDE_TOP_Y - 0.1, ICE_SLIDE_TOP_Z - 0.6);
+    deck.castShadow = true;
+    slide.add(deck);
+
+    // Curved glistening downhill ice chute + twin candy-cane safety rails via TubeGeometry!
+    const leftPts: THREE.Vector3[] = [];
+    const rightPts: THREE.Vector3[] = [];
+    const segs = 14;
+    for (let i = 0; i <= segs; i += 1) {
+      const t = i / segs;
+      const z = ICE_SLIDE_TOP_Z + t * (ICE_SLIDE_BOT_Z - ICE_SLIDE_TOP_Z);
+      const baseSlopeY = ICE_SLIDE_TOP_Y * Math.pow(1 - t, 1.35) + 0.85;
+      const lipLift = t > 0.85 ? ((t - 0.85) / 0.15) * 0.65 : 0;
+      const y = baseSlopeY + lipLift;
+      leftPts.push(new THREE.Vector3(ICE_SLIDE_X - 1.35, y + 0.32, z));
+      rightPts.push(new THREE.Vector3(ICE_SLIDE_X + 1.35, y + 0.32, z));
+
+      if (i < segs) {
+        const nt = (i + 1) / segs;
+        const nz = ICE_SLIDE_TOP_Z + nt * (ICE_SLIDE_BOT_Z - ICE_SLIDE_TOP_Z);
+        const nBaseY = ICE_SLIDE_TOP_Y * Math.pow(1 - nt, 1.35) + 0.85;
+        const nLip = nt > 0.85 ? ((nt - 0.85) / 0.15) * 0.65 : 0;
+        const ny = nBaseY + nLip;
+        const dz = nz - z;
+        const dy = ny - y;
+        const len = Math.hypot(dz, dy) + 0.12;
+        const plank = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 0.24, len),
+          i >= segs - 2 ? goldMat : iceTrackMat
+        );
+        plank.position.set(ICE_SLIDE_X, (y + ny) * 0.5 - 0.12, (z + nz) * 0.5);
+        plank.rotation.x = -Math.atan2(dy, dz);
+        plank.receiveShadow = true;
+        slide.add(plank);
+      }
+    }
+
+    const railL = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftPts), 24, 0.14, 8, false),
+      candyMat
+    );
+    const railR = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts), 24, 0.14, 8, false),
+      candyMat
+    );
+    slide.add(railL, railR);
+
+    // 4 Glowing Candy-Cane Archways spanning over the slide chute!
+    const archBulbColors = [0xff4b5c, 0xffd76a, 0x38bdf8, 0x4ade80];
+    for (let aIdx = 0; aIdx < 4; aIdx += 1) {
+      const t = 0.16 + aIdx * 0.24;
+      const az = ICE_SLIDE_TOP_Z + t * (ICE_SLIDE_BOT_Z - ICE_SLIDE_TOP_Z);
+      const ay = ICE_SLIDE_TOP_Y * Math.pow(1 - t, 1.35) + 0.85;
+      const arch = new THREE.Mesh(
+        new THREE.TorusGeometry(1.55, 0.14, 8, 20, Math.PI),
+        candyMat
+      );
+      arch.position.set(ICE_SLIDE_X, ay + 0.45, az);
+      slide.add(arch);
+      const col = archBulbColors[aIdx % archBulbColors.length];
+      this.addGlowHalo(slide, col, 2.5, ICE_SLIDE_X, ay + 2.0, az, 0.55);
+    }
+
+    // Festive Candy Cane Ice Slide Entrance Sign at the bottom launch zone!
+    const signTex = createSignTexture(
+      "CANDY CANE ICE SLIDE",
+      "Press E to Zoom & Jump!",
+      "#ff4b5c"
+    );
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 1.65),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: signTex, side: THREE.DoubleSide })
+    );
+    sign.position.set(ICE_SLIDE_X, 4.1, ICE_SLIDE_BOT_Z + 1.0);
+    slide.add(sign);
+
+    const slideLight = new THREE.PointLight(0xff6b81, 14, 24);
+    slideLight.position.set(ICE_SLIDE_X, 5.5, (ICE_SLIDE_TOP_Z + ICE_SLIDE_BOT_Z) * 0.5);
+    slide.add(slideLight);
+
+    this.scene.add(slide);
+    this.hasCandyCaneSlide = true;
   }
 
   private buildFireworkLaunchers(): void {
@@ -2968,6 +3198,621 @@ export class ChristmasRenderer3D {
     this.scene.add(seattle);
   }
 
+  private buildFosterCitySection(): void {
+    const fc = new THREE.Group();
+    fc.position.set(FOSTER_CITY_X, 0, FOSTER_CITY_Z);
+
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x0ea5a4,
+      emissive: 0x0d5d73,
+      emissiveIntensity: 0.42,
+      roughness: 0.06,
+      metalness: 0.52
+    });
+    const promenadeMat = new THREE.MeshStandardMaterial({ color: 0xe2d5be, roughness: 0.8 });
+    const whiteSteel = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.32, metalness: 0.28 });
+    const deckWood = new THREE.MeshStandardMaterial({ color: 0x9c6638, roughness: 0.78 });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: 0xd99a00,
+      emissiveIntensity: 0.75,
+      metalness: 0.65,
+      roughness: 0.22
+    });
+    const lampGlow = new THREE.MeshStandardMaterial({
+      color: 0xfff5cc,
+      emissive: 0xffc857,
+      emissiveIntensity: 1.7
+    });
+
+    // 1. Famous Foster City Lagoon (sparkling sapphire-aqua California lake!)
+    const lagoon = new THREE.Mesh(
+      new THREE.CylinderGeometry(FOSTER_LAGOON_RADIUS, FOSTER_LAGOON_RADIUS + 0.45, 0.16, 44),
+      waterMat
+    );
+    lagoon.position.y = 0.06;
+    lagoon.receiveShadow = true;
+    fc.add(lagoon);
+
+    // Scenic paved waterfront promenade ring around the lagoon
+    const promenade = new THREE.Mesh(
+      new THREE.TorusGeometry(FOSTER_LAGOON_RADIUS + 0.45, 0.52, 8, 44),
+      promenadeMat
+    );
+    promenade.rotation.x = Math.PI / 2;
+    promenade.position.y = 0.14;
+    fc.add(promenade);
+
+    // Shimmering water-light reflection ring in center of the lagoon
+    const rippleRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.8, 5.2, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x99f6e4,
+        transparent: true,
+        opacity: 0.32,
+        side: THREE.DoubleSide
+      })
+    );
+    rippleRing.rotation.x = -Math.PI / 2;
+    rippleRing.position.y = 0.16;
+    fc.add(rippleRing);
+    this.hasFosterCityLagoon = true;
+
+    // 2. Iconic Walkable Foster City Arched Lagoon Bridge spanning East-West across the lake!
+    const segs = 16;
+    const deckW = FOSTER_BRIDGE_HALF_WIDTH * 2;
+    for (let i = 0; i < segs; i += 1) {
+      const t0 = i / segs;
+      const t1 = (i + 1) / segs;
+      const x0 = -FOSTER_BRIDGE_HALF_LEN + t0 * FOSTER_BRIDGE_HALF_LEN * 2;
+      const x1 = -FOSTER_BRIDGE_HALF_LEN + t1 * FOSTER_BRIDGE_HALF_LEN * 2;
+      const y0 = Math.max(0, Math.cos((Math.abs(x0) / FOSTER_BRIDGE_HALF_LEN) * (Math.PI / 2)) * 2.15);
+      const y1 = Math.max(0, Math.cos((Math.abs(x1) / FOSTER_BRIDGE_HALF_LEN) * (Math.PI / 2)) * 2.15);
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const len = Math.hypot(dx, dy) + 0.08;
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(len, 0.24, deckW), deckWood);
+      plank.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0);
+      plank.rotation.z = Math.atan2(dy, dx);
+      plank.castShadow = true;
+      plank.receiveShadow = true;
+      fc.add(plank);
+    }
+
+    // Twin graceful parabolic white steel bridge arches + vertical suspender cables + handrails!
+    for (const sideZ of [-FOSTER_BRIDGE_HALF_WIDTH, FOSTER_BRIDGE_HALF_WIDTH]) {
+      const archCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-FOSTER_BRIDGE_HALF_LEN, 0.2, sideZ),
+        new THREE.Vector3(-FOSTER_BRIDGE_HALF_LEN * 0.5, 4.5, sideZ),
+        new THREE.Vector3(0, 6.2, sideZ),
+        new THREE.Vector3(FOSTER_BRIDGE_HALF_LEN * 0.5, 4.5, sideZ),
+        new THREE.Vector3(FOSTER_BRIDGE_HALF_LEN, 0.2, sideZ)
+      ]);
+      const arch = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 28, 0.24, 10, false), whiteSteel);
+      arch.castShadow = true;
+      fc.add(arch);
+
+      const railCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-FOSTER_BRIDGE_HALF_LEN, 0.95, sideZ),
+        new THREE.Vector3(-FOSTER_BRIDGE_HALF_LEN * 0.5, 2.5, sideZ),
+        new THREE.Vector3(0, 3.15, sideZ),
+        new THREE.Vector3(FOSTER_BRIDGE_HALF_LEN * 0.5, 2.5, sideZ),
+        new THREE.Vector3(FOSTER_BRIDGE_HALF_LEN, 0.95, sideZ)
+      ]);
+      fc.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve, 24, 0.08, 6, false), whiteSteel));
+
+      // Vertical suspension cables linking the high white arch down to the curved bridge deck
+      for (let c = 1; c <= 7; c += 1) {
+        const u = c / 8;
+        const topPt = archCurve.getPoint(u);
+        const deckY = Math.max(
+          0.1,
+          Math.cos((Math.abs(topPt.x) / FOSTER_BRIDGE_HALF_LEN) * (Math.PI / 2)) * 2.15
+        );
+        const cableH = Math.max(0.2, topPt.y - deckY);
+        const cable = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.035, 0.035, cableH, 6),
+          whiteSteel
+        );
+        cable.position.set(topPt.x, deckY + cableH * 0.5, sideZ);
+        fc.add(cable);
+      }
+
+      // Glowing golden waterfront bridge lanterns at the approach piers
+      for (const lx of [-FOSTER_BRIDGE_HALF_LEN + 0.4, FOSTER_BRIDGE_HALF_LEN - 0.4]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.4, 8), whiteSteel);
+        post.position.set(lx, 1.3, sideZ);
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lampGlow);
+        orb.position.set(lx, 2.6, sideZ);
+        fc.add(post, orb);
+        this.addGlowHalo(fc, 0xffd27d, 2.6, lx, 2.6, sideZ, 0.52);
+      }
+    }
+
+    // Golden Harbor Bell hanging overhead at the arch crest!
+    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, deckW + 0.5), whiteSteel);
+    crossBeam.position.set(0, 6.05, 0);
+    fc.add(crossBeam);
+    const bridgeBellPts = [
+      new THREE.Vector2(0.06, 0.45),
+      new THREE.Vector2(0.22, 0.38),
+      new THREE.Vector2(0.36, 0.0),
+      new THREE.Vector2(0.55, -0.42),
+      new THREE.Vector2(0.48, -0.45)
+    ];
+    const bridgeBell = new THREE.Mesh(new THREE.LatheGeometry(bridgeBellPts, 16), goldMat);
+    bridgeBell.position.set(0, 5.45, 0);
+    fc.add(bridgeBell);
+    this.addGlowHalo(fc, 0xffd76a, 3.2, 0, 5.4, 0, 0.6);
+    this.hasFosterCityBridge = true;
+
+    // 3. San Mateo-Hayward Bay Bridge Vista rising along the eastern bay skyline!
+    const baySpanCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(17.5, 2.2, -16.5),
+      new THREE.Vector3(18.5, 6.2, -5.5),
+      new THREE.Vector3(18.5, 7.0, 0),
+      new THREE.Vector3(18.5, 6.2, 5.5),
+      new THREE.Vector3(17.5, 2.2, 16.5)
+    ]);
+    const baySpan = new THREE.Mesh(new THREE.TubeGeometry(baySpanCurve, 28, 0.55, 8, false), whiteSteel);
+    fc.add(baySpan);
+    for (const pz of [-9.5, -3.2, 3.2, 9.5]) {
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 6.5, 8), whiteSteel);
+      pier.position.set(18.2, 3.2, pz);
+      fc.add(pier);
+      this.addGlowHalo(fc, 0xffd76a, 3.0, 18.2, 7.2, pz, 0.55);
+    }
+
+    // 4. Four Holiday-Lit California Palm Trees along the Foster City Lagoon Promenade!
+    const palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.88 });
+    const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x228b44, roughness: 0.72 });
+    const palmCoords: [number, number][] = [
+      [-11.2, -9.8],
+      [-11.2, 9.8],
+      [11.2, -9.8],
+      [11.2, 9.8]
+    ];
+    for (const [px, pz] of palmCoords) {
+      const palm = new THREE.Group();
+      palm.position.set(px, 0.1, pz);
+      const leanX = px < 0 ? 0.65 : -0.65;
+      const trunkCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(leanX * 0.4, 2.4, 0.2),
+        new THREE.Vector3(leanX, 5.1, -0.15)
+      ]);
+      const trunk = new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 10, 0.22, 8, false), palmTrunkMat);
+      trunk.castShadow = true;
+      palm.add(trunk);
+
+      // Sweeping green California palm fronds!
+      for (let f = 0; f < 6; f += 1) {
+        const fa = (f / 6) * Math.PI * 2;
+        const frondCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(leanX, 5.1, -0.15),
+          new THREE.Vector3(leanX + Math.cos(fa) * 1.4, 5.5, -0.15 + Math.sin(fa) * 1.4),
+          new THREE.Vector3(leanX + Math.cos(fa) * 2.5, 4.4, -0.15 + Math.sin(fa) * 2.5)
+        ]);
+        const frond = new THREE.Mesh(new THREE.TubeGeometry(frondCurve, 8, 0.12, 5, false), palmLeafMat);
+        palm.add(frond);
+      }
+      // Twinkling warm golden Christmas lights wrapped around the palm crown!
+      this.addGlowHalo(palm, 0xffe066, 3.2, leanX, 5.1, -0.15, 0.55);
+      fc.add(palm);
+    }
+
+    // 5. Three Glowing Christmas Sailboats cruising gently on the Foster City Lagoon!
+    const sailColors = [0xff4b5c, 0xffd76a, 0x38bdf8];
+    const boatSpecs: [number, number, number][] = [
+      [7.8, 0.34, 0.4],
+      [9.4, -0.26, 2.5],
+      [6.4, 0.42, 4.4]
+    ];
+    for (let i = 0; i < boatSpecs.length; i += 1) {
+      const [br, bspd, bph] = boatSpecs[i];
+      const boat = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.36, 1.85), whiteSteel);
+      hull.position.y = 0.28;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.0, 6), goldMat);
+      mast.position.y = 1.3;
+      const sail = new THREE.Mesh(
+        new THREE.ConeGeometry(0.75, 1.65, 3),
+        new THREE.MeshStandardMaterial({
+          color: sailColors[i],
+          emissive: sailColors[i],
+          emissiveIntensity: 0.42,
+          roughness: 0.45
+        })
+      );
+      sail.position.set(0, 1.32, 0.1);
+      boat.add(hull, mast, sail);
+      this.addGlowHalo(boat, sailColors[i], 2.0, 0, 1.8, 0, 0.45);
+      fc.add(boat);
+      this.fosterCityBoats.push({ group: boat, radius: br, speed: bspd, phase: bph });
+    }
+
+    // Welcome Landmark Sign at West Bridge Approach facing Snowflake Plaza!
+    const signTex = createSignTexture(
+      "FOSTER CITY, CA",
+      "Famous Lagoon Lake & Arched Bridge!",
+      "#2dd4bf"
+    );
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.6, 1.95),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: signTex, side: THREE.DoubleSide })
+    );
+    sign.position.set(-FOSTER_BRIDGE_HALF_LEN - 0.8, 4.6, 0);
+    sign.rotation.y = -Math.PI / 2;
+    fc.add(sign);
+
+    const lagoonLight = new THREE.PointLight(0x2dd4bf, 20, 36);
+    lagoonLight.position.set(0, 8.5, 0);
+    fc.add(lagoonLight);
+
+    // 6. Wooden Foster City Sailboat Dock Pier & Rideable Player Sailboat!
+    const dock = new THREE.Group();
+    dock.position.set(FOSTER_DOCK_X - FOSTER_CITY_X, 0.18, FOSTER_DOCK_Z - FOSTER_CITY_Z);
+    dock.rotation.y = Math.PI * 0.25;
+    const dockDeck = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 4.4), deckWood);
+    dockDeck.castShadow = true;
+    dock.add(dockDeck);
+    for (const [px, pz] of [
+      [-1.1, -1.8],
+      [1.1, -1.8],
+      [-1.1, 1.8],
+      [1.1, 1.8]
+    ]) {
+      const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.2, 8), deckWood);
+      piling.position.set(px, 0.3, pz);
+      dock.add(piling);
+    }
+    const dockSignTex = createSignTexture("BOAT DOCK", "Press E to Sail!", "#2dd4bf");
+    const dockSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.8, 1.0),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: dockSignTex, side: THREE.DoubleSide })
+    );
+    dockSign.position.set(0, 1.7, -1.8);
+    dock.add(dockSign);
+    fc.add(dock);
+
+    const playerBoat = new THREE.Group();
+    const pHull = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.48, 2.9), whiteSteel);
+    pHull.position.y = 0.26;
+    const pStripe = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.14, 2.95),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5a4, roughness: 0.4 })
+    );
+    pStripe.position.y = 0.34;
+    const pMast = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 2.6, 8), goldMat);
+    pMast.position.set(0, 1.65, 0.65);
+    const pSail = new THREE.Mesh(
+      new THREE.ConeGeometry(0.95, 2.1, 3),
+      new THREE.MeshStandardMaterial({ color: 0xffd76a, emissive: 0xd99a00, emissiveIntensity: 0.45 })
+    );
+    pSail.position.set(0, 1.68, 0.78);
+    playerBoat.add(pHull, pStripe, pMast, pSail);
+    this.addGlowHalo(playerBoat, 0x2dd4bf, 3.0, 0, 1.6, 0.6, 0.48);
+    this.scene.add(playerBoat);
+    this.fosterPlayerBoat = playerBoat;
+
+    // 7. Leo J. Ryan Park Holiday Picnic Lawn, White Gazebo & 3 Waddling Canada Geese!
+    const park = new THREE.Group();
+    park.position.set(FOSTER_PARK_X - FOSTER_CITY_X, 0, FOSTER_PARK_Z - FOSTER_CITY_Z);
+    const lawn = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.6, 5.9, 0.12, 24),
+      new THREE.MeshStandardMaterial({ color: 0x2f8f46, roughness: 0.85 })
+    );
+    lawn.position.y = 0.06;
+    lawn.receiveShadow = true;
+    park.add(lawn);
+
+    // Classic White Lakeside Gazebo Pavilion
+    const gazebo = new THREE.Group();
+    gazebo.position.set(-2.2, 0.12, -1.8);
+    const gazFloor = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.5, 0.24, 8), deckWood);
+    gazFloor.position.y = 0.12;
+    gazebo.add(gazFloor);
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI * 2;
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 2.7, 6), whiteSteel);
+      col.position.set(Math.cos(a) * 2.0, 1.5, Math.sin(a) * 2.0);
+      gazebo.add(col);
+    }
+    const gazRoof = new THREE.Mesh(new THREE.ConeGeometry(2.85, 1.55, 8), whiteSteel);
+    gazRoof.position.y = 3.55;
+    gazRoof.castShadow = true;
+    gazebo.add(gazRoof);
+    this.addGlowHalo(gazebo, 0xffd27d, 3.4, 0, 2.8, 0, 0.55);
+    park.add(gazebo);
+
+    // Holiday Picnic Table with red cloth & cocoa mugs
+    const table = new THREE.Group();
+    table.position.set(2.4, 0.12, -1.4);
+    const tableTop = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 0.14, 1.15),
+      new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.6 })
+    );
+    tableTop.position.y = 0.85;
+    const bench1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 0.42), deckWood);
+    bench1.position.set(0, 0.46, 0.9);
+    const bench2 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 0.42), deckWood);
+    bench2.position.set(0, 0.46, -0.9);
+    table.add(tableTop, bench1, bench2);
+    park.add(table);
+
+    const parkSignTex = createSignTexture("LEO J. RYAN PARK", "Foster City Waterfront", "#4ade80");
+    const parkSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 1.35),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: parkSignTex, side: THREE.DoubleSide })
+    );
+    parkSign.position.set(0, 3.0, 3.2);
+    park.add(parkSign);
+    fc.add(park);
+    this.hasLeoRyanPark = true;
+
+    // 3 Sculpted Waddling Foster City Canada Geese!
+    const gooseBodyMat = new THREE.MeshStandardMaterial({ color: 0x8b7765, roughness: 0.78 });
+    const gooseBlack = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.6 });
+    const gooseWhite = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.7 });
+    const gooseBeak = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+    for (const [gx, gz, ph] of [
+      [FOSTER_PARK_X - 1.2, FOSTER_PARK_Z + 1.6, 0.2],
+      [FOSTER_PARK_X + 0.9, FOSTER_PARK_Z + 2.1, 1.9],
+      [FOSTER_PARK_X + 2.2, FOSTER_PARK_Z + 0.8, 3.7]
+    ]) {
+      const goose = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.36, 6, 10), gooseBodyMat);
+      body.rotation.x = Math.PI / 2;
+      body.position.set(0, 0.42, 0);
+      body.castShadow = true;
+      const neckCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.5, 0.26),
+        new THREE.Vector3(0, 0.86, 0.38),
+        new THREE.Vector3(0, 1.12, 0.34)
+      ]);
+      const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 8, 0.07, 6, false), gooseBlack);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), gooseBlack);
+      head.position.set(0, 1.15, 0.36);
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.08, 0.09), gooseWhite);
+      cheek.position.set(0, 1.12, 0.36);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 6), gooseBeak);
+      beak.rotation.x = Math.PI / 2;
+      beak.position.set(0, 1.14, 0.5);
+      goose.add(body, neck, head, cheek, beak);
+      goose.position.set(gx, 0.08, gz);
+      this.scene.add(goose);
+      this.fosterCityGeese.push({ group: goose, baseX: gx, baseZ: gz, phase: ph });
+    }
+
+    // 8. Iconic Foster City SAFEWAY Store + Cozy Waterfront Townhouse Building!
+    const safeway = new THREE.Group();
+    safeway.position.set(12.8, 0, 14.5); // World (46.8, 0, -19.5) facing NW toward the Lagoon!
+    safeway.rotation.y = -Math.PI * 0.72;
+
+    const stuccoMat = new THREE.MeshStandardMaterial({ color: 0xf5ebd6, roughness: 0.78 });
+    const safewayRed = new THREE.MeshStandardMaterial({
+      color: 0xdc1e2e,
+      emissive: 0x7a0d18,
+      emissiveIntensity: 0.25,
+      roughness: 0.4
+    });
+    const glassFrontMat = new THREE.MeshStandardMaterial({
+      color: 0xdff6ff,
+      emissive: 0xffd27d,
+      emissiveIntensity: 0.75,
+      roughness: 0.15
+    });
+
+    const storeBody = new THREE.Mesh(new THREE.BoxGeometry(10.2, 4.8, 6.2), stuccoMat);
+    storeBody.position.y = 2.4;
+    storeBody.castShadow = true;
+    storeBody.receiveShadow = true;
+    const redParapet = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.15, 6.5), safewayRed);
+    redParapet.position.y = 5.35;
+    const glassDoors = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.7, 0.2), glassFrontMat);
+    glassDoors.position.set(0, 1.45, 3.12);
+    const sideWinL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 0.18), glassFrontMat);
+    sideWinL.position.set(-3.4, 1.8, 3.12);
+    const sideWinR = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 0.18), glassFrontMat);
+    sideWinR.position.set(3.4, 1.8, 3.12);
+
+    const safewaySignTex = createSignTexture("SAFEWAY", "Foster City Holiday Market", "#ff4b5c");
+    const safewaySign = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.8, 1.75),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: safewaySignTex, side: THREE.DoubleSide })
+    );
+    safewaySign.position.set(0, 5.45, 3.36);
+
+    // Cute 3D Safeway shopping carts parked by the entrance!
+    const cartMetal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 });
+    for (const cx of [-2.8, -1.9]) {
+      const cart = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.9), cartMetal);
+      cart.position.set(cx, 0.48, 4.2);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.08), safewayRed);
+      handle.position.set(cx, 0.84, 3.78);
+      safeway.add(cart, handle);
+    }
+
+    safeway.add(storeBody, redParapet, glassDoors, sideWinL, sideWinR, safewaySign);
+    this.addGlowHalo(safeway, 0xffd27d, 4.2, 0, 5.2, 3.8, 0.45);
+    fc.add(safeway);
+
+    // Adjacent cozy Foster City Waterfront Townhouse / Cafe Building
+    const townhouse = new THREE.Group();
+    townhouse.position.set(3.2, 0, 16.5);
+    townhouse.rotation.y = Math.PI;
+    const thBody = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 5.8, 4.6),
+      new THREE.MeshStandardMaterial({ color: 0xd9e8f5, roughness: 0.74 })
+    );
+    thBody.position.y = 2.9;
+    thBody.castShadow = true;
+    const thRoof = new THREE.Mesh(new THREE.ConeGeometry(4.6, 2.2, 4), safewayRed);
+    thRoof.position.y = 6.8;
+    thRoof.rotation.y = Math.PI / 4;
+    const winTex = createWindowPaneTexture();
+    const winMat = new THREE.MeshBasicMaterial({ map: winTex });
+    for (const [wx, wy] of [
+      [-1.4, 2.0],
+      [1.4, 2.0],
+      [-1.4, 4.2],
+      [1.4, 4.2]
+    ]) {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), winMat);
+      w.position.set(wx, wy, 2.34);
+      townhouse.add(w);
+    }
+    townhouse.add(thBody, thRoof);
+    fc.add(townhouse);
+    this.hasSafewayStore = true;
+
+    // 9. Foster City Soccer Playground (Turf Field, White Lines, 2 3D Goals & Kickable Soccer Ball!)
+    const soccer = new THREE.Group();
+    soccer.position.set(FOSTER_SOCCER_X - FOSTER_CITY_X, 0, FOSTER_SOCCER_Z - FOSTER_CITY_Z);
+
+    const turf = new THREE.Mesh(
+      new THREE.BoxGeometry(11.8, 0.14, 7.6),
+      new THREE.MeshStandardMaterial({ color: 0x229944, roughness: 0.85 })
+    );
+    turf.position.y = 0.07;
+    turf.receiveShadow = true;
+    soccer.add(turf);
+
+    // Crisp white painted soccer pitch lines (midfield line, center circle & touchlines)
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const midLine = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 7.2), lineMat);
+    midLine.rotation.x = -Math.PI / 2;
+    midLine.position.y = 0.16;
+    const centerCircle = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.4, 24), lineMat);
+    centerCircle.rotation.x = -Math.PI / 2;
+    centerCircle.position.y = 0.16;
+    soccer.add(midLine, centerCircle);
+
+    // Two 3D White Soccer Goals (West & East ends with translucent goal nets!)
+    const netMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.35,
+      side: THREE.DoubleSide
+    });
+    for (const side of [-1, 1]) {
+      const gx = side * 5.65;
+      const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 8), whiteSteel);
+      postL.position.set(gx, 1.15, -1.65);
+      const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 8), whiteSteel);
+      postR.position.set(gx, 1.15, 1.65);
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.4, 8), whiteSteel);
+      crossbar.rotation.x = Math.PI / 2;
+      crossbar.position.set(gx, 2.25, 0);
+      const backNet = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 2.2), netMat);
+      backNet.rotation.y = Math.PI / 2;
+      backNet.position.set(gx + side * 0.85, 1.15, 0);
+      const topNet = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 3.3), netMat);
+      topNet.rotation.x = -Math.PI / 2;
+      topNet.position.set(gx + side * 0.42, 2.22, 0);
+      soccer.add(postL, postR, crossbar, backNet, topNet);
+    }
+
+    const soccerSignTex = createSignTexture(
+      "FOSTER CITY SOCCER FIELD",
+      "Dribble & Kick the Ball to Score!",
+      "#4ade80"
+    );
+    const soccerSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 1.55),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: soccerSignTex, side: THREE.DoubleSide })
+    );
+    soccerSign.position.set(0, 3.4, -4.3);
+    soccer.add(soccerSign);
+    this.addGlowHalo(soccer, 0x4ade80, 4.0, 0, 3.2, -4.2, 0.35);
+    fc.add(soccer);
+
+    // Sculpted 3D Black-and-White Kickable Soccer Ball!
+    const ballGroup = new THREE.Group();
+    const ballWhite = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 14, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+    );
+    ballWhite.castShadow = true;
+    const patchMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
+    for (const [px, py, pz] of [
+      [0, 0.38, 0],
+      [0, -0.38, 0],
+      [0.36, 0.12, 0.14],
+      [-0.36, 0.12, -0.14],
+      [0.14, -0.12, -0.36],
+      [-0.14, -0.12, 0.36]
+    ]) {
+      const patch = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), patchMat);
+      patch.position.set(px, py, pz);
+      ballGroup.add(patch);
+    }
+    ballGroup.add(ballWhite);
+    ballGroup.position.set(FOSTER_SOCCER_X, 0.52, FOSTER_SOCCER_Z);
+    this.scene.add(ballGroup);
+    this.fosterSoccerBall = ballGroup;
+    this.hasSoccerPlayground = true;
+
+    this.scene.add(fc);
+  }
+
+  private syncFosterCityBoats(sim: ChristmasFpsSimulation): void {
+    const cheerMult = sim.fosterFireworksTimer > 0 ? 2.4 : 1.0;
+    for (const b of this.fosterCityBoats) {
+      const a = sim.elapsed * b.speed * cheerMult + b.phase;
+      // Gently steer boats around the north and south lagoon basins clear of the bridge deck!
+      const bx = Math.cos(a) * b.radius;
+      const bz = Math.sin(a) * b.radius;
+      b.group.position.set(bx, 0.14 + Math.sin(sim.elapsed * 3.0 + b.phase) * 0.08, bz);
+      b.group.rotation.y = Math.atan2(-Math.sin(a) * b.speed, Math.cos(a) * b.speed);
+    }
+
+    // Sync rideable Foster City Holiday Sailboat (parked at dock or gliding under the arched bridge!)
+    if (this.fosterPlayerBoat) {
+      if (sim.phase === "boat_ride") {
+        const sailR = 8.4;
+        const a = sim.boatAngle;
+        this.fosterPlayerBoat.position.set(
+          FOSTER_CITY_X + Math.cos(a) * sailR,
+          0.14 + Math.sin(sim.elapsed * 3.4) * 0.08,
+          FOSTER_CITY_Z + Math.sin(a) * sailR
+        );
+        this.fosterPlayerBoat.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+      } else {
+        this.fosterPlayerBoat.position.set(
+          FOSTER_DOCK_X + 2.4,
+          0.14 + Math.sin(sim.elapsed * 2.5) * 0.06,
+          FOSTER_DOCK_Z - 2.0
+        );
+        this.fosterPlayerBoat.rotation.y = Math.PI * 0.75;
+      }
+    }
+
+    // Animate the 3 waddling Foster City Canada Geese!
+    const honking = sim.geeseHonkTimer > 0;
+    for (const g of this.fosterCityGeese) {
+      const waddle = Math.sin(sim.elapsed * (honking ? 10 : 3.5) + g.phase);
+      const hop = honking ? Math.abs(Math.sin(sim.elapsed * 9.5 + g.phase)) * 0.42 : 0;
+      g.group.position.set(
+        g.baseX + Math.sin(sim.elapsed * 0.6 + g.phase) * 1.2,
+        0.08 + hop,
+        g.baseZ + Math.cos(sim.elapsed * 0.55 + g.phase) * 1.0
+      );
+      g.group.rotation.z = waddle * 0.14;
+      g.group.rotation.y = Math.atan2(sim.x - g.group.position.x, sim.z - g.group.position.z);
+    }
+
+    // Sync & roll the 3D Soccer Ball on Foster City Soccer Field!
+    if (this.fosterSoccerBall) {
+      this.fosterSoccerBall.position.set(sim.soccerBallX, 0.52, sim.soccerBallZ);
+      const spd = Math.hypot(sim.soccerBallVx, sim.soccerBallVz);
+      if (spd > 0.1) {
+        this.fosterSoccerBall.rotation.x += sim.soccerBallVz * 0.08;
+        this.fosterSoccerBall.rotation.z -= sim.soccerBallVx * 0.08;
+      }
+    }
+  }
+
   private buildSantasWorkshopAndSleigh(): void {
     const workshop = new THREE.Group();
     workshop.position.set(0, 0, -42);
@@ -3748,20 +4593,10 @@ export class ChristmasRenderer3D {
     heroHead.castShadow = true;
     this.activeHeroGroup.add(heroHead);
 
-    const beanieBrim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.075, 8, 16), whiteTrim);
-    beanieBrim.rotation.x = Math.PI / 2;
-    beanieBrim.position.y = 1.88;
-    this.activeHeroGroup.add(beanieBrim);
-
-    const beanieTop = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.46, 12), this.heroCoatMat);
-    beanieTop.position.set(0, 2.12, -0.04);
-    beanieTop.rotation.x = -0.14;
-    beanieTop.castShadow = true;
-    this.activeHeroGroup.add(beanieTop);
-
-    const heroPom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), whiteTrim);
-    heroPom.position.set(0, 2.36, -0.09);
-    this.activeHeroGroup.add(heroPom);
+    this.heroHats = this.buildHatWardrobe(this.heroCoatMat, whiteTrim, 1.88);
+    for (const h of Object.values(this.heroHats)) {
+      if (h) this.activeHeroGroup.add(h);
+    }
 
     // Unlockable 3D Golden Christmas Hero Crown perched atop the winter beanie!
     const crown = new THREE.Group();
@@ -3936,13 +4771,10 @@ export class ChristmasRenderer3D {
     head.rotation.y = -Math.PI / 2;
     this.brotherGroup.add(head);
 
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.42, 10), this.brotherCoatMat);
-    hat.position.y = 2.02;
-    this.brotherGroup.add(hat);
-
-    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), whiteTrim);
-    pom.position.y = 2.24;
-    this.brotherGroup.add(pom);
+    this.brotherHats = this.buildHatWardrobe(this.brotherCoatMat, whiteTrim, 1.8);
+    for (const h of Object.values(this.brotherHats)) {
+      if (h) this.brotherGroup.add(h);
+    }
 
     // P2 Luke right arm + Candy-Cane Cheer Snowball Launcher
     this.brotherRightArm.position.set(0.4, 1.26, 0);
@@ -4960,5 +5792,97 @@ export class ChristmasRenderer3D {
     );
     sprite.scale.set(1.85, 0.46, 1);
     return sprite;
+  }
+
+  private buildHatWardrobe(
+    coatMat: THREE.Material,
+    whiteTrim: THREE.Material,
+    baseY: number
+  ): Record<HeroHatId, THREE.Group> {
+    // 1. Default Cozy Winter Beanie
+    const beanie = new THREE.Group();
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.075, 8, 16), whiteTrim);
+    brim.rotation.x = Math.PI / 2;
+    brim.position.y = baseY;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.46, 12), coatMat);
+    cone.position.set(0, baseY + 0.24, -0.04);
+    cone.rotation.x = -0.14;
+    cone.castShadow = true;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), whiteTrim);
+    pom.position.set(0, baseY + 0.48, -0.09);
+    beanie.add(brim, cone, pom);
+
+    // 2. Plush Jolly Santa Hat
+    const santa = new THREE.Group();
+    const santaRed = new THREE.MeshStandardMaterial({ color: 0xd92032, roughness: 0.45 });
+    const sBrim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.095, 8, 16), whiteTrim);
+    sBrim.rotation.x = Math.PI / 2;
+    sBrim.position.y = baseY;
+    const sCone = new THREE.Mesh(new THREE.ConeGeometry(0.31, 0.62, 12), santaRed);
+    sCone.position.set(0.08, baseY + 0.28, -0.06);
+    sCone.rotation.z = -0.26;
+    sCone.castShadow = true;
+    const sPom = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), whiteTrim);
+    sPom.position.set(0.24, baseY + 0.56, -0.08);
+    santa.add(sBrim, sCone, sPom);
+    santa.visible = false;
+
+    // 3. Cute Yellow Pikachu Ears Hood!
+    const pikachu = new THREE.Group();
+    const pikaYellow = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0x854d0e,
+      emissiveIntensity: 0.16,
+      roughness: 0.45
+    });
+    const earTip = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
+    const hood = new THREE.Mesh(
+      new THREE.SphereGeometry(0.31, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      pikaYellow
+    );
+    hood.position.y = baseY - 0.08;
+    pikachu.add(hood);
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Group();
+      ear.position.set(side * 0.18, baseY + 0.18, 0);
+      ear.rotation.z = -side * 0.42;
+      const base = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.48, 8), pikaYellow);
+      base.position.y = 0.2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.18, 8), earTip);
+      tip.position.y = 0.4;
+      ear.add(base, tip);
+      pikachu.add(ear);
+    }
+    pikachu.visible = false;
+
+    // 4. Glowing Minecraft Enchanted Diamond Helmet!
+    const diamond = new THREE.Group();
+    const diaMat = new THREE.MeshStandardMaterial({
+      color: 0x38e8ff,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.85,
+      metalness: 0.45,
+      roughness: 0.2
+    });
+    const topBox = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.28, 0.66), diaMat);
+    topBox.position.y = baseY + 0.12;
+    topBox.castShadow = true;
+    const noseBridge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.1), diaMat);
+    noseBridge.position.set(0, baseY - 0.04, 0.31);
+    const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.58), diaMat);
+    sideL.position.set(-0.3, baseY - 0.08, -0.02);
+    const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.58), diaMat);
+    sideR.position.set(0.3, baseY - 0.08, -0.02);
+    const backGuard = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.32, 0.1), diaMat);
+    backGuard.position.set(0, baseY - 0.08, -0.3);
+    diamond.add(topBox, noseBridge, sideL, sideR, backGuard);
+    diamond.visible = false;
+
+    return {
+      beanie,
+      santa,
+      pikachu_ears: pikachu,
+      diamond_helmet: diamond
+    };
   }
 }

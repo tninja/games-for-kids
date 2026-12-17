@@ -1,5 +1,14 @@
 import type { ChristmasFpsSimulation } from "./game";
-import { ICE_RINK_RADIUS, ICE_RINK_X, ICE_RINK_Z, LANDMARKS, VILLAGE_RADIUS } from "./world";
+import {
+  FOSTER_CITY_X,
+  FOSTER_CITY_Z,
+  FOSTER_LAGOON_RADIUS,
+  ICE_RINK_RADIUS,
+  ICE_RINK_X,
+  ICE_RINK_Z,
+  LANDMARKS,
+  VILLAGE_RADIUS
+} from "./world";
 
 export function drawFpsHudOverlay(
   canvas: HTMLCanvasElement,
@@ -100,6 +109,26 @@ function drawMiniRadar(
     ctx.beginPath();
     ctx.arc(rinkX, rinkZ, Math.max(4, ICE_RINK_RADIUS * scale), 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+  }
+
+  // Foster City, CA Lagoon & Bridge (aqua lake circle + white arched bridge line on mini-radar!)
+  const fcX = (FOSTER_CITY_X - sim.x) * scale;
+  const fcZ = (FOSTER_CITY_Z - sim.z) * scale;
+  if (Math.hypot(fcX, fcZ) < radius - 3) {
+    const fcR = Math.max(5.5, FOSTER_LAGOON_RADIUS * scale);
+    ctx.fillStyle = "rgba(45, 212, 191, 0.42)";
+    ctx.strokeStyle = "rgba(153, 246, 228, 0.9)";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(fcX, fcZ, fcR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(fcX - fcR, fcZ);
+    ctx.lineTo(fcX + fcR, fcZ);
     ctx.stroke();
   }
 

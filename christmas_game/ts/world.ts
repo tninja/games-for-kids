@@ -22,6 +22,31 @@ export const POLAR_TRAIN_RADIUS = 14.6;
 export const ICE_RINK_X = -14.5;
 export const ICE_RINK_Z = 26.5;
 export const ICE_RINK_RADIUS = 7.8;
+export const ICE_SLIDE_X = -11.5;
+export const ICE_SLIDE_TOP_Z = -38.0;
+export const ICE_SLIDE_BOT_Z = -19.0;
+export const ICE_SLIDE_TOP_Y = 6.2;
+export const FOSTER_CITY_X = 34.0;
+export const FOSTER_CITY_Z = -34.0;
+export const FOSTER_LAGOON_RADIUS = 13.5;
+export const FOSTER_BRIDGE_HALF_LEN = 11.8;
+export const FOSTER_BRIDGE_HALF_WIDTH = 2.4;
+export const FOSTER_DOCK_X = 24.2;
+export const FOSTER_DOCK_Z = -25.5;
+export const FOSTER_PARK_X = 24.5;
+export const FOSTER_PARK_Z = -42.5;
+export const FOSTER_SOCCER_X = 28.5;
+export const FOSTER_SOCCER_Z = -52.5;
+
+export function getFosterCityBridgeY(x: number, z: number): number {
+  const dx = Math.abs(x - FOSTER_CITY_X);
+  const dz = Math.abs(z - FOSTER_CITY_Z);
+  if (dx <= FOSTER_BRIDGE_HALF_LEN && dz <= FOSTER_BRIDGE_HALF_WIDTH) {
+    return Math.max(0, Math.cos((dx / FOSTER_BRIDGE_HALF_LEN) * (Math.PI / 2)) * 2.15);
+  }
+  return 0;
+}
+
 export const FIREWORK_LAUNCHERS: readonly FireworkLauncher[] = [
   { id: "fw_plaza", label: "Snowflake Plaza", x: -4.5, z: 9.8 },
   { id: "fw_seattle", label: "Seattle Waterfront", x: -5.5, z: 53.5 }
@@ -126,6 +151,21 @@ export const LANDMARKS: readonly LandmarkSpec[] = [
     hintText: "Head straight south past the Giant Tree to see Seattle's glowing Space Needle and race through Sonic's Golden Rings!",
     greetingSpeaker: "Sonic & Friends",
     greetingText: "Hey John and Luke! Welcome to snowy Seattle! Tails, Knuckles, Amy Rose, and I set up Golden Speed Rings around the Space Needle!",
+    portraitImg: "img/saber_side.jpg"
+  },
+  {
+    id: "foster_city",
+    name: "Foster City, CA - Lagoon & Bridge",
+    subtitle: "Famous Lagoon Lake, Arched Bridge & Bay Lights",
+    x: 34,
+    z: -34,
+    radius: 17,
+    beaconColor: 0x2dd4bf,
+    beaconHex: "#2dd4bf",
+    accent: "cyan",
+    hintText: "Head northeast to sunny-starry Foster City, CA! Walk across the famous arched lagoon bridge, watch the holiday sailboats, and ring the bridge bell!",
+    greetingSpeaker: "Saber",
+    greetingText: "ROAR-meow! Welcome to Foster City, California! Walk right up onto the famous arched bridge over the sparkling lagoon and ring the harbor bell!",
     portraitImg: "img/saber_side.jpg"
   },
   {

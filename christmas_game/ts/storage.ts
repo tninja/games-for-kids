@@ -1,6 +1,8 @@
-import type { Act4Stage, SaveData } from "./types";
+import type { Act4Stage, HeroHatId, SaveData } from "./types";
 
 export const STORAGE_KEY = "christmas-fps-2026-v1";
+
+const VALID_HATS: readonly HeroHatId[] = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
 
 const VALID_ACT4: readonly Act4Stage[] = [
   "locked",
@@ -49,6 +51,15 @@ export function parseSaveData(raw: string | null): SaveData | null {
       trainWaved: parsed.trainWaved === true,
       skatedOnRink: parsed.skatedOnRink === true,
       foundGingerbread: Array.isArray(parsed.foundGingerbread) ? parsed.foundGingerbread : [],
+      heroHat:
+        typeof parsed.heroHat === "string" && VALID_HATS.includes(parsed.heroHat as HeroHatId)
+          ? (parsed.heroHat as HeroHatId)
+          : "beanie",
+      slidesRidden: typeof parsed.slidesRidden === "number" ? parsed.slidesRidden : 0,
+      fosterBridgeRung: parsed.fosterBridgeRung === true,
+      boatRidden: parsed.boatRidden === true,
+      geeseHonked: parsed.geeseHonked === true,
+      soccerGoalsScored: typeof parsed.soccerGoalsScored === "number" ? parsed.soccerGoalsScored : 0,
       santaGateUnlocked: parsed.santaGateUnlocked === true,
       act4Stage,
       finaleUnlocked: parsed.finaleUnlocked === true,

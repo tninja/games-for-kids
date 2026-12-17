@@ -32,6 +32,7 @@ var __ChristmasFpsGame = (() => {
     DEFAULT_YAW: () => DEFAULT_YAW,
     EYE_HEIGHT: () => EYE_HEIGHT,
     GLB_MODEL_SLOTS: () => GLB_MODEL_SLOTS,
+    HERO_HATS: () => HERO_HATS,
     HolidayAudio: () => HolidayAudio,
     HolidayMusic: () => HolidayMusic,
     HolidaySpeech: () => HolidaySpeech,
@@ -217,6 +218,10 @@ var __ChristmasFpsGame = (() => {
           this.tone(587.33, 0.34, "triangle", 0.12, now + 0.22);
           this.tone(739.99, 0.34, "sine", 0.1, now + 0.22);
           this.tone(880, 0.34, "sine", 0.08, now + 0.22);
+          break;
+        case "goose_honk":
+          this.tone(330, 0.12, "sawtooth", 0.075, now, 285);
+          this.tone(355, 0.16, "sawtooth", 0.08, now + 0.16, 295);
           break;
         case "finale_fanfare":
           this.tone(523.25, 0.15, "triangle", 0.14, now);
@@ -489,6 +494,29 @@ var __ChristmasFpsGame = (() => {
   var ICE_RINK_X = -14.5;
   var ICE_RINK_Z = 26.5;
   var ICE_RINK_RADIUS = 7.8;
+  var ICE_SLIDE_X = -11.5;
+  var ICE_SLIDE_TOP_Z = -38;
+  var ICE_SLIDE_BOT_Z = -19;
+  var ICE_SLIDE_TOP_Y = 6.2;
+  var FOSTER_CITY_X = 34;
+  var FOSTER_CITY_Z = -34;
+  var FOSTER_LAGOON_RADIUS = 13.5;
+  var FOSTER_BRIDGE_HALF_LEN = 11.8;
+  var FOSTER_BRIDGE_HALF_WIDTH = 2.4;
+  var FOSTER_DOCK_X = 24.2;
+  var FOSTER_DOCK_Z = -25.5;
+  var FOSTER_PARK_X = 24.5;
+  var FOSTER_PARK_Z = -42.5;
+  var FOSTER_SOCCER_X = 28.5;
+  var FOSTER_SOCCER_Z = -52.5;
+  function getFosterCityBridgeY(x, z) {
+    const dx = Math.abs(x - FOSTER_CITY_X);
+    const dz = Math.abs(z - FOSTER_CITY_Z);
+    if (dx <= FOSTER_BRIDGE_HALF_LEN && dz <= FOSTER_BRIDGE_HALF_WIDTH) {
+      return Math.max(0, Math.cos(dx / FOSTER_BRIDGE_HALF_LEN * (Math.PI / 2)) * 2.15);
+    }
+    return 0;
+  }
   var FIREWORK_LAUNCHERS = [
     { id: "fw_plaza", label: "Snowflake Plaza", x: -4.5, z: 9.8 },
     { id: "fw_seattle", label: "Seattle Waterfront", x: -5.5, z: 53.5 }
@@ -590,6 +618,21 @@ var __ChristmasFpsGame = (() => {
       hintText: "Head straight south past the Giant Tree to see Seattle's glowing Space Needle and race through Sonic's Golden Rings!",
       greetingSpeaker: "Sonic & Friends",
       greetingText: "Hey John and Luke! Welcome to snowy Seattle! Tails, Knuckles, Amy Rose, and I set up Golden Speed Rings around the Space Needle!",
+      portraitImg: "img/saber_side.jpg"
+    },
+    {
+      id: "foster_city",
+      name: "Foster City, CA - Lagoon & Bridge",
+      subtitle: "Famous Lagoon Lake, Arched Bridge & Bay Lights",
+      x: 34,
+      z: -34,
+      radius: 17,
+      beaconColor: 3003583,
+      beaconHex: "#2dd4bf",
+      accent: "cyan",
+      hintText: "Head northeast to sunny-starry Foster City, CA! Walk across the famous arched lagoon bridge, watch the holiday sailboats, and ring the bridge bell!",
+      greetingSpeaker: "Saber",
+      greetingText: "ROAR-meow! Welcome to Foster City, California! Walk right up onto the famous arched bridge over the sparkling lagoon and ring the harbor bell!",
       portraitImg: "img/saber_side.jpg"
     },
     {
@@ -1029,6 +1072,12 @@ var __ChristmasFpsGame = (() => {
   var STRAFE_SPEED = 9.8;
   var SNOWBALL_SPEED = 30;
   var DEFAULT_YAW = 0;
+  var HERO_HATS = {
+    beanie: { label: "Hat: Beanie", displayName: "Cozy Winter Beanie" },
+    santa: { label: "Hat: Santa", displayName: "Jolly Santa Hat" },
+    pikachu_ears: { label: "Hat: Pikachu", displayName: "Pikachu Ears Hood" },
+    diamond_helmet: { label: "Hat: Diamond", displayName: "Enchanted Minecraft Diamond Helmet" }
+  };
   function normalizeAngle(angle) {
     let a = angle;
     while (a > Math.PI) a -= Math.PI * 2;
@@ -1041,9 +1090,11 @@ var __ChristmasFpsGame = (() => {
       this.coopMode = false;
       this.photoMode = false;
       this.activeHero = "john";
+      this.heroHat = "beanie";
       this.x = 0;
       this.z = 11.5;
       this.jumpY = 0;
+      this.bridgeY = 0;
       this.jumpVy = 0;
       this.yaw = DEFAULT_YAW;
       this.pitch = 0.04;
@@ -1076,6 +1127,19 @@ var __ChristmasFpsGame = (() => {
       this.manualFireworksTimer = 0;
       this.manualFireworkX = 0;
       this.manualFireworkZ = 0;
+      this.slidesRidden = 0;
+      this.iceSlideProgress = 0;
+      this.fosterBridgeRung = false;
+      this.fosterFireworksTimer = 0;
+      this.boatAngle = 2.4;
+      this.boatRidden = false;
+      this.geeseHonked = false;
+      this.geeseHonkTimer = 0;
+      this.soccerBallX = FOSTER_SOCCER_X;
+      this.soccerBallZ = FOSTER_SOCCER_Z;
+      this.soccerBallVx = 0;
+      this.soccerBallVz = 0;
+      this.soccerGoalsScored = 0;
       this.currentZone = "plaza";
       this.trackedZone = "jingle_square";
       this.discoveredZones = /* @__PURE__ */ new Set(["plaza"]);
@@ -1153,6 +1217,8 @@ var __ChristmasFpsGame = (() => {
       this.prevSaber = false;
       this.tourSparkleTimer = 0;
       this.skateSparkTimer = 0;
+      this.slideSprayTimer = 0;
+      this.boatWakeTimer = 0;
     }
     startPrologue() {
       this.phase = "prologue";
@@ -1244,6 +1310,26 @@ var __ChristmasFpsGame = (() => {
       };
       this.pushSound("bell");
     }
+    visitFosterCity() {
+      this.phase = "explore";
+      this.x = FOSTER_CITY_X - 13.8;
+      this.z = FOSTER_CITY_Z;
+      this.jumpY = 0;
+      this.jumpVy = 0;
+      this.bridgeY = getFosterCityBridgeY(this.x, this.z);
+      this.yaw = Math.PI / 2;
+      this.pitch = 0.04;
+      this.currentZone = "foster_city";
+      this.discoveredZones.add("foster_city");
+      const spec = LANDMARK_BY_ID.foster_city;
+      this.dialogue = {
+        speaker: spec.greetingSpeaker,
+        text: spec.greetingText,
+        portrait: spec.portraitImg ?? "img/saber_side.jpg",
+        accent: spec.beaconHex
+      };
+      this.pushSound("bell");
+    }
     startMcChallenge() {
       this.mcChallengeActive = true;
       this.mcChallengeTimer = 30;
@@ -1332,6 +1418,21 @@ var __ChristmasFpsGame = (() => {
       this.rainbowTreeShow = false;
       this.fireworksLaunched = 0;
       this.manualFireworksTimer = 0;
+      this.slidesRidden = 0;
+      this.iceSlideProgress = 0;
+      this.heroHat = "beanie";
+      this.bridgeY = 0;
+      this.fosterBridgeRung = false;
+      this.fosterFireworksTimer = 0;
+      this.boatAngle = 2.4;
+      this.boatRidden = false;
+      this.geeseHonked = false;
+      this.geeseHonkTimer = 0;
+      this.soccerBallX = FOSTER_SOCCER_X;
+      this.soccerBallZ = FOSTER_SOCCER_Z;
+      this.soccerBallVx = 0;
+      this.soccerBallVz = 0;
+      this.soccerGoalsScored = 0;
       this.jumpY = 0;
       this.jumpVy = 0;
       this.p2JumpY = 0;
@@ -1417,6 +1518,12 @@ var __ChristmasFpsGame = (() => {
         }
       }
       this.rainbowTreeShow = this.gingerbreadMen.every((g) => g.found);
+      this.heroHat = save.heroHat ?? "beanie";
+      this.slidesRidden = save.slidesRidden ?? 0;
+      this.fosterBridgeRung = save.fosterBridgeRung === true;
+      this.boatRidden = save.boatRidden === true;
+      this.geeseHonked = save.geeseHonked === true;
+      this.soccerGoalsScored = save.soccerGoalsScored ?? 0;
       this.syncCompletedQuestWorldFlags();
       this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
       if (this.santaGateUnlocked) {
@@ -1453,6 +1560,12 @@ var __ChristmasFpsGame = (() => {
         trainWaved: this.trainWaved,
         skatedOnRink: this.skatedOnRink,
         foundGingerbread: this.gingerbreadMen.filter((g) => g.found).map((g) => g.id),
+        heroHat: this.heroHat,
+        slidesRidden: this.slidesRidden,
+        fosterBridgeRung: this.fosterBridgeRung,
+        boatRidden: this.boatRidden,
+        geeseHonked: this.geeseHonked,
+        soccerGoalsScored: this.soccerGoalsScored,
         santaGateUnlocked: this.santaGateUnlocked,
         act4Stage: this.act4Stage,
         finaleUnlocked: this.finaleUnlocked,
@@ -1498,8 +1611,44 @@ var __ChristmasFpsGame = (() => {
       this.setCoopMode(!this.coopMode);
       return this.coopMode;
     }
+    cycleHeroHat() {
+      const order = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+      const next = order[(order.indexOf(this.heroHat) + 1) % order.length];
+      this.heroHat = next;
+      this.saveDirty = true;
+      this.pushSound("swap");
+      this.pushVfx({ kind: "burst", x: this.x, y: 2.2, z: this.z, color: 16766826, scale: 2.4 });
+      this.snowballToast = `Holiday Wardrobe: ${HERO_HATS[next].displayName}!`;
+      this.snowballToastTimer = 2.4;
+      return next;
+    }
+    startIceSlide() {
+      if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      this.phase = "ice_slide";
+      this.photoMode = false;
+      this.iceSlideProgress = 0;
+      this.slideSprayTimer = 0.08;
+      this.x = ICE_SLIDE_X;
+      this.z = ICE_SLIDE_TOP_Z;
+      this.jumpY = ICE_SLIDE_TOP_Y;
+      this.jumpVy = 0;
+      this.yaw = Math.PI;
+      this.pitch = -0.16;
+      this.dialogue = null;
+      this.pushSound("cartoon_zip");
+      this.pushVfx({
+        kind: "shockwave",
+        x: ICE_SLIDE_X,
+        y: ICE_SLIDE_TOP_Y,
+        z: ICE_SLIDE_TOP_Z,
+        color: 16730972,
+        scale: 4.5
+      });
+      this.snowballToast = "WHEEE! Zooming down the Candy Cane Ice Slide!";
+      this.snowballToastTimer = 2.6;
+    }
     setPhotoMode(enabled) {
-      if (enabled && this.phase !== "explore" && this.phase !== "grinch_showdown" && this.phase !== "sleigh_tour" && this.phase !== "train_ride") {
+      if (enabled && this.phase !== "explore" && this.phase !== "grinch_showdown" && this.phase !== "sleigh_tour" && this.phase !== "train_ride" && this.phase !== "boat_ride") {
         return;
       }
       this.photoMode = enabled;
@@ -1548,6 +1697,42 @@ var __ChristmasFpsGame = (() => {
       this.currentZone = "plaza";
       this.dialogue = null;
       this.snowballToast = "Hopped off the Polar Express back onto Snowflake Village Plaza!";
+      this.snowballToastTimer = 2.6;
+      this.pushSound("discover");
+    }
+    startBoatRide() {
+      if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      this.phase = "boat_ride";
+      this.boatAngle = 2.35;
+      this.boatWakeTimer = 0.12;
+      this.boatRidden = true;
+      this.saveDirty = true;
+      this.currentZone = "foster_city";
+      this.discoveredZones.add("foster_city");
+      this.pushSound("bell");
+      this.pushSound("collect");
+      this.pushVfx({ kind: "shockwave", x: FOSTER_DOCK_X, y: 0.4, z: FOSTER_DOCK_Z, color: 3003583, scale: 5.5 });
+      this.dialogue = {
+        speaker: "Saber",
+        text: "ROAR-meow! Ahoy! Sailing the Foster City Lagoon right under the famous arched bridge! Press E anytime to return to the dock!",
+        portrait: "img/saber_side.jpg",
+        accent: "#2dd4bf"
+      };
+      this.snowballToast = "AHOY! Sailing the Foster City Lagoon Christmas Sailboat!";
+      this.snowballToastTimer = 3.2;
+    }
+    endBoatRide() {
+      if (this.phase !== "boat_ride") return;
+      this.phase = "explore";
+      this.photoMode = false;
+      this.x = FOSTER_DOCK_X - 1.2;
+      this.z = FOSTER_DOCK_Z + 1.2;
+      this.jumpY = 0;
+      this.jumpVy = 0;
+      this.bridgeY = 0;
+      this.currentZone = "foster_city";
+      this.dialogue = null;
+      this.snowballToast = "Docked smoothly back at the Foster City Lagoon pier!";
       this.snowballToastTimer = 2.6;
       this.pushSound("discover");
     }
@@ -1745,6 +1930,8 @@ var __ChristmasFpsGame = (() => {
       this.rainbowSnowTimer = Math.max(0, this.rainbowSnowTimer - dt);
       this.rangeFireworksTimer = Math.max(0, this.rangeFireworksTimer - dt);
       this.manualFireworksTimer = Math.max(0, this.manualFireworksTimer - dt);
+      this.fosterFireworksTimer = Math.max(0, this.fosterFireworksTimer - dt);
+      this.geeseHonkTimer = Math.max(0, this.geeseHonkTimer - dt);
       this.trainAngle = normalizeAngle(this.trainAngle + dt * 0.26);
       for (const rt of this.rangeTargets) {
         rt.z = rt.baseZ + Math.sin(this.elapsed * rt.slideSpeed + rt.phase) * rt.slideAmp;
@@ -1815,6 +2002,80 @@ var __ChristmasFpsGame = (() => {
         }
         if (interactPressed) {
           this.endTrainRide();
+        }
+        return;
+      }
+      if (this.phase === "boat_ride") {
+        this.boatAngle = normalizeAngle(this.boatAngle + dt * 0.34);
+        const sailR = 8.4;
+        const a = this.boatAngle;
+        this.x = FOSTER_CITY_X + Math.cos(a) * sailR;
+        this.z = FOSTER_CITY_Z + Math.sin(a) * sailR;
+        this.bridgeY = 0;
+        if (this.photoMode) {
+          if (merged.turnDelta !== 0) {
+            this.yaw = normalizeAngle(this.yaw + merged.turnDelta);
+          }
+          if (merged.pitchDelta !== 0) {
+            this.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, this.pitch + merged.pitchDelta));
+          }
+        } else {
+          this.yaw = normalizeAngle(Math.atan2(-Math.sin(a), -Math.cos(a)));
+          this.pitch = 0.04;
+        }
+        this.boatWakeTimer -= dt;
+        if (this.boatWakeTimer <= 0) {
+          this.boatWakeTimer = 0.18;
+          this.pushVfx({
+            kind: "burst",
+            x: this.x,
+            y: 0.28,
+            z: this.z,
+            color: 10090212,
+            scale: 1.5
+          });
+        }
+        if (interactPressed) {
+          this.endBoatRide();
+        }
+        return;
+      }
+      if (this.phase === "ice_slide") {
+        this.iceSlideProgress = Math.min(1, this.iceSlideProgress + dt * (0.34 + this.iceSlideProgress * 0.32));
+        const t = this.iceSlideProgress;
+        this.x = ICE_SLIDE_X;
+        this.z = ICE_SLIDE_TOP_Z + t * (ICE_SLIDE_BOT_Z - ICE_SLIDE_TOP_Z);
+        const baseSlopeY = ICE_SLIDE_TOP_Y * Math.pow(1 - t, 1.35) + 0.85;
+        const lipLift = t > 0.85 ? (t - 0.85) / 0.15 * 0.65 : 0;
+        this.jumpY = baseSlopeY + lipLift;
+        this.yaw = Math.PI;
+        this.pitch = t > 0.82 ? 0.14 : -0.14;
+        this.slideSprayTimer -= dt;
+        if (this.slideSprayTimer <= 0) {
+          this.slideSprayTimer = 0.09;
+          this.pushVfx({
+            kind: "burst",
+            x: this.x,
+            y: this.jumpY + 0.2,
+            z: this.z - 0.6,
+            color: t > 0.5 ? 3718648 : 16730972,
+            scale: 1.8
+          });
+        }
+        if (this.iceSlideProgress >= 1) {
+          this.phase = "explore";
+          this.slidesRidden += 1;
+          this.saveDirty = true;
+          this.z = ICE_SLIDE_BOT_Z + 1.4;
+          this.jumpY = 1.65;
+          this.jumpVy = 13.4;
+          this.speedBoostTimer = Math.max(this.speedBoostTimer, 3.8);
+          this.pushSound("hippo_boing");
+          this.pushSound("sonic_ring");
+          this.pushVfx({ kind: "shockwave", x: this.x, y: 1.6, z: this.z, color: 16766826, scale: 6.5 });
+          this.pushVfx({ kind: "heart_bloom", x: this.x, y: 3.5, z: this.z, color: 3718648, scale: 5.5 });
+          this.snowballToast = `WHOOSH! Epic Candy Cane Ice Slide Launch! (Rides: ${this.slidesRidden})`;
+          this.snowballToastTimer = 3.2;
         }
         return;
       }
@@ -1909,12 +2170,14 @@ var __ChristmasFpsGame = (() => {
         }
       }
       if (this.phase === "explore") {
+        this.bridgeY = getFosterCityBridgeY(this.x, this.z);
         this.updateZoneAndDiscovery();
         this.updateSnowflakes();
         this.updateGingerbreadMen();
         this.updateDugSnowPiles(dt);
         this.updateSonicRings(dt);
         this.updateJumpSprings(dt);
+        this.updateSoccerBall(dt);
         this.updateMinecraftMobs(dt);
         this.updateReturnTosses(dt);
       } else {
@@ -1960,9 +2223,11 @@ var __ChristmasFpsGame = (() => {
         coopMode: this.coopMode,
         photoMode: this.photoMode,
         activeHero: this.activeHero,
+        heroHat: this.heroHat,
         x: this.x,
         z: this.z,
         jumpY: this.jumpY,
+        bridgeY: this.bridgeY,
         yaw: this.yaw,
         pitch: this.pitch,
         p2JumpY: this.p2JumpY,
@@ -1984,6 +2249,12 @@ var __ChristmasFpsGame = (() => {
         gingerbreadTotal: this.gingerbreadMen.length,
         rainbowTreeShow: this.rainbowTreeShow,
         fireworksLaunched: this.fireworksLaunched,
+        slidesRidden: this.slidesRidden,
+        iceSlideProgress: this.iceSlideProgress,
+        fosterBridgeRung: this.fosterBridgeRung,
+        boatRidden: this.boatRidden,
+        geeseHonked: this.geeseHonked,
+        soccerGoalsScored: this.soccerGoalsScored,
         currentZone: this.currentZone,
         trackedZone: this.trackedZone,
         discoveredZones: [...this.discoveredZones],
@@ -2286,6 +2557,14 @@ var __ChristmasFpsGame = (() => {
             portrait: spec.portraitImg ?? "img/saber_side.jpg",
             accent: spec.beaconHex
           };
+        } else if (closest === "foster_city") {
+          const spec = LANDMARK_BY_ID.foster_city;
+          this.dialogue = {
+            speaker: spec.greetingSpeaker,
+            text: spec.greetingText,
+            portrait: spec.portraitImg ?? "img/saber_side.jpg",
+            accent: spec.beaconHex
+          };
         } else if (closest === "santas_workshop") {
           this.dialogue = this.santaGateUnlocked ? STORY_CARDS.santa_gate_unlocked : STORY_CARDS.santa_gate_locked;
         }
@@ -2541,6 +2820,22 @@ var __ChristmasFpsGame = (() => {
         this.interactPrompt = "Board Santa's Sleigh (E)";
         return;
       }
+      if (Math.hypot(this.x - FOSTER_CITY_X, this.z - FOSTER_CITY_Z) <= 4.8) {
+        this.interactPrompt = "Ring Foster City Bridge Bell! (E)";
+        return;
+      }
+      if (Math.hypot(this.x - FOSTER_DOCK_X, this.z - FOSTER_DOCK_Z) <= 4.6) {
+        this.interactPrompt = "Sail Foster City Lagoon! (E)";
+        return;
+      }
+      if (Math.hypot(this.x - FOSTER_PARK_X, this.z - FOSTER_PARK_Z) <= 5) {
+        this.interactPrompt = "Honk with Foster City Geese! (E)";
+        return;
+      }
+      if (Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 4.6 || Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.2) {
+        this.interactPrompt = "Ride Candy Cane Ice Slide! (E)";
+        return;
+      }
       for (const fw of FIREWORK_LAUNCHERS) {
         if (Math.hypot(this.x - fw.x, this.z - fw.z) <= 3.4) {
           this.interactPrompt = "Launch 2026 Fireworks! (E)";
@@ -2613,6 +2908,59 @@ var __ChristmasFpsGame = (() => {
       }
       if ((this.act4Stage === "ready_takeoff" || this.finaleUnlocked) && Math.hypot(this.x - 0, this.z - -46.5) <= 10.5) {
         this.startSleighFlight();
+        return;
+      }
+      if (Math.hypot(this.x - FOSTER_CITY_X, this.z - FOSTER_CITY_Z) <= 5.2) {
+        this.fosterBridgeRung = true;
+        this.fosterFireworksTimer = 4.2;
+        this.saveDirty = true;
+        this.pushSound("bell");
+        this.pushSound("finale_fanfare");
+        this.pushVfx({
+          kind: "shockwave",
+          x: FOSTER_CITY_X,
+          y: 3,
+          z: FOSTER_CITY_Z,
+          color: 3003583,
+          scale: 7
+        });
+        this.pushVfx({
+          kind: "heart_bloom",
+          x: FOSTER_CITY_X,
+          y: 15,
+          z: FOSTER_CITY_Z - 6,
+          color: 3003583,
+          scale: 9
+        });
+        this.pushVfx({
+          kind: "heart_bloom",
+          x: FOSTER_CITY_X + 6,
+          y: 17,
+          z: FOSTER_CITY_Z + 5,
+          color: 16766826,
+          scale: 8.5
+        });
+        this.snowballToast = "DING-DONG! Foster City Lagoon Sailboats twirl under California Holiday Fireworks!";
+        this.snowballToastTimer = 3.8;
+        return;
+      }
+      if (Math.hypot(this.x - FOSTER_DOCK_X, this.z - FOSTER_DOCK_Z) <= 5) {
+        this.startBoatRide();
+        return;
+      }
+      if (Math.hypot(this.x - FOSTER_PARK_X, this.z - FOSTER_PARK_Z) <= 5.4) {
+        this.geeseHonked = true;
+        this.geeseHonkTimer = 3;
+        this.saveDirty = true;
+        this.pushSound("goose_honk");
+        this.pushVfx({ kind: "burst", x: FOSTER_PARK_X, y: 1.5, z: FOSTER_PARK_Z, color: 16766826, scale: 3.2 });
+        this.pushVfx({ kind: "shockwave", x: FOSTER_PARK_X, y: 0.4, z: FOSTER_PARK_Z, color: 3003583, scale: 4.5 });
+        this.snowballToast = "HONK-HONK! The friendly Foster City Canada Geese waddle and cheer at Leo J. Ryan Park!";
+        this.snowballToastTimer = 3.2;
+        return;
+      }
+      if (Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 5 || Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.6) {
+        this.startIceSlide();
         return;
       }
       for (const fw of FIREWORK_LAUNCHERS) {
@@ -3045,6 +3393,66 @@ var __ChristmasFpsGame = (() => {
       this.pushVfx({ kind: "heart_bloom", x: fx - 5, y: 17, z: fz + 4, color: 16766826, scale: 9 });
       this.snowballToast = `BOOM! 2026 Christmas Firework Show launched over ${label}!`;
       this.snowballToastTimer = 3.6;
+    }
+    updateSoccerBall(dt) {
+      const kickers = [[this.x, this.z]];
+      if (this.coopMode) {
+        kickers.push([this.brotherPose.x, this.brotherPose.z]);
+      }
+      for (const [kx, kz] of kickers) {
+        const dx = this.soccerBallX - kx;
+        const dz = this.soccerBallZ - kz;
+        const d = Math.hypot(dx, dz);
+        if (d < 1.35 && d > 1e-3) {
+          this.soccerBallVx = dx / d * 11.5;
+          this.soccerBallVz = dz / d * 11.5;
+          this.pushSound("hippo_boing");
+        }
+      }
+      this.soccerBallX += this.soccerBallVx * dt;
+      this.soccerBallZ += this.soccerBallVz * dt;
+      const damp2 = Math.max(0, 1 - dt * 2.1);
+      this.soccerBallVx *= damp2;
+      this.soccerBallVz *= damp2;
+      const relX = this.soccerBallX - FOSTER_SOCCER_X;
+      const relZ = this.soccerBallZ - FOSTER_SOCCER_Z;
+      if (Math.abs(relX) >= 5.2 && Math.abs(relZ) <= 1.75) {
+        this.soccerGoalsScored += 1;
+        this.saveDirty = true;
+        this.pushSound("finale_fanfare");
+        this.pushSound("bell");
+        this.pushVfx({
+          kind: "heart_bloom",
+          x: this.soccerBallX,
+          y: 3.5,
+          z: this.soccerBallZ,
+          color: 4906624,
+          scale: 7.5
+        });
+        this.pushVfx({
+          kind: "shockwave",
+          x: this.soccerBallX,
+          y: 0.6,
+          z: this.soccerBallZ,
+          color: 16766826,
+          scale: 6
+        });
+        this.snowballToast = `GOOOAAAL!! Foster City Soccer Score: ${this.soccerGoalsScored}!`;
+        this.snowballToastTimer = 3.5;
+        this.soccerBallX = FOSTER_SOCCER_X;
+        this.soccerBallZ = FOSTER_SOCCER_Z;
+        this.soccerBallVx = 0;
+        this.soccerBallVz = 0;
+        return;
+      }
+      if (Math.abs(relX) > 5.75) {
+        this.soccerBallX = FOSTER_SOCCER_X + Math.sign(relX) * 5.75;
+        this.soccerBallVx *= -0.65;
+      }
+      if (Math.abs(relZ) > 3.7) {
+        this.soccerBallZ = FOSTER_SOCCER_Z + Math.sign(relZ) * 3.7;
+        this.soccerBallVz *= -0.65;
+      }
     }
     triggerPrimaryAction(fwdX, fwdZ) {
       this.toolSwing = 1;
@@ -40662,6 +41070,24 @@ void main() {
       ctx.fill();
       ctx.stroke();
     }
+    const fcX = (FOSTER_CITY_X - sim.x) * scale;
+    const fcZ = (FOSTER_CITY_Z - sim.z) * scale;
+    if (Math.hypot(fcX, fcZ) < radius - 3) {
+      const fcR = Math.max(5.5, FOSTER_LAGOON_RADIUS * scale);
+      ctx.fillStyle = "rgba(45, 212, 191, 0.42)";
+      ctx.strokeStyle = "rgba(153, 246, 228, 0.9)";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(fcX, fcZ, fcR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fcX - fcR, fcZ);
+      ctx.lineTo(fcX + fcR, fcZ);
+      ctx.stroke();
+    }
     for (const lm of LANDMARKS) {
       const rx = (lm.x - sim.x) * scale;
       const rz = (lm.z - sim.z) * scale;
@@ -40754,6 +41180,15 @@ void main() {
     if (snap.discoveredZones.includes("ice_cavern") || snap.pikachuEeveeMet) {
       highlights.push("Mt. Fuji Japan");
     }
+    if (snap.discoveredZones.includes("foster_city") || snap.fosterBridgeRung) {
+      highlights.push("Foster City CA");
+    }
+    if (snap.boatRidden) {
+      highlights.push("Lagoon Sailor");
+    }
+    if (snap.soccerGoalsScored > 0) {
+      highlights.push(`Soccer ${snap.soccerGoalsScored}`);
+    }
     if (snap.coopPlayed) {
       highlights.push("2P Co-op Badge");
     }
@@ -40765,6 +41200,9 @@ void main() {
     }
     if (snap.skatedOnRink) {
       highlights.push("Ice Skater");
+    }
+    if (snap.slidesRidden > 0) {
+      highlights.push("Ice Slide");
     }
     if (snap.rainbowTreeShow) {
       highlights.push("Rainbow Tree");
@@ -43713,6 +44151,9 @@ void main() {
       this.shovelDiamondHalo = null;
       this.shovelSnowHeap = null;
       this.heroCrownGroup = null;
+      this.heroHats = {};
+      this.brotherHats = {};
+      this.lastActiveHat = "beanie";
       this.p1OverheadBadge = null;
       this.p2OverheadBadge = null;
       this.saberRig = null;
@@ -43743,6 +44184,17 @@ void main() {
       this.japanLandmarkCount = 0;
       this.hasPolarExpressTrain = false;
       this.hasIceSkatingRink = false;
+      this.hasCandyCaneSlide = false;
+      this.hasFosterCityLagoon = false;
+      this.hasFosterCityBridge = false;
+      this.hasLeoRyanPark = false;
+      this.hasSafewayStore = false;
+      this.hasSoccerPlayground = false;
+      this.fosterCityBoats = [];
+      this.fosterPlayerBoat = null;
+      this.fosterCityGeese = [];
+      this.fosterSoccerBall = null;
+      this.fosterFwTimer = 0.2;
       this.fireworkLauncherCount = 0;
       this.manualFwTimer = 0.2;
       this.trainCars = [];
@@ -43847,6 +44299,7 @@ void main() {
       this.buildPolarExpressTrain();
       this.buildSnowTargetRange();
       this.buildIceSkatingRink();
+      this.buildCandyCaneIceSlide();
       this.buildFireworkLaunchers();
       this.buildLamppostsAndSnowmen();
       this.buildJingleBellSquare();
@@ -43854,6 +44307,7 @@ void main() {
       this.buildCrystalIceCavern();
       this.buildMinecraftSection();
       this.buildSeattleSonicSection();
+      this.buildFosterCitySection();
       this.buildSantasWorkshopAndSleigh();
       this.buildMtGrinchSummitArena();
       this.buildCharacterCast();
@@ -43959,7 +44413,13 @@ void main() {
       const rightX = Math.cos(sim.yaw);
       const rightZ = Math.sin(sim.yaw);
       const showHero = sim.phase === "explore" || sim.phase === "grinch_showdown";
-      this.activeHeroGroup.visible = showHero || sim.phase === "sleigh_flight" || sim.phase === "sleigh_tour" || sim.phase === "train_ride";
+      this.activeHeroGroup.visible = showHero || sim.phase === "sleigh_flight" || sim.phase === "sleigh_tour" || sim.phase === "train_ride" || sim.phase === "boat_ride" || sim.phase === "ice_slide";
+      this.lastActiveHat = sim.heroHat;
+      const hatIds = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+      for (const hId of hatIds) {
+        if (this.heroHats[hId]) this.heroHats[hId].visible = hId === sim.heroHat;
+        if (this.brotherHats[hId]) this.brotherHats[hId].visible = hId === sim.heroHat;
+      }
       if (sim.phase === "sleigh_flight") {
         const flightY = 2 + Math.sin(sim.sleighFlightProgress * Math.PI) * 14;
         this.activeHeroGroup.position.set(sim.x, flightY + 0.35, sim.z - 2);
@@ -43994,10 +44454,38 @@ void main() {
         this.camera.position.set(camX, 3.6, camZ);
         this.camera.lookAt(cx * 0.55, 2.5, cz * 0.55);
         this.lastCameraDistFromHero = Math.hypot(camX - cx, camZ - cz);
+      } else if (sim.phase === "boat_ride") {
+        const sailR = 8.4;
+        const a = sim.boatAngle;
+        const bx = FOSTER_CITY_X + Math.cos(a) * sailR;
+        const bz = FOSTER_CITY_Z + Math.sin(a) * sailR;
+        const bob = Math.sin(sim.elapsed * 3.4) * 0.08;
+        this.activeHeroGroup.position.set(bx, 0.52 + bob, bz);
+        this.activeHeroGroup.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+        this.heroLeftArm.rotation.x = -2.1 + Math.sin(sim.elapsed * 4.5) * 0.25;
+        this.heroRightArm.rotation.x = -2 + Math.cos(sim.elapsed * 4.5) * 0.25;
+        const camA = a - 0.55;
+        const camX = FOSTER_CITY_X + Math.cos(camA) * (sailR + 2.4);
+        const camZ = FOSTER_CITY_Z + Math.sin(camA) * (sailR + 2.4);
+        this.camera.position.set(camX, 3.4, camZ);
+        this.camera.lookAt(FOSTER_CITY_X + Math.cos(a + 0.35) * 6, 2.2, FOSTER_CITY_Z + Math.sin(a + 0.35) * 6);
+        this.lastCameraDistFromHero = Math.hypot(camX - bx, camZ - bz);
+      } else if (sim.phase === "ice_slide") {
+        this.activeHeroGroup.position.set(sim.x, sim.jumpY, sim.z);
+        this.activeHeroGroup.rotation.y = 0;
+        this.activeHeroGroup.rotation.z = Math.sin(sim.elapsed * 8) * 0.1;
+        this.heroLeftArm.rotation.x = -2.45 + Math.sin(sim.elapsed * 9) * 0.2;
+        this.heroRightArm.rotation.x = -2.45 + Math.cos(sim.elapsed * 9) * 0.2;
+        const camX = sim.x + 1.1;
+        const camY = sim.jumpY + 2.85;
+        const camZ = sim.z - 5.2;
+        this.camera.position.set(camX, camY, camZ);
+        this.camera.lookAt(sim.x, Math.max(1.2, sim.jumpY - 0.6), sim.z + 9.5);
+        this.lastCameraDistFromHero = Math.hypot(camX - sim.x, camZ - sim.z);
       } else if (showHero) {
         const walkStride = Math.sin(sim.walkBob);
         const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * 0.08;
-        this.activeHeroGroup.position.set(sim.x, bobY, sim.z);
+        this.activeHeroGroup.position.set(sim.x, sim.bridgeY + bobY, sim.z);
         this.activeHeroGroup.rotation.y = Math.PI - sim.yaw;
         this.activeHeroGroup.rotation.z = sim.isSkating ? Math.sin(sim.elapsed * 4.5) * 0.14 : 0;
         if (sim.photoMode) {
@@ -44104,7 +44592,10 @@ void main() {
         } else {
           const desiredX = sim.x - fwdX * preset.followDist + rightX * preset.shoulderRight;
           const desiredZ = sim.z - fwdZ * preset.followDist + rightZ * preset.shoulderRight;
-          const desiredY = Math.max(1.55, preset.height + sim.jumpY * 0.45 - Math.sin(sim.pitch) * 2.5);
+          const desiredY = Math.max(
+            1.55,
+            preset.height + sim.bridgeY + sim.jumpY * 0.45 - Math.sin(sim.pitch) * 2.5
+          );
           const safe = this.resolveAntiClipCamera(
             sim.x,
             sim.z,
@@ -44115,7 +44606,7 @@ void main() {
           );
           this.camera.position.set(safe.x + wiggleX, safe.y, safe.z);
           const lookX = sim.x + fwdX * 13;
-          const lookY = EYE_HEIGHT + 0.35 + sim.jumpY * 0.35 + Math.sin(sim.pitch) * 7.8;
+          const lookY = EYE_HEIGHT + 0.35 + sim.bridgeY + sim.jumpY * 0.35 + Math.sin(sim.pitch) * 7.8;
           const lookZ = sim.z + fwdZ * 13;
           this.camera.lookAt(lookX, lookY, lookZ);
           this.lastCameraDistFromHero = Math.hypot(safe.x - sim.x, safe.z - sim.z);
@@ -44267,6 +44758,23 @@ void main() {
           });
         }
       }
+      if (sim.fosterFireworksTimer > 0) {
+        this.fosterFwTimer -= dt;
+        if (this.fosterFwTimer <= 0) {
+          this.fosterFwTimer = 0.52;
+          const fcCols = [3003583, 16766826, 3718648, 16740241, 4906624];
+          const idx = Math.floor(sim.elapsed * 9) % fcCols.length;
+          const a = sim.elapsed * 2.6;
+          this.spawnVfx({
+            kind: "heart_bloom",
+            x: FOSTER_CITY_X + Math.cos(a) * 8,
+            y: 15.5 + idx % 3 * 3,
+            z: FOSTER_CITY_Z + Math.sin(a) * 8,
+            color: fcCols[idx],
+            scale: 8.5
+          });
+        }
+      }
       this.updateFootprints(sim, dt);
       this.animateAurora(sim.elapsed);
       this.animateCastBillboards(sim);
@@ -44280,11 +44788,13 @@ void main() {
           this.brotherGroup.position.set(2.2, Math.abs(Math.sin(sim.elapsed * 4.5)) * 0.18, 6.2);
           this.brotherGroup.rotation.y = 0;
         } else {
+          const saberBridgeY = getFosterCityBridgeY(sim.saberPose.x, sim.saberPose.z);
           const hop = Math.abs(Math.sin(sim.saberPose.bobPhase)) * (sim.saberHintTimer > 0 ? 0.34 : 0.16);
-          this.saberGroup.position.set(sim.saberPose.x, hop, sim.saberPose.z);
+          this.saberGroup.position.set(sim.saberPose.x, saberBridgeY + hop, sim.saberPose.z);
           this.saberGroup.rotation.y = Math.PI - sim.saberPose.yaw;
+          const broBridgeY = getFosterCityBridgeY(sim.brotherPose.x, sim.brotherPose.z);
           const broY = sim.p2JumpY > 0.02 ? sim.p2JumpY : 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
-          this.brotherGroup.position.set(sim.brotherPose.x, broY, sim.brotherPose.z);
+          this.brotherGroup.position.set(sim.brotherPose.x, broBridgeY + broY, sim.brotherPose.z);
           this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw;
           const broStride = sim.coopMode && !sim.p2Moving ? 0 : Math.sin(sim.brotherPose.bobPhase);
           this.brotherLeftLeg.rotation.x = broStride * 0.45;
@@ -44332,6 +44842,7 @@ void main() {
       this.syncGiftBoxes(sim);
       this.syncRangeTargets(sim);
       this.syncPolarExpressTrain(sim);
+      this.syncFosterCityBoats(sim);
       this.syncGingerbreadMen(sim);
       this.syncSecretLetters(sim);
       this.syncDugSnowPiles(sim);
@@ -44390,6 +44901,14 @@ void main() {
         hasPolarExpressTrain: this.hasPolarExpressTrain,
         rangeTargetCount: this.rangeTargetMeshes.size,
         hasIceSkatingRink: this.hasIceSkatingRink,
+        hasCandyCaneSlide: this.hasCandyCaneSlide,
+        hasFosterCityLagoon: this.hasFosterCityLagoon,
+        hasFosterCityBridge: this.hasFosterCityBridge,
+        hasLeoRyanPark: this.hasLeoRyanPark,
+        fosterGooseCount: this.fosterCityGeese.length,
+        hasSafewayStore: this.hasSafewayStore,
+        hasSoccerPlayground: this.hasSoccerPlayground,
+        activeHat: this.lastActiveHat,
         gingerbreadCount: this.gingerbreadMeshes.size,
         fireworkLauncherCount: this.fireworkLauncherCount,
         hasCoopOverheadBadges: true,
@@ -44976,6 +45495,112 @@ void main() {
       rink.add(iceGlow);
       this.scene.add(rink);
       this.hasIceSkatingRink = true;
+    }
+    buildCandyCaneIceSlide() {
+      const slide = new Group();
+      const candyTex = createCandyStripeTexture();
+      const candyMat = new MeshStandardMaterial({
+        color: candyTex ? 16777215 : 14753096,
+        map: candyTex,
+        roughness: 0.35
+      });
+      const iceTrackMat = new MeshStandardMaterial({
+        color: 10875900,
+        emissive: 959977,
+        emissiveIntensity: 0.38,
+        roughness: 0.1,
+        metalness: 0.32
+      });
+      const timberMat = new MeshStandardMaterial({ color: 7028253, roughness: 0.85 });
+      const goldMat = new MeshStandardMaterial({
+        color: 16766826,
+        emissive: 12092939,
+        emissiveIntensity: 0.45,
+        metalness: 0.62,
+        roughness: 0.22
+      });
+      for (const px2 of [-1.45, 1.45]) {
+        const post = new Mesh(
+          new CylinderGeometry(0.22, 0.26, ICE_SLIDE_TOP_Y + 0.5, 8),
+          timberMat
+        );
+        post.position.set(ICE_SLIDE_X + px2, (ICE_SLIDE_TOP_Y + 0.5) * 0.5, ICE_SLIDE_TOP_Z);
+        post.castShadow = true;
+        slide.add(post);
+      }
+      const deck = new Mesh(new BoxGeometry(3.4, 0.34, 2.8), timberMat);
+      deck.position.set(ICE_SLIDE_X, ICE_SLIDE_TOP_Y - 0.1, ICE_SLIDE_TOP_Z - 0.6);
+      deck.castShadow = true;
+      slide.add(deck);
+      const leftPts = [];
+      const rightPts = [];
+      const segs = 14;
+      for (let i = 0; i <= segs; i += 1) {
+        const t = i / segs;
+        const z = ICE_SLIDE_TOP_Z + t * (ICE_SLIDE_BOT_Z - ICE_SLIDE_TOP_Z);
+        const baseSlopeY = ICE_SLIDE_TOP_Y * Math.pow(1 - t, 1.35) + 0.85;
+        const lipLift = t > 0.85 ? (t - 0.85) / 0.15 * 0.65 : 0;
+        const y = baseSlopeY + lipLift;
+        leftPts.push(new Vector3(ICE_SLIDE_X - 1.35, y + 0.32, z));
+        rightPts.push(new Vector3(ICE_SLIDE_X + 1.35, y + 0.32, z));
+        if (i < segs) {
+          const nt = (i + 1) / segs;
+          const nz = ICE_SLIDE_TOP_Z + nt * (ICE_SLIDE_BOT_Z - ICE_SLIDE_TOP_Z);
+          const nBaseY = ICE_SLIDE_TOP_Y * Math.pow(1 - nt, 1.35) + 0.85;
+          const nLip = nt > 0.85 ? (nt - 0.85) / 0.15 * 0.65 : 0;
+          const ny = nBaseY + nLip;
+          const dz = nz - z;
+          const dy = ny - y;
+          const len = Math.hypot(dz, dy) + 0.12;
+          const plank = new Mesh(
+            new BoxGeometry(2.6, 0.24, len),
+            i >= segs - 2 ? goldMat : iceTrackMat
+          );
+          plank.position.set(ICE_SLIDE_X, (y + ny) * 0.5 - 0.12, (z + nz) * 0.5);
+          plank.rotation.x = -Math.atan2(dy, dz);
+          plank.receiveShadow = true;
+          slide.add(plank);
+        }
+      }
+      const railL = new Mesh(
+        new TubeGeometry(new CatmullRomCurve3(leftPts), 24, 0.14, 8, false),
+        candyMat
+      );
+      const railR = new Mesh(
+        new TubeGeometry(new CatmullRomCurve3(rightPts), 24, 0.14, 8, false),
+        candyMat
+      );
+      slide.add(railL, railR);
+      const archBulbColors = [16730972, 16766826, 3718648, 4906624];
+      for (let aIdx = 0; aIdx < 4; aIdx += 1) {
+        const t = 0.16 + aIdx * 0.24;
+        const az = ICE_SLIDE_TOP_Z + t * (ICE_SLIDE_BOT_Z - ICE_SLIDE_TOP_Z);
+        const ay = ICE_SLIDE_TOP_Y * Math.pow(1 - t, 1.35) + 0.85;
+        const arch = new Mesh(
+          new TorusGeometry(1.55, 0.14, 8, 20, Math.PI),
+          candyMat
+        );
+        arch.position.set(ICE_SLIDE_X, ay + 0.45, az);
+        slide.add(arch);
+        const col = archBulbColors[aIdx % archBulbColors.length];
+        this.addGlowHalo(slide, col, 2.5, ICE_SLIDE_X, ay + 2, az, 0.55);
+      }
+      const signTex = createSignTexture(
+        "CANDY CANE ICE SLIDE",
+        "Press E to Zoom & Jump!",
+        "#ff4b5c"
+      );
+      const sign2 = new Mesh(
+        new PlaneGeometry(5.6, 1.65),
+        new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
+      );
+      sign2.position.set(ICE_SLIDE_X, 4.1, ICE_SLIDE_BOT_Z + 1);
+      slide.add(sign2);
+      const slideLight = new PointLight(16739201, 14, 24);
+      slideLight.position.set(ICE_SLIDE_X, 5.5, (ICE_SLIDE_TOP_Z + ICE_SLIDE_BOT_Z) * 0.5);
+      slide.add(slideLight);
+      this.scene.add(slide);
+      this.hasCandyCaneSlide = true;
     }
     buildFireworkLaunchers() {
       const goldMat = new MeshStandardMaterial({
@@ -46161,6 +46786,549 @@ void main() {
       seattle.add(wheelBase);
       this.scene.add(seattle);
     }
+    buildFosterCitySection() {
+      const fc = new Group();
+      fc.position.set(FOSTER_CITY_X, 0, FOSTER_CITY_Z);
+      const waterMat = new MeshStandardMaterial({
+        color: 959908,
+        emissive: 875891,
+        emissiveIntensity: 0.42,
+        roughness: 0.06,
+        metalness: 0.52
+      });
+      const promenadeMat = new MeshStandardMaterial({ color: 14865854, roughness: 0.8 });
+      const whiteSteel = new MeshStandardMaterial({ color: 16317439, roughness: 0.32, metalness: 0.28 });
+      const deckWood = new MeshStandardMaterial({ color: 10249784, roughness: 0.78 });
+      const goldMat = new MeshStandardMaterial({
+        color: 16766826,
+        emissive: 14260736,
+        emissiveIntensity: 0.75,
+        metalness: 0.65,
+        roughness: 0.22
+      });
+      const lampGlow = new MeshStandardMaterial({
+        color: 16774604,
+        emissive: 16762967,
+        emissiveIntensity: 1.7
+      });
+      const lagoon = new Mesh(
+        new CylinderGeometry(FOSTER_LAGOON_RADIUS, FOSTER_LAGOON_RADIUS + 0.45, 0.16, 44),
+        waterMat
+      );
+      lagoon.position.y = 0.06;
+      lagoon.receiveShadow = true;
+      fc.add(lagoon);
+      const promenade = new Mesh(
+        new TorusGeometry(FOSTER_LAGOON_RADIUS + 0.45, 0.52, 8, 44),
+        promenadeMat
+      );
+      promenade.rotation.x = Math.PI / 2;
+      promenade.position.y = 0.14;
+      fc.add(promenade);
+      const rippleRing = new Mesh(
+        new RingGeometry(4.8, 5.2, 32),
+        new MeshBasicMaterial({
+          color: 10090212,
+          transparent: true,
+          opacity: 0.32,
+          side: DoubleSide
+        })
+      );
+      rippleRing.rotation.x = -Math.PI / 2;
+      rippleRing.position.y = 0.16;
+      fc.add(rippleRing);
+      this.hasFosterCityLagoon = true;
+      const segs = 16;
+      const deckW = FOSTER_BRIDGE_HALF_WIDTH * 2;
+      for (let i = 0; i < segs; i += 1) {
+        const t0 = i / segs;
+        const t1 = (i + 1) / segs;
+        const x0 = -FOSTER_BRIDGE_HALF_LEN + t0 * FOSTER_BRIDGE_HALF_LEN * 2;
+        const x1 = -FOSTER_BRIDGE_HALF_LEN + t1 * FOSTER_BRIDGE_HALF_LEN * 2;
+        const y0 = Math.max(0, Math.cos(Math.abs(x0) / FOSTER_BRIDGE_HALF_LEN * (Math.PI / 2)) * 2.15);
+        const y1 = Math.max(0, Math.cos(Math.abs(x1) / FOSTER_BRIDGE_HALF_LEN * (Math.PI / 2)) * 2.15);
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const len = Math.hypot(dx, dy) + 0.08;
+        const plank = new Mesh(new BoxGeometry(len, 0.24, deckW), deckWood);
+        plank.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0);
+        plank.rotation.z = Math.atan2(dy, dx);
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        fc.add(plank);
+      }
+      for (const sideZ of [-FOSTER_BRIDGE_HALF_WIDTH, FOSTER_BRIDGE_HALF_WIDTH]) {
+        const archCurve = new CatmullRomCurve3([
+          new Vector3(-FOSTER_BRIDGE_HALF_LEN, 0.2, sideZ),
+          new Vector3(-FOSTER_BRIDGE_HALF_LEN * 0.5, 4.5, sideZ),
+          new Vector3(0, 6.2, sideZ),
+          new Vector3(FOSTER_BRIDGE_HALF_LEN * 0.5, 4.5, sideZ),
+          new Vector3(FOSTER_BRIDGE_HALF_LEN, 0.2, sideZ)
+        ]);
+        const arch = new Mesh(new TubeGeometry(archCurve, 28, 0.24, 10, false), whiteSteel);
+        arch.castShadow = true;
+        fc.add(arch);
+        const railCurve = new CatmullRomCurve3([
+          new Vector3(-FOSTER_BRIDGE_HALF_LEN, 0.95, sideZ),
+          new Vector3(-FOSTER_BRIDGE_HALF_LEN * 0.5, 2.5, sideZ),
+          new Vector3(0, 3.15, sideZ),
+          new Vector3(FOSTER_BRIDGE_HALF_LEN * 0.5, 2.5, sideZ),
+          new Vector3(FOSTER_BRIDGE_HALF_LEN, 0.95, sideZ)
+        ]);
+        fc.add(new Mesh(new TubeGeometry(railCurve, 24, 0.08, 6, false), whiteSteel));
+        for (let c = 1; c <= 7; c += 1) {
+          const u = c / 8;
+          const topPt = archCurve.getPoint(u);
+          const deckY = Math.max(
+            0.1,
+            Math.cos(Math.abs(topPt.x) / FOSTER_BRIDGE_HALF_LEN * (Math.PI / 2)) * 2.15
+          );
+          const cableH = Math.max(0.2, topPt.y - deckY);
+          const cable = new Mesh(
+            new CylinderGeometry(0.035, 0.035, cableH, 6),
+            whiteSteel
+          );
+          cable.position.set(topPt.x, deckY + cableH * 0.5, sideZ);
+          fc.add(cable);
+        }
+        for (const lx of [-FOSTER_BRIDGE_HALF_LEN + 0.4, FOSTER_BRIDGE_HALF_LEN - 0.4]) {
+          const post = new Mesh(new CylinderGeometry(0.08, 0.1, 2.4, 8), whiteSteel);
+          post.position.set(lx, 1.3, sideZ);
+          const orb = new Mesh(new SphereGeometry(0.22, 10, 8), lampGlow);
+          orb.position.set(lx, 2.6, sideZ);
+          fc.add(post, orb);
+          this.addGlowHalo(fc, 16765565, 2.6, lx, 2.6, sideZ, 0.52);
+        }
+      }
+      const crossBeam = new Mesh(new BoxGeometry(0.32, 0.28, deckW + 0.5), whiteSteel);
+      crossBeam.position.set(0, 6.05, 0);
+      fc.add(crossBeam);
+      const bridgeBellPts = [
+        new Vector2(0.06, 0.45),
+        new Vector2(0.22, 0.38),
+        new Vector2(0.36, 0),
+        new Vector2(0.55, -0.42),
+        new Vector2(0.48, -0.45)
+      ];
+      const bridgeBell = new Mesh(new LatheGeometry(bridgeBellPts, 16), goldMat);
+      bridgeBell.position.set(0, 5.45, 0);
+      fc.add(bridgeBell);
+      this.addGlowHalo(fc, 16766826, 3.2, 0, 5.4, 0, 0.6);
+      this.hasFosterCityBridge = true;
+      const baySpanCurve = new CatmullRomCurve3([
+        new Vector3(17.5, 2.2, -16.5),
+        new Vector3(18.5, 6.2, -5.5),
+        new Vector3(18.5, 7, 0),
+        new Vector3(18.5, 6.2, 5.5),
+        new Vector3(17.5, 2.2, 16.5)
+      ]);
+      const baySpan = new Mesh(new TubeGeometry(baySpanCurve, 28, 0.55, 8, false), whiteSteel);
+      fc.add(baySpan);
+      for (const pz2 of [-9.5, -3.2, 3.2, 9.5]) {
+        const pier = new Mesh(new CylinderGeometry(0.42, 0.62, 6.5, 8), whiteSteel);
+        pier.position.set(18.2, 3.2, pz2);
+        fc.add(pier);
+        this.addGlowHalo(fc, 16766826, 3, 18.2, 7.2, pz2, 0.55);
+      }
+      const palmTrunkMat = new MeshStandardMaterial({ color: 9132587, roughness: 0.88 });
+      const palmLeafMat = new MeshStandardMaterial({ color: 2263876, roughness: 0.72 });
+      const palmCoords = [
+        [-11.2, -9.8],
+        [-11.2, 9.8],
+        [11.2, -9.8],
+        [11.2, 9.8]
+      ];
+      for (const [px2, pz2] of palmCoords) {
+        const palm = new Group();
+        palm.position.set(px2, 0.1, pz2);
+        const leanX = px2 < 0 ? 0.65 : -0.65;
+        const trunkCurve = new CatmullRomCurve3([
+          new Vector3(0, 0, 0),
+          new Vector3(leanX * 0.4, 2.4, 0.2),
+          new Vector3(leanX, 5.1, -0.15)
+        ]);
+        const trunk = new Mesh(new TubeGeometry(trunkCurve, 10, 0.22, 8, false), palmTrunkMat);
+        trunk.castShadow = true;
+        palm.add(trunk);
+        for (let f = 0; f < 6; f += 1) {
+          const fa = f / 6 * Math.PI * 2;
+          const frondCurve = new CatmullRomCurve3([
+            new Vector3(leanX, 5.1, -0.15),
+            new Vector3(leanX + Math.cos(fa) * 1.4, 5.5, -0.15 + Math.sin(fa) * 1.4),
+            new Vector3(leanX + Math.cos(fa) * 2.5, 4.4, -0.15 + Math.sin(fa) * 2.5)
+          ]);
+          const frond = new Mesh(new TubeGeometry(frondCurve, 8, 0.12, 5, false), palmLeafMat);
+          palm.add(frond);
+        }
+        this.addGlowHalo(palm, 16769126, 3.2, leanX, 5.1, -0.15, 0.55);
+        fc.add(palm);
+      }
+      const sailColors = [16730972, 16766826, 3718648];
+      const boatSpecs = [
+        [7.8, 0.34, 0.4],
+        [9.4, -0.26, 2.5],
+        [6.4, 0.42, 4.4]
+      ];
+      for (let i = 0; i < boatSpecs.length; i += 1) {
+        const [br, bspd, bph] = boatSpecs[i];
+        const boat = new Group();
+        const hull = new Mesh(new BoxGeometry(0.9, 0.36, 1.85), whiteSteel);
+        hull.position.y = 0.28;
+        const mast = new Mesh(new CylinderGeometry(0.04, 0.05, 2, 6), goldMat);
+        mast.position.y = 1.3;
+        const sail = new Mesh(
+          new ConeGeometry(0.75, 1.65, 3),
+          new MeshStandardMaterial({
+            color: sailColors[i],
+            emissive: sailColors[i],
+            emissiveIntensity: 0.42,
+            roughness: 0.45
+          })
+        );
+        sail.position.set(0, 1.32, 0.1);
+        boat.add(hull, mast, sail);
+        this.addGlowHalo(boat, sailColors[i], 2, 0, 1.8, 0, 0.45);
+        fc.add(boat);
+        this.fosterCityBoats.push({ group: boat, radius: br, speed: bspd, phase: bph });
+      }
+      const signTex = createSignTexture(
+        "FOSTER CITY, CA",
+        "Famous Lagoon Lake & Arched Bridge!",
+        "#2dd4bf"
+      );
+      const sign2 = new Mesh(
+        new PlaneGeometry(6.6, 1.95),
+        new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
+      );
+      sign2.position.set(-FOSTER_BRIDGE_HALF_LEN - 0.8, 4.6, 0);
+      sign2.rotation.y = -Math.PI / 2;
+      fc.add(sign2);
+      const lagoonLight = new PointLight(3003583, 20, 36);
+      lagoonLight.position.set(0, 8.5, 0);
+      fc.add(lagoonLight);
+      const dock = new Group();
+      dock.position.set(FOSTER_DOCK_X - FOSTER_CITY_X, 0.18, FOSTER_DOCK_Z - FOSTER_CITY_Z);
+      dock.rotation.y = Math.PI * 0.25;
+      const dockDeck = new Mesh(new BoxGeometry(2.6, 0.22, 4.4), deckWood);
+      dockDeck.castShadow = true;
+      dock.add(dockDeck);
+      for (const [px2, pz2] of [
+        [-1.1, -1.8],
+        [1.1, -1.8],
+        [-1.1, 1.8],
+        [1.1, 1.8]
+      ]) {
+        const piling = new Mesh(new CylinderGeometry(0.14, 0.16, 1.2, 8), deckWood);
+        piling.position.set(px2, 0.3, pz2);
+        dock.add(piling);
+      }
+      const dockSignTex = createSignTexture("BOAT DOCK", "Press E to Sail!", "#2dd4bf");
+      const dockSign = new Mesh(
+        new PlaneGeometry(2.8, 1),
+        new MeshBasicMaterial({ color: 16777215, map: dockSignTex, side: DoubleSide })
+      );
+      dockSign.position.set(0, 1.7, -1.8);
+      dock.add(dockSign);
+      fc.add(dock);
+      const playerBoat = new Group();
+      const pHull = new Mesh(new BoxGeometry(1.45, 0.48, 2.9), whiteSteel);
+      pHull.position.y = 0.26;
+      const pStripe = new Mesh(
+        new BoxGeometry(1.5, 0.14, 2.95),
+        new MeshStandardMaterial({ color: 959908, roughness: 0.4 })
+      );
+      pStripe.position.y = 0.34;
+      const pMast = new Mesh(new CylinderGeometry(0.055, 0.065, 2.6, 8), goldMat);
+      pMast.position.set(0, 1.65, 0.65);
+      const pSail = new Mesh(
+        new ConeGeometry(0.95, 2.1, 3),
+        new MeshStandardMaterial({ color: 16766826, emissive: 14260736, emissiveIntensity: 0.45 })
+      );
+      pSail.position.set(0, 1.68, 0.78);
+      playerBoat.add(pHull, pStripe, pMast, pSail);
+      this.addGlowHalo(playerBoat, 3003583, 3, 0, 1.6, 0.6, 0.48);
+      this.scene.add(playerBoat);
+      this.fosterPlayerBoat = playerBoat;
+      const park = new Group();
+      park.position.set(FOSTER_PARK_X - FOSTER_CITY_X, 0, FOSTER_PARK_Z - FOSTER_CITY_Z);
+      const lawn = new Mesh(
+        new CylinderGeometry(5.6, 5.9, 0.12, 24),
+        new MeshStandardMaterial({ color: 3116870, roughness: 0.85 })
+      );
+      lawn.position.y = 0.06;
+      lawn.receiveShadow = true;
+      park.add(lawn);
+      const gazebo = new Group();
+      gazebo.position.set(-2.2, 0.12, -1.8);
+      const gazFloor = new Mesh(new CylinderGeometry(2.4, 2.5, 0.24, 8), deckWood);
+      gazFloor.position.y = 0.12;
+      gazebo.add(gazFloor);
+      for (let i = 0; i < 6; i += 1) {
+        const a = i / 6 * Math.PI * 2;
+        const col = new Mesh(new CylinderGeometry(0.09, 0.1, 2.7, 6), whiteSteel);
+        col.position.set(Math.cos(a) * 2, 1.5, Math.sin(a) * 2);
+        gazebo.add(col);
+      }
+      const gazRoof = new Mesh(new ConeGeometry(2.85, 1.55, 8), whiteSteel);
+      gazRoof.position.y = 3.55;
+      gazRoof.castShadow = true;
+      gazebo.add(gazRoof);
+      this.addGlowHalo(gazebo, 16765565, 3.4, 0, 2.8, 0, 0.55);
+      park.add(gazebo);
+      const table = new Group();
+      table.position.set(2.4, 0.12, -1.4);
+      const tableTop = new Mesh(
+        new BoxGeometry(2.1, 0.14, 1.15),
+        new MeshStandardMaterial({ color: 14231096, roughness: 0.6 })
+      );
+      tableTop.position.y = 0.85;
+      const bench1 = new Mesh(new BoxGeometry(2.1, 0.12, 0.42), deckWood);
+      bench1.position.set(0, 0.46, 0.9);
+      const bench2 = new Mesh(new BoxGeometry(2.1, 0.12, 0.42), deckWood);
+      bench2.position.set(0, 0.46, -0.9);
+      table.add(tableTop, bench1, bench2);
+      park.add(table);
+      const parkSignTex = createSignTexture("LEO J. RYAN PARK", "Foster City Waterfront", "#4ade80");
+      const parkSign = new Mesh(
+        new PlaneGeometry(4.4, 1.35),
+        new MeshBasicMaterial({ color: 16777215, map: parkSignTex, side: DoubleSide })
+      );
+      parkSign.position.set(0, 3, 3.2);
+      park.add(parkSign);
+      fc.add(park);
+      this.hasLeoRyanPark = true;
+      const gooseBodyMat = new MeshStandardMaterial({ color: 9140069, roughness: 0.78 });
+      const gooseBlack = new MeshStandardMaterial({ color: 1579035, roughness: 0.6 });
+      const gooseWhite = new MeshStandardMaterial({ color: 16317439, roughness: 0.7 });
+      const gooseBeak = new MeshStandardMaterial({ color: 16347926, roughness: 0.5 });
+      for (const [gx, gz, ph] of [
+        [FOSTER_PARK_X - 1.2, FOSTER_PARK_Z + 1.6, 0.2],
+        [FOSTER_PARK_X + 0.9, FOSTER_PARK_Z + 2.1, 1.9],
+        [FOSTER_PARK_X + 2.2, FOSTER_PARK_Z + 0.8, 3.7]
+      ]) {
+        const goose = new Group();
+        const body = new Mesh(new CapsuleGeometry(0.24, 0.36, 6, 10), gooseBodyMat);
+        body.rotation.x = Math.PI / 2;
+        body.position.set(0, 0.42, 0);
+        body.castShadow = true;
+        const neckCurve = new CatmullRomCurve3([
+          new Vector3(0, 0.5, 0.26),
+          new Vector3(0, 0.86, 0.38),
+          new Vector3(0, 1.12, 0.34)
+        ]);
+        const neck = new Mesh(new TubeGeometry(neckCurve, 8, 0.07, 6, false), gooseBlack);
+        const head = new Mesh(new SphereGeometry(0.12, 8, 8), gooseBlack);
+        head.position.set(0, 1.15, 0.36);
+        const cheek = new Mesh(new BoxGeometry(0.25, 0.08, 0.09), gooseWhite);
+        cheek.position.set(0, 1.12, 0.36);
+        const beak = new Mesh(new ConeGeometry(0.055, 0.16, 6), gooseBeak);
+        beak.rotation.x = Math.PI / 2;
+        beak.position.set(0, 1.14, 0.5);
+        goose.add(body, neck, head, cheek, beak);
+        goose.position.set(gx, 0.08, gz);
+        this.scene.add(goose);
+        this.fosterCityGeese.push({ group: goose, baseX: gx, baseZ: gz, phase: ph });
+      }
+      const safeway = new Group();
+      safeway.position.set(12.8, 0, 14.5);
+      safeway.rotation.y = -Math.PI * 0.72;
+      const stuccoMat = new MeshStandardMaterial({ color: 16116694, roughness: 0.78 });
+      const safewayRed = new MeshStandardMaterial({
+        color: 14425646,
+        emissive: 7998744,
+        emissiveIntensity: 0.25,
+        roughness: 0.4
+      });
+      const glassFrontMat = new MeshStandardMaterial({
+        color: 14677759,
+        emissive: 16765565,
+        emissiveIntensity: 0.75,
+        roughness: 0.15
+      });
+      const storeBody = new Mesh(new BoxGeometry(10.2, 4.8, 6.2), stuccoMat);
+      storeBody.position.y = 2.4;
+      storeBody.castShadow = true;
+      storeBody.receiveShadow = true;
+      const redParapet = new Mesh(new BoxGeometry(10.6, 1.15, 6.5), safewayRed);
+      redParapet.position.y = 5.35;
+      const glassDoors = new Mesh(new BoxGeometry(4.2, 2.7, 0.2), glassFrontMat);
+      glassDoors.position.set(0, 1.45, 3.12);
+      const sideWinL = new Mesh(new BoxGeometry(2.2, 2, 0.18), glassFrontMat);
+      sideWinL.position.set(-3.4, 1.8, 3.12);
+      const sideWinR = new Mesh(new BoxGeometry(2.2, 2, 0.18), glassFrontMat);
+      sideWinR.position.set(3.4, 1.8, 3.12);
+      const safewaySignTex = createSignTexture("SAFEWAY", "Foster City Holiday Market", "#ff4b5c");
+      const safewaySign = new Mesh(
+        new PlaneGeometry(6.8, 1.75),
+        new MeshBasicMaterial({ color: 16777215, map: safewaySignTex, side: DoubleSide })
+      );
+      safewaySign.position.set(0, 5.45, 3.36);
+      const cartMetal = new MeshStandardMaterial({ color: 13358561, metalness: 0.75, roughness: 0.25 });
+      for (const cx of [-2.8, -1.9]) {
+        const cart = new Mesh(new BoxGeometry(0.65, 0.55, 0.9), cartMetal);
+        cart.position.set(cx, 0.48, 4.2);
+        const handle = new Mesh(new BoxGeometry(0.68, 0.08, 0.08), safewayRed);
+        handle.position.set(cx, 0.84, 3.78);
+        safeway.add(cart, handle);
+      }
+      safeway.add(storeBody, redParapet, glassDoors, sideWinL, sideWinR, safewaySign);
+      this.addGlowHalo(safeway, 16765565, 4.2, 0, 5.2, 3.8, 0.45);
+      fc.add(safeway);
+      const townhouse = new Group();
+      townhouse.position.set(3.2, 0, 16.5);
+      townhouse.rotation.y = Math.PI;
+      const thBody = new Mesh(
+        new BoxGeometry(5.6, 5.8, 4.6),
+        new MeshStandardMaterial({ color: 14280949, roughness: 0.74 })
+      );
+      thBody.position.y = 2.9;
+      thBody.castShadow = true;
+      const thRoof = new Mesh(new ConeGeometry(4.6, 2.2, 4), safewayRed);
+      thRoof.position.y = 6.8;
+      thRoof.rotation.y = Math.PI / 4;
+      const winTex = createWindowPaneTexture();
+      const winMat = new MeshBasicMaterial({ map: winTex });
+      for (const [wx, wy] of [
+        [-1.4, 2],
+        [1.4, 2],
+        [-1.4, 4.2],
+        [1.4, 4.2]
+      ]) {
+        const w = new Mesh(new PlaneGeometry(1.15, 1.15), winMat);
+        w.position.set(wx, wy, 2.34);
+        townhouse.add(w);
+      }
+      townhouse.add(thBody, thRoof);
+      fc.add(townhouse);
+      this.hasSafewayStore = true;
+      const soccer = new Group();
+      soccer.position.set(FOSTER_SOCCER_X - FOSTER_CITY_X, 0, FOSTER_SOCCER_Z - FOSTER_CITY_Z);
+      const turf = new Mesh(
+        new BoxGeometry(11.8, 0.14, 7.6),
+        new MeshStandardMaterial({ color: 2267460, roughness: 0.85 })
+      );
+      turf.position.y = 0.07;
+      turf.receiveShadow = true;
+      soccer.add(turf);
+      const lineMat = new MeshBasicMaterial({ color: 16777215 });
+      const midLine = new Mesh(new PlaneGeometry(0.14, 7.2), lineMat);
+      midLine.rotation.x = -Math.PI / 2;
+      midLine.position.y = 0.16;
+      const centerCircle = new Mesh(new RingGeometry(1.25, 1.4, 24), lineMat);
+      centerCircle.rotation.x = -Math.PI / 2;
+      centerCircle.position.y = 0.16;
+      soccer.add(midLine, centerCircle);
+      const netMat = new MeshBasicMaterial({
+        color: 16777215,
+        transparent: true,
+        opacity: 0.35,
+        side: DoubleSide
+      });
+      for (const side of [-1, 1]) {
+        const gx = side * 5.65;
+        const postL = new Mesh(new CylinderGeometry(0.08, 0.08, 2.2, 8), whiteSteel);
+        postL.position.set(gx, 1.15, -1.65);
+        const postR = new Mesh(new CylinderGeometry(0.08, 0.08, 2.2, 8), whiteSteel);
+        postR.position.set(gx, 1.15, 1.65);
+        const crossbar = new Mesh(new CylinderGeometry(0.08, 0.08, 3.4, 8), whiteSteel);
+        crossbar.rotation.x = Math.PI / 2;
+        crossbar.position.set(gx, 2.25, 0);
+        const backNet = new Mesh(new PlaneGeometry(3.3, 2.2), netMat);
+        backNet.rotation.y = Math.PI / 2;
+        backNet.position.set(gx + side * 0.85, 1.15, 0);
+        const topNet = new Mesh(new PlaneGeometry(0.9, 3.3), netMat);
+        topNet.rotation.x = -Math.PI / 2;
+        topNet.position.set(gx + side * 0.42, 2.22, 0);
+        soccer.add(postL, postR, crossbar, backNet, topNet);
+      }
+      const soccerSignTex = createSignTexture(
+        "FOSTER CITY SOCCER FIELD",
+        "Dribble & Kick the Ball to Score!",
+        "#4ade80"
+      );
+      const soccerSign = new Mesh(
+        new PlaneGeometry(5.6, 1.55),
+        new MeshBasicMaterial({ color: 16777215, map: soccerSignTex, side: DoubleSide })
+      );
+      soccerSign.position.set(0, 3.4, -4.3);
+      soccer.add(soccerSign);
+      this.addGlowHalo(soccer, 4906624, 4, 0, 3.2, -4.2, 0.35);
+      fc.add(soccer);
+      const ballGroup = new Group();
+      const ballWhite = new Mesh(
+        new SphereGeometry(0.42, 14, 12),
+        new MeshStandardMaterial({ color: 16777215, roughness: 0.4 })
+      );
+      ballWhite.castShadow = true;
+      const patchMat = new MeshStandardMaterial({ color: 1120295, roughness: 0.5 });
+      for (const [px2, py2, pz2] of [
+        [0, 0.38, 0],
+        [0, -0.38, 0],
+        [0.36, 0.12, 0.14],
+        [-0.36, 0.12, -0.14],
+        [0.14, -0.12, -0.36],
+        [-0.14, -0.12, 0.36]
+      ]) {
+        const patch = new Mesh(new SphereGeometry(0.14, 6, 6), patchMat);
+        patch.position.set(px2, py2, pz2);
+        ballGroup.add(patch);
+      }
+      ballGroup.add(ballWhite);
+      ballGroup.position.set(FOSTER_SOCCER_X, 0.52, FOSTER_SOCCER_Z);
+      this.scene.add(ballGroup);
+      this.fosterSoccerBall = ballGroup;
+      this.hasSoccerPlayground = true;
+      this.scene.add(fc);
+    }
+    syncFosterCityBoats(sim) {
+      const cheerMult = sim.fosterFireworksTimer > 0 ? 2.4 : 1;
+      for (const b of this.fosterCityBoats) {
+        const a = sim.elapsed * b.speed * cheerMult + b.phase;
+        const bx = Math.cos(a) * b.radius;
+        const bz = Math.sin(a) * b.radius;
+        b.group.position.set(bx, 0.14 + Math.sin(sim.elapsed * 3 + b.phase) * 0.08, bz);
+        b.group.rotation.y = Math.atan2(-Math.sin(a) * b.speed, Math.cos(a) * b.speed);
+      }
+      if (this.fosterPlayerBoat) {
+        if (sim.phase === "boat_ride") {
+          const sailR = 8.4;
+          const a = sim.boatAngle;
+          this.fosterPlayerBoat.position.set(
+            FOSTER_CITY_X + Math.cos(a) * sailR,
+            0.14 + Math.sin(sim.elapsed * 3.4) * 0.08,
+            FOSTER_CITY_Z + Math.sin(a) * sailR
+          );
+          this.fosterPlayerBoat.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+        } else {
+          this.fosterPlayerBoat.position.set(
+            FOSTER_DOCK_X + 2.4,
+            0.14 + Math.sin(sim.elapsed * 2.5) * 0.06,
+            FOSTER_DOCK_Z - 2
+          );
+          this.fosterPlayerBoat.rotation.y = Math.PI * 0.75;
+        }
+      }
+      const honking = sim.geeseHonkTimer > 0;
+      for (const g of this.fosterCityGeese) {
+        const waddle = Math.sin(sim.elapsed * (honking ? 10 : 3.5) + g.phase);
+        const hop = honking ? Math.abs(Math.sin(sim.elapsed * 9.5 + g.phase)) * 0.42 : 0;
+        g.group.position.set(
+          g.baseX + Math.sin(sim.elapsed * 0.6 + g.phase) * 1.2,
+          0.08 + hop,
+          g.baseZ + Math.cos(sim.elapsed * 0.55 + g.phase) * 1
+        );
+        g.group.rotation.z = waddle * 0.14;
+        g.group.rotation.y = Math.atan2(sim.x - g.group.position.x, sim.z - g.group.position.z);
+      }
+      if (this.fosterSoccerBall) {
+        this.fosterSoccerBall.position.set(sim.soccerBallX, 0.52, sim.soccerBallZ);
+        const spd = Math.hypot(sim.soccerBallVx, sim.soccerBallVz);
+        if (spd > 0.1) {
+          this.fosterSoccerBall.rotation.x += sim.soccerBallVz * 0.08;
+          this.fosterSoccerBall.rotation.z -= sim.soccerBallVx * 0.08;
+        }
+      }
+    }
     buildSantasWorkshopAndSleigh() {
       const workshop = new Group();
       workshop.position.set(0, 0, -42);
@@ -46855,18 +48023,10 @@ void main() {
       heroHead.rotation.y = -Math.PI / 2;
       heroHead.castShadow = true;
       this.activeHeroGroup.add(heroHead);
-      const beanieBrim = new Mesh(new TorusGeometry(0.28, 0.075, 8, 16), whiteTrim);
-      beanieBrim.rotation.x = Math.PI / 2;
-      beanieBrim.position.y = 1.88;
-      this.activeHeroGroup.add(beanieBrim);
-      const beanieTop = new Mesh(new ConeGeometry(0.3, 0.46, 12), this.heroCoatMat);
-      beanieTop.position.set(0, 2.12, -0.04);
-      beanieTop.rotation.x = -0.14;
-      beanieTop.castShadow = true;
-      this.activeHeroGroup.add(beanieTop);
-      const heroPom = new Mesh(new SphereGeometry(0.11, 10, 8), whiteTrim);
-      heroPom.position.set(0, 2.36, -0.09);
-      this.activeHeroGroup.add(heroPom);
+      this.heroHats = this.buildHatWardrobe(this.heroCoatMat, whiteTrim, 1.88);
+      for (const h of Object.values(this.heroHats)) {
+        if (h) this.activeHeroGroup.add(h);
+      }
       const crown = new Group();
       const crownMat = new MeshStandardMaterial({
         color: 16769126,
@@ -47011,12 +48171,10 @@ void main() {
       head.position.y = 1.66;
       head.rotation.y = -Math.PI / 2;
       this.brotherGroup.add(head);
-      const hat = new Mesh(new ConeGeometry(0.3, 0.42, 10), this.brotherCoatMat);
-      hat.position.y = 2.02;
-      this.brotherGroup.add(hat);
-      const pom = new Mesh(new SphereGeometry(0.09, 8, 8), whiteTrim);
-      pom.position.y = 2.24;
-      this.brotherGroup.add(pom);
+      this.brotherHats = this.buildHatWardrobe(this.brotherCoatMat, whiteTrim, 1.8);
+      for (const h of Object.values(this.brotherHats)) {
+        if (h) this.brotherGroup.add(h);
+      }
       this.brotherRightArm.position.set(0.4, 1.26, 0);
       const broArmMesh = new Mesh(armGeo, this.brotherCoatMat);
       broArmMesh.position.y = -0.22;
@@ -47925,6 +49083,85 @@ void main() {
       sprite.scale.set(1.85, 0.46, 1);
       return sprite;
     }
+    buildHatWardrobe(coatMat, whiteTrim, baseY) {
+      const beanie = new Group();
+      const brim = new Mesh(new TorusGeometry(0.28, 0.075, 8, 16), whiteTrim);
+      brim.rotation.x = Math.PI / 2;
+      brim.position.y = baseY;
+      const cone = new Mesh(new ConeGeometry(0.3, 0.46, 12), coatMat);
+      cone.position.set(0, baseY + 0.24, -0.04);
+      cone.rotation.x = -0.14;
+      cone.castShadow = true;
+      const pom = new Mesh(new SphereGeometry(0.11, 10, 8), whiteTrim);
+      pom.position.set(0, baseY + 0.48, -0.09);
+      beanie.add(brim, cone, pom);
+      const santa = new Group();
+      const santaRed = new MeshStandardMaterial({ color: 14229554, roughness: 0.45 });
+      const sBrim = new Mesh(new TorusGeometry(0.3, 0.095, 8, 16), whiteTrim);
+      sBrim.rotation.x = Math.PI / 2;
+      sBrim.position.y = baseY;
+      const sCone = new Mesh(new ConeGeometry(0.31, 0.62, 12), santaRed);
+      sCone.position.set(0.08, baseY + 0.28, -0.06);
+      sCone.rotation.z = -0.26;
+      sCone.castShadow = true;
+      const sPom = new Mesh(new SphereGeometry(0.13, 10, 8), whiteTrim);
+      sPom.position.set(0.24, baseY + 0.56, -0.08);
+      santa.add(sBrim, sCone, sPom);
+      santa.visible = false;
+      const pikachu = new Group();
+      const pikaYellow = new MeshStandardMaterial({
+        color: 16436245,
+        emissive: 8736014,
+        emissiveIntensity: 0.16,
+        roughness: 0.45
+      });
+      const earTip = new MeshStandardMaterial({ color: 1120295, roughness: 0.5 });
+      const hood = new Mesh(
+        new SphereGeometry(0.31, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        pikaYellow
+      );
+      hood.position.y = baseY - 0.08;
+      pikachu.add(hood);
+      for (const side of [-1, 1]) {
+        const ear = new Group();
+        ear.position.set(side * 0.18, baseY + 0.18, 0);
+        ear.rotation.z = -side * 0.42;
+        const base = new Mesh(new ConeGeometry(0.095, 0.48, 8), pikaYellow);
+        base.position.y = 0.2;
+        const tip = new Mesh(new ConeGeometry(0.055, 0.18, 8), earTip);
+        tip.position.y = 0.4;
+        ear.add(base, tip);
+        pikachu.add(ear);
+      }
+      pikachu.visible = false;
+      const diamond = new Group();
+      const diaMat = new MeshStandardMaterial({
+        color: 3729663,
+        emissive: 959977,
+        emissiveIntensity: 0.85,
+        metalness: 0.45,
+        roughness: 0.2
+      });
+      const topBox = new Mesh(new BoxGeometry(0.66, 0.28, 0.66), diaMat);
+      topBox.position.y = baseY + 0.12;
+      topBox.castShadow = true;
+      const noseBridge = new Mesh(new BoxGeometry(0.14, 0.2, 0.1), diaMat);
+      noseBridge.position.set(0, baseY - 0.04, 0.31);
+      const sideL = new Mesh(new BoxGeometry(0.1, 0.28, 0.58), diaMat);
+      sideL.position.set(-0.3, baseY - 0.08, -0.02);
+      const sideR = new Mesh(new BoxGeometry(0.1, 0.28, 0.58), diaMat);
+      sideR.position.set(0.3, baseY - 0.08, -0.02);
+      const backGuard = new Mesh(new BoxGeometry(0.64, 0.32, 0.1), diaMat);
+      backGuard.position.set(0, baseY - 0.08, -0.3);
+      diamond.add(topBox, noseBridge, sideL, sideR, backGuard);
+      diamond.visible = false;
+      return {
+        beanie,
+        santa,
+        pikachu_ears: pikachu,
+        diamond_helmet: diamond
+      };
+    }
   };
 
   // christmas_game/ts/speech.ts
@@ -47986,6 +49223,7 @@ void main() {
 
   // christmas_game/ts/storage.ts
   var STORAGE_KEY = "christmas-fps-2026-v1";
+  var VALID_HATS = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
   var VALID_ACT4 = [
     "locked",
     "align_gears",
@@ -48025,6 +49263,12 @@ void main() {
         trainWaved: parsed.trainWaved === true,
         skatedOnRink: parsed.skatedOnRink === true,
         foundGingerbread: Array.isArray(parsed.foundGingerbread) ? parsed.foundGingerbread : [],
+        heroHat: typeof parsed.heroHat === "string" && VALID_HATS.includes(parsed.heroHat) ? parsed.heroHat : "beanie",
+        slidesRidden: typeof parsed.slidesRidden === "number" ? parsed.slidesRidden : 0,
+        fosterBridgeRung: parsed.fosterBridgeRung === true,
+        boatRidden: parsed.boatRidden === true,
+        geeseHonked: parsed.geeseHonked === true,
+        soccerGoalsScored: typeof parsed.soccerGoalsScored === "number" ? parsed.soccerGoalsScored : 0,
         santaGateUnlocked: parsed.santaGateUnlocked === true,
         act4Stage,
         finaleUnlocked: parsed.finaleUnlocked === true,
@@ -48301,6 +49545,9 @@ void main() {
       el("btnQuickSeattle")?.addEventListener("click", () => {
         launchQuickZone(() => this.sim.visitSeattleSonic(), "sonic_dash");
       });
+      el("btnQuickFoster")?.addEventListener("click", () => {
+        launchQuickZone(() => this.sim.visitFosterCity(), "jingle_bells");
+      });
       el("btnQuickJapan")?.addEventListener("click", () => {
         launchQuickZone(() => this.sim.visitPokemonJapan(), "sakura_bells");
       });
@@ -48371,6 +49618,11 @@ void main() {
         this.sim.toggleCoopMode();
         this.syncDom();
       });
+      el("btnHat")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.sim.cycleHeroHat();
+        this.syncDom();
+      });
       el("btnSky")?.addEventListener("click", () => {
         this.audio.unlock();
         this.renderer.cycleSkyTheme();
@@ -48420,6 +49672,11 @@ void main() {
         this.unlockAudioAndMusic();
         this.sim.visitPokemonJapan();
         this.music.selectSong("sakura_bells");
+        this.syncDom();
+      });
+      el("btnFosterCity")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.visitFosterCity();
         this.syncDom();
       });
       el("btnMenu")?.addEventListener("click", () => {
@@ -48569,7 +49826,7 @@ void main() {
       if (prologueScreen) prologueScreen.hidden = snap.phase !== "prologue";
       if (finaleScreen) finaleScreen.hidden = snap.phase !== "tree_finale";
       if (exploreHud) {
-        exploreHud.hidden = snap.photoMode || snap.phase !== "explore" && snap.phase !== "sleigh_flight" && snap.phase !== "sleigh_tour" && snap.phase !== "train_ride" && snap.phase !== "grinch_showdown";
+        exploreHud.hidden = snap.photoMode || snap.phase !== "explore" && snap.phase !== "sleigh_flight" && snap.phase !== "sleigh_tour" && snap.phase !== "train_ride" && snap.phase !== "boat_ride" && snap.phase !== "ice_slide" && snap.phase !== "grinch_showdown";
       }
       const photoOverlay = el("photoOverlay");
       if (photoOverlay) {
@@ -48619,6 +49876,11 @@ void main() {
         const label = snap.coopMode ? "Mode: 2P Co-op" : "Mode: 1P";
         if (coopBtn.textContent !== label) coopBtn.textContent = label;
       }
+      const hatBtn = el("btnHat");
+      if (hatBtn) {
+        const label = HERO_HATS[snap.heroHat].label;
+        if (hatBtn.textContent !== label) hatBtn.textContent = label;
+      }
       const skyBtn = el("btnSky");
       if (skyBtn) {
         const label = SKY_THEMES[this.renderer.skyTheme].label;
@@ -48667,7 +49929,7 @@ void main() {
       }
       const swapBtn = el("btnSwap");
       if (swapBtn) {
-        swapBtn.hidden = snap.coopMode || snap.phase === "sleigh_tour" || snap.phase === "train_ride";
+        swapBtn.hidden = snap.coopMode || snap.phase === "sleigh_tour" || snap.phase === "train_ride" || snap.phase === "boat_ride" || snap.phase === "ice_slide";
       }
       const actionBtn = el("btnAction");
       if (actionBtn) {
@@ -48701,6 +49963,9 @@ void main() {
         } else if (snap.phase === "train_ride") {
           interactBtn.hidden = false;
           interactBtn.textContent = "Hop Off Train (E)";
+        } else if (snap.phase === "boat_ride") {
+          interactBtn.hidden = false;
+          interactBtn.textContent = "Dock Sailboat (E)";
         } else {
           interactBtn.hidden = snap.interactPrompt === null;
           if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
@@ -48708,7 +49973,7 @@ void main() {
       }
       const dlgWrap = el("dialogueCard");
       if (dlgWrap) {
-        const showDlg = Boolean(snap.dialogue) && (snap.phase === "explore" || snap.phase === "sleigh_flight" || snap.phase === "sleigh_tour" || snap.phase === "train_ride" || snap.phase === "grinch_showdown");
+        const showDlg = Boolean(snap.dialogue) && (snap.phase === "explore" || snap.phase === "sleigh_flight" || snap.phase === "sleigh_tour" || snap.phase === "train_ride" || snap.phase === "boat_ride" || snap.phase === "grinch_showdown");
         dlgWrap.hidden = !showDlg;
         if (snap.dialogue && showDlg) {
           const speaker = el("dialogueSpeaker");
@@ -48736,7 +50001,7 @@ void main() {
       const summaryEl = el("albumSummary");
       if (summaryEl) {
         const lapStr = snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
-        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
+        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Ice Slides: ${snap.slidesRidden} | Soccer Goals: ${snap.soccerGoalsScored} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
       }
       const lettersEl = el("albumLetters");
       if (lettersEl) {
@@ -48760,6 +50025,10 @@ void main() {
           ["The Grinch (Redeemed)", snap.finaleUnlocked],
           ["Minecraft 6-Pack", snap.discoveredZones.includes("minecraft_park") || snap.minecraftHits > 0],
           ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0],
+          ["Foster City, CA Lagoon & Bridge", snap.discoveredZones.includes("foster_city") || snap.fosterBridgeRung],
+          ["Foster City Lagoon Sailor", snap.boatRidden],
+          ["Foster City Canada Geese", snap.geeseHonked],
+          ["Foster City Soccer Star", snap.soccerGoalsScored > 0],
           ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
           ["Pikachu & Eevee", snap.pikachuEeveeMet],
           ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
@@ -48767,6 +50036,7 @@ void main() {
           ["Snow Range Sharpshooter (5+)", snap.sharpshooterUnlocked],
           ["Polar Express Train Wave", snap.trainWaved],
           ["Starlight Ice Skater", snap.skatedOnRink],
+          ["Candy Cane Slide Pro", snap.slidesRidden > 0],
           ["Gingerbread Hunter (5/5)", snap.rainbowTreeShow],
           ["2P Brothers Co-op Team", snap.coopPlayed]
         ];

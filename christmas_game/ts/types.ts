@@ -1,5 +1,7 @@
 export type HeroId = "john" | "luke";
 
+export type HeroHatId = "beanie" | "santa" | "pikachu_ears" | "diamond_helmet";
+
 export type GamePhase =
   | "title"
   | "prologue"
@@ -7,6 +9,8 @@ export type GamePhase =
   | "sleigh_flight"
   | "sleigh_tour"
   | "train_ride"
+  | "boat_ride"
+  | "ice_slide"
   | "grinch_showdown"
   | "tree_finale";
 
@@ -19,6 +23,7 @@ export type ZoneId =
   | "ice_cavern"
   | "minecraft_park"
   | "seattle_sonic"
+  | "foster_city"
   | "santas_workshop"
   | "mt_grinch";
 
@@ -328,6 +333,7 @@ export interface SoundCue {
     | "snow_pile_boom"
     | "sonic_ring"
     | "train_whistle"
+    | "goose_honk"
     | "finale_fanfare";
 }
 
@@ -359,6 +365,12 @@ export interface SaveData {
   trainWaved?: boolean;
   skatedOnRink?: boolean;
   foundGingerbread?: string[];
+  heroHat?: HeroHatId;
+  slidesRidden?: number;
+  fosterBridgeRung?: boolean;
+  boatRidden?: boolean;
+  geeseHonked?: boolean;
+  soccerGoalsScored?: number;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
   finaleUnlocked: boolean;
@@ -371,9 +383,11 @@ export interface GameSnapshot {
   coopMode: boolean;
   photoMode: boolean;
   activeHero: HeroId;
+  heroHat: HeroHatId;
   x: number;
   z: number;
   jumpY: number;
+  bridgeY: number;
   yaw: number;
   pitch: number;
   p2JumpY: number;
@@ -395,6 +409,12 @@ export interface GameSnapshot {
   gingerbreadTotal: number;
   rainbowTreeShow: boolean;
   fireworksLaunched: number;
+  slidesRidden: number;
+  iceSlideProgress: number;
+  fosterBridgeRung: boolean;
+  boatRidden: boolean;
+  geeseHonked: boolean;
+  soccerGoalsScored: number;
   currentZone: ZoneId;
   trackedZone: ZoneId;
   discoveredZones: ZoneId[];
