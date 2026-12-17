@@ -1,6 +1,13 @@
 import { HolidayAudio } from "./audio3d";
 import { EmbeddedFoosballController } from "./embeddedFoosball";
-import { ChristmasFpsSimulation, DEFAULT_YAW, HERO_HATS, STRAFE_SPEED, WALK_SPEED } from "./game";
+import {
+  ChristmasFpsSimulation,
+  DEFAULT_YAW,
+  HERO_HATS,
+  HERO_TRAILS,
+  STRAFE_SPEED,
+  WALK_SPEED
+} from "./game";
 import { GLB_MODEL_SLOTS, loadGlbManifest } from "./glbModels";
 import { drawFpsHudOverlay } from "./hud";
 import {
@@ -47,6 +54,7 @@ export {
   EmbeddedFoosballController,
   GLB_MODEL_SLOTS,
   HERO_HATS,
+  HERO_TRAILS,
   HolidayAudio,
   HolidayMusic,
   HolidaySpeech,
@@ -192,6 +200,14 @@ export class ChristmasFpsApp {
       if (ev.code === "Enter" || ev.code === "ShiftRight") this.pulseP2Action = true;
       if (ev.code === "KeyE") this.pulseInteract = true;
       if (ev.code === "KeyF") this.pulseEmote = true;
+      if (ev.code === "KeyB") {
+        this.sim.throwSaberFetchBall();
+        this.syncDom();
+      }
+      if (ev.code === "KeyK") {
+        this.sim.petSaber();
+        this.syncDom();
+      }
       if (ev.code === "KeyH") this.pulseSaber = true;
       if (ev.code === "KeyV") {
         this.renderer.cycleCameraPreset();
@@ -452,9 +468,21 @@ export class ChristmasFpsApp {
       this.pulseEmote = true;
     });
 
+    el<HTMLButtonElement>("btnFetch")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.throwSaberFetchBall();
+      this.syncDom();
+    });
+
     el<HTMLButtonElement>("btnHat")?.addEventListener("click", () => {
       this.audio.unlock();
       this.sim.cycleHeroHat();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnTrail")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.cycleHeroTrail();
       this.syncDom();
     });
 
@@ -1088,6 +1116,12 @@ export class ChristmasFpsApp {
       if (hatBtn.textContent !== label) hatBtn.textContent = label;
     }
 
+    const trailBtn = el<HTMLButtonElement>("btnTrail");
+    if (trailBtn) {
+      const label = HERO_TRAILS[snap.heroTrail].label;
+      if (trailBtn.textContent !== label) trailBtn.textContent = label;
+    }
+
     const skyBtn = el<HTMLButtonElement>("btnSky");
     if (skyBtn) {
       const label = SKY_THEMES[this.renderer.skyTheme].label;
@@ -1270,6 +1304,8 @@ export class ChristmasFpsApp {
         ` | Soccer Goals: ${snap.soccerGoalsScored}` +
         ` | Sleigh Gifts Best: ${snap.sleighBestGifts}` +
         ` | Toys Wrapped: ${snap.toysWrapped}` +
+        ` | Saber Fetches: ${snap.saberFetchesCompleted}` +
+        ` | Fort Blocks: ${snap.fortBlocksBuilt}` +
         ` | Sky Lanterns: ${snap.lanternsReleased}` +
         ` | Range Bullseyes: ${snap.rangeHits}` +
         ` | Springs: ${snap.springBounces}` +

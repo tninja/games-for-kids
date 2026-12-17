@@ -1415,10 +1415,10 @@ for (const name of [
     restored29.applySave(saved29);
     assert.equal(restored29.soccerBestMatchGoals, 2);
 
-    // Printable 2026 Adventure Certificate Spec & Shared 40-Sticker List (5x8 perfect grid!)
+    // Printable 2026 Adventure Certificate Spec & Shared 42-Sticker List
     const snap29 = funSim.getSnapshot();
     const stickers29 = collectAlbumStickers(snap29);
-    assert.equal(stickers29.length, 40, "Sticker Album & Certificate must track all 40 stickers");
+    assert.equal(stickers29.length, 42, "Sticker Album & Certificate must track all 42 stickers");
     assert.ok(
       stickers29.some((s) => s.name === "60s Soccer Match Finisher" && s.unlocked),
       "Finishing 60s Soccer Match must unlock its sticker"
@@ -1559,6 +1559,106 @@ for (const name of [
     restored32.applySave(saved32);
     assert.equal(restored32.cheeseCatapultLaunched, true);
     assert.equal(restored32.cabinMilkSipped, true);
+
+    // 33. Saber Fetch & Petting + 2026 Live Countdown Clock Tower + 4-Style Trail Wardrobe + Snow Fort Sandbox!
+    const stats33 = funRenderer.getStats();
+    assert.equal(stats33.hasCountdownClockTower, true, "2026 Live Christmas Countdown Clock Tower must be built");
+    assert.equal(stats33.hasSnowFortSandbox, true, "Build-Your-Own Snow Fort Sandbox must be built");
+
+    // Cycle 4-style Holiday Trail Wardrobe: snow -> gold_stars -> rainbow -> sakura
+    assert.equal(funSim.heroTrail, "snow");
+    assert.equal(funSim.cycleHeroTrail(), "gold_stars");
+    assert.equal(funSim.cycleHeroTrail(), "rainbow");
+    assert.equal(funSim.cycleHeroTrail(), "sakura");
+    funSim.x = 0;
+    funSim.z = 12.0;
+    for (let i = 0; i < 6; i += 1) {
+      funSim.step(0.05, { forward: 1 });
+      funRenderer.render(funSim);
+    }
+
+    // Play Fetch with Saber (KeyB) -> Saber chases Golden Jingle Ball, catches, brings it back, and does 360 flip!
+    funSim.x = 0;
+    funSim.z = 11.0;
+    funSim.yaw = 0;
+    funSim.saberPose.x = -1.5;
+    funSim.saberPose.z = 10.5;
+    funSim.throwSaberFetchBall();
+    assert.equal(funSim.saberFetchPhase, "chasing", "Throwing fetch ball must make Saber chase it");
+    let sawTrick = false;
+    for (let i = 0; i < 160; i += 1) {
+      funSim.step(0.04, {});
+      funRenderer.render(funSim);
+      if (funSim.saberFetchesCompleted >= 1) {
+        if (funSim.saberTrickTimer > 0.5) sawTrick = true;
+        break;
+      }
+    }
+    assert.equal(funSim.saberFetchesCompleted, 1, "Saber must catch and return the Golden Jingle Ball");
+    assert.equal(sawTrick, true, "Saber must perform celebratory 360-degree flip trick on return");
+
+    // Pet Saber!
+    funSim.petSaber();
+    assert.equal(funSim.saberPetsCount, 1);
+    assert.ok(funSim.saberPetTimer > 2.0, "Petting Saber must trigger happy tail-wag timer");
+    funRenderer.render(funSim);
+
+    // Snow Fort Sandbox at (-17.5, -9.5): stack 3 snow blocks high & blast one with Luke's snowball!
+    funSim.x = -17.5;
+    funSim.z = -9.5;
+    funSim.yaw = 0; // Facing North (-Z), placing at (-17.5, -11.25)
+    funSim.pitch = 0;
+    funSim.snowFortBlocks = [];
+    funSim.fortBlocksBuilt = 0;
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Build Snow Fort Block"),
+      `Expected Snow Fort Block prompt, got ${funSim.interactPrompt}`
+    );
+    for (let b = 0; b < 3; b += 1) {
+      funSim.step(0.02, { interact: true });
+      funSim.step(0.02, { interact: false });
+    }
+    funRenderer.render(funSim);
+    assert.equal(funSim.fortBlocksBuilt, 3, "Stacking 3 blocks must count fortBlocksBuilt === 3");
+    assert.equal(funRenderer.getStats().snowFortBlockCount, 3, "3D renderer must render all 3 snow fort blocks");
+    const maxBlockY = Math.max(...funSim.snowFortBlocks.map((blk) => blk.y));
+    assert.ok(maxBlockY >= 2.4, `Expected 3-high stacked snow block y >= 2.4, got ${maxBlockY}`);
+
+    // Luke shoots a snowball straight North at the stacked snow fort wall -> knocks down at least 1 block!
+    funSim.activeHero = "luke";
+    funSim.x = -17.5;
+    funSim.z = -8.5;
+    funSim.yaw = 0;
+    funSim.pitch = 0;
+    funSim.actionCooldown = 0;
+    funSim.step(0.02, { action: false });
+    funSim.step(0.02, { action: true });
+    for (let i = 0; i < 20; i += 1) {
+      funSim.step(0.04, {});
+      funRenderer.render(funSim);
+    }
+    assert.ok(
+      funSim.snowFortBlocks.length < 3,
+      `Expected snowball to knock down a Snow Fort block, still have ${funSim.snowFortBlocks.length}`
+    );
+
+    const ks33 = buildKeepsakeSpec(funSim.getSnapshot(), "Saber & Snow Fort!", true);
+    assert.ok(ks33.highlightsLine.includes("Saber Fetch 1"), "Keepsake must highlight Saber Fetch");
+    assert.ok(ks33.highlightsLine.includes("Snow Fort"), "Keepsake must highlight Snow Fort");
+
+    const saved33 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(
+      saved33 &&
+        saved33.heroTrail === "sakura" &&
+        saved33.saberFetchesCompleted === 1 &&
+        saved33.fortBlocksBuilt === 3
+    );
+    const restored33 = new ChristmasFpsSimulation();
+    restored33.applySave(saved33);
+    assert.equal(restored33.heroTrail, "sakura");
+    assert.equal(restored33.saberFetchesCompleted, 1);
+    assert.equal(restored33.fortBlocksBuilt, 3);
   }
 }
 

@@ -83,6 +83,9 @@ import {
   SANTA_WRAPPER_X,
   SANTA_WRAPPER_Z,
   SLEIGH_CHIMNEYS,
+  SNOW_FORT_RADIUS,
+  SNOW_FORT_X,
+  SNOW_FORT_Z,
   VILLAGE_RADIUS,
   getFosterCityBridgeY
 } from "./world";
@@ -153,6 +156,9 @@ export interface Scene3DStats {
   hasToyConveyor: boolean;
   hasCheeseWindmill: boolean;
   hasCheeseCatapult: boolean;
+  hasCountdownClockTower: boolean;
+  hasSnowFortSandbox: boolean;
+  snowFortBlockCount: number;
   activeHat: HeroHatId;
   gingerbreadCount: number;
   fireworkLauncherCount: number;
@@ -314,6 +320,13 @@ export class ChristmasRenderer3D {
   private hasToyConveyor = false;
   private hasCheeseWindmill = false;
   private hasCheeseCatapult = false;
+  private hasCountdownClockTower = false;
+  private hasSnowFortSandbox = false;
+  private countdownCanvas: HTMLCanvasElement | null = null;
+  private countdownTex: THREE.CanvasTexture | null = null;
+  private lastCountdownKey = "";
+  private saberFetchBallMesh: THREE.Group | null = null;
+  private snowFortMeshes = new Map<number, THREE.Mesh>();
   private cheeseWindmillBlades: THREE.Group | null = null;
   private cheeseCatapultArm: THREE.Group | null = null;
   private bethlehemStarGroup: THREE.Group | null = null;
@@ -462,6 +475,8 @@ export class ChristmasRenderer3D {
     this.buildFireworkLaunchers();
     this.buildSkyLanternStands();
     this.buildSleighChimneys();
+    this.buildCountdownClockTower();
+    this.buildSnowFortSandbox();
     this.buildLamppostsAndSnowmen();
     this.buildJingleBellSquare();
     this.buildCozyCheeseCabin();
@@ -1096,6 +1111,8 @@ export class ChristmasRenderer3D {
     this.syncRudolphAndSantaProps(sim);
     this.syncSkyLanterns(sim);
     this.syncSleighGiftDrop(sim);
+    this.syncSaberFetchAndFort(sim);
+    this.updateCountdownClockTexture();
 
     // Stamp & fade snowy boot footprints behind walking hero
     this.updateFootprints(sim, dt);
@@ -1123,9 +1140,19 @@ export class ChristmasRenderer3D {
         const compSpin = compDance ? compDanceElapsed * Math.PI * 2.5 : 0;
 
         const saberBridgeY = getFosterCityBridgeY(sim.saberPose.x, sim.saberPose.z);
+        const tricking = sim.saberTrickTimer > 0;
+        const petting = sim.saberPetTimer > 0;
+        const trickArc = tricking ? Math.sin((sim.saberTrickTimer / 1.65) * Math.PI) * 1.45 : 0;
+        const petHop = petting ? Math.abs(Math.sin(sim.elapsed * 11)) * 0.28 : 0;
         const hop = Math.abs(Math.sin(sim.saberPose.bobPhase)) * (sim.saberHintTimer > 0 ? 0.34 : 0.16);
-        this.saberGroup.position.set(sim.saberPose.x, saberBridgeY + hop + compHop, sim.saberPose.z);
-        this.saberGroup.rotation.y = Math.PI - sim.saberPose.yaw + compSpin;
+        this.saberGroup.position.set(
+          sim.saberPose.x,
+          saberBridgeY + hop + compHop + trickArc + petHop,
+          sim.saberPose.z
+        );
+        this.saberGroup.rotation.y =
+          Math.PI - sim.saberPose.yaw + compSpin + (tricking ? (1.65 - sim.saberTrickTimer) * Math.PI * 3.0 : 0);
+        this.saberGroup.rotation.x = tricking ? (1.65 - sim.saberTrickTimer) * Math.PI * 2.4 : 0;
 
         const broBridgeY = getFosterCityBridgeY(sim.brotherPose.x, sim.brotherPose.z);
         const broY =
@@ -1145,7 +1172,8 @@ export class ChristmasRenderer3D {
         this.brotherLauncher.visible = sim.coopMode || sim.activeHero === "john";
       }
       if (this.saberRig) {
-        this.saberRig.tail.rotation.y = Math.sin(sim.elapsed * 7.5) * 0.45;
+        const tailFreq = sim.saberPetTimer > 0 || sim.saberTrickTimer > 0 ? 18.0 : 7.5;
+        this.saberRig.tail.rotation.y = Math.sin(sim.elapsed * tailFreq) * 0.55;
         this.saberRig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, 0.7);
         for (let i = 0; i < this.saberRig.paws.length; i += 1) {
           const sign = i % 2 === 0 ? 1 : -1;
@@ -1265,6 +1293,9 @@ export class ChristmasRenderer3D {
       hasToyConveyor: this.hasToyConveyor,
       hasCheeseWindmill: this.hasCheeseWindmill,
       hasCheeseCatapult: this.hasCheeseCatapult,
+      hasCountdownClockTower: this.hasCountdownClockTower,
+      hasSnowFortSandbox: this.hasSnowFortSandbox,
+      snowFortBlockCount: this.snowFortMeshes.size,
       activeHat: this.lastActiveHat,
       gingerbreadCount: this.gingerbreadMeshes.size,
       fireworkLauncherCount: this.fireworkLauncherCount,
@@ -5223,6 +5254,203 @@ export class ChristmasRenderer3D {
       if (!activeIds.has(id)) {
         this.scene.remove(mesh);
         this.droppedGiftMeshes.delete(id);
+      }
+    }
+  }
+
+  private buildCountdownClockTower(): void {
+    const tower = new THREE.Group();
+    tower.position.set(9.6, 0, 5.4);
+    tower.rotation.y = -Math.PI * 0.62;
+
+    const timber = new THREE.MeshStandardMaterial({ color: 0x6b3e1d, roughness: 0.78 });
+    const redRoof = new THREE.MeshStandardMaterial({ color: 0xc82538, roughness: 0.5 });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.8 });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: 0xb8860b,
+      emissiveIntensity: 0.85,
+      metalness: 0.55
+    });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.6, 1.8), timber);
+    base.position.y = 2.8;
+    base.castShadow = true;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.2, 4), redRoof);
+    roof.position.y = 6.6;
+    roof.rotation.y = Math.PI / 4;
+    const snowRim = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.24, 2.05), snowMat);
+    snowRim.position.y = 5.6;
+    const topper = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), goldMat);
+    topper.position.y = 8.0;
+    tower.add(base, roof, snowRim, topper);
+    this.addGlowHalo(tower, 0xffd76a, 3.6, 0, 8.0, 0, 0.7);
+
+    if (typeof document !== "undefined") {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 256;
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      this.countdownCanvas = c;
+      this.countdownTex = tex;
+      this.updateCountdownClockTexture();
+    }
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.35, 1.35),
+      new THREE.MeshBasicMaterial({
+        color: this.countdownTex ? 0xffffff : 0x0b1a3d,
+        map: this.countdownTex,
+        side: THREE.DoubleSide
+      })
+    );
+    screen.position.set(0, 3.6, 0.94);
+    tower.add(screen);
+    this.scene.add(tower);
+    this.hasCountdownClockTower = true;
+  }
+
+  private updateCountdownClockTexture(): void {
+    if (!this.countdownCanvas || !this.countdownTex) return;
+    const now = new Date();
+    const target = new Date(2026, 11, 25, 0, 0, 0);
+    const diffMs = target.getTime() - now.getTime();
+    let mainText = "MERRY CHRISTMAS 2026!!";
+    let key = "xmas";
+    if (diffMs > 0) {
+      const totalMins = Math.floor(diffMs / 60000);
+      const days = Math.floor(totalMins / (60 * 24));
+      const hours = Math.floor((totalMins % (60 * 24)) / 60);
+      const mins = totalMins % 60;
+      key = `${days}-${hours}-${mins}`;
+      mainText = `${days}D  ${hours}H  ${mins}M`;
+    }
+    if (key === this.lastCountdownKey) return;
+    this.lastCountdownKey = key;
+
+    const ctx = this.countdownCanvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = "#08142b";
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = "#ffd76a";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, 496, 240);
+
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 26px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("CHRISTMAS 2026 COUNTDOWN", 256, 52);
+
+    ctx.fillStyle = "#ffe585";
+    ctx.font = "bold 54px monospace";
+    ctx.fillText(mainText, 256, 134);
+
+    ctx.fillStyle = "#86efac";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText("JOHN & LUKE - SNOWFLAKE VILLAGE", 256, 206);
+
+    this.countdownTex.needsUpdate = true;
+  }
+
+  private buildSnowFortSandbox(): void {
+    const pad = new THREE.Group();
+    pad.position.set(SNOW_FORT_X, 0, SNOW_FORT_Z);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(SNOW_FORT_RADIUS - 0.3, SNOW_FORT_RADIUS, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.DoubleSide
+      })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.08;
+    pad.add(ring);
+
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 });
+    for (let i = 0; i < 4; i += 1) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.5, 6), postMat);
+      post.position.set(Math.cos(a) * SNOW_FORT_RADIUS, 0.75, Math.sin(a) * SNOW_FORT_RADIUS);
+      pad.add(post);
+    }
+
+    const signTex = createSignTexture(
+      "SNOW FORT SANDBOX",
+      "Dig or Press E to Stack Blocks!",
+      "#7dd3fc"
+    );
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 1.25),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: signTex, side: THREE.DoubleSide })
+    );
+    sign.position.set(0, 2.5, -SNOW_FORT_RADIUS);
+    pad.add(sign);
+    this.scene.add(pad);
+    this.hasSnowFortSandbox = true;
+  }
+
+  private syncSaberFetchAndFort(sim: ChristmasFpsSimulation): void {
+    // 1. Gleaming 3D Golden Jingle Fetch Ball for Saber!
+    if (!this.saberFetchBallMesh) {
+      const bGroup = new THREE.Group();
+      const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 12, 10),
+        new THREE.MeshStandardMaterial({
+          color: 0xffd76a,
+          emissive: 0xffb700,
+          emissiveIntensity: 1.35,
+          metalness: 0.6,
+          roughness: 0.2
+        })
+      );
+      const stripe = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24, 0.04, 6, 14),
+        new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.4 })
+      );
+      bGroup.add(sphere, stripe);
+      this.addGlowHalo(bGroup, 0xffd76a, 1.8, 0, 0, 0, 0.7);
+      bGroup.visible = false;
+      this.scene.add(bGroup);
+      this.saberFetchBallMesh = bGroup;
+    }
+    const showBall = sim.saberFetchPhase !== "idle";
+    this.saberFetchBallMesh.visible = showBall;
+    if (showBall) {
+      this.saberFetchBallMesh.position.set(sim.saberBallX, sim.saberBallY, sim.saberBallZ);
+      this.saberFetchBallMesh.rotation.y = sim.elapsed * 6.0;
+      this.saberFetchBallMesh.rotation.x = sim.elapsed * 4.5;
+    }
+
+    // 2. Stacked Custom 3D Snow Fort Sandbox Blocks!
+    const activeBlockIds = new Set<number>();
+    for (const blk of sim.snowFortBlocks) {
+      activeBlockIds.add(blk.id);
+      let mesh = this.snowFortMeshes.get(blk.id);
+      if (!mesh) {
+        mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.16, 0.98, 1.16),
+          new THREE.MeshStandardMaterial({
+            color: blk.color,
+            emissive: 0x7dd3fc,
+            emissiveIntensity: 0.16,
+            roughness: 0.72
+          })
+        );
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.scene.add(mesh);
+        this.snowFortMeshes.set(blk.id, mesh);
+      }
+      mesh.position.set(blk.x, blk.y, blk.z);
+    }
+    for (const [id, mesh] of this.snowFortMeshes) {
+      if (!activeBlockIds.has(id)) {
+        this.scene.remove(mesh);
+        this.snowFortMeshes.delete(id);
       }
     }
   }

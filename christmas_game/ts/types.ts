@@ -2,6 +2,8 @@ export type HeroId = "john" | "luke";
 
 export type HeroHatId = "beanie" | "santa" | "pikachu_ears" | "diamond_helmet";
 
+export type HeroTrailId = "snow" | "gold_stars" | "rainbow" | "sakura";
+
 export type GamePhase =
   | "title"
   | "prologue"
@@ -271,6 +273,14 @@ export interface DroppedGift {
   life: number;
 }
 
+export interface SnowFortBlock {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  color: number;
+}
+
 export interface SnowballProjectile {
   id: number;
   kind: "snowball" | "shovel_snow";
@@ -415,6 +425,9 @@ export interface SaveData {
   toysWrapped?: number;
   cheeseCatapultLaunched?: boolean;
   cabinMilkSipped?: boolean;
+  heroTrail?: HeroTrailId;
+  saberFetchesCompleted?: number;
+  fortBlocksBuilt?: number;
   worldTourCompleted?: boolean;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
@@ -429,6 +442,10 @@ export interface GameSnapshot {
   photoMode: boolean;
   activeHero: HeroId;
   heroHat: HeroHatId;
+  heroTrail: HeroTrailId;
+  saberFetchesCompleted: number;
+  saberFetchActive: boolean;
+  fortBlocksBuilt: number;
   x: number;
   z: number;
   jumpY: number;

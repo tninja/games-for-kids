@@ -14,6 +14,7 @@ import type {
   GrinchTossItem,
   HeroHatId,
   HeroId,
+  HeroTrailId,
   InteractiveTarget,
   JumpSpring,
   MinecraftMob,
@@ -27,6 +28,7 @@ import type {
   SaveData,
   SecretLetter,
   SkyLantern,
+  SnowFortBlock,
   SnowballProjectile,
   SnowmanBuildPad,
   SonicRing,
@@ -89,6 +91,9 @@ import {
   SANTA_WRAPPER_X,
   SANTA_WRAPPER_Z,
   SLEIGH_CHIMNEYS,
+  SNOW_FORT_RADIUS,
+  SNOW_FORT_X,
+  SNOW_FORT_Z,
   VILLAGE_RADIUS,
   buildPawprintTrail,
   createInitialGiftBoxes,
@@ -128,6 +133,13 @@ export const HERO_HATS: Record<HeroHatId, { label: string; displayName: string }
   diamond_helmet: { label: "Hat: Diamond", displayName: "Enchanted Minecraft Diamond Helmet" }
 };
 
+export const HERO_TRAILS: Record<HeroTrailId, { label: string; displayName: string }> = {
+  snow: { label: "Trail: Snow", displayName: "Classic Snowy Boots" },
+  gold_stars: { label: "Trail: Gold", displayName: "Golden Starlight Trail" },
+  rainbow: { label: "Trail: Rainbow", displayName: "Rainbow Snowflake Trail" },
+  sakura: { label: "Trail: Sakura", displayName: "Pink Winter Sakura Petals" }
+};
+
 export function normalizeAngle(angle: number): number {
   let a = angle;
   while (a > Math.PI) a -= Math.PI * 2;
@@ -141,6 +153,20 @@ export class ChristmasFpsSimulation {
   photoMode = false;
   activeHero: HeroId = "john";
   heroHat: HeroHatId = "beanie";
+  heroTrail: HeroTrailId = "snow";
+  saberFetchPhase: "idle" | "chasing" | "returning" = "idle";
+  saberBallX = 0;
+  saberBallY = 0;
+  saberBallZ = 0;
+  saberBallVx = 0;
+  saberBallVy = 0;
+  saberBallVz = 0;
+  saberTrickTimer = 0;
+  saberPetTimer = 0;
+  saberFetchesCompleted = 0;
+  saberPetsCount = 0;
+  snowFortBlocks: SnowFortBlock[] = [];
+  fortBlocksBuilt = 0;
   x = 0;
   z = 11.5;
   jumpY = 0;
@@ -315,6 +341,7 @@ export class ChristmasFpsSimulation {
   private lastSoccerKicker: HeroId = "john";
   private cocoaSteamVfxTimer = 0;
   private partySnowTimer = 0;
+  private trailVfxTimer = 0;
   private tourSparkleTimer = 0;
   private skateSparkTimer = 0;
   private slideSprayTimer = 0;
@@ -969,6 +996,14 @@ export class ChristmasFpsSimulation {
     this.slidesRidden = 0;
     this.iceSlideProgress = 0;
     this.heroHat = "beanie";
+    this.heroTrail = "snow";
+    this.saberFetchPhase = "idle";
+    this.saberTrickTimer = 0;
+    this.saberPetTimer = 0;
+    this.saberFetchesCompleted = 0;
+    this.saberPetsCount = 0;
+    this.snowFortBlocks = [];
+    this.fortBlocksBuilt = 0;
     this.bridgeY = 0;
     this.fosterBridgeRung = false;
     this.fosterFireworksTimer = 0;
@@ -1107,6 +1142,9 @@ export class ChristmasFpsSimulation {
     }
     this.rainbowTreeShow = this.gingerbreadMen.every((g) => g.found);
     this.heroHat = save.heroHat ?? "beanie";
+    this.heroTrail = save.heroTrail ?? "snow";
+    this.saberFetchesCompleted = save.saberFetchesCompleted ?? 0;
+    this.fortBlocksBuilt = save.fortBlocksBuilt ?? 0;
     this.slidesRidden = save.slidesRidden ?? 0;
     this.fosterBridgeRung = save.fosterBridgeRung === true;
     this.boatRidden = save.boatRidden === true;
@@ -1166,6 +1204,9 @@ export class ChristmasFpsSimulation {
       skatedOnRink: this.skatedOnRink,
       foundGingerbread: this.gingerbreadMen.filter((g) => g.found).map((g) => g.id),
       heroHat: this.heroHat,
+      heroTrail: this.heroTrail,
+      saberFetchesCompleted: this.saberFetchesCompleted,
+      fortBlocksBuilt: this.fortBlocksBuilt,
       slidesRidden: this.slidesRidden,
       fosterBridgeRung: this.fosterBridgeRung,
       boatRidden: this.boatRidden,
@@ -1245,6 +1286,108 @@ export class ChristmasFpsSimulation {
     this.snowballToast = `Holiday Wardrobe: ${HERO_HATS[next].displayName}!`;
     this.snowballToastTimer = 2.4;
     return next;
+  }
+
+  cycleHeroTrail(): HeroTrailId {
+    const order: HeroTrailId[] = ["snow", "gold_stars", "rainbow", "sakura"];
+    const next = order[(order.indexOf(this.heroTrail) + 1) % order.length];
+    this.heroTrail = next;
+    this.saveDirty = true;
+    this.pushSound("swap");
+    this.pushVfx({ kind: "burst", x: this.x, y: 0.5 + this.bridgeY, z: this.z, color: 0xffd76a, scale: 2.4 });
+    this.snowballToast = `Holiday Trail: ${HERO_TRAILS[next].displayName}!`;
+    this.snowballToastTimer = 2.4;
+    return next;
+  }
+
+  throwSaberFetchBall(): void {
+    if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+    const fwdX = Math.sin(this.yaw);
+    const fwdZ = -Math.cos(this.yaw);
+    this.saberBallX = this.x + fwdX * 1.1;
+    this.saberBallY = 1.45 + this.bridgeY;
+    this.saberBallZ = this.z + fwdZ * 1.1;
+    this.saberBallVx = fwdX * 13.5;
+    this.saberBallVy = 5.8;
+    this.saberBallVz = fwdZ * 13.5;
+    this.saberFetchPhase = "chasing";
+    this.pushSound("bell");
+    this.pushSound("saber_roar");
+    this.pushVfx({
+      kind: "burst",
+      x: this.saberBallX,
+      y: this.saberBallY,
+      z: this.saberBallZ,
+      color: 0xffd76a,
+      scale: 2.5
+    });
+    this.snowballToast = "GO SABER! Saber sprints to fetch the Golden Jingle Ball!";
+    this.snowballToastTimer = 2.8;
+  }
+
+  petSaber(): void {
+    if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+    this.saberPetTimer = 2.2;
+    this.saberPetsCount += 1;
+    this.pushSound("saber_hint");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: this.saberPose.x,
+      y: 1.5,
+      z: this.saberPose.z,
+      color: 0xff9ed2,
+      scale: 4.5
+    });
+    this.snowballToast = "PURR-ROAR! Saber loves cozy ear scratches from John & Luke!";
+    this.snowballToastTimer = 2.8;
+  }
+
+  placeSnowFortBlock(): boolean {
+    if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) > SNOW_FORT_RADIUS + 1.2) {
+      return false;
+    }
+    const fwdX = Math.sin(this.yaw);
+    const fwdZ = -Math.cos(this.yaw);
+    const rawX = this.x + fwdX * 2.1;
+    const rawZ = this.z + fwdZ * 2.1;
+    const gx = Math.round(rawX / 1.25) * 1.25;
+    const gz = Math.round(rawZ / 1.25) * 1.25;
+    if (Math.hypot(gx - SNOW_FORT_X, gz - SNOW_FORT_Z) > SNOW_FORT_RADIUS) {
+      return false;
+    }
+    // Automatically stack up to 3 blocks high at the same grid cell!
+    let highestY = -0.5;
+    for (const blk of this.snowFortBlocks) {
+      if (Math.abs(blk.x - gx) < 0.3 && Math.abs(blk.z - gz) < 0.3 && blk.y > highestY) {
+        highestY = blk.y;
+      }
+    }
+    const nextY = highestY + 1.0;
+    if (nextY > 2.6) {
+      return false;
+    }
+    const colors = [0xf4f9ff, 0xe0f2fe, 0xdbeafe];
+    this.snowFortBlocks.push({
+      id: this.nextProjectileId++,
+      x: gx,
+      y: nextY,
+      z: gz,
+      color: colors[this.fortBlocksBuilt % colors.length]
+    });
+    if (this.snowFortBlocks.length > 24) {
+      this.snowFortBlocks.shift();
+    }
+    this.fortBlocksBuilt += 1;
+    this.saveDirty = true;
+    this.pushSound("collect");
+    this.pushVfx({ kind: "voxel_snow_burst", x: gx, y: nextY, z: gz, color: 0xbae6fd, scale: 2.6 });
+    this.snowballToast =
+      this.fortBlocksBuilt === 3
+        ? "SNOW FORT ARCHITECT! 3 Snow Blocks stacked - Luke can blast them with snowballs!"
+        : `Stacked Snow Fort Block #${this.fortBlocksBuilt}! (Stack up to 3 high!)`;
+    this.snowballToastTimer = 2.6;
+    return true;
   }
 
   triggerEmote(): void {
@@ -1723,6 +1866,8 @@ export class ChristmasFpsSimulation {
     this.rudolphCarrotCheerTimer = Math.max(0, this.rudolphCarrotCheerTimer - dt);
     this.santaWrapAnimTimer = Math.max(0, this.santaWrapAnimTimer - dt);
     this.cheeseCatapultTimer = Math.max(0, this.cheeseCatapultTimer - dt);
+    this.saberTrickTimer = Math.max(0, this.saberTrickTimer - dt);
+    this.saberPetTimer = Math.max(0, this.saberPetTimer - dt);
     this.partyShowerTimer = Math.max(0, this.partyShowerTimer - dt);
     if (this.soccerMatchActive && this.phase === "explore") {
       this.soccerMatchTimer = Math.max(0, this.soccerMatchTimer - dt);
@@ -2126,6 +2271,29 @@ export class ChristmasFpsSimulation {
       }
     }
 
+    // Personalized Holiday Running / Skating Particle Trail Wardrobe!
+    if (this.heroTrail !== "snow" && (moveMag > 0.1 || (this.isSkating && Math.hypot(this.skateVx, this.skateVz) > 1.2))) {
+      this.trailVfxTimer -= dt;
+      if (this.trailVfxTimer <= 0) {
+        this.trailVfxTimer = 0.12;
+        const rainbowCols = [0xff4b77, 0xffd76a, 0x38bdf8, 0x4ade80, 0xc084fc];
+        const col =
+          this.heroTrail === "gold_stars"
+            ? 0xffd76a
+            : this.heroTrail === "sakura"
+              ? 0xff9ed2
+              : rainbowCols[Math.floor(this.elapsed * 9) % rainbowCols.length];
+        this.pushVfx({
+          kind: "burst",
+          x: this.x - fwdX * 0.45,
+          y: 0.32 + this.bridgeY + this.jumpY,
+          z: this.z - fwdZ * 0.45,
+          color: col,
+          scale: 1.5
+        });
+      }
+    }
+
     if (this.phase === "explore") {
       this.bridgeY = getFosterCityBridgeY(this.x, this.z);
       this.updateZoneAndDiscovery();
@@ -2187,6 +2355,10 @@ export class ChristmasFpsSimulation {
       photoMode: this.photoMode,
       activeHero: this.activeHero,
       heroHat: this.heroHat,
+      heroTrail: this.heroTrail,
+      saberFetchesCompleted: this.saberFetchesCompleted,
+      saberFetchActive: this.saberFetchPhase !== "idle",
+      fortBlocksBuilt: this.fortBlocksBuilt,
       x: this.x,
       z: this.z,
       jumpY: this.jumpY,
@@ -2964,6 +3136,10 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Sip Warm Milk & Cheese! (E)";
       return;
     }
+    if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) <= SNOW_FORT_RADIUS) {
+      this.interactPrompt = "Build Snow Fort Block! (E)";
+      return;
+    }
     if (
       Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 4.6 ||
       Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.2
@@ -3025,6 +3201,10 @@ export class ChristmasFpsSimulation {
     if (this.nearbyLandmarkId) {
       const spec = LANDMARK_BY_ID[this.nearbyLandmarkId];
       this.interactPrompt = "Talk to " + spec.greetingSpeaker + " (E)";
+      return;
+    }
+    if (Math.hypot(this.x - this.saberPose.x, this.z - this.saberPose.z) <= 3.6) {
+      this.interactPrompt = "Pet Saber! (E)";
       return;
     }
     this.interactPrompt = null;
@@ -3153,6 +3333,10 @@ export class ChristmasFpsSimulation {
       this.sipCabinWarmMilk();
       return;
     }
+    if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) <= SNOW_FORT_RADIUS) {
+      this.placeSnowFortBlock();
+      return;
+    }
     if (
       Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 5.0 ||
       Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.6
@@ -3251,6 +3435,10 @@ export class ChristmasFpsSimulation {
         accent: spec.beaconHex
       };
       this.pushSound("discover");
+      return;
+    }
+    if (Math.hypot(this.x - this.saberPose.x, this.z - this.saberPose.z) <= 4.0) {
+      this.petSaber();
     }
   }
 
@@ -3267,10 +3455,71 @@ export class ChristmasFpsSimulation {
     const broTargetZ = this.z - fwdZ * 1.8 + rightZ * 2.1;
 
     const lerpRate = Math.min(1, dt * 4.2);
-    this.saberPose.x += (saberTargetX - this.saberPose.x) * lerpRate;
-    this.saberPose.z += (saberTargetZ - this.saberPose.z) * lerpRate;
-    this.saberPose.yaw = this.yaw;
-    this.saberPose.bobPhase += dt * 5.4;
+    if (this.saberFetchPhase === "chasing") {
+      // Simulate thrown Golden Jingle Ball arc until it settles on the snow
+      if (this.saberBallY > 0.28 || this.saberBallVy > 0) {
+        this.saberBallX += this.saberBallVx * dt;
+        this.saberBallZ += this.saberBallVz * dt;
+        this.saberBallY += this.saberBallVy * dt;
+        this.saberBallVy -= 15.0 * dt;
+        if (this.saberBallY <= 0.28) {
+          this.saberBallY = 0.28;
+          this.saberBallVx = 0;
+          this.saberBallVy = 0;
+          this.saberBallVz = 0;
+        }
+      }
+      const dx = this.saberBallX - this.saberPose.x;
+      const dz = this.saberBallZ - this.saberPose.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist <= 1.25) {
+        this.saberFetchPhase = "returning";
+        this.pushSound("collect");
+        this.pushSound("saber_hint");
+      } else {
+        const stepDist = Math.min(dist, 14.5 * dt);
+        this.saberPose.x += (dx / dist) * stepDist;
+        this.saberPose.z += (dz / dist) * stepDist;
+        this.saberPose.yaw = Math.atan2(dx, -dz);
+      }
+      this.saberPose.bobPhase += dt * 13.0;
+    } else if (this.saberFetchPhase === "returning") {
+      const dx = this.x - this.saberPose.x;
+      const dz = this.z - this.saberPose.z;
+      const dist = Math.hypot(dx, dz);
+      this.saberBallX = this.saberPose.x;
+      this.saberBallY = 0.72;
+      this.saberBallZ = this.saberPose.z;
+      if (dist <= 2.3) {
+        this.saberFetchPhase = "idle";
+        this.saberTrickTimer = 1.65;
+        this.saberFetchesCompleted += 1;
+        this.saveDirty = true;
+        this.pushSound("quest_complete");
+        this.pushSound("saber_roar");
+        this.pushVfx({
+          kind: "heart_bloom",
+          x: this.saberPose.x,
+          y: 1.6,
+          z: this.saberPose.z,
+          color: 0xffd76a,
+          scale: 5.5
+        });
+        this.snowballToast = `GOOD BOY SABER!! Happy Flip Trick! (Fetches: ${this.saberFetchesCompleted})`;
+        this.snowballToastTimer = 3.2;
+      } else {
+        const stepDist = Math.min(dist, 14.0 * dt);
+        this.saberPose.x += (dx / dist) * stepDist;
+        this.saberPose.z += (dz / dist) * stepDist;
+        this.saberPose.yaw = Math.atan2(dx, -dz);
+      }
+      this.saberPose.bobPhase += dt * 12.5;
+    } else {
+      this.saberPose.x += (saberTargetX - this.saberPose.x) * lerpRate;
+      this.saberPose.z += (saberTargetZ - this.saberPose.z) * lerpRate;
+      this.saberPose.yaw = this.yaw;
+      this.saberPose.bobPhase += dt * 5.4;
+    }
 
     if (!this.coopMode) {
       this.brotherPose.x += (broTargetX - this.brotherPose.x) * lerpRate;
@@ -3780,6 +4029,10 @@ export class ChristmasFpsSimulation {
           break;
         }
       }
+      // John's shovel dig also builds snow blocks inside the Snow Fort Sandbox!
+      if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) <= SNOW_FORT_RADIUS) {
+        this.placeSnowFortBlock();
+      }
       this.launchSnowProjectile(fwdX, fwdZ, "shovel_snow");
     } else {
       this.actionCooldown = this.superLauncher ? 0.24 : 0.32;
@@ -4093,6 +4346,29 @@ export class ChristmasFpsSimulation {
               ? "POWER SCOOP! John blasted the Soccer Ball across the field!"
               : "SUPER SHOT! Luke's Snowball power-kicked the Soccer Ball!";
           this.snowballToastTimer = 2.0;
+        }
+      }
+
+      // Snowball knockdown on custom built Snow Fort Sandbox blocks!
+      if (!hit && this.phase === "explore" && ball.kind === "snowball" && this.snowFortBlocks.length > 0) {
+        for (let i = 0; i < this.snowFortBlocks.length; i += 1) {
+          const blk = this.snowFortBlocks[i];
+          if (Math.hypot(ball.x - blk.x, ball.y - blk.y, ball.z - blk.z) <= 1.1) {
+            hit = true;
+            this.snowFortBlocks.splice(i, 1);
+            this.pushSound("minecraft_bonk");
+            this.pushVfx({
+              kind: "voxel_snow_burst",
+              x: blk.x,
+              y: blk.y,
+              z: blk.z,
+              color: 0xffffff,
+              scale: 3.4
+            });
+            this.snowballToast = "BOOM! Snowball blasted a Snow Fort block into snowflakes!";
+            this.snowballToastTimer = 2.0;
+            break;
+          }
         }
       }
 

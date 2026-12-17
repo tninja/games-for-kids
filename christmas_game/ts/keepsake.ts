@@ -58,6 +58,8 @@ export function collectAlbumStickers(snap: GameSnapshot): StickerEntry[] {
     ["Santa's Chief Elf", snap.toysWrapped > 0],
     ["Cartoon Catapult Prankster", snap.cheeseCatapultLaunched],
     ["Warm Milk & Cheese Fan", snap.cabinMilkSipped],
+    ["Saber Fetch Bestie", snap.saberFetchesCompleted > 0],
+    ["Snow Fort Architect", snap.fortBlocksBuilt >= 3],
     ["World Tour Explorer (9/9)", snap.worldTourCompleted],
     ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
     ["Pikachu & Eevee", snap.pikachuEeveeMet],
@@ -160,6 +162,12 @@ export function buildKeepsakeSpec(
   }
   if (snap.cheeseCatapultLaunched || snap.cabinMilkSipped) {
     highlights.push("Cheese Windmill");
+  }
+  if (snap.saberFetchesCompleted > 0) {
+    highlights.push(`Saber Fetch ${snap.saberFetchesCompleted}`);
+  }
+  if (snap.fortBlocksBuilt >= 3) {
+    highlights.push("Snow Fort");
   }
   if (snap.worldTourCompleted) {
     highlights.push("World Tour 9/9");
