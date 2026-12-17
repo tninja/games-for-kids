@@ -1,7 +1,7 @@
 import { HolidayAudio } from "./audio3d";
 import { ChristmasFpsSimulation, DEFAULT_YAW, STRAFE_SPEED, WALK_SPEED } from "./game";
 import { drawFpsHudOverlay } from "./hud";
-import { buildKeepsakeSpec, exportKeepsakePng } from "./keepsake";
+import { buildKeepsakeSpec, exportKeepsakePng, sanitizeKeepsakeNote } from "./keepsake";
 import { CHRISTMAS_SONGS, HolidayMusic } from "./music3d";
 import { CAMERA_PRESETS, ChristmasRenderer3D } from "./renderer3d";
 import { HolidaySpeech } from "./speech";
@@ -41,6 +41,7 @@ export {
   buildKeepsakeSpec,
   exportKeepsakePng,
   parseSaveData,
+  sanitizeKeepsakeNote,
   serializeSaveData
 };
 
@@ -294,9 +295,15 @@ export class ChristmasFpsApp {
 
     el<HTMLButtonElement>("btnMute")?.addEventListener("click", () => {
       this.audio.muted = !this.audio.muted;
+      this.audio.syncMute();
       this.music.enabled = !this.audio.muted;
       this.persistNow();
       this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnTurnSwap")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.pulseSwap = true;
     });
 
     el<HTMLButtonElement>("btnSong")?.addEventListener("click", () => {
@@ -313,6 +320,12 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnMcPark")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.visitMinecraftPark();
+      this.syncDom();
+    });
+
     el<HTMLButtonElement>("btnVoice")?.addEventListener("click", () => {
       this.speech.enabled = !this.speech.enabled;
       if (!this.speech.enabled) this.speech.stop();
@@ -322,7 +335,8 @@ export class ChristmasFpsApp {
 
     el<HTMLButtonElement>("btnSaveKeepsake")?.addEventListener("click", () => {
       this.audio.unlock();
-      void exportKeepsakePng(this.sim.getSnapshot());
+      const noteInput = el<HTMLInputElement>("keepsakeNoteInput");
+      void exportKeepsakePng(this.sim.getSnapshot(), noteInput?.value ?? "");
     });
 
     el<HTMLButtonElement>("btnFreeRoam")?.addEventListener("click", () => {
@@ -394,12 +408,13 @@ export class ChristmasFpsApp {
       this.audio.play(cue);
     }
 
+    this.music.setBossTempo(this.sim.phase === "grinch_showdown");
     const phaseKey = this.sim.phase === "tree_finale" ? "tree_finale" : this.sim.currentZone;
     if (phaseKey !== this.lastMusicPhase) {
       if (phaseKey === "tree_finale") {
         this.music.selectSong("we_wish");
       } else if (phaseKey === "jingle_square") {
-        this.music.selectSong("rudolph");
+        this.music.selectSong(this.sim.questAStage === "complete" ? "hippo_song" : "rudolph");
       } else if (phaseKey === "ice_cavern") {
         this.music.selectSong("frosty");
       } else if (phaseKey === "santas_workshop") {
@@ -446,6 +461,7 @@ export class ChristmasFpsApp {
     if (songBtn) {
       const songShort: Record<string, string> = {
         rudolph: "Song: Rudolph",
+        hippo_song: "Song: Hippo",
         jingle_bells: "Song: Jingle Bells",
         frosty: "Song: Frosty",
         santa_claus: "Song: Santa Claus",
@@ -453,6 +469,15 @@ export class ChristmasFpsApp {
       };
       const shortTitle = songShort[this.music.currentSong.id] ?? "Song: Christmas";
       if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
+    }
+
+    // Pass-and-Play brother turn prompt banner
+    const turnBanner = el<HTMLButtonElement>("btnTurnSwap");
+    if (turnBanner) {
+      turnBanner.hidden = snap.turnPrompt === null;
+      if (snap.turnPrompt && turnBanner.textContent !== snap.turnPrompt) {
+        turnBanner.textContent = snap.turnPrompt;
+      }
     }
 
     const camBtn = el<HTMLButtonElement>("btnCam");
@@ -505,7 +530,7 @@ export class ChristmasFpsApp {
     if (actionBtn) {
       const text =
         snap.activeHero === "john"
-          ? "Scan Lantern"
+          ? "Dig & Toss Snow"
           : snap.superLauncher
             ? "Super Snowball!"
             : "Throw Snowball";
@@ -521,8 +546,17 @@ export class ChristmasFpsApp {
       const text =
         `Ornaments ${snap.ornamentsCollected.length}/4` +
         ` | Snowflakes ${snap.snowflakesCollected}/${snap.snowflakesTotal}` +
+        ` | MC Snowballs ${snap.minecraftHits}` +
         ` | Squad: ${squadStr}`;
       if (statsEl.textContent !== text) statsEl.textContent = text;
+    }
+
+    const toastEl = el<HTMLElement>("snowballToast");
+    if (toastEl) {
+      toastEl.hidden = !snap.snowballToast;
+      if (snap.snowballToast && toastEl.textContent !== snap.snowballToast) {
+        toastEl.textContent = snap.snowballToast;
+      }
     }
 
     const finaleStats = el<HTMLElement>("finaleStats");

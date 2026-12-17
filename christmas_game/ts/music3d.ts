@@ -1,12 +1,20 @@
-export type SongId = "rudolph" | "jingle_bells" | "frosty" | "santa_claus" | "we_wish";
+export type SongId =
+  | "rudolph"
+  | "hippo_song"
+  | "jingle_bells"
+  | "frosty"
+  | "santa_claus"
+  | "we_wish";
 
 export interface MusicNote {
   /** MIDI note number, or 0 for rest */
   midi: number;
   /** Duration in beats */
   beats: number;
-  /** Optional gentle warm bass accompaniment MIDI note */
+  /** Optional warm bass root MIDI note */
   bass?: number;
+  /** Optional triad chord MIDI notes arpeggiated softly */
+  chord?: readonly number[];
 }
 
 export interface ChristmasSong {
@@ -16,80 +24,126 @@ export interface ChristmasSong {
   notes: readonly MusicNote[];
 }
 
+const C_MAJ = [60, 64, 67] as const;
+const F_MAJ = [60, 65, 69] as const;
+const G_MAJ = [59, 62, 67] as const;
+const G7 = [59, 65, 67] as const;
+const D_MIN = [62, 65, 69] as const;
+const A_MIN = [60, 64, 69] as const;
+
 export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
   {
     id: "rudolph",
     title: "Rudolph the Red-Nosed Reindeer",
     bpm: 136,
     notes: [
-      // "Ru-dolph the red-nosed rein-deer"
-      { midi: 67, beats: 0.5, bass: 48 },
+      { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
       { midi: 69, beats: 1.0 },
       { midi: 67, beats: 0.5 },
       { midi: 64, beats: 1.0, bass: 55 },
-      { midi: 72, beats: 1.0, bass: 48 },
+      { midi: 72, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 69, beats: 1.0 },
       { midi: 67, beats: 2.0, bass: 55 },
-      // "Had a ve-ry shi-ny nose"
-      { midi: 67, beats: 0.5, bass: 48 },
+      { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 0.5 },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 1.0, bass: 55 },
       { midi: 72, beats: 1.0 },
-      { midi: 71, beats: 3.0, bass: 50 },
+      { midi: 71, beats: 3.0, bass: 50, chord: G7 },
       { midi: 0, beats: 1.0 },
-      // "And if you e-ver saw it"
-      { midi: 65, beats: 0.5, bass: 50 },
+      { midi: 65, beats: 0.5, bass: 50, chord: G7 },
       { midi: 67, beats: 1.0 },
       { midi: 65, beats: 0.5 },
       { midi: 62, beats: 1.0, bass: 55 },
-      { midi: 71, beats: 1.0, bass: 50 },
+      { midi: 71, beats: 1.0, bass: 50, chord: G7 },
       { midi: 69, beats: 1.0 },
       { midi: 67, beats: 2.0, bass: 55 },
-      // "You would e-ven say it glows"
-      { midi: 67, beats: 0.5, bass: 50 },
+      { midi: 67, beats: 0.5, bass: 50, chord: G7 },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 0.5 },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 1.0, bass: 55 },
       { midi: 69, beats: 1.0 },
-      { midi: 64, beats: 3.0, bass: 48 },
+      { midi: 64, beats: 3.0, bass: 48, chord: C_MAJ },
       { midi: 0, beats: 1.0 },
-      // "All of the o-ther rein-deer"
-      { midi: 67, beats: 0.5, bass: 48 },
+      { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
       { midi: 69, beats: 1.0 },
       { midi: 67, beats: 0.5 },
       { midi: 64, beats: 1.0, bass: 55 },
-      { midi: 72, beats: 1.0, bass: 48 },
+      { midi: 72, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 69, beats: 1.0 },
       { midi: 67, beats: 2.0, bass: 55 },
-      // "Used to laugh and call him names"
-      { midi: 67, beats: 0.5, bass: 48 },
+      { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 0.5 },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 1.0, bass: 55 },
       { midi: 72, beats: 1.0 },
-      { midi: 71, beats: 3.0, bass: 50 },
+      { midi: 71, beats: 3.0, bass: 50, chord: G7 },
       { midi: 0, beats: 1.0 },
-      // "They ne-ver let poor Ru-dolph"
-      { midi: 65, beats: 0.5, bass: 50 },
+      { midi: 65, beats: 0.5, bass: 50, chord: G7 },
       { midi: 67, beats: 1.0 },
       { midi: 65, beats: 0.5 },
       { midi: 62, beats: 1.0, bass: 55 },
-      { midi: 71, beats: 1.0, bass: 50 },
+      { midi: 71, beats: 1.0, bass: 50, chord: G7 },
       { midi: 69, beats: 1.0 },
       { midi: 67, beats: 2.0, bass: 55 },
-      // "Join in a-ny rein-deer games"
-      { midi: 67, beats: 0.5, bass: 55 },
+      { midi: 67, beats: 0.5, bass: 55, chord: G7 },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 0.5 },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 1.0, bass: 55 },
       { midi: 74, beats: 1.0 },
-      { midi: 72, beats: 3.0, bass: 48 },
+      { midi: 72, beats: 3.0, bass: 48, chord: C_MAJ },
       { midi: 0, beats: 1.0 }
+    ]
+  },
+  {
+    id: "hippo_song",
+    title: "I Want a Hippopotamus for Christmas",
+    bpm: 148,
+    notes: [
+      // Playful bouncy motif: "I want a hip-po-pot-a-mus for Christ-mas"
+      { midi: 60, beats: 0.5, bass: 48, chord: C_MAJ },
+      { midi: 64, beats: 0.5 },
+      { midi: 67, beats: 0.5 },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 0.5, bass: 55 },
+      { midi: 64, beats: 0.5 },
+      { midi: 67, beats: 0.5 },
+      { midi: 69, beats: 0.5 },
+      { midi: 72, beats: 1.0, bass: 48, chord: C_MAJ },
+      { midi: 69, beats: 1.0 },
+      { midi: 67, beats: 1.5, bass: 55 },
+      { midi: 0, beats: 0.5 },
+      // "On-ly a hip-po-pot-a-mus will do!"
+      { midi: 65, beats: 0.5, bass: 53, chord: F_MAJ },
+      { midi: 69, beats: 0.5 },
+      { midi: 65, beats: 0.5 },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
+      { midi: 64, beats: 0.5 },
+      { midi: 60, beats: 0.5 },
+      { midi: 64, beats: 0.5 },
+      { midi: 62, beats: 1.0, bass: 50, chord: G7 },
+      { midi: 67, beats: 2.0, bass: 55 },
+      { midi: 0, beats: 1.0 },
+      // "No cro-co-diles, no rhi-no-ce-ro-ses"
+      { midi: 64, beats: 0.5, bass: 48, chord: C_MAJ },
+      { midi: 67, beats: 0.5 },
+      { midi: 72, beats: 1.0 },
+      { midi: 71, beats: 0.5, bass: 55, chord: G_MAJ },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 1.0 },
+      { midi: 65, beats: 0.5, bass: 53, chord: F_MAJ },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
+      { midi: 64, beats: 0.5 },
+      { midi: 62, beats: 1.0, bass: 50, chord: G7 },
+      { midi: 67, beats: 1.0 },
+      { midi: 72, beats: 2.5, bass: 48, chord: C_MAJ },
+      { midi: 0, beats: 0.5 }
     ]
   },
   {
@@ -97,62 +151,32 @@ export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
     title: "Jingle Bells",
     bpm: 146,
     notes: [
-      // "Jin-gle bells, jin-gle bells, jin-gle all the way"
-      { midi: 64, beats: 1.0, bass: 48 },
+      { midi: 64, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 64, beats: 1.0 },
       { midi: 64, beats: 2.0, bass: 55 },
-      { midi: 64, beats: 1.0, bass: 48 },
+      { midi: 64, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 64, beats: 1.0 },
       { midi: 64, beats: 2.0, bass: 55 },
-      { midi: 64, beats: 1.0, bass: 48 },
+      { midi: 64, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 67, beats: 1.0 },
       { midi: 60, beats: 1.5, bass: 55 },
       { midi: 62, beats: 0.5 },
-      { midi: 64, beats: 3.5, bass: 48 },
+      { midi: 64, beats: 3.5, bass: 48, chord: C_MAJ },
       { midi: 0, beats: 0.5 },
-      // "Oh what fun it is to ride in a one-horse o-pen sleigh"
-      { midi: 65, beats: 1.0, bass: 53 },
+      { midi: 65, beats: 1.0, bass: 53, chord: F_MAJ },
       { midi: 65, beats: 1.0 },
       { midi: 65, beats: 1.5, bass: 48 },
       { midi: 65, beats: 0.5 },
-      { midi: 65, beats: 1.0, bass: 48 },
+      { midi: 65, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 64, beats: 1.0 },
       { midi: 64, beats: 1.0, bass: 55 },
       { midi: 64, beats: 0.5 },
       { midi: 64, beats: 0.5 },
-      { midi: 64, beats: 1.0, bass: 50 },
-      { midi: 62, beats: 1.0 },
-      { midi: 62, beats: 1.0, bass: 55 },
-      { midi: 64, beats: 1.0 },
-      { midi: 62, beats: 2.0, bass: 50 },
-      { midi: 67, beats: 2.0, bass: 55 },
-      // Repeat final joyous phrase
-      { midi: 64, beats: 1.0, bass: 48 },
-      { midi: 64, beats: 1.0 },
-      { midi: 64, beats: 2.0, bass: 55 },
-      { midi: 64, beats: 1.0, bass: 48 },
-      { midi: 64, beats: 1.0 },
-      { midi: 64, beats: 2.0, bass: 55 },
-      { midi: 64, beats: 1.0, bass: 48 },
-      { midi: 67, beats: 1.0 },
-      { midi: 60, beats: 1.5, bass: 55 },
-      { midi: 62, beats: 0.5 },
-      { midi: 64, beats: 3.5, bass: 48 },
-      { midi: 0, beats: 0.5 },
-      { midi: 65, beats: 1.0, bass: 53 },
-      { midi: 65, beats: 1.0 },
-      { midi: 65, beats: 1.5, bass: 48 },
-      { midi: 65, beats: 0.5 },
-      { midi: 65, beats: 1.0, bass: 48 },
-      { midi: 64, beats: 1.0 },
-      { midi: 64, beats: 1.0, bass: 55 },
-      { midi: 64, beats: 0.5 },
-      { midi: 64, beats: 0.5 },
-      { midi: 67, beats: 1.0, bass: 55 },
+      { midi: 67, beats: 1.0, bass: 55, chord: G7 },
       { midi: 67, beats: 1.0 },
       { midi: 65, beats: 1.0, bass: 55 },
       { midi: 62, beats: 1.0 },
-      { midi: 60, beats: 3.5, bass: 48 },
+      { midi: 60, beats: 3.5, bass: 48, chord: C_MAJ },
       { midi: 0, beats: 0.5 }
     ]
   },
@@ -161,36 +185,34 @@ export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
     title: "Frosty the Snowman",
     bpm: 138,
     notes: [
-      // "Fros-ty the snow-man was a jol-ly hap-py soul"
-      { midi: 67, beats: 2.0, bass: 48 },
+      { midi: 67, beats: 2.0, bass: 48, chord: C_MAJ },
       { midi: 64, beats: 1.5 },
       { midi: 65, beats: 0.5 },
       { midi: 67, beats: 1.0, bass: 55 },
-      { midi: 72, beats: 2.0, bass: 48 },
+      { midi: 72, beats: 2.0, bass: 48, chord: C_MAJ },
       { midi: 71, beats: 0.5 },
       { midi: 72, beats: 0.5 },
-      { midi: 74, beats: 1.0, bass: 53 },
+      { midi: 74, beats: 1.0, bass: 53, chord: F_MAJ },
       { midi: 72, beats: 1.0 },
-      { midi: 71, beats: 1.0, bass: 55 },
+      { midi: 71, beats: 1.0, bass: 55, chord: G_MAJ },
       { midi: 69, beats: 1.0 },
-      { midi: 67, beats: 3.0, bass: 48 },
+      { midi: 67, beats: 3.0, bass: 48, chord: C_MAJ },
       { midi: 0, beats: 1.0 },
-      // "With a corn-cob pipe and a but-ton nose and two eyes made out of coal"
-      { midi: 71, beats: 0.5, bass: 53 },
+      { midi: 71, beats: 0.5, bass: 53, chord: F_MAJ },
       { midi: 72, beats: 0.5 },
       { midi: 74, beats: 1.0 },
       { midi: 72, beats: 1.0 },
-      { midi: 71, beats: 1.0, bass: 48 },
+      { midi: 71, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 1.5 },
       { midi: 64, beats: 0.5, bass: 55 },
       { midi: 67, beats: 0.5 },
-      { midi: 69, beats: 1.0, bass: 53 },
+      { midi: 69, beats: 1.0, bass: 53, chord: F_MAJ },
       { midi: 67, beats: 1.0 },
-      { midi: 65, beats: 1.0, bass: 55 },
+      { midi: 65, beats: 1.0, bass: 55, chord: G7 },
       { midi: 64, beats: 1.0 },
       { midi: 62, beats: 1.0 },
-      { midi: 60, beats: 3.0, bass: 48 },
+      { midi: 60, beats: 3.0, bass: 48, chord: C_MAJ },
       { midi: 0, beats: 1.0 }
     ]
   },
@@ -199,36 +221,33 @@ export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
     title: "Santa Claus Is Comin' to Town",
     bpm: 142,
     notes: [
-      // "You bet-ter watch out, you bet-ter not cry"
-      { midi: 67, beats: 0.5, bass: 48 },
+      { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
       { midi: 64, beats: 0.5 },
       { midi: 65, beats: 0.5 },
       { midi: 67, beats: 1.0, bass: 55 },
       { midi: 67, beats: 1.0 },
-      { midi: 67, beats: 0.5, bass: 53 },
+      { midi: 67, beats: 0.5, bass: 53, chord: F_MAJ },
       { midi: 69, beats: 0.5 },
       { midi: 71, beats: 0.5 },
-      { midi: 72, beats: 1.0, bass: 48 },
+      { midi: 72, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 72, beats: 1.5 },
-      // "Bet-ter not pout I'm tel-ling you why"
-      { midi: 64, beats: 0.5, bass: 48 },
+      { midi: 64, beats: 0.5, bass: 48, chord: C_MAJ },
       { midi: 65, beats: 0.5 },
       { midi: 67, beats: 1.0, bass: 55 },
       { midi: 67, beats: 1.0 },
-      { midi: 67, beats: 0.5, bass: 53 },
+      { midi: 67, beats: 0.5, bass: 53, chord: F_MAJ },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 0.5 },
-      { midi: 65, beats: 1.0, bass: 50 },
+      { midi: 65, beats: 1.0, bass: 50, chord: D_MIN },
       { midi: 65, beats: 1.5 },
-      // "San-ta Claus is com-in' to town!"
-      { midi: 64, beats: 1.0, bass: 48 },
+      { midi: 64, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 67, beats: 1.0 },
-      { midi: 60, beats: 1.0, bass: 57 },
+      { midi: 60, beats: 1.0, bass: 57, chord: A_MIN },
       { midi: 64, beats: 1.0 },
-      { midi: 62, beats: 1.0, bass: 50 },
-      { midi: 65, beats: 1.0, bass: 55 },
+      { midi: 62, beats: 1.0, bass: 50, chord: D_MIN },
+      { midi: 65, beats: 1.0, bass: 55, chord: G7 },
       { midi: 59, beats: 1.0 },
-      { midi: 60, beats: 3.0, bass: 48 },
+      { midi: 60, beats: 3.0, bass: 48, chord: C_MAJ },
       { midi: 0, beats: 1.0 }
     ]
   },
@@ -237,36 +256,36 @@ export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
     title: "We Wish You a Merry Christmas",
     bpm: 138,
     notes: [
-      { midi: 62, beats: 1.0, bass: 55 },
+      { midi: 62, beats: 1.0, bass: 55, chord: G_MAJ },
       { midi: 67, beats: 1.0, bass: 55 },
       { midi: 67, beats: 0.5 },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 0.5 },
       { midi: 66, beats: 0.5 },
-      { midi: 64, beats: 1.0, bass: 48 },
+      { midi: 64, beats: 1.0, bass: 48, chord: C_MAJ },
       { midi: 64, beats: 1.0 },
-      { midi: 64, beats: 1.0, bass: 57 },
+      { midi: 64, beats: 1.0, bass: 57, chord: A_MIN },
       { midi: 69, beats: 1.0, bass: 57 },
       { midi: 69, beats: 0.5 },
       { midi: 71, beats: 0.5 },
       { midi: 69, beats: 0.5 },
       { midi: 67, beats: 0.5 },
-      { midi: 66, beats: 1.0, bass: 50 },
+      { midi: 66, beats: 1.0, bass: 50, chord: D_MIN },
       { midi: 62, beats: 1.0 },
-      { midi: 62, beats: 1.0, bass: 59 },
+      { midi: 62, beats: 1.0, bass: 59, chord: G_MAJ },
       { midi: 71, beats: 1.0, bass: 59 },
       { midi: 71, beats: 0.5 },
       { midi: 72, beats: 0.5 },
       { midi: 71, beats: 0.5 },
       { midi: 69, beats: 0.5 },
-      { midi: 67, beats: 1.0, bass: 52 },
+      { midi: 67, beats: 1.0, bass: 52, chord: C_MAJ },
       { midi: 64, beats: 1.0 },
-      { midi: 62, beats: 0.5, bass: 48 },
+      { midi: 62, beats: 0.5, bass: 48, chord: C_MAJ },
       { midi: 62, beats: 0.5 },
-      { midi: 64, beats: 1.0, bass: 50 },
+      { midi: 64, beats: 1.0, bass: 50, chord: D_MIN },
       { midi: 69, beats: 1.0 },
-      { midi: 66, beats: 1.0, bass: 50 },
-      { midi: 67, beats: 2.5, bass: 55 },
+      { midi: 66, beats: 1.0, bass: 50, chord: G7 },
+      { midi: 67, beats: 2.5, bass: 55, chord: G_MAJ },
       { midi: 0, beats: 0.5 }
     ]
   }
@@ -279,6 +298,7 @@ function midiToFreq(midi: number): number {
 export class HolidayMusic {
   enabled = true;
   songIndex = 0;
+  tempoScale = 1.0;
 
   private ctx: AudioContext | null = null;
   private noteIndex = 0;
@@ -320,6 +340,10 @@ export class HolidayMusic {
     this.running = false;
   }
 
+  setBossTempo(isBoss: boolean): void {
+    this.tempoScale = isBoss ? 1.12 : 1.0;
+  }
+
   nextSong(): ChristmasSong {
     this.songIndex = (this.songIndex + 1) % CHRISTMAS_SONGS.length;
     this.noteIndex = 0;
@@ -340,7 +364,6 @@ export class HolidayMusic {
     }
   }
 
-  /** Call once per animation frame to schedule upcoming holiday music box notes cleanly. */
   tick(): void {
     if (!this.running || !this.enabled || !this.ctx) return;
     if (this.ctx.state !== "running") return;
@@ -354,11 +377,20 @@ export class HolidayMusic {
     while (this.nextNoteTime < now + lookAhead) {
       const song = this.currentSong;
       const note = song.notes[this.noteIndex];
-      const secPerBeat = 60 / song.bpm;
+      const secPerBeat = 60 / (song.bpm * this.tempoScale);
       const dur = note.beats * secPerBeat;
 
       if (note.midi > 0) {
         this.scheduleBellNote(midiToFreq(note.midi), this.nextNoteTime, dur);
+      }
+      if (note.chord && note.chord.length > 0) {
+        for (let c = 0; c < note.chord.length; c += 1) {
+          this.scheduleChordVoice(
+            midiToFreq(note.chord[c]),
+            this.nextNoteTime + c * 0.032,
+            Math.min(dur * 2.2, 0.85)
+          );
+        }
       }
       if (note.bass && note.bass > 0) {
         this.scheduleWarmBass(midiToFreq(note.bass), this.nextNoteTime, Math.min(dur * 2, 0.9));
@@ -369,7 +401,6 @@ export class HolidayMusic {
       this.noteIndex += 1;
       if (this.noteIndex >= song.notes.length) {
         this.noteIndex = 0;
-        // Auto-rotate through the Christmas song playlist!
         this.songIndex = (this.songIndex + 1) % CHRISTMAS_SONGS.length;
       }
     }
@@ -378,7 +409,6 @@ export class HolidayMusic {
   private scheduleBellNote(freq: number, startTime: number, duration: number): void {
     if (!this.ctx) return;
     try {
-      // Warm celesta / music-box chime: fundamental sine + soft octave shimmer
       const osc = this.ctx.createOscillator();
       const overtone = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -391,11 +421,11 @@ export class HolidayMusic {
 
       const rel = Math.max(0.16, Math.min(duration * 0.95, 0.72));
       gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(0.068, startTime + 0.014);
+      gain.gain.linearRampToValueAtTime(0.062, startTime + 0.014);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + rel);
 
       overGain.gain.setValueAtTime(0.0001, startTime);
-      overGain.gain.linearRampToValueAtTime(0.022, startTime + 0.01);
+      overGain.gain.linearRampToValueAtTime(0.02, startTime + 0.01);
       overGain.gain.exponentialRampToValueAtTime(0.0001, startTime + rel * 0.65);
 
       osc.connect(gain);
@@ -408,7 +438,26 @@ export class HolidayMusic {
       osc.stop(startTime + rel + 0.03);
       overtone.stop(startTime + rel + 0.03);
     } catch {
-      // Ignore Web Audio errors
+      // Ignore
+    }
+  }
+
+  private scheduleChordVoice(freq: number, startTime: number, duration: number): void {
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(0.018, startTime + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.03);
+    } catch {
+      // Ignore
     }
   }
 
@@ -420,7 +469,7 @@ export class HolidayMusic {
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, startTime);
       gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(0.042, startTime + 0.03);
+      gain.gain.linearRampToValueAtTime(0.038, startTime + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -434,18 +483,19 @@ export class HolidayMusic {
   private scheduleSleighTick(startTime: number): void {
     if (!this.ctx) return;
     try {
-      // Delicate high metallic sleigh-bell shimmer
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(3520, startTime);
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(0.012, startTime + 0.005);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.075);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + 0.09);
+      for (let i = 0; i < 2; i += 1) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(i === 0 ? 3520 : 4186, startTime + i * 0.018);
+        gain.gain.setValueAtTime(0.0001, startTime + i * 0.018);
+        gain.gain.linearRampToValueAtTime(0.01, startTime + i * 0.018 + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + i * 0.018 + 0.07);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(startTime + i * 0.018);
+        osc.stop(startTime + i * 0.018 + 0.085);
+      }
     } catch {
       // Ignore
     }

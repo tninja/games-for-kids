@@ -761,3 +761,150 @@ export function createSculptedCharacter(
     baseY: id === "grinch" ? 2.8 : 0
   };
 }
+
+export interface Saber3DRig {
+  group: THREE.Group;
+  tail: THREE.Object3D;
+  paws: THREE.Object3D[];
+}
+
+export function createSculptedSaber(
+  glowTex: THREE.Texture | null,
+  shadowTex: THREE.Texture | null
+): Saber3DRig {
+  const group = new THREE.Group();
+  const fur = makeMat(0x9c6e44, { roughness: 0.78 });
+  const spotMat = makeMat(0x4b2e19, { roughness: 0.82 });
+  const cream = makeMat(0xf5efe6, { roughness: 0.85 });
+  const pinkNose = makeMat(0xf497a9, { roughness: 0.4 });
+  const fangMat = makeMat(0xfffef8, { roughness: 0.3 });
+
+  // Plush spotted cat torso
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), fur);
+  body.scale.set(0.88, 0.82, 1.38);
+  body.position.set(0, 0.62, 0);
+  body.castShadow = true;
+  group.add(body);
+
+  // Cute plush spots along back & sides
+  for (const [sx, sy, sz] of [
+    [-0.32, 0.74, -0.1],
+    [0.32, 0.72, 0.08],
+    [-0.28, 0.7, 0.25],
+    [0.26, 0.76, -0.22],
+    [0, 0.94, -0.05]
+  ]) {
+    const spot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), spotMat);
+    spot.scale.set(1, 0.6, 1.2);
+    spot.position.set(sx, sy, sz);
+    group.add(spot);
+  }
+
+  // Fluffy white mane ruff around neck (signature look of John & Luke's real plushie!)
+  const ruff = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.12, 8, 14), cream);
+  ruff.position.set(0, 0.84, 0.48);
+  group.add(ruff);
+
+  // Head + cream muzzle + cute pink plush nose
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 12), fur);
+  head.position.set(0, 0.94, 0.68);
+  head.castShadow = true;
+  group.add(head);
+
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), cream);
+  muzzle.scale.set(1.15, 0.82, 1.0);
+  muzzle.position.set(0, 0.84, 0.96);
+  group.add(muzzle);
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), pinkNose);
+  nose.scale.set(1.2, 0.85, 0.85);
+  nose.position.set(0, 0.9, 1.13);
+  group.add(nose);
+
+  // Iconic twin white plush saber-tooth fangs!
+  for (const fx of [-0.11, 0.11]) {
+    const fang = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.3, 8), fangMat);
+    fang.rotation.x = Math.PI + 0.15;
+    fang.position.set(fx, 0.68, 1.04);
+    group.add(fang);
+  }
+
+  // Round plush ears
+  for (const ex of [-0.24, 0.24]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), spotMat);
+    ear.scale.set(1, 1.15, 0.6);
+    ear.position.set(ex, 1.24, 0.62);
+    group.add(ear);
+  }
+
+  addEyes(group, 1.0, 0.96, 0.15, 0xb45309, 0.085);
+
+  // 4 animated plush paws with white socks
+  const paws: THREE.Object3D[] = [];
+  for (const [px, pz] of [
+    [-0.24, 0.38],
+    [0.24, 0.38],
+    [-0.24, -0.36],
+    [0.24, -0.36]
+  ]) {
+    const pawGroup = new THREE.Group();
+    pawGroup.position.set(px, 0.44, pz);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.34, 8), fur);
+    leg.position.y = -0.15;
+    leg.castShadow = true;
+    const sock = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), cream);
+    sock.scale.set(1, 0.72, 1.25);
+    sock.position.set(0, -0.34, 0.04);
+    pawGroup.add(leg, sock);
+    group.add(pawGroup);
+    paws.push(pawGroup);
+  }
+
+  // Wagging plush tail
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.72, -0.58);
+  const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.56, 8), fur);
+  tailMesh.rotation.x = -0.75;
+  tailMesh.position.set(0, 0.16, -0.18);
+  tail.add(tailMesh);
+  group.add(tail);
+
+  if (glowTex) {
+    const aura = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffe07d,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    aura.scale.set(1.9, 1.9, 1);
+    aura.position.set(0, 0.75, 0.2);
+    group.add(aura);
+  }
+
+  const tag = createNameTag("SABER", "#ffd76a");
+  if (tag) {
+    tag.scale.set(1.5, 0.38, 1);
+    tag.position.set(0, 1.72, 0.4);
+    group.add(tag);
+  }
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, 1.5),
+    new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      opacity: 0.68,
+      depthWrite: false
+    })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.04;
+  group.add(shadow);
+
+  return { group, tail, paws };
+}
+

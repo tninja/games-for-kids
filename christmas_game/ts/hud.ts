@@ -104,6 +104,16 @@ function drawMiniRadar(
     ctx.fill();
   }
 
+  // Minecraft snowball-fight characters as crisp green voxel squares on mini-radar
+  for (const mob of sim.minecraftMobs) {
+    const mx = (mob.x - sim.x) * scale;
+    const mz = (mob.z - sim.z) * scale;
+    const dist = Math.hypot(mx, mz);
+    if (dist > radius - 8) continue;
+    ctx.fillStyle = "#4ade80";
+    ctx.fillRect(mx - 2.5, mz - 2.5, 5, 5);
+  }
+
   const sx = (sim.saberPose.x - sim.x) * scale;
   const sz = (sim.saberPose.z - sim.z) * scale;
   ctx.fillStyle = "#ffe08a";

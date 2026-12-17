@@ -10,6 +10,7 @@ import type {
   GrinchTossItem,
   HeroId,
   InteractiveTarget,
+  MinecraftMob,
   OrnamentId,
   PawprintNode,
   QuestAStage,
@@ -37,6 +38,7 @@ import {
   PLAYER_RADIUS,
   VILLAGE_RADIUS,
   buildPawprintTrail,
+  createInitialMinecraftMobs,
   createInitialSnowflakes,
   createInitialTargets
 } from "./world";
@@ -98,11 +100,18 @@ export class ChristmasFpsSimulation {
   grinchRound: 1 | 2 | 3 = 1;
   grumpyMeter = 100;
   comboReadyIndex: 0 | 1 | 2 | 3 = 0;
+  activeComboShow: 0 | 1 | 2 | 3 = 0;
+  comboShowTimer = 0;
+  cannonWrapped = false;
   giggleWiggleTimer = 0;
   grinchTossTimer = 2.4;
 
   snowflakes: CollectibleSnowflake[] = createInitialSnowflakes();
   targets: InteractiveTarget[] = createInitialTargets();
+  minecraftMobs: MinecraftMob[] = createInitialMinecraftMobs();
+  minecraftHits = 0;
+  snowballToast: string | null = null;
+  snowballToastTimer = 0;
   snowballs: SnowballProjectile[] = [];
   grinchTosses: GrinchTossItem[] = [];
   pawprints: PawprintNode[] = buildPawprintTrail("jingle_square");
@@ -133,7 +142,7 @@ export class ChristmasFpsSimulation {
   startPrologue(): void {
     this.phase = "prologue";
     this.dialogue = STORY_CARDS.prologue;
-    this.pushSound("discover");
+    this.pushSound("saber_roar");
   }
 
   enterVillage(): void {
@@ -146,6 +155,27 @@ export class ChristmasFpsSimulation {
     this.dialogue = STORY_CARDS.village_welcome;
     this.saberHintTimer = 6;
     this.pushSound("discover");
+  }
+
+  visitMinecraftPark(): void {
+    this.phase = "explore";
+    this.x = -11.5;
+    this.z = 10.0;
+    this.yaw = -Math.PI / 2; // Facing straight West into Minecraft Snowball Park!
+    this.pitch = 0.04;
+    this.currentZone = "minecraft_park";
+    this.discoveredZones.add("minecraft_park");
+    if (this.activeHero !== "luke") {
+      this.activeHero = "luke";
+    }
+    const spec = LANDMARK_BY_ID.minecraft_park;
+    this.dialogue = {
+      speaker: spec.greetingSpeaker,
+      text: spec.greetingText,
+      portrait: spec.portraitImg ?? "img/saber_closeup.jpg",
+      accent: spec.beaconHex
+    };
+    this.pushSound("minecraft_bonk");
   }
 
   returnToPlazaCelebration(): void {
@@ -188,9 +218,16 @@ export class ChristmasFpsSimulation {
     this.grinchRound = 1;
     this.grumpyMeter = 100;
     this.comboReadyIndex = 0;
+    this.activeComboShow = 0;
+    this.comboShowTimer = 0;
+    this.cannonWrapped = false;
     this.giggleWiggleTimer = 0;
     this.snowflakes = createInitialSnowflakes();
     this.targets = createInitialTargets();
+    this.minecraftMobs = createInitialMinecraftMobs();
+    this.minecraftHits = 0;
+    this.snowballToast = null;
+    this.snowballToastTimer = 0;
     this.snowballs = [];
     this.grinchTosses = [];
     this.setTrackedZone("jingle_square");
@@ -285,7 +322,7 @@ export class ChristmasFpsSimulation {
       portrait: "img/saber_closeup.jpg",
       accent: spec.beaconHex
     };
-    this.pushSound("saber_hint");
+    this.pushSound("saber_roar");
   }
 
   startSleighFlight(): void {
@@ -317,6 +354,9 @@ export class ChristmasFpsSimulation {
     this.grinchRound = 1;
     this.grumpyMeter = 100;
     this.comboReadyIndex = 0;
+    this.activeComboShow = 0;
+    this.comboShowTimer = 0;
+    this.cannonWrapped = false;
     this.grinchTosses = [];
     this.grinchTossTimer = 2.6;
     this.setupGrinchRoundTargets(1);
@@ -328,10 +368,13 @@ export class ChristmasFpsSimulation {
     if (this.phase !== "grinch_showdown" || this.comboReadyIndex !== index) return false;
 
     this.comboReadyIndex = 0;
+    this.activeComboShow = index;
+    this.comboShowTimer = 3.5;
     this.pushSound("combo_blast");
 
     if (index === 1) {
       this.grumpyMeter = 66;
+      this.pushSound("fire_melt");
       this.pushVfx({ kind: "combo_beam", x: 0, y: 3.4, z: -104, color: 0xff8c2b, scale: 8 });
       this.pushVfx({ kind: "shockwave", x: 0, y: 2.5, z: -104, color: 0xff9ed2, scale: 10 });
       this.grinchRound = 2;
@@ -339,8 +382,11 @@ export class ChristmasFpsSimulation {
       this.dialogue = STORY_CARDS.act5_round2_start;
     } else if (index === 2) {
       this.grumpyMeter = 33;
+      this.cannonWrapped = true;
+      this.pushSound("cartoon_zip");
+      this.pushSound("hippo_boing");
       this.pushVfx({ kind: "combo_beam", x: 0, y: 3.4, z: -104, color: 0xffa63d, scale: 8 });
-      this.pushVfx({ kind: "burst", x: 0, y: 3.2, z: -104, color: 0xff4b5c, scale: 6 });
+      this.pushVfx({ kind: "burst", x: 3.6, y: 2.6, z: -103.5, color: 0xff4b5c, scale: 6 });
       this.grinchRound = 3;
       this.setupGrinchRoundTargets(3);
       this.dialogue = STORY_CARDS.act5_round3_start;
@@ -352,6 +398,7 @@ export class ChristmasFpsSimulation {
       this.grinchTosses = [];
       this.hideAct5Targets();
       this.dialogue = STORY_CARDS.act5_victory;
+      this.pushSound("psychic_hum");
       this.pushSound("finale_fanfare");
       this.pushVfx({ kind: "heart_bloom", x: 0, y: 4.5, z: -104, color: 0xff4b77, scale: 12 });
       this.saveDirty = true;
@@ -404,6 +451,14 @@ export class ChristmasFpsSimulation {
     this.actionCooldown = Math.max(0, this.actionCooldown - dt);
     this.saberHintTimer = Math.max(0, this.saberHintTimer - dt);
     this.giggleWiggleTimer = Math.max(0, this.giggleWiggleTimer - dt);
+    this.comboShowTimer = Math.max(0, this.comboShowTimer - dt);
+    if (this.comboShowTimer <= 0) {
+      this.activeComboShow = 0;
+    }
+    this.snowballToastTimer = Math.max(0, this.snowballToastTimer - dt);
+    if (this.snowballToastTimer <= 0) {
+      this.snowballToast = null;
+    }
 
     for (const target of this.targets) {
       target.pulseTimer = Math.max(0, target.pulseTimer - dt);
@@ -460,6 +515,7 @@ export class ChristmasFpsSimulation {
     if (this.phase === "explore") {
       this.updateZoneAndDiscovery();
       this.updateSnowflakes();
+      this.updateMinecraftMobs(dt);
     } else {
       this.updateGrinchShowdownArena(dt);
     }
@@ -505,12 +561,18 @@ export class ChristmasFpsSimulation {
       grinchRound: this.grinchRound,
       grumpyMeter: this.grumpyMeter,
       comboReadyIndex: this.comboReadyIndex,
+      activeComboShow: this.activeComboShow,
+      comboShowTimer: this.comboShowTimer,
+      cannonWrapped: this.cannonWrapped,
       giggleWiggleTimer: this.giggleWiggleTimer,
       finaleUnlocked: this.finaleUnlocked,
       superLauncher: this.superLauncher,
       objectiveBanner: this.getObjectiveBanner(),
+      turnPrompt: this.getPassAndPlayTurnPrompt(),
       snowflakesCollected,
       snowflakesTotal: this.snowflakes.length,
+      minecraftHits: this.minecraftHits,
+      snowballToast: this.snowballToast,
       scanPulse: this.scanPulse,
       toolSwing: this.toolSwing,
       saberHintTimer: this.saberHintTimer,
@@ -771,6 +833,14 @@ export class ChristmasFpsSimulation {
         this.dialogue = STORY_CARDS.qb_intro;
       } else if (closest === "ice_cavern" && this.questCStage !== "complete") {
         this.dialogue = STORY_CARDS.qc_intro;
+      } else if (closest === "minecraft_park") {
+        const spec = LANDMARK_BY_ID.minecraft_park;
+        this.dialogue = {
+          speaker: spec.greetingSpeaker,
+          text: spec.greetingText,
+          portrait: spec.portraitImg ?? "img/saber_closeup.jpg",
+          accent: spec.beaconHex
+        };
       } else if (closest === "santas_workshop") {
         this.dialogue = this.santaGateUnlocked
           ? STORY_CARDS.santa_gate_unlocked
@@ -786,6 +856,43 @@ export class ChristmasFpsSimulation {
     if (!this.completedQuests.has("pokemon_cavern")) return "ice_cavern";
     if (!this.finaleUnlocked) return "santas_workshop";
     return "plaza";
+  }
+
+  private getPassAndPlayTurnPrompt(): string | null {
+    if (this.phase !== "explore" && this.phase !== "grinch_showdown") return null;
+    let needed: HeroId | null = null;
+
+    if (this.phase === "grinch_showdown") {
+      if (this.comboReadyIndex !== 0) return null;
+      if (this.grinchRound === 2) {
+        const cannon = this.targets.find((t) => t.id === "a5_cannon");
+        if (cannon && !cannon.activated) {
+          needed = "john";
+        } else {
+          needed = "luke";
+        }
+      } else {
+        needed = "luke";
+      }
+    } else if (this.currentZone === "jingle_square" && this.questAStage !== "complete") {
+      needed = this.questAStage === "scan_mounds" ? "john" : "luke";
+    } else if (this.currentZone === "cheese_cabin" && this.questBStage !== "complete") {
+      if (this.questBStage === "scan_porch") needed = "john";
+      else if (this.questBStage === "pop_lever") needed = "luke";
+    } else if (this.currentZone === "ice_cavern" && this.questCStage !== "complete") {
+      if (this.questCStage === "melt_lanterns") needed = "luke";
+      else if (this.questCStage === "scan_runes" || (this.questCStage === "find_star" && !this.realStarRevealed)) {
+        needed = "john";
+      }
+    } else if (this.currentZone === "santas_workshop" && this.santaGateUnlocked && !this.finaleUnlocked) {
+      if (this.act4Stage === "align_gears") needed = "john";
+      else if (this.act4Stage === "pop_latches") needed = "luke";
+    }
+
+    if (!needed || needed === this.activeHero) return null;
+    return needed === "john"
+      ? "John's Turn! Pass to John & Tap Swap (C)"
+      : "Luke's Turn! Pass to Luke & Tap Swap (C)";
   }
 
   private getObjectiveBanner(): string {
@@ -809,6 +916,9 @@ export class ChristmasFpsSimulation {
       return "Merry Christmas 2026! All 4 Spirit Ornaments Saved!";
     }
 
+    if (this.currentZone === "minecraft_park") {
+      return `Minecraft Snowball Park: Aim at Steve, Creeper & friends and throw snowballs! (Hits: ${this.minecraftHits})`;
+    }
     if (this.currentZone === "jingle_square" && this.questAStage !== "complete") {
       if (this.questAStage === "scan_mounds") {
         const done = this.targets.filter((t) => t.kind === "snow_mound" && t.activated).length;
@@ -947,6 +1057,25 @@ export class ChristmasFpsSimulation {
         }
       }
     }
+    // Allow BOTH Luke and John to soft-lock onto roaming Minecraft characters for instant snowball fun!
+    if (this.phase === "explore") {
+      for (const mob of this.minecraftMobs) {
+        const dx = mob.x - this.x;
+        const dz = mob.z - this.z;
+        const horizDist = Math.hypot(dx, dz);
+        if (horizDist < 0.8 || horizDist > 34) continue;
+        const dot = (dx * fwdX + dz * fwdZ) / horizDist;
+        const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
+        if (angle <= AIM_ASSIST_CONE) {
+          const score = angle * 10 + horizDist * 0.12 + 0.15;
+          if (score < bestScore) {
+            bestScore = score;
+            bestId = mob.id;
+          }
+        }
+      }
+    }
+
     this.aimTargetId = bestId;
   }
 
@@ -1081,22 +1210,26 @@ export class ChristmasFpsSimulation {
   private triggerPrimaryAction(fwdX: number, fwdZ: number): void {
     this.toolSwing = 1;
     if (this.activeHero === "john") {
+      // John digs up a pile of snow with his Snow Shovel, uncovers hidden clues, AND flings a snow pile!
       this.actionCooldown = 0.44;
       this.scanPulse = 1;
-      this.pushSound("scan");
+      this.pushSound("shovel_dig");
+      const digX = this.x + fwdX * 1.8;
+      const digZ = this.z + fwdZ * 1.8;
       this.pushVfx({
-        kind: "shockwave",
-        x: this.x + fwdX * 2.0,
-        y: 0.4,
-        z: this.z + fwdZ * 2.0,
-        color: 0xffe066,
-        scale: 5.5
+        kind: "snow_dig",
+        x: digX,
+        y: 0.25,
+        z: digZ,
+        color: 0xf4f9ff,
+        scale: 3.8
       });
       this.runJohnStarlightScan(fwdX, fwdZ);
+      this.launchSnowProjectile(fwdX, fwdZ, "shovel_snow");
     } else {
       this.actionCooldown = this.superLauncher ? 0.24 : 0.32;
       this.pushSound("snowball");
-      this.launchLukeSnowball(fwdX, fwdZ);
+      this.launchSnowProjectile(fwdX, fwdZ, "snowball");
     }
   }
 
@@ -1202,7 +1335,7 @@ export class ChristmasFpsSimulation {
     if (revealedSnowflake && !this.dialogue) {
       this.dialogue = {
         speaker: "John",
-        text: "Aha! My Snowflake Lantern revealed a hidden golden snowflake nearby!",
+        text: "Awesome! My Snow Shovel dug up a hidden golden snowflake nearby!",
         portrait: "img/saber_closeup.jpg",
         accent: "#ffd76a"
       };
@@ -1210,13 +1343,21 @@ export class ChristmasFpsSimulation {
     }
   }
 
-  private launchLukeSnowball(fwdX: number, fwdZ: number): void {
+  private launchSnowProjectile(
+    fwdX: number,
+    fwdZ: number,
+    kind: "snowball" | "shovel_snow"
+  ): void {
     let dirX = fwdX * Math.cos(this.pitch);
-    let dirY = Math.sin(this.pitch) + 0.08;
+    let dirY = Math.sin(this.pitch) + (kind === "shovel_snow" ? 0.16 : 0.08);
     let dirZ = fwdZ * Math.cos(this.pitch);
 
     if (this.aimTargetId) {
-      const target = this.targets.find((item) => item.id === this.aimTargetId && item.visible);
+      const target =
+        kind === "snowball"
+          ? this.targets.find((item) => item.id === this.aimTargetId && item.visible)
+          : undefined;
+      const mob = !target ? this.minecraftMobs.find((m) => m.id === this.aimTargetId) : undefined;
       if (target) {
         const dx = target.x - this.x;
         const dy = target.y - (EYE_HEIGHT - 0.15);
@@ -1227,22 +1368,34 @@ export class ChristmasFpsSimulation {
           dirY = dy / len;
           dirZ = dz / len;
         }
+      } else if (mob) {
+        const dx = mob.x - this.x;
+        const dy = 1.45 - (EYE_HEIGHT - 0.15);
+        const dz = mob.z - this.z;
+        const len = Math.hypot(dx, dy, dz);
+        if (len > 0.1) {
+          dirX = dx / len;
+          dirY = dy / len;
+          dirZ = dz / len;
+        }
       }
     }
 
     const len = Math.hypot(dirX, dirY, dirZ) || 1;
-    const speed = this.superLauncher ? SNOWBALL_SPEED * 1.18 : SNOWBALL_SPEED;
+    const baseSpeed = kind === "shovel_snow" ? SNOWBALL_SPEED * 0.86 : SNOWBALL_SPEED;
+    const speed = kind === "snowball" && this.superLauncher ? baseSpeed * 1.18 : baseSpeed;
     this.snowballs.push({
       id: this.nextProjectileId++,
-      x: this.x + fwdX * 0.7,
-      y: EYE_HEIGHT - 0.15,
-      z: this.z + fwdZ * 0.7,
+      kind,
+      x: this.x + fwdX * 0.9,
+      y: kind === "shovel_snow" ? EYE_HEIGHT - 0.35 : EYE_HEIGHT - 0.15,
+      z: this.z + fwdZ * 0.9,
       vx: (dirX / len) * speed,
       vy: (dirY / len) * speed,
       vz: (dirZ / len) * speed,
       life: 0,
       maxLife: 1.5,
-      superCharged: this.superLauncher
+      superCharged: kind === "snowball" && this.superLauncher
     });
   }
 
@@ -1256,25 +1409,53 @@ export class ChristmasFpsSimulation {
       ball.vy -= (ball.superCharged ? 2.6 : 4.2) * dt;
 
       let hit = false;
-      for (const target of this.targets) {
-        if (!target.visible) continue;
-        if (target.activated && target.kind !== "bell") continue;
-        if (
-          target.kind !== "bell" &&
-          target.kind !== "trap_lever" &&
-          target.kind !== "frosted_lantern" &&
-          target.kind !== "peace_table" &&
-          target.kind !== "sleigh_latch" &&
-          target.kind !== "grinch_cloud"
-        ) {
-          continue;
+      if (ball.kind === "snowball") {
+        for (const target of this.targets) {
+          if (!target.visible) continue;
+          if (target.activated && target.kind !== "bell") continue;
+          if (
+            target.kind !== "bell" &&
+            target.kind !== "trap_lever" &&
+            target.kind !== "frosted_lantern" &&
+            target.kind !== "peace_table" &&
+            target.kind !== "sleigh_latch" &&
+            target.kind !== "grinch_cloud"
+          ) {
+            continue;
+          }
+          const dist = Math.hypot(ball.x - target.x, ball.y - target.y, ball.z - target.z);
+          if (dist <= target.radius + 0.55) {
+            hit = true;
+            this.handleSnowballHit(target);
+            break;
+          }
         }
-        const dist = Math.hypot(ball.x - target.x, ball.y - target.y, ball.z - target.z);
-        if (dist <= target.radius + 0.55) {
-          hit = true;
-          this.handleSnowballHit(target);
-          break;
+      }
+
+      // Check playful snow hits on roaming Minecraft characters (both Luke's snowballs & John's flung snow scoops!)
+      if (!hit && this.phase === "explore") {
+        const hitPad = ball.kind === "shovel_snow" ? 0.85 : 0.5;
+        for (const mob of this.minecraftMobs) {
+          const distXZ = Math.hypot(ball.x - mob.x, ball.z - mob.z);
+          if (distXZ <= mob.radius + hitPad && ball.y >= 0.15 && ball.y <= 3.2) {
+            hit = true;
+            this.handleMinecraftSnowballHit(mob, ball);
+            break;
+          }
         }
+      }
+
+      // Splash burst when John's flung snow pile lands on the snow ground!
+      if (!hit && ball.kind === "shovel_snow" && ball.y <= 0.25) {
+        this.pushVfx({
+          kind: "burst",
+          x: ball.x,
+          y: 0.35,
+          z: ball.z,
+          color: 0xeef7ff,
+          scale: 2.2
+        });
+        hit = true;
       }
 
       if (!hit && ball.life < ball.maxLife && ball.y > 0.12) {
@@ -1282,6 +1463,70 @@ export class ChristmasFpsSimulation {
       }
     }
     this.snowballs = alive;
+  }
+
+  private updateMinecraftMobs(dt: number): void {
+    for (const mob of this.minecraftMobs) {
+      if (mob.hitTimer > 0) {
+        mob.hitTimer = Math.max(0, mob.hitTimer - dt);
+        mob.x += mob.knockVx * dt;
+        mob.z += mob.knockVz * dt;
+        mob.knockVx *= Math.max(0, 1 - dt * 4.5);
+        mob.knockVz *= Math.max(0, 1 - dt * 4.5);
+        continue;
+      }
+      // Playful wandering loop around snowy home meadow
+      const angle = this.elapsed * mob.speed + mob.phase;
+      const targetX = mob.homeX + Math.cos(angle) * mob.patrolRadius;
+      const targetZ = mob.homeZ + Math.sin(angle * 0.85) * mob.patrolRadius;
+      const dx = targetX - mob.x;
+      const dz = targetZ - mob.z;
+      const rate = Math.min(1, dt * 2.8);
+      mob.x += dx * rate;
+      mob.z += dz * rate;
+      if (Math.hypot(dx, dz) > 0.05) {
+        mob.yaw = Math.atan2(dx, dz);
+      }
+    }
+  }
+
+  private handleMinecraftSnowballHit(mob: MinecraftMob, ball: SnowballProjectile): void {
+    mob.hitCount += 1;
+    mob.hitTimer = 1.15;
+    this.minecraftHits += 1;
+
+    const pushLen = Math.hypot(ball.vx, ball.vz) || 1;
+    mob.knockVx = (ball.vx / pushLen) * 8.5;
+    mob.knockVz = (ball.vz / pushLen) * 8.5;
+
+    this.pushSound("minecraft_bonk");
+    this.pushVfx({
+      kind: "burst",
+      x: mob.x,
+      y: 1.5,
+      z: mob.z,
+      color: mob.burstColor,
+      scale: 3.2
+    });
+
+    if (mob.id === "mc_creeper") {
+      // Harmless Christmas confetti explosion!
+      this.pushSound("hippo_boing");
+      this.pushVfx({ kind: "shockwave", x: mob.x, y: 1.2, z: mob.z, color: 0xffd76a, scale: 5.5 });
+      this.pushVfx({ kind: "burst", x: mob.x, y: 1.8, z: mob.z, color: 0xff4b5c, scale: 3.5 });
+    } else if (mob.id === "mc_enderman") {
+      // Playful Enderman purple teleport hop to nearby snow spot!
+      this.pushSound("psychic_hum");
+      const hopAngle = this.minecraftHits * 2.1;
+      mob.x = mob.homeX + Math.cos(hopAngle) * 4.2;
+      mob.z = mob.homeZ + Math.sin(hopAngle) * 4.2;
+      mob.knockVx = 0;
+      mob.knockVz = 0;
+      this.pushVfx({ kind: "burst", x: mob.x, y: 1.8, z: mob.z, color: 0xd946ef, scale: 3.8 });
+    }
+
+    this.snowballToast = `${mob.reactionLine} (MC Hits: ${this.minecraftHits})`;
+    this.snowballToastTimer = 2.6;
   }
 
   private handleSnowballHit(target: InteractiveTarget): void {
@@ -1315,7 +1560,7 @@ export class ChristmasFpsSimulation {
       }
       this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 0xffa63d, scale: 3 });
       this.dialogue = STORY_CARDS.qb_lever_popped;
-      this.pushSound("discover");
+      this.pushSound("cartoon_zip");
       return;
     }
 
@@ -1402,6 +1647,7 @@ export class ChristmasFpsSimulation {
       }
       this.dialogue = STORY_CARDS.qc_golem_asleep;
       this.pushSound("lullaby");
+      this.pushSound("psychic_hum");
     }
   }
 
@@ -1441,12 +1687,15 @@ export class ChristmasFpsSimulation {
     if (questId === "jingle_bells") {
       this.questAStage = "complete";
       this.dialogue = STORY_CARDS.qa_complete;
+      this.pushSound("hippo_boing");
     } else if (questId === "tom_jerry") {
       this.questBStage = "complete";
       this.dialogue = STORY_CARDS.qb_complete;
+      this.pushSound("cartoon_zip");
     } else if (questId === "pokemon_cavern") {
       this.questCStage = "complete";
       this.dialogue = STORY_CARDS.qc_complete;
+      this.pushSound("psychic_hum");
     }
 
     this.pushSound("quest_complete");

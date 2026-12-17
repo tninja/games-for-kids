@@ -13,6 +13,7 @@ export type ZoneId =
   | "jingle_square"
   | "cheese_cabin"
   | "ice_cavern"
+  | "minecraft_park"
   | "santas_workshop"
   | "mt_grinch";
 
@@ -109,8 +110,37 @@ export interface InteractiveTarget {
   pulseTimer: number;
 }
 
+export type MinecraftMobId =
+  | "mc_steve"
+  | "mc_creeper"
+  | "mc_enderman"
+  | "mc_snow_golem"
+  | "mc_zombie"
+  | "mc_skeleton";
+
+export interface MinecraftMob {
+  id: MinecraftMobId;
+  name: string;
+  homeX: number;
+  homeZ: number;
+  x: number;
+  z: number;
+  yaw: number;
+  patrolRadius: number;
+  speed: number;
+  phase: number;
+  radius: number;
+  hitTimer: number;
+  knockVx: number;
+  knockVz: number;
+  hitCount: number;
+  burstColor: number;
+  reactionLine: string;
+}
+
 export interface SnowballProjectile {
   id: number;
+  kind: "snowball" | "shovel_snow";
   x: number;
   y: number;
   z: number;
@@ -135,7 +165,7 @@ export interface GrinchTossItem {
 }
 
 export interface VfxEvent {
-  kind: "burst" | "shockwave" | "combo_beam" | "heart_bloom";
+  kind: "burst" | "shockwave" | "combo_beam" | "heart_bloom" | "snow_dig";
   x: number;
   y: number;
   z: number;
@@ -174,11 +204,16 @@ export interface SoundCue {
     | "step"
     | "swap"
     | "scan"
+    | "shovel_dig"
     | "snowball"
     | "bell"
     | "bell_oops"
     | "collect"
     | "saber_hint"
+    | "saber_roar"
+    | "hippo_boing"
+    | "cartoon_zip"
+    | "psychic_hum"
     | "discover"
     | "lullaby"
     | "quest_complete"
@@ -186,6 +221,7 @@ export interface SoundCue {
     | "sleigh_takeoff"
     | "combo_blast"
     | "grinch_giggle"
+    | "minecraft_bonk"
     | "finale_fanfare";
 }
 
@@ -233,12 +269,18 @@ export interface GameSnapshot {
   grinchRound: 1 | 2 | 3;
   grumpyMeter: number;
   comboReadyIndex: 0 | 1 | 2 | 3;
+  activeComboShow: 0 | 1 | 2 | 3;
+  comboShowTimer: number;
+  cannonWrapped: boolean;
   giggleWiggleTimer: number;
   finaleUnlocked: boolean;
   superLauncher: boolean;
   objectiveBanner: string;
+  turnPrompt: string | null;
   snowflakesCollected: number;
   snowflakesTotal: number;
+  minecraftHits: number;
+  snowballToast: string | null;
   scanPulse: number;
   toolSwing: number;
   saberHintTimer: number;

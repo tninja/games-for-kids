@@ -3,6 +3,7 @@ import type {
   ColliderCircle,
   InteractiveTarget,
   LandmarkSpec,
+  MinecraftMob,
   PawprintNode,
   ZoneId
 } from "./types";
@@ -81,6 +82,21 @@ export const LANDMARKS: readonly LandmarkSpec[] = [
     portraitImg: "img/saber_side.jpg"
   },
   {
+    id: "minecraft_park",
+    name: "Minecraft Snowball Park",
+    subtitle: "Steve, Creeper, Enderman & Friends",
+    x: -24,
+    z: 10,
+    radius: 16,
+    beaconColor: 0x4ade80,
+    beaconHex: "#4ade80",
+    accent: "green",
+    hintText: "Look just west of the Giant Christmas Tree for the blocky green MINECRAFT SNOWBALL PARK! Hit them with snowballs!",
+    greetingSpeaker: "Steve & Creeper",
+    greetingText: "Welcome to Minecraft Snowball Park! Aim at Steve, Creeper, Enderman, Pumpkin Golem, Santa Zombie, or Skeleton and toss snowballs!",
+    portraitImg: "img/saber_closeup.jpg"
+  },
+  {
     id: "santas_workshop",
     name: "Santa's Workshop",
     subtitle: "Act 4: Toy Gears & Sleigh Launch",
@@ -130,7 +146,11 @@ export const COLLIDERS: readonly ColliderCircle[] = [
   { id: "cavern_crystal_r", x: 32.5, z: 27.5, radius: 2.0 },
   { id: "santa_pillar_l", x: -5.2, z: -42, radius: 1.3 },
   { id: "santa_pillar_r", x: 5.2, z: -42, radius: 1.3 },
-  { id: "santa_house", x: 0, z: -55, radius: 4.8 }
+  { id: "santa_house", x: 0, z: -55, radius: 4.8 },
+  // Minecraft Snowball Park blocky archway pillars & voxel fort
+  { id: "mc_pillar_l", x: -16.5, z: 6.0, radius: 1.1 },
+  { id: "mc_pillar_r", x: -16.5, z: 14.0, radius: 1.1 },
+  { id: "mc_voxel_fort", x: -32.0, z: 10.0, radius: 3.4 }
 ];
 
 export function createInitialSnowflakes(): CollectibleSnowflake[] {
@@ -189,6 +209,125 @@ export function createInitialTargets(): InteractiveTarget[] {
     { id: "a5_cloud_3", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 3", x: 6.2, y: 3.3, z: -102.5, baseX: 6.2, baseY: 3.3, baseZ: -102.5, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "a5_cloud_4", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 4", x: 2.2, y: 2.9, z: -101.8, baseX: 2.2, baseY: 2.9, baseZ: -101.8, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "a5_cannon", zone: "mt_grinch", questId: "act5", kind: "grinch_cannon", label: "Sneaky Snow-Cannon", x: 3.6, y: 2.2, z: -101.2, radius: 1.85, visible: false, activated: false, revealed: false, pulseTimer: 0 }
+  ];
+}
+
+export function createInitialMinecraftMobs(): MinecraftMob[] {
+  return [
+    {
+      id: "mc_creeper",
+      name: "Creeper",
+      homeX: -14.0,
+      homeZ: 4.5,
+      x: -14.0,
+      z: 4.5,
+      yaw: 0.9,
+      patrolRadius: 2.8,
+      speed: 1.05,
+      phase: 0.2,
+      radius: 1.2,
+      hitTimer: 0,
+      knockVx: 0,
+      knockVz: 0,
+      hitCount: 0,
+      burstColor: 0x4ade80,
+      reactionLine: "POOF! Creeper exploded into harmless Christmas confetti!"
+    },
+    {
+      id: "mc_steve",
+      name: "Steve",
+      homeX: -20.5,
+      homeZ: 6.5,
+      x: -20.5,
+      z: 6.5,
+      yaw: 1.2,
+      patrolRadius: 3.2,
+      speed: 1.15,
+      phase: 1.4,
+      radius: 1.2,
+      hitTimer: 0,
+      knockVx: 0,
+      knockVz: 0,
+      hitCount: 0,
+      burstColor: 0x38bdf8,
+      reactionLine: "BONK! Steve got hit right in his blocky helmet!"
+    },
+    {
+      id: "mc_enderman",
+      name: "Enderman",
+      homeX: -25.0,
+      homeZ: 3.0,
+      x: -25.0,
+      z: 3.0,
+      yaw: 0.8,
+      patrolRadius: 3.6,
+      speed: 0.9,
+      phase: 2.3,
+      radius: 1.3,
+      hitTimer: 0,
+      knockVx: 0,
+      knockVz: 0,
+      hitCount: 0,
+      burstColor: 0xd946ef,
+      reactionLine: "ZAP! Enderman giggled and teleported with his gift block!"
+    },
+    {
+      id: "mc_snow_golem",
+      name: "Pumpkin Golem",
+      homeX: -23.5,
+      homeZ: 14.5,
+      x: -23.5,
+      z: 14.5,
+      yaw: 0.5,
+      patrolRadius: 3.0,
+      speed: 1.0,
+      phase: 3.5,
+      radius: 1.25,
+      hitTimer: 0,
+      knockVx: 0,
+      knockVz: 0,
+      hitCount: 0,
+      burstColor: 0xfb923c,
+      reactionLine: "SPLAT! Pumpkin Snow Golem loves trading snowballs!"
+    },
+    {
+      id: "mc_zombie",
+      name: "Santa Zombie",
+      homeX: -28.0,
+      homeZ: 10.5,
+      x: -28.0,
+      z: 10.5,
+      yaw: 1.3,
+      patrolRadius: 3.4,
+      speed: 1.35,
+      phase: 4.7,
+      radius: 1.2,
+      hitTimer: 0,
+      knockVx: 0,
+      knockVz: 0,
+      hitCount: 0,
+      burstColor: 0x86efac,
+      reactionLine: "BONK! Santa Zombie's holiday hat spun right around!"
+    },
+    {
+      id: "mc_skeleton",
+      name: "Skeleton",
+      homeX: -19.0,
+      homeZ: 16.5,
+      x: -19.0,
+      z: 16.5,
+      yaw: 0.4,
+      patrolRadius: 3.2,
+      speed: 1.1,
+      phase: 5.5,
+      radius: 1.2,
+      hitTimer: 0,
+      knockVx: 0,
+      knockVz: 0,
+      hitCount: 0,
+      burstColor: 0xe2e8f0,
+      reactionLine: "CLATTER! Skeleton did a silly snowball spin!"
+    }
   ];
 }
 

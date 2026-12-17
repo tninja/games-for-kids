@@ -4,6 +4,8 @@ export class HolidayAudio {
   muted = false;
   private ctx: AudioContext | null = null;
   private bellStep = 0;
+  private ambientGain: GainNode | null = null;
+  private ambientStarted = false;
 
   unlock(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -22,7 +24,49 @@ export class HolidayAudio {
     if (this.ctx && this.ctx.state === "suspended") {
       void this.ctx.resume().catch(() => undefined);
     }
+    this.ensureAmbientWind();
+    this.syncMute();
     return this.ctx;
+  }
+
+  syncMute(): void {
+    if (this.ambientGain && this.ctx) {
+      this.ambientGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.018, this.ctx.currentTime, 0.15);
+    }
+  }
+
+  private ensureAmbientWind(): void {
+    if (this.ambientStarted || !this.ctx) return;
+    try {
+      const len = this.ctx.sampleRate * 2;
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let prev = 0;
+      for (let i = 0; i < len; i += 1) {
+        const white = Math.random() * 2 - 1;
+        prev = prev * 0.94 + white * 0.06;
+        data[i] = prev;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 380;
+
+      const gain = this.ctx.createGain();
+      gain.gain.value = this.muted ? 0.0001 : 0.018;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start();
+      this.ambientGain = gain;
+      this.ambientStarted = true;
+    } catch {
+      // Ignore if AudioBuffer unavailable
+    }
   }
 
   play(cue: SoundCue): void {
@@ -30,7 +74,7 @@ export class HolidayAudio {
     const now = this.ctx.currentTime;
     switch (cue.kind) {
       case "step":
-        this.tone(180 + Math.random() * 40, 0.05, "triangle", 0.035, now);
+        this.tone(180 + Math.random() * 40, 0.05, "triangle", 0.032, now);
         break;
       case "swap":
         this.tone(440, 0.08, "sine", 0.09, now);
@@ -39,6 +83,11 @@ export class HolidayAudio {
       case "scan":
         this.tone(520, 0.16, "sine", 0.08, now);
         this.tone(784, 0.22, "triangle", 0.07, now + 0.08);
+        break;
+      case "shovel_dig":
+        // Crunchy snow-shovel scoop + playful upward snow fling whoosh!
+        this.tone(160, 0.09, "triangle", 0.11, now, 260);
+        this.tone(340, 0.14, "sine", 0.09, now + 0.07, 620);
         break;
       case "snowball":
         this.tone(360, 0.09, "sine", 0.08, now, 220);
@@ -55,7 +104,7 @@ export class HolidayAudio {
         this.tone(310, 0.14, "triangle", 0.1, now, 220);
         break;
       case "fire_melt":
-        this.tone(320, 0.14, "sawtooth", 0.06, now, 580);
+        this.tone(320, 0.14, "sawtooth", 0.055, now, 580);
         this.tone(640, 0.18, "sine", 0.08, now + 0.08, 880);
         break;
       case "lullaby":
@@ -63,6 +112,26 @@ export class HolidayAudio {
         this.tone(659.25, 0.22, "sine", 0.11, now + 0.2);
         this.tone(587.33, 0.22, "sine", 0.11, now + 0.4);
         this.tone(523.25, 0.36, "sine", 0.11, now + 0.6);
+        break;
+      case "saber_roar":
+        // Playful cute plush ROAR-meow glide!
+        this.tone(240, 0.14, "triangle", 0.11, now, 420);
+        this.tone(580, 0.18, "sine", 0.1, now + 0.13, 390);
+        break;
+      case "hippo_boing":
+        // Deep comical spring bounce!
+        this.tone(135, 0.22, "sine", 0.14, now, 290);
+        this.tone(220, 0.18, "triangle", 0.11, now + 0.16, 150);
+        break;
+      case "cartoon_zip":
+        // Classic Tom & Jerry cartoon slide whistle + spring twang
+        this.tone(420, 0.14, "sine", 0.11, now, 1180);
+        this.tone(980, 0.14, "triangle", 0.09, now + 0.12, 340);
+        break;
+      case "psychic_hum":
+        // Dreamy Mewtwo shimmering triad
+        this.tone(440, 0.35, "sine", 0.09, now, 554.37);
+        this.tone(659.25, 0.35, "sine", 0.08, now, 880);
         break;
       case "quest_complete":
         this.tone(523.25, 0.14, "triangle", 0.12, now);
@@ -83,6 +152,11 @@ export class HolidayAudio {
       case "grinch_giggle":
         this.tone(260, 0.08, "triangle", 0.1, now, 340);
         this.tone(310, 0.1, "triangle", 0.1, now + 0.09, 220);
+        break;
+      case "minecraft_bonk":
+        // Crisp retro blocky pop + playful cartoon boing!
+        this.tone(210, 0.07, "square", 0.08, now, 110);
+        this.tone(520, 0.14, "triangle", 0.11, now + 0.06, 860);
         break;
       case "finale_fanfare":
         this.tone(523.25, 0.15, "triangle", 0.14, now);

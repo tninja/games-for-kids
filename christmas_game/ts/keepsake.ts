@@ -7,9 +7,15 @@ export interface KeepsakeSpec {
   headline: string;
   subtitle: string;
   squadLine: string;
+  customNote: string;
 }
 
-export function buildKeepsakeSpec(snap: GameSnapshot): KeepsakeSpec {
+export function sanitizeKeepsakeNote(raw?: string): string {
+  if (!raw) return "";
+  return raw.replace(/\s+/g, " ").trim().slice(0, 64);
+}
+
+export function buildKeepsakeSpec(snap: GameSnapshot, rawNote?: string): KeepsakeSpec {
   const squadNames =
     snap.squadUnlocked.length > 0
       ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ")
@@ -20,7 +26,8 @@ export function buildKeepsakeSpec(snap: GameSnapshot): KeepsakeSpec {
     height: 1440,
     headline: "Merry Christmas 2026, John & Luke!",
     subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
-    squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`
+    squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`,
+    customNote: sanitizeKeepsakeNote(rawNote)
   };
 }
 
@@ -38,10 +45,11 @@ function loadImageSafe(url: string): Promise<HTMLImageElement | null> {
 }
 
 export async function renderKeepsakeCanvas(
-  snap: GameSnapshot
+  snap: GameSnapshot,
+  customNote?: string
 ): Promise<HTMLCanvasElement | null> {
   if (typeof document === "undefined") return null;
-  const spec = buildKeepsakeSpec(snap);
+  const spec = buildKeepsakeSpec(snap, customNote);
   const canvas = document.createElement("canvas");
   canvas.width = spec.width;
   canvas.height = spec.height;
@@ -130,9 +138,16 @@ export async function renderKeepsakeCanvas(
     ctx.fillText(spec.squadLine.slice(74), 540, 1270);
   }
 
+  // Custom family Christmas wish line if provided
+  if (spec.customNote) {
+    ctx.fillStyle = "#fff3a6";
+    ctx.font = "italic bold 28px sans-serif";
+    ctx.fillText(`"${spec.customNote}"`, 540, 1318);
+  }
+
   ctx.fillStyle = "rgba(255, 249, 230, 0.8)";
-  ctx.font = "italic 24px sans-serif";
-  ctx.fillText("Snowflake Village 3D FPS Adventure - Family Keepsake", 540, 1355);
+  ctx.font = "italic 22px sans-serif";
+  ctx.fillText("Snowflake Village 3D Adventure - Family Keepsake", 540, 1368);
 
   return canvas;
 }
@@ -166,8 +181,11 @@ function drawFramedPhoto(
   ctx.restore();
 }
 
-export async function exportKeepsakePng(snap: GameSnapshot): Promise<boolean> {
-  const canvas = await renderKeepsakeCanvas(snap);
+export async function exportKeepsakePng(
+  snap: GameSnapshot,
+  customNote?: string
+): Promise<boolean> {
+  const canvas = await renderKeepsakeCanvas(snap, customNote);
   if (!canvas || typeof document === "undefined") return false;
   try {
     const dataUrl = canvas.toDataURL("image/png");

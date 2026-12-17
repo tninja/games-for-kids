@@ -81,6 +81,13 @@ function completeQuestA(sim, testWrongBell = false) {
   walkAndScanTarget(sim, "qa_mound_3");
   assert.equal(sim.questAStage, "ring_bells");
 
+  // Verify Pass-and-Play turn prompt asks for Luke when John is in Jingle Bell Square during ring_bells
+  assert.equal(sim.activeHero, "john");
+  assert.ok(
+    sim.getSnapshot().turnPrompt && sim.getSnapshot().turnPrompt.includes("Luke's Turn"),
+    "Pass-and-Play prompt should invite Luke to ring the bells"
+  );
+
   if (testWrongBell) {
     sim.drainSounds();
     aimAndShootTarget(sim, "qa_bell_2");
@@ -246,9 +253,15 @@ for (const name of [
   aimAndShootTarget(sim, "a5_cloud_2");
   aimAndShootTarget(sim, "a5_cloud_3");
   assert.equal(sim.comboReadyIndex, 2, "Round 2 clouds + cannon scan should ready Combo 2");
+  sim.drainSounds();
   sim.step(0.02, { comboIndex: 2 });
   assert.equal(sim.grumpyMeter, 33);
   assert.equal(sim.grinchRound, 3);
+  assert.equal(sim.activeComboShow, 2, "Combo 2 should launch live 3D Tom & Jerry + Hippo cameo");
+  assert.equal(sim.cannonWrapped, true, "Combo 2 should gift-wrap Grinch's snow-cannon");
+  const c2Cues = sim.drainSounds();
+  assert.ok(c2Cues.some((c) => c.kind === "cartoon_zip"));
+  assert.ok(c2Cues.some((c) => c.kind === "hippo_boing"));
 
   // Act 5 Round 3: Luke pops 4 clouds -> Combo 3 -> Grumpy Meter 0 -> Tree Finale!
   aimAndShootTarget(sim, "a5_cloud_1");
@@ -263,12 +276,13 @@ for (const name of [
   assert.equal(sim.ornamentsCollected.size, 4, "All 4 Spirit Ornaments collected");
   assert.equal(sim.finaleUnlocked, true);
 
-  // Keepsake Postcard metadata check
-  const keepsake = buildKeepsakeSpec(sim.getSnapshot());
+  // Keepsake Postcard metadata & custom family note check
+  const keepsake = buildKeepsakeSpec(sim.getSnapshot(), "   Love from Mom & Dad!   ");
   assert.equal(keepsake.width, 1080);
   assert.equal(keepsake.height, 1440);
   assert.ok(keepsake.headline.includes("Merry Christmas 2026, John & Luke"));
   assert.ok(keepsake.subtitle.includes("4/4 Spirit Ornaments"));
+  assert.equal(keepsake.customNote, "Love from Mom & Dad!");
 
   // Save/Load round-trip check
   const raw = serializeSaveData(sim.exportSave(false, true));
@@ -302,11 +316,15 @@ for (const name of [
   speech.stop();
 
   const music = new HolidayMusic();
-  assert.equal(CHRISTMAS_SONGS.length, 5);
+  assert.equal(CHRISTMAS_SONGS.length, 6);
   assert.equal(music.currentSong.id, "rudolph");
   assert.ok(music.currentSong.notes.length > 30, "Rudolph melody should contain full tune");
   music.start();
+  music.setBossTempo(true);
+  assert.equal(music.tempoScale, 1.12);
+  music.setBossTempo(false);
   music.tick();
+  assert.equal(music.nextSong().id, "hippo_song");
   assert.equal(music.nextSong().id, "jingle_bells");
   assert.equal(music.nextSong().id, "frosty");
   assert.equal(music.nextSong().id, "santa_claus");
@@ -321,11 +339,19 @@ for (const name of [
   const renderer = new ChristmasRenderer3D(null);
   renderer.resize(1280, 720);
   renderer.render(sim);
+  // Walk forward to stamp snow footprints
+  for (let i = 0; i < 18; i += 1) {
+    sim.step(0.04, { forward: 1 });
+    renderer.render(sim);
+  }
   const stats = renderer.getStats();
   assert.equal(stats.webglAvailable, false);
   assert.equal(stats.cameraMode, "back_follow");
   assert.equal(stats.cameraPreset, "normal");
   assert.equal(stats.activeHeroVisible, true, "Active 3D hero actor must be visible in back-follow view");
+  assert.equal(stats.hasSculptedSaber, true, "Saber must be a sculpted 3D plush model");
+  assert.equal(stats.hasAuroraCurtain, true, "Flowing 3D aurora curtain must be present");
+  assert.ok(stats.footprintCount > 0, "Walking in snow should stamp visible snow footprints");
   assert.ok(
     stats.cameraDistanceFromHero > 4.5,
     `Back-follow camera must sit behind hero (got ${stats.cameraDistanceFromHero})`
@@ -336,7 +362,77 @@ for (const name of [
   assert.equal(stats.lamppostCount, 12);
   assert.equal(stats.snowmanCount, 6);
   assert.equal(stats.sculptedCharacterCount, 10);
+  assert.equal(stats.minecraftMobCount, 6);
   assert.ok(stats.activeVfxCount > 0, "Renderer should spawn 3D VFX bursts from simulation events");
+
+  // 7. Minecraft Snowball Park: 1-tap visit, both heroes can bonk Creeper & Enderman!
+  {
+    const mcSim = new ChristmasFpsSimulation();
+    mcSim.enterVillage();
+    assert.equal(mcSim.minecraftMobs.length, 6);
+    assert.ok(LANDMARKS.some((lm) => lm.id === "minecraft_park"), "Minecraft Snowball Park must be an official landmark");
+
+    // 1-tap jump to Minecraft Park faces straight West into the park with Luke ready
+    mcSim.visitMinecraftPark();
+    assert.equal(mcSim.currentZone, "minecraft_park");
+    assert.equal(mcSim.activeHero, "luke");
+
+    // Verify John's Snow Shovel digs up a pile of snow AND flings a snow scoop to bonk Creeper!
+    mcSim.swapHero();
+    assert.equal(mcSim.activeHero, "john");
+    const creeper = mcSim.minecraftMobs.find((m) => m.id === "mc_creeper");
+    mcSim.x = creeper.x;
+    mcSim.z = creeper.z + 6.0;
+    mcSim.yaw = 0;
+    mcSim.pitch = 0.06;
+    for (let i = 0; i < 12; i += 1) mcSim.step(0.04, {});
+    mcSim.x = creeper.x;
+    mcSim.z = creeper.z + 6.0;
+    mcSim.step(0.01, {});
+    assert.equal(mcSim.aimTargetId, "mc_creeper", "John's Snow Shovel should soft-lock onto Minecraft Creeper");
+    mcSim.drainSounds();
+    mcSim.drainVfx();
+    mcSim.step(0.02, { action: true });
+    assert.ok(
+      mcSim.snowballs.some((b) => b.kind === "shovel_snow"),
+      "John's Snow Shovel should fling a shovel_snow pile projectile"
+    );
+    assert.ok(
+      mcSim.drainVfx().some((v) => v.kind === "snow_dig"),
+      "John's Snow Shovel should emit a snow_dig mound VFX"
+    );
+    let gotDig = false;
+    let gotBonk = false;
+    for (const c of mcSim.drainSounds()) {
+      if (c.kind === "shovel_dig") gotDig = true;
+    }
+    for (let i = 0; i < 35; i += 1) {
+      mcSim.step(0.025, {});
+      if (mcSim.drainSounds().some((c) => c.kind === "minecraft_bonk")) gotBonk = true;
+    }
+    assert.equal(gotDig, true, "John digging with Snow Shovel should emit shovel_dig sound");
+    assert.equal(gotBonk, true, "Flung snow scoop hitting Creeper should emit minecraft_bonk sound");
+    assert.equal(mcSim.minecraftHits, 1);
+    assert.ok(creeper.hitTimer > 0, "Hit Creeper should be tumbling/bouncing");
+    assert.ok(mcSim.snowballToast && mcSim.snowballToast.includes("Creeper"));
+
+    // Bonk Enderman -> triggers teleport hop
+    const ender = mcSim.minecraftMobs.find((m) => m.id === "mc_enderman");
+    for (let i = 0; i < 15; i += 1) mcSim.step(0.04, {});
+    const beforeX = ender.x;
+    const beforeZ = ender.z;
+    mcSim.x = ender.x;
+    mcSim.z = ender.z + 6.0;
+    mcSim.yaw = 0;
+    mcSim.step(0.01, {});
+    mcSim.step(0.02, { action: true });
+    for (let i = 0; i < 35; i += 1) mcSim.step(0.025, {});
+    assert.equal(mcSim.minecraftHits, 2);
+    assert.ok(
+      Math.hypot(ender.x - beforeX, ender.z - beforeZ) > 0.5,
+      "Enderman should teleport to a nearby snow spot when hit by a snowball"
+    );
+  }
 
   // Cycle camera zoom presets: normal -> wide -> close
   assert.equal(renderer.cycleCameraPreset(), "wide");

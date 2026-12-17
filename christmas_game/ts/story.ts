@@ -73,7 +73,7 @@ export const STORY_CARDS: Record<string, DialogueCard> = {
   // Quest A
   qa_intro: {
     speaker: "Rudolph",
-    text: "Uh-oh, John and Luke! The Grinch buried my 3 jingle bells in the snow mounds! John, scan the glowing mounds!",
+    text: "Uh-oh, John and Luke! The Grinch buried my 3 jingle bells in the snow mounds! John, dig them up with your Snow Shovel!",
     portrait: "img/rudolph_jingle.jpg",
     accent: "#ff4b5c"
   },
@@ -99,7 +99,7 @@ export const STORY_CARDS: Record<string, DialogueCard> = {
   // Quest B
   qb_intro: {
     speaker: "Saber",
-    text: "Whoa! Tom and Jerry are racing in circles! John, scan the snowy porch with your Lantern to spot Jerry's tracks!",
+    text: "Whoa! Tom and Jerry are racing in circles! John, dig the snowy porch with your Snow Shovel to uncover Jerry's tracks!",
     portrait: "img/saber_closeup.jpg",
     accent: "#ffa63d"
   },
