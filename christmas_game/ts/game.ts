@@ -98,6 +98,9 @@ export class ChristmasFpsSimulation {
   p2Moving = false;
   sleighTourAngle = 0;
   springBounces = 0;
+  coopPlayed = false;
+  pikachuEeveeMet = false;
+  japanBuddyCheerTimer = 0;
 
   currentZone: ZoneId = "plaza";
   trackedZone: ZoneId = "jingle_square";
@@ -238,6 +241,28 @@ export class ChristmasFpsSimulation {
     this.pushSound("sonic_ring");
   }
 
+  visitPokemonJapan(): void {
+    this.phase = "explore";
+    // Stand right before the Vermilion Torii Gate looking Southeast toward Mt. Fuji, Pagoda, Pikachu & Eevee!
+    this.x = 16.8;
+    this.z = 22.3;
+    this.jumpY = 0;
+    this.jumpVy = 0;
+    this.yaw = Math.PI * 0.75;
+    this.pitch = 0.05;
+    this.currentZone = "ice_cavern";
+    this.discoveredZones.add("ice_cavern");
+    const spec = LANDMARK_BY_ID.ice_cavern;
+    this.dialogue = {
+      speaker: "Pikachu & Charmander",
+      text: "Pika-pika! Welcome to snowy Mt. Fuji & Pokemon Japan Sanctuary! Walk through the red Torii gate to meet Eevee, Charmander, Jigglypuff & Mewtwo!",
+      portrait: spec.portraitImg ?? "img/saber_side.jpg",
+      accent: "#ff9ed2"
+    };
+    this.japanBuddyCheerTimer = 2.8;
+    this.pushSound("bell");
+  }
+
   startMcChallenge(): void {
     this.mcChallengeActive = true;
     this.mcChallengeTimer = 30.0;
@@ -319,6 +344,9 @@ export class ChristmasFpsSimulation {
     this.p2JumpVy = 0;
     this.springBounces = 0;
     this.sleighTourAngle = 0;
+    this.coopPlayed = false;
+    this.pikachuEeveeMet = false;
+    this.japanBuddyCheerTimer = 0;
     this.minecraftHits = 0;
     this.mcChallengeActive = false;
     this.mcChallengeTimer = 0;
@@ -369,6 +397,13 @@ export class ChristmasFpsSimulation {
     this.mcTrophyUnlocked = save.mcTrophyUnlocked === true;
     this.diamondShovel = this.mcTrophyUnlocked;
     this.seattleBestLapTime = save.seattleBestLapTime ?? null;
+    this.springBounces = save.springBounces ?? 0;
+    this.coopPlayed = save.coopPlayed === true;
+    this.pikachuEeveeMet = save.pikachuEeveeMet === true;
+    const savedSnowmen = Math.min(this.snowmanPads.length, Math.max(0, save.snowmenBuilt ?? 0));
+    for (let i = 0; i < savedSnowmen; i += 1) {
+      this.snowmanPads[i].stage = 3;
+    }
     this.syncCompletedQuestWorldFlags();
     this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
     if (this.santaGateUnlocked) {
@@ -396,6 +431,10 @@ export class ChristmasFpsSimulation {
       foundLetters: this.secretLetters.filter((l) => l.found).map((l) => l.id),
       mcTrophyUnlocked: this.mcTrophyUnlocked,
       seattleBestLapTime: this.seattleBestLapTime,
+      snowmenBuilt: this.snowmanPads.filter((p) => p.stage >= 3).length,
+      springBounces: this.springBounces,
+      coopPlayed: this.coopPlayed,
+      pikachuEeveeMet: this.pikachuEeveeMet,
       santaGateUnlocked: this.santaGateUnlocked,
       act4Stage: this.act4Stage,
       finaleUnlocked: this.finaleUnlocked,
@@ -422,6 +461,8 @@ export class ChristmasFpsSimulation {
   setCoopMode(enabled: boolean): void {
     this.coopMode = enabled;
     if (enabled) {
+      this.coopPlayed = true;
+      this.saveDirty = true;
       this.activeHero = "john";
       const rightX = Math.cos(this.yaw);
       const rightZ = Math.sin(this.yaw);
@@ -649,6 +690,7 @@ export class ChristmasFpsSimulation {
     }
     this.speedBoostTimer = Math.max(0, this.speedBoostTimer - dt);
     this.seattleFireworksTimer = Math.max(0, this.seattleFireworksTimer - dt);
+    this.japanBuddyCheerTimer = Math.max(0, this.japanBuddyCheerTimer - dt);
     if (this.seattleLapActive && this.phase === "explore") {
       this.seattleLapTime += dt;
     }
@@ -798,6 +840,8 @@ export class ChristmasFpsSimulation {
       snowmenBuilt: this.snowmanPads.filter((p) => p.stage >= 3).length,
       snowmenTotal: this.snowmanPads.length,
       springBounces: this.springBounces,
+      coopPlayed: this.coopPlayed,
+      pikachuEeveeMet: this.pikachuEeveeMet,
       currentZone: this.currentZone,
       trackedZone: this.trackedZone,
       discoveredZones: [...this.discoveredZones],
@@ -1411,6 +1455,14 @@ export class ChristmasFpsSimulation {
         return;
       }
     }
+    if (Math.hypot(this.x - 20.2, this.z - 29.5) <= 4.3) {
+      this.interactPrompt = "Play with Pikachu (E)";
+      return;
+    }
+    if (Math.hypot(this.x - 24.8, this.z - 25.0) <= 4.3) {
+      this.interactPrompt = "Roll Snowball with Eevee (E)";
+      return;
+    }
     if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
       this.interactPrompt = "Start 30s MC Challenge (E)";
       return;
@@ -1461,6 +1513,27 @@ export class ChristmasFpsSimulation {
         this.advanceSnowmanPad(pad);
         return;
       }
+    }
+    if (Math.hypot(this.x - 20.2, this.z - 29.5) <= 4.8) {
+      this.pikachuEeveeMet = true;
+      this.saveDirty = true;
+      this.japanBuddyCheerTimer = 3.2;
+      this.pushSound("sonic_ring");
+      this.pushVfx({ kind: "shockwave", x: 20.2, y: 1.0, z: 29.5, color: 0xfacc15, scale: 5.5 });
+      this.pushVfx({ kind: "burst", x: 20.2, y: 1.8, z: 29.5, color: 0xffe066, scale: 4.0 });
+      this.snowballToast = "PIKA-PIKA! Santa-Hat Pikachu sparks golden holiday lightning under Mt. Fuji!";
+      this.snowballToastTimer = 3.2;
+      return;
+    }
+    if (Math.hypot(this.x - 24.8, this.z - 25.0) <= 4.8) {
+      this.pikachuEeveeMet = true;
+      this.saveDirty = true;
+      this.japanBuddyCheerTimer = 3.2;
+      this.pushSound("collect");
+      this.pushVfx({ kind: "voxel_snow_burst", x: 24.8, y: 1.2, z: 25.0, color: 0xffffff, scale: 3.5 });
+      this.snowballToast = "EEV-EE! Eevee happily rolls a giant sparkling snowball beneath the winter sakura!";
+      this.snowballToastTimer = 3.2;
+      return;
     }
 
     if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {

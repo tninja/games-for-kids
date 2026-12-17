@@ -81,6 +81,7 @@ export interface Scene3DStats {
   hasSeattleGreatWheel: boolean;
   hasJapanPokemonBackdrop: boolean;
   japanLandmarkCount: number;
+  hasCoopOverheadBadges: boolean;
   hasSculptedSaber: boolean;
   hasAuroraCurtain: boolean;
   fairytaleDetailCount: number;
@@ -165,6 +166,8 @@ export class ChristmasRenderer3D {
   private shovelDiamondHalo: THREE.Sprite | null = null;
   private shovelSnowHeap: THREE.Mesh | null = null;
   private heroCrownGroup: THREE.Group | null = null;
+  private p1OverheadBadge: THREE.Sprite | null = null;
+  private p2OverheadBadge: THREE.Sprite | null = null;
   private lukeLauncherTool: THREE.Group;
   private saberRig: Saber3DRig | null = null;
   private saberGroup: THREE.Group;
@@ -511,6 +514,12 @@ export class ChristmasRenderer3D {
           this.heroCrownGroup.rotation.y = sim.elapsed * 1.4;
         }
       }
+      if (this.p1OverheadBadge) {
+        this.p1OverheadBadge.visible = sim.coopMode;
+      }
+      if (this.p2OverheadBadge) {
+        this.p2OverheadBadge.visible = sim.coopMode;
+      }
       this.lukeLauncherTool.visible = !isJohn;
 
       // Smooth dynamic FOV widening & 3D blue Sonic speed-trail sparks during Speed Boost!
@@ -816,6 +825,7 @@ export class ChristmasRenderer3D {
       hasSeattleGreatWheel: this.hasSeattleGreatWheel,
       hasJapanPokemonBackdrop: this.hasJapanPokemonBackdrop,
       japanLandmarkCount: this.japanLandmarkCount,
+      hasCoopOverheadBadges: true,
       hasSculptedSaber: this.saberRig !== null,
       hasAuroraCurtain: this.auroraMesh !== null,
       fairytaleDetailCount: this.fairytaleDetailCount,
@@ -2655,6 +2665,8 @@ export class ChristmasRenderer3D {
       ["jerry", 34.0, 0, -2.0],
       ["charmander", 22.8, 0, 26.2],
       ["jigglypuff", 23.0, 0, 31.8],
+      ["pikachu", 20.2, 0, 29.5],
+      ["eevee", 24.8, 0, 25.0],
       ["snow_golem", 26.2, 0, 34.4],
       ["mewtwo", 28.8, 0.35, 36.2],
       ["santa", 0, 0, -50.2],
@@ -2904,6 +2916,8 @@ export class ChristmasRenderer3D {
       "charmander",
       "jigglypuff",
       "mewtwo",
+      "pikachu",
+      "eevee",
       "snow_golem",
       "santa",
       "grinch"
@@ -3005,6 +3019,22 @@ export class ChristmasRenderer3D {
         if (rig.spinPart) {
           rig.spinPart.rotation.y = sim.elapsed * 1.9;
           rig.spinPart.rotation.z = Math.sin(sim.elapsed * 1.3) * 0.35;
+        }
+      } else if (id === "pikachu") {
+        const cheer = sim.japanBuddyCheerTimer > 0;
+        const hopAmp = cheer ? 0.62 : 0.2;
+        group.position.set(20.2, Math.abs(Math.sin(sim.elapsed * (cheer ? 9.5 : 5.0))) * hopAmp, 29.5);
+        if (rig.armPart) rig.armPart.rotation.z = -0.3 + Math.sin(sim.elapsed * 8.0) * 0.45;
+        if (rig.noseGlow) {
+          const s = (cheer ? 3.0 : 1.9) + Math.sin(sim.elapsed * 10) * 0.35;
+          rig.noseGlow.scale.set(s, s, 1);
+          rig.noseGlow.material.opacity = cheer ? 0.85 : 0.42;
+        }
+      } else if (id === "eevee") {
+        const cheer = sim.japanBuddyCheerTimer > 0;
+        group.position.set(24.8, Math.abs(Math.sin(sim.elapsed * (cheer ? 8.5 : 4.2))) * (cheer ? 0.45 : 0.14), 25.0);
+        if (rig.spinPart) {
+          rig.spinPart.rotation.x = sim.elapsed * (cheer ? 7.5 : 3.2);
         }
       } else if (id === "snow_golem") {
         const asleep = sim.questCStage === "find_star" || sim.questCStage === "complete";
@@ -3280,6 +3310,13 @@ export class ChristmasRenderer3D {
 
     this.activeHeroGroup.add(this.heroRightArm);
     this.activeHeroGroup.add(this.createContactShadow(0.75));
+    const p1Tag = this.createOverheadBadge("P1 JOHN", "#38bdf8");
+    if (p1Tag) {
+      p1Tag.position.set(0, 2.95, 0);
+      p1Tag.visible = false;
+      this.activeHeroGroup.add(p1Tag);
+      this.p1OverheadBadge = p1Tag;
+    }
     this.scene.add(this.activeHeroGroup);
 
     // 2. Sculpted 3D Plush Saber-Toothed Cat Companion!
@@ -3351,6 +3388,13 @@ export class ChristmasRenderer3D {
     this.brotherRightArm.add(broArmMesh, broMitten, this.brotherLauncher);
     this.brotherGroup.add(this.brotherRightArm);
     this.brotherGroup.add(this.createContactShadow(0.65));
+    const p2Tag = this.createOverheadBadge("P2 LUKE", "#ff6b6b");
+    if (p2Tag) {
+      p2Tag.position.set(0, 2.82, 0);
+      p2Tag.visible = false;
+      this.brotherGroup.add(p2Tag);
+      this.p2OverheadBadge = p2Tag;
+    }
 
     this.scene.add(this.brotherGroup);
   }
@@ -4171,6 +4215,8 @@ export class ChristmasRenderer3D {
       charmander: 2.1,
       jigglypuff: 1.9,
       mewtwo: 2.8,
+      pikachu: 1.75,
+      eevee: 1.55,
       tom: 2.3,
       jerry: 1.6
     };
@@ -4188,5 +4234,36 @@ export class ChristmasRenderer3D {
         this.glbLoadedSlots = loaded;
       })
     );
+  }
+
+  private createOverheadBadge(label: string, accent: string): THREE.Sprite | null {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 220;
+    canvas.height = 56;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.fillStyle = "rgba(10, 22, 46, 0.88)";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(8, 8, 204, 40, 20);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 110, 29);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    sprite.scale.set(1.85, 0.46, 1);
+    return sprite;
   }
 }

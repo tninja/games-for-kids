@@ -198,7 +198,16 @@ h2 {
 
 .toggle-row {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
+  max-width: 560px;
+}
+
+.menu-toggle-btn {
+  display: none;
+  background: rgba(25, 58, 114, 0.94);
+  border-color: #ffd76a;
 }
 
 .hero-badge {
@@ -546,6 +555,25 @@ h2 {
 
 .interact-btn {
   background: rgba(212, 56, 76, 0.94);
+}
+
+@media (max-width: 860px) {
+  .menu-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .toggle-row.menu-collapsed {
+    display: none;
+  }
+  .toggle-row {
+    background: rgba(10, 22, 46, 0.94);
+    border: 1px solid rgba(255, 215, 106, 0.55);
+    border-radius: 12px;
+    padding: 8px;
+    max-width: 260px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  }
 }
 
 @media (max-width: 600px) {

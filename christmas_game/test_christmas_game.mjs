@@ -322,7 +322,7 @@ for (const name of [
   assert.ok(getVoiceProfile("Jigglypuff").pitch > 1.3, "Jigglypuff voice should be bright and playful");
 
   const music = new HolidayMusic();
-  assert.equal(CHRISTMAS_SONGS.length, 8);
+  assert.equal(CHRISTMAS_SONGS.length, 9);
   assert.equal(music.currentSong.id, "rudolph");
   assert.ok(music.currentSong.notes.length > 30, "Rudolph melody should contain full tune");
   music.start();
@@ -337,6 +337,7 @@ for (const name of [
   assert.equal(music.nextSong().id, "we_wish");
   assert.equal(music.nextSong().id, "sonic_dash");
   assert.equal(music.nextSong().id, "voxel_snow");
+  assert.equal(music.nextSong().id, "sakura_bells");
   music.selectSong("rudolph");
   assert.equal(music.currentSong.id, "rudolph");
   music.stop();
@@ -373,11 +374,12 @@ for (const name of [
   assert.equal(stats.landmarkCount, LANDMARKS.length);
   assert.equal(stats.lamppostCount, 12);
   assert.equal(stats.snowmanCount, 6);
-  assert.equal(stats.sculptedCharacterCount, 10);
+  assert.equal(stats.sculptedCharacterCount, 12);
   assert.equal(stats.minecraftMobCount, 6);
   assert.equal(stats.sonicCharacterCount, 4);
   assert.equal(stats.hasSpaceNeedle, true);
   assert.equal(stats.hasSeattleGreatWheel, true);
+  assert.equal(stats.hasCoopOverheadBadges, true);
   assert.equal(stats.hasJapanPokemonBackdrop, true, "Pokemon zone must have Winter Japan backdrop (Mt. Fuji, Torii, Pagoda, Sakura)");
   assert.equal(stats.japanLandmarkCount, 10, "Japan backdrop must include Torii gate, Mt. Fuji, Pagoda, 3 Sakura trees & 4 stone lanterns");
   assert.ok(
@@ -675,6 +677,40 @@ for (const name of [
     assert.equal(funRenderer.cycleSkyTheme(), "starlight");
     funRenderer.render(funSim);
     assert.equal(funRenderer.getStats().skyTheme, "starlight");
+
+    // 14. 1-Tap Japan Teleport + Santa-Hat Pikachu & Snowball-Rolling Eevee + Keepsake/Save Integration!
+    funSim.visitPokemonJapan();
+    assert.equal(funSim.currentZone, "ice_cavern");
+    assert.ok(funSim.discoveredZones.has("ice_cavern"));
+    // Interact with Pikachu & Eevee in the Japan Sanctuary
+    funSim.x = 20.2;
+    funSim.z = 27.5;
+    funSim.step(0.02, { interact: false });
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.pikachuEeveeMet, true, "Interacting with Pikachu must set pikachuEeveeMet");
+    assert.ok(funSim.snowballToast && funSim.snowballToast.includes("PIKA-PIKA"));
+
+    funSim.x = 24.8;
+    funSim.z = 23.2;
+    funSim.step(0.02, { interact: false });
+    funSim.step(0.02, { interact: true });
+    assert.ok(funSim.snowballToast && funSim.snowballToast.includes("EEV-EE"));
+
+    const ks = buildKeepsakeSpec(funSim.getSnapshot(), "Happy 2026!");
+    assert.ok(ks.highlightsLine.includes("Snowmen 3/3"), "Keepsake must include Snowmen built");
+    assert.ok(ks.highlightsLine.includes("Mt. Fuji Japan"), "Keepsake must include Mt. Fuji Japan badge");
+    assert.ok(ks.highlightsLine.includes("2P Co-op Badge"), "Keepsake must include 2P Co-op badge");
+
+    // Save/Restore round-trip preserves snowmenBuilt, springBounces, coopPlayed & pikachuEeveeMet
+    const rawFunSave = serializeSaveData(funSim.exportSave(false, true));
+    const parsedFunSave = parseSaveData(rawFunSave);
+    assert.ok(parsedFunSave);
+    const restoredFun = new ChristmasFpsSimulation();
+    restoredFun.applySave(parsedFunSave);
+    assert.equal(restoredFun.getSnapshot().snowmenBuilt, 3);
+    assert.equal(restoredFun.coopPlayed, true);
+    assert.equal(restoredFun.pikachuEeveeMet, true);
+    assert.ok(restoredFun.springBounces >= 1);
   }
 }
 

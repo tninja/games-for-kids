@@ -121,6 +121,19 @@ function drawMiniRadar(
   ctx.arc(sx, sz, 3, 0, Math.PI * 2);
   ctx.fill();
 
+  // In 2P Co-op mode, highlight P2 Luke as a bright red dot with white ring!
+  if (sim.coopMode) {
+    const bx = (sim.brotherPose.x - sim.x) * scale;
+    const bz = (sim.brotherPose.z - sim.z) * scale;
+    ctx.fillStyle = "#ff4b5c";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(bx, bz, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
   ctx.restore();
 
   ctx.fillStyle = "#ffffff";

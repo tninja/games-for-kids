@@ -15,6 +15,8 @@ export const GLB_MODEL_SLOTS = [
   "charmander",
   "jigglypuff",
   "mewtwo",
+  "pikachu",
+  "eevee",
   "tom",
   "jerry"
 ] as const;

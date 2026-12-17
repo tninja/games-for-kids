@@ -7,6 +7,7 @@ export interface KeepsakeSpec {
   headline: string;
   subtitle: string;
   squadLine: string;
+  highlightsLine: string;
   customNote: string;
 }
 
@@ -21,12 +22,30 @@ export function buildKeepsakeSpec(snap: GameSnapshot, rawNote?: string): Keepsak
       ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ")
       : "Saber, Santa, Rudolph, Hippo, Tom & Jerry, Pokemon Trio";
 
+  const highlights: string[] = [
+    `Snowmen ${snap.snowmenBuilt}/${snap.snowmenTotal}`,
+    `Springs ${snap.springBounces}`
+  ];
+  if (snap.discoveredZones.includes("ice_cavern") || snap.pikachuEeveeMet) {
+    highlights.push("Mt. Fuji Japan");
+  }
+  if (snap.coopPlayed) {
+    highlights.push("2P Co-op Badge");
+  }
+  if (snap.mcTrophyUnlocked) {
+    highlights.push("MC Trophy");
+  }
+  if (snap.goldenCrownUnlocked) {
+    highlights.push("Golden Crown");
+  }
+
   return {
     width: 1080,
     height: 1440,
     headline: "Merry Christmas 2026, John & Luke!",
     subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
     squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`,
+    highlightsLine: `2026 Highlights: ${highlights.join(" | ")}`,
     customNote: sanitizeKeepsakeNote(rawNote)
   };
 }
@@ -130,19 +149,22 @@ export async function renderKeepsakeCanvas(
   // Holiday Squad footer ribbon
   ctx.fillStyle = "#dceaff";
   ctx.font = "bold 24px sans-serif";
-  ctx.fillText("Heroes: John (Star Scout) & Luke (Buddy Captain)", 540, 1185);
+  ctx.fillText("Heroes: John (Star Scout) & Luke (Buddy Captain)", 540, 1165);
   ctx.fillStyle = "#ffd76a";
   ctx.font = "22px sans-serif";
-  ctx.fillText(spec.squadLine.slice(0, 74), 540, 1235);
+  ctx.fillText(spec.squadLine.slice(0, 74), 540, 1210);
   if (spec.squadLine.length > 74) {
-    ctx.fillText(spec.squadLine.slice(74), 540, 1270);
+    ctx.fillText(spec.squadLine.slice(74), 540, 1242);
   }
+  ctx.fillStyle = "#93e5ff";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText(spec.highlightsLine, 540, 1278);
 
   // Custom family Christmas wish line if provided
   if (spec.customNote) {
     ctx.fillStyle = "#fff3a6";
-    ctx.font = "italic bold 28px sans-serif";
-    ctx.fillText(`"${spec.customNote}"`, 540, 1318);
+    ctx.font = "italic bold 26px sans-serif";
+    ctx.fillText(`"${spec.customNote}"`, 540, 1322);
   }
 
   ctx.fillStyle = "rgba(255, 249, 230, 0.8)";

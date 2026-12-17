@@ -9,6 +9,8 @@ export type SculptedCharacterId =
   | "charmander"
   | "jigglypuff"
   | "mewtwo"
+  | "pikachu"
+  | "eevee"
   | "snow_golem"
   | "santa"
   | "grinch";
@@ -582,6 +584,171 @@ export function createSculptedCharacter(
       }
 
       eyeGroup = addEyes(group, 2.26, 0.33, 0.14, 0xa855f7, 0.08);
+      break;
+    }
+
+    case "pikachu": {
+      tagLabel = "PIKACHU";
+      tagColor = "#facc15";
+      tagY = 2.45;
+      shadowR = 0.78;
+      const yellow = makeMat(0xfacc15, { emissive: 0x854d0e, emissiveIntensity: 0.16, roughness: 0.45 });
+      const cheekRed = makeMat(0xff2b45, { emissive: 0xff1133, emissiveIntensity: 0.85, roughness: 0.25 });
+      const earTip = makeMat(0x111827, { roughness: 0.5 });
+      const hatRed = makeMat(0xd92638);
+      const white = makeMat(0xf8fbff);
+
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.44, 6, 12), yellow);
+      body.position.y = 0.74;
+      body.castShadow = true;
+      group.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 12), yellow);
+      head.position.set(0, 1.38, 0.04);
+      head.castShadow = true;
+      group.add(head);
+
+      // Glowing rosy electric cheeks!
+      for (const cx of [-0.24, 0.24]) {
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), cheekRed);
+        cheek.position.set(cx, 1.32, 0.36);
+        group.add(cheek);
+      }
+
+      // Iconic long black-tipped pointed ears
+      for (const side of [-1, 1]) {
+        const earGroup = new THREE.Group();
+        earGroup.position.set(side * 0.22, 1.72, 0);
+        earGroup.rotation.z = -side * 0.48;
+        const earBase = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.52, 8), yellow);
+        earBase.position.y = 0.22;
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 8), earTip);
+        tip.position.y = 0.44;
+        earGroup.add(earBase, tip);
+        group.add(earGroup);
+      }
+
+      // Tiny festive Santa Hat perched between Pikachu's ears!
+      const brim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.065, 6, 14), white);
+      brim.rotation.x = Math.PI / 2;
+      brim.position.set(0, 1.74, 0.02);
+      const hat = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 10), hatRed);
+      hat.position.set(0.05, 1.98, -0.02);
+      hat.rotation.z = -0.22;
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), white);
+      pom.position.set(0.14, 2.2, -0.04);
+      group.add(brim, hat, pom);
+
+      // Zig-zag lightning bolt tail via TubeGeometry!
+      const boltCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.56, -0.34),
+        new THREE.Vector3(0.18, 0.78, -0.58),
+        new THREE.Vector3(-0.08, 1.02, -0.78),
+        new THREE.Vector3(0.26, 1.38, -1.04)
+      ]);
+      const tail = new THREE.Mesh(new THREE.TubeGeometry(boltCurve, 10, 0.07, 6, false), yellow);
+      tail.castShadow = true;
+      group.add(tail);
+
+      // Happy waving paw
+      const paw = new THREE.Group();
+      paw.position.set(0.4, 0.92, 0.16);
+      const pawMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.22, 4, 8), yellow);
+      pawMesh.position.y = 0.1;
+      paw.add(pawMesh);
+      group.add(paw);
+      armPart = paw;
+
+      if (glowTex) {
+        const spark = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: glowTex,
+            color: 0xffe066,
+            transparent: true,
+            opacity: 0.45,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        spark.scale.set(2.2, 2.2, 1);
+        spark.position.set(0, 1.2, 0.1);
+        group.add(spark);
+        noseGlow = spark;
+      }
+
+      eyeGroup = addEyes(group, 1.46, 0.36, 0.15, 0x1e293b, 0.075);
+      break;
+    }
+
+    case "eevee": {
+      tagLabel = "EEVEE";
+      tagColor = "#fbbf24";
+      tagY = 2.25;
+      shadowR = 0.85;
+      const fur = makeMat(0xa46b3e, { roughness: 0.78 });
+      const cream = makeMat(0xfef3c7, { roughness: 0.82 });
+      const earDark = makeMat(0x4b2e19, { roughness: 0.8 });
+
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.48, 6, 12), fur);
+      body.rotation.x = Math.PI / 2;
+      body.position.set(0, 0.56, 0);
+      body.castShadow = true;
+      group.add(body);
+
+      for (const [lx, lz] of [
+        [-0.2, 0.28],
+        [0.2, 0.28],
+        [-0.2, -0.28],
+        [0.2, -0.28]
+      ]) {
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.24, 4, 8), fur);
+        leg.position.set(lx, 0.24, lz);
+        group.add(leg);
+      }
+
+      // Signature fluffy cream Eevee mane ruff!
+      const ruff = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.14, 8, 14), cream);
+      ruff.position.set(0, 0.78, 0.34);
+      group.add(ruff);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), fur);
+      head.position.set(0, 1.0, 0.48);
+      head.castShadow = true;
+      group.add(head);
+
+      // Big expressive upright fox ears
+      for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 6), fur);
+        ear.position.set(side * 0.26, 1.44, 0.42);
+        ear.rotation.z = -side * 0.42;
+        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.34, 6), earDark);
+        inner.position.set(side * 0.26, 1.42, 0.48);
+        inner.rotation.z = -side * 0.42;
+        group.add(ear, inner);
+      }
+
+      // Sweeping fluffy cream-tipped fox tail via TubeGeometry
+      const eeveeTailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.62, -0.42),
+        new THREE.Vector3(0, 0.86, -0.78),
+        new THREE.Vector3(0, 1.24, -0.92)
+      ]);
+      const tailMain = new THREE.Mesh(new THREE.TubeGeometry(eeveeTailCurve, 10, 0.13, 8, false), fur);
+      const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), cream);
+      tailTip.position.set(0, 1.26, -0.92);
+      group.add(tailMain, tailTip);
+
+      // Cute rolling snowball in front of Eevee's paws!
+      const rollBall = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 12, 10),
+        makeMat(0xf4f9ff, { emissive: 0xbae6fd, emissiveIntensity: 0.25, roughness: 0.72 })
+      );
+      rollBall.position.set(0, 0.34, 1.05);
+      rollBall.castShadow = true;
+      group.add(rollBall);
+      spinPart = rollBall;
+
+      eyeGroup = addEyes(group, 1.06, 0.76, 0.13, 0x7c2d12, 0.07);
       break;
     }
 

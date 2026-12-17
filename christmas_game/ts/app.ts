@@ -86,6 +86,7 @@ export class ChristmasFpsApp {
   private lastSpokenText = "";
   private lastMusicPhase = "";
   private albumOpen = false;
+  private menuExpanded = false;
   private hasSavedRun = false;
   private lastTime = 0;
   private rafId = 0;
@@ -370,6 +371,25 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnJapan")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.visitPokemonJapan();
+      this.music.selectSong("sakura_bells");
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnMenu")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.menuExpanded = !this.menuExpanded;
+      const row = el<HTMLElement>("hudToggleRow");
+      const btn = el<HTMLButtonElement>("btnMenu");
+      if (row) row.classList.toggle("menu-collapsed", !this.menuExpanded);
+      if (btn) {
+        btn.setAttribute("aria-expanded", String(this.menuExpanded));
+        btn.textContent = this.menuExpanded ? "Close Menu" : "Menu";
+      }
+    });
+
     el<HTMLButtonElement>("btnAlbum")?.addEventListener("click", () => {
       this.audio.unlock();
       this.albumOpen = !this.albumOpen;
@@ -523,7 +543,7 @@ export class ChristmasFpsApp {
       } else if (phaseKey === "jingle_square") {
         this.music.selectSong(this.sim.questAStage === "complete" ? "hippo_song" : "rudolph");
       } else if (phaseKey === "ice_cavern") {
-        this.music.selectSong("frosty");
+        this.music.selectSong("sakura_bells");
       } else if (phaseKey === "santas_workshop") {
         this.music.selectSong("santa_claus");
       } else if (phaseKey === "seattle_sonic") {
@@ -579,7 +599,8 @@ export class ChristmasFpsApp {
         santa_claus: "Song: Santa Claus",
         we_wish: "Song: Merry Xmas",
         sonic_dash: "Song: Sonic Dash",
-        voxel_snow: "Song: Pixel Snow"
+        voxel_snow: "Song: Pixel Snow",
+        sakura_bells: "Song: Sakura"
       };
       const shortTitle = songShort[this.music.currentSong.id] ?? "Song: Christmas";
       if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
@@ -768,6 +789,8 @@ export class ChristmasFpsApp {
       summaryEl.textContent =
         `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal}` +
         ` | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal}` +
+        ` | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal}` +
+        ` | Springs: ${snap.springBounces}` +
         ` | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"}` +
         ` | Seattle Best Lap: ${lapStr}` +
         ` | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"}` +
@@ -800,7 +823,11 @@ export class ChristmasFpsApp {
         ["Santa Claus", snap.santaGateUnlocked],
         ["The Grinch (Redeemed)", snap.finaleUnlocked],
         ["Minecraft 6-Pack", snap.discoveredZones.includes("minecraft_park") || snap.minecraftHits > 0],
-        ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0]
+        ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0],
+        ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
+        ["Pikachu & Eevee", snap.pikachuEeveeMet],
+        ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
+        ["2P Brothers Co-op Team", snap.coopPlayed]
       ];
       const html = allStickers
         .map(

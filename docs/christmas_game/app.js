@@ -923,6 +923,9 @@ var __ChristmasFpsGame = (() => {
       this.p2Moving = false;
       this.sleighTourAngle = 0;
       this.springBounces = 0;
+      this.coopPlayed = false;
+      this.pikachuEeveeMet = false;
+      this.japanBuddyCheerTimer = 0;
       this.currentZone = "plaza";
       this.trackedZone = "jingle_square";
       this.discoveredZones = /* @__PURE__ */ new Set(["plaza"]);
@@ -1050,6 +1053,26 @@ var __ChristmasFpsGame = (() => {
       };
       this.pushSound("sonic_ring");
     }
+    visitPokemonJapan() {
+      this.phase = "explore";
+      this.x = 16.8;
+      this.z = 22.3;
+      this.jumpY = 0;
+      this.jumpVy = 0;
+      this.yaw = Math.PI * 0.75;
+      this.pitch = 0.05;
+      this.currentZone = "ice_cavern";
+      this.discoveredZones.add("ice_cavern");
+      const spec = LANDMARK_BY_ID.ice_cavern;
+      this.dialogue = {
+        speaker: "Pikachu & Charmander",
+        text: "Pika-pika! Welcome to snowy Mt. Fuji & Pokemon Japan Sanctuary! Walk through the red Torii gate to meet Eevee, Charmander, Jigglypuff & Mewtwo!",
+        portrait: spec.portraitImg ?? "img/saber_side.jpg",
+        accent: "#ff9ed2"
+      };
+      this.japanBuddyCheerTimer = 2.8;
+      this.pushSound("bell");
+    }
     startMcChallenge() {
       this.mcChallengeActive = true;
       this.mcChallengeTimer = 30;
@@ -1128,6 +1151,9 @@ var __ChristmasFpsGame = (() => {
       this.p2JumpVy = 0;
       this.springBounces = 0;
       this.sleighTourAngle = 0;
+      this.coopPlayed = false;
+      this.pikachuEeveeMet = false;
+      this.japanBuddyCheerTimer = 0;
       this.minecraftHits = 0;
       this.mcChallengeActive = false;
       this.mcChallengeTimer = 0;
@@ -1177,6 +1203,13 @@ var __ChristmasFpsGame = (() => {
       this.mcTrophyUnlocked = save.mcTrophyUnlocked === true;
       this.diamondShovel = this.mcTrophyUnlocked;
       this.seattleBestLapTime = save.seattleBestLapTime ?? null;
+      this.springBounces = save.springBounces ?? 0;
+      this.coopPlayed = save.coopPlayed === true;
+      this.pikachuEeveeMet = save.pikachuEeveeMet === true;
+      const savedSnowmen = Math.min(this.snowmanPads.length, Math.max(0, save.snowmenBuilt ?? 0));
+      for (let i = 0; i < savedSnowmen; i += 1) {
+        this.snowmanPads[i].stage = 3;
+      }
       this.syncCompletedQuestWorldFlags();
       this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
       if (this.santaGateUnlocked) {
@@ -1203,6 +1236,10 @@ var __ChristmasFpsGame = (() => {
         foundLetters: this.secretLetters.filter((l) => l.found).map((l) => l.id),
         mcTrophyUnlocked: this.mcTrophyUnlocked,
         seattleBestLapTime: this.seattleBestLapTime,
+        snowmenBuilt: this.snowmanPads.filter((p) => p.stage >= 3).length,
+        springBounces: this.springBounces,
+        coopPlayed: this.coopPlayed,
+        pikachuEeveeMet: this.pikachuEeveeMet,
         santaGateUnlocked: this.santaGateUnlocked,
         act4Stage: this.act4Stage,
         finaleUnlocked: this.finaleUnlocked,
@@ -1226,6 +1263,8 @@ var __ChristmasFpsGame = (() => {
     setCoopMode(enabled) {
       this.coopMode = enabled;
       if (enabled) {
+        this.coopPlayed = true;
+        this.saveDirty = true;
         this.activeHero = "john";
         const rightX = Math.cos(this.yaw);
         const rightZ = Math.sin(this.yaw);
@@ -1436,6 +1475,7 @@ var __ChristmasFpsGame = (() => {
       }
       this.speedBoostTimer = Math.max(0, this.speedBoostTimer - dt);
       this.seattleFireworksTimer = Math.max(0, this.seattleFireworksTimer - dt);
+      this.japanBuddyCheerTimer = Math.max(0, this.japanBuddyCheerTimer - dt);
       if (this.seattleLapActive && this.phase === "explore") {
         this.seattleLapTime += dt;
       }
@@ -1570,6 +1610,8 @@ var __ChristmasFpsGame = (() => {
         snowmenBuilt: this.snowmanPads.filter((p) => p.stage >= 3).length,
         snowmenTotal: this.snowmanPads.length,
         springBounces: this.springBounces,
+        coopPlayed: this.coopPlayed,
+        pikachuEeveeMet: this.pikachuEeveeMet,
         currentZone: this.currentZone,
         trackedZone: this.trackedZone,
         discoveredZones: [...this.discoveredZones],
@@ -2118,6 +2160,14 @@ var __ChristmasFpsGame = (() => {
           return;
         }
       }
+      if (Math.hypot(this.x - 20.2, this.z - 29.5) <= 4.3) {
+        this.interactPrompt = "Play with Pikachu (E)";
+        return;
+      }
+      if (Math.hypot(this.x - 24.8, this.z - 25) <= 4.3) {
+        this.interactPrompt = "Roll Snowball with Eevee (E)";
+        return;
+      }
       if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
         this.interactPrompt = "Start 30s MC Challenge (E)";
         return;
@@ -2160,6 +2210,27 @@ var __ChristmasFpsGame = (() => {
           this.advanceSnowmanPad(pad);
           return;
         }
+      }
+      if (Math.hypot(this.x - 20.2, this.z - 29.5) <= 4.8) {
+        this.pikachuEeveeMet = true;
+        this.saveDirty = true;
+        this.japanBuddyCheerTimer = 3.2;
+        this.pushSound("sonic_ring");
+        this.pushVfx({ kind: "shockwave", x: 20.2, y: 1, z: 29.5, color: 16436245, scale: 5.5 });
+        this.pushVfx({ kind: "burst", x: 20.2, y: 1.8, z: 29.5, color: 16769126, scale: 4 });
+        this.snowballToast = "PIKA-PIKA! Santa-Hat Pikachu sparks golden holiday lightning under Mt. Fuji!";
+        this.snowballToastTimer = 3.2;
+        return;
+      }
+      if (Math.hypot(this.x - 24.8, this.z - 25) <= 4.8) {
+        this.pikachuEeveeMet = true;
+        this.saveDirty = true;
+        this.japanBuddyCheerTimer = 3.2;
+        this.pushSound("collect");
+        this.pushVfx({ kind: "voxel_snow_burst", x: 24.8, y: 1.2, z: 25, color: 16777215, scale: 3.5 });
+        this.snowballToast = "EEV-EE! Eevee happily rolls a giant sparkling snowball beneath the winter sakura!";
+        this.snowballToastTimer = 3.2;
+        return;
       }
       if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
         this.startMcChallenge();
@@ -39873,6 +39944,8 @@ void main() {
     "charmander",
     "jigglypuff",
     "mewtwo",
+    "pikachu",
+    "eevee",
     "tom",
     "jerry"
   ];
@@ -40043,6 +40116,17 @@ void main() {
     ctx.beginPath();
     ctx.arc(sx, sz, 3, 0, Math.PI * 2);
     ctx.fill();
+    if (sim.coopMode) {
+      const bx = (sim.brotherPose.x - sim.x) * scale;
+      const bz = (sim.brotherPose.z - sim.z) * scale;
+      ctx.fillStyle = "#ff4b5c";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(bx, bz, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
@@ -40062,12 +40146,29 @@ void main() {
   }
   function buildKeepsakeSpec(snap, rawNote) {
     const squadNames = snap.squadUnlocked.length > 0 ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ") : "Saber, Santa, Rudolph, Hippo, Tom & Jerry, Pokemon Trio";
+    const highlights = [
+      `Snowmen ${snap.snowmenBuilt}/${snap.snowmenTotal}`,
+      `Springs ${snap.springBounces}`
+    ];
+    if (snap.discoveredZones.includes("ice_cavern") || snap.pikachuEeveeMet) {
+      highlights.push("Mt. Fuji Japan");
+    }
+    if (snap.coopPlayed) {
+      highlights.push("2P Co-op Badge");
+    }
+    if (snap.mcTrophyUnlocked) {
+      highlights.push("MC Trophy");
+    }
+    if (snap.goldenCrownUnlocked) {
+      highlights.push("Golden Crown");
+    }
     return {
       width: 1080,
       height: 1440,
       headline: "Merry Christmas 2026, John & Luke!",
       subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
       squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`,
+      highlightsLine: `2026 Highlights: ${highlights.join(" | ")}`,
       customNote: sanitizeKeepsakeNote(rawNote)
     };
   }
@@ -40148,17 +40249,20 @@ void main() {
     ctx.fillText(spec.subtitle, 540, 1058);
     ctx.fillStyle = "#dceaff";
     ctx.font = "bold 24px sans-serif";
-    ctx.fillText("Heroes: John (Star Scout) & Luke (Buddy Captain)", 540, 1185);
+    ctx.fillText("Heroes: John (Star Scout) & Luke (Buddy Captain)", 540, 1165);
     ctx.fillStyle = "#ffd76a";
     ctx.font = "22px sans-serif";
-    ctx.fillText(spec.squadLine.slice(0, 74), 540, 1235);
+    ctx.fillText(spec.squadLine.slice(0, 74), 540, 1210);
     if (spec.squadLine.length > 74) {
-      ctx.fillText(spec.squadLine.slice(74), 540, 1270);
+      ctx.fillText(spec.squadLine.slice(74), 540, 1242);
     }
+    ctx.fillStyle = "#93e5ff";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText(spec.highlightsLine, 540, 1278);
     if (spec.customNote) {
       ctx.fillStyle = "#fff3a6";
-      ctx.font = "italic bold 28px sans-serif";
-      ctx.fillText(`"${spec.customNote}"`, 540, 1318);
+      ctx.font = "italic bold 26px sans-serif";
+      ctx.fillText(`"${spec.customNote}"`, 540, 1322);
     }
     ctx.fillStyle = "rgba(255, 249, 230, 0.8)";
     ctx.font = "italic 22px sans-serif";
@@ -40209,6 +40313,9 @@ void main() {
   var G7 = [59, 65, 67];
   var D_MIN = [62, 65, 69];
   var A_MIN = [60, 64, 69];
+  var JP_D = [62, 69, 74];
+  var JP_G = [67, 71, 74];
+  var JP_A = [64, 69, 73];
   var CHRISTMAS_SONGS = [
     {
       id: "rudolph",
@@ -40517,6 +40624,37 @@ void main() {
         { midi: 64, beats: 1.5, bass: 57, chord: A_MIN },
         { midi: 60, beats: 2.5, bass: 48, chord: C_MAJ },
         { midi: 0, beats: 1 }
+      ]
+    },
+    {
+      id: "sakura_bells",
+      title: "Sakura Winter Bells (Japan)",
+      bpm: 118,
+      notes: [
+        // Sparkling Japanese pentatonic koto-and-bell winter melody for Pokemon Japan Sanctuary!
+        { midi: 69, beats: 1, bass: 50, chord: JP_D },
+        { midi: 69, beats: 1 },
+        { midi: 71, beats: 2, bass: 55, chord: JP_G },
+        { midi: 69, beats: 1, bass: 50, chord: JP_D },
+        { midi: 69, beats: 1 },
+        { midi: 71, beats: 2, bass: 55, chord: JP_G },
+        { midi: 69, beats: 1, bass: 50, chord: JP_D },
+        { midi: 71, beats: 1 },
+        { midi: 74, beats: 1, bass: 57, chord: JP_A },
+        { midi: 71, beats: 1 },
+        { midi: 69, beats: 1, bass: 50, chord: JP_D },
+        { midi: 66, beats: 1 },
+        { midi: 64, beats: 2, bass: 57, chord: JP_A },
+        { midi: 62, beats: 1, bass: 50, chord: JP_D },
+        { midi: 64, beats: 1 },
+        { midi: 66, beats: 1, bass: 55, chord: JP_G },
+        { midi: 69, beats: 1 },
+        { midi: 74, beats: 1.5, bass: 50, chord: JP_D },
+        { midi: 76, beats: 0.5 },
+        { midi: 74, beats: 1, bass: 57, chord: JP_A },
+        { midi: 71, beats: 1 },
+        { midi: 69, beats: 2.5, bass: 50, chord: JP_D },
+        { midi: 0, beats: 0.5 }
       ]
     }
   ];
@@ -42166,6 +42304,143 @@ void main() {
         eyeGroup = addEyes(group, 2.26, 0.33, 0.14, 11032055, 0.08);
         break;
       }
+      case "pikachu": {
+        tagLabel = "PIKACHU";
+        tagColor = "#facc15";
+        tagY = 2.45;
+        shadowR = 0.78;
+        const yellow = makeMat(16436245, { emissive: 8736014, emissiveIntensity: 0.16, roughness: 0.45 });
+        const cheekRed = makeMat(16722757, { emissive: 16716083, emissiveIntensity: 0.85, roughness: 0.25 });
+        const earTip = makeMat(1120295, { roughness: 0.5 });
+        const hatRed = makeMat(14231096);
+        const white = makeMat(16317439);
+        const body = new Mesh(new CapsuleGeometry(0.4, 0.44, 6, 12), yellow);
+        body.position.y = 0.74;
+        body.castShadow = true;
+        group.add(body);
+        const head = new Mesh(new SphereGeometry(0.4, 14, 12), yellow);
+        head.position.set(0, 1.38, 0.04);
+        head.castShadow = true;
+        group.add(head);
+        for (const cx of [-0.24, 0.24]) {
+          const cheek = new Mesh(new SphereGeometry(0.1, 8, 8), cheekRed);
+          cheek.position.set(cx, 1.32, 0.36);
+          group.add(cheek);
+        }
+        for (const side of [-1, 1]) {
+          const earGroup = new Group();
+          earGroup.position.set(side * 0.22, 1.72, 0);
+          earGroup.rotation.z = -side * 0.48;
+          const earBase = new Mesh(new ConeGeometry(0.11, 0.52, 8), yellow);
+          earBase.position.y = 0.22;
+          const tip = new Mesh(new ConeGeometry(0.06, 0.2, 8), earTip);
+          tip.position.y = 0.44;
+          earGroup.add(earBase, tip);
+          group.add(earGroup);
+        }
+        const brim = new Mesh(new TorusGeometry(0.24, 0.065, 6, 14), white);
+        brim.rotation.x = Math.PI / 2;
+        brim.position.set(0, 1.74, 0.02);
+        const hat = new Mesh(new ConeGeometry(0.24, 0.46, 10), hatRed);
+        hat.position.set(0.05, 1.98, -0.02);
+        hat.rotation.z = -0.22;
+        const pom = new Mesh(new SphereGeometry(0.08, 8, 8), white);
+        pom.position.set(0.14, 2.2, -0.04);
+        group.add(brim, hat, pom);
+        const boltCurve = new CatmullRomCurve3([
+          new Vector3(0, 0.56, -0.34),
+          new Vector3(0.18, 0.78, -0.58),
+          new Vector3(-0.08, 1.02, -0.78),
+          new Vector3(0.26, 1.38, -1.04)
+        ]);
+        const tail = new Mesh(new TubeGeometry(boltCurve, 10, 0.07, 6, false), yellow);
+        tail.castShadow = true;
+        group.add(tail);
+        const paw = new Group();
+        paw.position.set(0.4, 0.92, 0.16);
+        const pawMesh = new Mesh(new CapsuleGeometry(0.085, 0.22, 4, 8), yellow);
+        pawMesh.position.y = 0.1;
+        paw.add(pawMesh);
+        group.add(paw);
+        armPart = paw;
+        if (glowTex) {
+          const spark = new Sprite(
+            new SpriteMaterial({
+              map: glowTex,
+              color: 16769126,
+              transparent: true,
+              opacity: 0.45,
+              blending: AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          spark.scale.set(2.2, 2.2, 1);
+          spark.position.set(0, 1.2, 0.1);
+          group.add(spark);
+          noseGlow = spark;
+        }
+        eyeGroup = addEyes(group, 1.46, 0.36, 0.15, 1976635, 0.075);
+        break;
+      }
+      case "eevee": {
+        tagLabel = "EEVEE";
+        tagColor = "#fbbf24";
+        tagY = 2.25;
+        shadowR = 0.85;
+        const fur = makeMat(10775358, { roughness: 0.78 });
+        const cream = makeMat(16708551, { roughness: 0.82 });
+        const earDark = makeMat(4927001, { roughness: 0.8 });
+        const body = new Mesh(new CapsuleGeometry(0.32, 0.48, 6, 12), fur);
+        body.rotation.x = Math.PI / 2;
+        body.position.set(0, 0.56, 0);
+        body.castShadow = true;
+        group.add(body);
+        for (const [lx, lz] of [
+          [-0.2, 0.28],
+          [0.2, 0.28],
+          [-0.2, -0.28],
+          [0.2, -0.28]
+        ]) {
+          const leg = new Mesh(new CapsuleGeometry(0.08, 0.24, 4, 8), fur);
+          leg.position.set(lx, 0.24, lz);
+          group.add(leg);
+        }
+        const ruff = new Mesh(new TorusGeometry(0.3, 0.14, 8, 14), cream);
+        ruff.position.set(0, 0.78, 0.34);
+        group.add(ruff);
+        const head = new Mesh(new SphereGeometry(0.32, 14, 12), fur);
+        head.position.set(0, 1, 0.48);
+        head.castShadow = true;
+        group.add(head);
+        for (const side of [-1, 1]) {
+          const ear = new Mesh(new ConeGeometry(0.14, 0.52, 6), fur);
+          ear.position.set(side * 0.26, 1.44, 0.42);
+          ear.rotation.z = -side * 0.42;
+          const inner = new Mesh(new ConeGeometry(0.075, 0.34, 6), earDark);
+          inner.position.set(side * 0.26, 1.42, 0.48);
+          inner.rotation.z = -side * 0.42;
+          group.add(ear, inner);
+        }
+        const eeveeTailCurve = new CatmullRomCurve3([
+          new Vector3(0, 0.62, -0.42),
+          new Vector3(0, 0.86, -0.78),
+          new Vector3(0, 1.24, -0.92)
+        ]);
+        const tailMain = new Mesh(new TubeGeometry(eeveeTailCurve, 10, 0.13, 8, false), fur);
+        const tailTip = new Mesh(new SphereGeometry(0.18, 10, 8), cream);
+        tailTip.position.set(0, 1.26, -0.92);
+        group.add(tailMain, tailTip);
+        const rollBall = new Mesh(
+          new SphereGeometry(0.32, 12, 10),
+          makeMat(16054783, { emissive: 12248829, emissiveIntensity: 0.25, roughness: 0.72 })
+        );
+        rollBall.position.set(0, 0.34, 1.05);
+        rollBall.castShadow = true;
+        group.add(rollBall);
+        spinPart = rollBall;
+        eyeGroup = addEyes(group, 1.06, 0.76, 0.13, 8138002, 0.07);
+        break;
+      }
       case "snow_golem": {
         tagLabel = "SNOW-GOLEM";
         tagColor = "#62e2ff";
@@ -42773,6 +43048,8 @@ void main() {
       this.shovelDiamondHalo = null;
       this.shovelSnowHeap = null;
       this.heroCrownGroup = null;
+      this.p1OverheadBadge = null;
+      this.p2OverheadBadge = null;
       this.saberRig = null;
       this.cameraPreset = "normal";
       this.lastCameraDistFromHero = 0;
@@ -43073,6 +43350,12 @@ void main() {
             this.heroCrownGroup.rotation.y = sim.elapsed * 1.4;
           }
         }
+        if (this.p1OverheadBadge) {
+          this.p1OverheadBadge.visible = sim.coopMode;
+        }
+        if (this.p2OverheadBadge) {
+          this.p2OverheadBadge.visible = sim.coopMode;
+        }
         this.lukeLauncherTool.visible = !isJohn;
         const targetFov = sim.speedBoostTimer > 0 ? 76 : 68;
         if (Math.abs(this.camera.fov - targetFov) > 0.08) {
@@ -43338,6 +43621,7 @@ void main() {
         hasSeattleGreatWheel: this.hasSeattleGreatWheel,
         hasJapanPokemonBackdrop: this.hasJapanPokemonBackdrop,
         japanLandmarkCount: this.japanLandmarkCount,
+        hasCoopOverheadBadges: true,
         hasSculptedSaber: this.saberRig !== null,
         hasAuroraCurtain: this.auroraMesh !== null,
         fairytaleDetailCount: this.fairytaleDetailCount,
@@ -44953,6 +45237,8 @@ void main() {
         ["jerry", 34, 0, -2],
         ["charmander", 22.8, 0, 26.2],
         ["jigglypuff", 23, 0, 31.8],
+        ["pikachu", 20.2, 0, 29.5],
+        ["eevee", 24.8, 0, 25],
         ["snow_golem", 26.2, 0, 34.4],
         ["mewtwo", 28.8, 0.35, 36.2],
         ["santa", 0, 0, -50.2],
@@ -45183,6 +45469,8 @@ void main() {
         "charmander",
         "jigglypuff",
         "mewtwo",
+        "pikachu",
+        "eevee",
         "snow_golem",
         "santa",
         "grinch"
@@ -45278,6 +45566,22 @@ void main() {
           if (rig.spinPart) {
             rig.spinPart.rotation.y = sim.elapsed * 1.9;
             rig.spinPart.rotation.z = Math.sin(sim.elapsed * 1.3) * 0.35;
+          }
+        } else if (id === "pikachu") {
+          const cheer = sim.japanBuddyCheerTimer > 0;
+          const hopAmp = cheer ? 0.62 : 0.2;
+          group.position.set(20.2, Math.abs(Math.sin(sim.elapsed * (cheer ? 9.5 : 5))) * hopAmp, 29.5);
+          if (rig.armPart) rig.armPart.rotation.z = -0.3 + Math.sin(sim.elapsed * 8) * 0.45;
+          if (rig.noseGlow) {
+            const s = (cheer ? 3 : 1.9) + Math.sin(sim.elapsed * 10) * 0.35;
+            rig.noseGlow.scale.set(s, s, 1);
+            rig.noseGlow.material.opacity = cheer ? 0.85 : 0.42;
+          }
+        } else if (id === "eevee") {
+          const cheer = sim.japanBuddyCheerTimer > 0;
+          group.position.set(24.8, Math.abs(Math.sin(sim.elapsed * (cheer ? 8.5 : 4.2))) * (cheer ? 0.45 : 0.14), 25);
+          if (rig.spinPart) {
+            rig.spinPart.rotation.x = sim.elapsed * (cheer ? 7.5 : 3.2);
           }
         } else if (id === "snow_golem") {
           const asleep = sim.questCStage === "find_star" || sim.questCStage === "complete";
@@ -45508,6 +45812,13 @@ void main() {
       this.heroRightArm.add(this.lukeLauncherTool);
       this.activeHeroGroup.add(this.heroRightArm);
       this.activeHeroGroup.add(this.createContactShadow(0.75));
+      const p1Tag = this.createOverheadBadge("P1 JOHN", "#38bdf8");
+      if (p1Tag) {
+        p1Tag.position.set(0, 2.95, 0);
+        p1Tag.visible = false;
+        this.activeHeroGroup.add(p1Tag);
+        this.p1OverheadBadge = p1Tag;
+      }
       this.scene.add(this.activeHeroGroup);
       const saberRig = createSculptedSaber(this.glowTex, this.shadowTex);
       this.saberRig = saberRig;
@@ -45567,6 +45878,13 @@ void main() {
       this.brotherRightArm.add(broArmMesh, broMitten, this.brotherLauncher);
       this.brotherGroup.add(this.brotherRightArm);
       this.brotherGroup.add(this.createContactShadow(0.65));
+      const p2Tag = this.createOverheadBadge("P2 LUKE", "#ff6b6b");
+      if (p2Tag) {
+        p2Tag.position.set(0, 2.82, 0);
+        p2Tag.visible = false;
+        this.brotherGroup.add(p2Tag);
+        this.p2OverheadBadge = p2Tag;
+      }
       this.scene.add(this.brotherGroup);
     }
     buildFallingSnow() {
@@ -46301,6 +46619,8 @@ void main() {
         charmander: 2.1,
         jigglypuff: 1.9,
         mewtwo: 2.8,
+        pikachu: 1.75,
+        eevee: 1.55,
         tom: 2.3,
         jerry: 1.6
       };
@@ -46317,6 +46637,33 @@ void main() {
           this.glbLoadedSlots = loaded;
         })
       );
+    }
+    createOverheadBadge(label, accent) {
+      if (typeof document === "undefined") return null;
+      const canvas = document.createElement("canvas");
+      canvas.width = 220;
+      canvas.height = 56;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.fillStyle = "rgba(10, 22, 46, 0.88)";
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 204, 40, 20);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, 110, 29);
+      const tex = new CanvasTexture(canvas);
+      tex.colorSpace = SRGBColorSpace;
+      const sprite = new Sprite(
+        new SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+      );
+      sprite.scale.set(1.85, 0.46, 1);
+      return sprite;
     }
   };
 
@@ -46393,6 +46740,10 @@ void main() {
         foundLetters: Array.isArray(parsed.foundLetters) ? parsed.foundLetters : [],
         mcTrophyUnlocked: parsed.mcTrophyUnlocked === true,
         seattleBestLapTime: typeof parsed.seattleBestLapTime === "number" && Number.isFinite(parsed.seattleBestLapTime) ? parsed.seattleBestLapTime : null,
+        snowmenBuilt: typeof parsed.snowmenBuilt === "number" ? parsed.snowmenBuilt : 0,
+        springBounces: typeof parsed.springBounces === "number" ? parsed.springBounces : 0,
+        coopPlayed: parsed.coopPlayed === true,
+        pikachuEeveeMet: parsed.pikachuEeveeMet === true,
         santaGateUnlocked: parsed.santaGateUnlocked === true,
         act4Stage,
         finaleUnlocked: parsed.finaleUnlocked === true,
@@ -46452,6 +46803,7 @@ void main() {
       this.lastSpokenText = "";
       this.lastMusicPhase = "";
       this.albumOpen = false;
+      this.menuExpanded = false;
       this.hasSavedRun = false;
       this.lastTime = 0;
       this.rafId = 0;
@@ -46474,7 +46826,7 @@ void main() {
           } else if (phaseKey === "jingle_square") {
             this.music.selectSong(this.sim.questAStage === "complete" ? "hippo_song" : "rudolph");
           } else if (phaseKey === "ice_cavern") {
-            this.music.selectSong("frosty");
+            this.music.selectSong("sakura_bells");
           } else if (phaseKey === "santas_workshop") {
             this.music.selectSong("santa_claus");
           } else if (phaseKey === "seattle_sonic") {
@@ -46734,6 +47086,23 @@ void main() {
         this.sim.visitSeattleSonic();
         this.syncDom();
       });
+      el("btnJapan")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.visitPokemonJapan();
+        this.music.selectSong("sakura_bells");
+        this.syncDom();
+      });
+      el("btnMenu")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.menuExpanded = !this.menuExpanded;
+        const row = el("hudToggleRow");
+        const btn = el("btnMenu");
+        if (row) row.classList.toggle("menu-collapsed", !this.menuExpanded);
+        if (btn) {
+          btn.setAttribute("aria-expanded", String(this.menuExpanded));
+          btn.textContent = this.menuExpanded ? "Close Menu" : "Menu";
+        }
+      });
       el("btnAlbum")?.addEventListener("click", () => {
         this.audio.unlock();
         this.albumOpen = !this.albumOpen;
@@ -46874,7 +47243,8 @@ void main() {
           santa_claus: "Song: Santa Claus",
           we_wish: "Song: Merry Xmas",
           sonic_dash: "Song: Sonic Dash",
-          voxel_snow: "Song: Pixel Snow"
+          voxel_snow: "Song: Pixel Snow",
+          sakura_bells: "Song: Sakura"
         };
         const shortTitle = songShort[this.music.currentSong.id] ?? "Song: Christmas";
         if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
@@ -47013,7 +47383,7 @@ void main() {
       const summaryEl = el("albumSummary");
       if (summaryEl) {
         const lapStr = snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
-        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
+        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
       }
       const lettersEl = el("albumLetters");
       if (lettersEl) {
@@ -47036,7 +47406,11 @@ void main() {
           ["Santa Claus", snap.santaGateUnlocked],
           ["The Grinch (Redeemed)", snap.finaleUnlocked],
           ["Minecraft 6-Pack", snap.discoveredZones.includes("minecraft_park") || snap.minecraftHits > 0],
-          ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0]
+          ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0],
+          ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
+          ["Pikachu & Eevee", snap.pikachuEeveeMet],
+          ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
+          ["2P Brothers Co-op Team", snap.coopPlayed]
         ];
         const html = allStickers.map(
           ([name, unlocked]) => `<span class="sticker-chip ${unlocked ? "unlocked" : "locked"}">${unlocked ? "[*] " : "[ ] "}${name}</span>`

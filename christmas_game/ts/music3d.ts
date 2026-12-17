@@ -6,7 +6,8 @@ export type SongId =
   | "santa_claus"
   | "we_wish"
   | "sonic_dash"
-  | "voxel_snow";
+  | "voxel_snow"
+  | "sakura_bells";
 
 export interface MusicNote {
   /** MIDI note number, or 0 for rest */
@@ -32,6 +33,9 @@ const G_MAJ = [59, 62, 67] as const;
 const G7 = [59, 65, 67] as const;
 const D_MIN = [62, 65, 69] as const;
 const A_MIN = [60, 64, 69] as const;
+const JP_D = [62, 69, 74] as const;
+const JP_G = [67, 71, 74] as const;
+const JP_A = [64, 69, 73] as const;
 
 export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
   {
@@ -341,6 +345,37 @@ export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
       { midi: 64, beats: 1.5, bass: 57, chord: A_MIN },
       { midi: 60, beats: 2.5, bass: 48, chord: C_MAJ },
       { midi: 0, beats: 1.0 }
+    ]
+  },
+  {
+    id: "sakura_bells",
+    title: "Sakura Winter Bells (Japan)",
+    bpm: 118,
+    notes: [
+      // Sparkling Japanese pentatonic koto-and-bell winter melody for Pokemon Japan Sanctuary!
+      { midi: 69, beats: 1.0, bass: 50, chord: JP_D },
+      { midi: 69, beats: 1.0 },
+      { midi: 71, beats: 2.0, bass: 55, chord: JP_G },
+      { midi: 69, beats: 1.0, bass: 50, chord: JP_D },
+      { midi: 69, beats: 1.0 },
+      { midi: 71, beats: 2.0, bass: 55, chord: JP_G },
+      { midi: 69, beats: 1.0, bass: 50, chord: JP_D },
+      { midi: 71, beats: 1.0 },
+      { midi: 74, beats: 1.0, bass: 57, chord: JP_A },
+      { midi: 71, beats: 1.0 },
+      { midi: 69, beats: 1.0, bass: 50, chord: JP_D },
+      { midi: 66, beats: 1.0 },
+      { midi: 64, beats: 2.0, bass: 57, chord: JP_A },
+      { midi: 62, beats: 1.0, bass: 50, chord: JP_D },
+      { midi: 64, beats: 1.0 },
+      { midi: 66, beats: 1.0, bass: 55, chord: JP_G },
+      { midi: 69, beats: 1.0 },
+      { midi: 74, beats: 1.5, bass: 50, chord: JP_D },
+      { midi: 76, beats: 0.5 },
+      { midi: 74, beats: 1.0, bass: 57, chord: JP_A },
+      { midi: 71, beats: 1.0 },
+      { midi: 69, beats: 2.5, bass: 50, chord: JP_D },
+      { midi: 0, beats: 0.5 }
     ]
   }
 ];

@@ -39,6 +39,10 @@ export function parseSaveData(raw: string | null): SaveData | null {
         typeof parsed.seattleBestLapTime === "number" && Number.isFinite(parsed.seattleBestLapTime)
           ? parsed.seattleBestLapTime
           : null,
+      snowmenBuilt: typeof parsed.snowmenBuilt === "number" ? parsed.snowmenBuilt : 0,
+      springBounces: typeof parsed.springBounces === "number" ? parsed.springBounces : 0,
+      coopPlayed: parsed.coopPlayed === true,
+      pikachuEeveeMet: parsed.pikachuEeveeMet === true,
       santaGateUnlocked: parsed.santaGateUnlocked === true,
       act4Stage,
       finaleUnlocked: parsed.finaleUnlocked === true,

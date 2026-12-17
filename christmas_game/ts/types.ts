@@ -297,6 +297,10 @@ export interface SaveData {
   foundLetters: string[];
   mcTrophyUnlocked: boolean;
   seattleBestLapTime: number | null;
+  snowmenBuilt?: number;
+  springBounces?: number;
+  coopPlayed?: boolean;
+  pikachuEeveeMet?: boolean;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
   finaleUnlocked: boolean;
@@ -318,6 +322,8 @@ export interface GameSnapshot {
   snowmenBuilt: number;
   snowmenTotal: number;
   springBounces: number;
+  coopPlayed: boolean;
+  pikachuEeveeMet: boolean;
   currentZone: ZoneId;
   trackedZone: ZoneId;
   discoveredZones: ZoneId[];
