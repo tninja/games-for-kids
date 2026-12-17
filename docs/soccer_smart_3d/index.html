@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1d28">
+  <meta name="description" content="Soccer Smart Lab 3D First-Person View! Check your shoulders, scan the 3D pitch, see Pro Vision shadows & offside lasers, and play Match Day Cup & Continuous Play.">
+  <title>Soccer Smart Lab 3D · First-Person Scanning</title>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="../soccer_smart/sim_kernel.js" defer></script>
+  <script src="../soccer_smart/data.js" defer></script>
+  <script src="app.js?v=3" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="top-left">
+        <a href="../index.html">&larr; All Games</a>
+        <button id="btn-menu" class="top-btn" type="button" hidden>Menu</button>
+      </div>
+      <div class="top-tools">
+        <button id="btn-cam-mode" class="top-btn primary-chip" type="button">View: First-Person (O)</button>
+        <button id="btn-provision" class="top-btn active" type="button">Pro Vision (V)</button>
+        <button id="btn-radar" class="top-btn active" type="button">Radar</button>
+        <button id="btn-night" class="top-btn" type="button">Day Match</button>
+        <button id="btn-sound" class="top-btn" type="button">Sound: ON</button>
+      </div>
+    </header>
+
+    <section id="viewport-wrap" class="viewport-wrap" aria-label="3D First-Person Soccer Pitch">
+      <canvas id="stadium-canvas" width="1080" height="620" aria-label="Interactive 3D soccer stadium"></canvas>
+
+      <!-- Blind-spot shoulder-check directional prompts -->
+      <div id="blind-left" class="blind-hint blind-left" hidden>&larr; Check Left</div>
+      <div id="blind-right" class="blind-hint blind-right" hidden>Check Right &rarr;</div>
+
+      <!-- Top-center aim readout pill -->
+      <div id="aim-pill" class="aim-pill" hidden>PASS &rarr; MAYA</div>
+
+      <!-- Pro Blind-Scan 3.0s Countdown Bar -->
+      <div id="blind-timer" class="blind-timer" hidden>
+        <span id="blind-timer-text">PRO BLIND SCAN · NO RADAR · 3.0s</span>
+        <div class="blind-timer-track"><div id="blind-timer-fill" class="blind-timer-fill"></div></div>
+      </div>
+
+      <!-- Corner 2D tactical radar showing FPV view cone -->
+      <canvas id="radar-canvas" class="radar-canvas" width="128" height="176" aria-label="Tactical pitch radar" hidden></canvas>
+
+      <!-- Bottom FPV Shoulder-Check Bar -->
+      <div id="scan-bar" class="scan-bar" hidden>
+        <button id="btn-scan-left" class="scan-btn" type="button">&larr; Left Shoulder (Q)</button>
+        <span id="scan-badge" class="scan-badge">Scan Left / Right (Q / E)</span>
+        <button id="btn-scan-right" class="scan-btn" type="button">Right Shoulder (E) &rarr;</button>
+      </div>
+    </section>
+
+    <section id="coach-panel" class="coach-panel" aria-live="polite"></section>
+  </main>
+</body>
+</html>
