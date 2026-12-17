@@ -25,6 +25,7 @@ import type {
   RangeTarget,
   SaveData,
   SecretLetter,
+  SkyLantern,
   SnowballProjectile,
   SnowmanBuildPad,
   SonicRing,
@@ -35,6 +36,14 @@ import type {
 } from "./types";
 import {
   AIM_ASSIST_CONE,
+  CHURCH_BELL_X,
+  CHURCH_BELL_Z,
+  CHURCH_CANDLE_X,
+  CHURCH_CANDLE_Z,
+  CHURCH_FOOSBALL_X,
+  CHURCH_FOOSBALL_Z,
+  CHURCH_X,
+  CHURCH_Z,
   COLLIDERS,
   EYE_HEIGHT,
   FIREWORK_LAUNCHERS,
@@ -44,6 +53,8 @@ import {
   FOSTER_DOCK_Z,
   FOSTER_PARK_X,
   FOSTER_PARK_Z,
+  FOSTER_SAFEWAY_X,
+  FOSTER_SAFEWAY_Z,
   FOSTER_SOCCER_X,
   FOSTER_SOCCER_Z,
   GRINCH_ARENA_CENTER_X,
@@ -58,6 +69,7 @@ import {
   ICE_SLIDE_X,
   LANDMARKS,
   LANDMARK_BY_ID,
+  LANTERN_STANDS,
   MAX_PITCH,
   MIN_PITCH,
   PLAYER_RADIUS,
@@ -164,6 +176,20 @@ export class ChristmasFpsSimulation {
   soccerBallVx = 0;
   soccerBallVz = 0;
   soccerGoalsScored = 0;
+  soccerJohnGoals = 0;
+  soccerLukeGoals = 0;
+  safewayCocoaBought = false;
+  cocoaSteamTimer = 0;
+  emoteTimer = 0;
+  foosballOpen = false;
+  foosballPlayed = false;
+  foosballWon = false;
+  foosballWinFireworksTimer = 0;
+  churchChimesRung = false;
+  churchChimesTimer = 0;
+  churchCandlesLit = false;
+  lanternsReleased = 0;
+  skyLanterns: SkyLantern[] = [];
 
   currentZone: ZoneId = "plaza";
   trackedZone: ZoneId = "jingle_square";
@@ -248,6 +274,9 @@ export class ChristmasFpsSimulation {
   private prevSwap = false;
   private prevInteract = false;
   private prevSaber = false;
+  private prevEmote = false;
+  private lastSoccerKicker: HeroId = "john";
+  private cocoaSteamVfxTimer = 0;
   private tourSparkleTimer = 0;
   private skateSparkTimer = 0;
   private slideSprayTimer = 0;
@@ -372,6 +401,169 @@ export class ChristmasFpsSimulation {
     this.pushSound("bell");
   }
 
+  visitChurchCupertino(): void {
+    this.phase = "explore";
+    this.foosballOpen = false;
+    // Stand in the welcoming northeast courtyard facing Southwest toward the Church Sanctuary & Fellowship Foosball Table!
+    this.x = -30.5;
+    this.z = 26.8;
+    this.jumpY = 0;
+    this.jumpVy = 0;
+    this.bridgeY = 0;
+    this.yaw = -Math.PI * 0.76;
+    this.pitch = 0.05;
+    this.currentZone = "church_cupertino";
+    this.discoveredZones.add("church_cupertino");
+    const spec = LANDMARK_BY_ID.church_cupertino;
+    this.dialogue = {
+      speaker: spec.greetingSpeaker,
+      text: spec.greetingText,
+      portrait: spec.portraitImg ?? "img/christmas_tree.jpg",
+      accent: spec.beaconHex
+    };
+    this.pushSound("bell");
+  }
+
+  openFoosballTable(): void {
+    if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+    this.foosballOpen = true;
+    this.foosballPlayed = true;
+    this.photoMode = false;
+    this.dialogue = null;
+    this.saveDirty = true;
+    this.pushSound("collect");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "shockwave",
+      x: CHURCH_FOOSBALL_X,
+      y: 0.9,
+      z: CHURCH_FOOSBALL_Z,
+      color: 0xffe082,
+      scale: 5.0
+    });
+    this.snowballToast =
+      "FELLOWSHIP FOOSBALL 3D! Enjoy the Foosball Table at Home of Christ Cupertino!";
+    this.snowballToastTimer = 3.4;
+  }
+
+  closeFoosballTable(): void {
+    if (!this.foosballOpen) return;
+    this.foosballOpen = false;
+    this.pushSound("discover");
+    this.snowballToast = "Great match at Home of Christ Cupertino Fellowship Foosball!";
+    this.snowballToastTimer = 2.6;
+  }
+
+  recordFoosballVictory(): void {
+    this.foosballPlayed = true;
+    this.foosballWon = true;
+    this.foosballWinFireworksTimer = 4.6;
+    this.saveDirty = true;
+    this.pushSound("finale_fanfare");
+    this.pushSound("quest_complete");
+    this.pushVfx({
+      kind: "shockwave",
+      x: CHURCH_FOOSBALL_X,
+      y: 1.0,
+      z: CHURCH_FOOSBALL_Z,
+      color: 0xffd76a,
+      scale: 7.0
+    });
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: CHURCH_FOOSBALL_X,
+      y: 12.0,
+      z: CHURCH_FOOSBALL_Z,
+      color: 0x38bdf8,
+      scale: 9.0
+    });
+    this.snowballToast =
+      "FOOSBALL CHAMPION! Trophy Sticker Unlocked & Celebration Fireworks at Home of Christ!";
+    this.snowballToastTimer = 4.4;
+  }
+
+  releaseSkyLanterns(sx: number, sz: number, label: string): void {
+    const colors = [0xffd76a, 0xffb347, 0xff8c69, 0xffe49e, 0xff9ed2];
+    for (let i = 0; i < 5; i += 1) {
+      const a = (i / 5) * Math.PI * 2 + this.elapsed;
+      this.skyLanterns.push({
+        id: this.nextProjectileId++,
+        x: sx + Math.cos(a) * 1.1,
+        y: 1.4 + i * 0.25,
+        z: sz + Math.sin(a) * 1.1,
+        vy: 1.45 + (i % 3) * 0.28,
+        driftAngle: a,
+        life: 0,
+        maxLife: 18.0,
+        color: colors[i % colors.length]
+      });
+    }
+    while (this.skyLanterns.length > 30) {
+      this.skyLanterns.shift();
+    }
+    this.lanternsReleased += 5;
+    this.saveDirty = true;
+    this.pushSound("lullaby");
+    this.pushSound("bell");
+    this.pushVfx({ kind: "shockwave", x: sx, y: 1.1, z: sz, color: 0xffd76a, scale: 5.5 });
+    this.pushVfx({ kind: "burst", x: sx, y: 2.2, z: sz, color: 0xffc857, scale: 3.6 });
+    this.snowballToast = `MAKE A WISH! 5 glowing Christmas Sky Lanterns float up over ${label}!`;
+    this.snowballToastTimer = 3.8;
+  }
+
+  ringChurchChimes(): void {
+    this.churchChimesRung = true;
+    this.churchChimesTimer = 4.2;
+    this.saveDirty = true;
+    this.pushSound("bell");
+    this.pushSound("finale_fanfare");
+    this.pushVfx({
+      kind: "shockwave",
+      x: CHURCH_BELL_X,
+      y: 1.0,
+      z: CHURCH_BELL_Z,
+      color: 0xffe082,
+      scale: 6.5
+    });
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: CHURCH_X - 3.0,
+      y: 15.0,
+      z: CHURCH_Z + 3.0,
+      color: 0xffd76a,
+      scale: 9.0
+    });
+    this.snowballToast =
+      "JOY TO THE WORLD! Christmas Eve chimes ring out over Home of Christ Cupertino!";
+    this.snowballToastTimer = 3.8;
+  }
+
+  lightChurchCandles(): void {
+    this.churchCandlesLit = true;
+    this.saveDirty = true;
+    this.pushSound("lullaby");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "shockwave",
+      x: CHURCH_CANDLE_X,
+      y: 1.2,
+      z: CHURCH_CANDLE_Z,
+      color: 0xffe082,
+      scale: 5.5
+    });
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: CHURCH_CANDLE_X,
+      y: 2.2,
+      z: CHURCH_CANDLE_Z,
+      color: 0xffc857,
+      scale: 6.0
+    });
+    this.snowballToast =
+      "SILENT NIGHT! All 7 Christmas Eve Candles glow brightly at Home of Christ Cupertino!";
+    this.snowballToastTimer = 4.0;
+  }
+
   startMcChallenge(): void {
     this.mcChallengeActive = true;
     this.mcChallengeTimer = 30.0;
@@ -478,6 +670,22 @@ export class ChristmasFpsSimulation {
     this.soccerBallVx = 0;
     this.soccerBallVz = 0;
     this.soccerGoalsScored = 0;
+    this.soccerJohnGoals = 0;
+    this.soccerLukeGoals = 0;
+    this.lastSoccerKicker = "john";
+    this.safewayCocoaBought = false;
+    this.cocoaSteamTimer = 0;
+    this.cocoaSteamVfxTimer = 0;
+    this.emoteTimer = 0;
+    this.foosballOpen = false;
+    this.foosballPlayed = false;
+    this.foosballWon = false;
+    this.foosballWinFireworksTimer = 0;
+    this.churchChimesRung = false;
+    this.churchChimesTimer = 0;
+    this.churchCandlesLit = false;
+    this.lanternsReleased = 0;
+    this.skyLanterns = [];
     this.jumpY = 0;
     this.jumpVy = 0;
     this.p2JumpY = 0;
@@ -570,6 +778,12 @@ export class ChristmasFpsSimulation {
     this.boatRidden = save.boatRidden === true;
     this.geeseHonked = save.geeseHonked === true;
     this.soccerGoalsScored = save.soccerGoalsScored ?? 0;
+    this.safewayCocoaBought = save.safewayCocoaBought === true;
+    this.foosballPlayed = save.foosballPlayed === true;
+    this.foosballWon = save.foosballWon === true;
+    this.churchChimesRung = save.churchChimesRung === true;
+    this.churchCandlesLit = save.churchCandlesLit === true;
+    this.lanternsReleased = save.lanternsReleased ?? 0;
     this.syncCompletedQuestWorldFlags();
     this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
     if (this.santaGateUnlocked) {
@@ -613,6 +827,12 @@ export class ChristmasFpsSimulation {
       boatRidden: this.boatRidden,
       geeseHonked: this.geeseHonked,
       soccerGoalsScored: this.soccerGoalsScored,
+      safewayCocoaBought: this.safewayCocoaBought,
+      foosballPlayed: this.foosballPlayed,
+      foosballWon: this.foosballWon,
+      churchChimesRung: this.churchChimesRung,
+      churchCandlesLit: this.churchCandlesLit,
+      lanternsReleased: this.lanternsReleased,
       santaGateUnlocked: this.santaGateUnlocked,
       act4Stage: this.act4Stage,
       finaleUnlocked: this.finaleUnlocked,
@@ -673,6 +893,65 @@ export class ChristmasFpsSimulation {
     this.snowballToast = `Holiday Wardrobe: ${HERO_HATS[next].displayName}!`;
     this.snowballToastTimer = 2.4;
     return next;
+  }
+
+  triggerEmote(): void {
+    if (
+      this.phase !== "explore" &&
+      this.phase !== "grinch_showdown" &&
+      this.phase !== "tree_finale"
+    ) {
+      return;
+    }
+    this.emoteTimer = 2.4;
+    this.pushSound("bell");
+    this.pushSound("saber_roar");
+    this.pushVfx({
+      kind: "voxel_snow_burst",
+      x: this.x,
+      y: 1.5 + this.bridgeY + this.jumpY,
+      z: this.z,
+      color: 0xffd76a,
+      scale: 3.4
+    });
+    this.pushVfx({
+      kind: "burst",
+      x: this.x,
+      y: 2.0 + this.bridgeY + this.jumpY,
+      z: this.z,
+      color: 0xff9ed2,
+      scale: 3.2
+    });
+    this.snowballToast = "PARTY DANCE! John, Luke & Saber bust a festive Christmas move!";
+    this.snowballToastTimer = 2.6;
+  }
+
+  buySafewayHotCocoa(): void {
+    this.safewayCocoaBought = true;
+    this.cocoaSteamTimer = 8.0;
+    this.cocoaSteamVfxTimer = 0.08;
+    this.speedBoostTimer = Math.max(this.speedBoostTimer, 8.0);
+    this.saveDirty = true;
+    this.pushSound("collect");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "shockwave",
+      x: FOSTER_SAFEWAY_X,
+      y: 0.6,
+      z: FOSTER_SAFEWAY_Z,
+      color: 0xffc857,
+      scale: 5.0
+    });
+    this.pushVfx({
+      kind: "burst",
+      x: this.x,
+      y: 2.2 + this.bridgeY,
+      z: this.z,
+      color: 0xffd76a,
+      scale: 3.4
+    });
+    this.snowballToast = "YUM! Warm Safeway Hot Cocoa & Gingerbread Cookies! 8s Cozy Turbo Boost!";
+    this.snowballToastTimer = 3.8;
   }
 
   startIceSlide(): void {
@@ -973,6 +1252,7 @@ export class ChristmasFpsSimulation {
       swapHero: input.swapHero ?? false,
       interact: input.interact ?? false,
       askSaber: input.askSaber ?? false,
+      emote: input.emote ?? false,
       comboIndex: input.comboIndex ?? 0,
       p2Forward: input.p2Forward ?? 0,
       p2Strafe: input.p2Strafe ?? 0,
@@ -985,12 +1265,14 @@ export class ChristmasFpsSimulation {
     const p2ActionPressed = Boolean(merged.p2Action) && !this.prevP2Action;
     const interactPressed = merged.interact && !this.prevInteract;
     const saberPressed = merged.askSaber && !this.prevSaber;
+    const emotePressed = Boolean(merged.emote) && !this.prevEmote;
 
     this.prevSwap = merged.swapHero;
     this.prevAction = merged.action;
     this.prevP2Action = Boolean(merged.p2Action);
     this.prevInteract = merged.interact;
     this.prevSaber = merged.askSaber;
+    this.prevEmote = Boolean(merged.emote);
 
     this.scanPulse = Math.max(0, this.scanPulse - dt * 1.45);
     this.toolSwing = Math.max(0, this.toolSwing - dt * 3.2);
@@ -1015,6 +1297,37 @@ export class ChristmasFpsSimulation {
     this.manualFireworksTimer = Math.max(0, this.manualFireworksTimer - dt);
     this.fosterFireworksTimer = Math.max(0, this.fosterFireworksTimer - dt);
     this.geeseHonkTimer = Math.max(0, this.geeseHonkTimer - dt);
+    this.churchChimesTimer = Math.max(0, this.churchChimesTimer - dt);
+    this.foosballWinFireworksTimer = Math.max(0, this.foosballWinFireworksTimer - dt);
+    this.cocoaSteamTimer = Math.max(0, this.cocoaSteamTimer - dt);
+    if (this.skyLanterns.length > 0) {
+      const aliveLanterns: SkyLantern[] = [];
+      for (const lan of this.skyLanterns) {
+        lan.life += dt;
+        lan.y += lan.vy * dt;
+        lan.x += Math.sin(this.elapsed * 0.9 + lan.driftAngle) * 0.55 * dt;
+        lan.z += Math.cos(this.elapsed * 0.75 + lan.driftAngle) * 0.55 * dt;
+        if (lan.life < lan.maxLife) {
+          aliveLanterns.push(lan);
+        }
+      }
+      this.skyLanterns = aliveLanterns;
+    }
+    this.emoteTimer = Math.max(0, this.emoteTimer - dt);
+    if (this.cocoaSteamTimer > 0 && (this.phase === "explore" || this.phase === "grinch_showdown")) {
+      this.cocoaSteamVfxTimer -= dt;
+      if (this.cocoaSteamVfxTimer <= 0) {
+        this.cocoaSteamVfxTimer = 0.24;
+        this.pushVfx({
+          kind: "burst",
+          x: this.x,
+          y: 2.35 + this.bridgeY + this.jumpY,
+          z: this.z,
+          color: 0xffe4a0,
+          scale: 1.4
+        });
+      }
+    }
     this.trainAngle = normalizeAngle(this.trainAngle + dt * 0.26);
     for (const rt of this.rangeTargets) {
       rt.z = rt.baseZ + Math.sin(this.elapsed * rt.slideSpeed + rt.phase) * rt.slideAmp;
@@ -1174,6 +1487,13 @@ export class ChristmasFpsSimulation {
     }
 
     if (this.phase !== "explore" && this.phase !== "grinch_showdown") return;
+
+    // Pause village movement while John & Luke play the embedded 3D Foosball Table at Church!
+    if (this.foosballOpen) return;
+
+    if (emotePressed) {
+      this.triggerEmote();
+    }
 
     // In Photo Mode, allow framing camera orbit (turn/pitch) while heroes strike a happy pose!
     if (this.photoMode) {
@@ -1368,6 +1688,17 @@ export class ChristmasFpsSimulation {
       boatRidden: this.boatRidden,
       geeseHonked: this.geeseHonked,
       soccerGoalsScored: this.soccerGoalsScored,
+      soccerJohnGoals: this.soccerJohnGoals,
+      soccerLukeGoals: this.soccerLukeGoals,
+      safewayCocoaBought: this.safewayCocoaBought,
+      cocoaSteamTimer: this.cocoaSteamTimer,
+      emoteTimer: this.emoteTimer,
+      foosballOpen: this.foosballOpen,
+      foosballPlayed: this.foosballPlayed,
+      foosballWon: this.foosballWon,
+      churchChimesRung: this.churchChimesRung,
+      churchCandlesLit: this.churchCandlesLit,
+      lanternsReleased: this.lanternsReleased,
       currentZone: this.currentZone,
       trackedZone: this.trackedZone,
       discoveredZones: [...this.discoveredZones],
@@ -1702,6 +2033,14 @@ export class ChristmasFpsSimulation {
           portrait: spec.portraitImg ?? "img/saber_side.jpg",
           accent: spec.beaconHex
         };
+      } else if (closest === "church_cupertino") {
+        const spec = LANDMARK_BY_ID.church_cupertino;
+        this.dialogue = {
+          speaker: spec.greetingSpeaker,
+          text: spec.greetingText,
+          portrait: spec.portraitImg ?? "img/christmas_tree.jpg",
+          accent: spec.beaconHex
+        };
       } else if (closest === "santas_workshop") {
         this.dialogue = this.santaGateUnlocked
           ? STORY_CARDS.santa_gate_unlocked
@@ -1966,6 +2305,21 @@ export class ChristmasFpsSimulation {
           }
         }
       }
+      // Allow soft-lock onto Foster City Soccer Ball for super-fun long-range Snowball/Shovel Power-Kicks!
+      const sdx = this.soccerBallX - this.x;
+      const sdz = this.soccerBallZ - this.z;
+      const sDist = Math.hypot(sdx, sdz);
+      if (sDist >= 1.0 && sDist <= 26) {
+        const sDot = (sdx * fwdX + sdz * fwdZ) / sDist;
+        const sAngle = Math.acos(Math.max(-1, Math.min(1, sDot)));
+        if (sAngle <= AIM_ASSIST_CONE) {
+          const score = sAngle * 10 + sDist * 0.12 + 0.12;
+          if (score < bestScore) {
+            bestScore = score;
+            bestId = "foster_soccer_ball";
+          }
+        }
+      }
     }
 
     this.aimTargetId = bestId;
@@ -2010,6 +2364,24 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Honk with Foster City Geese! (E)";
       return;
     }
+    if (Math.hypot(this.x - FOSTER_SAFEWAY_X, this.z - FOSTER_SAFEWAY_Z) <= 4.8) {
+      this.interactPrompt = "Get Safeway Hot Cocoa! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - CHURCH_FOOSBALL_X, this.z - CHURCH_FOOSBALL_Z) <= 3.8) {
+      this.interactPrompt = "Play 3D Foosball! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - CHURCH_BELL_X, this.z - CHURCH_BELL_Z) <= 3.6) {
+      this.interactPrompt = "Ring Church Christmas Chimes! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 3.8) {
+      this.interactPrompt = this.churchCandlesLit
+        ? "Re-light Christmas Eve Candles! (E)"
+        : "Light Christmas Eve Candles! (E)";
+      return;
+    }
     if (
       Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 4.6 ||
       Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.2
@@ -2020,6 +2392,12 @@ export class ChristmasFpsSimulation {
     for (const fw of FIREWORK_LAUNCHERS) {
       if (Math.hypot(this.x - fw.x, this.z - fw.z) <= 3.4) {
         this.interactPrompt = "Launch 2026 Fireworks! (E)";
+        return;
+      }
+    }
+    for (const ls of LANTERN_STANDS) {
+      if (Math.hypot(this.x - ls.x, this.z - ls.z) <= 3.4) {
+        this.interactPrompt = "Release Wish Sky Lanterns! (E)";
         return;
       }
     }
@@ -2150,6 +2528,22 @@ export class ChristmasFpsSimulation {
       this.snowballToastTimer = 3.2;
       return;
     }
+    if (Math.hypot(this.x - FOSTER_SAFEWAY_X, this.z - FOSTER_SAFEWAY_Z) <= 5.2) {
+      this.buySafewayHotCocoa();
+      return;
+    }
+    if (Math.hypot(this.x - CHURCH_FOOSBALL_X, this.z - CHURCH_FOOSBALL_Z) <= 4.2) {
+      this.openFoosballTable();
+      return;
+    }
+    if (Math.hypot(this.x - CHURCH_BELL_X, this.z - CHURCH_BELL_Z) <= 4.0) {
+      this.ringChurchChimes();
+      return;
+    }
+    if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 4.2) {
+      this.lightChurchCandles();
+      return;
+    }
     if (
       Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 5.0 ||
       Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.6
@@ -2160,6 +2554,12 @@ export class ChristmasFpsSimulation {
     for (const fw of FIREWORK_LAUNCHERS) {
       if (Math.hypot(this.x - fw.x, this.z - fw.z) <= 3.6) {
         this.launchFireworkShow(fw.x, fw.z, fw.label);
+        return;
+      }
+    }
+    for (const ls of LANTERN_STANDS) {
+      if (Math.hypot(this.x - ls.x, this.z - ls.z) <= 3.8) {
+        this.releaseSkyLanterns(ls.x, ls.z, ls.label);
         return;
       }
     }
@@ -2652,17 +3052,18 @@ export class ChristmasFpsSimulation {
 
   private updateSoccerBall(dt: number): void {
     // Players (P1 & P2) can dribble and kick the 3D Soccer Ball into either Foster City goal!
-    const kickers: [number, number][] = [[this.x, this.z]];
+    const kickers: [number, number, HeroId][] = [[this.x, this.z, this.activeHero]];
     if (this.coopMode) {
-      kickers.push([this.brotherPose.x, this.brotherPose.z]);
+      kickers.push([this.brotherPose.x, this.brotherPose.z, "luke"]);
     }
-    for (const [kx, kz] of kickers) {
+    for (const [kx, kz, kickerHero] of kickers) {
       const dx = this.soccerBallX - kx;
       const dz = this.soccerBallZ - kz;
       const d = Math.hypot(dx, dz);
       if (d < 1.35 && d > 0.001) {
         this.soccerBallVx = (dx / d) * 11.5;
         this.soccerBallVz = (dz / d) * 11.5;
+        this.lastSoccerKicker = kickerHero;
         this.pushSound("hippo_boing");
       }
     }
@@ -2679,6 +3080,11 @@ export class ChristmasFpsSimulation {
     // Check Goal Scored at West (-5.4) or East (+5.4) white goal mouth (|relZ| <= 1.7)!
     if (Math.abs(relX) >= 5.2 && Math.abs(relZ) <= 1.75) {
       this.soccerGoalsScored += 1;
+      if (this.lastSoccerKicker === "luke") {
+        this.soccerLukeGoals += 1;
+      } else {
+        this.soccerJohnGoals += 1;
+      }
       this.saveDirty = true;
       this.pushSound("finale_fanfare");
       this.pushSound("bell");
@@ -2698,7 +3104,9 @@ export class ChristmasFpsSimulation {
         color: 0xffd76a,
         scale: 6.0
       });
-      this.snowballToast = `GOOOAAAL!! Foster City Soccer Score: ${this.soccerGoalsScored}!`;
+      const scorerLabel = this.lastSoccerKicker === "john" ? "JOHN" : "LUKE";
+      this.snowballToast =
+        `GOOOAAAL!! ${scorerLabel} scores! Foster City Soccer: John ${this.soccerJohnGoals} - Luke ${this.soccerLukeGoals}!`;
       this.snowballToastTimer = 3.5;
       // Reset soccer ball to center kickoff circle!
       this.soccerBallX = FOSTER_SOCCER_X;
@@ -2948,6 +3356,16 @@ export class ChristmasFpsSimulation {
           dirY = dy / len;
           dirZ = dz / len;
         }
+      } else if (this.aimTargetId === "foster_soccer_ball") {
+        const dx = this.soccerBallX - this.x;
+        const dy = 0.55 - (EYE_HEIGHT - 0.15);
+        const dz = this.soccerBallZ - this.z;
+        const len = Math.hypot(dx, dy, dz);
+        if (len > 0.1) {
+          dirX = dx / len;
+          dirY = dy / len;
+          dirZ = dz / len;
+        }
       }
     }
 
@@ -3037,6 +3455,33 @@ export class ChristmasFpsSimulation {
             this.handleRangeTargetHit(rt);
             break;
           }
+        }
+      }
+
+      // Snowball / Shovel Power-Kick on the Foster City 3D Soccer Ball!
+      if (!hit && this.phase === "explore") {
+        const dBall = Math.hypot(ball.x - this.soccerBallX, ball.z - this.soccerBallZ);
+        if (dBall <= 1.35 && ball.y >= 0.12 && ball.y <= 2.3) {
+          hit = true;
+          const vLen = Math.hypot(ball.vx, ball.vz) || 1;
+          const kickSpeed = ball.superCharged ? 17.5 : 14.8;
+          this.soccerBallVx = (ball.vx / vLen) * kickSpeed;
+          this.soccerBallVz = (ball.vz / vLen) * kickSpeed;
+          this.lastSoccerKicker = ball.kind === "shovel_snow" ? "john" : "luke";
+          this.pushSound("hippo_boing");
+          this.pushVfx({
+            kind: "voxel_snow_burst",
+            x: this.soccerBallX,
+            y: 0.7,
+            z: this.soccerBallZ,
+            color: 0x4ade80,
+            scale: 3.0
+          });
+          this.snowballToast =
+            ball.kind === "shovel_snow"
+              ? "POWER SCOOP! John blasted the Soccer Ball across the field!"
+              : "SUPER SHOT! Luke's Snowball power-kicked the Soccer Ball!";
+          this.snowballToastTimer = 2.0;
         }
       }
 

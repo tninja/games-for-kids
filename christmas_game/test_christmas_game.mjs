@@ -11,6 +11,7 @@ const {
   ChristmasFpsSimulation,
   ChristmasRenderer3D,
   DEFAULT_YAW,
+  EmbeddedFoosballController,
   GLB_MODEL_SLOTS,
   HolidayMusic,
   HolidaySpeech,
@@ -332,7 +333,7 @@ for (const name of [
   );
 
   const music = new HolidayMusic();
-  assert.equal(CHRISTMAS_SONGS.length, 9);
+  assert.equal(CHRISTMAS_SONGS.length, 10);
   assert.equal(music.currentSong.id, "rudolph");
   assert.ok(music.currentSong.notes.length > 30, "Rudolph melody should contain full tune");
   music.start();
@@ -348,6 +349,7 @@ for (const name of [
   assert.equal(music.nextSong().id, "sonic_dash");
   assert.equal(music.nextSong().id, "voxel_snow");
   assert.equal(music.nextSong().id, "sakura_bells");
+  assert.equal(music.nextSong().id, "silent_night");
   music.selectSong("rudolph");
   assert.equal(music.currentSong.id, "rudolph");
   music.stop();
@@ -1018,6 +1020,261 @@ for (const name of [
     assert.equal(restored22.boatRidden, true);
     assert.equal(restored22.geeseHonked, true);
     assert.equal(restored22.soccerGoalsScored, 1);
+
+    // 23. Safeway Hot Cocoa + Live 3D Soccer Scoreboard & Snowball Power-Kick + Happy Dance Emote (KeyF)!
+    assert.equal(
+      funRenderer.getStats().hasSoccerScoreboard,
+      true,
+      "Foster City Soccer Field must have live 3D electronic scoreboard"
+    );
+
+    // Walk up to Foster City Safeway entrance (43.9, -21.9) and grab Hot Cocoa!
+    funSim.x = 43.9;
+    funSim.z = -21.9;
+    funSim.speedBoostTimer = 0;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Safeway Hot Cocoa"),
+      `Expected Safeway Hot Cocoa prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.safewayCocoaBought, true, "Buying Safeway Hot Cocoa must set safewayCocoaBought");
+    assert.ok(funSim.cocoaSteamTimer > 7.5, "Safeway Hot Cocoa must start 8s rising steam VFX timer");
+    assert.ok(funSim.speedBoostTimer >= 7.5, "Safeway Hot Cocoa must grant 8s Cozy Turbo Speed Boost");
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "collect"));
+    for (let i = 0; i < 6; i += 1) {
+      funSim.step(0.05, {});
+      funRenderer.render(funSim);
+    }
+
+    const ks23 = buildKeepsakeSpec(funSim.getSnapshot(), "Hot Cocoa & Goals!", true);
+    assert.ok(ks23.highlightsLine.includes("Safeway Cocoa"), "Keepsake must highlight Safeway Cocoa");
+    const saved23 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved23 && saved23.safewayCocoaBought === true);
+    const restored23 = new ChristmasFpsSimulation();
+    restored23.applySave(saved23);
+    assert.equal(restored23.safewayCocoaBought, true);
+
+    // Snowball Power-Kick on the Foster City Soccer Ball into the East Goal!
+    const goalsBeforeShot = funSim.soccerGoalsScored;
+    const lukeGoalsBefore = funSim.soccerLukeGoals;
+    funSim.activeHero = "luke";
+    funSim.soccerBallX = 32.0; // 1.7m from East goal mouth (33.7)
+    funSim.soccerBallZ = -52.5;
+    funSim.soccerBallVx = 0;
+    funSim.soccerBallVz = 0;
+    funSim.x = 27.5; // Standing 4.5m West of the ball facing straight East (+X -> yaw = PI/2)
+    funSim.z = -52.5;
+    funSim.yaw = Math.PI / 2;
+    funSim.pitch = 0;
+    funSim.actionCooldown = 0;
+    funSim.step(0.02, { action: false });
+    funSim.step(0.02, { action: true });
+    for (let i = 0; i < 20; i += 1) {
+      funSim.step(0.04, {});
+      funRenderer.render(funSim);
+    }
+    assert.equal(
+      funSim.soccerGoalsScored,
+      goalsBeforeShot + 1,
+      "Luke's snowball power-kick must blast the soccer ball into the goal"
+    );
+    assert.equal(
+      funSim.soccerLukeGoals,
+      lukeGoalsBefore + 1,
+      "Luke's snowball goal must increment soccerLukeGoals for the live 3D scoreboard"
+    );
+
+    // Happy Dance / Spin Emote (KeyF) in Explore AND in Photo Mode!
+    funSim.step(0.02, { emote: false });
+    funSim.drainSounds();
+    funSim.step(0.02, { emote: true });
+    assert.ok(funSim.emoteTimer > 2.2, "Pressing F / Dance emote must trigger 2.4s party dance timer");
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "bell"));
+    funRenderer.render(funSim);
+
+    funSim.emoteTimer = 0;
+    funSim.setPhotoMode(true);
+    funSim.step(0.02, { emote: false });
+    funSim.step(0.02, { emote: true });
+    assert.ok(funSim.emoteTimer > 2.2, "Happy Dance emote must also work inside Photo Mode");
+    funRenderer.render(funSim);
+    funSim.setPhotoMode(false);
+
+    // 24. Home of Christ Cupertino Church Section + Reused Repo 3D Foosball Table!
+    assert.ok(
+      LANDMARKS.some((lm) => lm.id === "church_cupertino" && lm.name.includes("Home of Christ Cupertino")),
+      "Home of Christ Cupertino must be an official landmark"
+    );
+    assert.equal(
+      funRenderer.getStats().hasChurchCupertino,
+      true,
+      "Home of Christ Cupertino sanctuary must be built in 3D"
+    );
+    assert.equal(
+      funRenderer.getStats().hasChurchFoosballTable,
+      true,
+      "3D 8-rod Foosball table must be built in Home of Christ Cupertino Fellowship Pavilion"
+    );
+
+    // Verify Foosball 3D is natively embedded inside Christmas game (NO iframe, NO menu gate, instant start!)
+    const builtHtml = fs.readFileSync(path.resolve("docs", "christmas_game", "index.html"), "utf8");
+    assert.ok(builtHtml.includes('id="foosballCanvas"'), "Embedded Foosball must render on native canvas");
+    assert.ok(!builtHtml.includes("<iframe"), "Embedded Foosball must NOT use an iframe");
+    assert.ok(!builtHtml.includes("../foosball/index.html"), "Embedded Foosball must NOT navigate away");
+    assert.ok(!builtHtml.includes('id="fbMenuOverlay"'), "Embedded Foosball should start directly with defaults");
+
+    const embeddedFb = new EmbeddedFoosballController(null, true);
+    embeddedFb.open(false);
+    assert.equal(embeddedFb.active, true);
+    assert.equal(embeddedFb.getUiState().mode, "1p", "Default embedded Foosball mode should be 1P vs AI");
+    assert.equal(embeddedFb.getUiState().phase, "serving", "Opening Foosball must immediately start kickoff");
+    for (let i = 0; i < 65; i += 1) {
+      embeddedFb.stepAndRender(1 / 60);
+    }
+    const fbStats = embeddedFb.getSceneStats();
+    assert.equal(fbStats.rodMeshes, 8, "Reused repo Foosball engine must build all 8 3D rods");
+    assert.equal(fbStats.figureMeshes, 22, "Reused repo Foosball engine must build all 22 3D figures");
+    assert.equal(embeddedFb.getUiState().phase, "playing", "Embedded Foosball match must enter playing phase");
+    assert.equal(embeddedFb.toggleQuickMode(), "2p_pvp", "Quick toggle should switch cleanly to 2P 1v1");
+    embeddedFb.close();
+    assert.equal(embeddedFb.active, false);
+
+    funSim.visitChurchCupertino();
+    assert.equal(funSim.currentZone, "church_cupertino");
+    assert.ok(funSim.discoveredZones.has("church_cupertino"));
+
+    // Ring the Christmas Eve Church Chimes at (-37.2, 33.2)!
+    funSim.x = -37.2;
+    funSim.z = 33.2;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Church Christmas Chimes"),
+      `Expected Church Christmas Chimes prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.churchChimesRung, true, "Ringing Church Chimes must set churchChimesRung");
+    assert.ok(funSim.churchChimesTimer > 3.5);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "finale_fanfare"));
+    funRenderer.render(funSim);
+
+    // Walk up to the 3D Foosball Table at (-32.2, 30.8) and launch the reused Foosball 3D game!
+    funSim.x = -32.2;
+    funSim.z = 30.8;
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Play 3D Foosball"),
+      `Expected Play 3D Foosball prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.foosballOpen, true, "Interacting at Foosball table must open Foosball 3D modal");
+    assert.equal(funSim.foosballPlayed, true, "Playing Foosball must mark foosballPlayed");
+    const savedPosX = funSim.x;
+    funSim.step(0.05, { forward: 1 });
+    assert.equal(funSim.x, savedPosX, "3D village avatar movement must pause while Foosball modal is open");
+    funRenderer.render(funSim);
+
+    funSim.closeFoosballTable();
+    assert.equal(funSim.foosballOpen, false, "Closing Foosball modal must return cleanly to Church");
+
+    const ks24 = buildKeepsakeSpec(funSim.getSnapshot(), "Home of Christ Cupertino!", true);
+    assert.ok(ks24.highlightsLine.includes("Home of Christ"), "Keepsake must highlight Home of Christ");
+    assert.ok(ks24.highlightsLine.includes("Foosball 3D"), "Keepsake must highlight Foosball 3D");
+
+    const saved24 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved24 && saved24.foosballPlayed === true && saved24.churchChimesRung === true);
+    const restored24 = new ChristmasFpsSimulation();
+    restored24.applySave(saved24);
+    assert.equal(restored24.foosballPlayed, true);
+    assert.equal(restored24.churchChimesRung, true);
+
+    // 25. Silent Night Hymn + Christmas Eve Candlelight Vigil + Nativity Manger & Star of Bethlehem!
+    const silentNight = CHRISTMAS_SONGS.find((s) => s.id === "silent_night");
+    assert.ok(silentNight && silentNight.notes.length >= 30, "Silent Night hymn must exist in CHRISTMAS_SONGS");
+    const churchMusic = new HolidayMusic();
+    churchMusic.selectSong("silent_night");
+    assert.equal(churchMusic.currentSong.id, "silent_night");
+
+    assert.equal(
+      funRenderer.getStats().hasCandlelightStand,
+      true,
+      "Christmas Eve Candlelight Stand must be built in 3D"
+    );
+    assert.equal(
+      funRenderer.getStats().hasNativityScene,
+      true,
+      "Nativity Manger Scene & Star of Bethlehem must be built in 3D"
+    );
+
+    // Walk up to the Christmas Eve Candlelight Stand at (-34.2, 38.6) and light all 7 candles!
+    funSim.x = -34.2;
+    funSim.z = 38.6;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Light Christmas Eve Candles"),
+      `Expected Candlelight prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.churchCandlesLit, true, "Interacting at Candlelight Stand must ignite all 7 candles");
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "lullaby"), "Lighting candles must emit lullaby SFX");
+    funRenderer.render(funSim);
+
+    const ks25 = buildKeepsakeSpec(funSim.getSnapshot(), "Silent Night!", true);
+    assert.ok(ks25.highlightsLine.includes("Silent Night"), "Keepsake must highlight Silent Night");
+    const saved25 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved25 && saved25.churchCandlesLit === true);
+    const restored25 = new ChristmasFpsSimulation();
+    restored25.applySave(saved25);
+    assert.equal(restored25.churchCandlesLit, true);
+
+    // 26. Church Foosball Champion Reward + Wish Sky Lanterns (Plaza & Church Courtyard)!
+    assert.equal(
+      funRenderer.getStats().lanternStandCount,
+      2,
+      "2 3D Wish Sky Lantern Stands (Plaza & Church) must be built"
+    );
+
+    // Trigger Church Foosball Champion victory reward & fireworks!
+    funSim.drainSounds();
+    funSim.recordFoosballVictory();
+    assert.equal(funSim.foosballWon, true, "Foosball win must unlock Church Foosball Champion");
+    assert.ok(funSim.foosballWinFireworksTimer > 4.0);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "finale_fanfare"));
+    funRenderer.render(funSim);
+
+    // Walk up to the Home of Christ Cupertino Sky Lantern Stand (-38.8, 27.2) and release 5 wish lanterns!
+    funSim.x = -38.8;
+    funSim.z = 27.2;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Release Wish Sky Lanterns"),
+      `Expected Sky Lantern prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.lanternsReleased, 5, "Interacting at Lantern Stand must release 5 glowing wish lanterns");
+    assert.equal(funSim.skyLanterns.length, 5);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "lullaby"));
+    for (let i = 0; i < 15; i += 1) {
+      funSim.step(0.05, {});
+      funRenderer.render(funSim);
+    }
+    assert.ok(funSim.skyLanterns[0].y > 2.2, "Released Wish Sky Lanterns must float upward into the night sky");
+    assert.equal(funRenderer.getStats().activeSkyLanternCount, 5);
+
+    const ks26 = buildKeepsakeSpec(funSim.getSnapshot(), "Foosball Champ & Lanterns!", true);
+    assert.ok(ks26.highlightsLine.includes("Foosball Champ"), "Keepsake must highlight Foosball Champ");
+    assert.ok(ks26.highlightsLine.includes("Sky Lanterns"), "Keepsake must highlight Sky Lanterns");
+
+    const saved26 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved26 && saved26.foosballWon === true && saved26.lanternsReleased === 5);
+    const restored26 = new ChristmasFpsSimulation();
+    restored26.applySave(saved26);
+    assert.equal(restored26.foosballWon, true);
+    assert.equal(restored26.lanternsReleased, 5);
   }
 }
 

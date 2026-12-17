@@ -43,6 +43,23 @@ export function buildKeepsakeSpec(
   if (snap.soccerGoalsScored > 0) {
     highlights.push(`Soccer ${snap.soccerGoalsScored}`);
   }
+  if (snap.safewayCocoaBought) {
+    highlights.push("Safeway Cocoa");
+  }
+  if (snap.discoveredZones.includes("church_cupertino") || snap.churchChimesRung) {
+    highlights.push("Home of Christ");
+  }
+  if (snap.foosballWon) {
+    highlights.push("Foosball Champ");
+  } else if (snap.foosballPlayed) {
+    highlights.push("Foosball 3D");
+  }
+  if (snap.churchCandlesLit) {
+    highlights.push("Silent Night");
+  }
+  if (snap.lanternsReleased > 0) {
+    highlights.push("Sky Lanterns");
+  }
   if (snap.coopPlayed) {
     highlights.push("2P Co-op Badge");
   }

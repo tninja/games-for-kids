@@ -35,8 +35,20 @@ export const FOSTER_DOCK_X = 24.2;
 export const FOSTER_DOCK_Z = -25.5;
 export const FOSTER_PARK_X = 24.5;
 export const FOSTER_PARK_Z = -42.5;
+export const FOSTER_SAFEWAY_X = 43.9;
+export const FOSTER_SAFEWAY_Z = -21.9;
 export const FOSTER_SOCCER_X = 28.5;
 export const FOSTER_SOCCER_Z = -52.5;
+export const CHURCH_X = -38.0;
+export const CHURCH_Z = 36.0;
+export const CHURCH_BELL_X = -37.2;
+export const CHURCH_BELL_Z = 33.2;
+export const CHURCH_FOOSBALL_X = -32.2;
+export const CHURCH_FOOSBALL_Z = 30.8;
+export const CHURCH_CANDLE_X = -34.2;
+export const CHURCH_CANDLE_Z = 38.6;
+export const CHURCH_NATIVITY_X = -43.5;
+export const CHURCH_NATIVITY_Z = 30.5;
 
 export function getFosterCityBridgeY(x: number, z: number): number {
   const dx = Math.abs(x - FOSTER_CITY_X);
@@ -50,6 +62,11 @@ export function getFosterCityBridgeY(x: number, z: number): number {
 export const FIREWORK_LAUNCHERS: readonly FireworkLauncher[] = [
   { id: "fw_plaza", label: "Snowflake Plaza", x: -4.5, z: 9.8 },
   { id: "fw_seattle", label: "Seattle Waterfront", x: -5.5, z: 53.5 }
+];
+
+export const LANTERN_STANDS: readonly FireworkLauncher[] = [
+  { id: "lantern_plaza", label: "Snowflake Village Plaza", x: 7.8, z: -8.6 },
+  { id: "lantern_church", label: "Home of Christ Cupertino", x: -38.8, z: 27.2 }
 ];
 export const EYE_HEIGHT = 1.65;
 export const PLAYER_RADIUS = 0.75;
@@ -169,6 +186,21 @@ export const LANDMARKS: readonly LandmarkSpec[] = [
     portraitImg: "img/saber_side.jpg"
   },
   {
+    id: "church_cupertino",
+    name: "Home of Christ Cupertino",
+    subtitle: "Christmas Eve Sanctuary & Fellowship Foosball",
+    x: CHURCH_X,
+    z: CHURCH_Z,
+    radius: 16,
+    beaconColor: 0xffe082,
+    beaconHex: "#ffe082",
+    accent: "gold",
+    hintText: "Head southwest to Home of Christ Cupertino! Ring the warm Christmas Eve church chimes and play a match at the Fellowship 3D Foosball Table!",
+    greetingSpeaker: "Church Friends",
+    greetingText: "Merry Christmas! Welcome to Home of Christ Cupertino! Walk to our Fellowship Foosball Table (press E) to play 3D Foosball or ring the Christmas chimes!",
+    portraitImg: "img/christmas_tree.jpg"
+  },
+  {
     id: "santas_workshop",
     name: "Santa's Workshop",
     subtitle: "Act 4: Toy Gears & Sleigh Launch",
@@ -224,7 +256,9 @@ export const COLLIDERS: readonly ColliderCircle[] = [
   { id: "mc_pillar_r", x: -16.5, z: 14.0, radius: 1.1 },
   { id: "mc_voxel_fort", x: -32.0, z: 10.0, radius: 3.4 },
   // Seattle Space Needle base tower
-  { id: "space_needle_base", x: 0, z: 50.5, radius: 3.6 }
+  { id: "space_needle_base", x: 0, z: 50.5, radius: 3.6 },
+  // Home of Christ Cupertino sanctuary building
+  { id: "church_sanctuary", x: -41.6, z: 39.6, radius: 4.8 }
 ];
 
 export function createInitialSnowflakes(): CollectibleSnowflake[] {

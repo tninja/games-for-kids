@@ -26,7 +26,7 @@
           Grinch's grumpy heart!
         </p>
         <div class="controls-tip">
-          Desktop (1P Default): <b>WASD / Arrows</b> move, <b>Drag or Q/R</b> look, <b>Space</b> tool, <b>Tab / C</b> swap John &amp; Luke, <b>E</b> interact, <b>V</b> camera, <b>T</b> sky weather, <b>M</b> toggle <b>2P Co-op</b> (P1 John: WASD+Space, P2 Luke: Arrows+Enter, or 2 Gamepads!).
+          Desktop (1P Default): <b>WASD / Arrows</b> move, <b>Drag or Q/R</b> look, <b>Space</b> tool, <b>Tab / C</b> swap John &amp; Luke, <b>E</b> interact, <b>F</b> dance, <b>V</b> camera, <b>T</b> sky weather, <b>M</b> toggle <b>2P Co-op</b> (P1 John: WASD+Space, P2 Luke: Arrows+Enter, or 2 Gamepads!).
           <br />
           iPhone / iPad: Left joystick moves, drag sky to look, tap big festive buttons!
         </div>
@@ -38,6 +38,7 @@
           <span class="quick-jump-label">Quick Jump:</span>
           <button id="btnQuickSeattle" class="quick-chip chip-cyan" type="button">Seattle Sonic</button>
           <button id="btnQuickFoster" class="quick-chip chip-teal" type="button">Foster City, CA</button>
+          <button id="btnQuickChurch" class="quick-chip chip-gold" type="button">Home of Christ</button>
           <button id="btnQuickJapan" class="quick-chip chip-pink" type="button">Pokemon Japan</button>
           <button id="btnQuickMc" class="quick-chip chip-green" type="button">Minecraft Park</button>
           <button id="btnQuickRink" class="quick-chip chip-ice" type="button">Ice Rink</button>
@@ -104,6 +105,73 @@
       </div>
     </section>
 
+    <!-- Home of Christ Cupertino - Natively Embedded 3D Foosball Table (Reuses Repo Foosball 3D Engine) -->
+    <section id="foosballScreen" class="overlay-screen foosball-overlay" hidden>
+      <div class="foosball-modal">
+        <div class="foosball-header">
+          <span class="foosball-title">HOME OF CHRIST CUPERTINO - FOOSBALL 3D</span>
+          <div class="fb-scoreboard">
+            <span id="fbBlueName" class="fb-blue">JOHN</span>
+            <span id="fbBlueScore" class="fb-score-num">0</span>
+            <span>-</span>
+            <span id="fbRedScore" class="fb-score-num">0</span>
+            <span id="fbRedName" class="fb-red">AI</span>
+          </div>
+          <button id="btnFoosballClose" class="primary-btn foosball-close-btn" type="button">Back to Church (Esc)</button>
+        </div>
+
+        <div id="fbStatus" class="fb-status">First to 5 Goals - Tap Kick or Hold for Power Shot!</div>
+
+        <div class="fb-viewport">
+          <canvas id="foosballCanvas" class="foosball-canvas" aria-label="Embedded 3D Foosball Table"></canvas>
+
+          <div id="fbGameOverOverlay" class="fb-sub-overlay" hidden>
+            <div class="fb-menu-card">
+              <h3 id="fbWinnerTitle">JOHN WINS!</h3>
+              <p id="fbWinnerSub" class="fb-sub">Final Score: 5 - 3</p>
+              <div class="title-actions">
+                <button id="btnFbRematch" class="primary-btn fb-start-btn" type="button">Play Again</button>
+                <button id="btnFbBackOver" class="mini-btn" type="button">Back to Church</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fb-toolbar">
+          <button id="btnFbMode" class="mini-btn" type="button">Mode: 1P vs AI</button>
+          <button id="btnFbCam" class="mini-btn" type="button">Cam: Angled</button>
+          <button id="btnFbRestart" class="mini-btn" type="button">Restart</button>
+        </div>
+
+        <div id="fbTouchDock" class="fb-touch-dock">
+          <div id="fbTouchP1" class="fb-touch-panel">
+            <div id="fbSliderP1" class="fb-slider-track" aria-label="P1 Slide">
+              <div class="fb-slider-knob"></div>
+            </div>
+            <div class="fb-touch-btns">
+              <span class="fb-touch-tag">JOHN (BLUE)</span>
+              <button id="fbKickP1" class="fb-touch-btn kick" type="button">KICK / HOLD</button>
+              <button id="fbLiftP1" class="fb-touch-btn" type="button">LIFT</button>
+            </div>
+          </div>
+          <div id="fbTouchP2" class="fb-touch-panel" hidden>
+            <div class="fb-touch-btns">
+              <span class="fb-touch-tag">LUKE (RED)</span>
+              <button id="fbKickP2" class="fb-touch-btn kick" type="button">KICK / HOLD</button>
+              <button id="fbLiftP2" class="fb-touch-btn" type="button">LIFT</button>
+            </div>
+            <div id="fbSliderP2" class="fb-slider-track" aria-label="P2 Slide">
+              <div class="fb-slider-knob"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="fbLegend" class="fb-legend">
+          1P: W/S or Up/Down slide, Space/D/Right kick, A/Left lift | 2P 1v1: John W/S+D/A vs Luke Up/Down+Left/Right | V cam | Esc return to Church
+        </div>
+      </div>
+    </section>
+
     <!-- Active 3D FPS HUD -->
     <div id="exploreHud" class="explore-hud" hidden>
       <header class="top-bar">
@@ -125,6 +193,7 @@
           <button id="btnMenu" class="mini-btn menu-toggle-btn" type="button" aria-expanded="false">Menu</button>
           <div id="hudToggleRow" class="toggle-row menu-collapsed">
             <button id="btnCoop" class="mini-btn" type="button">Mode: 1P</button>
+            <button id="btnDance" class="mini-btn" type="button">Dance (F)</button>
             <button id="btnHat" class="mini-btn" type="button">Hat: Beanie</button>
             <button id="btnSky" class="mini-btn" type="button">Sky: Starlight</button>
             <button id="btnTour" class="mini-btn" type="button">Sleigh Tour</button>
@@ -132,6 +201,7 @@
             <button id="btnAlbum" class="mini-btn" type="button">Album</button>
             <button id="btnJapan" class="mini-btn" type="button">Japan</button>
             <button id="btnFosterCity" class="mini-btn" type="button">Foster City</button>
+            <button id="btnChurch" class="mini-btn" type="button">Church</button>
             <button id="btnSeattle" class="mini-btn" type="button">Seattle</button>
             <button id="btnMcPark" class="mini-btn" type="button">MC Park</button>
             <button id="btnCam" class="mini-btn" type="button">Cam: Normal</button>
@@ -170,7 +240,7 @@
     <!-- Clean 2026 Christmas Photo Mode Overlay -->
     <div id="photoOverlay" class="photo-overlay" hidden>
       <div class="photo-bar">
-        <div id="photoStatus" class="photo-status">2026 Christmas Photo Mode - Drag to frame your shot, V zoom!</div>
+        <div id="photoStatus" class="photo-status">2026 Christmas Photo Mode - Drag to frame, F dance, V zoom!</div>
         <div class="photo-actions">
           <button id="btnTakePhoto" class="primary-btn" type="button">Save Framed Photo PNG</button>
           <button id="btnExitPhoto" class="mini-btn" type="button">Exit Photo (P)</button>

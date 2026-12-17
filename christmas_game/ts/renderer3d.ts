@@ -38,6 +38,16 @@ import {
 } from "./textures3d";
 import type { HeroHatId, InteractiveTarget, OrnamentId, SkyTheme, VfxEvent } from "./types";
 import {
+  CHURCH_BELL_X,
+  CHURCH_BELL_Z,
+  CHURCH_CANDLE_X,
+  CHURCH_CANDLE_Z,
+  CHURCH_FOOSBALL_X,
+  CHURCH_FOOSBALL_Z,
+  CHURCH_NATIVITY_X,
+  CHURCH_NATIVITY_Z,
+  CHURCH_X,
+  CHURCH_Z,
   COLLIDERS,
   EYE_HEIGHT,
   FIREWORK_LAUNCHERS,
@@ -60,6 +70,7 @@ import {
   ICE_SLIDE_TOP_Z,
   ICE_SLIDE_X,
   LANDMARKS,
+  LANTERN_STANDS,
   POLAR_TRAIN_RADIUS,
   VILLAGE_RADIUS,
   getFosterCityBridgeY
@@ -119,9 +130,16 @@ export interface Scene3DStats {
   fosterGooseCount: number;
   hasSafewayStore: boolean;
   hasSoccerPlayground: boolean;
+  hasSoccerScoreboard: boolean;
+  hasChurchCupertino: boolean;
+  hasChurchFoosballTable: boolean;
+  hasCandlelightStand: boolean;
+  hasNativityScene: boolean;
   activeHat: HeroHatId;
   gingerbreadCount: number;
   fireworkLauncherCount: number;
+  lanternStandCount: number;
+  activeSkyLanternCount: number;
   hasCoopOverheadBadges: boolean;
   hasSculptedSaber: boolean;
   hasAuroraCurtain: boolean;
@@ -257,6 +275,26 @@ export class ChristmasRenderer3D {
   private hasLeoRyanPark = false;
   private hasSafewayStore = false;
   private hasSoccerPlayground = false;
+  private hasSoccerScoreboard = false;
+  private hasChurchCupertino = false;
+  private hasChurchFoosballTable = false;
+  private hasCandlelightStand = false;
+  private hasNativityScene = false;
+  private churchBellGroup: THREE.Group | null = null;
+  private churchFoosballRods: THREE.Group[] = [];
+  private churchFoosballBall: THREE.Mesh | null = null;
+  private churchCandleFlames: THREE.Mesh[] = [];
+  private churchCandleHalos: THREE.Sprite[] = [];
+  private churchCandleLight: THREE.PointLight | null = null;
+  private bethlehemStarGroup: THREE.Group | null = null;
+  private bethlehemBeamMat: THREE.MeshBasicMaterial | null = null;
+  private churchFwTimer = 0;
+  private foosballFwTimer = 0;
+  private lanternStandCount = 0;
+  private skyLanternMeshes = new Map<number, THREE.Group>();
+  private soccerScoreCanvas: HTMLCanvasElement | null = null;
+  private soccerScoreTex: THREE.CanvasTexture | null = null;
+  private lastScoreboardKey = "";
   private fosterCityBoats: { group: THREE.Group; radius: number; speed: number; phase: number }[] = [];
   private fosterPlayerBoat: THREE.Group | null = null;
   private fosterCityGeese: { group: THREE.Group; baseX: number; baseZ: number; phase: number }[] = [];
@@ -387,6 +425,7 @@ export class ChristmasRenderer3D {
     this.buildIceSkatingRink();
     this.buildCandyCaneIceSlide();
     this.buildFireworkLaunchers();
+    this.buildSkyLanternStands();
     this.buildLamppostsAndSnowmen();
     this.buildJingleBellSquare();
     this.buildCozyCheeseCabin();
@@ -394,6 +433,7 @@ export class ChristmasRenderer3D {
     this.buildMinecraftSection();
     this.buildSeattleSonicSection();
     this.buildFosterCitySection();
+    this.buildChurchCupertinoSection();
     this.buildSantasWorkshopAndSleigh();
     this.buildMtGrinchSummitArena();
     this.buildCharacterCast();
@@ -591,18 +631,28 @@ export class ChristmasRenderer3D {
       this.camera.lookAt(sim.x, Math.max(1.2, sim.jumpY - 0.6), sim.z + 9.5);
       this.lastCameraDistFromHero = Math.hypot(camX - sim.x, camZ - sim.z);
     } else if (showHero) {
-      // Position active 3D hero at player world coordinates facing forward (+ bridge arch & spring jump!)
+      // Position active 3D hero at player world coordinates facing forward (+ bridge arch, jump & dance emote!)
+      const dancing = sim.emoteTimer > 0;
+      const danceElapsed = dancing ? 2.4 - sim.emoteTimer : 0;
+      const danceHop = dancing ? Math.abs(Math.sin(danceElapsed * 11.5)) * 0.45 : 0;
       const walkStride = Math.sin(sim.walkBob);
       const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * 0.08;
-      this.activeHeroGroup.position.set(sim.x, sim.bridgeY + bobY, sim.z);
+      this.activeHeroGroup.position.set(sim.x, sim.bridgeY + bobY + danceHop, sim.z);
       // Model local +Z faces forward; yaw=0 looks toward -Z, so rotate by PI - yaw
-      this.activeHeroGroup.rotation.y = Math.PI - sim.yaw;
-      this.activeHeroGroup.rotation.z = sim.isSkating
-        ? Math.sin(sim.elapsed * 4.5) * 0.14
-        : 0;
+      this.activeHeroGroup.rotation.y = Math.PI - sim.yaw + (dancing ? danceElapsed * Math.PI * 2.5 : 0);
+      this.activeHeroGroup.rotation.z = dancing
+        ? Math.sin(danceElapsed * 11.5) * 0.16
+        : sim.isSkating
+          ? Math.sin(sim.elapsed * 4.5) * 0.14
+          : 0;
 
-      // Animate legs, arms, colors, and active 3D handheld tool (happy cheering wave in Photo Mode!)
-      if (sim.photoMode) {
+      // Animate legs, arms, colors, and active 3D handheld tool (happy dance or cheering wave in Photo Mode!)
+      if (dancing) {
+        this.heroLeftLeg.rotation.x = Math.sin(danceElapsed * 14) * 0.55;
+        this.heroRightLeg.rotation.x = -Math.sin(danceElapsed * 14) * 0.55;
+        this.heroLeftArm.rotation.x = -2.45 + Math.sin(danceElapsed * 14) * 0.45;
+        this.heroRightArm.rotation.x = -2.45 - Math.sin(danceElapsed * 14) * 0.45;
+      } else if (sim.photoMode) {
         this.heroLeftLeg.rotation.x = 0;
         this.heroRightLeg.rotation.x = 0;
         this.heroLeftArm.rotation.x = -2.35 + Math.sin(sim.elapsed * 5.2) * 0.25;
@@ -920,6 +970,44 @@ export class ChristmasRenderer3D {
       }
     }
 
+    // Periodic golden Christmas Eve starlight fireworks over Home of Christ Cupertino!
+    if (sim.churchChimesTimer > 0) {
+      this.churchFwTimer -= dt;
+      if (this.churchFwTimer <= 0) {
+        this.churchFwTimer = 0.54;
+        const chCols = [0xffe082, 0xffd76a, 0xfff8dc, 0x7dd3fc, 0xff9ed2];
+        const idx = Math.floor(sim.elapsed * 8) % chCols.length;
+        const a = sim.elapsed * 2.3;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: CHURCH_X + Math.cos(a) * 6.5,
+          y: 16.0 + (idx % 3) * 2.8,
+          z: CHURCH_Z + Math.sin(a) * 6.5,
+          color: chCols[idx],
+          scale: 8.5
+        });
+      }
+    }
+    if (sim.foosballWinFireworksTimer > 0) {
+      this.foosballFwTimer -= dt;
+      if (this.foosballFwTimer <= 0) {
+        this.foosballFwTimer = 0.5;
+        const winCols = [0x38bdf8, 0xffd76a, 0x4ade80, 0xff4b77];
+        const idx = Math.floor(sim.elapsed * 9) % winCols.length;
+        const a = sim.elapsed * 2.9;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: CHURCH_FOOSBALL_X + Math.cos(a) * 5.0,
+          y: 12.0 + (idx % 3) * 2.5,
+          z: CHURCH_FOOSBALL_Z + Math.sin(a) * 5.0,
+          color: winCols[idx],
+          scale: 8.0
+        });
+      }
+    }
+    this.syncChurchCupertinoProps(sim);
+    this.syncSkyLanterns(sim);
+
     // Stamp & fade snowy boot footprints behind walking hero
     this.updateFootprints(sim, dt);
 
@@ -940,24 +1028,31 @@ export class ChristmasRenderer3D {
         this.brotherGroup.position.set(2.2, Math.abs(Math.sin(sim.elapsed * 4.5)) * 0.18, 6.2);
         this.brotherGroup.rotation.y = 0;
       } else {
+        const compDance = sim.emoteTimer > 0;
+        const compDanceElapsed = compDance ? 2.4 - sim.emoteTimer : 0;
+        const compHop = compDance ? Math.abs(Math.sin(compDanceElapsed * 11.5)) * 0.38 : 0;
+        const compSpin = compDance ? compDanceElapsed * Math.PI * 2.5 : 0;
+
         const saberBridgeY = getFosterCityBridgeY(sim.saberPose.x, sim.saberPose.z);
         const hop = Math.abs(Math.sin(sim.saberPose.bobPhase)) * (sim.saberHintTimer > 0 ? 0.34 : 0.16);
-        this.saberGroup.position.set(sim.saberPose.x, saberBridgeY + hop, sim.saberPose.z);
-        this.saberGroup.rotation.y = Math.PI - sim.saberPose.yaw;
+        this.saberGroup.position.set(sim.saberPose.x, saberBridgeY + hop + compHop, sim.saberPose.z);
+        this.saberGroup.rotation.y = Math.PI - sim.saberPose.yaw + compSpin;
 
         const broBridgeY = getFosterCityBridgeY(sim.brotherPose.x, sim.brotherPose.z);
         const broY =
           sim.p2JumpY > 0.02
             ? sim.p2JumpY
             : 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
-        this.brotherGroup.position.set(sim.brotherPose.x, broBridgeY + broY, sim.brotherPose.z);
-        this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw;
+        this.brotherGroup.position.set(sim.brotherPose.x, broBridgeY + broY + compHop, sim.brotherPose.z);
+        this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw + compSpin;
 
         const broStride = sim.coopMode && !sim.p2Moving ? 0 : Math.sin(sim.brotherPose.bobPhase);
-        this.brotherLeftLeg.rotation.x = broStride * 0.45;
-        this.brotherRightLeg.rotation.x = -broStride * 0.45;
+        this.brotherLeftLeg.rotation.x = compDance ? Math.sin(compDanceElapsed * 14) * 0.45 : broStride * 0.45;
+        this.brotherRightLeg.rotation.x = compDance ? -Math.sin(compDanceElapsed * 14) * 0.45 : -broStride * 0.45;
         const p2Lift = Math.sin(sim.p2ToolSwing * Math.PI) * 0.85;
-        this.brotherRightArm.rotation.x = -0.35 - p2Lift + broStride * 0.15;
+        this.brotherRightArm.rotation.x = compDance
+          ? -2.35 + Math.sin(compDanceElapsed * 14) * 0.4
+          : -0.35 - p2Lift + broStride * 0.15;
         this.brotherLauncher.visible = sim.coopMode || sim.activeHero === "john";
       }
       if (this.saberRig) {
@@ -1069,9 +1164,16 @@ export class ChristmasRenderer3D {
       fosterGooseCount: this.fosterCityGeese.length,
       hasSafewayStore: this.hasSafewayStore,
       hasSoccerPlayground: this.hasSoccerPlayground,
+      hasSoccerScoreboard: this.hasSoccerScoreboard,
+      hasChurchCupertino: this.hasChurchCupertino,
+      hasChurchFoosballTable: this.hasChurchFoosballTable,
+      hasCandlelightStand: this.hasCandlelightStand,
+      hasNativityScene: this.hasNativityScene,
       activeHat: this.lastActiveHat,
       gingerbreadCount: this.gingerbreadMeshes.size,
       fireworkLauncherCount: this.fireworkLauncherCount,
+      lanternStandCount: this.lanternStandCount,
+      activeSkyLanternCount: this.skyLanternMeshes.size,
       hasCoopOverheadBadges: true,
       hasSculptedSaber: this.saberRig !== null,
       hasAuroraCurtain: this.auroraMesh !== null,
@@ -3713,18 +3815,53 @@ export class ChristmasRenderer3D {
       soccer.add(postL, postR, crossbar, backNet, topNet);
     }
 
-    const soccerSignTex = createSignTexture(
-      "FOSTER CITY SOCCER FIELD",
-      "Dribble & Kick the Ball to Score!",
-      "#4ade80"
+    // Live 3D Electronic LED Soccer Scoreboard on the North Sideline!
+    const sbGroup = new THREE.Group();
+    sbGroup.position.set(0, 0, -4.35);
+    const sbMetal = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.55, roughness: 0.35 });
+    const sbGold = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: 0x9a6b00,
+      emissiveIntensity: 0.35,
+      metalness: 0.6,
+      roughness: 0.25
+    });
+    for (const px of [-2.35, 2.35]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.8, 8), whiteSteel);
+      post.position.set(px, 1.4, 0);
+      post.castShadow = true;
+      sbGroup.add(post);
+    }
+    const sbFrame = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.05, 0.34), sbMetal);
+    sbFrame.position.set(0, 3.65, 0);
+    sbFrame.castShadow = true;
+    const sbTopTrim = new THREE.Mesh(new THREE.BoxGeometry(6.55, 0.14, 0.4), sbGold);
+    sbTopTrim.position.set(0, 4.7, 0);
+    sbGroup.add(sbFrame, sbTopTrim);
+
+    if (typeof document !== "undefined") {
+      const sbCanvas = document.createElement("canvas");
+      sbCanvas.width = 512;
+      sbCanvas.height = 160;
+      const sbTex = new THREE.CanvasTexture(sbCanvas);
+      sbTex.colorSpace = THREE.SRGBColorSpace;
+      this.soccerScoreCanvas = sbCanvas;
+      this.soccerScoreTex = sbTex;
+      this.updateSoccerScoreboardTexture(0, 0, 0);
+    }
+    const sbScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.0, 1.75),
+      new THREE.MeshBasicMaterial({
+        color: this.soccerScoreTex ? 0xffffff : 0x0b1a3d,
+        map: this.soccerScoreTex,
+        side: THREE.DoubleSide
+      })
     );
-    const soccerSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 1.55),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, map: soccerSignTex, side: THREE.DoubleSide })
-    );
-    soccerSign.position.set(0, 3.4, -4.3);
-    soccer.add(soccerSign);
-    this.addGlowHalo(soccer, 0x4ade80, 4.0, 0, 3.2, -4.2, 0.35);
+    sbScreen.position.set(0, 3.65, 0.19);
+    sbGroup.add(sbScreen);
+    soccer.add(sbGroup);
+    this.addGlowHalo(soccer, 0x4ade80, 4.4, 0, 3.65, -4.15, 0.38);
+    this.hasSoccerScoreboard = true;
     fc.add(soccer);
 
     // Sculpted 3D Black-and-White Kickable Soccer Ball!
@@ -3802,13 +3939,708 @@ export class ChristmasRenderer3D {
       g.group.rotation.y = Math.atan2(sim.x - g.group.position.x, sim.z - g.group.position.z);
     }
 
-    // Sync & roll the 3D Soccer Ball on Foster City Soccer Field!
+    // Sync & roll the 3D Soccer Ball on Foster City Soccer Field + update live 3D LED Scoreboard!
     if (this.fosterSoccerBall) {
       this.fosterSoccerBall.position.set(sim.soccerBallX, 0.52, sim.soccerBallZ);
       const spd = Math.hypot(sim.soccerBallVx, sim.soccerBallVz);
       if (spd > 0.1) {
         this.fosterSoccerBall.rotation.x += sim.soccerBallVz * 0.08;
         this.fosterSoccerBall.rotation.z -= sim.soccerBallVx * 0.08;
+      }
+    }
+    this.updateSoccerScoreboardTexture(sim.soccerJohnGoals, sim.soccerLukeGoals, sim.soccerGoalsScored);
+  }
+
+  private updateSoccerScoreboardTexture(
+    johnGoals: number,
+    lukeGoals: number,
+    totalGoals: number
+  ): void {
+    const key = `${johnGoals}-${lukeGoals}-${totalGoals}`;
+    if (key === this.lastScoreboardKey) return;
+    this.lastScoreboardKey = key;
+    if (!this.soccerScoreCanvas || !this.soccerScoreTex) return;
+    const ctx = this.soccerScoreCanvas.getContext("2d");
+    if (!ctx) return;
+
+    const w = this.soccerScoreCanvas.width;
+    const h = this.soccerScoreCanvas.height;
+    ctx.fillStyle = "#08142b";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#4ade80";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+
+    ctx.fillStyle = "#ffd76a";
+    ctx.font = "bold 24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("FOSTER CITY SOCCER - LIVE SCORE", w / 2, 30);
+
+    // Big bright LED score digits for John vs Luke!
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 46px monospace";
+    ctx.fillText(`JOHN ${johnGoals}`, w * 0.28, 86);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 36px sans-serif";
+    ctx.fillText("-", w / 2, 86);
+
+    ctx.fillStyle = "#ff6b6b";
+    ctx.font = "bold 46px monospace";
+    ctx.fillText(`LUKE ${lukeGoals}`, w * 0.72, 86);
+
+    ctx.fillStyle = "#86efac";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText(`TOTAL GOALS: ${totalGoals}  |  KICK OR SNOWBALL SHOT!`, w / 2, 134);
+
+    this.soccerScoreTex.needsUpdate = true;
+  }
+
+  private buildChurchCupertinoSection(): void {
+    const churchRoot = new THREE.Group();
+
+    const creamWall = new THREE.MeshStandardMaterial({ color: 0xfbf3e0, roughness: 0.78 });
+    const trimWhite = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.55 });
+    const roofTile = new THREE.MeshStandardMaterial({ color: 0xa8382c, roughness: 0.68 });
+    const oakMat = new THREE.MeshStandardMaterial({ color: 0x6b3f1f, roughness: 0.76 });
+    const walnutMat = new THREE.MeshStandardMaterial({ color: 0x4a2812, roughness: 0.62 });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffe082,
+      emissive: 0xffb700,
+      emissiveIntensity: 1.25,
+      metalness: 0.55,
+      roughness: 0.22
+    });
+    const stainedGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      emissive: 0xffb84d,
+      emissiveIntensity: 1.05,
+      roughness: 0.18
+    });
+    const pineMat = new THREE.MeshStandardMaterial({ color: 0x1b6e3c, roughness: 0.8 });
+
+    // 1. Warm Stone Fellowship Courtyard Pad at Home of Christ Cupertino (-38, 36)
+    const cobbleTex = createCobblePlazaTexture();
+    const courtyard = new THREE.Mesh(
+      new THREE.CylinderGeometry(12.2, 12.8, 0.16, 28),
+      new THREE.MeshStandardMaterial({
+        color: cobbleTex ? 0xfff5e4 : 0xd6c7b2,
+        map: cobbleTex,
+        roughness: 0.84
+      })
+    );
+    courtyard.position.set(CHURCH_X, 0.08, CHURCH_Z);
+    courtyard.receiveShadow = true;
+    churchRoot.add(courtyard);
+
+    // 2. Main Sanctuary Building at (-41.6, 0, 39.6) facing Northeast toward the Plaza!
+    const sanctuary = new THREE.Group();
+    sanctuary.position.set(-41.6, 0, 39.6);
+    sanctuary.rotation.y = Math.PI * 0.75;
+
+    const nave = new THREE.Mesh(new THREE.BoxGeometry(10.0, 5.2, 7.6), creamWall);
+    nave.position.y = 2.6;
+    nave.castShadow = true;
+    nave.receiveShadow = true;
+    sanctuary.add(nave);
+
+    // Pitched California terracotta gable roof with snowy ridge cap
+    const roofL = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.35, 8.2), roofTile);
+    roofL.position.set(-2.7, 6.2, 0);
+    roofL.rotation.z = 0.44;
+    roofL.castShadow = true;
+    const roofR = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.35, 8.2), roofTile);
+    roofR.position.set(2.7, 6.2, 0);
+    roofR.rotation.z = -0.44;
+    roofR.castShadow = true;
+    const ridgeSnow = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.28, 8.3), trimWhite);
+    ridgeSnow.position.set(0, 7.55, 0);
+    sanctuary.add(roofL, roofR, ridgeSnow);
+
+    // Tall White Steeple Bell Tower + Radiant 3D Golden Cross (13.8m high!)
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(2.3, 5.2, 2.3), trimWhite);
+    tower.position.set(0, 8.2, 2.1);
+    tower.castShadow = true;
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.55, 3.0, 4), roofTile);
+    spire.position.set(0, 12.1, 2.1);
+    spire.rotation.y = Math.PI / 4;
+    const crossVert = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.35, 0.28), goldMat);
+    crossVert.position.set(0, 14.4, 2.1);
+    const crossHoriz = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.28, 0.28), goldMat);
+    crossHoriz.position.set(0, 14.8, 2.1);
+    sanctuary.add(tower, spire, crossVert, crossHoriz);
+    this.addGlowHalo(sanctuary, 0xffe082, 6.2, 0, 14.6, 2.1, 0.82);
+
+    // Glowing Stained Glass Rose Window & Double Oak Sanctuary Doors
+    const roseOuter = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.14, 8, 20), trimWhite);
+    roseOuter.position.set(0, 4.05, 3.85);
+    const roseGlass = new THREE.Mesh(new THREE.CircleGeometry(1.0, 20), stainedGlassMat);
+    roseGlass.position.set(0, 4.05, 3.86);
+    sanctuary.add(roseOuter, roseGlass);
+    this.addGlowHalo(sanctuary, 0xffd27d, 3.4, 0, 4.05, 4.0, 0.48);
+
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.75, 0.25), trimWhite);
+    doorFrame.position.set(0, 1.38, 3.82);
+    const doubleDoor = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.5, 0.28), oakMat);
+    doubleDoor.position.set(0, 1.28, 3.86);
+    sanctuary.add(doorFrame, doubleDoor);
+
+    // Glowing stained glass side windows along left & right walls
+    for (const sx of [-5.04, 5.04]) {
+      for (const sz of [-1.8, 1.4]) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 1.25), stainedGlassMat);
+        win.position.set(sx, 2.7, sz);
+        sanctuary.add(win);
+      }
+    }
+
+    // Twin decorated Christmas Pine Trees flanking the Church Entrance Steps
+    for (const px of [-3.6, 3.6]) {
+      const pine = new THREE.Group();
+      pine.position.set(px, 0, 4.6);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.9, 6), oakMat);
+      trunk.position.y = 0.45;
+      const tier1 = new THREE.Mesh(new THREE.ConeGeometry(1.25, 2.0, 8), pineMat);
+      tier1.position.y = 1.65;
+      const tier2 = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.6, 8), pineMat);
+      tier2.position.y = 2.75;
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), goldMat);
+      star.position.y = 3.7;
+      pine.add(trunk, tier1, tier2, star);
+      sanctuary.add(pine);
+    }
+
+    // Crisp Welcome Sign: HOME OF CHRIST CUPERTINO!
+    const churchSignTex = createSignTexture(
+      "HOME OF CHRIST",
+      "Cupertino - Fellowship & Christmas Joy",
+      "#ffe082"
+    );
+    const churchSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.2, 1.85),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: churchSignTex, side: THREE.DoubleSide })
+    );
+    churchSign.position.set(0, 6.2, 4.35);
+    sanctuary.add(churchSign);
+
+    const warmSanctuaryLight = new THREE.PointLight(0xffd27d, 22, 34);
+    warmSanctuaryLight.position.set(0, 6.0, 6.0);
+    sanctuary.add(warmSanctuaryLight);
+    churchRoot.add(sanctuary);
+
+    // 3. Interactive Golden Christmas Eve Bell Arch at (CHURCH_BELL_X, CHURCH_BELL_Z)
+    const bellArch = new THREE.Group();
+    bellArch.position.set(CHURCH_BELL_X, 0, CHURCH_BELL_Z);
+    bellArch.rotation.y = Math.PI * 0.75;
+    for (const bx of [-0.95, 0.95]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.0, 8), oakMat);
+      post.position.set(bx, 1.5, 0);
+      bellArch.add(post);
+    }
+    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 0.26), oakMat);
+    crossBeam.position.set(0, 3.0, 0);
+    bellArch.add(crossBeam);
+
+    const bellPivot = new THREE.Group();
+    bellPivot.position.set(0, 2.88, 0);
+    const bellBody = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.72, 12), goldMat);
+    bellBody.position.y = -0.45;
+    const bellClapper = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), trimWhite);
+    bellClapper.position.y = -0.82;
+    bellPivot.add(bellBody, bellClapper);
+    bellArch.add(bellPivot);
+    this.addGlowHalo(bellArch, 0xffe082, 2.8, 0, 2.4, 0, 0.45);
+    this.churchBellGroup = bellPivot;
+    churchRoot.add(bellArch);
+
+    // 4. Fellowship Hall Pavilion & Detailed 3D 8-Rod Foosball Table at (CHURCH_FOOSBALL_X, CHURCH_FOOSBALL_Z)!
+    const pavilion = new THREE.Group();
+    pavilion.position.set(CHURCH_FOOSBALL_X, 0, CHURCH_FOOSBALL_Z);
+    pavilion.rotation.y = Math.PI * 0.25;
+
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.2, 4.2), oakMat);
+    deck.position.y = 0.1;
+    deck.receiveShadow = true;
+    pavilion.add(deck);
+
+    for (const [px, pz] of [
+      [-2.4, -1.8],
+      [2.4, -1.8],
+      [-2.4, 1.8],
+      [2.4, 1.8]
+    ]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.4, 8), trimWhite);
+      post.position.set(px, 1.8, pz);
+      pavilion.add(post);
+    }
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.22, 4.6), roofTile);
+    canopy.position.y = 3.55;
+    canopy.castShadow = true;
+    pavilion.add(canopy);
+
+    const foosSignTex = createSignTexture(
+      "FELLOWSHIP FOOSBALL 3D",
+      "Press E to Play Table Soccer!",
+      "#4ade80"
+    );
+    const foosSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.6, 1.25),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: foosSignTex, side: THREE.DoubleSide })
+    );
+    foosSign.position.set(0, 4.45, 0);
+    pavilion.add(foosSign);
+
+    // Sculpted 3D 8-Rod Foosball Table right in the center of the Fellowship Pavilion!
+    const table = new THREE.Group();
+    table.position.set(0, 0.2, 0);
+
+    // 4 walnut legs
+    for (const [lx, lz] of [
+      [-1.12, -0.62],
+      [1.12, -0.62],
+      [-1.12, 0.62],
+      [1.12, 0.62]
+    ]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 0.14), walnutMat);
+      leg.position.set(lx, 0.41, lz);
+      leg.castShadow = true;
+      table.add(leg);
+    }
+
+    // Walnut cabinet walls & bright emerald green soccer playfield
+    const cabinetBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.28, 1.52), walnutMat);
+    cabinetBase.position.y = 0.88;
+    cabinetBase.castShadow = true;
+    table.add(cabinetBase);
+
+    const pitch = new THREE.Mesh(
+      new THREE.BoxGeometry(2.38, 0.06, 1.32),
+      new THREE.MeshStandardMaterial({ color: 0x1e8f42, roughness: 0.5 })
+    );
+    pitch.position.y = 1.03;
+    table.add(pitch);
+
+    const whiteLineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const midLine = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 1.28), whiteLineMat);
+    midLine.rotation.x = -Math.PI / 2;
+    midLine.position.y = 1.07;
+    const centerRing = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.22, 18), whiteLineMat);
+    centerRing.rotation.x = -Math.PI / 2;
+    centerRing.position.y = 1.07;
+    table.add(midLine, centerRing);
+
+    // Side cabinet rails
+    for (const sz of [-0.71, 0.71]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.24, 0.1), walnutMat);
+      rail.position.set(0, 1.12, sz);
+      table.add(rail);
+    }
+    for (const sx of [-1.25, 1.25]) {
+      const endRail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 1.52), walnutMat);
+      endRail.position.set(sx, 1.12, 0);
+      table.add(endRail);
+    }
+
+    // 8 gleaming chrome steel foosball rods + black grips + miniature Blue & Red players!
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.18 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
+    const blueTeamMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 });
+    const redTeamMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35 });
+    const rodSpecs: [number, "blue" | "red", number[]][] = [
+      [-1.02, "blue", [0]],
+      [-0.74, "blue", [-0.32, 0.32]],
+      [-0.46, "red", [-0.42, 0, 0.42]],
+      [-0.16, "blue", [-0.46, -0.23, 0, 0.23, 0.46]],
+      [0.16, "red", [-0.46, -0.23, 0, 0.23, 0.46]],
+      [0.46, "blue", [-0.42, 0, 0.42]],
+      [0.74, "red", [-0.32, 0.32]],
+      [1.02, "red", [0]]
+    ];
+    for (const [rx, team, manOffsets] of rodSpecs) {
+      const rodGroup = new THREE.Group();
+      rodGroup.position.set(rx, 1.2, 0);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.05, 8), chromeMat);
+      bar.rotation.x = Math.PI / 2;
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.26, 8), gripMat);
+      grip.rotation.x = Math.PI / 2;
+      grip.position.z = team === "blue" ? 1.02 : -1.02;
+      rodGroup.add(bar, grip);
+
+      const teamMat = team === "blue" ? blueTeamMat : redTeamMat;
+      for (const mz of manOffsets) {
+        const man = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.08), teamMat);
+        man.position.set(0, -0.04, mz);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), trimWhite);
+        head.position.set(0, 0.09, mz);
+        rodGroup.add(man, head);
+      }
+      table.add(rodGroup);
+      this.churchFoosballRods.push(rodGroup);
+    }
+
+    // Tiny white foosball rolling inside the table!
+    const fBall = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdbeafe, emissiveIntensity: 0.4 })
+    );
+    fBall.position.set(0, 1.12, 0);
+    table.add(fBall);
+    this.churchFoosballBall = fBall;
+
+    pavilion.add(table);
+    this.addGlowHalo(pavilion, 0xffe082, 3.6, 0, 2.2, 0, 0.42);
+    const pavLight = new THREE.PointLight(0xffe082, 14, 18);
+    pavLight.position.set(0, 3.1, 0);
+    pavilion.add(pavLight);
+    churchRoot.add(pavilion);
+
+    // 5. Christmas Eve Candlelight Vigil Stand (7 Interactive Candles!) at (CHURCH_CANDLE_X, CHURCH_CANDLE_Z)
+    const candleStand = new THREE.Group();
+    candleStand.position.set(CHURCH_CANDLE_X, 0, CHURCH_CANDLE_Z);
+    candleStand.rotation.y = Math.PI * 0.75;
+
+    const altarBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.96, 0.86), walnutMat);
+    altarBase.position.y = 0.48;
+    altarBase.castShadow = true;
+    const altarCloth = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.14, 0.94), trimWhite);
+    altarCloth.position.y = 0.98;
+    const frontCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.06), goldMat);
+    frontCrossV.position.set(0, 0.52, 0.45);
+    const frontCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.06), goldMat);
+    frontCrossH.position.set(0, 0.62, 0.45);
+    candleStand.add(altarBase, altarCloth, frontCrossV, frontCrossH);
+
+    const waxMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.55 });
+    const flameMat = new THREE.MeshStandardMaterial({
+      color: 0xfff08a,
+      emissive: 0xff9f1c,
+      emissiveIntensity: 2.2,
+      roughness: 0.1
+    });
+    for (let i = 0; i < 7; i += 1) {
+      const cx = (i - 3) * 0.34;
+      const isCenter = i === 3;
+      const ch = isCenter ? 0.66 : 0.42 + (3 - Math.abs(i - 3)) * 0.06;
+      const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.08, 8), goldMat);
+      holder.position.set(cx, 1.09, 0);
+      const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, ch, 8), waxMat);
+      wax.position.set(cx, 1.13 + ch * 0.5, 0);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.18, 6), flameMat);
+      flame.position.set(cx, 1.13 + ch + 0.1, 0);
+      flame.visible = isCenter;
+      const halo = this.addGlowHalo(candleStand, 0xffd27d, isCenter ? 1.4 : 1.05, cx, 1.13 + ch + 0.12, 0, 0.72);
+      halo.visible = isCenter;
+      candleStand.add(holder, wax, flame);
+      this.churchCandleFlames.push(flame);
+      this.churchCandleHalos.push(halo);
+    }
+
+    const candleSignTex = createSignTexture("CANDLELIGHT VIGIL", "Press E to Light Candles!", "#ffe082");
+    const candleSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 0.95),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: candleSignTex, side: THREE.DoubleSide })
+    );
+    candleSign.position.set(0, 2.5, -0.3);
+    candleStand.add(candleSign);
+
+    const candleLight = new THREE.PointLight(0xffb84d, 6, 16);
+    candleLight.position.set(0, 2.1, 0.4);
+    candleStand.add(candleLight);
+    this.churchCandleLight = candleLight;
+    churchRoot.add(candleStand);
+    this.hasCandlelightStand = true;
+
+    // 6. Christmas Nativity Manger Scene & Radiant Star of Bethlehem at (CHURCH_NATIVITY_X, CHURCH_NATIVITY_Z)!
+    const nativity = new THREE.Group();
+    nativity.position.set(CHURCH_NATIVITY_X, 0, CHURCH_NATIVITY_Z);
+    nativity.rotation.y = Math.PI * 0.35;
+
+    const hayMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.92 });
+    const skinWarm = new THREE.MeshStandardMaterial({ color: 0xf4cfa8, roughness: 0.65 });
+    const maryBlue = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.65 });
+    const josephBrown = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.78 });
+    const lambWool = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.88 });
+
+    // Wooden stable floor & 4 rustic corner posts + back wall + pitched thatched roof
+    const stableFloor = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.18, 3.4), oakMat);
+    stableFloor.position.y = 0.09;
+    stableFloor.receiveShadow = true;
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.75, 0.22), walnutMat);
+    backWall.position.set(0, 1.48, -1.55);
+    backWall.castShadow = true;
+    nativity.add(stableFloor, backWall);
+
+    for (const [px, pz] of [
+      [-2.25, 1.45],
+      [2.25, 1.45],
+      [-2.25, -1.45],
+      [2.25, -1.45]
+    ]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.9, 7), walnutMat);
+      post.position.set(px, 1.5, pz);
+      post.castShadow = true;
+      nativity.add(post);
+    }
+    const stableRoofL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 3.9), oakMat);
+    stableRoofL.position.set(-1.35, 3.45, 0);
+    stableRoofL.rotation.z = 0.36;
+    stableRoofL.castShadow = true;
+    const stableRoofR = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 3.9), oakMat);
+    stableRoofR.position.set(1.35, 3.45, 0);
+    stableRoofR.rotation.z = -0.36;
+    stableRoofR.castShadow = true;
+    const strawRoof = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 3.95), hayMat);
+    strawRoof.position.set(0, 4.02, 0);
+    nativity.add(stableRoofL, stableRoofR, strawRoof);
+
+    // Manger Crib with Golden Hay & Baby Jesus wrapped in white swaddling + golden halo!
+    const crib = new THREE.Group();
+    crib.position.set(0, 0.18, 0.25);
+    const trough = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.44, 0.62), oakMat);
+    trough.position.y = 0.38;
+    const hayBed = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.18, 0.52), hayMat);
+    hayBed.position.y = 0.64;
+    const babyBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 6, 10), trimWhite);
+    babyBody.rotation.z = Math.PI / 2;
+    babyBody.position.set(0, 0.78, 0);
+    const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), skinWarm);
+    babyHead.position.set(-0.24, 0.82, 0);
+    const babyHalo = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.025, 6, 16), goldMat);
+    babyHalo.position.set(-0.24, 0.98, 0);
+    babyHalo.rotation.x = Math.PI / 2;
+    crib.add(trough, hayBed, babyBody, babyHead, babyHalo);
+    this.addGlowHalo(crib, 0xffe082, 2.4, 0, 0.95, 0, 0.65);
+    nativity.add(crib);
+
+    // Sculpted Mary (left, serene sapphire cloak & ivory veil)
+    const mary = new THREE.Group();
+    mary.position.set(-1.15, 0.18, -0.15);
+    mary.rotation.y = 0.45;
+    const mRobe = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.45, 12), maryBlue);
+    mRobe.position.y = 0.72;
+    const mHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8), skinWarm);
+    mHead.position.y = 1.62;
+    const mVeil = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), trimWhite);
+    mVeil.position.set(0, 1.66, -0.04);
+    mary.add(mRobe, mHead, mVeil);
+    nativity.add(mary);
+
+    // Sculpted Joseph (right, warm brown cloak & wooden shepherd staff)
+    const joseph = new THREE.Group();
+    joseph.position.set(1.18, 0.18, -0.2);
+    joseph.rotation.y = -0.45;
+    const jRobe = new THREE.Mesh(new THREE.ConeGeometry(0.44, 1.68, 12), josephBrown);
+    jRobe.position.y = 0.84;
+    const jHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), skinWarm);
+    jHead.position.y = 1.84;
+    const jStaff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 2.05, 6), oakMat);
+    jStaff.position.set(0.36, 1.05, 0.12);
+    joseph.add(jRobe, jHead, jStaff);
+    nativity.add(joseph);
+
+    // Two gentle Bethlehem White Lambs + Golden Hay Bales beside the stable!
+    for (const [lx, lz, rot] of [
+      [-1.75, 1.05, 0.6],
+      [1.7, 1.1, -0.7]
+    ]) {
+      const lamb = new THREE.Group();
+      lamb.position.set(lx, 0.18, lz);
+      lamb.rotation.y = rot;
+      const lBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.34, 6, 8), lambWool);
+      lBody.rotation.x = Math.PI / 2;
+      lBody.position.y = 0.32;
+      const lHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), lambWool);
+      lHead.position.set(0, 0.44, 0.32);
+      lamb.add(lBody, lHead);
+      nativity.add(lamb);
+    }
+    const hayBale = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.65), hayMat);
+    hayBale.position.set(-2.95, 0.28, 0.2);
+    nativity.add(hayBale);
+
+    // Radiant Star of Bethlehem high above the Nativity Stable + Soft Golden Starbeam Shaft!
+    const starGroup = new THREE.Group();
+    starGroup.position.set(0, 10.6, 0.25);
+    const spikeV = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), goldMat);
+    spikeV.scale.set(0.55, 2.6, 0.55);
+    const spikeH = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), goldMat);
+    spikeH.scale.set(2.4, 0.55, 0.55);
+    const spikeD = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), goldMat);
+    spikeD.scale.set(0.55, 0.55, 2.4);
+    starGroup.add(spikeV, spikeH, spikeD);
+    this.addGlowHalo(starGroup, 0xfff3a8, 7.2, 0, 0, 0, 0.9);
+    nativity.add(starGroup);
+    this.bethlehemStarGroup = starGroup;
+
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffe896,
+      transparent: true,
+      opacity: 0.18,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const starBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 2.4, 9.8, 16, 1, true), beamMat);
+    starBeam.position.set(0, 5.5, 0.25);
+    nativity.add(starBeam);
+    this.bethlehemBeamMat = beamMat;
+
+    const natSignTex = createSignTexture("NATIVITY MANGER", "Star of Bethlehem - Peace on Earth", "#ffe082");
+    const natSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 1.05),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: natSignTex, side: THREE.DoubleSide })
+    );
+    natSign.position.set(0, 4.75, 1.65);
+    nativity.add(natSign);
+
+    const mangerGlow = new THREE.PointLight(0xffd27d, 16, 20);
+    mangerGlow.position.set(0, 2.4, 0.6);
+    nativity.add(mangerGlow);
+
+    churchRoot.add(nativity);
+    this.hasNativityScene = true;
+
+    this.hasChurchCupertino = true;
+    this.hasChurchFoosballTable = true;
+    this.scene.add(churchRoot);
+  }
+
+  private syncChurchCupertinoProps(sim: ChristmasFpsSimulation): void {
+    if (this.churchBellGroup) {
+      const ringing = sim.churchChimesTimer > 0;
+      const amp = ringing ? 0.55 : 0.08;
+      const freq = ringing ? 11.0 : 2.2;
+      this.churchBellGroup.rotation.z = Math.sin(sim.elapsed * freq) * amp;
+    }
+    for (let i = 0; i < this.churchFoosballRods.length; i += 1) {
+      const rod = this.churchFoosballRods[i];
+      rod.position.z = Math.sin(sim.elapsed * 2.2 + i * 0.9) * 0.1;
+      rod.rotation.z = Math.sin(sim.elapsed * 3.8 + i * 1.1) * 0.4;
+    }
+    if (this.churchFoosballBall) {
+      this.churchFoosballBall.position.set(
+        Math.sin(sim.elapsed * 2.4) * 0.78,
+        1.12,
+        Math.cos(sim.elapsed * 3.1) * 0.42
+      );
+    }
+    // Flickering Christmas Eve Candles (center always softly glowing; all 7 ignite when lit!)
+    for (let i = 0; i < this.churchCandleFlames.length; i += 1) {
+      const lit = sim.churchCandlesLit || i === 3;
+      const flame = this.churchCandleFlames[i];
+      flame.visible = lit;
+      if (lit) {
+        const flick = 0.88 + Math.sin(sim.elapsed * 11 + i * 1.9) * 0.16;
+        flame.scale.set(flick, 0.92 + Math.cos(sim.elapsed * 14 + i) * 0.2, flick);
+      }
+      const halo = this.churchCandleHalos[i];
+      if (halo) {
+        halo.visible = lit;
+        if (lit) {
+          halo.material.opacity = 0.55 + Math.sin(sim.elapsed * 9 + i * 1.4) * 0.18;
+        }
+      }
+    }
+    if (this.churchCandleLight) {
+      this.churchCandleLight.intensity = sim.churchCandlesLit
+        ? 22 + Math.sin(sim.elapsed * 8) * 3.5
+        : 6 + Math.sin(sim.elapsed * 6) * 1.2;
+    }
+    // Radiant rotating Star of Bethlehem & gentle pulsing golden starbeam above the Manger!
+    if (this.bethlehemStarGroup) {
+      this.bethlehemStarGroup.rotation.y = sim.elapsed * 0.65;
+      const pulse = 1.0 + Math.sin(sim.elapsed * 2.8) * 0.12;
+      this.bethlehemStarGroup.scale.setScalar(pulse);
+    }
+    if (this.bethlehemBeamMat) {
+      this.bethlehemBeamMat.opacity =
+        (sim.churchCandlesLit ? 0.24 : 0.16) + Math.sin(sim.elapsed * 2.2) * 0.05;
+    }
+  }
+
+  private buildSkyLanternStands(): void {
+    const wickerMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.85 });
+    const paperMat = new THREE.MeshStandardMaterial({
+      color: 0xffdf80,
+      emissive: 0xffa726,
+      emissiveIntensity: 1.2,
+      roughness: 0.45
+    });
+    const signTex = createSignTexture("WISH SKY LANTERNS", "Press E to Release!", "#ffd76a");
+    const signMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: signTex, side: THREE.DoubleSide });
+
+    for (const stand of LANTERN_STANDS) {
+      const group = new THREE.Group();
+      group.position.set(stand.x, 0, stand.z);
+
+      const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.54, 0.78, 12), wickerMat);
+      basket.position.y = 0.42;
+      basket.castShadow = true;
+      group.add(basket);
+
+      for (const [ox, oy, oz] of [
+        [-0.22, 1.0, 0.12],
+        [0.24, 1.08, -0.1],
+        [0, 1.22, -0.18]
+      ]) {
+        const preview = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.34, 10), paperMat);
+        preview.position.set(ox, oy, oz);
+        group.add(preview);
+      }
+
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.2, 6), wickerMat);
+      post.position.set(0.75, 1.1, 0);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.72), signMat);
+      sign.position.set(0.75, 2.25, 0);
+      group.add(post, sign);
+
+      this.addGlowHalo(group, 0xffd76a, 2.8, 0, 1.15, 0, 0.55);
+      this.scene.add(group);
+      this.lanternStandCount += 1;
+    }
+  }
+
+  private syncSkyLanterns(sim: ChristmasFpsSimulation): void {
+    const activeIds = new Set<number>();
+    for (const lan of sim.skyLanterns) {
+      activeIds.add(lan.id);
+      let group = this.skyLanternMeshes.get(lan.id);
+      if (!group) {
+        group = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.22, 0.58, 10),
+          new THREE.MeshStandardMaterial({
+            color: lan.color,
+            emissive: lan.color,
+            emissiveIntensity: 1.45,
+            transparent: true,
+            opacity: 0.9,
+            roughness: 0.4
+          })
+        );
+        const flame = new THREE.Mesh(
+          new THREE.SphereGeometry(0.1, 6, 6),
+          new THREE.MeshBasicMaterial({ color: 0xfff8dc })
+        );
+        flame.position.y = -0.16;
+        group.add(body, flame);
+        this.addGlowHalo(group, lan.color, 2.4, 0, 0, 0, 0.65);
+        this.scene.add(group);
+        this.skyLanternMeshes.set(lan.id, group);
+      }
+      group.position.set(lan.x, lan.y, lan.z);
+      group.rotation.y = sim.elapsed * 0.6 + lan.driftAngle;
+      group.rotation.z = Math.sin(sim.elapsed * 1.8 + lan.driftAngle) * 0.08;
+      const rem = lan.maxLife - lan.life;
+      const sc = rem < 2.0 ? Math.max(0.1, rem / 2.0) : 1.0;
+      group.scale.setScalar(sc);
+    }
+    for (const [id, group] of this.skyLanternMeshes) {
+      if (!activeIds.has(id)) {
+        this.scene.remove(group);
+        this.skyLanternMeshes.delete(id);
       }
     }
   }

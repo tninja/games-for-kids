@@ -1,5 +1,7 @@
 import type { ChristmasFpsSimulation } from "./game";
 import {
+  CHURCH_X,
+  CHURCH_Z,
   FOSTER_CITY_X,
   FOSTER_CITY_Z,
   FOSTER_LAGOON_RADIUS,
@@ -129,6 +131,20 @@ function drawMiniRadar(
     ctx.beginPath();
     ctx.moveTo(fcX - fcR, fcZ);
     ctx.lineTo(fcX + fcR, fcZ);
+    ctx.stroke();
+  }
+
+  // Home of Christ Cupertino golden cross emblem on mini-radar!
+  const chX = (CHURCH_X - sim.x) * scale;
+  const chZ = (CHURCH_Z - sim.z) * scale;
+  if (Math.hypot(chX, chZ) < radius - 5) {
+    ctx.strokeStyle = "#ffe082";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(chX, chZ - 4.5);
+    ctx.lineTo(chX, chZ + 4.5);
+    ctx.moveTo(chX - 3.5, chZ - 1.5);
+    ctx.lineTo(chX + 3.5, chZ - 1.5);
     ctx.stroke();
   }
 

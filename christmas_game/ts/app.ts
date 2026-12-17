@@ -1,4 +1,5 @@
 import { HolidayAudio } from "./audio3d";
+import { EmbeddedFoosballController } from "./embeddedFoosball";
 import { ChristmasFpsSimulation, DEFAULT_YAW, HERO_HATS, STRAFE_SPEED, WALK_SPEED } from "./game";
 import { GLB_MODEL_SLOTS, loadGlbManifest } from "./glbModels";
 import { drawFpsHudOverlay } from "./hud";
@@ -20,6 +21,7 @@ import {
   serializeSaveData
 } from "./storage";
 import { COMBO_LABELS, QUEST_META, SQUAD_LABELS, STORY_CARDS } from "./story";
+import type { PlayerSlot } from "../../foosball/ts/types";
 import type { FpsInput } from "./types";
 import { AIM_ASSIST_CONE, EYE_HEIGHT, LANDMARK_BY_ID, LANDMARKS, VILLAGE_RADIUS } from "./world";
 
@@ -32,6 +34,7 @@ export {
   ChristmasRenderer3D,
   DEFAULT_YAW,
   EYE_HEIGHT,
+  EmbeddedFoosballController,
   GLB_MODEL_SLOTS,
   HERO_HATS,
   HolidayAudio,
@@ -71,6 +74,7 @@ export class ChristmasFpsApp {
 
   private glCanvas: HTMLCanvasElement | null;
   private hudCanvas: HTMLCanvasElement | null;
+  private foosball: EmbeddedFoosballController | null = null;
   private keys = new Set<string>();
   private queuedTurn = 0;
   private queuedPitch = 0;
@@ -79,6 +83,7 @@ export class ChristmasFpsApp {
   private pulseSwap = false;
   private pulseInteract = false;
   private pulseSaber = false;
+  private pulseEmote = false;
   private pulseCombo: 0 | 1 | 2 | 3 = 0;
 
   private joyActive = false;
@@ -94,6 +99,8 @@ export class ChristmasFpsApp {
   private lastSpokenText = "";
   private lastMusicPhase = "";
   private albumOpen = false;
+  private foosballWasOpen = false;
+  private foosballWinRecordedThisMatch = false;
   private menuExpanded = false;
   private hasSavedRun = false;
   private lastTime = 0;
@@ -147,6 +154,18 @@ export class ChristmasFpsApp {
     window.addEventListener("resize", () => this.handleResize());
 
     window.addEventListener("keydown", (ev) => {
+      if (this.sim.foosballOpen) {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(ev.code)) {
+          ev.preventDefault();
+        }
+        if (ev.code === "Escape") {
+          this.sim.closeFoosballTable();
+          this.syncDom();
+          return;
+        }
+        this.foosball?.handleKeyDown(ev.key);
+        return;
+      }
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(ev.code)) {
         ev.preventDefault();
       }
@@ -157,6 +176,7 @@ export class ChristmasFpsApp {
       if (ev.code === "Space") this.pulseAction = true;
       if (ev.code === "Enter" || ev.code === "ShiftRight") this.pulseP2Action = true;
       if (ev.code === "KeyE") this.pulseInteract = true;
+      if (ev.code === "KeyF") this.pulseEmote = true;
       if (ev.code === "KeyH") this.pulseSaber = true;
       if (ev.code === "KeyV") {
         this.renderer.cycleCameraPreset();
@@ -189,6 +209,9 @@ export class ChristmasFpsApp {
 
     window.addEventListener("keyup", (ev) => {
       this.keys.delete(ev.code);
+      if (this.sim.foosballOpen) {
+        this.foosball?.handleKeyUp(ev.key);
+      }
     });
 
     const stage = el<HTMLElement>("stageWrap");
@@ -286,7 +309,10 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
-    const launchQuickZone = (jumpFn: () => void, songId: "sonic_dash" | "sakura_bells" | "voxel_snow" | "jingle_bells") => {
+    const launchQuickZone = (
+      jumpFn: () => void,
+      songId: "sonic_dash" | "sakura_bells" | "voxel_snow" | "jingle_bells" | "silent_night"
+    ) => {
       this.unlockAudioAndMusic();
       const saved = loadSavedProgress();
       if (saved) this.sim.applySave(saved);
@@ -299,6 +325,9 @@ export class ChristmasFpsApp {
     });
     el<HTMLButtonElement>("btnQuickFoster")?.addEventListener("click", () => {
       launchQuickZone(() => this.sim.visitFosterCity(), "jingle_bells");
+    });
+    el<HTMLButtonElement>("btnQuickChurch")?.addEventListener("click", () => {
+      launchQuickZone(() => this.sim.visitChurchCupertino(), "silent_night");
     });
     el<HTMLButtonElement>("btnQuickJapan")?.addEventListener("click", () => {
       launchQuickZone(() => this.sim.visitPokemonJapan(), "sakura_bells");
@@ -383,6 +412,11 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnDance")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.pulseEmote = true;
+    });
+
     el<HTMLButtonElement>("btnHat")?.addEventListener("click", () => {
       this.audio.unlock();
       this.sim.cycleHeroHat();
@@ -456,6 +490,21 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnChurch")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.visitChurchCupertino();
+      this.music.selectSong("silent_night");
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnFoosballClose")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.closeFoosballTable();
+      this.syncDom();
+    });
+
+    this.bindFoosballEvents();
+
     el<HTMLButtonElement>("btnMenu")?.addEventListener("click", () => {
       this.audio.unlock();
       this.menuExpanded = !this.menuExpanded;
@@ -521,6 +570,156 @@ export class ChristmasFpsApp {
       this.hudCanvas.width = w;
       this.hudCanvas.height = h;
     }
+    if (this.foosball && this.sim.foosballOpen) {
+      this.foosball.resize();
+    }
+  }
+
+  private ensureFoosball(): EmbeddedFoosballController {
+    if (!this.foosball) {
+      const fbCanvas = el<HTMLCanvasElement>("foosballCanvas");
+      this.foosball = new EmbeddedFoosballController(fbCanvas, false);
+    }
+    return this.foosball;
+  }
+
+  private bindFoosballEvents(): void {
+    el<HTMLButtonElement>("btnFbMode")?.addEventListener("click", () => {
+      this.foosballWinRecordedThisMatch = false;
+      this.ensureFoosball().toggleQuickMode();
+      this.syncFoosballDom();
+    });
+    el<HTMLButtonElement>("btnFbRematch")?.addEventListener("click", () => {
+      this.foosballWinRecordedThisMatch = false;
+      this.ensureFoosball().startMatch();
+      this.syncFoosballDom();
+    });
+    el<HTMLButtonElement>("btnFbBackOver")?.addEventListener("click", () => {
+      this.sim.closeFoosballTable();
+      this.syncDom();
+    });
+    el<HTMLButtonElement>("btnFbCam")?.addEventListener("click", () => {
+      this.ensureFoosball().cycleCameraMode();
+      this.syncFoosballDom();
+    });
+    el<HTMLButtonElement>("btnFbRestart")?.addEventListener("click", () => {
+      this.foosballWinRecordedThisMatch = false;
+      this.ensureFoosball().startMatch();
+      this.syncFoosballDom();
+    });
+
+    const bindSlider = (trackId: string, slot: PlayerSlot) => {
+      const track = el<HTMLElement>(trackId);
+      const knob = track?.querySelector<HTMLElement>(".fb-slider-knob");
+      if (!track || !knob) return;
+      let activeId: number | null = null;
+      const updateFromY = (clientY: number) => {
+        const rect = track.getBoundingClientRect();
+        const mid = rect.top + rect.height / 2;
+        const maxOff = Math.max(1, rect.height / 2 - 18);
+        const norm = Math.max(-1, Math.min(1, (clientY - mid) / maxOff));
+        knob.style.top = `${50 + norm * 32}%`;
+        this.ensureFoosball().setTouchSlide(slot, norm);
+      };
+      track.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        activeId = ev.pointerId;
+        try {
+          track.setPointerCapture(ev.pointerId);
+        } catch {
+          // Ignore
+        }
+        updateFromY(ev.clientY);
+      });
+      track.addEventListener("pointermove", (ev) => {
+        if (activeId !== ev.pointerId) return;
+        updateFromY(ev.clientY);
+      });
+      const reset = (ev: PointerEvent) => {
+        if (activeId !== ev.pointerId) return;
+        activeId = null;
+        knob.style.top = "50%";
+        this.ensureFoosball().setTouchSlide(slot, 0);
+      };
+      track.addEventListener("pointerup", reset);
+      track.addEventListener("pointercancel", reset);
+    };
+    bindSlider("fbSliderP1", "p1");
+    bindSlider("fbSliderP2", "p2");
+
+    const bindHoldBtn = (btnId: string, slot: PlayerSlot, kind: "kick" | "lift") => {
+      const btn = el<HTMLButtonElement>(btnId);
+      if (!btn) return;
+      const setVal = (held: boolean) => {
+        const fb = this.ensureFoosball();
+        if (kind === "kick") fb.setTouchKick(slot, held);
+        else fb.setTouchLift(slot, held);
+      };
+      btn.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        setVal(true);
+      });
+      btn.addEventListener("pointerup", () => setVal(false));
+      btn.addEventListener("pointercancel", () => setVal(false));
+      btn.addEventListener("pointerleave", () => setVal(false));
+    };
+    bindHoldBtn("fbKickP1", "p1", "kick");
+    bindHoldBtn("fbLiftP1", "p1", "lift");
+    bindHoldBtn("fbKickP2", "p2", "kick");
+    bindHoldBtn("fbLiftP2", "p2", "lift");
+  }
+
+  private syncFoosballDom(): void {
+    if (!this.foosball) return;
+    const st = this.foosball.getUiState();
+    const blueName = el<HTMLElement>("fbBlueName");
+    const redName = el<HTMLElement>("fbRedName");
+    const blueScore = el<HTMLElement>("fbBlueScore");
+    const redScore = el<HTMLElement>("fbRedScore");
+    if (blueName) blueName.textContent = st.mode === "2p_coop" ? "JOHN+LUKE" : "JOHN";
+    if (redName) redName.textContent = st.mode === "2p_pvp" ? "LUKE" : "AI";
+    if (blueScore) blueScore.textContent = String(st.scoreBlue);
+    if (redScore) redScore.textContent = String(st.scoreRed);
+
+    const status = el<HTMLElement>("fbStatus");
+    if (status) {
+      if (st.phase === "menu") {
+        status.textContent = "Home of Christ Fellowship Foosball - Choose a mode and kick off!";
+      } else if (st.phase === "serving") {
+        status.textContent = "Serving the foosball... Get ready!";
+      } else if (st.phase === "goal") {
+        const scorer = st.lastScorer === "blue" ? "JOHN (BLUE)" : st.mode === "2p_pvp" ? "LUKE (RED)" : "RED";
+        status.textContent = `GOOOAAAL!! ${scorer} scores!`;
+      } else if (st.phase === "gameover") {
+        const win = st.winner === "blue" ? "JOHN (BLUE)" : st.mode === "2p_pvp" ? "LUKE (RED)" : "AI (RED)";
+        status.textContent = `${win} WINS THE MATCH! (${st.scoreBlue} - ${st.scoreRed})`;
+      } else if (st.mode === "practice") {
+        status.textContent = `Practice Shots - Target Hits: ${st.practiceHits} | Streak: ${st.practiceStreak}`;
+      } else {
+        status.textContent = `First to ${st.targetScore} Goals - Tap Kick or Hold for Power Shot!`;
+      }
+    }
+
+    const overOv = el<HTMLElement>("fbGameOverOverlay");
+    if (overOv) overOv.hidden = st.phase !== "gameover";
+    if (st.phase === "gameover") {
+      const wt = el<HTMLElement>("fbWinnerTitle");
+      const ws = el<HTMLElement>("fbWinnerSub");
+      const win = st.winner === "blue" ? "JOHN WINS!" : st.mode === "2p_pvp" ? "LUKE WINS!" : "AI WINS!";
+      if (wt) wt.textContent = win;
+      if (ws) ws.textContent = `Final Score: ${st.scoreBlue} - ${st.scoreRed}`;
+      if (!this.foosballWinRecordedThisMatch && (st.winner === "blue" || st.mode === "2p_pvp")) {
+        this.foosballWinRecordedThisMatch = true;
+        this.sim.recordFoosballVictory();
+      }
+    }
+
+    const modeBtn = el<HTMLButtonElement>("btnFbMode");
+    if (modeBtn) modeBtn.textContent = st.mode === "2p_pvp" ? "Mode: 2P 1v1" : "Mode: 1P vs AI";
+    const camBtn = el<HTMLButtonElement>("btnFbCam");
+    if (camBtn) camBtn.textContent = `Cam: ${st.cameraMode.toUpperCase()}`;
+    const p2Panel = el<HTMLElement>("fbTouchP2");
+    if (p2Panel) p2Panel.hidden = st.mode !== "2p_pvp" && st.mode !== "2p_coop";
   }
 
   private sampleInput(dt: number): FpsInput {
@@ -595,6 +794,7 @@ export class ChristmasFpsApp {
       swapHero: this.pulseSwap || gpSwap,
       interact: this.pulseInteract || gpInteract,
       askSaber: this.pulseSaber,
+      emote: this.pulseEmote,
       comboIndex: this.pulseCombo,
       p2Forward: Math.max(-1, Math.min(1, p2Forward)),
       p2Strafe: Math.max(-1, Math.min(1, p2Strafe)),
@@ -607,6 +807,7 @@ export class ChristmasFpsApp {
     this.pulseSwap = false;
     this.pulseInteract = false;
     this.pulseSaber = false;
+    this.pulseEmote = false;
     this.pulseCombo = 0;
     return input;
   }
@@ -641,14 +842,21 @@ export class ChristmasFpsApp {
         this.music.selectSong("sonic_dash");
       } else if (phaseKey === "minecraft_park") {
         this.music.selectSong("voxel_snow");
+      } else if (phaseKey === "church_cupertino") {
+        this.music.selectSong("silent_night");
       }
       this.lastMusicPhase = phaseKey;
     }
     this.music.tick();
 
-    this.renderer.render(this.sim);
-    if (this.hudCanvas) {
-      drawFpsHudOverlay(this.hudCanvas, this.sim);
+    if (this.sim.foosballOpen && this.foosball) {
+      this.foosball.stepAndRender(dt);
+      this.syncFoosballDom();
+    } else {
+      this.renderer.render(this.sim);
+      if (this.hudCanvas) {
+        drawFpsHudOverlay(this.hudCanvas, this.sim);
+      }
     }
     this.syncDom();
 
@@ -669,6 +877,7 @@ export class ChristmasFpsApp {
     if (exploreHud) {
       exploreHud.hidden =
         snap.photoMode ||
+        snap.foosballOpen ||
         (snap.phase !== "explore" &&
           snap.phase !== "sleigh_flight" &&
           snap.phase !== "sleigh_tour" &&
@@ -676,6 +885,27 @@ export class ChristmasFpsApp {
           snap.phase !== "boat_ride" &&
           snap.phase !== "ice_slide" &&
           snap.phase !== "grinch_showdown");
+    }
+
+    const foosballScreen = el<HTMLElement>("foosballScreen");
+    if (foosballScreen) {
+      foosballScreen.hidden = !snap.foosballOpen;
+      if (snap.foosballOpen && !this.foosballWasOpen) {
+        this.foosballWasOpen = true;
+        this.foosballWinRecordedThisMatch = false;
+        this.keys.clear();
+        this.music.stop();
+        const fb = this.ensureFoosball();
+        fb.open(snap.coopMode);
+        this.syncFoosballDom();
+      } else if (!snap.foosballOpen && this.foosballWasOpen) {
+        this.foosballWasOpen = false;
+        this.foosball?.close();
+        if (!this.audio.muted) {
+          this.music.enabled = true;
+          this.music.start();
+        }
+      }
     }
 
     const photoOverlay = el<HTMLElement>("photoOverlay");
@@ -700,7 +930,8 @@ export class ChristmasFpsApp {
         we_wish: "Song: Merry Xmas",
         sonic_dash: "Song: Sonic Dash",
         voxel_snow: "Song: Pixel Snow",
-        sakura_bells: "Song: Sakura"
+        sakura_bells: "Song: Sakura",
+        silent_night: "Song: Silent Night"
       };
       const shortTitle = songShort[this.music.currentSong.id] ?? "Song: Christmas";
       if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
@@ -918,6 +1149,7 @@ export class ChristmasFpsApp {
         ` | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal}` +
         ` | Ice Slides: ${snap.slidesRidden}` +
         ` | Soccer Goals: ${snap.soccerGoalsScored}` +
+        ` | Sky Lanterns: ${snap.lanternsReleased}` +
         ` | Range Bullseyes: ${snap.rangeHits}` +
         ` | Springs: ${snap.springBounces}` +
         ` | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"}` +
@@ -957,6 +1189,12 @@ export class ChristmasFpsApp {
         ["Foster City Lagoon Sailor", snap.boatRidden],
         ["Foster City Canada Geese", snap.geeseHonked],
         ["Foster City Soccer Star", snap.soccerGoalsScored > 0],
+        ["Safeway Hot Cocoa Fan", snap.safewayCocoaBought],
+        ["Home of Christ Cupertino", snap.discoveredZones.includes("church_cupertino") || snap.churchChimesRung],
+        ["Christmas Eve Candlelight", snap.churchCandlesLit],
+        ["Church Foosball 3D", snap.foosballPlayed],
+        ["Church Foosball Champion", snap.foosballWon],
+        ["Wish Sky Lanterns", snap.lanternsReleased > 0],
         ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
         ["Pikachu & Eevee", snap.pikachuEeveeMet],
         ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],

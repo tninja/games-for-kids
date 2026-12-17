@@ -24,6 +24,7 @@ export type ZoneId =
   | "minecraft_park"
   | "seattle_sonic"
   | "foster_city"
+  | "church_cupertino"
   | "santas_workshop"
   | "mt_grinch";
 
@@ -241,6 +242,18 @@ export interface FireworkLauncher {
   z: number;
 }
 
+export interface SkyLantern {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  vy: number;
+  driftAngle: number;
+  life: number;
+  maxLife: number;
+  color: number;
+}
+
 export interface SnowballProjectile {
   id: number;
   kind: "snowball" | "shovel_snow";
@@ -292,6 +305,7 @@ export interface FpsInput {
   swapHero: boolean;
   interact: boolean;
   askSaber: boolean;
+  emote?: boolean;
   comboIndex: 0 | 1 | 2 | 3;
   // Optional Player 2 controls (used only when 2P Co-op mode is toggled ON)
   p2Forward?: number;
@@ -371,6 +385,12 @@ export interface SaveData {
   boatRidden?: boolean;
   geeseHonked?: boolean;
   soccerGoalsScored?: number;
+  safewayCocoaBought?: boolean;
+  foosballPlayed?: boolean;
+  foosballWon?: boolean;
+  churchChimesRung?: boolean;
+  churchCandlesLit?: boolean;
+  lanternsReleased?: number;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
   finaleUnlocked: boolean;
@@ -415,6 +435,17 @@ export interface GameSnapshot {
   boatRidden: boolean;
   geeseHonked: boolean;
   soccerGoalsScored: number;
+  soccerJohnGoals: number;
+  soccerLukeGoals: number;
+  safewayCocoaBought: boolean;
+  cocoaSteamTimer: number;
+  emoteTimer: number;
+  foosballOpen: boolean;
+  foosballPlayed: boolean;
+  foosballWon: boolean;
+  churchChimesRung: boolean;
+  churchCandlesLit: boolean;
+  lanternsReleased: number;
   currentZone: ZoneId;
   trackedZone: ZoneId;
   discoveredZones: ZoneId[];

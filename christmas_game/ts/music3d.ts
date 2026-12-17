@@ -7,7 +7,8 @@ export type SongId =
   | "we_wish"
   | "sonic_dash"
   | "voxel_snow"
-  | "sakura_bells";
+  | "sakura_bells"
+  | "silent_night";
 
 export interface MusicNote {
   /** MIDI note number, or 0 for rest */
@@ -376,6 +377,66 @@ export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
       { midi: 71, beats: 1.0 },
       { midi: 69, beats: 2.5, bass: 50, chord: JP_D },
       { midi: 0, beats: 0.5 }
+    ]
+  },
+  {
+    id: "silent_night",
+    title: "Silent Night (Church Candlelight)",
+    bpm: 96,
+    notes: [
+      // "Silent night, holy night"
+      { midi: 67, beats: 1.5, bass: 48, chord: C_MAJ },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 1.0 },
+      { midi: 64, beats: 3.0, bass: 48, chord: C_MAJ },
+      { midi: 67, beats: 1.5, bass: 48, chord: C_MAJ },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 1.0 },
+      { midi: 64, beats: 3.0, bass: 48, chord: C_MAJ },
+      // "All is calm, all is bright"
+      { midi: 74, beats: 2.0, bass: 55, chord: G7 },
+      { midi: 74, beats: 1.0 },
+      { midi: 71, beats: 3.0, bass: 55, chord: G_MAJ },
+      { midi: 72, beats: 2.0, bass: 48, chord: C_MAJ },
+      { midi: 72, beats: 1.0 },
+      { midi: 67, beats: 3.0, bass: 48, chord: C_MAJ },
+      // "Round yon Virgin Mother and Child"
+      { midi: 69, beats: 2.0, bass: 53, chord: F_MAJ },
+      { midi: 69, beats: 1.0 },
+      { midi: 72, beats: 1.5, bass: 53, chord: F_MAJ },
+      { midi: 71, beats: 0.5 },
+      { midi: 69, beats: 1.0 },
+      { midi: 67, beats: 1.5, bass: 48, chord: C_MAJ },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 1.0 },
+      { midi: 64, beats: 3.0, bass: 48, chord: C_MAJ },
+      // "Holy Infant so tender and mild"
+      { midi: 69, beats: 2.0, bass: 53, chord: F_MAJ },
+      { midi: 69, beats: 1.0 },
+      { midi: 72, beats: 1.5, bass: 53, chord: F_MAJ },
+      { midi: 71, beats: 0.5 },
+      { midi: 69, beats: 1.0 },
+      { midi: 67, beats: 1.5, bass: 48, chord: C_MAJ },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 1.0 },
+      { midi: 64, beats: 3.0, bass: 48, chord: C_MAJ },
+      // "Sleep in heavenly peace"
+      { midi: 74, beats: 2.0, bass: 55, chord: G7 },
+      { midi: 74, beats: 1.0 },
+      { midi: 77, beats: 1.5, bass: 55, chord: G7 },
+      { midi: 74, beats: 0.5 },
+      { midi: 71, beats: 1.0 },
+      { midi: 72, beats: 3.0, bass: 48, chord: C_MAJ },
+      { midi: 76, beats: 3.0, bass: 48, chord: C_MAJ },
+      // "Sleep in heavenly peace"
+      { midi: 72, beats: 1.5, bass: 48, chord: C_MAJ },
+      { midi: 67, beats: 0.5 },
+      { midi: 64, beats: 1.0 },
+      { midi: 67, beats: 1.5, bass: 55, chord: G7 },
+      { midi: 65, beats: 0.5 },
+      { midi: 62, beats: 1.0 },
+      { midi: 60, beats: 3.0, bass: 48, chord: C_MAJ },
+      { midi: 0, beats: 1.0 }
     ]
   }
 ];
