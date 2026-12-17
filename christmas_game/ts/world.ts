@@ -5,6 +5,7 @@ import type {
   LandmarkSpec,
   MinecraftMob,
   PawprintNode,
+  SonicRing,
   ZoneId
 } from "./types";
 
@@ -93,8 +94,23 @@ export const LANDMARKS: readonly LandmarkSpec[] = [
     accent: "green",
     hintText: "Look just west of the Giant Christmas Tree for the blocky green MINECRAFT SNOWBALL PARK! Hit them with snowballs!",
     greetingSpeaker: "Steve & Creeper",
-    greetingText: "Welcome to Minecraft Snowball Park! Aim at Steve, Creeper, Enderman, Pumpkin Golem, Santa Zombie, or Skeleton and toss snowballs!",
+    greetingText: "Welcome to Minecraft Snowball Park! Start the 30-second Snowball Challenge (press E) and score 10 hits to win the Golden Diamond Trophy!",
     portraitImg: "img/saber_closeup.jpg"
+  },
+  {
+    id: "seattle_sonic",
+    name: "Seattle Space Needle - Sonic Plaza",
+    subtitle: "Sonic, Tails, Knuckles & Amy Rose",
+    x: 0,
+    z: 44,
+    radius: 16,
+    beaconColor: 0x38bdf8,
+    beaconHex: "#38bdf8",
+    accent: "cyan",
+    hintText: "Head straight south past the Giant Tree to see Seattle's glowing Space Needle and race through Sonic's Golden Rings!",
+    greetingSpeaker: "Sonic & Friends",
+    greetingText: "Hey John and Luke! Welcome to snowy Seattle! Tails, Knuckles, Amy Rose, and I set up Golden Speed Rings around the Space Needle!",
+    portraitImg: "img/saber_side.jpg"
   },
   {
     id: "santas_workshop",
@@ -150,7 +166,9 @@ export const COLLIDERS: readonly ColliderCircle[] = [
   // Minecraft Snowball Park blocky archway pillars & voxel fort
   { id: "mc_pillar_l", x: -16.5, z: 6.0, radius: 1.1 },
   { id: "mc_pillar_r", x: -16.5, z: 14.0, radius: 1.1 },
-  { id: "mc_voxel_fort", x: -32.0, z: 10.0, radius: 3.4 }
+  { id: "mc_voxel_fort", x: -32.0, z: 10.0, radius: 3.4 },
+  // Seattle Space Needle base tower
+  { id: "space_needle_base", x: 0, z: 50.5, radius: 3.6 }
 ];
 
 export function createInitialSnowflakes(): CollectibleSnowflake[] {
@@ -328,6 +346,17 @@ export function createInitialMinecraftMobs(): MinecraftMob[] {
       burstColor: 0xe2e8f0,
       reactionLine: "CLATTER! Skeleton did a silly snowball spin!"
     }
+  ];
+}
+
+export function createInitialSonicRings(): SonicRing[] {
+  return [
+    { id: "ring_1", x: 0, y: 1.5, z: 33.0, collected: false, respawnTimer: 0 },
+    { id: "ring_2", x: -6.5, y: 1.5, z: 39.5, collected: false, respawnTimer: 0 },
+    { id: "ring_3", x: 6.5, y: 1.5, z: 39.5, collected: false, respawnTimer: 0 },
+    { id: "ring_4", x: -8.5, y: 1.5, z: 47.0, collected: false, respawnTimer: 0 },
+    { id: "ring_5", x: 8.5, y: 1.5, z: 47.0, collected: false, respawnTimer: 0 },
+    { id: "ring_6", x: 0, y: 1.5, z: 56.5, collected: false, respawnTimer: 0 }
   ];
 }
 

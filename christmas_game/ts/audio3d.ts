@@ -158,6 +158,18 @@ export class HolidayAudio {
         this.tone(210, 0.07, "square", 0.08, now, 110);
         this.tone(520, 0.14, "triangle", 0.11, now + 0.06, 860);
         break;
+      case "snow_pile_boom":
+        // Joyful brothers' Snow-Pile Confetti Firework pop!
+        this.tone(180, 0.14, "triangle", 0.14, now, 80);
+        this.tone(659.25, 0.12, "sine", 0.12, now + 0.05);
+        this.tone(987.77, 0.18, "sine", 0.12, now + 0.11);
+        this.tone(1318.5, 0.28, "triangle", 0.12, now + 0.17);
+        break;
+      case "sonic_ring":
+        // Classic bright two-tone shimmering Golden Ring chime!
+        this.tone(1318.5, 0.11, "sine", 0.13, now);
+        this.tone(1975.5, 0.24, "sine", 0.13, now + 0.075);
+        break;
       case "finale_fanfare":
         this.tone(523.25, 0.15, "triangle", 0.14, now);
         this.tone(659.25, 0.15, "triangle", 0.14, now + 0.14);

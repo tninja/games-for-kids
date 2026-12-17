@@ -363,7 +363,83 @@ for (const name of [
   assert.equal(stats.snowmanCount, 6);
   assert.equal(stats.sculptedCharacterCount, 10);
   assert.equal(stats.minecraftMobCount, 6);
+  assert.equal(stats.sonicCharacterCount, 4);
+  assert.equal(stats.hasSpaceNeedle, true);
   assert.ok(stats.activeVfxCount > 0, "Renderer should spawn 3D VFX bursts from simulation events");
+
+  // 8. Brothers' Snow-Pile Confetti Combo: John digs snow pile -> Luke blasts it into confetti!
+  {
+    const comboSim = new ChristmasFpsSimulation();
+    comboSim.enterVillage();
+    assert.equal(comboSim.activeHero, "john");
+    comboSim.x = 0;
+    comboSim.z = 16;
+    comboSim.yaw = 0;
+    comboSim.step(0.02, { action: true });
+    assert.equal(comboSim.dugSnowPiles.length, 1, "John's shovel should create a 3D dug snow pile");
+    const pile = comboSim.dugSnowPiles[0];
+
+    // Swap to Luke, step slightly back, and fire Cheer Snowball straight at John's snow pile
+    comboSim.swapHero();
+    comboSim.x = pile.x;
+    comboSim.z = pile.z + 4.5;
+    comboSim.yaw = 0;
+    comboSim.pitch = -0.22;
+    for (let i = 0; i < 15; i += 1) comboSim.step(0.04, {});
+    comboSim.drainSounds();
+    comboSim.step(0.02, { action: true });
+    let boomed = false;
+    for (let i = 0; i < 35; i += 1) {
+      comboSim.step(0.025, {});
+      if (comboSim.drainSounds().some((c) => c.kind === "snow_pile_boom")) boomed = true;
+    }
+    assert.equal(boomed, true, "Luke blasting John's dug snow pile should trigger snow_pile_boom");
+    assert.equal(comboSim.dugSnowPiles.length, 0, "Exploded snow pile should clear after confetti blast");
+  }
+
+  // 9. 30-Second Minecraft Challenge -> 10 hits unlocks Golden Diamond Trophy!
+  {
+    const chSim = new ChristmasFpsSimulation();
+    chSim.enterVillage();
+    chSim.visitMinecraftPark();
+    chSim.startMcChallenge();
+    assert.equal(chSim.mcChallengeActive, true);
+    assert.equal(chSim.mcTrophyUnlocked, false);
+
+    const steve = chSim.minecraftMobs.find((m) => m.id === "mc_steve");
+    for (let hitIdx = 0; hitIdx < 10; hitIdx += 1) {
+      for (let i = 0; i < 12; i += 1) chSim.step(0.04, {});
+      chSim.x = steve.x;
+      chSim.z = steve.z + 5.5;
+      chSim.yaw = 0;
+      chSim.pitch = 0.05;
+      chSim.step(0.01, {});
+      chSim.step(0.02, { action: true });
+      for (let i = 0; i < 30; i += 1) chSim.step(0.025, {});
+    }
+    assert.equal(chSim.mcTrophyUnlocked, true, "10 hits in 30s challenge must unlock Golden Diamond Trophy");
+    assert.equal(chSim.mcChallengeActive, false);
+  }
+
+  // 10. Seattle Space Needle & Sonic Plaza: 1-tap visit + Golden Ring Speed Boost!
+  {
+    const seaSim = new ChristmasFpsSimulation();
+    seaSim.enterVillage();
+    seaSim.visitSeattleSonic();
+    assert.equal(seaSim.currentZone, "seattle_sonic");
+    assert.equal(seaSim.sonicRingsCollected, 0);
+
+    // Run forward South through ring_1 at (0, 33.0)
+    seaSim.drainSounds();
+    let gotRingSound = false;
+    for (let i = 0; i < 20; i += 1) {
+      seaSim.step(0.04, { forward: 1 });
+      if (seaSim.drainSounds().some((c) => c.kind === "sonic_ring")) gotRingSound = true;
+    }
+    assert.equal(gotRingSound, true, "Collecting Sonic Golden Ring should emit sonic_ring chime");
+    assert.ok(seaSim.sonicRingsCollected >= 1, "Player should collect Golden Sonic Ring");
+    assert.ok(seaSim.speedBoostTimer > 2.5, "Collecting Golden Ring should grant Sonic Speed Boost");
+  }
 
   // 7. Minecraft Snowball Park: 1-tap visit, both heroes can bonk Creeper & Enderman!
   {

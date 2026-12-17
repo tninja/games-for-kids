@@ -195,6 +195,16 @@ var __ChristmasFpsGame = (() => {
           this.tone(210, 0.07, "square", 0.08, now, 110);
           this.tone(520, 0.14, "triangle", 0.11, now + 0.06, 860);
           break;
+        case "snow_pile_boom":
+          this.tone(180, 0.14, "triangle", 0.14, now, 80);
+          this.tone(659.25, 0.12, "sine", 0.12, now + 0.05);
+          this.tone(987.77, 0.18, "sine", 0.12, now + 0.11);
+          this.tone(1318.5, 0.28, "triangle", 0.12, now + 0.17);
+          break;
+        case "sonic_ring":
+          this.tone(1318.5, 0.11, "sine", 0.13, now);
+          this.tone(1975.5, 0.24, "sine", 0.13, now + 0.075);
+          break;
         case "finale_fanfare":
           this.tone(523.25, 0.15, "triangle", 0.14, now);
           this.tone(659.25, 0.15, "triangle", 0.14, now + 0.14);
@@ -543,8 +553,23 @@ var __ChristmasFpsGame = (() => {
       accent: "green",
       hintText: "Look just west of the Giant Christmas Tree for the blocky green MINECRAFT SNOWBALL PARK! Hit them with snowballs!",
       greetingSpeaker: "Steve & Creeper",
-      greetingText: "Welcome to Minecraft Snowball Park! Aim at Steve, Creeper, Enderman, Pumpkin Golem, Santa Zombie, or Skeleton and toss snowballs!",
+      greetingText: "Welcome to Minecraft Snowball Park! Start the 30-second Snowball Challenge (press E) and score 10 hits to win the Golden Diamond Trophy!",
       portraitImg: "img/saber_closeup.jpg"
+    },
+    {
+      id: "seattle_sonic",
+      name: "Seattle Space Needle - Sonic Plaza",
+      subtitle: "Sonic, Tails, Knuckles & Amy Rose",
+      x: 0,
+      z: 44,
+      radius: 16,
+      beaconColor: 3718648,
+      beaconHex: "#38bdf8",
+      accent: "cyan",
+      hintText: "Head straight south past the Giant Tree to see Seattle's glowing Space Needle and race through Sonic's Golden Rings!",
+      greetingSpeaker: "Sonic & Friends",
+      greetingText: "Hey John and Luke! Welcome to snowy Seattle! Tails, Knuckles, Amy Rose, and I set up Golden Speed Rings around the Space Needle!",
+      portraitImg: "img/saber_side.jpg"
     },
     {
       id: "santas_workshop",
@@ -598,7 +623,9 @@ var __ChristmasFpsGame = (() => {
     // Minecraft Snowball Park blocky archway pillars & voxel fort
     { id: "mc_pillar_l", x: -16.5, z: 6, radius: 1.1 },
     { id: "mc_pillar_r", x: -16.5, z: 14, radius: 1.1 },
-    { id: "mc_voxel_fort", x: -32, z: 10, radius: 3.4 }
+    { id: "mc_voxel_fort", x: -32, z: 10, radius: 3.4 },
+    // Seattle Space Needle base tower
+    { id: "space_needle_base", x: 0, z: 50.5, radius: 3.6 }
   ];
   function createInitialSnowflakes() {
     return [
@@ -770,6 +797,16 @@ var __ChristmasFpsGame = (() => {
       }
     ];
   }
+  function createInitialSonicRings() {
+    return [
+      { id: "ring_1", x: 0, y: 1.5, z: 33, collected: false, respawnTimer: 0 },
+      { id: "ring_2", x: -6.5, y: 1.5, z: 39.5, collected: false, respawnTimer: 0 },
+      { id: "ring_3", x: 6.5, y: 1.5, z: 39.5, collected: false, respawnTimer: 0 },
+      { id: "ring_4", x: -8.5, y: 1.5, z: 47, collected: false, respawnTimer: 0 },
+      { id: "ring_5", x: 8.5, y: 1.5, z: 47, collected: false, respawnTimer: 0 },
+      { id: "ring_6", x: 0, y: 1.5, z: 56.5, collected: false, respawnTimer: 0 }
+    ];
+  }
   function buildPawprintTrail(targetZone) {
     const landmark = LANDMARK_BY_ID[targetZone];
     const startX = 0;
@@ -853,7 +890,15 @@ var __ChristmasFpsGame = (() => {
       this.snowflakes = createInitialSnowflakes();
       this.targets = createInitialTargets();
       this.minecraftMobs = createInitialMinecraftMobs();
+      this.dugSnowPiles = [];
+      this.sonicRings = createInitialSonicRings();
       this.minecraftHits = 0;
+      this.mcChallengeActive = false;
+      this.mcChallengeTimer = 0;
+      this.mcChallengeHits = 0;
+      this.mcTrophyUnlocked = false;
+      this.sonicRingsCollected = 0;
+      this.speedBoostTimer = 0;
       this.snowballToast = null;
       this.snowballToastTimer = 0;
       this.snowballs = [];
@@ -915,6 +960,31 @@ var __ChristmasFpsGame = (() => {
       };
       this.pushSound("minecraft_bonk");
     }
+    visitSeattleSonic() {
+      this.phase = "explore";
+      this.x = 0;
+      this.z = 29.5;
+      this.yaw = Math.PI;
+      this.pitch = 0.06;
+      this.currentZone = "seattle_sonic";
+      this.discoveredZones.add("seattle_sonic");
+      const spec = LANDMARK_BY_ID.seattle_sonic;
+      this.dialogue = {
+        speaker: spec.greetingSpeaker,
+        text: spec.greetingText,
+        portrait: spec.portraitImg ?? "img/saber_side.jpg",
+        accent: spec.beaconHex
+      };
+      this.pushSound("sonic_ring");
+    }
+    startMcChallenge() {
+      this.mcChallengeActive = true;
+      this.mcChallengeTimer = 30;
+      this.mcChallengeHits = 0;
+      this.snowballToast = "30s MINECRAFT SNOWBALL CHALLENGE! Score 10 hits for the Golden Diamond Trophy!";
+      this.snowballToastTimer = 3.5;
+      this.pushSound("discover");
+    }
     returnToPlazaCelebration() {
       this.phase = "explore";
       this.x = 0;
@@ -961,7 +1031,15 @@ var __ChristmasFpsGame = (() => {
       this.snowflakes = createInitialSnowflakes();
       this.targets = createInitialTargets();
       this.minecraftMobs = createInitialMinecraftMobs();
+      this.dugSnowPiles = [];
+      this.sonicRings = createInitialSonicRings();
       this.minecraftHits = 0;
+      this.mcChallengeActive = false;
+      this.mcChallengeTimer = 0;
+      this.mcChallengeHits = 0;
+      this.mcTrophyUnlocked = false;
+      this.sonicRingsCollected = 0;
+      this.speedBoostTimer = 0;
       this.snowballToast = null;
       this.snowballToastTimer = 0;
       this.snowballs = [];
@@ -1177,6 +1255,7 @@ var __ChristmasFpsGame = (() => {
       if (this.snowballToastTimer <= 0) {
         this.snowballToast = null;
       }
+      this.speedBoostTimer = Math.max(0, this.speedBoostTimer - dt);
       for (const target of this.targets) {
         target.pulseTimer = Math.max(0, target.pulseTimer - dt);
       }
@@ -1212,8 +1291,9 @@ var __ChristmasFpsGame = (() => {
       if (moveMag > 0.01) {
         const clampedFwd = Math.max(-1, Math.min(1, merged.forward));
         const clampedStrafe = Math.max(-1, Math.min(1, merged.strafe));
-        this.x += (fwdX * clampedFwd * WALK_SPEED + rightX * clampedStrafe * STRAFE_SPEED) * dt;
-        this.z += (fwdZ * clampedFwd * WALK_SPEED + rightZ * clampedStrafe * STRAFE_SPEED) * dt;
+        const boost = this.speedBoostTimer > 0 ? 1.55 : 1;
+        this.x += (fwdX * clampedFwd * WALK_SPEED * boost + rightX * clampedStrafe * STRAFE_SPEED * boost) * dt;
+        this.z += (fwdZ * clampedFwd * WALK_SPEED * boost + rightZ * clampedStrafe * STRAFE_SPEED * boost) * dt;
         this.resolveCollisions();
         this.walkBob += dt * 9.5 * Math.min(1, moveMag);
         this.stepTimer -= dt;
@@ -1225,7 +1305,10 @@ var __ChristmasFpsGame = (() => {
       if (this.phase === "explore") {
         this.updateZoneAndDiscovery();
         this.updateSnowflakes();
+        this.updateDugSnowPiles(dt);
+        this.updateSonicRings(dt);
         this.updateMinecraftMobs(dt);
+        this.updateReturnTosses(dt);
       } else {
         this.updateGrinchShowdownArena(dt);
       }
@@ -1278,6 +1361,12 @@ var __ChristmasFpsGame = (() => {
         snowflakesCollected,
         snowflakesTotal: this.snowflakes.length,
         minecraftHits: this.minecraftHits,
+        mcChallengeActive: this.mcChallengeActive,
+        mcChallengeTimer: this.mcChallengeTimer,
+        mcChallengeHits: this.mcChallengeHits,
+        mcTrophyUnlocked: this.mcTrophyUnlocked,
+        sonicRingsCollected: this.sonicRingsCollected,
+        speedBoostTimer: this.speedBoostTimer,
         snowballToast: this.snowballToast,
         scanPulse: this.scanPulse,
         toolSwing: this.toolSwing,
@@ -1524,6 +1613,14 @@ var __ChristmasFpsGame = (() => {
             portrait: spec.portraitImg ?? "img/saber_closeup.jpg",
             accent: spec.beaconHex
           };
+        } else if (closest === "seattle_sonic") {
+          const spec = LANDMARK_BY_ID.seattle_sonic;
+          this.dialogue = {
+            speaker: spec.greetingSpeaker,
+            text: spec.greetingText,
+            portrait: spec.portraitImg ?? "img/saber_side.jpg",
+            accent: spec.beaconHex
+          };
         } else if (closest === "santas_workshop") {
           this.dialogue = this.santaGateUnlocked ? STORY_CARDS.santa_gate_unlocked : STORY_CARDS.santa_gate_locked;
         }
@@ -1590,7 +1687,13 @@ var __ChristmasFpsGame = (() => {
         return "Merry Christmas 2026! All 4 Spirit Ornaments Saved!";
       }
       if (this.currentZone === "minecraft_park") {
-        return `Minecraft Snowball Park: Aim at Steve, Creeper & friends and throw snowballs! (Hits: ${this.minecraftHits})`;
+        if (this.mcChallengeActive) {
+          return `30s MC Challenge: ${this.mcChallengeHits}/10 Hits (${Math.ceil(this.mcChallengeTimer)}s left!)`;
+        }
+        return this.mcTrophyUnlocked ? `Minecraft Park Champion! Golden Diamond Trophy Unlocked! (Total Hits: ${this.minecraftHits})` : `Minecraft Snowball Park: Press E for 30s Challenge (10 hits = Golden Diamond Trophy!)`;
+      }
+      if (this.currentZone === "seattle_sonic") {
+        return this.speedBoostTimer > 0 ? `SONIC SPEED BOOST! Zoom around Seattle's Space Needle! (Rings: ${this.sonicRingsCollected})` : `Seattle Space Needle Plaza: Run through Sonic's Golden Rings for a Speed Boost!`;
       }
       if (this.currentZone === "jingle_square" && this.questAStage !== "complete") {
         if (this.questAStage === "scan_mounds") {
@@ -1752,6 +1855,10 @@ var __ChristmasFpsGame = (() => {
         this.interactPrompt = "Board Santa's Sleigh (E)";
         return;
       }
+      if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
+        this.interactPrompt = "Start 30s MC Challenge (E)";
+        return;
+      }
       if (this.nearbyLandmarkId) {
         const spec = LANDMARK_BY_ID[this.nearbyLandmarkId];
         this.interactPrompt = "Talk to " + spec.greetingSpeaker + " (E)";
@@ -1781,6 +1888,10 @@ var __ChristmasFpsGame = (() => {
         this.startSleighFlight();
         return;
       }
+      if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
+        this.startMcChallenge();
+        return;
+      }
       if (this.nearbyLandmarkId === "santas_workshop") {
         this.dialogue = this.santaGateUnlocked ? STORY_CARDS.santa_gate_unlocked : STORY_CARDS.santa_gate_locked;
         this.pushSound("discover");
@@ -1789,6 +1900,10 @@ var __ChristmasFpsGame = (() => {
       if (this.nearbyLandmarkId === "plaza") {
         this.dialogue = this.santaGateUnlocked ? STORY_CARDS.santa_gate_unlocked : STORY_CARDS.plaza_tree_progress;
         this.pushSound("discover");
+        return;
+      }
+      if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
+        this.interactPrompt = "Start 30s MC Challenge (E)";
         return;
       }
       if (this.nearbyLandmarkId) {
@@ -1836,6 +1951,16 @@ var __ChristmasFpsGame = (() => {
         this.pushSound("shovel_dig");
         const digX = this.x + fwdX * 1.8;
         const digZ = this.z + fwdZ * 1.8;
+        this.dugSnowPiles.push({
+          id: this.nextProjectileId++,
+          x: digX,
+          z: digZ,
+          life: 0,
+          maxLife: 12
+        });
+        if (this.dugSnowPiles.length > 8) {
+          this.dugSnowPiles.shift();
+        }
         this.pushVfx({
           kind: "snow_dig",
           x: digX,
@@ -2026,6 +2151,16 @@ var __ChristmasFpsGame = (() => {
             }
           }
         }
+        if (!hit && this.phase === "explore" && ball.kind === "snowball") {
+          for (let i = 0; i < this.dugSnowPiles.length; i += 1) {
+            const pile = this.dugSnowPiles[i];
+            if (Math.hypot(ball.x - pile.x, ball.z - pile.z) <= 1.55 && ball.y <= 1.8) {
+              hit = true;
+              this.detonateDugSnowPile(i, ball);
+              break;
+            }
+          }
+        }
         if (!hit && this.phase === "explore") {
           const hitPad = ball.kind === "shovel_snow" ? 0.85 : 0.5;
           for (const mob of this.minecraftMobs) {
@@ -2054,7 +2189,84 @@ var __ChristmasFpsGame = (() => {
       }
       this.snowballs = alive;
     }
+    updateDugSnowPiles(dt) {
+      const alive = [];
+      for (const p of this.dugSnowPiles) {
+        p.life += dt;
+        if (p.life < p.maxLife) alive.push(p);
+      }
+      this.dugSnowPiles = alive;
+    }
+    detonateDugSnowPile(pileIndex, ball) {
+      const [pile] = this.dugSnowPiles.splice(pileIndex, 1);
+      if (!pile) return;
+      this.pushSound("snow_pile_boom");
+      this.pushVfx({ kind: "shockwave", x: pile.x, y: 0.6, z: pile.z, color: 16766826, scale: 8.5 });
+      this.pushVfx({ kind: "heart_bloom", x: pile.x, y: 1.5, z: pile.z, color: 16730999, scale: 6.5 });
+      this.pushVfx({ kind: "burst", x: pile.x, y: 1.8, z: pile.z, color: 5428991, scale: 5 });
+      let bonusMobs = 0;
+      for (const mob of this.minecraftMobs) {
+        if (Math.hypot(mob.x - pile.x, mob.z - pile.z) <= 6) {
+          this.handleMinecraftSnowballHit(mob, ball);
+          bonusMobs += 1;
+        }
+      }
+      this.snowballToast = bonusMobs > 0 ? `BOOM! John + Luke Snow-Pile Confetti Blast bonked ${bonusMobs} Minecraft mob(s)!` : "BOOM! John + Luke Snow-Pile Christmas Confetti Blast!";
+      this.snowballToastTimer = 3;
+    }
+    updateSonicRings(dt) {
+      for (const ring of this.sonicRings) {
+        if (ring.collected) {
+          ring.respawnTimer -= dt;
+          if (ring.respawnTimer <= 0) {
+            ring.collected = false;
+          }
+          continue;
+        }
+        if (Math.hypot(this.x - ring.x, this.z - ring.z) <= 2.35) {
+          ring.collected = true;
+          ring.respawnTimer = 10;
+          this.sonicRingsCollected += 1;
+          this.speedBoostTimer = 3.5;
+          this.pushSound("sonic_ring");
+          this.pushVfx({ kind: "burst", x: ring.x, y: ring.y, z: ring.z, color: 16766826, scale: 3 });
+          this.snowballToast = `SONIC SPEED BOOST! Golden Rings: ${this.sonicRingsCollected}`;
+          this.snowballToastTimer = 2.4;
+        }
+      }
+    }
+    updateReturnTosses(dt) {
+      if (this.grinchTosses.length === 0) return;
+      const alive = [];
+      for (const item of this.grinchTosses) {
+        item.life += dt;
+        item.x += item.vx * dt;
+        item.y += item.vy * dt;
+        item.z += item.vz * dt;
+        item.vy -= 4.2 * dt;
+        const d = Math.hypot(item.x - this.x, item.z - this.z);
+        if (d < 1.15 && Math.abs(item.y - EYE_HEIGHT) < 1.3) {
+          this.giggleWiggleTimer = 0.5;
+          this.pushSound("grinch_giggle");
+          this.snowballToast = "Haha! A Minecraft friend bonked you back with a fluffy snowball!";
+          this.snowballToastTimer = 2;
+          continue;
+        }
+        if (item.life < 2.6 && item.y > 0.15) {
+          alive.push(item);
+        }
+      }
+      this.grinchTosses = alive;
+    }
     updateMinecraftMobs(dt) {
+      if (this.mcChallengeActive) {
+        this.mcChallengeTimer = Math.max(0, this.mcChallengeTimer - dt);
+        if (this.mcChallengeTimer <= 0) {
+          this.mcChallengeActive = false;
+          this.snowballToast = `Time's up! You scored ${this.mcChallengeHits}/10 hits! Press E in MC Park to try again!`;
+          this.snowballToastTimer = 3.5;
+        }
+      }
       for (const mob of this.minecraftMobs) {
         if (mob.hitTimer > 0) {
           mob.hitTimer = Math.max(0, mob.hitTimer - dt);
@@ -2105,6 +2317,37 @@ var __ChristmasFpsGame = (() => {
         mob.knockVx = 0;
         mob.knockVz = 0;
         this.pushVfx({ kind: "burst", x: mob.x, y: 1.8, z: mob.z, color: 14239471, scale: 3.8 });
+      }
+      if (this.minecraftHits % 2 === 0) {
+        const dx = this.x - mob.x;
+        const dz = this.z - mob.z;
+        const len = Math.hypot(dx, dz) || 1;
+        this.grinchTosses.push({
+          id: this.nextProjectileId++,
+          kind: "snowball",
+          x: mob.x,
+          y: 1.8,
+          z: mob.z,
+          vx: dx / len * 9.5,
+          vy: 3.4,
+          vz: dz / len * 9.5,
+          life: 0
+        });
+      }
+      if (this.mcChallengeActive) {
+        this.mcChallengeHits += 1;
+        if (this.mcChallengeHits >= 10) {
+          this.mcChallengeActive = false;
+          this.mcTrophyUnlocked = true;
+          this.pushSound("finale_fanfare");
+          this.pushVfx({ kind: "heart_bloom", x: -24, y: 3, z: 10, color: 3718648, scale: 9 });
+          this.snowballToast = "CHAMPION! 10/10 Hits! Golden Diamond Trophy Unlocked in MC Park!";
+          this.snowballToastTimer = 4.5;
+          return;
+        }
+        this.snowballToast = `${mob.reactionLine} (Challenge ${this.mcChallengeHits}/10!)`;
+        this.snowballToastTimer = 2.6;
+        return;
       }
       this.snowballToast = `${mob.reactionLine} (MC Hits: ${this.minecraftHits})`;
       this.snowballToastTimer = 2.6;
@@ -33163,6 +33406,261 @@ void main() {
     return { group, tail, paws };
   }
 
+  // christmas_game/ts/sonic3d.ts
+  function makeMat2(color, opts = {}) {
+    return new MeshStandardMaterial({
+      color,
+      roughness: opts.roughness ?? 0.55,
+      metalness: opts.metalness ?? 0.1,
+      emissive: opts.emissive ?? 0,
+      emissiveIntensity: opts.emissiveIntensity ?? 0
+    });
+  }
+  function createTag(label, accent) {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 56;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "rgba(10, 22, 48, 0.86)";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(10, 8, 236, 40, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff8e1";
+    ctx.font = "bold 22px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 128, 29);
+    const tex = new CanvasTexture(canvas);
+    tex.colorSpace = SRGBColorSpace;
+    const sprite = new Sprite(
+      new SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    sprite.scale.set(2, 0.45, 1);
+    return sprite;
+  }
+  function addSonicEyes(parent, y, z, irisColor) {
+    const whiteMat = makeMat2(16777215, { roughness: 0.2 });
+    const irisMat = makeMat2(irisColor, { emissive: irisColor, emissiveIntensity: 0.3 });
+    const pupilMat = makeMat2(1120295, { roughness: 0.15 });
+    for (const sx of [-0.14, 0.14]) {
+      const eye = new Mesh(new SphereGeometry(0.11, 10, 8), whiteMat);
+      eye.scale.set(0.85, 1.35, 0.7);
+      eye.position.set(sx, y, z);
+      parent.add(eye);
+      const iris = new Mesh(new SphereGeometry(0.07, 8, 8), irisMat);
+      iris.scale.set(0.85, 1.25, 0.7);
+      iris.position.set(sx, y, z + 0.06);
+      parent.add(iris);
+      const pupil = new Mesh(new SphereGeometry(0.04, 8, 8), pupilMat);
+      pupil.position.set(sx, y, z + 0.1);
+      parent.add(pupil);
+    }
+  }
+  function createSonicCharacter(id, shadowTex) {
+    const group = new Group();
+    let spinPart;
+    let armPart;
+    const white = makeMat2(16777215, { roughness: 0.4 });
+    const peach = makeMat2(16765606, { roughness: 0.6 });
+    const redShoe = makeMat2(14689330, { roughness: 0.4 });
+    const goldBuckle = makeMat2(16766826, { metalness: 0.6, roughness: 0.25 });
+    let tagLabel = "SONIC";
+    let tagColor = "#38bdf8";
+    if (id === "sonic") {
+      tagLabel = "SONIC";
+      tagColor = "#38bdf8";
+      const blue = makeMat2(1920728, { emissive: 730485, emissiveIntensity: 0.22 });
+      buildBaseBody(group, blue, peach, redShoe, white, goldBuckle);
+      for (const [qx, qy, qz, rx, rz] of [
+        [0, 1.85, -0.45, -0.7, 0],
+        [0, 1.58, -0.52, -1.05, 0],
+        [-0.24, 1.72, -0.4, -0.8, 0.35],
+        [0.24, 1.72, -0.4, -0.8, -0.35]
+      ]) {
+        const quill = new Mesh(new ConeGeometry(0.18, 0.68, 8), blue);
+        quill.position.set(qx, qy, qz);
+        quill.rotation.set(rx, 0, rz);
+        quill.castShadow = true;
+        group.add(quill);
+      }
+      for (const ex of [-0.26, 0.26]) {
+        const ear = new Mesh(new ConeGeometry(0.12, 0.3, 6), blue);
+        ear.position.set(ex, 2.08, 0.05);
+        ear.rotation.z = ex > 0 ? -0.35 : 0.35;
+        group.add(ear);
+      }
+      const nose = new Mesh(new SphereGeometry(0.06, 8, 8), makeMat2(1120295));
+      nose.position.set(0, 1.66, 0.48);
+      group.add(nose);
+      addSonicEyes(group, 1.76, 0.38, 2278750);
+      const arm = new Group();
+      arm.position.set(0.45, 1.25, 0.05);
+      const limb = new Mesh(new CylinderGeometry(0.07, 0.07, 0.45, 8), peach);
+      limb.position.y = 0.2;
+      const glove = new Mesh(new SphereGeometry(0.14, 10, 8), white);
+      glove.position.y = 0.46;
+      arm.add(limb, glove);
+      group.add(arm);
+      armPart = arm;
+    } else if (id === "tails") {
+      tagLabel = "TAILS";
+      tagColor = "#f59e0b";
+      const orange = makeMat2(16096779, { emissive: 7877903, emissiveIntensity: 0.18 });
+      buildBaseBody(group, orange, white, redShoe, white, goldBuckle, 0.92);
+      for (const ex of [-0.28, 0.28]) {
+        const ear = new Mesh(new ConeGeometry(0.17, 0.44, 6), orange);
+        ear.position.set(ex, 2.04, 0.02);
+        ear.rotation.z = ex > 0 ? -0.3 : 0.3;
+        group.add(ear);
+      }
+      const twinTails = new Group();
+      twinTails.position.set(0, 0.95, -0.45);
+      for (const side of [-1, 1]) {
+        const tGroup = new Group();
+        tGroup.rotation.z = side * 0.45;
+        const tailMain = new Mesh(new ConeGeometry(0.18, 0.85, 8), orange);
+        tailMain.rotation.x = -Math.PI / 2;
+        tailMain.position.set(side * 0.24, 0, -0.36);
+        const tip = new Mesh(new ConeGeometry(0.14, 0.32, 8), white);
+        tip.rotation.x = -Math.PI / 2;
+        tip.position.set(side * 0.24, 0, -0.78);
+        tGroup.add(tailMain, tip);
+        twinTails.add(tGroup);
+      }
+      group.add(twinTails);
+      spinPart = twinTails;
+      const nose = new Mesh(new SphereGeometry(0.055, 8, 8), makeMat2(1120295));
+      nose.position.set(0, 1.56, 0.44);
+      group.add(nose);
+      addSonicEyes(group, 1.66, 0.36, 3718648);
+    } else if (id === "knuckles") {
+      tagLabel = "KNUCKLES";
+      tagColor = "#ef4444";
+      const crimson = makeMat2(14427686, { emissive: 8330525, emissiveIntensity: 0.2 });
+      const greenShoe = makeMat2(1483594, { roughness: 0.45 });
+      buildBaseBody(group, crimson, crimson, greenShoe, white, goldBuckle, 1.04);
+      const crescent = new Mesh(new TorusGeometry(0.18, 0.045, 6, 12, Math.PI), white);
+      crescent.rotation.z = Math.PI;
+      crescent.position.set(0, 1.24, 0.34);
+      group.add(crescent);
+      for (const [qx, qz, rz] of [
+        [-0.36, -0.1, 0.22],
+        [0.36, -0.1, -0.22],
+        [-0.24, -0.36, 0.15],
+        [0.24, -0.36, -0.15]
+      ]) {
+        const dread = new Mesh(new CylinderGeometry(0.12, 0.09, 0.65, 8), crimson);
+        dread.position.set(qx, 1.58, qz);
+        dread.rotation.z = rz;
+        group.add(dread);
+      }
+      const fistArm = new Group();
+      fistArm.position.set(0.52, 1.2, 0.18);
+      const glove = new Mesh(new SphereGeometry(0.22, 10, 8), white);
+      const spike1 = new Mesh(new ConeGeometry(0.05, 0.16, 6), white);
+      spike1.rotation.x = Math.PI / 2;
+      spike1.position.set(-0.07, 0.04, 0.22);
+      const spike2 = new Mesh(new ConeGeometry(0.05, 0.16, 6), white);
+      spike2.rotation.x = Math.PI / 2;
+      spike2.position.set(0.07, 0.04, 0.22);
+      fistArm.add(glove, spike1, spike2);
+      group.add(fistArm);
+      armPart = fistArm;
+      const leftFist = new Mesh(new SphereGeometry(0.21, 10, 8), white);
+      leftFist.position.set(-0.5, 1.12, 0.18);
+      group.add(leftFist);
+      addSonicEyes(group, 1.82, 0.38, 11032055);
+    } else {
+      tagLabel = "AMY ROSE";
+      tagColor = "#f472b6";
+      const pink = makeMat2(16020150, { emissive: 8591427, emissiveIntensity: 0.18 });
+      const dressRed = makeMat2(14753096, { roughness: 0.45 });
+      buildBaseBody(group, pink, dressRed, dressRed, white, goldBuckle, 0.96);
+      const skirt = new Mesh(new ConeGeometry(0.46, 0.65, 12), dressRed);
+      skirt.position.y = 0.86;
+      skirt.castShadow = true;
+      group.add(skirt);
+      const hem = new Mesh(new TorusGeometry(0.45, 0.06, 6, 14), white);
+      hem.rotation.x = Math.PI / 2;
+      hem.position.y = 0.56;
+      group.add(hem);
+      const band = new Mesh(new TorusGeometry(0.36, 0.055, 6, 16, Math.PI), dressRed);
+      band.position.set(0, 1.82, 0.06);
+      group.add(band);
+      const hammerArm = new Group();
+      hammerArm.position.set(0.5, 1.25, 0.14);
+      const handle = new Mesh(new CylinderGeometry(0.045, 0.045, 0.95, 8), goldBuckle);
+      handle.position.y = 0.35;
+      const headRed = new Mesh(new CylinderGeometry(0.26, 0.26, 0.65, 12), dressRed);
+      headRed.rotation.z = Math.PI / 2;
+      headRed.position.y = 0.86;
+      const capL = new Mesh(new CylinderGeometry(0.27, 0.27, 0.1, 12), goldBuckle);
+      capL.rotation.z = Math.PI / 2;
+      capL.position.set(-0.32, 0.86, 0);
+      const capR = new Mesh(new CylinderGeometry(0.27, 0.27, 0.1, 12), goldBuckle);
+      capR.rotation.z = Math.PI / 2;
+      capR.position.set(0.32, 0.86, 0);
+      hammerArm.add(handle, headRed, capL, capR);
+      group.add(hammerArm);
+      armPart = hammerArm;
+      addSonicEyes(group, 1.72, 0.37, 2278750);
+    }
+    const tag = createTag(tagLabel, tagColor);
+    if (tag) {
+      tag.position.set(0, 2.55, 0);
+      group.add(tag);
+    }
+    const shadow = new Mesh(
+      new PlaneGeometry(1.7, 1.7),
+      new MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false
+      })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.05;
+    return { id, group, spinPart, armPart, shadow };
+  }
+  function buildBaseBody(group, primary, belly, shoeMat, white, gold, scale = 1) {
+    for (const lx of [-0.16, 0.16]) {
+      const leg = new Mesh(new CylinderGeometry(0.075, 0.075, 0.56 * scale, 8), primary);
+      leg.position.set(lx, 0.42 * scale, 0);
+      leg.castShadow = true;
+      const shoe = new Mesh(new BoxGeometry(0.24, 0.2, 0.44), shoeMat);
+      shoe.position.set(lx, 0.12, 0.08);
+      shoe.castShadow = true;
+      const stripe = new Mesh(new BoxGeometry(0.26, 0.08, 0.14), white);
+      stripe.position.set(lx, 0.14, 0.1);
+      const buckle = new Mesh(new BoxGeometry(0.08, 0.08, 0.08), gold);
+      buckle.position.set(lx + (lx > 0 ? 0.12 : -0.12), 0.14, 0.1);
+      group.add(leg, shoe, stripe, buckle);
+    }
+    const torso = new Mesh(new SphereGeometry(0.36 * scale, 12, 10), primary);
+    torso.scale.set(0.92, 1.22, 0.85);
+    torso.position.y = 1.05 * scale;
+    torso.castShadow = true;
+    group.add(torso);
+    const tummy = new Mesh(new SphereGeometry(0.26 * scale, 10, 8), belly);
+    tummy.scale.set(0.85, 1.05, 0.65);
+    tummy.position.set(0, 1.02 * scale, 0.22 * scale);
+    group.add(tummy);
+    const head = new Mesh(new SphereGeometry(0.4 * scale, 14, 12), primary);
+    head.position.y = 1.72 * scale;
+    head.castShadow = true;
+    group.add(head);
+    const muzzle = new Mesh(new SphereGeometry(0.22 * scale, 10, 8), makeMat2(16765606));
+    muzzle.scale.set(1.25, 0.72, 0.85);
+    muzzle.position.set(0, 1.6 * scale, 0.3 * scale);
+    group.add(muzzle);
+  }
+
   // christmas_game/ts/textures3d.ts
   function createSnowGroundTexture() {
     if (typeof document === "undefined") return null;
@@ -33544,6 +34042,9 @@ void main() {
       this.grinchFortCannon = null;
       this.wrappedCannonGift = null;
       this.friendshipBeam = null;
+      this.mcTrophyGroup = null;
+      this.spaceNeedleElevator = null;
+      this.hasSpaceNeedle = false;
       this.auroraMesh = null;
       this.auroraBaseZ = [];
       this.footprints = [];
@@ -33553,10 +34054,12 @@ void main() {
       this.fireworkTimer = 0.4;
       this.sculptedCharacters = /* @__PURE__ */ new Map();
       this.minecraftRigs = /* @__PURE__ */ new Map();
+      this.sonicRigs = /* @__PURE__ */ new Map();
+      this.sonicRingMeshes = /* @__PURE__ */ new Map();
+      this.dugPileMeshes = /* @__PURE__ */ new Map();
       this.snowflakeMeshes = /* @__PURE__ */ new Map();
       this.targetMeshes = /* @__PURE__ */ new Map();
       this.snowballMeshes = /* @__PURE__ */ new Map();
-      this.dugPiles = [];
       this.grinchTossMeshes = /* @__PURE__ */ new Map();
       this.snowParticles = null;
       this.chimneyPuffs = [];
@@ -33616,10 +34119,12 @@ void main() {
       this.buildCozyCheeseCabin();
       this.buildCrystalIceCavern();
       this.buildMinecraftSection();
+      this.buildSeattleSonicSection();
       this.buildSantasWorkshopAndSleigh();
       this.buildMtGrinchSummitArena();
       this.buildCharacterCast();
       this.buildMinecraftCast();
+      this.buildSonicCast();
       this.buildBeacons();
       this.buildCompanions();
       this.buildFallingSnow();
@@ -33819,8 +34324,20 @@ void main() {
       this.syncSnowflakes(sim);
       this.syncTargets(sim);
       this.syncMinecraftMobs(sim);
+      this.syncSonicCastAndRings(sim);
+      this.syncDugSnowPiles(sim);
       this.syncSnowballs(sim);
       this.syncGrinchTosses(sim);
+      if (this.mcTrophyGroup) {
+        this.mcTrophyGroup.visible = sim.mcTrophyUnlocked;
+        if (this.mcTrophyGroup.visible) {
+          this.mcTrophyGroup.rotation.y = sim.elapsed * 1.6;
+          this.mcTrophyGroup.position.y = 1.6 + Math.sin(sim.elapsed * 3.5) * 0.25;
+        }
+      }
+      if (this.spaceNeedleElevator) {
+        this.spaceNeedleElevator.position.y = 11.5 + Math.sin(sim.elapsed * 0.7) * 7;
+      }
       this.animateSnowAndChimney(sim.elapsed);
       if (this.renderer) {
         this.renderer.render(this.scene, this.camera);
@@ -33844,6 +34361,8 @@ void main() {
         snowballMeshes: this.snowballMeshes.size,
         sculptedCharacterCount: this.sculptedCharacters.size,
         minecraftMobCount: this.minecraftRigs.size,
+        sonicCharacterCount: this.sonicRigs.size,
+        hasSpaceNeedle: this.hasSpaceNeedle,
         hasSculptedSaber: this.saberRig !== null,
         hasAuroraCurtain: this.auroraMesh !== null,
         footprintCount: this.footprints.length,
@@ -34592,7 +35111,173 @@ void main() {
       const parkGlow = new PointLight(4906624, 18, 30);
       parkGlow.position.set(-22, 6.5, 10);
       park.add(parkGlow);
+      const trophy = new Group();
+      trophy.position.set(-24, 1.6, 10);
+      const diamondBlock = new Mesh(
+        new BoxGeometry(1.35, 1.35, 1.35),
+        new MeshStandardMaterial({
+          color: 3729663,
+          emissive: 959977,
+          emissiveIntensity: 1.1,
+          metalness: 0.45,
+          roughness: 0.18
+        })
+      );
+      const goldFrame = new Mesh(
+        new BoxGeometry(1.48, 0.22, 1.48),
+        goldMat
+      );
+      goldFrame.position.y = -0.78;
+      const goldCrown = new Mesh(new OctahedronGeometry(0.45, 0), goldMat);
+      goldCrown.position.y = 1.1;
+      trophy.add(diamondBlock, goldFrame, goldCrown);
+      this.addGlowHalo(trophy, 16769126, 4.4, 0, 0.2, 0, 0.78);
+      trophy.visible = false;
+      park.add(trophy);
+      this.mcTrophyGroup = trophy;
       this.scene.add(park);
+    }
+    buildSeattleSonicSection() {
+      const seattle = new Group();
+      const whiteSteel = new MeshStandardMaterial({ color: 16054527, roughness: 0.35, metalness: 0.3 });
+      const glassMat = new MeshStandardMaterial({
+        color: 8246268,
+        emissive: 959977,
+        emissiveIntensity: 0.75,
+        roughness: 0.15,
+        metalness: 0.45
+      });
+      const goldMat = new MeshStandardMaterial({
+        color: 16766826,
+        emissive: 14260736,
+        emissiveIntensity: 0.85,
+        metalness: 0.65,
+        roughness: 0.22
+      });
+      const cityMat = new MeshStandardMaterial({ color: 1981023, roughness: 0.5, metalness: 0.25 });
+      const winTex = createWindowPaneTexture();
+      const winMat = new MeshBasicMaterial({ map: winTex });
+      const pad = new Mesh(
+        new CylinderGeometry(14.5, 15.2, 0.24, 32),
+        new MeshStandardMaterial({ color: 14412542, roughness: 0.82 })
+      );
+      pad.position.set(0, 0.08, 46);
+      pad.receiveShadow = true;
+      seattle.add(pad);
+      const speedRing = new Mesh(
+        new RingGeometry(8.2, 10.6, 36),
+        new MeshBasicMaterial({ color: 2450411, side: DoubleSide })
+      );
+      speedRing.rotation.x = -Math.PI / 2;
+      speedRing.position.set(0, 0.22, 46);
+      seattle.add(speedRing);
+      const archGroup = new Group();
+      archGroup.position.set(0, 0, 34.5);
+      const bigRing = new Mesh(new TorusGeometry(4.4, 0.42, 12, 32), goldMat);
+      bigRing.position.y = 4.5;
+      bigRing.castShadow = true;
+      archGroup.add(bigRing);
+      this.addGlowHalo(archGroup, 16766826, 8.5, 0, 4.5, 0, 0.45);
+      const signTex = createSignTexture(
+        "SEATTLE - SONIC PLAZA",
+        "Space Needle & Golden Speed Rings!",
+        "#38bdf8"
+      );
+      const sign = new Mesh(
+        new PlaneGeometry(7.8, 2.3),
+        new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
+      );
+      sign.position.set(0, 9.8, 0);
+      archGroup.add(sign);
+      seattle.add(archGroup);
+      const needle = new Group();
+      needle.position.set(0, 0, 50.5);
+      const core = new Mesh(new CylinderGeometry(0.95, 1.2, 20.5, 12), whiteSteel);
+      core.position.y = 10.25;
+      core.castShadow = true;
+      needle.add(core);
+      const elevator = new Mesh(
+        new BoxGeometry(0.9, 1.3, 0.9),
+        new MeshStandardMaterial({ color: 16769126, emissive: 16758528, emissiveIntensity: 1.5 })
+      );
+      elevator.position.set(0, 11.5, -1.25);
+      needle.add(elevator);
+      this.spaceNeedleElevator = elevator;
+      for (let i = 0; i < 3; i += 1) {
+        const a = i / 3 * Math.PI * 2 + Math.PI / 6;
+        const legLower = new Mesh(new CylinderGeometry(0.32, 0.52, 13.5, 8), whiteSteel);
+        legLower.position.set(Math.cos(a) * 2.2, 6.2, Math.sin(a) * 2.2);
+        legLower.rotation.z = Math.cos(a) * 0.19;
+        legLower.rotation.x = -Math.sin(a) * 0.19;
+        legLower.castShadow = true;
+        needle.add(legLower);
+        const legUpper = new Mesh(new CylinderGeometry(0.45, 0.28, 9, 8), whiteSteel);
+        legUpper.position.set(Math.cos(a) * 2.1, 16, Math.sin(a) * 2.1);
+        legUpper.rotation.z = -Math.cos(a) * 0.24;
+        legUpper.rotation.x = Math.sin(a) * 0.24;
+        needle.add(legUpper);
+      }
+      const saucerBot = new Mesh(new CylinderGeometry(5.6, 2.4, 1.6, 24), whiteSteel);
+      saucerBot.position.y = 20.4;
+      saucerBot.castShadow = true;
+      needle.add(saucerBot);
+      const glassDeck = new Mesh(new CylinderGeometry(5.85, 5.6, 1.5, 24), glassMat);
+      glassDeck.position.y = 21.8;
+      needle.add(glassDeck);
+      const saucerRoof = new Mesh(new CylinderGeometry(2.6, 6.1, 1.4, 24), whiteSteel);
+      saucerRoof.position.y = 23.1;
+      needle.add(saucerRoof);
+      const rimPalette = [16730972, 16766826, 3718648, 4906624];
+      for (let i = 0; i < 16; i += 1) {
+        const a = i / 16 * Math.PI * 2;
+        const col = rimPalette[i % rimPalette.length];
+        const bulb = new Mesh(
+          new SphereGeometry(0.26, 8, 6),
+          new MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.5 })
+        );
+        bulb.position.set(Math.cos(a) * 6, 22.5, Math.sin(a) * 6);
+        needle.add(bulb);
+      }
+      const spire = new Mesh(new CylinderGeometry(0.12, 0.35, 5.5, 8), whiteSteel);
+      spire.position.y = 26.2;
+      needle.add(spire);
+      this.addGlowHalo(needle, 3718648, 7.5, 0, 29, 0, 0.85);
+      const needleLight = new PointLight(3718648, 24, 42);
+      needleLight.position.set(0, 22, -6);
+      needle.add(needleLight);
+      seattle.add(needle);
+      this.hasSpaceNeedle = true;
+      const towerSpecs = [
+        [-13.5, 55.5, 4.2, 13.5],
+        [-7.5, 58, 4, 17],
+        [7.5, 58, 4, 16],
+        [13.5, 55.5, 4.2, 12.5]
+      ];
+      for (const [tx, tz, tw, th] of towerSpecs) {
+        const tower = new Group();
+        const body = new Mesh(new BoxGeometry(tw, th, tw), cityMat);
+        body.position.y = th / 2;
+        body.castShadow = true;
+        tower.add(body);
+        const snowTop = new Mesh(
+          new BoxGeometry(tw + 0.16, 0.45, tw + 0.16),
+          whiteSteel
+        );
+        snowTop.position.y = th + 0.2;
+        tower.add(snowTop);
+        for (let wy = 3; wy < th - 1.5; wy += 3.2) {
+          const win = new Mesh(new PlaneGeometry(tw * 0.65, 1.5), winMat);
+          win.position.set(0, wy, -tw / 2 - 0.05);
+          win.rotation.y = Math.PI;
+          tower.add(win);
+        }
+        tower.position.set(tx, 0, tz);
+        seattle.add(tower);
+      }
+      const plazaGlow = new PointLight(3718648, 18, 32);
+      plazaGlow.position.set(0, 7, 42);
+      seattle.add(plazaGlow);
+      this.scene.add(seattle);
     }
     buildSantasWorkshopAndSleigh() {
       const workshop = new Group();
@@ -34830,6 +35515,111 @@ void main() {
         this.scene.add(rig.group);
         this.scene.add(rig.shadow);
         this.minecraftRigs.set(id, rig);
+      }
+    }
+    buildSonicCast() {
+      const specs = [
+        ["sonic", 0, 0, 41.5],
+        ["tails", -5.2, 0.8, 43],
+        ["knuckles", 5.2, 0, 43],
+        ["amy", 0, 0, 45.2]
+      ];
+      for (const [id, x, y, z] of specs) {
+        const rig = createSonicCharacter(id, this.shadowTex);
+        rig.group.position.set(x, y, z);
+        rig.shadow.position.set(x, 0.05, z);
+        this.scene.add(rig.group);
+        this.scene.add(rig.shadow);
+        this.sonicRigs.set(id, rig);
+      }
+    }
+    syncSonicCastAndRings(sim) {
+      const visible = sim.phase === "explore";
+      for (const [id, rig] of this.sonicRigs) {
+        rig.group.visible = visible;
+        rig.shadow.visible = visible;
+        if (!visible) continue;
+        if (id === "sonic") {
+          const angle = sim.elapsed * 1.85;
+          const sx = Math.cos(angle) * 7.2;
+          const sz = 46.5 + Math.sin(angle) * 7.2;
+          rig.group.position.set(sx, Math.abs(Math.sin(sim.elapsed * 10)) * 0.28, sz);
+          rig.group.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
+          if (rig.armPart) rig.armPart.rotation.z = -0.35 + Math.sin(sim.elapsed * 9) * 0.35;
+        } else if (id === "tails") {
+          rig.group.position.set(-5.4, 0.75 + Math.sin(sim.elapsed * 3.5) * 0.35, 43.2);
+          rig.group.rotation.y = Math.atan2(sim.x - -5.4, sim.z - 43.2);
+          if (rig.spinPart) rig.spinPart.rotation.z = sim.elapsed * 16;
+        } else if (id === "knuckles") {
+          rig.group.position.set(5.4, Math.abs(Math.sin(sim.elapsed * 3.8)) * 0.16, 43.2);
+          rig.group.rotation.y = Math.atan2(sim.x - 5.4, sim.z - 43.2);
+          if (rig.armPart) rig.armPart.rotation.x = Math.sin(sim.elapsed * 5) * 0.35;
+        } else {
+          rig.group.position.set(0, Math.abs(Math.sin(sim.elapsed * 4.4)) * 0.2, 44);
+          rig.group.rotation.y = Math.atan2(sim.x, sim.z - 44);
+          if (rig.armPart) rig.armPart.rotation.z = -0.25 + Math.sin(sim.elapsed * 6) * 0.45;
+        }
+        rig.shadow.position.set(rig.group.position.x, 0.05, rig.group.position.z);
+      }
+      for (const ring of sim.sonicRings) {
+        let mesh = this.sonicRingMeshes.get(ring.id);
+        if (!mesh) {
+          mesh = new Mesh(
+            new TorusGeometry(0.75, 0.14, 10, 22),
+            new MeshStandardMaterial({
+              color: 16766826,
+              emissive: 16758528,
+              emissiveIntensity: 1.35,
+              metalness: 0.65,
+              roughness: 0.2
+            })
+          );
+          this.addGlowHalo(mesh, 16769126, 2.5, 0, 0, 0, 0.55);
+          this.scene.add(mesh);
+          this.sonicRingMeshes.set(ring.id, mesh);
+        }
+        mesh.visible = visible && !ring.collected;
+        if (mesh.visible) {
+          mesh.position.set(ring.x, ring.y + Math.sin(sim.elapsed * 3.5 + ring.x) * 0.2, ring.z);
+          mesh.rotation.y = sim.elapsed * 3.2;
+        }
+      }
+    }
+    syncDugSnowPiles(sim) {
+      const activeIds = /* @__PURE__ */ new Set();
+      for (const pile of sim.dugSnowPiles) {
+        activeIds.add(pile.id);
+        let mesh = this.dugPileMeshes.get(pile.id);
+        if (!mesh) {
+          mesh = new Group();
+          const snowMat = new MeshStandardMaterial({
+            color: 16251903,
+            emissive: 12445439,
+            emissiveIntensity: 0.25,
+            roughness: 0.78
+          });
+          const p1 = new Mesh(new SphereGeometry(0.62, 10, 8), snowMat);
+          p1.scale.set(1.3, 0.7, 1.2);
+          p1.position.y = 0.26;
+          const p2 = new Mesh(new SphereGeometry(0.38, 8, 6), snowMat);
+          p2.position.set(0.38, 0.18, 0.18);
+          const p3 = new Mesh(new SphereGeometry(0.34, 8, 6), snowMat);
+          p3.position.set(-0.34, 0.16, -0.14);
+          mesh.add(p1, p2, p3);
+          this.scene.add(mesh);
+          this.dugPileMeshes.set(pile.id, mesh);
+        }
+        mesh.visible = sim.phase === "explore";
+        mesh.position.set(pile.x, 0.04, pile.z);
+        const rem = pile.maxLife - pile.life;
+        const scale = rem < 1.5 ? Math.max(0.1, rem / 1.5) : 1;
+        mesh.scale.setScalar(scale);
+      }
+      for (const [id, mesh] of this.dugPileMeshes) {
+        if (!activeIds.has(id)) {
+          this.scene.remove(mesh);
+          this.dugPileMeshes.delete(id);
+        }
       }
     }
     syncMinecraftMobs(sim) {
@@ -35215,25 +36005,6 @@ void main() {
       this.scene.add(this.snowParticles);
     }
     spawnVfx(ev) {
-      if (ev.kind === "snow_dig") {
-        const pile = new Group();
-        const snowMat = new MeshStandardMaterial({ color: 16251903, roughness: 0.8 });
-        const p1 = new Mesh(new SphereGeometry(0.55, 10, 8), snowMat);
-        p1.scale.set(1.3, 0.65, 1.2);
-        p1.position.y = 0.22;
-        const p2 = new Mesh(new SphereGeometry(0.36, 8, 6), snowMat);
-        p2.position.set(0.34, 0.16, 0.18);
-        const p3 = new Mesh(new SphereGeometry(0.32, 8, 6), snowMat);
-        p3.position.set(-0.32, 0.14, -0.14);
-        pile.add(p1, p2, p3);
-        pile.position.set(ev.x, 0.04, ev.z);
-        this.scene.add(pile);
-        this.dugPiles.push({ mesh: pile, life: 0, maxLife: 9 });
-        if (this.dugPiles.length > 10) {
-          const old = this.dugPiles.shift();
-          if (old) this.scene.remove(old.mesh);
-        }
-      }
       if (ev.kind === "shockwave" || ev.kind === "combo_beam" || ev.kind === "heart_bloom" || ev.kind === "snow_dig") {
         const ring = new Mesh(
           new RingGeometry(0.45, 0.85, 24),
@@ -35305,20 +36076,6 @@ void main() {
         aliveR.push(r);
       }
       this.shockwaves = aliveR;
-      const aliveD = [];
-      for (const d of this.dugPiles) {
-        d.life += dt;
-        if (d.life >= d.maxLife) {
-          this.scene.remove(d.mesh);
-          continue;
-        }
-        if (d.life > d.maxLife - 1.5) {
-          const fade = Math.max(0.05, (d.maxLife - d.life) / 1.5);
-          d.mesh.scale.set(fade, fade, fade);
-        }
-        aliveD.push(d);
-      }
-      this.dugPiles = aliveD;
     }
     rebuildPawprints(sim) {
       while (this.pawGroup.children.length > 0) {
@@ -36008,6 +36765,11 @@ void main() {
         this.sim.visitMinecraftPark();
         this.syncDom();
       });
+      el("btnSeattle")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.visitSeattleSonic();
+        this.syncDom();
+      });
       el("btnVoice")?.addEventListener("click", () => {
         this.speech.enabled = !this.speech.enabled;
         if (!this.speech.enabled) this.speech.stop();
@@ -36147,7 +36909,8 @@ void main() {
       const statsEl = el("hudStats");
       if (statsEl) {
         const squadStr = snap.squadUnlocked.length > 0 ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ") : "Saber";
-        const text = `Ornaments ${snap.ornamentsCollected.length}/4 | Snowflakes ${snap.snowflakesCollected}/${snap.snowflakesTotal} | MC Snowballs ${snap.minecraftHits} | Squad: ${squadStr}`;
+        const trophyTag = snap.mcTrophyUnlocked ? " [Trophy!]" : "";
+        const text = `Ornaments ${snap.ornamentsCollected.length}/4 | MC ${snap.minecraftHits}${trophyTag} | Rings ${snap.sonicRingsCollected} | Squad: ${squadStr}`;
         if (statsEl.textContent !== text) statsEl.textContent = text;
       }
       const toastEl = el("snowballToast");

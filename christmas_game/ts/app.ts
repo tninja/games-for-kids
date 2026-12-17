@@ -326,6 +326,12 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnSeattle")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.visitSeattleSonic();
+      this.syncDom();
+    });
+
     el<HTMLButtonElement>("btnVoice")?.addEventListener("click", () => {
       this.speech.enabled = !this.speech.enabled;
       if (!this.speech.enabled) this.speech.stop();
@@ -543,10 +549,11 @@ export class ChristmasFpsApp {
         snap.squadUnlocked.length > 0
           ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ")
           : "Saber";
+      const trophyTag = snap.mcTrophyUnlocked ? " [Trophy!]" : "";
       const text =
         `Ornaments ${snap.ornamentsCollected.length}/4` +
-        ` | Snowflakes ${snap.snowflakesCollected}/${snap.snowflakesTotal}` +
-        ` | MC Snowballs ${snap.minecraftHits}` +
+        ` | MC ${snap.minecraftHits}${trophyTag}` +
+        ` | Rings ${snap.sonicRingsCollected}` +
         ` | Squad: ${squadStr}`;
       if (statsEl.textContent !== text) statsEl.textContent = text;
     }

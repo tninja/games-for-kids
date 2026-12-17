@@ -4,6 +4,7 @@ import type {
   CollectibleSnowflake,
   CompanionPose,
   DialogueCard,
+  DugSnowPile,
   FpsInput,
   GamePhase,
   GameSnapshot,
@@ -19,6 +20,7 @@ import type {
   QuestId,
   SaveData,
   SnowballProjectile,
+  SonicRing,
   SoundCue,
   SquadMemberId,
   VfxEvent,
@@ -40,6 +42,7 @@ import {
   buildPawprintTrail,
   createInitialMinecraftMobs,
   createInitialSnowflakes,
+  createInitialSonicRings,
   createInitialTargets
 } from "./world";
 
@@ -109,7 +112,15 @@ export class ChristmasFpsSimulation {
   snowflakes: CollectibleSnowflake[] = createInitialSnowflakes();
   targets: InteractiveTarget[] = createInitialTargets();
   minecraftMobs: MinecraftMob[] = createInitialMinecraftMobs();
+  dugSnowPiles: DugSnowPile[] = [];
+  sonicRings: SonicRing[] = createInitialSonicRings();
   minecraftHits = 0;
+  mcChallengeActive = false;
+  mcChallengeTimer = 0;
+  mcChallengeHits = 0;
+  mcTrophyUnlocked = false;
+  sonicRingsCollected = 0;
+  speedBoostTimer = 0;
   snowballToast: string | null = null;
   snowballToastTimer = 0;
   snowballs: SnowballProjectile[] = [];
@@ -178,6 +189,33 @@ export class ChristmasFpsSimulation {
     this.pushSound("minecraft_bonk");
   }
 
+  visitSeattleSonic(): void {
+    this.phase = "explore";
+    this.x = 0;
+    this.z = 29.5;
+    this.yaw = Math.PI; // Facing straight South toward the Seattle Space Needle & Sonic Plaza!
+    this.pitch = 0.06;
+    this.currentZone = "seattle_sonic";
+    this.discoveredZones.add("seattle_sonic");
+    const spec = LANDMARK_BY_ID.seattle_sonic;
+    this.dialogue = {
+      speaker: spec.greetingSpeaker,
+      text: spec.greetingText,
+      portrait: spec.portraitImg ?? "img/saber_side.jpg",
+      accent: spec.beaconHex
+    };
+    this.pushSound("sonic_ring");
+  }
+
+  startMcChallenge(): void {
+    this.mcChallengeActive = true;
+    this.mcChallengeTimer = 30.0;
+    this.mcChallengeHits = 0;
+    this.snowballToast = "30s MINECRAFT SNOWBALL CHALLENGE! Score 10 hits for the Golden Diamond Trophy!";
+    this.snowballToastTimer = 3.5;
+    this.pushSound("discover");
+  }
+
   returnToPlazaCelebration(): void {
     this.phase = "explore";
     this.x = 0;
@@ -225,7 +263,15 @@ export class ChristmasFpsSimulation {
     this.snowflakes = createInitialSnowflakes();
     this.targets = createInitialTargets();
     this.minecraftMobs = createInitialMinecraftMobs();
+    this.dugSnowPiles = [];
+    this.sonicRings = createInitialSonicRings();
     this.minecraftHits = 0;
+    this.mcChallengeActive = false;
+    this.mcChallengeTimer = 0;
+    this.mcChallengeHits = 0;
+    this.mcTrophyUnlocked = false;
+    this.sonicRingsCollected = 0;
+    this.speedBoostTimer = 0;
     this.snowballToast = null;
     this.snowballToastTimer = 0;
     this.snowballs = [];
@@ -459,6 +505,7 @@ export class ChristmasFpsSimulation {
     if (this.snowballToastTimer <= 0) {
       this.snowballToast = null;
     }
+    this.speedBoostTimer = Math.max(0, this.speedBoostTimer - dt);
 
     for (const target of this.targets) {
       target.pulseTimer = Math.max(0, target.pulseTimer - dt);
@@ -501,8 +548,9 @@ export class ChristmasFpsSimulation {
     if (moveMag > 0.01) {
       const clampedFwd = Math.max(-1, Math.min(1, merged.forward));
       const clampedStrafe = Math.max(-1, Math.min(1, merged.strafe));
-      this.x += (fwdX * clampedFwd * WALK_SPEED + rightX * clampedStrafe * STRAFE_SPEED) * dt;
-      this.z += (fwdZ * clampedFwd * WALK_SPEED + rightZ * clampedStrafe * STRAFE_SPEED) * dt;
+      const boost = this.speedBoostTimer > 0 ? 1.55 : 1.0;
+      this.x += (fwdX * clampedFwd * WALK_SPEED * boost + rightX * clampedStrafe * STRAFE_SPEED * boost) * dt;
+      this.z += (fwdZ * clampedFwd * WALK_SPEED * boost + rightZ * clampedStrafe * STRAFE_SPEED * boost) * dt;
       this.resolveCollisions();
       this.walkBob += dt * 9.5 * Math.min(1, moveMag);
       this.stepTimer -= dt;
@@ -515,7 +563,10 @@ export class ChristmasFpsSimulation {
     if (this.phase === "explore") {
       this.updateZoneAndDiscovery();
       this.updateSnowflakes();
+      this.updateDugSnowPiles(dt);
+      this.updateSonicRings(dt);
       this.updateMinecraftMobs(dt);
+      this.updateReturnTosses(dt);
     } else {
       this.updateGrinchShowdownArena(dt);
     }
@@ -572,6 +623,12 @@ export class ChristmasFpsSimulation {
       snowflakesCollected,
       snowflakesTotal: this.snowflakes.length,
       minecraftHits: this.minecraftHits,
+      mcChallengeActive: this.mcChallengeActive,
+      mcChallengeTimer: this.mcChallengeTimer,
+      mcChallengeHits: this.mcChallengeHits,
+      mcTrophyUnlocked: this.mcTrophyUnlocked,
+      sonicRingsCollected: this.sonicRingsCollected,
+      speedBoostTimer: this.speedBoostTimer,
       snowballToast: this.snowballToast,
       scanPulse: this.scanPulse,
       toolSwing: this.toolSwing,
@@ -841,6 +898,14 @@ export class ChristmasFpsSimulation {
           portrait: spec.portraitImg ?? "img/saber_closeup.jpg",
           accent: spec.beaconHex
         };
+      } else if (closest === "seattle_sonic") {
+        const spec = LANDMARK_BY_ID.seattle_sonic;
+        this.dialogue = {
+          speaker: spec.greetingSpeaker,
+          text: spec.greetingText,
+          portrait: spec.portraitImg ?? "img/saber_side.jpg",
+          accent: spec.beaconHex
+        };
       } else if (closest === "santas_workshop") {
         this.dialogue = this.santaGateUnlocked
           ? STORY_CARDS.santa_gate_unlocked
@@ -917,7 +982,17 @@ export class ChristmasFpsSimulation {
     }
 
     if (this.currentZone === "minecraft_park") {
-      return `Minecraft Snowball Park: Aim at Steve, Creeper & friends and throw snowballs! (Hits: ${this.minecraftHits})`;
+      if (this.mcChallengeActive) {
+        return `30s MC Challenge: ${this.mcChallengeHits}/10 Hits (${Math.ceil(this.mcChallengeTimer)}s left!)`;
+      }
+      return this.mcTrophyUnlocked
+        ? `Minecraft Park Champion! Golden Diamond Trophy Unlocked! (Total Hits: ${this.minecraftHits})`
+        : `Minecraft Snowball Park: Press E for 30s Challenge (10 hits = Golden Diamond Trophy!)`;
+    }
+    if (this.currentZone === "seattle_sonic") {
+      return this.speedBoostTimer > 0
+        ? `SONIC SPEED BOOST! Zoom around Seattle's Space Needle! (Rings: ${this.sonicRingsCollected})`
+        : `Seattle Space Needle Plaza: Run through Sonic's Golden Rings for a Speed Boost!`;
     }
     if (this.currentZone === "jingle_square" && this.questAStage !== "complete") {
       if (this.questAStage === "scan_mounds") {
@@ -1106,6 +1181,10 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Board Santa's Sleigh (E)";
       return;
     }
+    if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
+      this.interactPrompt = "Start 30s MC Challenge (E)";
+      return;
+    }
     if (this.nearbyLandmarkId) {
       const spec = LANDMARK_BY_ID[this.nearbyLandmarkId];
       this.interactPrompt = "Talk to " + spec.greetingSpeaker + " (E)";
@@ -1143,6 +1222,11 @@ export class ChristmasFpsSimulation {
       return;
     }
 
+    if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
+      this.startMcChallenge();
+      return;
+    }
+
     if (this.nearbyLandmarkId === "santas_workshop") {
       this.dialogue = this.santaGateUnlocked
         ? STORY_CARDS.santa_gate_unlocked
@@ -1159,6 +1243,10 @@ export class ChristmasFpsSimulation {
       return;
     }
 
+    if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
+      this.interactPrompt = "Start 30s MC Challenge (E)";
+      return;
+    }
     if (this.nearbyLandmarkId) {
       const spec = LANDMARK_BY_ID[this.nearbyLandmarkId];
       this.dialogue = {
@@ -1216,6 +1304,16 @@ export class ChristmasFpsSimulation {
       this.pushSound("shovel_dig");
       const digX = this.x + fwdX * 1.8;
       const digZ = this.z + fwdZ * 1.8;
+      this.dugSnowPiles.push({
+        id: this.nextProjectileId++,
+        x: digX,
+        z: digZ,
+        life: 0,
+        maxLife: 12.0
+      });
+      if (this.dugSnowPiles.length > 8) {
+        this.dugSnowPiles.shift();
+      }
       this.pushVfx({
         kind: "snow_dig",
         x: digX,
@@ -1432,6 +1530,18 @@ export class ChristmasFpsSimulation {
         }
       }
 
+      // Brothers' Teamwork Combo: Luke blasts John's freshly dug snow pile into a Confetti Firework!
+      if (!hit && this.phase === "explore" && ball.kind === "snowball") {
+        for (let i = 0; i < this.dugSnowPiles.length; i += 1) {
+          const pile = this.dugSnowPiles[i];
+          if (Math.hypot(ball.x - pile.x, ball.z - pile.z) <= 1.55 && ball.y <= 1.8) {
+            hit = true;
+            this.detonateDugSnowPile(i, ball);
+            break;
+          }
+        }
+      }
+
       // Check playful snow hits on roaming Minecraft characters (both Luke's snowballs & John's flung snow scoops!)
       if (!hit && this.phase === "explore") {
         const hitPad = ball.kind === "shovel_snow" ? 0.85 : 0.5;
@@ -1465,7 +1575,93 @@ export class ChristmasFpsSimulation {
     this.snowballs = alive;
   }
 
+  private updateDugSnowPiles(dt: number): void {
+    const alive: DugSnowPile[] = [];
+    for (const p of this.dugSnowPiles) {
+      p.life += dt;
+      if (p.life < p.maxLife) alive.push(p);
+    }
+    this.dugSnowPiles = alive;
+  }
+
+  private detonateDugSnowPile(pileIndex: number, ball: SnowballProjectile): void {
+    const [pile] = this.dugSnowPiles.splice(pileIndex, 1);
+    if (!pile) return;
+    this.pushSound("snow_pile_boom");
+    this.pushVfx({ kind: "shockwave", x: pile.x, y: 0.6, z: pile.z, color: 0xffd76a, scale: 8.5 });
+    this.pushVfx({ kind: "heart_bloom", x: pile.x, y: 1.5, z: pile.z, color: 0xff4b77, scale: 6.5 });
+    this.pushVfx({ kind: "burst", x: pile.x, y: 1.8, z: pile.z, color: 0x52d6ff, scale: 5.0 });
+
+    let bonusMobs = 0;
+    for (const mob of this.minecraftMobs) {
+      if (Math.hypot(mob.x - pile.x, mob.z - pile.z) <= 6.0) {
+        this.handleMinecraftSnowballHit(mob, ball);
+        bonusMobs += 1;
+      }
+    }
+    this.snowballToast =
+      bonusMobs > 0
+        ? `BOOM! John + Luke Snow-Pile Confetti Blast bonked ${bonusMobs} Minecraft mob(s)!`
+        : "BOOM! John + Luke Snow-Pile Christmas Confetti Blast!";
+    this.snowballToastTimer = 3.0;
+  }
+
+  private updateSonicRings(dt: number): void {
+    for (const ring of this.sonicRings) {
+      if (ring.collected) {
+        ring.respawnTimer -= dt;
+        if (ring.respawnTimer <= 0) {
+          ring.collected = false;
+        }
+        continue;
+      }
+      if (Math.hypot(this.x - ring.x, this.z - ring.z) <= 2.35) {
+        ring.collected = true;
+        ring.respawnTimer = 10.0;
+        this.sonicRingsCollected += 1;
+        this.speedBoostTimer = 3.5;
+        this.pushSound("sonic_ring");
+        this.pushVfx({ kind: "burst", x: ring.x, y: ring.y, z: ring.z, color: 0xffd76a, scale: 3.0 });
+        this.snowballToast = `SONIC SPEED BOOST! Golden Rings: ${this.sonicRingsCollected}`;
+        this.snowballToastTimer = 2.4;
+      }
+    }
+  }
+
+  private updateReturnTosses(dt: number): void {
+    if (this.grinchTosses.length === 0) return;
+    const alive: GrinchTossItem[] = [];
+    for (const item of this.grinchTosses) {
+      item.life += dt;
+      item.x += item.vx * dt;
+      item.y += item.vy * dt;
+      item.z += item.vz * dt;
+      item.vy -= 4.2 * dt;
+      const d = Math.hypot(item.x - this.x, item.z - this.z);
+      if (d < 1.15 && Math.abs(item.y - EYE_HEIGHT) < 1.3) {
+        this.giggleWiggleTimer = 0.5;
+        this.pushSound("grinch_giggle");
+        this.snowballToast = "Haha! A Minecraft friend bonked you back with a fluffy snowball!";
+        this.snowballToastTimer = 2.0;
+        continue;
+      }
+      if (item.life < 2.6 && item.y > 0.15) {
+        alive.push(item);
+      }
+    }
+    this.grinchTosses = alive;
+  }
+
   private updateMinecraftMobs(dt: number): void {
+    if (this.mcChallengeActive) {
+      this.mcChallengeTimer = Math.max(0, this.mcChallengeTimer - dt);
+      if (this.mcChallengeTimer <= 0) {
+        this.mcChallengeActive = false;
+        this.snowballToast = `Time's up! You scored ${this.mcChallengeHits}/10 hits! Press E in MC Park to try again!`;
+        this.snowballToastTimer = 3.5;
+      }
+    }
+
     for (const mob of this.minecraftMobs) {
       if (mob.hitTimer > 0) {
         mob.hitTimer = Math.max(0, mob.hitTimer - dt);
@@ -1510,12 +1706,10 @@ export class ChristmasFpsSimulation {
     });
 
     if (mob.id === "mc_creeper") {
-      // Harmless Christmas confetti explosion!
       this.pushSound("hippo_boing");
       this.pushVfx({ kind: "shockwave", x: mob.x, y: 1.2, z: mob.z, color: 0xffd76a, scale: 5.5 });
       this.pushVfx({ kind: "burst", x: mob.x, y: 1.8, z: mob.z, color: 0xff4b5c, scale: 3.5 });
     } else if (mob.id === "mc_enderman") {
-      // Playful Enderman purple teleport hop to nearby snow spot!
       this.pushSound("psychic_hum");
       const hopAngle = this.minecraftHits * 2.1;
       mob.x = mob.homeX + Math.cos(hopAngle) * 4.2;
@@ -1523,6 +1717,41 @@ export class ChristmasFpsSimulation {
       mob.knockVx = 0;
       mob.knockVz = 0;
       this.pushVfx({ kind: "burst", x: mob.x, y: 1.8, z: mob.z, color: 0xd946ef, scale: 3.8 });
+    }
+
+    // Playful return snowball tossed gently toward player every 2nd hit!
+    if (this.minecraftHits % 2 === 0) {
+      const dx = this.x - mob.x;
+      const dz = this.z - mob.z;
+      const len = Math.hypot(dx, dz) || 1;
+      this.grinchTosses.push({
+        id: this.nextProjectileId++,
+        kind: "snowball",
+        x: mob.x,
+        y: 1.8,
+        z: mob.z,
+        vx: (dx / len) * 9.5,
+        vy: 3.4,
+        vz: (dz / len) * 9.5,
+        life: 0
+      });
+    }
+
+    // Track 30-second Snowball Challenge progress -> Golden Diamond Block Trophy at 10 hits!
+    if (this.mcChallengeActive) {
+      this.mcChallengeHits += 1;
+      if (this.mcChallengeHits >= 10) {
+        this.mcChallengeActive = false;
+        this.mcTrophyUnlocked = true;
+        this.pushSound("finale_fanfare");
+        this.pushVfx({ kind: "heart_bloom", x: -24, y: 3.0, z: 10, color: 0x38bdf8, scale: 9.0 });
+        this.snowballToast = "CHAMPION! 10/10 Hits! Golden Diamond Trophy Unlocked in MC Park!";
+        this.snowballToastTimer = 4.5;
+        return;
+      }
+      this.snowballToast = `${mob.reactionLine} (Challenge ${this.mcChallengeHits}/10!)`;
+      this.snowballToastTimer = 2.6;
+      return;
     }
 
     this.snowballToast = `${mob.reactionLine} (MC Hits: ${this.minecraftHits})`;

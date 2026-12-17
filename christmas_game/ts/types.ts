@@ -14,6 +14,7 @@ export type ZoneId =
   | "cheese_cabin"
   | "ice_cavern"
   | "minecraft_park"
+  | "seattle_sonic"
   | "santas_workshop"
   | "mt_grinch";
 
@@ -138,6 +139,23 @@ export interface MinecraftMob {
   reactionLine: string;
 }
 
+export interface DugSnowPile {
+  id: number;
+  x: number;
+  z: number;
+  life: number;
+  maxLife: number;
+}
+
+export interface SonicRing {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  collected: boolean;
+  respawnTimer: number;
+}
+
 export interface SnowballProjectile {
   id: number;
   kind: "snowball" | "shovel_snow";
@@ -222,6 +240,8 @@ export interface SoundCue {
     | "combo_blast"
     | "grinch_giggle"
     | "minecraft_bonk"
+    | "snow_pile_boom"
+    | "sonic_ring"
     | "finale_fanfare";
 }
 
@@ -280,6 +300,12 @@ export interface GameSnapshot {
   snowflakesCollected: number;
   snowflakesTotal: number;
   minecraftHits: number;
+  mcChallengeActive: boolean;
+  mcChallengeTimer: number;
+  mcChallengeHits: number;
+  mcTrophyUnlocked: boolean;
+  sonicRingsCollected: number;
+  speedBoostTimer: number;
   snowballToast: string | null;
   scanPulse: number;
   toolSwing: number;

@@ -8,6 +8,7 @@ import {
   type SculptedCharacterId,
   type SculptedCharacterRig
 } from "./models3d";
+import { createSonicCharacter, type Sonic3DRig, type SonicCharId } from "./sonic3d";
 import {
   createCandyStripeTexture,
   createCobblePlazaTexture,
@@ -54,6 +55,8 @@ export interface Scene3DStats {
   snowballMeshes: number;
   sculptedCharacterCount: number;
   minecraftMobCount: number;
+  sonicCharacterCount: number;
+  hasSpaceNeedle: boolean;
   hasSculptedSaber: boolean;
   hasAuroraCurtain: boolean;
   footprintCount: number;
@@ -138,6 +141,9 @@ export class ChristmasRenderer3D {
   private grinchFortCannon: THREE.Group | null = null;
   private wrappedCannonGift: THREE.Group | null = null;
   private friendshipBeam: THREE.Mesh | null = null;
+  private mcTrophyGroup: THREE.Group | null = null;
+  private spaceNeedleElevator: THREE.Mesh | null = null;
+  private hasSpaceNeedle = false;
   private auroraMesh: THREE.Mesh | null = null;
   private auroraBaseZ: number[] = [];
   private footprints: FootprintDecal[] = [];
@@ -148,13 +154,15 @@ export class ChristmasRenderer3D {
 
   private sculptedCharacters = new Map<SculptedCharacterId, SculptedCharacterRig>();
   private minecraftRigs = new Map<string, Minecraft3DRig>();
+  private sonicRigs = new Map<SonicCharId, Sonic3DRig>();
+  private sonicRingMeshes = new Map<string, THREE.Mesh>();
+  private dugPileMeshes = new Map<number, THREE.Group>();
   private snowflakeMeshes = new Map<string, THREE.Group>();
   private targetMeshes = new Map<
     string,
     { group: THREE.Group; glowMat: THREE.MeshStandardMaterial }
   >();
   private snowballMeshes = new Map<number, THREE.Object3D>();
-  private dugPiles: { mesh: THREE.Group; life: number; maxLife: number }[] = [];
   private grinchTossMeshes = new Map<number, THREE.Mesh>();
   private snowParticles: THREE.Points | null = null;
   private chimneyPuffs: THREE.Mesh[] = [];
@@ -223,10 +231,12 @@ export class ChristmasRenderer3D {
     this.buildCozyCheeseCabin();
     this.buildCrystalIceCavern();
     this.buildMinecraftSection();
+    this.buildSeattleSonicSection();
     this.buildSantasWorkshopAndSleigh();
     this.buildMtGrinchSummitArena();
     this.buildCharacterCast();
     this.buildMinecraftCast();
+    this.buildSonicCast();
     this.buildBeacons();
     this.buildCompanions();
     this.buildFallingSnow();
@@ -472,8 +482,20 @@ export class ChristmasRenderer3D {
     this.syncSnowflakes(sim);
     this.syncTargets(sim);
     this.syncMinecraftMobs(sim);
+    this.syncSonicCastAndRings(sim);
+    this.syncDugSnowPiles(sim);
     this.syncSnowballs(sim);
     this.syncGrinchTosses(sim);
+    if (this.mcTrophyGroup) {
+      this.mcTrophyGroup.visible = sim.mcTrophyUnlocked;
+      if (this.mcTrophyGroup.visible) {
+        this.mcTrophyGroup.rotation.y = sim.elapsed * 1.6;
+        this.mcTrophyGroup.position.y = 1.6 + Math.sin(sim.elapsed * 3.5) * 0.25;
+      }
+    }
+    if (this.spaceNeedleElevator) {
+      this.spaceNeedleElevator.position.y = 11.5 + Math.sin(sim.elapsed * 0.7) * 7.0;
+    }
     this.animateSnowAndChimney(sim.elapsed);
 
     if (this.renderer) {
@@ -499,6 +521,8 @@ export class ChristmasRenderer3D {
       snowballMeshes: this.snowballMeshes.size,
       sculptedCharacterCount: this.sculptedCharacters.size,
       minecraftMobCount: this.minecraftRigs.size,
+      sonicCharacterCount: this.sonicRigs.size,
+      hasSpaceNeedle: this.hasSpaceNeedle,
       hasSculptedSaber: this.saberRig !== null,
       hasAuroraCurtain: this.auroraMesh !== null,
       footprintCount: this.footprints.length,
@@ -1352,7 +1376,206 @@ export class ChristmasRenderer3D {
     parkGlow.position.set(-22, 6.5, 10);
     park.add(parkGlow);
 
+    // Unlockable 3D Golden Diamond Block Trophy for winning the 30s Snowball Challenge!
+    const trophy = new THREE.Group();
+    trophy.position.set(-24, 1.6, 10);
+    const diamondBlock = new THREE.Mesh(
+      new THREE.BoxGeometry(1.35, 1.35, 1.35),
+      new THREE.MeshStandardMaterial({
+        color: 0x38e8ff,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 1.1,
+        metalness: 0.45,
+        roughness: 0.18
+      })
+    );
+    const goldFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(1.48, 0.22, 1.48),
+      goldMat
+    );
+    goldFrame.position.y = -0.78;
+    const goldCrown = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), goldMat);
+    goldCrown.position.y = 1.1;
+    trophy.add(diamondBlock, goldFrame, goldCrown);
+    this.addGlowHalo(trophy, 0xffe066, 4.4, 0, 0.2, 0, 0.78);
+    trophy.visible = false;
+    park.add(trophy);
+    this.mcTrophyGroup = trophy;
+
     this.scene.add(park);
+  }
+
+  private buildSeattleSonicSection(): void {
+    const seattle = new THREE.Group();
+
+    const whiteSteel = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.35, metalness: 0.3 });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.75,
+      roughness: 0.15,
+      metalness: 0.45
+    });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: 0xd99a00,
+      emissiveIntensity: 0.85,
+      metalness: 0.65,
+      roughness: 0.22
+    });
+    const cityMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.5, metalness: 0.25 });
+    const winTex = createWindowPaneTexture();
+    const winMat = new THREE.MeshBasicMaterial({ map: winTex });
+
+    // Snowy Seattle Plaza cobblestone-and-speed-track circular pad around (0, 46)
+    const pad = new THREE.Mesh(
+      new THREE.CylinderGeometry(14.5, 15.2, 0.24, 32),
+      new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.82 })
+    );
+    pad.position.set(0, 0.08, 46);
+    pad.receiveShadow = true;
+    seattle.add(pad);
+
+    // Sonic Blue Speed Track Ring painted around the Space Needle
+    const speedRing = new THREE.Mesh(
+      new THREE.RingGeometry(8.2, 10.6, 36),
+      new THREE.MeshBasicMaterial({ color: 0x2563eb, side: THREE.DoubleSide })
+    );
+    speedRing.rotation.x = -Math.PI / 2;
+    speedRing.position.set(0, 0.22, 46);
+    seattle.add(speedRing);
+
+    // Iconic Giant 3D Golden Sonic Ring Entrance Arch at (0, 34.5)
+    const archGroup = new THREE.Group();
+    archGroup.position.set(0, 0, 34.5);
+    const bigRing = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.42, 12, 32), goldMat);
+    bigRing.position.y = 4.5;
+    bigRing.castShadow = true;
+    archGroup.add(bigRing);
+    this.addGlowHalo(archGroup, 0xffd76a, 8.5, 0, 4.5, 0, 0.45);
+
+    const signTex = createSignTexture(
+      "SEATTLE - SONIC PLAZA",
+      "Space Needle & Golden Speed Rings!",
+      "#38bdf8"
+    );
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.8, 2.3),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: signTex, side: THREE.DoubleSide })
+    );
+    sign.position.set(0, 9.8, 0);
+    archGroup.add(sign);
+    seattle.add(archGroup);
+
+    // Iconic Sculpted 3D SEATTLE SPACE NEEDLE towering 29m tall at (0, 50.5)!
+    const needle = new THREE.Group();
+    needle.position.set(0, 0, 50.5);
+
+    // Central core elevator shaft
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.2, 20.5, 12), whiteSteel);
+    core.position.y = 10.25;
+    core.castShadow = true;
+    needle.add(core);
+
+    // Moving glowing glass elevator car sliding up & down the Space Needle!
+    const elevator = new THREE.Mesh(
+      new THREE.BoxGeometry(0.9, 1.3, 0.9),
+      new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffb700, emissiveIntensity: 1.5 })
+    );
+    elevator.position.set(0, 11.5, -1.25);
+    needle.add(elevator);
+    this.spaceNeedleElevator = elevator;
+
+    // 3 iconic angled tripod Space Needle legs!
+    for (let i = 0; i < 3; i += 1) {
+      const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
+      const legLower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 13.5, 8), whiteSteel);
+      legLower.position.set(Math.cos(a) * 2.2, 6.2, Math.sin(a) * 2.2);
+      legLower.rotation.z = Math.cos(a) * 0.19;
+      legLower.rotation.x = -Math.sin(a) * 0.19;
+      legLower.castShadow = true;
+      needle.add(legLower);
+
+      const legUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.28, 9.0, 8), whiteSteel);
+      legUpper.position.set(Math.cos(a) * 2.1, 16.0, Math.sin(a) * 2.1);
+      legUpper.rotation.z = -Math.cos(a) * 0.24;
+      legUpper.rotation.x = Math.sin(a) * 0.24;
+      needle.add(legUpper);
+    }
+
+    // Observation Saucer Deck + Glowing Cyan Glass Windows + Holiday Rim Lights
+    const saucerBot = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 2.4, 1.6, 24), whiteSteel);
+    saucerBot.position.y = 20.4;
+    saucerBot.castShadow = true;
+    needle.add(saucerBot);
+
+    const glassDeck = new THREE.Mesh(new THREE.CylinderGeometry(5.85, 5.6, 1.5, 24), glassMat);
+    glassDeck.position.y = 21.8;
+    needle.add(glassDeck);
+
+    const saucerRoof = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 6.1, 1.4, 24), whiteSteel);
+    saucerRoof.position.y = 23.1;
+    needle.add(saucerRoof);
+
+    // Festive red/gold/cyan rim lights circling the Space Needle observation deck!
+    const rimPalette = [0xff4b5c, 0xffd76a, 0x38bdf8, 0x4ade80];
+    for (let i = 0; i < 16; i += 1) {
+      const a = (i / 16) * Math.PI * 2;
+      const col = rimPalette[i % rimPalette.length];
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 8, 6),
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.5 })
+      );
+      bulb.position.set(Math.cos(a) * 6.0, 22.5, Math.sin(a) * 6.0);
+      needle.add(bulb);
+    }
+
+    // Tall Needle Spire + Holiday Beacon Star at the peak (29m high!)
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, 5.5, 8), whiteSteel);
+    spire.position.y = 26.2;
+    needle.add(spire);
+    this.addGlowHalo(needle, 0x38bdf8, 7.5, 0, 29.0, 0, 0.85);
+    const needleLight = new THREE.PointLight(0x38bdf8, 24, 42);
+    needleLight.position.set(0, 22, -6);
+    needle.add(needleLight);
+
+    seattle.add(needle);
+    this.hasSpaceNeedle = true;
+
+    // 4 Snowy Illuminated Seattle Emerald City Skyline Towers behind the Space Needle
+    const towerSpecs: [number, number, number, number][] = [
+      [-13.5, 55.5, 4.2, 13.5],
+      [-7.5, 58.0, 4.0, 17.0],
+      [7.5, 58.0, 4.0, 16.0],
+      [13.5, 55.5, 4.2, 12.5]
+    ];
+    for (const [tx, tz, tw, th] of towerSpecs) {
+      const tower = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(tw, th, tw), cityMat);
+      body.position.y = th / 2;
+      body.castShadow = true;
+      tower.add(body);
+      const snowTop = new THREE.Mesh(
+        new THREE.BoxGeometry(tw + 0.16, 0.45, tw + 0.16),
+        whiteSteel
+      );
+      snowTop.position.y = th + 0.2;
+      tower.add(snowTop);
+      for (let wy = 3; wy < th - 1.5; wy += 3.2) {
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(tw * 0.65, 1.5), winMat);
+        win.position.set(0, wy, -tw / 2 - 0.05);
+        win.rotation.y = Math.PI;
+        tower.add(win);
+      }
+      tower.position.set(tx, 0, tz);
+      seattle.add(tower);
+    }
+
+    const plazaGlow = new THREE.PointLight(0x38bdf8, 18, 32);
+    plazaGlow.position.set(0, 7.0, 42.0);
+    seattle.add(plazaGlow);
+
+    this.scene.add(seattle);
   }
 
   private buildSantasWorkshopAndSleigh(): void {
@@ -1628,6 +1851,121 @@ export class ChristmasRenderer3D {
       this.scene.add(rig.group);
       this.scene.add(rig.shadow);
       this.minecraftRigs.set(id, rig);
+    }
+  }
+
+  private buildSonicCast(): void {
+    const specs: [SonicCharId, number, number, number][] = [
+      ["sonic", 0, 0, 41.5],
+      ["tails", -5.2, 0.8, 43.0],
+      ["knuckles", 5.2, 0, 43.0],
+      ["amy", 0, 0, 45.2]
+    ];
+    for (const [id, x, y, z] of specs) {
+      const rig = createSonicCharacter(id, this.shadowTex);
+      rig.group.position.set(x, y, z);
+      rig.shadow.position.set(x, 0.05, z);
+      this.scene.add(rig.group);
+      this.scene.add(rig.shadow);
+      this.sonicRigs.set(id, rig);
+    }
+  }
+
+  private syncSonicCastAndRings(sim: ChristmasFpsSimulation): void {
+    const visible = sim.phase === "explore";
+    for (const [id, rig] of this.sonicRigs) {
+      rig.group.visible = visible;
+      rig.shadow.visible = visible;
+      if (!visible) continue;
+
+      if (id === "sonic") {
+        // Sonic zooms happily around the Space Needle speed track!
+        const angle = sim.elapsed * 1.85;
+        const sx = Math.cos(angle) * 7.2;
+        const sz = 46.5 + Math.sin(angle) * 7.2;
+        rig.group.position.set(sx, Math.abs(Math.sin(sim.elapsed * 10)) * 0.28, sz);
+        rig.group.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
+        if (rig.armPart) rig.armPart.rotation.z = -0.35 + Math.sin(sim.elapsed * 9) * 0.35;
+      } else if (id === "tails") {
+        // Tails hovers playfully with twin spinning tails!
+        rig.group.position.set(-5.4, 0.75 + Math.sin(sim.elapsed * 3.5) * 0.35, 43.2);
+        rig.group.rotation.y = Math.atan2(sim.x - -5.4, sim.z - 43.2);
+        if (rig.spinPart) rig.spinPart.rotation.z = sim.elapsed * 16.0;
+      } else if (id === "knuckles") {
+        rig.group.position.set(5.4, Math.abs(Math.sin(sim.elapsed * 3.8)) * 0.16, 43.2);
+        rig.group.rotation.y = Math.atan2(sim.x - 5.4, sim.z - 43.2);
+        if (rig.armPart) rig.armPart.rotation.x = Math.sin(sim.elapsed * 5.0) * 0.35;
+      } else {
+        // Amy Rose cheering & waving her Piko Piko Hammer!
+        rig.group.position.set(0, Math.abs(Math.sin(sim.elapsed * 4.4)) * 0.2, 44.0);
+        rig.group.rotation.y = Math.atan2(sim.x, sim.z - 44.0);
+        if (rig.armPart) rig.armPart.rotation.z = -0.25 + Math.sin(sim.elapsed * 6.0) * 0.45;
+      }
+
+      rig.shadow.position.set(rig.group.position.x, 0.05, rig.group.position.z);
+    }
+
+    // Spinning collectible Golden Sonic Rings around Seattle Plaza
+    for (const ring of sim.sonicRings) {
+      let mesh = this.sonicRingMeshes.get(ring.id);
+      if (!mesh) {
+        mesh = new THREE.Mesh(
+          new THREE.TorusGeometry(0.75, 0.14, 10, 22),
+          new THREE.MeshStandardMaterial({
+            color: 0xffd76a,
+            emissive: 0xffb700,
+            emissiveIntensity: 1.35,
+            metalness: 0.65,
+            roughness: 0.2
+          })
+        );
+        this.addGlowHalo(mesh, 0xffe066, 2.5, 0, 0, 0, 0.55);
+        this.scene.add(mesh);
+        this.sonicRingMeshes.set(ring.id, mesh);
+      }
+      mesh.visible = visible && !ring.collected;
+      if (mesh.visible) {
+        mesh.position.set(ring.x, ring.y + Math.sin(sim.elapsed * 3.5 + ring.x) * 0.2, ring.z);
+        mesh.rotation.y = sim.elapsed * 3.2;
+      }
+    }
+  }
+
+  private syncDugSnowPiles(sim: ChristmasFpsSimulation): void {
+    const activeIds = new Set<number>();
+    for (const pile of sim.dugSnowPiles) {
+      activeIds.add(pile.id);
+      let mesh = this.dugPileMeshes.get(pile.id);
+      if (!mesh) {
+        mesh = new THREE.Group();
+        const snowMat = new THREE.MeshStandardMaterial({
+          color: 0xf7fbff,
+          emissive: 0xbde6ff,
+          emissiveIntensity: 0.25,
+          roughness: 0.78
+        });
+        const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), snowMat);
+        p1.scale.set(1.3, 0.7, 1.2);
+        p1.position.y = 0.26;
+        const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 6), snowMat);
+        p2.position.set(0.38, 0.18, 0.18);
+        const p3 = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), snowMat);
+        p3.position.set(-0.34, 0.16, -0.14);
+        mesh.add(p1, p2, p3);
+        this.scene.add(mesh);
+        this.dugPileMeshes.set(pile.id, mesh);
+      }
+      mesh.visible = sim.phase === "explore";
+      mesh.position.set(pile.x, 0.04, pile.z);
+      const rem = pile.maxLife - pile.life;
+      const scale = rem < 1.5 ? Math.max(0.1, rem / 1.5) : 1.0;
+      mesh.scale.setScalar(scale);
+    }
+    for (const [id, mesh] of this.dugPileMeshes) {
+      if (!activeIds.has(id)) {
+        this.scene.remove(mesh);
+        this.dugPileMeshes.delete(id);
+      }
     }
   }
 
@@ -2077,27 +2415,6 @@ export class ChristmasRenderer3D {
   }
 
   private spawnVfx(ev: VfxEvent): void {
-    if (ev.kind === "snow_dig") {
-      // Spawn a visible 3D freshly-dug pile of snow on the ground!
-      const pile = new THREE.Group();
-      const snowMat = new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 0.8 });
-      const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), snowMat);
-      p1.scale.set(1.3, 0.65, 1.2);
-      p1.position.y = 0.22;
-      const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), snowMat);
-      p2.position.set(0.34, 0.16, 0.18);
-      const p3 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), snowMat);
-      p3.position.set(-0.32, 0.14, -0.14);
-      pile.add(p1, p2, p3);
-      pile.position.set(ev.x, 0.04, ev.z);
-      this.scene.add(pile);
-      this.dugPiles.push({ mesh: pile, life: 0, maxLife: 9.0 });
-      if (this.dugPiles.length > 10) {
-        const old = this.dugPiles.shift();
-        if (old) this.scene.remove(old.mesh);
-      }
-    }
-
     if (
       ev.kind === "shockwave" ||
       ev.kind === "combo_beam" ||
@@ -2177,21 +2494,6 @@ export class ChristmasRenderer3D {
       aliveR.push(r);
     }
     this.shockwaves = aliveR;
-
-    const aliveD: { mesh: THREE.Group; life: number; maxLife: number }[] = [];
-    for (const d of this.dugPiles) {
-      d.life += dt;
-      if (d.life >= d.maxLife) {
-        this.scene.remove(d.mesh);
-        continue;
-      }
-      if (d.life > d.maxLife - 1.5) {
-        const fade = Math.max(0.05, (d.maxLife - d.life) / 1.5);
-        d.mesh.scale.set(fade, fade, fade);
-      }
-      aliveD.push(d);
-    }
-    this.dugPiles = aliveD;
   }
 
   private rebuildPawprints(sim: ChristmasFpsSimulation): void {
