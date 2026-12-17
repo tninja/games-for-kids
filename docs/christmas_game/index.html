@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Operation Save Christmas 2026 - John &amp; Luke 3D FPS RPG</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stageWrap" class="stage-wrap">
+    <canvas id="scene3d"></canvas>
+    <canvas id="hud2d"></canvas>
+
+    <!-- Title Overlay -->
+    <section id="titleScreen" class="overlay-screen">
+      <div class="overlay-card title-card">
+        <div class="photo-row">
+          <img src="img/christmas_tree.jpg" alt="Family Christmas Tree" class="hero-photo tree-photo" />
+          <img src="img/saber_side.jpg" alt="Saber the Plush Saber-Toothed Cat" class="hero-photo saber-photo" />
+        </div>
+        <div class="pill">2026 CHRISTMAS 3D FPS RPG</div>
+        <h1>Operation Save Christmas</h1>
+        <p class="lead">
+          John, Luke, and Saber enter 3D Snowflake Village to rescue 3 Spirit Ornaments with Rudolph,
+          Christmas Hippo, Tom &amp; Jerry, Charmander, Jigglypuff, and Mewtwo—then unlock Santa's Workshop!
+        </p>
+        <div class="controls-tip">
+          Desktop: <b>WASD / Arrows</b> move, <b>Drag or Q/R</b> look, <b>Space</b> tool, <b>Tab / C</b> swap John &amp; Luke, <b>E</b> interact, <b>H</b> Saber hint.
+          <br />
+          iPhone / iPad: Left joystick moves, drag sky to look, tap big festive buttons!
+        </div>
+        <div class="title-actions">
+          <button id="btnContinue" class="primary-btn continue-btn" type="button" hidden>Continue Saved Adventure</button>
+          <button id="btnStart" class="primary-btn" type="button">Start New Christmas Portal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prologue Overlay -->
+    <section id="prologueScreen" class="overlay-screen" hidden>
+      <div class="overlay-card prologue-card">
+        <img src="img/saber_closeup.jpg" alt="Saber close-up" class="prologue-saber" />
+        <div class="pill">PROLOGUE - CHRISTMAS EVE 2026</div>
+        <h2>Saber Comes to Life!</h2>
+        <p class="lead">
+          "ROAR-meow! The mischievous Grinch swooped into the miniature village under our Christmas tree
+          and hid the 4 Christmas Spirit Ornaments! Step into Snowflake Village with me, John and Luke!"
+        </p>
+        <button id="btnEnterVillage" class="primary-btn" type="button">Enter 3D Snowflake Village</button>
+      </div>
+    </section>
+
+    <!-- Active 3D FPS HUD -->
+    <div id="exploreHud" class="explore-hud" hidden>
+      <header class="top-bar">
+        <div class="top-left">
+          <div id="heroBadge" class="hero-badge" data-hero="john">JOHN - Star Scout</div>
+          <div id="zoneLabel" class="zone-label">Snowflake Village Plaza</div>
+          <div id="objectiveBanner" class="objective-banner">Ornaments 0/3 - Follow Saber's pawprints</div>
+        </div>
+        <div class="top-right">
+          <div id="hudStats" class="hud-stats">Ornaments 0/3 | Snowflakes 0/8 | Squad: Saber</div>
+          <div class="toggle-row">
+            <button id="btnVoice" class="mini-btn" type="button">Voice: ON</button>
+            <button id="btnMute" class="mini-btn" type="button">Sound: ON</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="dialogueCard" class="dialogue-card" hidden>
+        <img id="dialoguePortrait" src="img/saber_closeup.jpg" alt="Speaker portrait" class="dialogue-portrait" />
+        <div class="dialogue-text">
+          <div id="dialogueSpeaker" class="dialogue-speaker">Saber</div>
+          <div id="dialogueBody" class="dialogue-body"></div>
+        </div>
+        <button id="btnDialogueNext" class="mini-btn" type="button">OK</button>
+      </div>
+
+      <div class="bottom-controls">
+        <div id="joyPad" class="joystick-pad" aria-label="Move joystick">
+          <div id="joyKnob" class="joystick-knob"></div>
+        </div>
+
+        <div class="action-cluster">
+          <button id="btnInteract" class="action-btn interact-btn" type="button" hidden>Interact (E)</button>
+          <button id="btnSaber" class="action-btn saber-btn" type="button">Ask Saber (H)</button>
+          <button id="btnSwap" class="action-btn swap-btn" type="button">Swap Hero (C)</button>
+          <button id="btnAction" class="action-btn primary-action-btn" type="button">Scan Lantern</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

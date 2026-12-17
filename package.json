@@ -32,7 +32,11 @@
     "test:football_iq": "node football_iq/engine.test.mjs && node football_iq/visual.test.mjs && node football_iq/keyboard.test.mjs && node football_iq/sound.test.mjs",
     "typecheck:adventure_worlds": "tsc --noEmit --target ES2020 --module ES2020 --moduleResolution bundler --lib ES2020,DOM --strict --noUnusedLocals --noUnusedParameters --skipLibCheck adventure_worlds/ts/app.ts",
     "build:adventure_worlds": "tsc --target ES2020 --module ES2020 --moduleResolution bundler --lib ES2020,DOM --strict --noUnusedLocals --noUnusedParameters --outDir docs/adventure_worlds adventure_worlds/ts/app.ts",
-    "test:adventure_worlds": "node --test adventure_worlds/engine.test.mjs"
+    "test:adventure_worlds": "node --test adventure_worlds/engine.test.mjs",
+    "assets:christmas_game": "node christmas_game/scripts/prepare_assets.mjs",
+    "typecheck:christmas_game": "tsc --noEmit -p christmas_game/tsconfig.json",
+    "build:christmas_game": "node christmas_game/ts/build.mjs",
+    "test:christmas_game": "npm run build:christmas_game && node christmas_game/test_christmas_game.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

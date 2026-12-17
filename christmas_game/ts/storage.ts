@@ -1,0 +1,58 @@
+import type { SaveData } from "./types";
+
+export const STORAGE_KEY = "christmas-fps-2026-v1";
+
+export function serializeSaveData(data: SaveData): string {
+  return JSON.stringify(data);
+}
+
+export function parseSaveData(raw: string | null): SaveData | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<SaveData> | null;
+    if (!parsed || typeof parsed !== "object" || parsed.version !== 1) {
+      return null;
+    }
+    return {
+      version: 1,
+      activeHero: parsed.activeHero === "luke" ? "luke" : "john",
+      discoveredZones: Array.isArray(parsed.discoveredZones) ? parsed.discoveredZones : ["plaza"],
+      completedQuests: Array.isArray(parsed.completedQuests) ? parsed.completedQuests : [],
+      ornamentsCollected: Array.isArray(parsed.ornamentsCollected) ? parsed.ornamentsCollected : [],
+      squadUnlocked: Array.isArray(parsed.squadUnlocked) ? parsed.squadUnlocked : [],
+      collectedSnowflakes: Array.isArray(parsed.collectedSnowflakes) ? parsed.collectedSnowflakes : [],
+      santaGateUnlocked: parsed.santaGateUnlocked === true,
+      soundMuted: parsed.soundMuted === true,
+      speechEnabled: parsed.speechEnabled !== false
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function loadSavedProgress(): SaveData | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    return parseSaveData(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function saveProgress(data: SaveData): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(STORAGE_KEY, serializeSaveData(data));
+  } catch {
+    // Ignore private-browsing quota errors
+  }
+}
+
+export function clearSavedProgress(): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+}
