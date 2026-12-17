@@ -7,6 +7,7 @@ const directory = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(directory, "../..");
 const webDir = path.join(directory, "../web");
 const webImgDir = path.join(webDir, "img");
+const webModelsDir = path.join(webDir, "models");
 const destination = path.join(root, "docs/christmas_game");
 const check = process.argv.includes("--check");
 
@@ -52,6 +53,15 @@ for (const imgName of expectedImages) {
     throw new Error("Missing sanitized image: " + path.relative(root, srcPath) + ". Run prepare_assets.mjs first.");
   }
   outputs.set(path.join("img", imgName), fs.readFileSync(srcPath));
+}
+
+if (fs.existsSync(webModelsDir)) {
+  for (const modelEntry of fs.readdirSync(webModelsDir)) {
+    const srcPath = path.join(webModelsDir, modelEntry);
+    if (fs.statSync(srcPath).isFile()) {
+      outputs.set(path.join("models", modelEntry), fs.readFileSync(srcPath));
+    }
+  }
 }
 
 for (const [name, content] of outputs) {

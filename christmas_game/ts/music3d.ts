@@ -4,7 +4,9 @@ export type SongId =
   | "jingle_bells"
   | "frosty"
   | "santa_claus"
-  | "we_wish";
+  | "we_wish"
+  | "sonic_dash"
+  | "voxel_snow";
 
 export interface MusicNote {
   /** MIDI note number, or 0 for rest */
@@ -287,6 +289,58 @@ export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
       { midi: 66, beats: 1.0, bass: 50, chord: G7 },
       { midi: 67, beats: 2.5, bass: 55, chord: G_MAJ },
       { midi: 0, beats: 0.5 }
+    ]
+  },
+  {
+    id: "sonic_dash",
+    title: "Seattle Sonic Speed Dash",
+    bpm: 162,
+    notes: [
+      // Bright upbeat Green-Hill-inspired holiday dash melody!
+      { midi: 72, beats: 0.5, bass: 48, chord: C_MAJ },
+      { midi: 69, beats: 0.5 },
+      { midi: 72, beats: 0.5 },
+      { midi: 71, beats: 0.5 },
+      { midi: 72, beats: 1.0, bass: 55 },
+      { midi: 71, beats: 1.0 },
+      { midi: 67, beats: 1.5, bass: 48, chord: C_MAJ },
+      { midi: 0, beats: 0.5 },
+      { midi: 69, beats: 0.5, bass: 53, chord: F_MAJ },
+      { midi: 76, beats: 0.5 },
+      { midi: 74, beats: 0.5 },
+      { midi: 72, beats: 0.5 },
+      { midi: 71, beats: 1.0, bass: 55, chord: G_MAJ },
+      { midi: 72, beats: 1.0 },
+      { midi: 71, beats: 1.0 },
+      { midi: 67, beats: 1.0, bass: 48, chord: C_MAJ },
+      { midi: 72, beats: 0.5, bass: 48, chord: C_MAJ },
+      { midi: 74, beats: 0.5 },
+      { midi: 76, beats: 1.0, bass: 55 },
+      { midi: 79, beats: 1.0, bass: 48, chord: C_MAJ },
+      { midi: 76, beats: 0.5 },
+      { midi: 74, beats: 0.5 },
+      { midi: 72, beats: 2.0, bass: 48, chord: C_MAJ }
+    ]
+  },
+  {
+    id: "voxel_snow",
+    title: "Blocky Snowfall (Pixel Chimes)",
+    bpm: 112,
+    notes: [
+      // Peaceful crisp pixel-marimba winter tune for Minecraft Park!
+      { midi: 64, beats: 1.5, bass: 48, chord: C_MAJ },
+      { midi: 67, beats: 1.5 },
+      { midi: 71, beats: 1.0, bass: 55, chord: G_MAJ },
+      { midi: 72, beats: 2.0, bass: 57, chord: A_MIN },
+      { midi: 69, beats: 1.5, bass: 53, chord: F_MAJ },
+      { midi: 67, beats: 1.5 },
+      { midi: 64, beats: 2.0, bass: 48, chord: C_MAJ },
+      { midi: 0, beats: 1.0 },
+      { midi: 62, beats: 1.5, bass: 50, chord: D_MIN },
+      { midi: 67, beats: 1.5, bass: 55, chord: G_MAJ },
+      { midi: 64, beats: 1.5, bass: 57, chord: A_MIN },
+      { midi: 60, beats: 2.5, bass: 48, chord: C_MAJ },
+      { midi: 0, beats: 1.0 }
     ]
   }
 ];

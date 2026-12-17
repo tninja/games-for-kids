@@ -7,6 +7,7 @@ export interface Sonic3DRig {
   group: THREE.Group;
   spinPart?: THREE.Object3D;
   armPart?: THREE.Object3D;
+  eyeGroup?: THREE.Object3D;
   shadow: THREE.Mesh;
 }
 
@@ -54,7 +55,10 @@ function createTag(label: string, accent: string): THREE.Sprite | null {
   return sprite;
 }
 
-function addSonicEyes(parent: THREE.Object3D, y: number, z: number, irisColor: number): void {
+function addSonicEyes(parent: THREE.Object3D, y: number, z: number, irisColor: number): THREE.Group {
+  const eyeGroup = new THREE.Group();
+  eyeGroup.position.set(0, y, z);
+
   const whiteMat = makeMat(0xffffff, { roughness: 0.2 });
   const irisMat = makeMat(irisColor, { emissive: irisColor, emissiveIntensity: 0.3 });
   const pupilMat = makeMat(0x111827, { roughness: 0.15 });
@@ -62,18 +66,20 @@ function addSonicEyes(parent: THREE.Object3D, y: number, z: number, irisColor: n
   for (const sx of [-0.14, 0.14]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), whiteMat);
     eye.scale.set(0.85, 1.35, 0.7);
-    eye.position.set(sx, y, z);
-    parent.add(eye);
+    eye.position.set(sx, 0, 0);
+    eyeGroup.add(eye);
 
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), irisMat);
     iris.scale.set(0.85, 1.25, 0.7);
-    iris.position.set(sx, y, z + 0.06);
-    parent.add(iris);
+    iris.position.set(sx, 0, 0.06);
+    eyeGroup.add(iris);
 
     const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), pupilMat);
-    pupil.position.set(sx, y, z + 0.1);
-    parent.add(pupil);
+    pupil.position.set(sx, 0, 0.1);
+    eyeGroup.add(pupil);
   }
+  parent.add(eyeGroup);
+  return eyeGroup;
 }
 
 export function createSonicCharacter(
@@ -83,6 +89,7 @@ export function createSonicCharacter(
   const group = new THREE.Group();
   let spinPart: THREE.Object3D | undefined;
   let armPart: THREE.Object3D | undefined;
+  let eyeGroup: THREE.Object3D | undefined;
 
   const white = makeMat(0xffffff, { roughness: 0.4 });
   const peach = makeMat(0xffd2a6, { roughness: 0.6 });
@@ -124,12 +131,12 @@ export function createSonicCharacter(
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), makeMat(0x111827));
     nose.position.set(0, 1.66, 0.48);
     group.add(nose);
-    addSonicEyes(group, 1.76, 0.38, 0x22c55e);
+    eyeGroup = addSonicEyes(group, 1.76, 0.38, 0x22c55e);
 
     // Waving gloved hand
     const arm = new THREE.Group();
     arm.position.set(0.45, 1.25, 0.05);
-    const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.45, 8), peach);
+    const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.34, 4, 8), peach);
     limb.position.y = 0.2;
     const glove = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), white);
     glove.position.y = 0.46;
@@ -151,18 +158,20 @@ export function createSonicCharacter(
       group.add(ear);
     }
 
-    // Twin spinning fox tails!
+    // Twin spinning curved fox tails via TubeGeometry!
     const twinTails = new THREE.Group();
-    twinTails.position.set(0, 0.95, -0.45);
+    twinTails.position.set(0, 0.95, -0.42);
     for (const side of [-1, 1]) {
       const tGroup = new THREE.Group();
-      tGroup.rotation.z = side * 0.45;
-      const tailMain = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 8), orange);
-      tailMain.rotation.x = -Math.PI / 2;
-      tailMain.position.set(side * 0.24, 0, -0.36);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 8), white);
-      tip.rotation.x = -Math.PI / 2;
-      tip.position.set(side * 0.24, 0, -0.78);
+      const tailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(side * 0.22, 0.06, -0.34),
+        new THREE.Vector3(side * 0.34, -0.05, -0.68)
+      ]);
+      const tailMain = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 10, 0.13, 8, false), orange);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), white);
+      tip.scale.set(0.9, 0.9, 1.4);
+      tip.position.set(side * 0.36, -0.06, -0.76);
       tGroup.add(tailMain, tip);
       twinTails.add(tGroup);
     }
@@ -172,7 +181,7 @@ export function createSonicCharacter(
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), makeMat(0x111827));
     nose.position.set(0, 1.56, 0.44);
     group.add(nose);
-    addSonicEyes(group, 1.66, 0.36, 0x38bdf8);
+    eyeGroup = addSonicEyes(group, 1.66, 0.36, 0x38bdf8);
   } else if (id === "knuckles") {
     tagLabel = "KNUCKLES";
     tagColor = "#ef4444";
@@ -187,16 +196,19 @@ export function createSonicCharacter(
     crescent.position.set(0, 1.24, 0.34);
     group.add(crescent);
 
-    // Swept dreadlock quills
-    for (const [qx, qz, rz] of [
-      [-0.36, -0.1, 0.22],
-      [0.36, -0.1, -0.22],
-      [-0.24, -0.36, 0.15],
-      [0.24, -0.36, -0.15]
+    // Swept curved dreadlock quills via TubeGeometry
+    for (const [qx, qz, dx] of [
+      [-0.34, -0.06, -0.14],
+      [0.34, -0.06, 0.14],
+      [-0.22, -0.32, -0.08],
+      [0.22, -0.32, 0.08]
     ]) {
-      const dread = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.65, 8), crimson);
-      dread.position.set(qx, 1.58, qz);
-      dread.rotation.z = rz;
+      const dreadCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(qx * 0.72, 1.94, qz * 0.7),
+        new THREE.Vector3(qx, 1.62, qz - 0.06),
+        new THREE.Vector3(qx + dx, 1.24, qz - 0.12)
+      ]);
+      const dread = new THREE.Mesh(new THREE.TubeGeometry(dreadCurve, 8, 0.1, 8, false), crimson);
       group.add(dread);
     }
 
@@ -218,7 +230,7 @@ export function createSonicCharacter(
     leftFist.position.set(-0.5, 1.12, 0.18);
     group.add(leftFist);
 
-    addSonicEyes(group, 1.82, 0.38, 0xa855f7);
+    eyeGroup = addSonicEyes(group, 1.82, 0.38, 0xa855f7);
   } else {
     tagLabel = "AMY ROSE";
     tagColor = "#f472b6";
@@ -260,7 +272,7 @@ export function createSonicCharacter(
     group.add(hammerArm);
     armPart = hammerArm;
 
-    addSonicEyes(group, 1.72, 0.37, 0x22c55e);
+    eyeGroup = addSonicEyes(group, 1.72, 0.37, 0x22c55e);
   }
 
   const tag = createTag(tagLabel, tagColor);
@@ -281,7 +293,7 @@ export function createSonicCharacter(
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.05;
 
-  return { id, group, spinPart, armPart, shadow };
+  return { id, group, spinPart, armPart, eyeGroup, shadow };
 }
 
 function buildBaseBody(
@@ -294,13 +306,14 @@ function buildBaseBody(
   scale = 1.0
 ): void {
   for (const lx of [-0.16, 0.16]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.56 * scale, 8), primary);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.42 * scale, 4, 8), primary);
     leg.position.set(lx, 0.42 * scale, 0);
     leg.castShadow = true;
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.44), shoeMat);
-    shoe.position.set(lx, 0.12, 0.08);
+    const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.24, 6, 8), shoeMat);
+    shoe.rotation.x = Math.PI / 2;
+    shoe.position.set(lx, 0.13, 0.08);
     shoe.castShadow = true;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.14), white);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.08, 0.14), white);
     stripe.position.set(lx, 0.14, 0.1);
     const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), gold);
     buckle.position.set(lx + (lx > 0 ? 0.12 : -0.12), 0.14, 0.1);

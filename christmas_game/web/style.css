@@ -294,6 +294,81 @@ h2 {
   color: #93b4de;
 }
 
+.album-card {
+  width: min(640px, 100%);
+  text-align: left;
+}
+
+.album-card h2,
+.album-card .pill {
+  display: block;
+  text-align: center;
+}
+
+.album-card .pill {
+  width: fit-content;
+  margin: 0 auto 8px;
+}
+
+.album-section-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffd76a;
+  margin: 10px 0 6px;
+}
+
+.album-letters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.letter-item {
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 215, 106, 0.35);
+}
+
+.letter-item.found {
+  background: rgba(255, 215, 106, 0.16);
+  border-color: #ffd76a;
+  color: #fff8db;
+}
+
+.letter-item.locked {
+  color: #9bb8db;
+}
+
+.album-stickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.sticker-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.sticker-chip.unlocked {
+  background: rgba(46, 184, 100, 0.28);
+  border: 1px solid #4ade80;
+  color: #dcfce7;
+}
+
+.sticker-chip.locked {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #94a3b8;
+}
+
 .grinch-meter-wrap {
   background: rgba(15, 38, 22, 0.9);
   border: 2px solid #6ce86a;

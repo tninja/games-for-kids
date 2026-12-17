@@ -1,10 +1,11 @@
 import { HolidayAudio } from "./audio3d";
 import { ChristmasFpsSimulation, DEFAULT_YAW, STRAFE_SPEED, WALK_SPEED } from "./game";
+import { GLB_MODEL_SLOTS, loadGlbManifest } from "./glbModels";
 import { drawFpsHudOverlay } from "./hud";
 import { buildKeepsakeSpec, exportKeepsakePng, sanitizeKeepsakeNote } from "./keepsake";
 import { CHRISTMAS_SONGS, HolidayMusic } from "./music3d";
-import { CAMERA_PRESETS, ChristmasRenderer3D } from "./renderer3d";
-import { HolidaySpeech } from "./speech";
+import { CAMERA_PRESETS, ChristmasRenderer3D, SKY_THEMES } from "./renderer3d";
+import { HolidaySpeech, getVoiceProfile } from "./speech";
 import {
   STORAGE_KEY,
   clearSavedProgress,
@@ -26,12 +27,14 @@ export {
   ChristmasRenderer3D,
   DEFAULT_YAW,
   EYE_HEIGHT,
+  GLB_MODEL_SLOTS,
   HolidayAudio,
   HolidayMusic,
   HolidaySpeech,
   LANDMARK_BY_ID,
   LANDMARKS,
   QUEST_META,
+  SKY_THEMES,
   SQUAD_LABELS,
   STORAGE_KEY,
   STORY_CARDS,
@@ -40,6 +43,8 @@ export {
   WALK_SPEED,
   buildKeepsakeSpec,
   exportKeepsakePng,
+  getVoiceProfile,
+  loadGlbManifest,
   parseSaveData,
   sanitizeKeepsakeNote,
   serializeSaveData
@@ -62,6 +67,7 @@ export class ChristmasFpsApp {
   private queuedTurn = 0;
   private queuedPitch = 0;
   private pulseAction = false;
+  private pulseP2Action = false;
   private pulseSwap = false;
   private pulseInteract = false;
   private pulseSaber = false;
@@ -79,6 +85,7 @@ export class ChristmasFpsApp {
 
   private lastSpokenText = "";
   private lastMusicPhase = "";
+  private albumOpen = false;
   private hasSavedRun = false;
   private lastTime = 0;
   private rafId = 0;
@@ -139,10 +146,19 @@ export class ChristmasFpsApp {
 
       if (ev.code === "Tab" || ev.code === "KeyC") this.pulseSwap = true;
       if (ev.code === "Space") this.pulseAction = true;
+      if (ev.code === "Enter" || ev.code === "ShiftRight") this.pulseP2Action = true;
       if (ev.code === "KeyE") this.pulseInteract = true;
       if (ev.code === "KeyH") this.pulseSaber = true;
       if (ev.code === "KeyV") {
         this.renderer.cycleCameraPreset();
+        this.syncDom();
+      }
+      if (ev.code === "KeyM") {
+        this.sim.toggleCoopMode();
+        this.syncDom();
+      }
+      if (ev.code === "KeyT") {
+        this.renderer.cycleSkyTheme();
         this.syncDom();
       }
       if (ev.code === "Digit1") this.pulseCombo = 1;
@@ -320,6 +336,28 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnCoop")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.toggleCoopMode();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnSky")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.renderer.cycleSkyTheme();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnTour")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      if (this.sim.phase === "sleigh_tour") {
+        this.sim.endSleighTour();
+      } else {
+        this.sim.startSleighTour();
+      }
+      this.syncDom();
+    });
+
     el<HTMLButtonElement>("btnMcPark")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.sim.visitMinecraftPark();
@@ -329,6 +367,18 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnSeattle")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.sim.visitSeattleSonic();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnAlbum")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.albumOpen = !this.albumOpen;
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnAlbumClose")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.albumOpen = false;
       this.syncDom();
     });
 
@@ -370,28 +420,79 @@ export class ChristmasFpsApp {
     this.queuedTurn = 0;
     this.queuedPitch = 0;
 
-    if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) forward += 1;
-    if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) forward -= 1;
-    if (this.keys.has("KeyD")) strafe += 1;
-    if (this.keys.has("KeyA")) strafe -= 1;
+    let p2Forward = 0;
+    let p2Strafe = 0;
+    let p2TurnDelta = 0;
+    let p2Action = this.pulseP2Action;
+    let gpAction = false;
+    let gpInteract = false;
+    let gpSwap = false;
 
     const turnRate = 2.05 * dt;
-    if (this.keys.has("ArrowLeft") || this.keys.has("KeyQ")) turnDelta -= turnRate;
-    if (this.keys.has("ArrowRight") || this.keys.has("KeyR")) turnDelta += turnRate;
+    if (this.sim.coopMode) {
+      // 2P Co-op: P1 John uses WASD + Q/R + Space; P2 Luke uses Arrows + Enter/RightShift!
+      if (this.keys.has("KeyW")) forward += 1;
+      if (this.keys.has("KeyS")) forward -= 1;
+      if (this.keys.has("KeyD")) strafe += 1;
+      if (this.keys.has("KeyA")) strafe -= 1;
+      if (this.keys.has("KeyQ")) turnDelta -= turnRate;
+      if (this.keys.has("KeyR")) turnDelta += turnRate;
+
+      if (this.keys.has("ArrowUp")) p2Forward += 1;
+      if (this.keys.has("ArrowDown")) p2Forward -= 1;
+      if (this.keys.has("ArrowLeft")) p2TurnDelta -= turnRate;
+      if (this.keys.has("ArrowRight")) p2TurnDelta += turnRate;
+    } else {
+      // Default 1P Mode: WASD or Arrows move, Q/R or Left/Right turn
+      if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) forward += 1;
+      if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) forward -= 1;
+      if (this.keys.has("KeyD")) strafe += 1;
+      if (this.keys.has("KeyA")) strafe -= 1;
+      if (this.keys.has("ArrowLeft") || this.keys.has("KeyQ")) turnDelta -= turnRate;
+      if (this.keys.has("ArrowRight") || this.keys.has("KeyR")) turnDelta += turnRate;
+    }
+
+    // Optional Bluetooth / USB Gamepad support (Gamepad 0 -> P1, Gamepad 1 -> P2 in 2P Co-op)
+    if (typeof navigator !== "undefined" && typeof navigator.getGamepads === "function") {
+      const pads = navigator.getGamepads();
+      const pad0 = pads[0];
+      if (pad0) {
+        const dz = (v: number) => (Math.abs(v) > 0.2 ? v : 0);
+        forward += -dz(pad0.axes[1] ?? 0);
+        strafe += dz(pad0.axes[0] ?? 0);
+        turnDelta += dz(pad0.axes[2] ?? 0) * turnRate * 1.15;
+        if (pad0.buttons[0]?.pressed || pad0.buttons[7]?.pressed) gpAction = true;
+        if (pad0.buttons[2]?.pressed) gpInteract = true;
+        if (pad0.buttons[3]?.pressed) gpSwap = true;
+      }
+      const pad1 = pads[1];
+      if (this.sim.coopMode && pad1) {
+        const dz = (v: number) => (Math.abs(v) > 0.2 ? v : 0);
+        p2Forward += -dz(pad1.axes[1] ?? 0);
+        p2Strafe += dz(pad1.axes[0] ?? 0);
+        p2TurnDelta += dz(pad1.axes[2] ?? 0) * turnRate * 1.15;
+        if (pad1.buttons[0]?.pressed || pad1.buttons[7]?.pressed) p2Action = true;
+      }
+    }
 
     const input: FpsInput = {
       forward: Math.max(-1, Math.min(1, forward)),
       strafe: Math.max(-1, Math.min(1, strafe)),
       turnDelta,
       pitchDelta,
-      action: this.pulseAction,
-      swapHero: this.pulseSwap,
-      interact: this.pulseInteract,
+      action: this.pulseAction || gpAction,
+      swapHero: this.pulseSwap || gpSwap,
+      interact: this.pulseInteract || gpInteract,
       askSaber: this.pulseSaber,
-      comboIndex: this.pulseCombo
+      comboIndex: this.pulseCombo,
+      p2Forward: Math.max(-1, Math.min(1, p2Forward)),
+      p2Strafe: Math.max(-1, Math.min(1, p2Strafe)),
+      p2TurnDelta,
+      p2Action
     };
 
     this.pulseAction = false;
+    this.pulseP2Action = false;
     this.pulseSwap = false;
     this.pulseInteract = false;
     this.pulseSaber = false;
@@ -425,6 +526,10 @@ export class ChristmasFpsApp {
         this.music.selectSong("frosty");
       } else if (phaseKey === "santas_workshop") {
         this.music.selectSong("santa_claus");
+      } else if (phaseKey === "seattle_sonic") {
+        this.music.selectSong("sonic_dash");
+      } else if (phaseKey === "minecraft_park") {
+        this.music.selectSong("voxel_snow");
       }
       this.lastMusicPhase = phaseKey;
     }
@@ -454,6 +559,7 @@ export class ChristmasFpsApp {
       exploreHud.hidden =
         snap.phase !== "explore" &&
         snap.phase !== "sleigh_flight" &&
+        snap.phase !== "sleigh_tour" &&
         snap.phase !== "grinch_showdown";
     }
 
@@ -471,10 +577,20 @@ export class ChristmasFpsApp {
         jingle_bells: "Song: Jingle Bells",
         frosty: "Song: Frosty",
         santa_claus: "Song: Santa Claus",
-        we_wish: "Song: Merry Xmas"
+        we_wish: "Song: Merry Xmas",
+        sonic_dash: "Song: Sonic Dash",
+        voxel_snow: "Song: Pixel Snow"
       };
       const shortTitle = songShort[this.music.currentSong.id] ?? "Song: Christmas";
       if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
+    }
+
+    const albumEl = el<HTMLElement>("albumScreen");
+    if (albumEl) {
+      albumEl.hidden = !this.albumOpen;
+      if (this.albumOpen) {
+        this.renderAlbumContent();
+      }
     }
 
     // Pass-and-Play brother turn prompt banner
@@ -490,6 +606,24 @@ export class ChristmasFpsApp {
     if (camBtn) {
       const camLabel = CAMERA_PRESETS[this.renderer.cameraPreset].label;
       if (camBtn.textContent !== camLabel) camBtn.textContent = camLabel;
+    }
+
+    const coopBtn = el<HTMLButtonElement>("btnCoop");
+    if (coopBtn) {
+      const label = snap.coopMode ? "Mode: 2P Co-op" : "Mode: 1P";
+      if (coopBtn.textContent !== label) coopBtn.textContent = label;
+    }
+
+    const skyBtn = el<HTMLButtonElement>("btnSky");
+    if (skyBtn) {
+      const label = SKY_THEMES[this.renderer.skyTheme].label;
+      if (skyBtn.textContent !== label) skyBtn.textContent = label;
+    }
+
+    const tourBtn = el<HTMLButtonElement>("btnTour");
+    if (tourBtn) {
+      const label = snap.phase === "sleigh_tour" ? "Land Sleigh" : "Sleigh Tour";
+      if (tourBtn.textContent !== label) tourBtn.textContent = label;
     }
 
     const voiceBtn = el<HTMLButtonElement>("btnVoice");
@@ -527,16 +661,27 @@ export class ChristmasFpsApp {
 
     const heroBadge = el<HTMLElement>("heroBadge");
     if (heroBadge) {
-      const label = snap.activeHero === "john" ? "JOHN - Star Scout" : "LUKE - Buddy Captain";
+      const label = snap.coopMode
+        ? "2P CO-OP: JOHN (WASD+Space) + LUKE (Arrows+Enter)"
+        : snap.activeHero === "john"
+          ? "JOHN - Star Scout"
+          : "LUKE - Buddy Captain";
       if (heroBadge.textContent !== label) heroBadge.textContent = label;
       heroBadge.dataset.hero = snap.activeHero;
+    }
+
+    const swapBtn = el<HTMLButtonElement>("btnSwap");
+    if (swapBtn) {
+      swapBtn.hidden = snap.coopMode || snap.phase === "sleigh_tour";
     }
 
     const actionBtn = el<HTMLButtonElement>("btnAction");
     if (actionBtn) {
       const text =
         snap.activeHero === "john"
-          ? "Dig & Toss Snow"
+          ? snap.diamondShovel
+            ? "Diamond Shovel!"
+            : "Dig & Toss Snow"
           : snap.superLauncher
             ? "Super Snowball!"
             : "Throw Snowball";
@@ -574,8 +719,13 @@ export class ChristmasFpsApp {
 
     const interactBtn = el<HTMLButtonElement>("btnInteract");
     if (interactBtn) {
-      interactBtn.hidden = snap.interactPrompt === null;
-      if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
+      if (snap.phase === "sleigh_tour") {
+        interactBtn.hidden = false;
+        interactBtn.textContent = "Land Sleigh (E)";
+      } else {
+        interactBtn.hidden = snap.interactPrompt === null;
+        if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
+      }
     }
 
     const dlgWrap = el<HTMLElement>("dialogueCard");
@@ -584,6 +734,7 @@ export class ChristmasFpsApp {
         Boolean(snap.dialogue) &&
         (snap.phase === "explore" ||
           snap.phase === "sleigh_flight" ||
+          snap.phase === "sleigh_tour" ||
           snap.phase === "grinch_showdown");
       dlgWrap.hidden = !showDlg;
       if (snap.dialogue && showDlg) {
@@ -605,6 +756,59 @@ export class ChristmasFpsApp {
           this.speech.speak(snap.dialogue.speaker, snap.dialogue.text);
         }
       }
+    }
+  }
+
+  private renderAlbumContent(): void {
+    const snap = this.sim.getSnapshot();
+    const summaryEl = el<HTMLElement>("albumSummary");
+    if (summaryEl) {
+      const lapStr =
+        snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
+      summaryEl.textContent =
+        `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal}` +
+        ` | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal}` +
+        ` | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"}` +
+        ` | Seattle Best Lap: ${lapStr}` +
+        ` | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"}` +
+        ` | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
+    }
+
+    const lettersEl = el<HTMLElement>("albumLetters");
+    if (lettersEl) {
+      const items = this.sim.secretLetters
+        .map((l) =>
+          l.found
+            ? `<div class="letter-item found"><b>${l.title}:</b> ${l.message}</div>`
+            : `<div class="letter-item locked"><b>${l.title}:</b> Hidden in snowy village - dig with John's Snow Shovel!</div>`
+        )
+        .join("");
+      if (lettersEl.innerHTML !== items) lettersEl.innerHTML = items;
+    }
+
+    const stickersEl = el<HTMLElement>("albumStickers");
+    if (stickersEl) {
+      const allStickers: [string, boolean][] = [
+        ["John & Luke", true],
+        ["Saber (Plush)", true],
+        ["Rudolph", snap.squadUnlocked.includes("rudolph")],
+        ["Christmas Hippo", snap.squadUnlocked.includes("hippo")],
+        ["Tom & Jerry", snap.squadUnlocked.includes("tom")],
+        ["Charmander", snap.squadUnlocked.includes("charmander")],
+        ["Jigglypuff", snap.squadUnlocked.includes("jigglypuff")],
+        ["Mewtwo", snap.squadUnlocked.includes("mewtwo")],
+        ["Santa Claus", snap.santaGateUnlocked],
+        ["The Grinch (Redeemed)", snap.finaleUnlocked],
+        ["Minecraft 6-Pack", snap.discoveredZones.includes("minecraft_park") || snap.minecraftHits > 0],
+        ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0]
+      ];
+      const html = allStickers
+        .map(
+          ([name, unlocked]) =>
+            `<span class="sticker-chip ${unlocked ? "unlocked" : "locked"}">${unlocked ? "[*] " : "[ ] "}${name}</span>`
+        )
+        .join("");
+      if (stickersEl.innerHTML !== html) stickersEl.innerHTML = html;
     }
   }
 }

@@ -2,9 +2,12 @@ import type {
   CollectibleSnowflake,
   ColliderCircle,
   InteractiveTarget,
+  JumpSpring,
   LandmarkSpec,
   MinecraftMob,
   PawprintNode,
+  SecretLetter,
+  SnowmanBuildPad,
   SonicRing,
   ZoneId
 } from "./types";
@@ -69,17 +72,17 @@ export const LANDMARKS: readonly LandmarkSpec[] = [
   },
   {
     id: "ice_cavern",
-    name: "Crystal Ice Cavern",
-    subtitle: "Charmander, Jigglypuff & Mewtwo",
+    name: "Pokemon Japan - Crystal Cavern",
+    subtitle: "Mt. Fuji, Torii Gate, Charmander, Jigglypuff & Mewtwo",
     x: 26,
     z: 32,
     radius: 16,
     beaconColor: 0x52d6ff,
     beaconHex: "#52d6ff",
     accent: "cyan",
-    hintText: "Head southeast to the blue Crystal Ice Cavern! Team up with Charmander, Jigglypuff, and Mewtwo!",
+    hintText: "Head southeast through the red Torii gate toward snowy Mt. Fuji to team up with Charmander, Jigglypuff, and Mewtwo!",
     greetingSpeaker: "Charmander",
-    greetingText: "Char-char! Aim at the 3 frosted lanterns so my flame can thaw the icy wall!",
+    greetingText: "Char-char! Welcome to our snowy Mt. Fuji Japan sanctuary! Aim at the 3 frosted lanterns so my flame can thaw the icy wall!",
     portraitImg: "img/saber_side.jpg"
   },
   {
@@ -349,6 +352,41 @@ export function createInitialMinecraftMobs(): MinecraftMob[] {
   ];
 }
 
+export function createInitialSecretLetters(): SecretLetter[] {
+  return [
+    {
+      id: "letter_1",
+      title: "Secret Christmas Letter #1",
+      message:
+        "Dear John & Luke: You two are the bravest, kindest brother team ever! Keep looking out for each other!",
+      zone: "plaza",
+      x: -9.5,
+      z: -12.5,
+      found: false
+    },
+    {
+      id: "letter_2",
+      title: "Secret Christmas Letter #2",
+      message:
+        "May 2026 bring endless giggles, snowy adventures, and cozy family memories around our Christmas tree!",
+      zone: "cheese_cabin",
+      x: 28.0,
+      z: -13.5,
+      found: false
+    },
+    {
+      id: "letter_3",
+      title: "Secret Christmas Letter #3",
+      message:
+        "Merry Christmas 2026, John & Luke! Dream big, stay curious, and keep spreading joy everywhere you go!",
+      zone: "seattle_sonic",
+      x: 11.5,
+      z: 41.0,
+      found: false
+    }
+  ];
+}
+
 export function createInitialSonicRings(): SonicRing[] {
   return [
     { id: "ring_1", x: 0, y: 1.5, z: 33.0, collected: false, respawnTimer: 0 },
@@ -357,6 +395,22 @@ export function createInitialSonicRings(): SonicRing[] {
     { id: "ring_4", x: -8.5, y: 1.5, z: 47.0, collected: false, respawnTimer: 0 },
     { id: "ring_5", x: 8.5, y: 1.5, z: 47.0, collected: false, respawnTimer: 0 },
     { id: "ring_6", x: 0, y: 1.5, z: 56.5, collected: false, respawnTimer: 0 }
+  ];
+}
+
+export function createInitialJumpSprings(): JumpSpring[] {
+  return [
+    { id: "spring_seattle_west", x: -10.5, z: 46.0, zone: "seattle_sonic", bounceTimer: 0 },
+    { id: "spring_seattle_east", x: 10.5, z: 46.0, zone: "seattle_sonic", bounceTimer: 0 },
+    { id: "spring_plaza_east", x: 8.8, z: 13.5, zone: "plaza", bounceTimer: 0 }
+  ];
+}
+
+export function createInitialSnowmanPads(): SnowmanBuildPad[] {
+  return [
+    { id: "sm_pad_plaza", x: -8.8, z: 13.5, zone: "plaza", stage: 0 },
+    { id: "sm_pad_cabin", x: 33.5, z: -10.0, zone: "cheese_cabin", stage: 0 },
+    { id: "sm_pad_seattle", x: -9.2, z: 37.5, zone: "seattle_sonic", stage: 0 }
   ];
 }
 

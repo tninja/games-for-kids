@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createPlushFurTexture, createSmilingFaceTexture } from "./textures3d";
 
 export type SculptedCharacterId =
   | "rudolph"
@@ -20,6 +21,7 @@ export interface SculptedCharacterRig {
   flamePart?: THREE.Object3D;
   noseGlow?: THREE.Sprite;
   armPart?: THREE.Object3D;
+  eyeGroup?: THREE.Object3D;
   baseY: number;
 }
 
@@ -43,24 +45,29 @@ function addEyes(
   sep: number,
   irisColor: number,
   radius = 0.09
-): void {
+): THREE.Group {
+  const eyeGroup = new THREE.Group();
+  eyeGroup.position.set(0, y, z);
+
   const whiteMat = makeMat(0xffffff, { roughness: 0.25 });
   const irisMat = makeMat(irisColor, { emissive: irisColor, emissiveIntensity: 0.25, roughness: 0.2 });
   const pupilMat = makeMat(0x111827, { roughness: 0.15 });
 
   for (const sx of [-sep, sep]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 8), whiteMat);
-    eye.position.set(sx, y, z);
-    parent.add(eye);
+    eye.position.set(sx, 0, 0);
+    eyeGroup.add(eye);
 
     const iris = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.65, 8, 8), irisMat);
-    iris.position.set(sx, y, z + radius * 0.55);
-    parent.add(iris);
+    iris.position.set(sx, 0, radius * 0.55);
+    eyeGroup.add(iris);
 
     const pupil = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.36, 8, 8), pupilMat);
-    pupil.position.set(sx, y, z + radius * 0.85);
-    parent.add(pupil);
+    pupil.position.set(sx, 0, radius * 0.85);
+    eyeGroup.add(pupil);
   }
+  parent.add(eyeGroup);
+  return eyeGroup;
 }
 
 function createNameTag(label: string, accent: string): THREE.Sprite | null {
@@ -104,6 +111,7 @@ export function createSculptedCharacter(
   let flamePart: THREE.Object3D | undefined;
   let noseGlow: THREE.Sprite | undefined;
   let armPart: THREE.Object3D | undefined;
+  let eyeGroup: THREE.Object3D | undefined;
   let tagY = 2.6;
   let tagLabel = "";
   let tagColor = "#ffd76a";
@@ -120,24 +128,25 @@ export function createSculptedCharacter(
       const antlerMat = makeMat(0x5c361e);
       const redScarf = makeMat(0xd92638);
 
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.82, 1.55), fur);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.43, 0.84, 6, 12), fur);
+      body.rotation.x = Math.PI / 2;
       body.position.set(0, 1.15, 0);
       body.castShadow = true;
       group.add(body);
 
       for (const [lx, lz] of [
-        [-0.3, 0.55],
-        [0.3, 0.55],
-        [-0.3, -0.55],
-        [0.3, -0.55]
+        [-0.3, 0.52],
+        [0.3, 0.52],
+        [-0.3, -0.52],
+        [0.3, -0.52]
       ]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.85, 8), fur);
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.65, 4, 8), fur);
         leg.position.set(lx, 0.44, lz);
         leg.castShadow = true;
         group.add(leg);
       }
 
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.72, 10), fur);
+      const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.42, 4, 10), fur);
       neck.position.set(0, 1.72, 0.58);
       neck.rotation.x = 0.25;
       group.add(neck);
@@ -182,18 +191,23 @@ export function createSculptedCharacter(
         noseGlow = flare;
       }
 
-      addEyes(group, 2.18, 1.08, 0.16, 0x3b82f6, 0.075);
+      eyeGroup = addEyes(group, 2.18, 1.08, 0.16, 0x3b82f6, 0.075);
 
-      // Branching antlers
-      for (const sx of [-0.22, 0.22]) {
-        const main = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.65, 6), antlerMat);
-        main.position.set(sx * 1.4, 2.58, 0.72);
-        main.rotation.z = sx > 0 ? -0.35 : 0.35;
+      // Graceful curved branching antlers built with TubeGeometry
+      for (const side of [-1, 1]) {
+        const antlerCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.16, 2.34, 0.74),
+          new THREE.Vector3(side * 0.34, 2.66, 0.7),
+          new THREE.Vector3(side * 0.58, 2.94, 0.82)
+        ]);
+        const main = new THREE.Mesh(new THREE.TubeGeometry(antlerCurve, 10, 0.042, 6, false), antlerMat);
+        main.castShadow = true;
         group.add(main);
-        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 6), antlerMat);
-        branch.position.set(sx * 2.0, 2.7, 0.78);
-        branch.rotation.z = sx > 0 ? 0.45 : -0.45;
-        group.add(branch);
+        const tineCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.32, 2.62, 0.72),
+          new THREE.Vector3(side * 0.24, 2.86, 0.9)
+        ]);
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(tineCurve, 6, 0.03, 6, false), antlerMat));
       }
       break;
     }
@@ -245,7 +259,7 @@ export function createSculptedCharacter(
         tooth.position.set(tx, 1.62, 1.08);
         group.add(tooth);
       }
-      addEyes(group, 2.24, 0.64, 0.22, 0xffd76a, 0.085);
+      eyeGroup = addEyes(group, 2.24, 0.64, 0.22, 0xffd76a, 0.085);
 
       // Little ears
       for (const ex of [-0.44, 0.44]) {
@@ -280,7 +294,7 @@ export function createSculptedCharacter(
       const white = makeMat(0xf0f6ff);
       const bowRed = makeMat(0xe03131);
 
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.05, 12), fur);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.62, 6, 12), fur);
       body.position.y = 0.92;
       body.castShadow = true;
       group.add(body);
@@ -291,8 +305,8 @@ export function createSculptedCharacter(
       group.add(tummy);
 
       for (const lx of [-0.18, 0.18]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.45, 8), fur);
-        leg.position.set(lx, 0.24, 0);
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.28, 4, 8), fur);
+        leg.position.set(lx, 0.26, 0);
         group.add(leg);
       }
 
@@ -317,12 +331,16 @@ export function createSculptedCharacter(
       bow.position.set(0, 1.38, 0.34);
       group.add(bow);
 
-      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.95, 8), fur);
-      tail.position.set(0, 0.85, -0.48);
-      tail.rotation.x = -0.65;
+      const tomTailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.62, -0.28),
+        new THREE.Vector3(0.08, 0.74, -0.64),
+        new THREE.Vector3(-0.06, 1.18, -0.78),
+        new THREE.Vector3(0.14, 1.48, -0.62)
+      ]);
+      const tail = new THREE.Mesh(new THREE.TubeGeometry(tomTailCurve, 14, 0.055, 8, false), fur);
       group.add(tail);
 
-      addEyes(group, 1.8, 0.35, 0.15, 0xfacc15, 0.085);
+      eyeGroup = addEyes(group, 1.8, 0.35, 0.15, 0xfacc15, 0.085);
       break;
     }
 
@@ -370,7 +388,7 @@ export function createSculptedCharacter(
       group.add(cheese);
       armPart = cheese;
 
-      addEyes(group, 1.18, 0.27, 0.11, 0x3b2416, 0.065);
+      eyeGroup = addEyes(group, 1.18, 0.27, 0.11, 0x3b2416, 0.065);
       break;
     }
 
@@ -403,16 +421,20 @@ export function createSculptedCharacter(
       group.add(snout);
 
       for (const lx of [-0.24, 0.24]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.42, 8), orange);
-        leg.position.set(lx, 0.22, 0.05);
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.24, 4, 8), orange);
+        leg.position.set(lx, 0.24, 0.05);
         group.add(leg);
       }
 
-      // Curving orange tail + flickering glowing 3D flame!
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.95, 8), orange);
-      tail.position.set(0.25, 0.65, -0.55);
-      tail.rotation.x = -1.05;
-      tail.rotation.z = -0.35;
+      // Smooth sweeping curved orange tail + flickering glowing 3D flame!
+      const charTailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.56, -0.34),
+        new THREE.Vector3(0.18, 0.58, -0.72),
+        new THREE.Vector3(0.42, 0.78, -0.92),
+        new THREE.Vector3(0.46, 0.98, -0.92)
+      ]);
+      const tail = new THREE.Mesh(new THREE.TubeGeometry(charTailCurve, 12, 0.11, 8, false), orange);
+      tail.castShadow = true;
       group.add(tail);
 
       const flameGroup = new THREE.Group();
@@ -444,7 +466,7 @@ export function createSculptedCharacter(
       group.add(flameGroup);
       flamePart = flameGroup;
 
-      addEyes(group, 1.68, 0.42, 0.15, 0x38bdf8, 0.085);
+      eyeGroup = addEyes(group, 1.68, 0.42, 0.15, 0x38bdf8, 0.085);
       break;
     }
 
@@ -486,7 +508,7 @@ export function createSculptedCharacter(
       group.add(micGroup);
       armPart = micGroup;
 
-      addEyes(group, 1.15, 0.62, 0.24, 0x2dd4bf, 0.14);
+      eyeGroup = addEyes(group, 1.15, 0.62, 0.24, 0x2dd4bf, 0.14);
       break;
     }
 
@@ -498,7 +520,7 @@ export function createSculptedCharacter(
       const pale = makeMat(0xe2daf0, { roughness: 0.38 });
       const purple = makeMat(0x8a5cf5, { emissive: 0x4c1d95, emissiveIntensity: 0.55, roughness: 0.25 });
 
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.95, 12), pale);
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.64, 6, 12), pale);
       torso.position.y = 1.48;
       torso.castShadow = true;
       group.add(torso);
@@ -521,10 +543,14 @@ export function createSculptedCharacter(
         group.add(horn);
       }
 
-      // Sweeping purple tail
-      const tail = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.1, 8, 16, Math.PI * 1.2), purple);
-      tail.rotation.y = Math.PI / 2;
-      tail.position.set(0, 1.05, -0.58);
+      // Sweeping organic purple psychic tail via TubeGeometry
+      const mewTailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.88, -0.3),
+        new THREE.Vector3(0.25, 0.62, -0.82),
+        new THREE.Vector3(0.45, 1.15, -1.12),
+        new THREE.Vector3(0.15, 1.72, -0.88)
+      ]);
+      const tail = new THREE.Mesh(new THREE.TubeGeometry(mewTailCurve, 16, 0.11, 8, false), purple);
       group.add(tail);
 
       // Orbiting psychic energy rings!
@@ -555,7 +581,7 @@ export function createSculptedCharacter(
         group.add(aura);
       }
 
-      addEyes(group, 2.26, 0.33, 0.14, 0xa855f7, 0.08);
+      eyeGroup = addEyes(group, 2.26, 0.33, 0.14, 0xa855f7, 0.08);
       break;
     }
 
@@ -600,7 +626,7 @@ export function createSculptedCharacter(
       group.add(keyGroup);
       spinPart = keyGroup;
 
-      addEyes(group, 2.74, 0.41, 0.16, 0x38bdf8, 0.085);
+      eyeGroup = addEyes(group, 2.74, 0.41, 0.16, 0x38bdf8, 0.085);
       break;
     }
 
@@ -613,7 +639,12 @@ export function createSculptedCharacter(
       const white = makeMat(0xf8fbff);
       const beltMat = makeMat(0x1f2937);
       const gold = makeMat(0xffd76a, { metalness: 0.6, roughness: 0.25 });
-      const skin = makeMat(0xffd5b8);
+      const santaFaceTex = createSmilingFaceTexture("#ffd5b8", "#ff8fa3", "#f8fbff");
+      const skin = new THREE.MeshStandardMaterial({
+        color: santaFaceTex ? 0xffffff : 0xffd5b8,
+        map: santaFaceTex,
+        roughness: 0.62
+      });
 
       const belly = new THREE.Mesh(new THREE.SphereGeometry(0.84, 14, 12), red);
       belly.scale.set(1.05, 1.12, 1.0);
@@ -629,8 +660,9 @@ export function createSculptedCharacter(
       buckle.position.set(0, 0.95, 0.84);
       group.add(buckle);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), skin);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), skin);
       head.position.y = 2.02;
+      head.rotation.y = -Math.PI / 2;
       head.castShadow = true;
       group.add(head);
 
@@ -658,7 +690,7 @@ export function createSculptedCharacter(
       // Waving right arm
       const arm = new THREE.Group();
       arm.position.set(0.84, 1.48, 0.1);
-      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.65, 8), red);
+      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.45, 4, 8), red);
       sleeve.position.y = 0.24;
       const mitten = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), white);
       mitten.position.y = 0.58;
@@ -666,7 +698,7 @@ export function createSculptedCharacter(
       group.add(arm);
       armPart = arm;
 
-      addEyes(group, 2.08, 0.37, 0.15, 0x3b82f6, 0.075);
+      eyeGroup = addEyes(group, 2.08, 0.37, 0.15, 0x3b82f6, 0.075);
       break;
     }
 
@@ -685,7 +717,7 @@ export function createSculptedCharacter(
       tummy.castShadow = true;
       group.add(tummy);
 
-      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.68, 0.85, 12), green);
+      const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.44, 0.52, 6, 12), green);
       chest.position.y = 1.85;
       group.add(chest);
 
@@ -711,7 +743,7 @@ export function createSculptedCharacter(
       group.add(pom);
 
       // Mischievous yellow eyes + slanted dark brows
-      addEyes(group, 2.64, 0.41, 0.16, 0xffe033, 0.095);
+      eyeGroup = addEyes(group, 2.64, 0.41, 0.16, 0xffe033, 0.095);
       const browMat = makeMat(0x163d17);
       for (const sx of [-0.18, 0.18]) {
         const brow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.08), browMat);
@@ -723,7 +755,7 @@ export function createSculptedCharacter(
       // Expressive waving green arms
       const arm = new THREE.Group();
       arm.position.set(0.68, 1.98, 0.12);
-      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.85, 8), green);
+      const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.65, 4, 8), green);
       limb.position.y = 0.25;
       arm.add(limb);
       group.add(arm);
@@ -758,6 +790,7 @@ export function createSculptedCharacter(
     flamePart,
     noseGlow,
     armPart,
+    eyeGroup,
     baseY: id === "grinch" ? 2.8 : 0
   };
 }
@@ -766,6 +799,7 @@ export interface Saber3DRig {
   group: THREE.Group;
   tail: THREE.Object3D;
   paws: THREE.Object3D[];
+  eyeGroup: THREE.Object3D;
 }
 
 export function createSculptedSaber(
@@ -773,15 +807,20 @@ export function createSculptedSaber(
   shadowTex: THREE.Texture | null
 ): Saber3DRig {
   const group = new THREE.Group();
-  const fur = makeMat(0x9c6e44, { roughness: 0.78 });
+  const furTex = createPlushFurTexture();
+  const fur = new THREE.MeshStandardMaterial({
+    color: furTex ? 0xffffff : 0x9c6e44,
+    map: furTex,
+    roughness: 0.84
+  });
   const spotMat = makeMat(0x4b2e19, { roughness: 0.82 });
   const cream = makeMat(0xf5efe6, { roughness: 0.85 });
   const pinkNose = makeMat(0xf497a9, { roughness: 0.4 });
   const fangMat = makeMat(0xfffef8, { roughness: 0.3 });
 
-  // Plush spotted cat torso
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), fur);
-  body.scale.set(0.88, 0.82, 1.38);
+  // Plush spotted cat torso with rounded CapsuleGeometry silhouette
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.56, 8, 14), fur);
+  body.rotation.x = Math.PI / 2;
   body.position.set(0, 0.62, 0);
   body.castShadow = true;
   group.add(body);
@@ -837,7 +876,7 @@ export function createSculptedSaber(
     group.add(ear);
   }
 
-  addEyes(group, 1.0, 0.96, 0.15, 0xb45309, 0.085);
+  const saberEyes = addEyes(group, 1.0, 0.96, 0.15, 0xb45309, 0.085);
 
   // 4 animated plush paws with white socks
   const paws: THREE.Object3D[] = [];
@@ -849,7 +888,7 @@ export function createSculptedSaber(
   ]) {
     const pawGroup = new THREE.Group();
     pawGroup.position.set(px, 0.44, pz);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.34, 8), fur);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.18, 4, 8), fur);
     leg.position.y = -0.15;
     leg.castShadow = true;
     const sock = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), cream);
@@ -860,13 +899,20 @@ export function createSculptedSaber(
     paws.push(pawGroup);
   }
 
-  // Wagging plush tail
+  // Graceful curved wagging plush tail via TubeGeometry
   const tail = new THREE.Group();
   tail.position.set(0, 0.72, -0.58);
-  const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.56, 8), fur);
-  tailMesh.rotation.x = -0.75;
-  tailMesh.position.set(0, 0.16, -0.18);
-  tail.add(tailMesh);
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 0.14, -0.24),
+    new THREE.Vector3(0, 0.38, -0.38),
+    new THREE.Vector3(0, 0.56, -0.28)
+  ]);
+  const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 12, 0.068, 8, false), fur);
+  tailMesh.castShadow = true;
+  const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), spotMat);
+  tailTip.position.set(0, 0.56, -0.28);
+  tail.add(tailMesh, tailTip);
   group.add(tail);
 
   if (glowTex) {
@@ -905,6 +951,6 @@ export function createSculptedSaber(
   shadow.position.y = 0.04;
   group.add(shadow);
 
-  return { group, tail, paws };
+  return { group, tail, paws, eyeGroup: saberEyes };
 }
 

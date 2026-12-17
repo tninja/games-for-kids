@@ -33,6 +33,12 @@ export function parseSaveData(raw: string | null): SaveData | null {
       ornamentsCollected: Array.isArray(parsed.ornamentsCollected) ? parsed.ornamentsCollected : [],
       squadUnlocked: Array.isArray(parsed.squadUnlocked) ? parsed.squadUnlocked : [],
       collectedSnowflakes: Array.isArray(parsed.collectedSnowflakes) ? parsed.collectedSnowflakes : [],
+      foundLetters: Array.isArray(parsed.foundLetters) ? parsed.foundLetters : [],
+      mcTrophyUnlocked: parsed.mcTrophyUnlocked === true,
+      seattleBestLapTime:
+        typeof parsed.seattleBestLapTime === "number" && Number.isFinite(parsed.seattleBestLapTime)
+          ? parsed.seattleBestLapTime
+          : null,
       santaGateUnlocked: parsed.santaGateUnlocked === true,
       act4Stage,
       finaleUnlocked: parsed.finaleUnlocked === true,

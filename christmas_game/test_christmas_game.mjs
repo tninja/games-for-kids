@@ -11,11 +11,14 @@ const {
   ChristmasFpsSimulation,
   ChristmasRenderer3D,
   DEFAULT_YAW,
+  GLB_MODEL_SLOTS,
   HolidayMusic,
   HolidaySpeech,
   LANDMARKS,
   VILLAGE_RADIUS,
   buildKeepsakeSpec,
+  getVoiceProfile,
+  loadGlbManifest,
   parseSaveData,
   serializeSaveData
 } = ChristmasGame;
@@ -314,9 +317,12 @@ for (const name of [
   const speech = new HolidaySpeech();
   speech.speak("Saber", "ROAR-meow!");
   speech.stop();
+  assert.ok(getVoiceProfile("Santa").pitch < 0.8, "Santa voice should be deep and jolly");
+  assert.ok(getVoiceProfile("Sonic").rate > 1.1, "Sonic voice should be fast and energetic");
+  assert.ok(getVoiceProfile("Jigglypuff").pitch > 1.3, "Jigglypuff voice should be bright and playful");
 
   const music = new HolidayMusic();
-  assert.equal(CHRISTMAS_SONGS.length, 6);
+  assert.equal(CHRISTMAS_SONGS.length, 8);
   assert.equal(music.currentSong.id, "rudolph");
   assert.ok(music.currentSong.notes.length > 30, "Rudolph melody should contain full tune");
   music.start();
@@ -329,6 +335,8 @@ for (const name of [
   assert.equal(music.nextSong().id, "frosty");
   assert.equal(music.nextSong().id, "santa_claus");
   assert.equal(music.nextSong().id, "we_wish");
+  assert.equal(music.nextSong().id, "sonic_dash");
+  assert.equal(music.nextSong().id, "voxel_snow");
   music.selectSong("rudolph");
   assert.equal(music.currentSong.id, "rudolph");
   music.stop();
@@ -351,6 +359,10 @@ for (const name of [
   assert.equal(stats.activeHeroVisible, true, "Active 3D hero actor must be visible in back-follow view");
   assert.equal(stats.hasSculptedSaber, true, "Saber must be a sculpted 3D plush model");
   assert.equal(stats.hasAuroraCurtain, true, "Flowing 3D aurora curtain must be present");
+  assert.equal(stats.fairytaleDetailCount, 3, "All 3 village cottages must have fairytale eaves, icicles, lights & wreaths");
+  assert.equal(stats.minecraftDetailCount, 14, "Minecraft park must have pixel torches, glowing ores, voxel Christmas tree & crafting nook");
+  assert.equal(stats.glbPipelineReady, true, "Optional GLTFLoader .glb override pipeline must be ready");
+  assert.equal(stats.glbLoadedCount, 0, "Zero .glb overrides should load when manifest.json is empty");
   assert.ok(stats.footprintCount > 0, "Walking in snow should stamp visible snow footprints");
   assert.ok(
     stats.cameraDistanceFromHero > 4.5,
@@ -365,6 +377,13 @@ for (const name of [
   assert.equal(stats.minecraftMobCount, 6);
   assert.equal(stats.sonicCharacterCount, 4);
   assert.equal(stats.hasSpaceNeedle, true);
+  assert.equal(stats.hasSeattleGreatWheel, true);
+  assert.equal(stats.hasJapanPokemonBackdrop, true, "Pokemon zone must have Winter Japan backdrop (Mt. Fuji, Torii, Pagoda, Sakura)");
+  assert.equal(stats.japanLandmarkCount, 10, "Japan backdrop must include Torii gate, Mt. Fuji, Pagoda, 3 Sakura trees & 4 stone lanterns");
+  assert.ok(
+    LANDMARKS.find((lm) => lm.id === "ice_cavern")?.name.includes("Japan"),
+    "Pokemon cavern landmark label should reference Japan"
+  );
   assert.ok(stats.activeVfxCount > 0, "Renderer should spawn 3D VFX bursts from simulation events");
 
   // 8. Brothers' Snow-Pile Confetti Combo: John digs snow pile -> Luke blasts it into confetti!
@@ -418,10 +437,38 @@ for (const name of [
       for (let i = 0; i < 30; i += 1) chSim.step(0.025, {});
     }
     assert.equal(chSim.mcTrophyUnlocked, true, "10 hits in 30s challenge must unlock Golden Diamond Trophy");
+    assert.equal(chSim.diamondShovel, true, "Winning MC challenge must upgrade John to Enchanted Diamond Shovel");
     assert.equal(chSim.mcChallengeActive, false);
   }
 
-  // 10. Seattle Space Needle & Sonic Plaza: 1-tap visit + Golden Ring Speed Boost!
+  // 11. Digging up all 3 Secret Christmas Letters unlocks the 3D Golden Christmas Crown!
+  {
+    const letterSim = new ChristmasFpsSimulation();
+    letterSim.enterVillage();
+    assert.equal(letterSim.activeHero, "john");
+    assert.equal(letterSim.goldenCrownUnlocked, false);
+
+    for (const letter of letterSim.secretLetters) {
+      for (let i = 0; i < 15; i += 1) letterSim.step(0.04, {});
+      letterSim.x = letter.x;
+      letterSim.z = letter.z + 2.5;
+      letterSim.yaw = 0;
+      letterSim.step(0.02, { action: true });
+      letterSim.step(0.02, {});
+      assert.equal(letter.found, true, `John's shovel should uncover ${letter.id}`);
+    }
+    assert.equal(letterSim.getSnapshot().secretLettersFound, 3);
+    assert.equal(letterSim.goldenCrownUnlocked, true, "Finding all 3 secret letters must unlock Golden Crown");
+
+    // Persistence round-trip includes secret letters & crown
+    const saved = parseSaveData(serializeSaveData(letterSim.exportSave(false, true)));
+    assert.ok(saved && saved.foundLetters.length === 3);
+    const restored = new ChristmasFpsSimulation();
+    restored.applySave(saved);
+    assert.equal(restored.goldenCrownUnlocked, true);
+  }
+
+  // 10. Seattle Space Needle & Sonic Plaza: 1-tap visit + 6-Ring Sonic Lap Time Trial + Fireworks!
   {
     const seaSim = new ChristmasFpsSimulation();
     seaSim.enterVillage();
@@ -429,15 +476,27 @@ for (const name of [
     assert.equal(seaSim.currentZone, "seattle_sonic");
     assert.equal(seaSim.sonicRingsCollected, 0);
 
-    // Run forward South through ring_1 at (0, 33.0)
+    seaSim.startSeattleLap();
+    assert.equal(seaSim.seattleLapActive, true);
     seaSim.drainSounds();
+
     let gotRingSound = false;
-    for (let i = 0; i < 20; i += 1) {
-      seaSim.step(0.04, { forward: 1 });
-      if (seaSim.drainSounds().some((c) => c.kind === "sonic_ring")) gotRingSound = true;
+    let gotFanfare = false;
+    for (const ring of seaSim.sonicRings) {
+      seaSim.x = ring.x;
+      seaSim.z = ring.z;
+      seaSim.step(0.05, {});
+      for (const c of seaSim.drainSounds()) {
+        if (c.kind === "sonic_ring") gotRingSound = true;
+        if (c.kind === "finale_fanfare") gotFanfare = true;
+      }
     }
-    assert.equal(gotRingSound, true, "Collecting Sonic Golden Ring should emit sonic_ring chime");
-    assert.ok(seaSim.sonicRingsCollected >= 1, "Player should collect Golden Sonic Ring");
+    assert.equal(gotRingSound, true, "Collecting Sonic Golden Rings should emit sonic_ring chime");
+    assert.equal(gotFanfare, true, "Finishing 6-Ring Seattle Lap should play celebration fanfare");
+    assert.equal(seaSim.seattleLapActive, false, "Lap should complete once all 6 rings are collected");
+    assert.equal(seaSim.seattleLapRings, 6);
+    assert.ok(seaSim.seattleBestLapTime !== null && seaSim.seattleBestLapTime > 0);
+    assert.ok(seaSim.seattleFireworksTimer > 4.0, "Blue & gold Space Needle fireworks should launch");
     assert.ok(seaSim.speedBoostTimer > 2.5, "Collecting Golden Ring should grant Sonic Speed Boost");
   }
 
@@ -479,15 +538,25 @@ for (const name of [
     );
     let gotDig = false;
     let gotBonk = false;
+    let gotVoxelSnowBurst = false;
     for (const c of mcSim.drainSounds()) {
       if (c.kind === "shovel_dig") gotDig = true;
     }
+    const mcRenderer = new ChristmasRenderer3D(null);
     for (let i = 0; i < 35; i += 1) {
       mcSim.step(0.025, {});
       if (mcSim.drainSounds().some((c) => c.kind === "minecraft_bonk")) gotBonk = true;
+      const vfxBatch = mcSim.vfxQueue.slice();
+      if (vfxBatch.some((v) => v.kind === "voxel_snow_burst")) gotVoxelSnowBurst = true;
+      mcRenderer.render(mcSim);
     }
     assert.equal(gotDig, true, "John digging with Snow Shovel should emit shovel_dig sound");
     assert.equal(gotBonk, true, "Flung snow scoop hitting Creeper should emit minecraft_bonk sound");
+    assert.equal(gotVoxelSnowBurst, true, "Hitting a Minecraft mob must emit voxel_snow_burst snowflake VFX");
+    assert.ok(
+      mcRenderer.getStats().activeVfxCount >= 18,
+      "Minecraft hit should spawn active voxel snowflake shower particles in 3D renderer"
+    );
     assert.equal(mcSim.minecraftHits, 1);
     assert.ok(creeper.hitTimer > 0, "Hit Creeper should be tumbling/bouncing");
     assert.ok(mcSim.snowballToast && mcSim.snowballToast.includes("Creeper"));
@@ -518,6 +587,95 @@ for (const name of [
   assert.equal(renderer.cycleCameraPreset(), "close");
   renderer.render(sim);
   assert.ok(renderer.getStats().cameraDistanceFromHero < 4.5, "Close camera should zoom in");
+
+  // 12. Optional GLTFLoader .glb override pipeline & manifest integrity
+  assert.ok(GLB_MODEL_SLOTS.includes("saber") && GLB_MODEL_SLOTS.length >= 15);
+  const manifestPath = path.resolve("docs/christmas_game/models/manifest.json");
+  assert.ok(fs.existsSync(manifestPath), "docs/christmas_game/models/manifest.json must be built");
+  const parsedManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  assert.deepEqual(parsedManifest, {});
+  const headlessManifest = await loadGlbManifest();
+  assert.deepEqual(headlessManifest, {});
+
+  // 13. Toggleable 2P Co-op Mode (NOT default!), Sonic Bumper Springs, Build-a-Snowman, Sleigh Tour & Sky Switcher
+  {
+    const funSim = new ChristmasFpsSimulation();
+    funSim.enterVillage();
+    const funRenderer = new ChristmasRenderer3D(null);
+    funRenderer.render(funSim);
+
+    // Must default to 1P mode!
+    assert.equal(funSim.coopMode, false, "1P must remain the default mode on startup");
+    assert.equal(funRenderer.skyTheme, "starlight", "Starlight night must remain the default sky theme");
+    assert.equal(funRenderer.getStats().jumpSpringCount, 3, "3 Sonic Bumper Springs must exist in 3D");
+    assert.equal(funRenderer.getStats().snowmanPadCount, 3, "3 Interactive Snowman Build Pads must exist in 3D");
+
+    // Toggle 2P Co-op ON: P1 John stays put while P2 Luke moves & fires independently!
+    assert.equal(funSim.toggleCoopMode(), true);
+    assert.equal(funSim.activeHero, "john");
+    const johnStartX = funSim.x;
+    const lukeStartZ = funSim.brotherPose.z;
+    for (let i = 0; i < 12; i += 1) {
+      funSim.step(0.04, { p2Forward: 1 });
+    }
+    assert.equal(funSim.x, johnStartX, "P1 John should not move when only P2 Luke walks");
+    assert.ok(funSim.brotherPose.z < lukeStartZ - 2.0, "P2 Luke should move independently in 2P Co-op");
+
+    // P2 Luke fires a real snowball in 2P Co-op!
+    funSim.step(0.02, { p2Action: true });
+    assert.ok(
+      funSim.snowballs.some((b) => b.kind === "snowball"),
+      "P2 Luke pressing p2Action in 2P Co-op must fire a Cheer Snowball"
+    );
+    funRenderer.render(funSim);
+    assert.ok(funRenderer.getStats().cameraDistanceFromHero > 7.5, "2P Co-op camera should frame both brothers");
+    assert.equal(funSim.toggleCoopMode(), false, "Toggling Co-op off returns cleanly to 1P mode");
+
+    // Sonic Red Bumper Spring jump arc!
+    const spring = funSim.jumpSprings[0];
+    funSim.x = spring.x;
+    funSim.z = spring.z;
+    funSim.drainSounds();
+    funSim.step(0.04, {});
+    assert.ok(funSim.jumpY > 0.4, "Stepping on a Sonic Bumper Spring must launch hero upward");
+    assert.equal(funSim.springBounces, 1);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "hippo_boing"));
+
+    // Interactive Build-a-Snowman Pads (build all 3 snowmen layer-by-layer!)
+    for (const pad of funSim.snowmanPads) {
+      funSim.x = pad.x;
+      funSim.z = pad.z + 2.2;
+      for (let layer = 1; layer <= 3; layer += 1) {
+        funSim.step(0.02, { interact: true });
+        funSim.step(0.02, { interact: false });
+        assert.equal(pad.stage, layer, `Snowman pad ${pad.id} should advance to stage ${layer}`);
+      }
+    }
+    assert.equal(funSim.getSnapshot().snowmenBuilt, 3, "All 3 interactive snowmen should be built");
+    assert.ok(funSim.snowballToast && funSim.snowballToast.includes("MASTER SNOWMAN BUILDER"));
+
+    // Santa's Sleigh Village Tour (start -> orbit -> land cleanly!)
+    funSim.startSleighTour();
+    assert.equal(funSim.phase, "sleigh_tour");
+    for (let i = 0; i < 10; i += 1) {
+      funSim.step(0.05, {});
+      funRenderer.render(funSim);
+    }
+    assert.ok(funSim.sleighTourAngle > 0.08, "Sleigh tour should smoothly orbit above village");
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.phase, "explore", "Pressing E during sleigh tour must land cleanly back in village");
+
+    // Dynamic Weather & Day/Night Sky Switcher (starlight -> sunny_day -> rainbow_blizzard -> starlight)
+    assert.equal(funRenderer.cycleSkyTheme(), "sunny_day");
+    funRenderer.render(funSim);
+    assert.equal(funRenderer.getStats().skyTheme, "sunny_day");
+    assert.equal(funRenderer.cycleSkyTheme(), "rainbow_blizzard");
+    funRenderer.render(funSim);
+    assert.equal(funRenderer.getStats().skyTheme, "rainbow_blizzard");
+    assert.equal(funRenderer.cycleSkyTheme(), "starlight");
+    funRenderer.render(funSim);
+    assert.equal(funRenderer.getStats().skyTheme, "starlight");
+  }
 }
 
 console.log("All Christmas 3D FPS Milestone 3 (Full 5-Act + 3D Upgrade) headless tests passed!");

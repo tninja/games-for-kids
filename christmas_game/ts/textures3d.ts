@@ -401,3 +401,314 @@ export function loadPhotoTexture(url: string): THREE.Texture | null {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+export function createSweaterTexture(
+  baseHex: string,
+  stripeHex = "#fff8e1"
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle knit stitch weave
+  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+  for (let y = 0; y < 256; y += 8) {
+    for (let x = (y % 16 === 0 ? 0 : 4); x < 256; x += 8) {
+      ctx.fillRect(x, y, 3, 4);
+    }
+  }
+
+  // Nordic holiday band across chest
+  ctx.fillStyle = stripeHex;
+  ctx.fillRect(0, 82, 256, 8);
+  ctx.fillRect(0, 146, 256, 8);
+
+  // Repeating crisp snowflakes along the knit band
+  ctx.strokeStyle = stripeHex;
+  ctx.lineWidth = 3;
+  for (let cx = 32; cx < 256; cx += 64) {
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, 118);
+      ctx.lineTo(cx + Math.cos(a) * 18, 118 + Math.sin(a) * 18);
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createPlushFurTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.fillStyle = "#a6784c";
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Soft plush fur fibers
+  for (let i = 0; i < 380; i += 1) {
+    const x = (i * 73) % 256;
+    const y = (i * 109) % 256;
+    ctx.strokeStyle = i % 2 === 0 ? "rgba(245, 232, 212, 0.22)" : "rgba(75, 45, 22, 0.2)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 3, y + 9);
+    ctx.stroke();
+  }
+
+  // Warm dark leopard rosettes inspired by John & Luke's real Saber plushie!
+  for (let i = 0; i < 28; i += 1) {
+    const x = (i * 89 + 22) % 236 + 10;
+    const y = (i * 61 + 18) % 236 + 10;
+    const r = 10 + (i % 6);
+    ctx.fillStyle = "#52321b";
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.78, (i % 5) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#8a5a34";
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * 0.48, r * 0.36, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createSmilingFaceTexture(
+  skinHex = "#ffd5b8",
+  blushHex = "#ff8fa3",
+  browHex = "#4a2e1b"
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.fillStyle = skinHex;
+  ctx.fillRect(0, 0, 256, 128);
+
+  // Face center on SphereGeometry UV is around u=0.25 or u=0.5 depending on rotation; draw at center x=128
+  // Rosy winter cheeks
+  ctx.fillStyle = blushHex;
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  ctx.ellipse(104, 72, 13, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(152, 72, 13, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Cheerful eyebrows
+  ctx.strokeStyle = browHex;
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(110, 50, 10, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(146, 50, 10, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.stroke();
+
+  // Warm happy smile
+  ctx.strokeStyle = "#7c2d12";
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.arc(128, 70, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createPixelOreTexture(
+  oreHex: string,
+  sparkleHex: string
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 16;
+  canvas.height = 16;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  // Classic Minecraft speckled stone base
+  const greys = ["#7a7e85", "#6d7178", "#888c94", "#64686f"];
+  for (let y = 0; y < 16; y += 1) {
+    for (let x = 0; x < 16; x += 1) {
+      ctx.fillStyle = greys[(x * 7 + y * 13) % greys.length];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  // Embedded glowing ore vein clusters
+  const orePixels: [number, number][] = [
+    [2, 3],
+    [3, 3],
+    [3, 4],
+    [9, 2],
+    [10, 2],
+    [10, 3],
+    [11, 3],
+    [4, 9],
+    [5, 9],
+    [5, 10],
+    [6, 10],
+    [11, 10],
+    [12, 10],
+    [12, 11],
+    [7, 13],
+    [8, 13]
+  ];
+  for (let i = 0; i < orePixels.length; i += 1) {
+    const [ox, oy] = orePixels[i];
+    ctx.fillStyle = i % 3 === 0 ? sparkleHex : oreHex;
+    ctx.fillRect(ox, oy, 1, 1);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createPixelWoodPlankTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 16;
+  canvas.height = 16;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const tones = ["#a27b4b", "#946d40", "#b08956", "#876136"];
+  for (let y = 0; y < 16; y += 1) {
+    const isSeam = y % 4 === 0;
+    for (let x = 0; x < 16; x += 1) {
+      if (isSeam || (x === 8 && y % 8 < 4) || (x === 0 && y % 8 >= 4)) {
+        ctx.fillStyle = "#5d4021";
+      } else {
+        ctx.fillStyle = tones[(x * 3 + y * 5) % tones.length];
+      }
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createSunnySkyDomeTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, "#1d6fd8");
+  grad.addColorStop(0.45, "#59a8f5");
+  grad.addColorStop(0.78, "#bce0ff");
+  grad.addColorStop(1, "#fff3d6");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Warm golden winter sun
+  const sun = ctx.createRadialGradient(380, 74, 8, 380, 74, 62);
+  sun.addColorStop(0, "rgba(255, 252, 224, 1)");
+  sun.addColorStop(0.4, "rgba(255, 232, 148, 0.72)");
+  sun.addColorStop(1, "rgba(255, 232, 148, 0)");
+  ctx.fillStyle = sun;
+  ctx.fillRect(300, 6, 160, 140);
+
+  // Soft puffy sunlit winter clouds
+  ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+  for (const [cx, cy, rx, ry] of [
+    [95, 118, 48, 16],
+    [225, 96, 56, 18],
+    [445, 128, 44, 14],
+    [310, 140, 52, 15]
+  ]) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createBlizzardSkyDomeTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, "#0b0724");
+  grad.addColorStop(0.35, "#231454");
+  grad.addColorStop(0.7, "#31246e");
+  grad.addColorStop(1, "#1e2a54");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Festive rainbow aurora ribbons painted high into the storm dome
+  const ribbonColors = [
+    "rgba(255, 75, 119, 0.35)",
+    "rgba(255, 215, 106, 0.32)",
+    "rgba(74, 222, 128, 0.36)",
+    "rgba(56, 189, 248, 0.35)",
+    "rgba(192, 132, 252, 0.36)"
+  ];
+  for (let i = 0; i < ribbonColors.length; i += 1) {
+    ctx.strokeStyle = ribbonColors[i];
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    for (let x = 0; x <= 512; x += 24) {
+      const y = 52 + i * 16 + Math.sin((x / 512) * Math.PI * 4 + i * 0.9) * 14;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Sparkling stars peeking through the snowy blizzard
+  ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+  for (let i = 0; i < 85; i += 1) {
+    const sx = (i * 67) % 512;
+    const sy = (i * 37) % 145;
+    ctx.fillRect(sx, sy, 2, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

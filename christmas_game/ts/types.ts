@@ -5,8 +5,11 @@ export type GamePhase =
   | "prologue"
   | "explore"
   | "sleigh_flight"
+  | "sleigh_tour"
   | "grinch_showdown"
   | "tree_finale";
+
+export type SkyTheme = "starlight" | "sunny_day" | "rainbow_blizzard";
 
 export type ZoneId =
   | "plaza"
@@ -147,6 +150,16 @@ export interface DugSnowPile {
   maxLife: number;
 }
 
+export interface SecretLetter {
+  id: string;
+  title: string;
+  message: string;
+  zone: ZoneId;
+  x: number;
+  z: number;
+  found: boolean;
+}
+
 export interface SonicRing {
   id: string;
   x: number;
@@ -154,6 +167,22 @@ export interface SonicRing {
   z: number;
   collected: boolean;
   respawnTimer: number;
+}
+
+export interface JumpSpring {
+  id: string;
+  x: number;
+  z: number;
+  zone: ZoneId;
+  bounceTimer: number;
+}
+
+export interface SnowmanBuildPad {
+  id: string;
+  x: number;
+  z: number;
+  zone: ZoneId;
+  stage: 0 | 1 | 2 | 3;
 }
 
 export interface SnowballProjectile {
@@ -183,7 +212,7 @@ export interface GrinchTossItem {
 }
 
 export interface VfxEvent {
-  kind: "burst" | "shockwave" | "combo_beam" | "heart_bloom" | "snow_dig";
+  kind: "burst" | "shockwave" | "combo_beam" | "heart_bloom" | "snow_dig" | "voxel_snow_burst";
   x: number;
   y: number;
   z: number;
@@ -208,6 +237,11 @@ export interface FpsInput {
   interact: boolean;
   askSaber: boolean;
   comboIndex: 0 | 1 | 2 | 3;
+  // Optional Player 2 controls (used only when 2P Co-op mode is toggled ON)
+  p2Forward?: number;
+  p2Strafe?: number;
+  p2TurnDelta?: number;
+  p2Action?: boolean;
 }
 
 export interface DialogueCard {
@@ -260,6 +294,9 @@ export interface SaveData {
   ornamentsCollected: OrnamentId[];
   squadUnlocked: SquadMemberId[];
   collectedSnowflakes: string[];
+  foundLetters: string[];
+  mcTrophyUnlocked: boolean;
+  seattleBestLapTime: number | null;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
   finaleUnlocked: boolean;
@@ -269,11 +306,18 @@ export interface SaveData {
 
 export interface GameSnapshot {
   phase: GamePhase;
+  coopMode: boolean;
   activeHero: HeroId;
   x: number;
   z: number;
+  jumpY: number;
   yaw: number;
   pitch: number;
+  p2JumpY: number;
+  sleighTourAngle: number;
+  snowmenBuilt: number;
+  snowmenTotal: number;
+  springBounces: number;
   currentZone: ZoneId;
   trackedZone: ZoneId;
   discoveredZones: ZoneId[];
@@ -304,8 +348,17 @@ export interface GameSnapshot {
   mcChallengeTimer: number;
   mcChallengeHits: number;
   mcTrophyUnlocked: boolean;
+  diamondShovel: boolean;
+  goldenCrownUnlocked: boolean;
+  secretLettersFound: number;
+  secretLettersTotal: number;
   sonicRingsCollected: number;
   speedBoostTimer: number;
+  seattleLapActive: boolean;
+  seattleLapTime: number;
+  seattleLapRings: number;
+  seattleBestLapTime: number | null;
+  seattleFireworksTimer: number;
   snowballToast: string | null;
   scanPulse: number;
   toolSwing: number;

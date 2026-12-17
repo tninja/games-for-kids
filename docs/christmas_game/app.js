@@ -31,12 +31,14 @@ var __ChristmasFpsGame = (() => {
     ChristmasRenderer3D: () => ChristmasRenderer3D,
     DEFAULT_YAW: () => DEFAULT_YAW,
     EYE_HEIGHT: () => EYE_HEIGHT,
+    GLB_MODEL_SLOTS: () => GLB_MODEL_SLOTS,
     HolidayAudio: () => HolidayAudio,
     HolidayMusic: () => HolidayMusic,
     HolidaySpeech: () => HolidaySpeech,
     LANDMARKS: () => LANDMARKS,
     LANDMARK_BY_ID: () => LANDMARK_BY_ID,
     QUEST_META: () => QUEST_META,
+    SKY_THEMES: () => SKY_THEMES,
     SQUAD_LABELS: () => SQUAD_LABELS,
     STORAGE_KEY: () => STORAGE_KEY,
     STORY_CARDS: () => STORY_CARDS,
@@ -45,6 +47,8 @@ var __ChristmasFpsGame = (() => {
     WALK_SPEED: () => WALK_SPEED,
     buildKeepsakeSpec: () => buildKeepsakeSpec,
     exportKeepsakePng: () => exportKeepsakePng,
+    getVoiceProfile: () => getVoiceProfile,
+    loadGlbManifest: () => loadGlbManifest,
     parseSaveData: () => parseSaveData,
     sanitizeKeepsakeNote: () => sanitizeKeepsakeNote,
     serializeSaveData: () => serializeSaveData
@@ -528,17 +532,17 @@ var __ChristmasFpsGame = (() => {
     },
     {
       id: "ice_cavern",
-      name: "Crystal Ice Cavern",
-      subtitle: "Charmander, Jigglypuff & Mewtwo",
+      name: "Pokemon Japan - Crystal Cavern",
+      subtitle: "Mt. Fuji, Torii Gate, Charmander, Jigglypuff & Mewtwo",
       x: 26,
       z: 32,
       radius: 16,
       beaconColor: 5428991,
       beaconHex: "#52d6ff",
       accent: "cyan",
-      hintText: "Head southeast to the blue Crystal Ice Cavern! Team up with Charmander, Jigglypuff, and Mewtwo!",
+      hintText: "Head southeast through the red Torii gate toward snowy Mt. Fuji to team up with Charmander, Jigglypuff, and Mewtwo!",
       greetingSpeaker: "Charmander",
-      greetingText: "Char-char! Aim at the 3 frosted lanterns so my flame can thaw the icy wall!",
+      greetingText: "Char-char! Welcome to our snowy Mt. Fuji Japan sanctuary! Aim at the 3 frosted lanterns so my flame can thaw the icy wall!",
       portraitImg: "img/saber_side.jpg"
     },
     {
@@ -797,6 +801,37 @@ var __ChristmasFpsGame = (() => {
       }
     ];
   }
+  function createInitialSecretLetters() {
+    return [
+      {
+        id: "letter_1",
+        title: "Secret Christmas Letter #1",
+        message: "Dear John & Luke: You two are the bravest, kindest brother team ever! Keep looking out for each other!",
+        zone: "plaza",
+        x: -9.5,
+        z: -12.5,
+        found: false
+      },
+      {
+        id: "letter_2",
+        title: "Secret Christmas Letter #2",
+        message: "May 2026 bring endless giggles, snowy adventures, and cozy family memories around our Christmas tree!",
+        zone: "cheese_cabin",
+        x: 28,
+        z: -13.5,
+        found: false
+      },
+      {
+        id: "letter_3",
+        title: "Secret Christmas Letter #3",
+        message: "Merry Christmas 2026, John & Luke! Dream big, stay curious, and keep spreading joy everywhere you go!",
+        zone: "seattle_sonic",
+        x: 11.5,
+        z: 41,
+        found: false
+      }
+    ];
+  }
   function createInitialSonicRings() {
     return [
       { id: "ring_1", x: 0, y: 1.5, z: 33, collected: false, respawnTimer: 0 },
@@ -805,6 +840,20 @@ var __ChristmasFpsGame = (() => {
       { id: "ring_4", x: -8.5, y: 1.5, z: 47, collected: false, respawnTimer: 0 },
       { id: "ring_5", x: 8.5, y: 1.5, z: 47, collected: false, respawnTimer: 0 },
       { id: "ring_6", x: 0, y: 1.5, z: 56.5, collected: false, respawnTimer: 0 }
+    ];
+  }
+  function createInitialJumpSprings() {
+    return [
+      { id: "spring_seattle_west", x: -10.5, z: 46, zone: "seattle_sonic", bounceTimer: 0 },
+      { id: "spring_seattle_east", x: 10.5, z: 46, zone: "seattle_sonic", bounceTimer: 0 },
+      { id: "spring_plaza_east", x: 8.8, z: 13.5, zone: "plaza", bounceTimer: 0 }
+    ];
+  }
+  function createInitialSnowmanPads() {
+    return [
+      { id: "sm_pad_plaza", x: -8.8, z: 13.5, zone: "plaza", stage: 0 },
+      { id: "sm_pad_cabin", x: 33.5, z: -10, zone: "cheese_cabin", stage: 0 },
+      { id: "sm_pad_seattle", x: -9.2, z: 37.5, zone: "seattle_sonic", stage: 0 }
     ];
   }
   function buildPawprintTrail(targetZone) {
@@ -855,13 +904,25 @@ var __ChristmasFpsGame = (() => {
   var ChristmasFpsSimulation = class {
     constructor() {
       this.phase = "title";
+      this.coopMode = false;
       this.activeHero = "john";
       this.x = 0;
       this.z = 11.5;
+      this.jumpY = 0;
+      this.jumpVy = 0;
       this.yaw = DEFAULT_YAW;
       this.pitch = 0.04;
       this.walkBob = 0;
       this.elapsed = 0;
+      // Player 2 (Luke) state used when 2P Co-op mode is toggled ON
+      this.p2JumpY = 0;
+      this.p2JumpVy = 0;
+      this.p2ToolSwing = 0;
+      this.p2ActionCooldown = 0;
+      this.p2AimTargetId = null;
+      this.p2Moving = false;
+      this.sleighTourAngle = 0;
+      this.springBounces = 0;
       this.currentZone = "plaza";
       this.trackedZone = "jingle_square";
       this.discoveredZones = /* @__PURE__ */ new Set(["plaza"]);
@@ -888,17 +949,27 @@ var __ChristmasFpsGame = (() => {
       this.giggleWiggleTimer = 0;
       this.grinchTossTimer = 2.4;
       this.snowflakes = createInitialSnowflakes();
+      this.secretLetters = createInitialSecretLetters();
       this.targets = createInitialTargets();
       this.minecraftMobs = createInitialMinecraftMobs();
       this.dugSnowPiles = [];
       this.sonicRings = createInitialSonicRings();
+      this.jumpSprings = createInitialJumpSprings();
+      this.snowmanPads = createInitialSnowmanPads();
       this.minecraftHits = 0;
       this.mcChallengeActive = false;
       this.mcChallengeTimer = 0;
       this.mcChallengeHits = 0;
       this.mcTrophyUnlocked = false;
+      this.diamondShovel = false;
+      this.goldenCrownUnlocked = false;
       this.sonicRingsCollected = 0;
       this.speedBoostTimer = 0;
+      this.seattleLapActive = false;
+      this.seattleLapTime = 0;
+      this.seattleLapRings = 0;
+      this.seattleBestLapTime = null;
+      this.seattleFireworksTimer = 0;
       this.snowballToast = null;
       this.snowballToastTimer = 0;
       this.snowballs = [];
@@ -920,9 +991,11 @@ var __ChristmasFpsGame = (() => {
       this.soundQueue = [];
       this.vfxQueue = [];
       this.prevAction = false;
+      this.prevP2Action = false;
       this.prevSwap = false;
       this.prevInteract = false;
       this.prevSaber = false;
+      this.tourSparkleTimer = 0;
     }
     startPrologue() {
       this.phase = "prologue";
@@ -985,6 +1058,19 @@ var __ChristmasFpsGame = (() => {
       this.snowballToastTimer = 3.5;
       this.pushSound("discover");
     }
+    startSeattleLap() {
+      this.seattleLapActive = true;
+      this.seattleLapTime = 0;
+      this.seattleLapRings = 0;
+      this.speedBoostTimer = Math.max(this.speedBoostTimer, 2);
+      for (const ring of this.sonicRings) {
+        ring.collected = false;
+        ring.respawnTimer = 0;
+      }
+      this.snowballToast = "GO! SEATTLE RING LAP! Zoom through all 6 Golden Sonic Rings!";
+      this.snowballToastTimer = 3;
+      this.pushSound("sonic_ring");
+    }
     returnToPlazaCelebration() {
       this.phase = "explore";
       this.x = 0;
@@ -1029,17 +1115,33 @@ var __ChristmasFpsGame = (() => {
       this.cannonWrapped = false;
       this.giggleWiggleTimer = 0;
       this.snowflakes = createInitialSnowflakes();
+      this.secretLetters = createInitialSecretLetters();
       this.targets = createInitialTargets();
       this.minecraftMobs = createInitialMinecraftMobs();
       this.dugSnowPiles = [];
       this.sonicRings = createInitialSonicRings();
+      this.jumpSprings = createInitialJumpSprings();
+      this.snowmanPads = createInitialSnowmanPads();
+      this.jumpY = 0;
+      this.jumpVy = 0;
+      this.p2JumpY = 0;
+      this.p2JumpVy = 0;
+      this.springBounces = 0;
+      this.sleighTourAngle = 0;
       this.minecraftHits = 0;
       this.mcChallengeActive = false;
       this.mcChallengeTimer = 0;
       this.mcChallengeHits = 0;
       this.mcTrophyUnlocked = false;
+      this.diamondShovel = false;
+      this.goldenCrownUnlocked = false;
       this.sonicRingsCollected = 0;
       this.speedBoostTimer = 0;
+      this.seattleLapActive = false;
+      this.seattleLapTime = 0;
+      this.seattleLapRings = 0;
+      this.seattleBestLapTime = null;
+      this.seattleFireworksTimer = 0;
       this.snowballToast = null;
       this.snowballToastTimer = 0;
       this.snowballs = [];
@@ -1068,6 +1170,13 @@ var __ChristmasFpsGame = (() => {
           sf.collected = true;
         }
       }
+      for (const lId of save.foundLetters) {
+        const l = this.secretLetters.find((item) => item.id === lId);
+        if (l) l.found = true;
+      }
+      this.mcTrophyUnlocked = save.mcTrophyUnlocked === true;
+      this.diamondShovel = this.mcTrophyUnlocked;
+      this.seattleBestLapTime = save.seattleBestLapTime ?? null;
       this.syncCompletedQuestWorldFlags();
       this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
       if (this.santaGateUnlocked) {
@@ -1079,6 +1188,7 @@ var __ChristmasFpsGame = (() => {
         this.superLauncher = true;
         this.grumpyMeter = 0;
       }
+      this.updateGoldenCrownFlag();
       this.setTrackedZone(this.pickRecommendedZone());
     }
     exportSave(soundMuted, speechEnabled) {
@@ -1090,6 +1200,9 @@ var __ChristmasFpsGame = (() => {
         ornamentsCollected: [...this.ornamentsCollected],
         squadUnlocked: [...this.squadUnlocked],
         collectedSnowflakes: this.snowflakes.filter((s) => s.collected).map((s) => s.id),
+        foundLetters: this.secretLetters.filter((l) => l.found).map((l) => l.id),
+        mcTrophyUnlocked: this.mcTrophyUnlocked,
+        seattleBestLapTime: this.seattleBestLapTime,
         santaGateUnlocked: this.santaGateUnlocked,
         act4Stage: this.act4Stage,
         finaleUnlocked: this.finaleUnlocked,
@@ -1101,9 +1214,66 @@ var __ChristmasFpsGame = (() => {
       this.dialogue = null;
     }
     swapHero() {
+      if (this.coopMode) {
+        this.snowballToast = "2P Co-op Active! John (WASD+Space) & Luke (Arrows+Enter) are both playing!";
+        this.snowballToastTimer = 2.4;
+        return;
+      }
       this.activeHero = this.activeHero === "john" ? "luke" : "john";
       this.toolSwing = 1;
       this.pushSound("swap");
+    }
+    setCoopMode(enabled) {
+      this.coopMode = enabled;
+      if (enabled) {
+        this.activeHero = "john";
+        const rightX = Math.cos(this.yaw);
+        const rightZ = Math.sin(this.yaw);
+        this.brotherPose.x = this.x + rightX * 2.4;
+        this.brotherPose.z = this.z + rightZ * 2.4;
+        this.brotherPose.yaw = this.yaw;
+        this.p2JumpY = 0;
+        this.p2JumpVy = 0;
+        this.snowballToast = "2P CO-OP ON! John: WASD+Space | Luke: Arrows+Enter (or 2nd Gamepad)!";
+        this.snowballToastTimer = 4;
+      } else {
+        this.snowballToast = "1P Mode ON! Press Tab/C anytime to swap John & Luke!";
+        this.snowballToastTimer = 2.6;
+      }
+      this.pushSound("swap");
+    }
+    toggleCoopMode() {
+      this.setCoopMode(!this.coopMode);
+      return this.coopMode;
+    }
+    startSleighTour() {
+      if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      this.phase = "sleigh_tour";
+      this.sleighTourAngle = 0;
+      this.tourSparkleTimer = 0.1;
+      this.dialogue = {
+        speaker: "Santa",
+        text: "Ho ho ho! Enjoy a magical scenic sleigh tour high over Snowflake Village & Seattle! Press E or Land Sleigh anytime!",
+        portrait: "img/rudolph_jingle.jpg",
+        accent: "#ffd76a"
+      };
+      this.pushSound("sleigh_takeoff");
+      this.pushVfx({ kind: "shockwave", x: this.x, y: 2, z: this.z, color: 16766826, scale: 7 });
+    }
+    endSleighTour() {
+      if (this.phase !== "sleigh_tour") return;
+      this.phase = "explore";
+      this.x = 0;
+      this.z = 12;
+      this.jumpY = 0;
+      this.jumpVy = 0;
+      this.yaw = DEFAULT_YAW;
+      this.pitch = 0.04;
+      this.currentZone = "plaza";
+      this.dialogue = null;
+      this.snowballToast = "Sleigh landed smoothly back at Snowflake Village Plaza!";
+      this.snowballToastTimer = 2.8;
+      this.pushSound("discover");
     }
     setTrackedZone(zone) {
       this.trackedZone = zone;
@@ -1197,6 +1367,7 @@ var __ChristmasFpsGame = (() => {
         this.grumpyMeter = 0;
         this.ornamentsCollected.add("ornament_crystal");
         this.finaleUnlocked = true;
+        this.updateGoldenCrownFlag();
         this.phase = "tree_finale";
         this.grinchTosses = [];
         this.hideAct5Targets();
@@ -1232,19 +1403,27 @@ var __ChristmasFpsGame = (() => {
         swapHero: input.swapHero ?? false,
         interact: input.interact ?? false,
         askSaber: input.askSaber ?? false,
-        comboIndex: input.comboIndex ?? 0
+        comboIndex: input.comboIndex ?? 0,
+        p2Forward: input.p2Forward ?? 0,
+        p2Strafe: input.p2Strafe ?? 0,
+        p2TurnDelta: input.p2TurnDelta ?? 0,
+        p2Action: input.p2Action ?? false
       };
       const swapPressed = merged.swapHero && !this.prevSwap;
       const actionPressed = merged.action && !this.prevAction;
+      const p2ActionPressed = Boolean(merged.p2Action) && !this.prevP2Action;
       const interactPressed = merged.interact && !this.prevInteract;
       const saberPressed = merged.askSaber && !this.prevSaber;
       this.prevSwap = merged.swapHero;
       this.prevAction = merged.action;
+      this.prevP2Action = Boolean(merged.p2Action);
       this.prevInteract = merged.interact;
       this.prevSaber = merged.askSaber;
       this.scanPulse = Math.max(0, this.scanPulse - dt * 1.45);
       this.toolSwing = Math.max(0, this.toolSwing - dt * 3.2);
       this.actionCooldown = Math.max(0, this.actionCooldown - dt);
+      this.p2ToolSwing = Math.max(0, this.p2ToolSwing - dt * 3.2);
+      this.p2ActionCooldown = Math.max(0, this.p2ActionCooldown - dt);
       this.saberHintTimer = Math.max(0, this.saberHintTimer - dt);
       this.giggleWiggleTimer = Math.max(0, this.giggleWiggleTimer - dt);
       this.comboShowTimer = Math.max(0, this.comboShowTimer - dt);
@@ -1256,6 +1435,10 @@ var __ChristmasFpsGame = (() => {
         this.snowballToast = null;
       }
       this.speedBoostTimer = Math.max(0, this.speedBoostTimer - dt);
+      this.seattleFireworksTimer = Math.max(0, this.seattleFireworksTimer - dt);
+      if (this.seattleLapActive && this.phase === "explore") {
+        this.seattleLapTime += dt;
+      }
       for (const target of this.targets) {
         target.pulseTimer = Math.max(0, target.pulseTimer - dt);
       }
@@ -1268,6 +1451,31 @@ var __ChristmasFpsGame = (() => {
         this.pitch = 0.16 - t * 0.08;
         if (this.sleighFlightProgress >= 1) {
           this.startGrinchShowdown();
+        }
+        return;
+      }
+      if (this.phase === "sleigh_tour") {
+        this.sleighTourAngle += dt * 0.24;
+        const tourR = 34;
+        const a = this.sleighTourAngle;
+        this.x = Math.sin(a) * tourR;
+        this.z = Math.cos(a) * tourR;
+        this.yaw = normalizeAngle(Math.atan2(Math.cos(a), Math.sin(a)));
+        this.pitch = -0.14;
+        this.tourSparkleTimer -= dt;
+        if (this.tourSparkleTimer <= 0) {
+          this.tourSparkleTimer = 0.22;
+          this.pushVfx({
+            kind: "burst",
+            x: this.x,
+            y: 12.8 + Math.sin(a * 2) * 2.4,
+            z: this.z,
+            color: 16766826,
+            scale: 2
+          });
+        }
+        if (interactPressed) {
+          this.endSleighTour();
         }
         return;
       }
@@ -1307,12 +1515,32 @@ var __ChristmasFpsGame = (() => {
         this.updateSnowflakes();
         this.updateDugSnowPiles(dt);
         this.updateSonicRings(dt);
+        this.updateJumpSprings(dt);
         this.updateMinecraftMobs(dt);
         this.updateReturnTosses(dt);
       } else {
         this.updateGrinchShowdownArena(dt);
       }
+      if (this.jumpY > 0 || this.jumpVy > 0) {
+        this.jumpY += this.jumpVy * dt;
+        this.jumpVy -= 22 * dt;
+        if (this.jumpY <= 0) {
+          this.jumpY = 0;
+          this.jumpVy = 0;
+        }
+      }
+      if (this.p2JumpY > 0 || this.p2JumpVy > 0) {
+        this.p2JumpY += this.p2JumpVy * dt;
+        this.p2JumpVy -= 22 * dt;
+        if (this.p2JumpY <= 0) {
+          this.p2JumpY = 0;
+          this.p2JumpVy = 0;
+        }
+      }
       this.updateAimTarget(fwdX, fwdZ);
+      if (this.coopMode) {
+        this.stepPlayer2Coop(dt, merged, p2ActionPressed);
+      }
       this.updateCompanions(dt, fwdX, fwdZ, rightX, rightZ);
       this.updateProjectiles(dt);
       this.updateInteractPrompt();
@@ -1330,11 +1558,18 @@ var __ChristmasFpsGame = (() => {
       }
       return {
         phase: this.phase,
+        coopMode: this.coopMode,
         activeHero: this.activeHero,
         x: this.x,
         z: this.z,
+        jumpY: this.jumpY,
         yaw: this.yaw,
         pitch: this.pitch,
+        p2JumpY: this.p2JumpY,
+        sleighTourAngle: this.sleighTourAngle,
+        snowmenBuilt: this.snowmanPads.filter((p) => p.stage >= 3).length,
+        snowmenTotal: this.snowmanPads.length,
+        springBounces: this.springBounces,
         currentZone: this.currentZone,
         trackedZone: this.trackedZone,
         discoveredZones: [...this.discoveredZones],
@@ -1365,8 +1600,17 @@ var __ChristmasFpsGame = (() => {
         mcChallengeTimer: this.mcChallengeTimer,
         mcChallengeHits: this.mcChallengeHits,
         mcTrophyUnlocked: this.mcTrophyUnlocked,
+        diamondShovel: this.diamondShovel,
+        goldenCrownUnlocked: this.goldenCrownUnlocked,
+        secretLettersFound: this.secretLetters.filter((l) => l.found).length,
+        secretLettersTotal: this.secretLetters.length,
         sonicRingsCollected: this.sonicRingsCollected,
         speedBoostTimer: this.speedBoostTimer,
+        seattleLapActive: this.seattleLapActive,
+        seattleLapTime: this.seattleLapTime,
+        seattleLapRings: this.seattleLapRings,
+        seattleBestLapTime: this.seattleBestLapTime,
+        seattleFireworksTimer: this.seattleFireworksTimer,
         snowballToast: this.snowballToast,
         scanPulse: this.scanPulse,
         toolSwing: this.toolSwing,
@@ -1375,6 +1619,13 @@ var __ChristmasFpsGame = (() => {
         interactPrompt: this.interactPrompt,
         dialogue: this.dialogue
       };
+    }
+    updateGoldenCrownFlag() {
+      const allLetters = this.secretLetters.every((l) => l.found);
+      const allOrnaments = this.ornamentsCollected.size >= 4;
+      if (allLetters || allOrnaments) {
+        this.goldenCrownUnlocked = true;
+      }
     }
     pushSound(kind) {
       this.soundQueue.push({ kind });
@@ -1693,7 +1944,13 @@ var __ChristmasFpsGame = (() => {
         return this.mcTrophyUnlocked ? `Minecraft Park Champion! Golden Diamond Trophy Unlocked! (Total Hits: ${this.minecraftHits})` : `Minecraft Snowball Park: Press E for 30s Challenge (10 hits = Golden Diamond Trophy!)`;
       }
       if (this.currentZone === "seattle_sonic") {
-        return this.speedBoostTimer > 0 ? `SONIC SPEED BOOST! Zoom around Seattle's Space Needle! (Rings: ${this.sonicRingsCollected})` : `Seattle Space Needle Plaza: Run through Sonic's Golden Rings for a Speed Boost!`;
+        if (this.seattleLapActive) {
+          return `Seattle Ring Lap: ${this.seattleLapRings}/6 Rings (${this.seattleLapTime.toFixed(1)}s) - Gotta Go Fast!`;
+        }
+        if (this.seattleBestLapTime !== null) {
+          return `Seattle Space Needle Plaza (Best Lap: ${this.seattleBestLapTime.toFixed(1)}s) - Press E to race again!`;
+        }
+        return this.speedBoostTimer > 0 ? `SONIC SPEED BOOST! Press E to start the 6-Ring Space Needle Time Trial!` : `Seattle Space Needle Plaza: Press E to start the 6-Ring Sonic Time Trial!`;
       }
       if (this.currentZone === "jingle_square" && this.questAStage !== "complete") {
         if (this.questAStage === "scan_mounds") {
@@ -1855,8 +2112,18 @@ var __ChristmasFpsGame = (() => {
         this.interactPrompt = "Board Santa's Sleigh (E)";
         return;
       }
+      for (const pad of this.snowmanPads) {
+        if (pad.stage < 3 && Math.hypot(this.x - pad.x, this.z - pad.z) <= 5) {
+          this.interactPrompt = `Build Snowman (${pad.stage}/3) (E)`;
+          return;
+        }
+      }
       if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
         this.interactPrompt = "Start 30s MC Challenge (E)";
+        return;
+      }
+      if (this.nearbyLandmarkId === "seattle_sonic" && !this.seattleLapActive) {
+        this.interactPrompt = "Start Sonic 6-Ring Lap (E)";
         return;
       }
       if (this.nearbyLandmarkId) {
@@ -1888,8 +2155,18 @@ var __ChristmasFpsGame = (() => {
         this.startSleighFlight();
         return;
       }
+      for (const pad of this.snowmanPads) {
+        if (pad.stage < 3 && Math.hypot(this.x - pad.x, this.z - pad.z) <= 5.4) {
+          this.advanceSnowmanPad(pad);
+          return;
+        }
+      }
       if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
         this.startMcChallenge();
+        return;
+      }
+      if (this.nearbyLandmarkId === "seattle_sonic" && !this.seattleLapActive) {
+        this.startSeattleLap();
         return;
       }
       if (this.nearbyLandmarkId === "santas_workshop") {
@@ -1900,10 +2177,6 @@ var __ChristmasFpsGame = (() => {
       if (this.nearbyLandmarkId === "plaza") {
         this.dialogue = this.santaGateUnlocked ? STORY_CARDS.santa_gate_unlocked : STORY_CARDS.plaza_tree_progress;
         this.pushSound("discover");
-        return;
-      }
-      if (this.nearbyLandmarkId === "minecraft_park" && !this.mcChallengeActive) {
-        this.interactPrompt = "Start 30s MC Challenge (E)";
         return;
       }
       if (this.nearbyLandmarkId) {
@@ -1927,10 +2200,236 @@ var __ChristmasFpsGame = (() => {
       this.saberPose.z += (saberTargetZ - this.saberPose.z) * lerpRate;
       this.saberPose.yaw = this.yaw;
       this.saberPose.bobPhase += dt * 5.4;
-      this.brotherPose.x += (broTargetX - this.brotherPose.x) * lerpRate;
-      this.brotherPose.z += (broTargetZ - this.brotherPose.z) * lerpRate;
-      this.brotherPose.yaw = this.yaw;
-      this.brotherPose.bobPhase += dt * 4.4;
+      if (!this.coopMode) {
+        this.brotherPose.x += (broTargetX - this.brotherPose.x) * lerpRate;
+        this.brotherPose.z += (broTargetZ - this.brotherPose.z) * lerpRate;
+        this.brotherPose.yaw = this.yaw;
+        this.brotherPose.bobPhase += dt * 4.4;
+        this.p2Moving = false;
+      }
+    }
+    stepPlayer2Coop(dt, input, p2ActionPressed) {
+      const p2Turn = input.p2TurnDelta ?? 0;
+      if (p2Turn !== 0) {
+        this.brotherPose.yaw = normalizeAngle(this.brotherPose.yaw + p2Turn);
+      }
+      const fwdX = Math.sin(this.brotherPose.yaw);
+      const fwdZ = -Math.cos(this.brotherPose.yaw);
+      const rightX = Math.cos(this.brotherPose.yaw);
+      const rightZ = Math.sin(this.brotherPose.yaw);
+      const p2Fwd = Math.max(-1, Math.min(1, input.p2Forward ?? 0));
+      const p2Strafe = Math.max(-1, Math.min(1, input.p2Strafe ?? 0));
+      const mag = Math.hypot(p2Fwd, p2Strafe);
+      this.p2Moving = mag > 0.01;
+      if (this.p2Moving) {
+        const boost = this.speedBoostTimer > 0 ? 1.55 : 1;
+        this.brotherPose.x += (fwdX * p2Fwd * WALK_SPEED * boost + rightX * p2Strafe * STRAFE_SPEED * boost) * dt;
+        this.brotherPose.z += (fwdZ * p2Fwd * WALK_SPEED * boost + rightZ * p2Strafe * STRAFE_SPEED * boost) * dt;
+        this.resolvePlayer2Collisions();
+        this.brotherPose.bobPhase += dt * 9.5 * Math.min(1, mag);
+      }
+      const sepX = this.brotherPose.x - this.x;
+      const sepZ = this.brotherPose.z - this.z;
+      const sep = Math.hypot(sepX, sepZ);
+      const maxSep = 20;
+      if (sep > maxSep && sep > 0.01) {
+        const s = maxSep / sep;
+        this.brotherPose.x = this.x + sepX * s;
+        this.brotherPose.z = this.z + sepZ * s;
+      }
+      if (this.phase === "explore") {
+        for (const sf of this.snowflakes) {
+          if (sf.collected || !sf.revealed) continue;
+          if (Math.hypot(this.brotherPose.x - sf.x, this.brotherPose.z - sf.z) <= 2.4) {
+            sf.collected = true;
+            this.saveDirty = true;
+            this.pushSound("collect");
+            this.pushVfx({ kind: "burst", x: sf.x, y: sf.y, z: sf.z, color: 16769126, scale: 2.2 });
+          }
+        }
+        for (const ring of this.sonicRings) {
+          if (ring.collected) continue;
+          if (Math.hypot(this.brotherPose.x - ring.x, this.brotherPose.z - ring.z) <= 2.45) {
+            ring.collected = true;
+            ring.respawnTimer = 10;
+            this.sonicRingsCollected += 1;
+            this.speedBoostTimer = 3.5;
+            this.pushSound("sonic_ring");
+            this.pushVfx({ kind: "burst", x: ring.x, y: ring.y, z: ring.z, color: 16766826, scale: 3 });
+          }
+        }
+      }
+      this.p2AimTargetId = this.findLukeCoopAimTarget(fwdX, fwdZ);
+      if (p2ActionPressed && this.p2ActionCooldown <= 0) {
+        this.p2ToolSwing = 1;
+        this.p2ActionCooldown = this.superLauncher ? 0.24 : 0.32;
+        this.pushSound("snowball");
+        this.launchPlayer2Snowball(fwdX, fwdZ);
+      }
+    }
+    resolvePlayer2Collisions() {
+      if (this.phase === "grinch_showdown") {
+        const dx = this.brotherPose.x - GRINCH_ARENA_CENTER_X;
+        const dz = this.brotherPose.z - GRINCH_ARENA_CENTER_Z;
+        const dist = Math.hypot(dx, dz);
+        const maxR = GRINCH_ARENA_RADIUS - PLAYER_RADIUS;
+        if (dist > maxR && dist > 1e-3) {
+          const s = maxR / dist;
+          this.brotherPose.x = GRINCH_ARENA_CENTER_X + dx * s;
+          this.brotherPose.z = GRINCH_ARENA_CENTER_Z + dz * s;
+        }
+        if (this.brotherPose.z < -97.5) this.brotherPose.z = -97.5;
+        return;
+      }
+      const distFromCenter = Math.hypot(this.brotherPose.x, this.brotherPose.z);
+      const maxDist = VILLAGE_RADIUS - PLAYER_RADIUS;
+      if (distFromCenter > maxDist && distFromCenter > 1e-3) {
+        const scale = maxDist / distFromCenter;
+        this.brotherPose.x *= scale;
+        this.brotherPose.z *= scale;
+      }
+      for (const col of COLLIDERS) {
+        const dx = this.brotherPose.x - col.x;
+        const dz = this.brotherPose.z - col.z;
+        const dist = Math.hypot(dx, dz);
+        const minDist = col.radius + PLAYER_RADIUS;
+        if (dist < minDist && dist > 1e-4) {
+          const push = (minDist - dist) / dist;
+          this.brotherPose.x += dx * push;
+          this.brotherPose.z += dz * push;
+        }
+      }
+    }
+    findLukeCoopAimTarget(fwdX, fwdZ) {
+      let bestId = null;
+      let bestScore = Infinity;
+      const lx = this.brotherPose.x;
+      const lz = this.brotherPose.z;
+      for (const target of this.targets) {
+        if (!target.visible) continue;
+        if (target.activated && target.kind !== "bell") continue;
+        if (target.kind !== "bell" && target.kind !== "trap_lever" && target.kind !== "frosted_lantern" && target.kind !== "peace_table" && target.kind !== "sleigh_latch" && target.kind !== "grinch_cloud") {
+          continue;
+        }
+        const dx = target.x - lx;
+        const dz = target.z - lz;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.8 || d > 34) continue;
+        const angle = Math.acos(Math.max(-1, Math.min(1, (dx * fwdX + dz * fwdZ) / d)));
+        if (angle <= AIM_ASSIST_CONE) {
+          const score = angle * 10 + d * 0.12;
+          if (score < bestScore) {
+            bestScore = score;
+            bestId = target.id;
+          }
+        }
+      }
+      if (this.phase === "explore") {
+        for (const mob of this.minecraftMobs) {
+          const dx = mob.x - lx;
+          const dz = mob.z - lz;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.8 || d > 34) continue;
+          const angle = Math.acos(Math.max(-1, Math.min(1, (dx * fwdX + dz * fwdZ) / d)));
+          if (angle <= AIM_ASSIST_CONE) {
+            const score = angle * 10 + d * 0.12 + 0.15;
+            if (score < bestScore) {
+              bestScore = score;
+              bestId = mob.id;
+            }
+          }
+        }
+      }
+      return bestId;
+    }
+    launchPlayer2Snowball(fwdX, fwdZ) {
+      const lx = this.brotherPose.x;
+      const ly = EYE_HEIGHT - 0.15 + this.p2JumpY;
+      const lz = this.brotherPose.z;
+      let dirX = fwdX;
+      let dirY = 0.08;
+      let dirZ = fwdZ;
+      if (this.p2AimTargetId) {
+        const target = this.targets.find((item) => item.id === this.p2AimTargetId && item.visible);
+        const mob = !target ? this.minecraftMobs.find((m) => m.id === this.p2AimTargetId) : void 0;
+        if (target) {
+          const dx = target.x - lx;
+          const dy = target.y - ly;
+          const dz = target.z - lz;
+          const len2 = Math.hypot(dx, dy, dz);
+          if (len2 > 0.1) {
+            dirX = dx / len2;
+            dirY = dy / len2;
+            dirZ = dz / len2;
+          }
+        } else if (mob) {
+          const dx = mob.x - lx;
+          const dy = 1.45 - ly;
+          const dz = mob.z - lz;
+          const len2 = Math.hypot(dx, dy, dz);
+          if (len2 > 0.1) {
+            dirX = dx / len2;
+            dirY = dy / len2;
+            dirZ = dz / len2;
+          }
+        }
+      }
+      const len = Math.hypot(dirX, dirY, dirZ) || 1;
+      const speed = this.superLauncher ? SNOWBALL_SPEED * 1.18 : SNOWBALL_SPEED;
+      this.snowballs.push({
+        id: this.nextProjectileId++,
+        kind: "snowball",
+        x: lx + fwdX * 0.9,
+        y: ly,
+        z: lz + fwdZ * 0.9,
+        vx: dirX / len * speed,
+        vy: dirY / len * speed,
+        vz: dirZ / len * speed,
+        life: 0,
+        maxLife: 1.5,
+        superCharged: this.superLauncher
+      });
+    }
+    updateJumpSprings(dt) {
+      for (const sp of this.jumpSprings) {
+        sp.bounceTimer = Math.max(0, sp.bounceTimer - dt);
+        if (this.jumpY < 0.25 && Math.hypot(this.x - sp.x, this.z - sp.z) <= 1.75) {
+          this.jumpVy = 12.6;
+          this.jumpY = 0.26;
+          sp.bounceTimer = 0.7;
+          this.springBounces += 1;
+          this.speedBoostTimer = Math.max(this.speedBoostTimer, 2.2);
+          this.pushSound("hippo_boing");
+          this.pushVfx({ kind: "shockwave", x: sp.x, y: 0.4, z: sp.z, color: 16766826, scale: 5.5 });
+          this.pushVfx({ kind: "burst", x: sp.x, y: 1.2, z: sp.z, color: 3718648, scale: 3.5 });
+          this.snowballToast = "BOING! Sonic Bumper Spring Mega Jump!";
+          this.snowballToastTimer = 2;
+        }
+        if (this.coopMode && this.p2JumpY < 0.25 && Math.hypot(this.brotherPose.x - sp.x, this.brotherPose.z - sp.z) <= 1.75) {
+          this.p2JumpVy = 12.6;
+          this.p2JumpY = 0.26;
+          sp.bounceTimer = 0.7;
+          this.springBounces += 1;
+          this.pushSound("hippo_boing");
+          this.pushVfx({ kind: "shockwave", x: sp.x, y: 0.4, z: sp.z, color: 16730972, scale: 5.5 });
+        }
+      }
+    }
+    advanceSnowmanPad(pad) {
+      if (pad.stage >= 3) return;
+      pad.stage = pad.stage + 1;
+      this.pushVfx({ kind: "voxel_snow_burst", x: pad.x, y: 0.9 + pad.stage * 0.5, z: pad.z, color: 16777215, scale: 3 });
+      if (pad.stage < 3) {
+        this.pushSound("collect");
+        this.snowballToast = `Rolled Snowman Layer ${pad.stage}/3! Press E again to add the next part!`;
+        this.snowballToastTimer = 2.4;
+      } else {
+        this.pushSound("quest_complete");
+        this.pushVfx({ kind: "heart_bloom", x: pad.x, y: 2.3, z: pad.z, color: 16766826, scale: 5.5 });
+        const totalBuilt = this.snowmanPads.filter((p) => p.stage >= 3).length;
+        this.snowballToast = totalBuilt >= this.snowmanPads.length ? "MASTER SNOWMAN BUILDER! All 3 Holiday Snowmen are cheering!" : `Hooray! Holiday Snowman Built (${totalBuilt}/${this.snowmanPads.length})!`;
+        this.snowballToastTimer = 3.5;
+      }
     }
     updateSnowflakes() {
       for (const sf of this.snowflakes) {
@@ -1970,6 +2469,12 @@ var __ChristmasFpsGame = (() => {
           scale: 3.8
         });
         this.runJohnStarlightScan(fwdX, fwdZ);
+        for (const pad of this.snowmanPads) {
+          if (pad.stage < 3 && Math.hypot(pad.x - this.x, pad.z - this.z) <= 4.6) {
+            this.advanceSnowmanPad(pad);
+            break;
+          }
+        }
         this.launchSnowProjectile(fwdX, fwdZ, "shovel_snow");
       } else {
         this.actionCooldown = this.superLauncher ? 0.24 : 0.32;
@@ -1978,6 +2483,27 @@ var __ChristmasFpsGame = (() => {
       }
     }
     runJohnStarlightScan(fwdX, fwdZ) {
+      for (const letter of this.secretLetters) {
+        if (letter.found) continue;
+        if (Math.hypot(letter.x - this.x, letter.z - this.z) <= 6.2) {
+          letter.found = true;
+          this.saveDirty = true;
+          this.updateGoldenCrownFlag();
+          this.pushSound("quest_complete");
+          this.pushVfx({ kind: "heart_bloom", x: letter.x, y: 1.5, z: letter.z, color: 16766826, scale: 6 });
+          this.dialogue = {
+            speaker: letter.title,
+            text: letter.message,
+            portrait: "img/christmas_tree.jpg",
+            accent: "#ffd76a"
+          };
+          if (this.goldenCrownUnlocked) {
+            this.snowballToast = "ALL 3 SECRET LETTERS FOUND! Golden Christmas Crown Unlocked for John & Luke!";
+            this.snowballToastTimer = 4.5;
+          }
+          return;
+        }
+      }
       let revealedSnowflake = false;
       for (const sf of this.snowflakes) {
         if (sf.collected || sf.revealed) continue;
@@ -2217,21 +2743,44 @@ var __ChristmasFpsGame = (() => {
     updateSonicRings(dt) {
       for (const ring of this.sonicRings) {
         if (ring.collected) {
-          ring.respawnTimer -= dt;
-          if (ring.respawnTimer <= 0) {
-            ring.collected = false;
+          if (!this.seattleLapActive) {
+            ring.respawnTimer -= dt;
+            if (ring.respawnTimer <= 0) {
+              ring.collected = false;
+            }
           }
           continue;
         }
-        if (Math.hypot(this.x - ring.x, this.z - ring.z) <= 2.35) {
+        if (Math.hypot(this.x - ring.x, this.z - ring.z) <= 2.45) {
           ring.collected = true;
           ring.respawnTimer = 10;
           this.sonicRingsCollected += 1;
           this.speedBoostTimer = 3.5;
           this.pushSound("sonic_ring");
           this.pushVfx({ kind: "burst", x: ring.x, y: ring.y, z: ring.z, color: 16766826, scale: 3 });
-          this.snowballToast = `SONIC SPEED BOOST! Golden Rings: ${this.sonicRingsCollected}`;
-          this.snowballToastTimer = 2.4;
+          if (this.seattleLapActive) {
+            this.seattleLapRings += 1;
+            if (this.seattleLapRings >= this.sonicRings.length) {
+              this.seattleLapActive = false;
+              const lapSec = Number(this.seattleLapTime.toFixed(1));
+              if (this.seattleBestLapTime === null || lapSec < this.seattleBestLapTime) {
+                this.seattleBestLapTime = lapSec;
+              }
+              this.seattleFireworksTimer = 4.8;
+              this.pushSound("finale_fanfare");
+              this.pushVfx({ kind: "heart_bloom", x: 0, y: 24, z: 50.5, color: 3718648, scale: 10 });
+              this.pushVfx({ kind: "heart_bloom", x: -5, y: 26, z: 50.5, color: 16766826, scale: 9 });
+              this.snowballToast = `SONIC LAP COMPLETE in ${lapSec.toFixed(1)}s! Sonic, Tails, Knuckles & Amy cheer!`;
+              this.snowballToastTimer = 4.5;
+              for (const r of this.sonicRings) r.respawnTimer = 4.5;
+            } else {
+              this.snowballToast = `Ring ${this.seattleLapRings}/6! Keep zooming!`;
+              this.snowballToastTimer = 1.8;
+            }
+          } else {
+            this.snowballToast = `SONIC SPEED BOOST! Golden Rings: ${this.sonicRingsCollected}`;
+            this.snowballToastTimer = 2.4;
+          }
         }
       }
     }
@@ -2298,6 +2847,14 @@ var __ChristmasFpsGame = (() => {
       mob.knockVz = ball.vz / pushLen * 8.5;
       this.pushSound("minecraft_bonk");
       this.pushVfx({
+        kind: "voxel_snow_burst",
+        x: mob.x,
+        y: 1.65,
+        z: mob.z,
+        color: mob.burstColor,
+        scale: 3.4
+      });
+      this.pushVfx({
         kind: "burst",
         x: mob.x,
         y: 1.5,
@@ -2339,10 +2896,12 @@ var __ChristmasFpsGame = (() => {
         if (this.mcChallengeHits >= 10) {
           this.mcChallengeActive = false;
           this.mcTrophyUnlocked = true;
+          this.diamondShovel = true;
+          this.saveDirty = true;
           this.pushSound("finale_fanfare");
           this.pushVfx({ kind: "heart_bloom", x: -24, y: 3, z: 10, color: 3718648, scale: 9 });
-          this.snowballToast = "CHAMPION! 10/10 Hits! Golden Diamond Trophy Unlocked in MC Park!";
-          this.snowballToastTimer = 4.5;
+          this.snowballToast = "CHAMPION! 10/10 Hits! Steve gifted John the Enchanted DIAMOND SHOVEL & Golden Trophy!";
+          this.snowballToastTimer = 4.8;
           return;
         }
         this.snowballToast = `${mob.reactionLine} (Challenge ${this.mcChallengeHits}/10!)`;
@@ -2519,704 +3078,6 @@ var __ChristmasFpsGame = (() => {
     }
   };
 
-  // christmas_game/ts/hud.ts
-  function drawFpsHudOverlay(canvas, sim) {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    if (sim.phase !== "explore" && sim.phase !== "grinch_showdown") return;
-    drawCrosshair(ctx, w, h, sim);
-    if (sim.phase === "explore") {
-      drawMiniRadar(ctx, w, h, sim);
-    }
-  }
-  function drawCrosshair(ctx, w, h, sim) {
-    const cx = w * 0.5;
-    const cy = h * 0.5;
-    const locked = sim.aimTargetId !== null;
-    ctx.save();
-    ctx.translate(cx, cy);
-    if (sim.scanPulse > 0.01) {
-      const r = 24 + (1 - sim.scanPulse) * Math.min(w, h) * 0.36;
-      ctx.strokeStyle = `rgba(255, 224, 118, ${sim.scanPulse * 0.65})`;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = locked ? "#ffd95e" : "rgba(255, 255, 255, 0.82)";
-    ctx.lineWidth = locked ? 3 : 2;
-    const ringR = locked ? 18 + Math.sin(sim.elapsed * 12) * 2.5 : 10;
-    ctx.beginPath();
-    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 4; i += 1) {
-      const a = i * Math.PI / 2 + (locked ? sim.elapsed * 2 : 0);
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * (ringR - 4), Math.sin(a) * (ringR - 4));
-      ctx.lineTo(Math.cos(a) * (ringR + 7), Math.sin(a) * (ringR + 7));
-      ctx.stroke();
-    }
-    ctx.fillStyle = locked ? "#fff3a6" : "#ffffff";
-    ctx.beginPath();
-    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-  function drawMiniRadar(ctx, w, _h, sim) {
-    const radius = w < 520 ? 44 : 56;
-    const cx = w - radius - 16;
-    const cy = radius + 82;
-    const scale = (radius - 8) / VILLAGE_RADIUS;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.fillStyle = "rgba(10, 22, 44, 0.72)";
-    ctx.strokeStyle = "rgba(255, 226, 130, 0.75)";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.save();
-    ctx.rotate(-sim.yaw);
-    for (const lm of LANDMARKS) {
-      const rx = (lm.x - sim.x) * scale;
-      const rz = (lm.z - sim.z) * scale;
-      const dist = Math.hypot(rx, rz);
-      const maxR = radius - 7;
-      const clampScale = dist > maxR && dist > 0.01 ? maxR / dist : 1;
-      const px = rx * clampScale;
-      const py = rz * clampScale;
-      ctx.fillStyle = lm.beaconHex;
-      ctx.beginPath();
-      ctx.arc(px, py, lm.id === sim.trackedZone ? 5.2 : 3.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (const mob of sim.minecraftMobs) {
-      const mx = (mob.x - sim.x) * scale;
-      const mz = (mob.z - sim.z) * scale;
-      const dist = Math.hypot(mx, mz);
-      if (dist > radius - 8) continue;
-      ctx.fillStyle = "#4ade80";
-      ctx.fillRect(mx - 2.5, mz - 2.5, 5, 5);
-    }
-    const sx = (sim.saberPose.x - sim.x) * scale;
-    const sz = (sim.saberPose.z - sim.z) * scale;
-    ctx.fillStyle = "#ffe08a";
-    ctx.beginPath();
-    ctx.arc(sx, sz, 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.moveTo(0, -7);
-    ctx.lineTo(5, 5);
-    ctx.lineTo(0, 2);
-    ctx.lineTo(-5, 5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // christmas_game/ts/keepsake.ts
-  function sanitizeKeepsakeNote(raw) {
-    if (!raw) return "";
-    return raw.replace(/\s+/g, " ").trim().slice(0, 64);
-  }
-  function buildKeepsakeSpec(snap, rawNote) {
-    const squadNames = snap.squadUnlocked.length > 0 ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ") : "Saber, Santa, Rudolph, Hippo, Tom & Jerry, Pokemon Trio";
-    return {
-      width: 1080,
-      height: 1440,
-      headline: "Merry Christmas 2026, John & Luke!",
-      subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
-      squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`,
-      customNote: sanitizeKeepsakeNote(rawNote)
-    };
-  }
-  function loadImageSafe(url) {
-    return new Promise((resolve) => {
-      if (typeof Image === "undefined") {
-        resolve(null);
-        return;
-      }
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = url;
-    });
-  }
-  async function renderKeepsakeCanvas(snap, customNote) {
-    if (typeof document === "undefined") return null;
-    const spec = buildKeepsakeSpec(snap, customNote);
-    const canvas = document.createElement("canvas");
-    canvas.width = spec.width;
-    canvas.height = spec.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    const bg = ctx.createLinearGradient(0, 0, 0, spec.height);
-    bg.addColorStop(0, "#0b1a3d");
-    bg.addColorStop(0.55, "#193a72");
-    bg.addColorStop(1, "#0d2248");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, spec.width, spec.height);
-    ctx.strokeStyle = "#ffd76a";
-    ctx.lineWidth = 14;
-    ctx.strokeRect(28, 28, spec.width - 56, spec.height - 56);
-    ctx.strokeStyle = "rgba(255, 215, 106, 0.45)";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(48, 48, spec.width - 96, spec.height - 96);
-    for (let i = 0; i < 80; i += 1) {
-      const x = (i * 137 + 60) % (spec.width - 120) + 60;
-      const y = (i * 193 + 70) % (spec.height - 140) + 70;
-      ctx.fillStyle = i % 3 === 0 ? "rgba(255, 224, 118, 0.65)" : "rgba(255, 255, 255, 0.55)";
-      ctx.beginPath();
-      ctx.arc(x, y, i % 4 === 0 ? 5 : 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = "#ffd76a";
-    ctx.beginPath();
-    ctx.roundRect(270, 82, 540, 56, 28);
-    ctx.fill();
-    ctx.fillStyle = "#162544";
-    ctx.font = "bold 28px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("OPERATION SAVE CHRISTMAS 2026", 540, 110);
-    ctx.fillStyle = "#fff9e6";
-    ctx.font = "bold 50px sans-serif";
-    ctx.fillText(spec.headline, 540, 198);
-    const [treeImg, saberImg, rudolphImg, hippoImg] = await Promise.all([
-      loadImageSafe("img/christmas_tree.jpg"),
-      loadImageSafe("img/saber_side.jpg"),
-      loadImageSafe("img/rudolph_jingle.jpg"),
-      loadImageSafe("img/christmas_hippo.jpg")
-    ]);
-    drawFramedPhoto(ctx, treeImg, 130, 260, 480, 640);
-    drawFramedPhoto(ctx, saberImg, 645, 260, 305, 230);
-    drawFramedPhoto(ctx, rudolphImg, 645, 515, 305, 180);
-    drawFramedPhoto(ctx, hippoImg, 645, 720, 305, 180);
-    ctx.fillStyle = "rgba(18, 42, 84, 0.9)";
-    ctx.strokeStyle = "#ff6f91";
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.roundRect(100, 955, 880, 145, 26);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#ffe585";
-    ctx.font = "bold 34px sans-serif";
-    ctx.fillText("The Grinch's Heart Grew THREE Sizes!", 540, 1005);
-    ctx.fillStyle = "#e6f2ff";
-    ctx.font = "bold 26px sans-serif";
-    ctx.fillText(spec.subtitle, 540, 1058);
-    ctx.fillStyle = "#dceaff";
-    ctx.font = "bold 24px sans-serif";
-    ctx.fillText("Heroes: John (Star Scout) & Luke (Buddy Captain)", 540, 1185);
-    ctx.fillStyle = "#ffd76a";
-    ctx.font = "22px sans-serif";
-    ctx.fillText(spec.squadLine.slice(0, 74), 540, 1235);
-    if (spec.squadLine.length > 74) {
-      ctx.fillText(spec.squadLine.slice(74), 540, 1270);
-    }
-    if (spec.customNote) {
-      ctx.fillStyle = "#fff3a6";
-      ctx.font = "italic bold 28px sans-serif";
-      ctx.fillText(`"${spec.customNote}"`, 540, 1318);
-    }
-    ctx.fillStyle = "rgba(255, 249, 230, 0.8)";
-    ctx.font = "italic 22px sans-serif";
-    ctx.fillText("Snowflake Village 3D Adventure - Family Keepsake", 540, 1368);
-    return canvas;
-  }
-  function drawFramedPhoto(ctx, img, x, y, w, h) {
-    ctx.save();
-    ctx.fillStyle = "#162952";
-    ctx.strokeStyle = "#ffd76a";
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 20);
-    ctx.fill();
-    ctx.stroke();
-    if (img) {
-      ctx.beginPath();
-      ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 16);
-      ctx.clip();
-      const scale = Math.max(w / img.width, h / img.height);
-      const dw = img.width * scale;
-      const dh = img.height * scale;
-      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-    }
-    ctx.restore();
-  }
-  async function exportKeepsakePng(snap, customNote) {
-    const canvas = await renderKeepsakeCanvas(snap, customNote);
-    if (!canvas || typeof document === "undefined") return false;
-    try {
-      const dataUrl = canvas.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.download = "merry-christmas-2026-john-and-luke.png";
-      link.href = dataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  // christmas_game/ts/music3d.ts
-  var C_MAJ = [60, 64, 67];
-  var F_MAJ = [60, 65, 69];
-  var G_MAJ = [59, 62, 67];
-  var G7 = [59, 65, 67];
-  var D_MIN = [62, 65, 69];
-  var A_MIN = [60, 64, 69];
-  var CHRISTMAS_SONGS = [
-    {
-      id: "rudolph",
-      title: "Rudolph the Red-Nosed Reindeer",
-      bpm: 136,
-      notes: [
-        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 69, beats: 1 },
-        { midi: 67, beats: 0.5 },
-        { midi: 64, beats: 1, bass: 55 },
-        { midi: 72, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 69, beats: 1 },
-        { midi: 67, beats: 2, bass: 55 },
-        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 1, bass: 55 },
-        { midi: 72, beats: 1 },
-        { midi: 71, beats: 3, bass: 50, chord: G7 },
-        { midi: 0, beats: 1 },
-        { midi: 65, beats: 0.5, bass: 50, chord: G7 },
-        { midi: 67, beats: 1 },
-        { midi: 65, beats: 0.5 },
-        { midi: 62, beats: 1, bass: 55 },
-        { midi: 71, beats: 1, bass: 50, chord: G7 },
-        { midi: 69, beats: 1 },
-        { midi: 67, beats: 2, bass: 55 },
-        { midi: 67, beats: 0.5, bass: 50, chord: G7 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 1, bass: 55 },
-        { midi: 69, beats: 1 },
-        { midi: 64, beats: 3, bass: 48, chord: C_MAJ },
-        { midi: 0, beats: 1 },
-        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 69, beats: 1 },
-        { midi: 67, beats: 0.5 },
-        { midi: 64, beats: 1, bass: 55 },
-        { midi: 72, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 69, beats: 1 },
-        { midi: 67, beats: 2, bass: 55 },
-        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 1, bass: 55 },
-        { midi: 72, beats: 1 },
-        { midi: 71, beats: 3, bass: 50, chord: G7 },
-        { midi: 0, beats: 1 },
-        { midi: 65, beats: 0.5, bass: 50, chord: G7 },
-        { midi: 67, beats: 1 },
-        { midi: 65, beats: 0.5 },
-        { midi: 62, beats: 1, bass: 55 },
-        { midi: 71, beats: 1, bass: 50, chord: G7 },
-        { midi: 69, beats: 1 },
-        { midi: 67, beats: 2, bass: 55 },
-        { midi: 67, beats: 0.5, bass: 55, chord: G7 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 1, bass: 55 },
-        { midi: 74, beats: 1 },
-        { midi: 72, beats: 3, bass: 48, chord: C_MAJ },
-        { midi: 0, beats: 1 }
-      ]
-    },
-    {
-      id: "hippo_song",
-      title: "I Want a Hippopotamus for Christmas",
-      bpm: 148,
-      notes: [
-        // Playful bouncy motif: "I want a hip-po-pot-a-mus for Christ-mas"
-        { midi: 60, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 64, beats: 0.5 },
-        { midi: 67, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5, bass: 55 },
-        { midi: 64, beats: 0.5 },
-        { midi: 67, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 72, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 69, beats: 1 },
-        { midi: 67, beats: 1.5, bass: 55 },
-        { midi: 0, beats: 0.5 },
-        // "On-ly a hip-po-pot-a-mus will do!"
-        { midi: 65, beats: 0.5, bass: 53, chord: F_MAJ },
-        { midi: 69, beats: 0.5 },
-        { midi: 65, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 64, beats: 0.5 },
-        { midi: 60, beats: 0.5 },
-        { midi: 64, beats: 0.5 },
-        { midi: 62, beats: 1, bass: 50, chord: G7 },
-        { midi: 67, beats: 2, bass: 55 },
-        { midi: 0, beats: 1 },
-        // "No cro-co-diles, no rhi-no-ce-ro-ses"
-        { midi: 64, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 67, beats: 0.5 },
-        { midi: 72, beats: 1 },
-        { midi: 71, beats: 0.5, bass: 55, chord: G_MAJ },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 1 },
-        { midi: 65, beats: 0.5, bass: 53, chord: F_MAJ },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 64, beats: 0.5 },
-        { midi: 62, beats: 1, bass: 50, chord: G7 },
-        { midi: 67, beats: 1 },
-        { midi: 72, beats: 2.5, bass: 48, chord: C_MAJ },
-        { midi: 0, beats: 0.5 }
-      ]
-    },
-    {
-      id: "jingle_bells",
-      title: "Jingle Bells",
-      bpm: 146,
-      notes: [
-        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 64, beats: 1 },
-        { midi: 64, beats: 2, bass: 55 },
-        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 64, beats: 1 },
-        { midi: 64, beats: 2, bass: 55 },
-        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 67, beats: 1 },
-        { midi: 60, beats: 1.5, bass: 55 },
-        { midi: 62, beats: 0.5 },
-        { midi: 64, beats: 3.5, bass: 48, chord: C_MAJ },
-        { midi: 0, beats: 0.5 },
-        { midi: 65, beats: 1, bass: 53, chord: F_MAJ },
-        { midi: 65, beats: 1 },
-        { midi: 65, beats: 1.5, bass: 48 },
-        { midi: 65, beats: 0.5 },
-        { midi: 65, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 64, beats: 1 },
-        { midi: 64, beats: 1, bass: 55 },
-        { midi: 64, beats: 0.5 },
-        { midi: 64, beats: 0.5 },
-        { midi: 67, beats: 1, bass: 55, chord: G7 },
-        { midi: 67, beats: 1 },
-        { midi: 65, beats: 1, bass: 55 },
-        { midi: 62, beats: 1 },
-        { midi: 60, beats: 3.5, bass: 48, chord: C_MAJ },
-        { midi: 0, beats: 0.5 }
-      ]
-    },
-    {
-      id: "frosty",
-      title: "Frosty the Snowman",
-      bpm: 138,
-      notes: [
-        { midi: 67, beats: 2, bass: 48, chord: C_MAJ },
-        { midi: 64, beats: 1.5 },
-        { midi: 65, beats: 0.5 },
-        { midi: 67, beats: 1, bass: 55 },
-        { midi: 72, beats: 2, bass: 48, chord: C_MAJ },
-        { midi: 71, beats: 0.5 },
-        { midi: 72, beats: 0.5 },
-        { midi: 74, beats: 1, bass: 53, chord: F_MAJ },
-        { midi: 72, beats: 1 },
-        { midi: 71, beats: 1, bass: 55, chord: G_MAJ },
-        { midi: 69, beats: 1 },
-        { midi: 67, beats: 3, bass: 48, chord: C_MAJ },
-        { midi: 0, beats: 1 },
-        { midi: 71, beats: 0.5, bass: 53, chord: F_MAJ },
-        { midi: 72, beats: 0.5 },
-        { midi: 74, beats: 1 },
-        { midi: 72, beats: 1 },
-        { midi: 71, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 1.5 },
-        { midi: 64, beats: 0.5, bass: 55 },
-        { midi: 67, beats: 0.5 },
-        { midi: 69, beats: 1, bass: 53, chord: F_MAJ },
-        { midi: 67, beats: 1 },
-        { midi: 65, beats: 1, bass: 55, chord: G7 },
-        { midi: 64, beats: 1 },
-        { midi: 62, beats: 1 },
-        { midi: 60, beats: 3, bass: 48, chord: C_MAJ },
-        { midi: 0, beats: 1 }
-      ]
-    },
-    {
-      id: "santa_claus",
-      title: "Santa Claus Is Comin' to Town",
-      bpm: 142,
-      notes: [
-        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 64, beats: 0.5 },
-        { midi: 65, beats: 0.5 },
-        { midi: 67, beats: 1, bass: 55 },
-        { midi: 67, beats: 1 },
-        { midi: 67, beats: 0.5, bass: 53, chord: F_MAJ },
-        { midi: 69, beats: 0.5 },
-        { midi: 71, beats: 0.5 },
-        { midi: 72, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 72, beats: 1.5 },
-        { midi: 64, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 65, beats: 0.5 },
-        { midi: 67, beats: 1, bass: 55 },
-        { midi: 67, beats: 1 },
-        { midi: 67, beats: 0.5, bass: 53, chord: F_MAJ },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5 },
-        { midi: 65, beats: 1, bass: 50, chord: D_MIN },
-        { midi: 65, beats: 1.5 },
-        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 67, beats: 1 },
-        { midi: 60, beats: 1, bass: 57, chord: A_MIN },
-        { midi: 64, beats: 1 },
-        { midi: 62, beats: 1, bass: 50, chord: D_MIN },
-        { midi: 65, beats: 1, bass: 55, chord: G7 },
-        { midi: 59, beats: 1 },
-        { midi: 60, beats: 3, bass: 48, chord: C_MAJ },
-        { midi: 0, beats: 1 }
-      ]
-    },
-    {
-      id: "we_wish",
-      title: "We Wish You a Merry Christmas",
-      bpm: 138,
-      notes: [
-        { midi: 62, beats: 1, bass: 55, chord: G_MAJ },
-        { midi: 67, beats: 1, bass: 55 },
-        { midi: 67, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5 },
-        { midi: 66, beats: 0.5 },
-        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
-        { midi: 64, beats: 1 },
-        { midi: 64, beats: 1, bass: 57, chord: A_MIN },
-        { midi: 69, beats: 1, bass: 57 },
-        { midi: 69, beats: 0.5 },
-        { midi: 71, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 0.5 },
-        { midi: 66, beats: 1, bass: 50, chord: D_MIN },
-        { midi: 62, beats: 1 },
-        { midi: 62, beats: 1, bass: 59, chord: G_MAJ },
-        { midi: 71, beats: 1, bass: 59 },
-        { midi: 71, beats: 0.5 },
-        { midi: 72, beats: 0.5 },
-        { midi: 71, beats: 0.5 },
-        { midi: 69, beats: 0.5 },
-        { midi: 67, beats: 1, bass: 52, chord: C_MAJ },
-        { midi: 64, beats: 1 },
-        { midi: 62, beats: 0.5, bass: 48, chord: C_MAJ },
-        { midi: 62, beats: 0.5 },
-        { midi: 64, beats: 1, bass: 50, chord: D_MIN },
-        { midi: 69, beats: 1 },
-        { midi: 66, beats: 1, bass: 50, chord: G7 },
-        { midi: 67, beats: 2.5, bass: 55, chord: G_MAJ },
-        { midi: 0, beats: 0.5 }
-      ]
-    }
-  ];
-  function midiToFreq(midi) {
-    return 440 * Math.pow(2, (midi - 69) / 12);
-  }
-  var HolidayMusic = class {
-    constructor() {
-      this.enabled = true;
-      this.songIndex = 0;
-      this.tempoScale = 1;
-      this.ctx = null;
-      this.noteIndex = 0;
-      this.nextNoteTime = 0;
-      this.running = false;
-    }
-    get currentSong() {
-      return CHRISTMAS_SONGS[this.songIndex % CHRISTMAS_SONGS.length];
-    }
-    unlock(sharedCtx) {
-      if (sharedCtx) {
-        this.ctx = sharedCtx;
-      } else if (!this.ctx && typeof window !== "undefined") {
-        const AudioCtor = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtor) {
-          try {
-            this.ctx = new AudioCtor();
-          } catch {
-            this.ctx = null;
-          }
-        }
-      }
-      if (this.ctx && this.ctx.state === "suspended") {
-        void this.ctx.resume().catch(() => void 0);
-      }
-    }
-    start() {
-      this.running = true;
-      if (this.ctx) {
-        this.nextNoteTime = Math.max(this.ctx.currentTime + 0.05, this.nextNoteTime);
-      }
-    }
-    stop() {
-      this.running = false;
-    }
-    setBossTempo(isBoss) {
-      this.tempoScale = isBoss ? 1.12 : 1;
-    }
-    nextSong() {
-      this.songIndex = (this.songIndex + 1) % CHRISTMAS_SONGS.length;
-      this.noteIndex = 0;
-      if (this.ctx) {
-        this.nextNoteTime = this.ctx.currentTime + 0.08;
-      }
-      return this.currentSong;
-    }
-    selectSong(id) {
-      const idx = CHRISTMAS_SONGS.findIndex((s) => s.id === id);
-      if (idx >= 0 && idx !== this.songIndex) {
-        this.songIndex = idx;
-        this.noteIndex = 0;
-        if (this.ctx) {
-          this.nextNoteTime = this.ctx.currentTime + 0.1;
-        }
-      }
-    }
-    tick() {
-      if (!this.running || !this.enabled || !this.ctx) return;
-      if (this.ctx.state !== "running") return;
-      const now = this.ctx.currentTime;
-      if (this.nextNoteTime < now - 0.5) {
-        this.nextNoteTime = now + 0.06;
-      }
-      const lookAhead = 0.28;
-      while (this.nextNoteTime < now + lookAhead) {
-        const song = this.currentSong;
-        const note = song.notes[this.noteIndex];
-        const secPerBeat = 60 / (song.bpm * this.tempoScale);
-        const dur = note.beats * secPerBeat;
-        if (note.midi > 0) {
-          this.scheduleBellNote(midiToFreq(note.midi), this.nextNoteTime, dur);
-        }
-        if (note.chord && note.chord.length > 0) {
-          for (let c = 0; c < note.chord.length; c += 1) {
-            this.scheduleChordVoice(
-              midiToFreq(note.chord[c]),
-              this.nextNoteTime + c * 0.032,
-              Math.min(dur * 2.2, 0.85)
-            );
-          }
-        }
-        if (note.bass && note.bass > 0) {
-          this.scheduleWarmBass(midiToFreq(note.bass), this.nextNoteTime, Math.min(dur * 2, 0.9));
-          this.scheduleSleighTick(this.nextNoteTime);
-        }
-        this.nextNoteTime += dur;
-        this.noteIndex += 1;
-        if (this.noteIndex >= song.notes.length) {
-          this.noteIndex = 0;
-          this.songIndex = (this.songIndex + 1) % CHRISTMAS_SONGS.length;
-        }
-      }
-    }
-    scheduleBellNote(freq, startTime, duration) {
-      if (!this.ctx) return;
-      try {
-        const osc = this.ctx.createOscillator();
-        const overtone = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        const overGain = this.ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, startTime);
-        overtone.type = "sine";
-        overtone.frequency.setValueAtTime(freq * 2, startTime);
-        const rel = Math.max(0.16, Math.min(duration * 0.95, 0.72));
-        gain.gain.setValueAtTime(1e-4, startTime);
-        gain.gain.linearRampToValueAtTime(0.062, startTime + 0.014);
-        gain.gain.exponentialRampToValueAtTime(1e-4, startTime + rel);
-        overGain.gain.setValueAtTime(1e-4, startTime);
-        overGain.gain.linearRampToValueAtTime(0.02, startTime + 0.01);
-        overGain.gain.exponentialRampToValueAtTime(1e-4, startTime + rel * 0.65);
-        osc.connect(gain);
-        overtone.connect(overGain);
-        gain.connect(this.ctx.destination);
-        overGain.connect(this.ctx.destination);
-        osc.start(startTime);
-        overtone.start(startTime);
-        osc.stop(startTime + rel + 0.03);
-        overtone.stop(startTime + rel + 0.03);
-      } catch {
-      }
-    }
-    scheduleChordVoice(freq, startTime, duration) {
-      if (!this.ctx) return;
-      try {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, startTime);
-        gain.gain.setValueAtTime(1e-4, startTime);
-        gain.gain.linearRampToValueAtTime(0.018, startTime + 0.025);
-        gain.gain.exponentialRampToValueAtTime(1e-4, startTime + duration);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(startTime);
-        osc.stop(startTime + duration + 0.03);
-      } catch {
-      }
-    }
-    scheduleWarmBass(freq, startTime, duration) {
-      if (!this.ctx) return;
-      try {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, startTime);
-        gain.gain.setValueAtTime(1e-4, startTime);
-        gain.gain.linearRampToValueAtTime(0.038, startTime + 0.03);
-        gain.gain.exponentialRampToValueAtTime(1e-4, startTime + duration);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(startTime);
-        osc.stop(startTime + duration + 0.03);
-      } catch {
-      }
-    }
-    scheduleSleighTick(startTime) {
-      if (!this.ctx) return;
-      try {
-        for (let i = 0; i < 2; i += 1) {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(i === 0 ? 3520 : 4186, startTime + i * 0.018);
-          gain.gain.setValueAtTime(1e-4, startTime + i * 0.018);
-          gain.gain.linearRampToValueAtTime(0.01, startTime + i * 0.018 + 5e-3);
-          gain.gain.exponentialRampToValueAtTime(1e-4, startTime + i * 0.018 + 0.07);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(startTime + i * 0.018);
-          osc.stop(startTime + i * 0.018 + 0.085);
-        }
-      } catch {
-      }
-    }
-  };
-
   // node_modules/three/build/three.core.js
   var REVISION = "187";
   var CullFaceNone = 0;
@@ -3273,6 +3134,8 @@ var __ChristmasFpsGame = (() => {
   var CustomToneMapping = 5;
   var AgXToneMapping = 6;
   var NeutralToneMapping = 7;
+  var AttachedBindMode = "attached";
+  var DetachedBindMode = "detached";
   var UVMapping = 300;
   var CubeReflectionMapping = 301;
   var CubeRefractionMapping = 302;
@@ -3353,6 +3216,10 @@ var __ChristmasFpsGame = (() => {
   var ZeroCurvatureEnding = 2400;
   var ZeroSlopeEnding = 2401;
   var WrapAroundEnding = 2402;
+  var NormalAnimationBlendMode = 2500;
+  var TrianglesDrawMode = 0;
+  var TriangleStripDrawMode = 1;
+  var TriangleFanDrawMode = 2;
   var BasicDepthPacking = 3200;
   var TangentSpaceNormalMap = 0;
   var ObjectSpaceNormalMap = 1;
@@ -3541,6 +3408,7 @@ var __ChristmasFpsGame = (() => {
     }
   };
   var _lut = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "0a", "0b", "0c", "0d", "0e", "0f", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "1a", "1b", "1c", "1d", "1e", "1f", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "2a", "2b", "2c", "2d", "2e", "2f", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "3a", "3b", "3c", "3d", "3e", "3f", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "4a", "4b", "4c", "4d", "4e", "4f", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "5a", "5b", "5c", "5d", "5e", "5f", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "6a", "6b", "6c", "6d", "6e", "6f", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "7a", "7b", "7c", "7d", "7e", "7f", "80", "81", "82", "83", "84", "85", "86", "87", "88", "89", "8a", "8b", "8c", "8d", "8e", "8f", "90", "91", "92", "93", "94", "95", "96", "97", "98", "99", "9a", "9b", "9c", "9d", "9e", "9f", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "aa", "ab", "ac", "ad", "ae", "af", "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "ba", "bb", "bc", "bd", "be", "bf", "c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "ca", "cb", "cc", "cd", "ce", "cf", "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "da", "db", "dc", "dd", "de", "df", "e0", "e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9", "ea", "eb", "ec", "ed", "ee", "ef", "f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "fa", "fb", "fc", "fd", "fe", "ff"];
+  var _seed = 1234567;
   var DEG2RAD = Math.PI / 180;
   var RAD2DEG = 180 / Math.PI;
   function generateUUID() {
@@ -3557,11 +3425,101 @@ var __ChristmasFpsGame = (() => {
   function euclideanModulo(n, m) {
     return (n % m + m) % m;
   }
+  function mapLinear(x, a1, a2, b1, b2) {
+    return b1 + (x - a1) * (b2 - b1) / (a2 - a1);
+  }
+  function inverseLerp(x, y, value) {
+    if (x !== y) {
+      return (value - x) / (y - x);
+    } else {
+      return 0;
+    }
+  }
   function lerp(x, y, t) {
     return (1 - t) * x + t * y;
   }
+  function damp(x, y, lambda, dt) {
+    return lerp(x, y, 1 - Math.exp(-lambda * dt));
+  }
+  function pingpong(x, length = 1) {
+    return length - Math.abs(euclideanModulo(x, length * 2) - length);
+  }
+  function smoothstep(x, min, max) {
+    if (x <= min) return 0;
+    if (x >= max) return 1;
+    x = (x - min) / (max - min);
+    return x * x * (3 - 2 * x);
+  }
+  function smootherstep(x, min, max) {
+    if (x <= min) return 0;
+    if (x >= max) return 1;
+    x = (x - min) / (max - min);
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  }
+  function randInt(low, high) {
+    return low + Math.floor(Math.random() * (high - low + 1));
+  }
+  function randFloat(low, high) {
+    return low + Math.random() * (high - low);
+  }
+  function randFloatSpread(range) {
+    return range * (0.5 - Math.random());
+  }
+  function seededRandom(s) {
+    if (s !== void 0) _seed = s;
+    let t = _seed += 1831565813;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  function degToRad(degrees) {
+    return degrees * DEG2RAD;
+  }
+  function radToDeg(radians) {
+    return radians * RAD2DEG;
+  }
+  function isPowerOfTwo(value) {
+    return value > 0 && Number.isInteger(value) && 2 ** Math.round(Math.log2(value)) === value;
+  }
+  function ceilPowerOfTwo(value) {
+    return Math.pow(2, Math.ceil(Math.log(value) / Math.LN2));
+  }
   function floorPowerOfTwo(value) {
     return Math.pow(2, Math.floor(Math.log(value) / Math.LN2));
+  }
+  function setQuaternionFromProperEuler(q, a, b, c, order) {
+    const cos = Math.cos;
+    const sin = Math.sin;
+    const c2 = cos(b / 2);
+    const s2 = sin(b / 2);
+    const c13 = cos((a + c) / 2);
+    const s13 = sin((a + c) / 2);
+    const c1_3 = cos((a - c) / 2);
+    const s1_3 = sin((a - c) / 2);
+    const c3_1 = cos((c - a) / 2);
+    const s3_1 = sin((c - a) / 2);
+    switch (order) {
+      case "XYX":
+        q.set(c2 * s13, s2 * c1_3, s2 * s1_3, c2 * c13);
+        break;
+      case "YZY":
+        q.set(s2 * s1_3, c2 * s13, s2 * c1_3, c2 * c13);
+        break;
+      case "ZXZ":
+        q.set(s2 * c1_3, s2 * s1_3, c2 * s13, c2 * c13);
+        break;
+      case "XZX":
+        q.set(c2 * s13, s2 * s3_1, s2 * c3_1, c2 * c13);
+        break;
+      case "YXY":
+        q.set(s2 * c3_1, c2 * s13, s2 * s3_1, c2 * c13);
+        break;
+      case "ZYZ":
+        q.set(s2 * s3_1, s2 * c3_1, c2 * s13, c2 * c13);
+        break;
+      default:
+        warn("MathUtils: .setQuaternionFromProperEuler() encountered an unknown order: " + order);
+    }
   }
   function getNormalizationScale(array) {
     switch (array.constructor) {
@@ -3594,6 +3552,250 @@ var __ChristmasFpsGame = (() => {
     if (scale === void 0) throw new Error("THREE.MathUtils: Invalid component type.");
     return Math.round(value * scale);
   }
+  var MathUtils = {
+    DEG2RAD,
+    RAD2DEG,
+    /**
+     * Generate a [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier)
+     * (universally unique identifier).
+     *
+     * @static
+     * @method
+     * @return {string} The UUID.
+     */
+    generateUUID,
+    /**
+     * Clamps the given value between min and max.
+     *
+     * @static
+     * @method
+     * @param {number} value - The value to clamp.
+     * @param {number} min - The min value.
+     * @param {number} max - The max value.
+     * @return {number} The clamped value.
+     */
+    clamp,
+    /**
+     * Computes the Euclidean modulo of the given parameters that
+     * is `( ( n % m ) + m ) % m`.
+     *
+     * @static
+     * @method
+     * @param {number} n - The first parameter.
+     * @param {number} m - The second parameter.
+     * @return {number} The Euclidean modulo.
+     */
+    euclideanModulo,
+    /**
+     * Performs a linear mapping from range `<a1, a2>` to range `<b1, b2>`
+     * for the given value.
+     *
+     * @static
+     * @method
+     * @param {number} x - The value to be mapped.
+     * @param {number} a1 - Minimum value for range A.
+     * @param {number} a2 - Maximum value for range A.
+     * @param {number} b1 - Minimum value for range B.
+     * @param {number} b2 - Maximum value for range B.
+     * @return {number} The mapped value.
+     */
+    mapLinear,
+    /**
+     * Returns the percentage in the closed interval `[0, 1]` of the given value
+     * between the start and end point.
+     *
+     * @static
+     * @method
+     * @param {number} x - The start point
+     * @param {number} y - The end point.
+     * @param {number} value - A value between start and end.
+     * @return {number} The interpolation factor.
+     */
+    inverseLerp,
+    /**
+     * Returns a value linearly interpolated from two known points based on the given interval -
+     * `t = 0` will return `x` and `t = 1` will return `y`.
+     *
+     * @static
+     * @method
+     * @param {number} x - The start point
+     * @param {number} y - The end point.
+     * @param {number} t - The interpolation factor in the closed interval `[0, 1]`.
+     * @return {number} The interpolated value.
+     */
+    lerp,
+    /**
+     * Smoothly interpolate a number from `x` to `y` in  a spring-like manner using a delta
+     * time to maintain frame rate independent movement. For details, see
+     * [Frame rate independent damping using lerp](http://www.rorydriscoll.com/2016/03/07/frame-rate-independent-damping-using-lerp/).
+     *
+     * @static
+     * @method
+     * @param {number} x - The current point.
+     * @param {number} y - The target point.
+     * @param {number} lambda - A higher lambda value will make the movement more sudden,
+     * and a lower value will make the movement more gradual.
+     * @param {number} dt - Delta time in seconds.
+     * @return {number} The interpolated value.
+     */
+    damp,
+    /**
+     * Returns a value that alternates between `0` and the given `length` parameter.
+     *
+     * @static
+     * @method
+     * @param {number} x - The value to pingpong.
+     * @param {number} [length=1] - The positive value the function will pingpong to.
+     * @return {number} The alternated value.
+     */
+    pingpong,
+    /**
+     * Returns a value in the range `[0,1]` that represents the percentage that `x` has
+     * moved between `min` and `max`, but smoothed or slowed down the closer `x` is to
+     * the `min` and `max`.
+     *
+     * See [Smoothstep](http://en.wikipedia.org/wiki/Smoothstep) for more details.
+     *
+     * @static
+     * @method
+     * @param {number} x - The value to evaluate based on its position between min and max.
+     * @param {number} min - The min value. Any x value below min will be `0`.
+     * @param {number} max - The max value. Any x value above max will be `1`.
+     * @return {number} The alternated value.
+     */
+    smoothstep,
+    /**
+     * A [variation on smoothstep](https://en.wikipedia.org/wiki/Smoothstep#Variations)
+     * that has zero 1st and 2nd order derivatives at x=0 and x=1.
+     *
+     * @static
+     * @method
+     * @param {number} x - The value to evaluate based on its position between min and max.
+     * @param {number} min - The min value. Any x value below min will be `0`.
+     * @param {number} max - The max value. Any x value above max will be `1`.
+     * @return {number} The alternated value.
+     */
+    smootherstep,
+    /**
+     * Returns a random integer from `<low, high>` interval.
+     *
+     * @static
+     * @method
+     * @param {number} low - The lower value boundary.
+     * @param {number} high - The upper value boundary
+     * @return {number} A random integer.
+     */
+    randInt,
+    /**
+     * Returns a random float from `<low, high>` interval.
+     *
+     * @static
+     * @method
+     * @param {number} low - The lower value boundary.
+     * @param {number} high - The upper value boundary
+     * @return {number} A random float.
+     */
+    randFloat,
+    /**
+     * Returns a random integer from `<-range/2, range/2>` interval.
+     *
+     * @static
+     * @method
+     * @param {number} range - Defines the value range.
+     * @return {number} A random float.
+     */
+    randFloatSpread,
+    /**
+     * Returns a deterministic pseudo-random float in the interval `[0, 1]`.
+     *
+     * @static
+     * @method
+     * @param {number} [s] - The integer seed.
+     * @return {number} A random float.
+     */
+    seededRandom,
+    /**
+     * Converts degrees to radians.
+     *
+     * @static
+     * @method
+     * @param {number} degrees - A value in degrees.
+     * @return {number} The converted value in radians.
+     */
+    degToRad,
+    /**
+     * Converts radians to degrees.
+     *
+     * @static
+     * @method
+     * @param {number} radians - A value in radians.
+     * @return {number} The converted value in degrees.
+     */
+    radToDeg,
+    /**
+     * Returns `true` if the given number is a power of two.
+     *
+     * @static
+     * @method
+     * @param {number} value - The value to check.
+     * @return {boolean} Whether the given number is a power of two or not.
+     */
+    isPowerOfTwo,
+    /**
+     * Returns the smallest power of two that is greater than or equal to the given number.
+     *
+     * @static
+     * @method
+     * @param {number} value - The value to find a POT for.
+     * @return {number} The smallest power of two that is greater than or equal to the given number.
+     */
+    ceilPowerOfTwo,
+    /**
+     * Returns the largest power of two that is less than or equal to the given number.
+     *
+     * @static
+     * @method
+     * @param {number} value - The value to find a POT for.
+     * @return {number} The largest power of two that is less than or equal to the given number.
+     */
+    floorPowerOfTwo,
+    /**
+     * Sets the given quaternion from the [Intrinsic Proper Euler Angles](https://en.wikipedia.org/wiki/Euler_angles)
+     * defined by the given angles and order.
+     *
+     * Rotations are applied to the axes in the order specified by order:
+     * rotation by angle `a` is applied first, then by angle `b`, then by angle `c`.
+     *
+     * @static
+     * @method
+     * @param {Quaternion} q - The quaternion to set.
+     * @param {number} a - The rotation applied to the first axis, in radians.
+     * @param {number} b - The rotation applied to the second axis, in radians.
+     * @param {number} c - The rotation applied to the third axis, in radians.
+     * @param {('XYX'|'XZX'|'YXY'|'YZY'|'ZXZ'|'ZYZ')} order - A string specifying the axes order.
+     */
+    setQuaternionFromProperEuler,
+    /**
+     * Normalizes the given value according to the given typed array.
+     *
+     * @static
+     * @method
+     * @param {number} value - The float value in the range `[0,1]` to normalize.
+     * @param {TypedArray} array - The typed array that defines the data type of the value.
+     * @return {number} The normalize value.
+     */
+    normalize,
+    /**
+     * Denormalizes the given value according to the given typed array.
+     *
+     * @static
+     * @method
+     * @param {number} value - The value to denormalize.
+     * @param {TypedArray} array - The typed array that defines the data type of the value.
+     * @return {number} The denormalize (float) value in the range `[0,1]`.
+     */
+    denormalize
+  };
   var _Vector2 = class _Vector2 {
     /**
      * Constructs a new 2D vector.
@@ -5965,17 +6167,17 @@ var __ChristmasFpsGame = (() => {
      * @return {Matrix3} A reference to this matrix.
      */
     transpose() {
-      let tmp;
+      let tmp3;
       const m = this.elements;
-      tmp = m[1];
+      tmp3 = m[1];
       m[1] = m[3];
-      m[3] = tmp;
-      tmp = m[2];
+      m[3] = tmp3;
+      tmp3 = m[2];
       m[2] = m[6];
-      m[6] = tmp;
-      tmp = m[5];
+      m[6] = tmp3;
+      tmp3 = m[5];
       m[5] = m[7];
-      m[7] = tmp;
+      m[7] = tmp3;
       return this;
     }
     /**
@@ -8449,25 +8651,25 @@ var __ChristmasFpsGame = (() => {
      */
     transpose() {
       const te = this.elements;
-      let tmp;
-      tmp = te[1];
+      let tmp3;
+      tmp3 = te[1];
       te[1] = te[4];
-      te[4] = tmp;
-      tmp = te[2];
+      te[4] = tmp3;
+      tmp3 = te[2];
       te[2] = te[8];
-      te[8] = tmp;
-      tmp = te[6];
+      te[8] = tmp3;
+      tmp3 = te[6];
       te[6] = te[9];
-      te[9] = tmp;
-      tmp = te[3];
+      te[9] = tmp3;
+      tmp3 = te[3];
       te[3] = te[12];
-      te[12] = tmp;
-      tmp = te[7];
+      te[12] = tmp3;
+      tmp3 = te[7];
       te[7] = te[13];
-      te[13] = tmp;
-      tmp = te[11];
+      te[13] = tmp3;
+      tmp3 = te[11];
       te[11] = te[14];
-      te[14] = tmp;
+      te[14] = tmp3;
       return this;
     }
     /**
@@ -10053,11 +10255,11 @@ var __ChristmasFpsGame = (() => {
       this.matrix.compose(this.position, this.quaternion, this.scale);
       const pivot = this.pivot;
       if (pivot !== null) {
-        const px = pivot.x, py = pivot.y, pz = pivot.z;
+        const px2 = pivot.x, py2 = pivot.y, pz2 = pivot.z;
         const te = this.matrix.elements;
-        te[12] += px - te[0] * px - te[4] * py - te[8] * pz;
-        te[13] += py - te[1] * px - te[5] * py - te[9] * pz;
-        te[14] += pz - te[2] * px - te[6] * py - te[10] * pz;
+        te[12] += px2 - te[0] * px2 - te[4] * py2 - te[8] * pz2;
+        te[13] += py2 - te[1] * px2 - te[5] * py2 - te[9] * pz2;
+        te[14] += pz2 - te[2] * px2 - te[6] * py2 - te[10] * pz2;
       }
       this.matrixWorldNeedsUpdate = true;
     }
@@ -13609,18 +13811,18 @@ var __ChristmasFpsGame = (() => {
           );
         }
       }
-      const tmp = new Vector3(), tmp2 = new Vector3();
+      const tmp3 = new Vector3(), tmp22 = new Vector3();
       const n = new Vector3(), n2 = new Vector3();
       function handleVertex(v) {
         n.fromBufferAttribute(normalAttribute, v);
         n2.copy(n);
         const t = tan1[v];
-        tmp.copy(t);
-        tmp.sub(n.multiplyScalar(n.dot(t))).normalize();
-        tmp2.crossVectors(n2, t);
-        const test = tmp2.dot(tan2[v]);
+        tmp3.copy(t);
+        tmp3.sub(n.multiplyScalar(n.dot(t))).normalize();
+        tmp22.crossVectors(n2, t);
+        const test = tmp22.dot(tan2[v]);
         const w = test < 0 ? -1 : 1;
-        tangentAttribute.setXYZW(v, tmp.x, tmp.y, tmp.z, w);
+        tangentAttribute.setXYZW(v, tmp3.x, tmp3.y, tmp3.z, w);
       }
       for (let i = 0, il = positionAttribute.count; i < il; ++i) {
         if (used[i]) handleVertex(i);
@@ -15372,7 +15574,7 @@ var __ChristmasFpsGame = (() => {
      * @param {Raycaster} raycaster - The raycaster.
      * @param {Array<Object>} intersects - The target array that holds the intersection points.
      */
-    raycast(raycaster, intersects) {
+    raycast(raycaster, intersects2) {
       if (raycaster.camera === null) {
         error('Sprite: "Raycaster.camera" needs to be set in order to raycast against sprites.');
       }
@@ -15407,7 +15609,7 @@ var __ChristmasFpsGame = (() => {
       }
       const distance = raycaster.ray.origin.distanceTo(_intersectPoint);
       if (distance < raycaster.near || distance > raycaster.far) return;
-      intersects.push({
+      intersects2.push({
         distance,
         point: _intersectPoint.clone(),
         uv: Triangle.getInterpolation(_intersectPoint, _vA$1, _vB$1, _vC$1, _uvA, _uvB, _uvC, new Vector2()),
@@ -16062,7 +16264,7 @@ var __ChristmasFpsGame = (() => {
      * @param {Raycaster} raycaster - The raycaster.
      * @param {Array<Object>} intersects - The target array that holds the intersection points.
      */
-    raycast(raycaster, intersects) {
+    raycast(raycaster, intersects2) {
       const geometry = this.geometry;
       const material = this.material;
       const matrixWorld = this.matrixWorld;
@@ -16080,9 +16282,9 @@ var __ChristmasFpsGame = (() => {
       if (geometry.boundingBox !== null) {
         if (_ray$3.intersectsBox(geometry.boundingBox) === false) return;
       }
-      this._computeIntersections(raycaster, intersects, _ray$3);
+      this._computeIntersections(raycaster, intersects2, _ray$3);
     }
-    _computeIntersections(raycaster, intersects, rayLocalSpace) {
+    _computeIntersections(raycaster, intersects2, rayLocalSpace) {
       let intersection;
       const geometry = this.geometry;
       const material = this.material;
@@ -16108,7 +16310,7 @@ var __ChristmasFpsGame = (() => {
               if (intersection) {
                 intersection.faceIndex = Math.floor(j / 3);
                 intersection.face.materialIndex = group.materialIndex;
-                intersects.push(intersection);
+                intersects2.push(intersection);
               }
             }
           }
@@ -16122,7 +16324,7 @@ var __ChristmasFpsGame = (() => {
             intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
             if (intersection) {
               intersection.faceIndex = Math.floor(i / 3);
-              intersects.push(intersection);
+              intersects2.push(intersection);
             }
           }
         }
@@ -16141,7 +16343,7 @@ var __ChristmasFpsGame = (() => {
               if (intersection) {
                 intersection.faceIndex = Math.floor(j / 3);
                 intersection.face.materialIndex = group.materialIndex;
-                intersects.push(intersection);
+                intersects2.push(intersection);
               }
             }
           }
@@ -16155,7 +16357,7 @@ var __ChristmasFpsGame = (() => {
             intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
             if (intersection) {
               intersection.faceIndex = Math.floor(i / 3);
-              intersects.push(intersection);
+              intersects2.push(intersection);
             }
           }
         }
@@ -16213,6 +16415,195 @@ var __ChristmasFpsGame = (() => {
     }
     return intersection;
   }
+  var _baseVector = /* @__PURE__ */ new Vector4();
+  var _skinIndex = /* @__PURE__ */ new Vector4();
+  var _skinWeight = /* @__PURE__ */ new Vector4();
+  var _vector4 = /* @__PURE__ */ new Vector4();
+  var _matrix4 = /* @__PURE__ */ new Matrix4();
+  var _vertex = /* @__PURE__ */ new Vector3();
+  var _sphere$5 = /* @__PURE__ */ new Sphere();
+  var _inverseMatrix$2 = /* @__PURE__ */ new Matrix4();
+  var _ray$2 = /* @__PURE__ */ new Ray();
+  var SkinnedMesh = class extends Mesh {
+    /**
+     * Constructs a new skinned mesh.
+     *
+     * @param {BufferGeometry} [geometry] - The mesh geometry.
+     * @param {Material|Array<Material>} [material] - The mesh material.
+     */
+    constructor(geometry, material) {
+      super(geometry, material);
+      this.isSkinnedMesh = true;
+      this.type = "SkinnedMesh";
+      this.bindMode = AttachedBindMode;
+      this.bindMatrix = new Matrix4();
+      this.bindMatrixInverse = new Matrix4();
+      this.boundingBox = null;
+      this.boundingSphere = null;
+    }
+    /**
+     * Computes the bounding box of the skinned mesh, and updates {@link SkinnedMesh#boundingBox}.
+     * The bounding box is not automatically computed by the engine; this method must be called by your app.
+     * If the skinned mesh is animated, the bounding box should be recomputed per frame in order to reflect
+     * the current animation state.
+     */
+    computeBoundingBox() {
+      const geometry = this.geometry;
+      if (this.boundingBox === null) {
+        this.boundingBox = new Box3();
+      }
+      this.boundingBox.makeEmpty();
+      const positionAttribute = geometry.getAttribute("position");
+      for (let i = 0; i < positionAttribute.count; i++) {
+        this.getVertexPosition(i, _vertex);
+        this.boundingBox.expandByPoint(_vertex);
+      }
+    }
+    /**
+     * Computes the bounding sphere of the skinned mesh, and updates {@link SkinnedMesh#boundingSphere}.
+     * The bounding sphere is automatically computed by the engine once when it is needed, e.g., for ray casting
+     * and view frustum culling. If the skinned mesh is animated, the bounding sphere should be recomputed
+     * per frame in order to reflect the current animation state.
+     */
+    computeBoundingSphere() {
+      const geometry = this.geometry;
+      if (this.boundingSphere === null) {
+        this.boundingSphere = new Sphere();
+      }
+      this.boundingSphere.makeEmpty();
+      const positionAttribute = geometry.getAttribute("position");
+      for (let i = 0; i < positionAttribute.count; i++) {
+        this.getVertexPosition(i, _vertex);
+        this.boundingSphere.expandByPoint(_vertex);
+      }
+    }
+    copy(source, recursive) {
+      super.copy(source, recursive);
+      this.bindMode = source.bindMode;
+      this.bindMatrix.copy(source.bindMatrix);
+      this.bindMatrixInverse.copy(source.bindMatrixInverse);
+      this.skeleton = source.skeleton;
+      this.boundingBox = source.boundingBox !== null ? source.boundingBox.clone() : null;
+      this.boundingSphere = source.boundingSphere !== null ? source.boundingSphere.clone() : null;
+      return this;
+    }
+    raycast(raycaster, intersects2) {
+      const material = this.material;
+      const matrixWorld = this.matrixWorld;
+      if (material === void 0) return;
+      if (this.boundingSphere === null) this.computeBoundingSphere();
+      _sphere$5.copy(this.boundingSphere);
+      _sphere$5.applyMatrix4(matrixWorld);
+      if (raycaster.ray.intersectsSphere(_sphere$5) === false) return;
+      _inverseMatrix$2.copy(matrixWorld).invert();
+      _ray$2.copy(raycaster.ray).applyMatrix4(_inverseMatrix$2);
+      if (this.boundingBox !== null) {
+        if (_ray$2.intersectsBox(this.boundingBox) === false) return;
+      }
+      this._computeIntersections(raycaster, intersects2, _ray$2);
+    }
+    getVertexPosition(index, target) {
+      super.getVertexPosition(index, target);
+      this.applyBoneTransform(index, target);
+      return target;
+    }
+    /**
+     * Binds the given skeleton to the skinned mesh.
+     *
+     * @param {Skeleton} skeleton - The skeleton to bind.
+     * @param {Matrix4} [bindMatrix] - The bind matrix. If no bind matrix is provided,
+     * the skinned mesh's world matrix will be used instead.
+     */
+    bind(skeleton, bindMatrix) {
+      this.skeleton = skeleton;
+      if (bindMatrix === void 0) {
+        this.updateMatrixWorld(true);
+        this.skeleton.calculateInverses();
+        bindMatrix = this.matrixWorld;
+      }
+      this.bindMatrix.copy(bindMatrix);
+      this.bindMatrixInverse.copy(bindMatrix).invert();
+    }
+    /**
+     * This method sets the skinned mesh in the rest pose).
+     */
+    pose() {
+      this.skeleton.pose();
+    }
+    /**
+     * Normalizes the skin weights which are defined as a buffer attribute
+     * in the skinned mesh's geometry.
+     */
+    normalizeSkinWeights() {
+      const vector = new Vector4();
+      const skinWeight = this.geometry.attributes.skinWeight;
+      for (let i = 0, l = skinWeight.count; i < l; i++) {
+        vector.fromBufferAttribute(skinWeight, i);
+        const scale = 1 / vector.manhattanLength();
+        if (scale !== Infinity) {
+          vector.multiplyScalar(scale);
+        } else {
+          vector.set(1, 0, 0, 0);
+        }
+        skinWeight.setXYZW(i, vector.x, vector.y, vector.z, vector.w);
+      }
+    }
+    updateMatrixWorld(force) {
+      super.updateMatrixWorld(force);
+      if (this.bindMode === AttachedBindMode) {
+        this.bindMatrixInverse.copy(this.matrixWorld).invert();
+      } else if (this.bindMode === DetachedBindMode) {
+        this.bindMatrixInverse.copy(this.bindMatrix).invert();
+      } else {
+        warn("SkinnedMesh: Unrecognized bindMode: " + this.bindMode);
+      }
+    }
+    /**
+     * Applies the bone transform associated with the given index to the given
+     * vector. Can be used to transform positions or direction vectors by providing
+     * a Vector4 with 1 or 0 in the w component respectively. Returns the updated vector.
+     *
+     * @param {number} index - The vertex index.
+     * @param {Vector3|Vector4} target - The target object that is used to store the method's result.
+     * @return {Vector3|Vector4} The updated vertex attribute data.
+     */
+    applyBoneTransform(index, target) {
+      const skeleton = this.skeleton;
+      const geometry = this.geometry;
+      _skinIndex.fromBufferAttribute(geometry.attributes.skinIndex, index);
+      _skinWeight.fromBufferAttribute(geometry.attributes.skinWeight, index);
+      if (target.isVector4) {
+        _baseVector.copy(target);
+        target.set(0, 0, 0, 0);
+      } else {
+        _baseVector.set(target.x, target.y, target.z, 1);
+        target.set(0, 0, 0);
+      }
+      _baseVector.applyMatrix4(this.bindMatrix);
+      for (let i = 0; i < 4; i++) {
+        const weight = _skinWeight.getComponent(i);
+        if (weight !== 0) {
+          const boneIndex = _skinIndex.getComponent(i);
+          _matrix4.multiplyMatrices(skeleton.bones[boneIndex].matrixWorld, skeleton.boneInverses[boneIndex]);
+          target.addScaledVector(_vector4.copy(_baseVector).applyMatrix4(_matrix4), weight);
+        }
+      }
+      if (target.isVector4) {
+        target.w = _baseVector.w;
+      }
+      return target.applyMatrix4(this.bindMatrixInverse);
+    }
+  };
+  var Bone = class extends Object3D {
+    /**
+     * Constructs a new bone.
+     */
+    constructor() {
+      super();
+      this.isBone = true;
+      this.type = "Bone";
+    }
+  };
   var DataTexture = class extends Texture {
     /**
      * Constructs a new data texture.
@@ -16237,6 +16628,446 @@ var __ChristmasFpsGame = (() => {
       this.generateMipmaps = false;
       this.flipY = false;
       this.unpackAlignment = 1;
+    }
+  };
+  var _offsetMatrix = /* @__PURE__ */ new Matrix4();
+  var _identityMatrix = /* @__PURE__ */ new Matrix4();
+  var Skeleton = class _Skeleton {
+    /**
+     * Constructs a new skeleton.
+     *
+     * @param {Array<Bone>} [bones] - An array of bones.
+     * @param {Array<Matrix4>} [boneInverses] - An array of bone inverse matrices.
+     * If not provided, these matrices will be computed automatically via {@link Skeleton#calculateInverses}.
+     */
+    constructor(bones = [], boneInverses = []) {
+      this.uuid = generateUUID();
+      this.bones = bones.slice(0);
+      this.boneInverses = boneInverses;
+      this.boneMatrices = null;
+      this.previousBoneMatrices = null;
+      this.boneTexture = null;
+      this.previousBoneTexture = null;
+      this.init();
+    }
+    /**
+     * Initializes the skeleton. This method gets automatically called by the constructor
+     * but depending on how the skeleton is created it might be necessary to call this method
+     * manually.
+     */
+    init() {
+      const bones = this.bones;
+      const boneInverses = this.boneInverses;
+      this.boneMatrices = new Float32Array(bones.length * 16);
+      if (boneInverses.length === 0) {
+        this.calculateInverses();
+      } else {
+        if (bones.length !== boneInverses.length) {
+          warn("Skeleton: Number of inverse bone matrices does not match amount of bones.");
+          this.boneInverses = [];
+          for (let i = 0, il = this.bones.length; i < il; i++) {
+            this.boneInverses.push(new Matrix4());
+          }
+        }
+      }
+    }
+    /**
+     * Computes the bone inverse matrices. This method resets {@link Skeleton#boneInverses}
+     * and fills it with new matrices.
+     */
+    calculateInverses() {
+      this.boneInverses.length = 0;
+      for (let i = 0, il = this.bones.length; i < il; i++) {
+        const inverse = new Matrix4();
+        if (this.bones[i]) {
+          inverse.copy(this.bones[i].matrixWorld).invert();
+        }
+        this.boneInverses.push(inverse);
+      }
+    }
+    /**
+     * Resets the skeleton to the base pose.
+     */
+    pose() {
+      for (let i = 0, il = this.bones.length; i < il; i++) {
+        const bone = this.bones[i];
+        if (bone) {
+          bone.matrixWorld.copy(this.boneInverses[i]).invert();
+        }
+      }
+      for (let i = 0, il = this.bones.length; i < il; i++) {
+        const bone = this.bones[i];
+        if (bone) {
+          if (bone.parent && bone.parent.isBone) {
+            bone.matrix.copy(bone.parent.matrixWorld).invert();
+            bone.matrix.multiply(bone.matrixWorld);
+          } else {
+            bone.matrix.copy(bone.matrixWorld);
+          }
+          bone.matrix.decompose(bone.position, bone.quaternion, bone.scale);
+        }
+      }
+    }
+    /**
+     * Resets the skeleton to the base pose.
+     */
+    update() {
+      const bones = this.bones;
+      const boneInverses = this.boneInverses;
+      const boneMatrices = this.boneMatrices;
+      const boneTexture = this.boneTexture;
+      for (let i = 0, il = bones.length; i < il; i++) {
+        const matrix = bones[i] ? bones[i].matrixWorld : _identityMatrix;
+        _offsetMatrix.multiplyMatrices(matrix, boneInverses[i]);
+        _offsetMatrix.toArray(boneMatrices, i * 16);
+      }
+      if (boneTexture !== null) {
+        boneTexture.needsUpdate = true;
+      }
+    }
+    /**
+     * Returns a new skeleton with copied values from this instance.
+     *
+     * @return {Skeleton} A clone of this instance.
+     */
+    clone() {
+      return new _Skeleton(this.bones, this.boneInverses);
+    }
+    /**
+     * Computes a data texture for passing bone data to the vertex shader.
+     *
+     * @return {Skeleton} A reference of this instance.
+     */
+    computeBoneTexture() {
+      let size = Math.sqrt(this.bones.length * 4);
+      size = Math.ceil(size / 4) * 4;
+      size = Math.max(size, 4);
+      const boneMatrices = new Float32Array(size * size * 4);
+      boneMatrices.set(this.boneMatrices);
+      const boneTexture = new DataTexture(boneMatrices, size, size, RGBAFormat, FloatType);
+      boneTexture.needsUpdate = true;
+      this.boneMatrices = boneMatrices;
+      this.boneTexture = boneTexture;
+      return this;
+    }
+    /**
+     * Searches through the skeleton's bone array and returns the first with a
+     * matching name.
+     *
+     * @param {string} name - The name of the bone.
+     * @return {Bone|undefined} The found bone. `undefined` if no bone has been found.
+     */
+    getBoneByName(name) {
+      for (let i = 0, il = this.bones.length; i < il; i++) {
+        const bone = this.bones[i];
+        if (bone.name === name) {
+          return bone;
+        }
+      }
+      return void 0;
+    }
+    /**
+     * Frees the GPU-related resources allocated by this instance. Call this
+     * method whenever this instance is no longer used in your app.
+     */
+    dispose() {
+      if (this.boneTexture !== null) {
+        this.boneTexture.dispose();
+        this.boneTexture = null;
+      }
+      if (this.previousBoneTexture !== null) {
+        this.previousBoneTexture.dispose();
+        this.previousBoneTexture = null;
+      }
+    }
+    /**
+     * Setups the skeleton by the given JSON and bones.
+     *
+     * @param {Object} json - The skeleton as serialized JSON.
+     * @param {Object<string, Bone>} bones - An array of bones.
+     * @return {Skeleton} A reference of this instance.
+     */
+    fromJSON(json, bones) {
+      this.uuid = json.uuid;
+      for (let i = 0, l = json.bones.length; i < l; i++) {
+        const uuid = json.bones[i];
+        let bone = bones[uuid];
+        if (bone === void 0) {
+          warn("Skeleton: No bone found with UUID:", uuid);
+          bone = new Bone();
+        }
+        this.bones.push(bone);
+        this.boneInverses.push(new Matrix4().fromArray(json.boneInverses[i]));
+      }
+      this.init();
+      return this;
+    }
+    /**
+     * Serializes the skeleton into JSON.
+     *
+     * @return {Object} A JSON object representing the serialized skeleton.
+     * @see {@link ObjectLoader#parse}
+     */
+    toJSON() {
+      const data = {
+        metadata: {
+          version: 4.7,
+          type: "Skeleton",
+          generator: "Skeleton.toJSON"
+        },
+        bones: [],
+        boneInverses: []
+      };
+      data.uuid = this.uuid;
+      const bones = this.bones;
+      const boneInverses = this.boneInverses;
+      for (let i = 0, l = bones.length; i < l; i++) {
+        const bone = bones[i];
+        data.bones.push(bone.uuid);
+        const boneInverse = boneInverses[i];
+        data.boneInverses.push(boneInverse.toArray());
+      }
+      return data;
+    }
+  };
+  var InstancedBufferAttribute = class extends BufferAttribute {
+    /**
+     * Constructs a new instanced buffer attribute.
+     *
+     * @param {TypedArray} array - The array holding the attribute data.
+     * @param {number} itemSize - The item size.
+     * @param {boolean} [normalized=false] - Whether the data are normalized or not.
+     * @param {number} [meshPerAttribute=1] - How often a value of this buffer attribute should be repeated.
+     */
+    constructor(array, itemSize, normalized, meshPerAttribute = 1) {
+      super(array, itemSize, normalized);
+      this.isInstancedBufferAttribute = true;
+      this.meshPerAttribute = meshPerAttribute;
+    }
+    copy(source) {
+      super.copy(source);
+      this.meshPerAttribute = source.meshPerAttribute;
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.meshPerAttribute = this.meshPerAttribute;
+      data.isInstancedBufferAttribute = true;
+      return data;
+    }
+  };
+  var _instanceLocalMatrix = /* @__PURE__ */ new Matrix4();
+  var _instanceWorldMatrix = /* @__PURE__ */ new Matrix4();
+  var _instanceIntersects = [];
+  var _box3 = /* @__PURE__ */ new Box3();
+  var _identity = /* @__PURE__ */ new Matrix4();
+  var _mesh$1 = /* @__PURE__ */ new Mesh();
+  var _sphere$4 = /* @__PURE__ */ new Sphere();
+  var InstancedMesh = class extends Mesh {
+    /**
+     * Constructs a new instanced mesh.
+     *
+     * @param {BufferGeometry} [geometry] - The mesh geometry.
+     * @param {Material|Array<Material>} [material] - The mesh material.
+     * @param {number} count - The number of instances.
+     */
+    constructor(geometry, material, count) {
+      super(geometry, material);
+      this.isInstancedMesh = true;
+      this.instanceMatrix = new InstancedBufferAttribute(new Float32Array(count * 16), 16);
+      this.instanceColor = null;
+      this.morphTexture = null;
+      this.count = count;
+      this.boundingBox = null;
+      this.boundingSphere = null;
+      for (let i = 0; i < count; i++) {
+        this.setMatrixAt(i, _identity);
+      }
+    }
+    /**
+     * Computes the bounding box of the instanced mesh, and updates {@link InstancedMesh#boundingBox}.
+     * The bounding box is not automatically computed by the engine; this method must be called by your app.
+     * You may need to recompute the bounding box if an instance is transformed via {@link InstancedMesh#setMatrixAt}.
+     */
+    computeBoundingBox() {
+      const geometry = this.geometry;
+      const count = this.count;
+      if (this.boundingBox === null) {
+        this.boundingBox = new Box3();
+      }
+      if (geometry.boundingBox === null) {
+        geometry.computeBoundingBox();
+      }
+      this.boundingBox.makeEmpty();
+      for (let i = 0; i < count; i++) {
+        this.getMatrixAt(i, _instanceLocalMatrix);
+        _box3.copy(geometry.boundingBox).applyMatrix4(_instanceLocalMatrix);
+        this.boundingBox.union(_box3);
+      }
+    }
+    /**
+     * Computes the bounding sphere of the instanced mesh, and updates {@link InstancedMesh#boundingSphere}
+     * The engine automatically computes the bounding sphere when it is needed, e.g., for ray casting or view frustum culling.
+     * You may need to recompute the bounding sphere if an instance is transformed via {@link InstancedMesh#setMatrixAt}.
+     */
+    computeBoundingSphere() {
+      const geometry = this.geometry;
+      const count = this.count;
+      if (this.boundingSphere === null) {
+        this.boundingSphere = new Sphere();
+      }
+      if (geometry.boundingSphere === null) {
+        geometry.computeBoundingSphere();
+      }
+      this.boundingSphere.makeEmpty();
+      for (let i = 0; i < count; i++) {
+        this.getMatrixAt(i, _instanceLocalMatrix);
+        _sphere$4.copy(geometry.boundingSphere).applyMatrix4(_instanceLocalMatrix);
+        this.boundingSphere.union(_sphere$4);
+      }
+    }
+    copy(source, recursive) {
+      super.copy(source, recursive);
+      this.instanceMatrix.copy(source.instanceMatrix);
+      this.morphTexture = source.morphTexture !== null ? source.morphTexture.clone() : null;
+      this.instanceColor = source.instanceColor !== null ? source.instanceColor.clone() : null;
+      this.count = source.count;
+      this.boundingBox = source.boundingBox !== null ? source.boundingBox.clone() : null;
+      this.boundingSphere = source.boundingSphere !== null ? source.boundingSphere.clone() : null;
+      return this;
+    }
+    /**
+     * Gets the color of the defined instance.
+     *
+     * @param {number} index - The instance index.
+     * @param {Color} color - The target object that is used to store the method's result.
+     * @return {Color} A reference to the target color.
+     */
+    getColorAt(index, color) {
+      if (this.instanceColor === null) {
+        return color.setRGB(1, 1, 1);
+      } else {
+        return color.fromArray(this.instanceColor.array, index * 3);
+      }
+    }
+    /**
+     * Gets the local transformation matrix of the defined instance.
+     *
+     * @param {number} index - The instance index.
+     * @param {Matrix4} matrix - The target object that is used to store the method's result.
+     * @return {Matrix4} A reference to the target matrix.
+     */
+    getMatrixAt(index, matrix) {
+      return matrix.fromArray(this.instanceMatrix.array, index * 16);
+    }
+    /**
+     * Gets the morph target weights of the defined instance.
+     *
+     * @param {number} index - The instance index.
+     * @param {Mesh} object - The target object that is used to store the method's result.
+     */
+    getMorphAt(index, object) {
+      const objectInfluences = object.morphTargetInfluences;
+      const array = this.morphTexture.source.data.data;
+      const len = objectInfluences.length + 1;
+      const dataIndex = index * len + 1;
+      for (let i = 0; i < objectInfluences.length; i++) {
+        objectInfluences[i] = array[dataIndex + i];
+      }
+    }
+    raycast(raycaster, intersects2) {
+      const matrixWorld = this.matrixWorld;
+      const raycastTimes = this.count;
+      _mesh$1.geometry = this.geometry;
+      _mesh$1.material = this.material;
+      if (_mesh$1.material === void 0) return;
+      if (this.boundingSphere === null) this.computeBoundingSphere();
+      _sphere$4.copy(this.boundingSphere);
+      _sphere$4.applyMatrix4(matrixWorld);
+      if (raycaster.ray.intersectsSphere(_sphere$4) === false) return;
+      for (let instanceId = 0; instanceId < raycastTimes; instanceId++) {
+        this.getMatrixAt(instanceId, _instanceLocalMatrix);
+        _instanceWorldMatrix.multiplyMatrices(matrixWorld, _instanceLocalMatrix);
+        _mesh$1.matrixWorld = _instanceWorldMatrix;
+        _mesh$1.raycast(raycaster, _instanceIntersects);
+        for (let i = 0, l = _instanceIntersects.length; i < l; i++) {
+          const intersect = _instanceIntersects[i];
+          intersect.instanceId = instanceId;
+          intersect.object = this;
+          intersects2.push(intersect);
+        }
+        _instanceIntersects.length = 0;
+      }
+    }
+    /**
+     * Sets the given color to the defined instance. Make sure you set the `needsUpdate` flag of
+     * {@link InstancedMesh#instanceColor} to `true` after updating all the colors.
+     *
+     * @param {number} index - The instance index.
+     * @param {Color} color - The instance color.
+     * @return {InstancedMesh} A reference to this instanced mesh.
+     */
+    setColorAt(index, color) {
+      if (this.instanceColor === null) {
+        this.instanceColor = new InstancedBufferAttribute(new Float32Array(this.instanceMatrix.count * 3).fill(1), 3);
+      }
+      color.toArray(this.instanceColor.array, index * 3);
+      return this;
+    }
+    /**
+     * Sets the given local transformation matrix to the defined instance. Make sure you set the `needsUpdate` flag of
+     * {@link InstancedMesh#instanceMatrix} to `true` after updating all the matrices.
+     *
+     * @param {number} index - The instance index.
+     * @param {Matrix4} matrix - The local transformation.
+     * @return {InstancedMesh} A reference to this instanced mesh.
+     */
+    setMatrixAt(index, matrix) {
+      matrix.toArray(this.instanceMatrix.array, index * 16);
+      return this;
+    }
+    /**
+     * Sets the morph target weights to the defined instance. Make sure you set the `needsUpdate` flag of
+     * {@link InstancedMesh#morphTexture} to `true` after updating all the influences.
+     *
+     * @param {number} index - The instance index.
+     * @param {Mesh} object -  A mesh which `morphTargetInfluences` property containing the morph target weights
+     * of a single instance.
+     * @return {InstancedMesh} A reference to this instanced mesh.
+     */
+    setMorphAt(index, object) {
+      const objectInfluences = object.morphTargetInfluences;
+      const len = objectInfluences.length + 1;
+      if (this.morphTexture === null) {
+        this.morphTexture = new DataTexture(new Float32Array(len * this.count), len, this.count, RedFormat, FloatType);
+      }
+      const array = this.morphTexture.source.data.data;
+      let morphInfluencesSum = 0;
+      for (let i = 0; i < objectInfluences.length; i++) {
+        morphInfluencesSum += objectInfluences[i];
+      }
+      const morphBaseInfluence = this.geometry.morphTargetsRelative ? 1 : 1 - morphInfluencesSum;
+      const dataIndex = len * index;
+      array[dataIndex] = morphBaseInfluence;
+      array.set(objectInfluences, dataIndex + 1);
+      return this;
+    }
+    updateMorphTargets() {
+    }
+    /**
+     * Frees the GPU-related resources allocated by this instance. Call this
+     * method whenever this instance is no longer used in your app.
+     */
+    dispose() {
+      super.dispose();
+      this.instanceMatrix.dispose();
+      if (this.instanceColor !== null) {
+        this.instanceColor.dispose();
+      }
+      if (this.morphTexture !== null) {
+        this.morphTexture.dispose();
+        this.morphTexture = null;
+      }
     }
   };
   var _sphere$3 = /* @__PURE__ */ new Sphere();
@@ -16565,6 +17396,260 @@ var __ChristmasFpsGame = (() => {
       return new _FrustumArray().copy(this);
     }
   };
+  var LineBasicMaterial = class extends Material {
+    /**
+     * Constructs a new line basic material.
+     *
+     * @param {Object} [parameters] - An object with one or more properties
+     * defining the material's appearance. Any property of the material
+     * (including any property from inherited materials) can be passed
+     * in here. Color values can be passed any type of value accepted
+     * by {@link Color#set}.
+     */
+    constructor(parameters) {
+      super();
+      this.isLineBasicMaterial = true;
+      this.type = "LineBasicMaterial";
+      this.color = new Color(16777215);
+      this.map = null;
+      this.linewidth = 1;
+      this.linecap = "round";
+      this.linejoin = "round";
+      this.fog = true;
+      this.setValues(parameters);
+    }
+    copy(source) {
+      super.copy(source);
+      this.color.copy(source.color);
+      this.map = source.map;
+      this.linewidth = source.linewidth;
+      this.linecap = source.linecap;
+      this.linejoin = source.linejoin;
+      this.fog = source.fog;
+      return this;
+    }
+  };
+  var _vStart = /* @__PURE__ */ new Vector3();
+  var _vEnd = /* @__PURE__ */ new Vector3();
+  var _inverseMatrix$1 = /* @__PURE__ */ new Matrix4();
+  var _ray$1 = /* @__PURE__ */ new Ray();
+  var _sphere$1 = /* @__PURE__ */ new Sphere();
+  var _intersectPointOnRay = /* @__PURE__ */ new Vector3();
+  var _intersectPointOnSegment = /* @__PURE__ */ new Vector3();
+  var Line = class extends Object3D {
+    /**
+     * Constructs a new line.
+     *
+     * @param {BufferGeometry} [geometry] - The line geometry.
+     * @param {Material|Array<Material>} [material] - The line material.
+     */
+    constructor(geometry = new BufferGeometry(), material = new LineBasicMaterial()) {
+      super();
+      this.isLine = true;
+      this.type = "Line";
+      this.geometry = geometry;
+      this.material = material;
+      this.morphTargetDictionary = void 0;
+      this.morphTargetInfluences = void 0;
+      this.updateMorphTargets();
+    }
+    copy(source, recursive) {
+      super.copy(source, recursive);
+      if (source.morphTargetInfluences !== void 0) {
+        this.morphTargetInfluences = source.morphTargetInfluences.slice();
+      } else {
+        this.morphTargetInfluences = void 0;
+      }
+      if (source.morphTargetDictionary !== void 0) {
+        this.morphTargetDictionary = Object.assign({}, source.morphTargetDictionary);
+      } else {
+        this.morphTargetDictionary = void 0;
+      }
+      this.material = Array.isArray(source.material) ? source.material.slice() : source.material;
+      this.geometry = source.geometry;
+      return this;
+    }
+    /**
+     * Computes an array of distance values which are necessary for rendering dashed lines.
+     * For each vertex in the geometry, the method calculates the cumulative length from the
+     * current point to the very beginning of the line.
+     *
+     * @return {Line} A reference to this line.
+     */
+    computeLineDistances() {
+      const geometry = this.geometry;
+      if (geometry.index === null) {
+        const positionAttribute = geometry.attributes.position;
+        const lineDistances = [0];
+        for (let i = 1, l = positionAttribute.count; i < l; i++) {
+          _vStart.fromBufferAttribute(positionAttribute, i - 1);
+          _vEnd.fromBufferAttribute(positionAttribute, i);
+          lineDistances[i] = lineDistances[i - 1];
+          lineDistances[i] += _vStart.distanceTo(_vEnd);
+        }
+        geometry.setAttribute("lineDistance", new Float32BufferAttribute(lineDistances, 1));
+      } else {
+        warn("Line.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
+      }
+      return this;
+    }
+    /**
+     * Returns `true` if this line intersects the given frustum.
+     *
+     * @param {Frustum|FrustumArray} frustum - The frustum to test.
+     * @return {boolean} Whether this line intersects the given frustum or not.
+     */
+    intersectsFrustum(frustum) {
+      return frustum.intersectsObject(this);
+    }
+    /**
+     * Computes intersection points between a casted ray and this line.
+     *
+     * @param {Raycaster} raycaster - The raycaster.
+     * @param {Array<Object>} intersects - The target array that holds the intersection points.
+     */
+    raycast(raycaster, intersects2) {
+      const geometry = this.geometry;
+      const matrixWorld = this.matrixWorld;
+      const threshold = raycaster.params.Line.threshold;
+      const drawRange = geometry.drawRange;
+      if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
+      _sphere$1.copy(geometry.boundingSphere);
+      _sphere$1.applyMatrix4(matrixWorld);
+      _sphere$1.radius += threshold;
+      if (raycaster.ray.intersectsSphere(_sphere$1) === false) return;
+      _inverseMatrix$1.copy(matrixWorld).invert();
+      _ray$1.copy(raycaster.ray).applyMatrix4(_inverseMatrix$1);
+      const localThreshold = threshold / ((this.scale.x + this.scale.y + this.scale.z) / 3);
+      const localThresholdSq = localThreshold * localThreshold;
+      const step = this.isLineSegments ? 2 : 1;
+      const index = geometry.index;
+      const attributes = geometry.attributes;
+      const positionAttribute = attributes.position;
+      if (index !== null) {
+        const start = Math.max(0, drawRange.start);
+        const end = Math.min(index.count, drawRange.start + drawRange.count);
+        for (let i = start, l = end - 1; i < l; i += step) {
+          const a = index.getX(i);
+          const b = index.getX(i + 1);
+          const intersect = checkIntersection(this, raycaster, _ray$1, localThresholdSq, a, b, i);
+          if (intersect) {
+            intersects2.push(intersect);
+          }
+        }
+        if (this.isLineLoop) {
+          const a = index.getX(end - 1);
+          const b = index.getX(start);
+          const intersect = checkIntersection(this, raycaster, _ray$1, localThresholdSq, a, b, end - 1);
+          if (intersect) {
+            intersects2.push(intersect);
+          }
+        }
+      } else {
+        const start = Math.max(0, drawRange.start);
+        const end = Math.min(positionAttribute.count, drawRange.start + drawRange.count);
+        for (let i = start, l = end - 1; i < l; i += step) {
+          const intersect = checkIntersection(this, raycaster, _ray$1, localThresholdSq, i, i + 1, i);
+          if (intersect) {
+            intersects2.push(intersect);
+          }
+        }
+        if (this.isLineLoop) {
+          const intersect = checkIntersection(this, raycaster, _ray$1, localThresholdSq, end - 1, start, end - 1);
+          if (intersect) {
+            intersects2.push(intersect);
+          }
+        }
+      }
+    }
+    /**
+     * Sets the values of {@link Line#morphTargetDictionary} and {@link Line#morphTargetInfluences}
+     * to make sure existing morph targets can influence this 3D object.
+     */
+    updateMorphTargets() {
+      const geometry = this.geometry;
+      const morphAttributes = geometry.morphAttributes;
+      const keys = Object.keys(morphAttributes);
+      if (keys.length > 0) {
+        const morphAttribute = morphAttributes[keys[0]];
+        if (morphAttribute !== void 0) {
+          this.morphTargetInfluences = [];
+          this.morphTargetDictionary = {};
+          for (let m = 0, ml = morphAttribute.length; m < ml; m++) {
+            const name = morphAttribute[m].name || String(m);
+            this.morphTargetInfluences.push(0);
+            this.morphTargetDictionary[name] = m;
+          }
+        }
+      }
+    }
+  };
+  function checkIntersection(object, raycaster, ray, thresholdSq, a, b, i) {
+    const positionAttribute = object.geometry.attributes.position;
+    _vStart.fromBufferAttribute(positionAttribute, a);
+    _vEnd.fromBufferAttribute(positionAttribute, b);
+    const distSq = ray.distanceSqToSegment(_vStart, _vEnd, _intersectPointOnRay, _intersectPointOnSegment);
+    if (distSq > thresholdSq) return;
+    _intersectPointOnRay.applyMatrix4(object.matrixWorld);
+    const distance = raycaster.ray.origin.distanceTo(_intersectPointOnRay);
+    if (distance < raycaster.near || distance > raycaster.far) return;
+    return {
+      distance,
+      // What do we want? intersection point on the ray or on the segment??
+      // point: raycaster.ray.at( distance ),
+      point: _intersectPointOnSegment.clone().applyMatrix4(object.matrixWorld),
+      index: i,
+      face: null,
+      faceIndex: null,
+      barycoord: null,
+      object
+    };
+  }
+  var _start = /* @__PURE__ */ new Vector3();
+  var _end = /* @__PURE__ */ new Vector3();
+  var LineSegments = class extends Line {
+    /**
+     * Constructs a new line segments.
+     *
+     * @param {BufferGeometry} [geometry] - The line geometry.
+     * @param {Material|Array<Material>} [material] - The line material.
+     */
+    constructor(geometry, material) {
+      super(geometry, material);
+      this.isLineSegments = true;
+      this.type = "LineSegments";
+    }
+    computeLineDistances() {
+      const geometry = this.geometry;
+      if (geometry.index === null) {
+        const positionAttribute = geometry.attributes.position;
+        const lineDistances = [];
+        for (let i = 0, l = positionAttribute.count; i < l; i += 2) {
+          _start.fromBufferAttribute(positionAttribute, i);
+          _end.fromBufferAttribute(positionAttribute, i + 1);
+          lineDistances[i] = i === 0 ? 0 : lineDistances[i - 1];
+          lineDistances[i + 1] = lineDistances[i] + _start.distanceTo(_end);
+        }
+        geometry.setAttribute("lineDistance", new Float32BufferAttribute(lineDistances, 1));
+      } else {
+        warn("LineSegments.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
+      }
+      return this;
+    }
+  };
+  var LineLoop = class extends Line {
+    /**
+     * Constructs a new line loop.
+     *
+     * @param {BufferGeometry} [geometry] - The line geometry.
+     * @param {Material|Array<Material>} [material] - The line material.
+     */
+    constructor(geometry, material) {
+      super(geometry, material);
+      this.isLineLoop = true;
+      this.type = "LineLoop";
+    }
+  };
   var PointsMaterial = class extends Material {
     /**
      * Constructs a new points material.
@@ -16650,7 +17735,7 @@ var __ChristmasFpsGame = (() => {
      * @param {Raycaster} raycaster - The raycaster.
      * @param {Array<Object>} intersects - The target array that holds the intersection points.
      */
-    raycast(raycaster, intersects) {
+    raycast(raycaster, intersects2) {
       const geometry = this.geometry;
       const matrixWorld = this.matrixWorld;
       const threshold = raycaster.params.Points.threshold;
@@ -16673,14 +17758,14 @@ var __ChristmasFpsGame = (() => {
         for (let i = start, il = end; i < il; i++) {
           const a = index.getX(i);
           _position$3.fromBufferAttribute(positionAttribute, a);
-          testPoint(_position$3, a, localThresholdSq, matrixWorld, raycaster, intersects, this);
+          testPoint(_position$3, a, localThresholdSq, matrixWorld, raycaster, intersects2, this);
         }
       } else {
         const start = Math.max(0, drawRange.start);
         const end = Math.min(positionAttribute.count, drawRange.start + drawRange.count);
         for (let i = start, l = end; i < l; i++) {
           _position$3.fromBufferAttribute(positionAttribute, i);
-          testPoint(_position$3, i, localThresholdSq, matrixWorld, raycaster, intersects, this);
+          testPoint(_position$3, i, localThresholdSq, matrixWorld, raycaster, intersects2, this);
         }
       }
     }
@@ -16706,7 +17791,7 @@ var __ChristmasFpsGame = (() => {
       }
     }
   };
-  function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, intersects, object) {
+  function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, intersects2, object) {
     const rayPointDistanceSq = _ray.distanceSqToPoint(point);
     if (rayPointDistanceSq < localThresholdSq) {
       const intersectPoint = new Vector3();
@@ -16714,7 +17799,7 @@ var __ChristmasFpsGame = (() => {
       intersectPoint.applyMatrix4(matrixWorld);
       const distance = raycaster.ray.origin.distanceTo(intersectPoint);
       if (distance < raycaster.near || distance > raycaster.far) return;
-      intersects.push({
+      intersects2.push({
         distance,
         distanceToRay: Math.sqrt(rayPointDistanceSq),
         point: intersectPoint,
@@ -16970,6 +18055,126 @@ var __ChristmasFpsGame = (() => {
       return new _BoxGeometry(data.width, data.height, data.depth, data.widthSegments, data.heightSegments, data.depthSegments);
     }
   };
+  var CapsuleGeometry = class _CapsuleGeometry extends BufferGeometry {
+    /**
+     * Constructs a new capsule geometry.
+     *
+     * @param {number} [radius=1] - Radius of the capsule.
+     * @param {number} [height=1] - Height of the middle section.
+     * @param {number} [capSegments=4] - Number of curve segments used to build each cap.
+     * @param {number} [radialSegments=8] - Number of segmented faces around the circumference of the capsule. Must be an integer >= 3.
+     * @param {number} [heightSegments=1] - Number of rows of faces along the height of the middle section. Must be an integer >= 1.
+     */
+    constructor(radius = 1, height = 1, capSegments = 4, radialSegments = 8, heightSegments = 1) {
+      super();
+      this.type = "CapsuleGeometry";
+      this.parameters = {
+        radius,
+        height,
+        capSegments,
+        radialSegments,
+        heightSegments
+      };
+      height = Math.max(0, height);
+      capSegments = Math.max(1, Math.floor(capSegments));
+      radialSegments = Math.max(3, Math.floor(radialSegments));
+      heightSegments = Math.max(1, Math.floor(heightSegments));
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      const halfHeight = height / 2;
+      const capArcLength = Math.PI / 2 * radius;
+      const cylinderPartLength = height;
+      const totalArcLength = 2 * capArcLength + cylinderPartLength;
+      const numVerticalSegments = capSegments * 2 + heightSegments;
+      const verticesPerRow = radialSegments + 1;
+      const normal = new Vector3();
+      const vertex2 = new Vector3();
+      for (let iy = 0; iy <= numVerticalSegments; iy++) {
+        let currentArcLength = 0;
+        let profileY = 0;
+        let profileRadius = 0;
+        let normalYComponent = 0;
+        if (iy <= capSegments) {
+          const segmentProgress = iy / capSegments;
+          const angle = segmentProgress * Math.PI / 2;
+          profileY = -halfHeight - radius * Math.cos(angle);
+          profileRadius = radius * Math.sin(angle);
+          normalYComponent = -radius * Math.cos(angle);
+          currentArcLength = segmentProgress * capArcLength;
+        } else if (iy <= capSegments + heightSegments) {
+          const segmentProgress = (iy - capSegments) / heightSegments;
+          profileY = -halfHeight + segmentProgress * height;
+          profileRadius = radius;
+          normalYComponent = 0;
+          currentArcLength = capArcLength + segmentProgress * cylinderPartLength;
+        } else {
+          const segmentProgress = (iy - capSegments - heightSegments) / capSegments;
+          const angle = segmentProgress * Math.PI / 2;
+          profileY = halfHeight + radius * Math.sin(angle);
+          profileRadius = radius * Math.cos(angle);
+          normalYComponent = radius * Math.sin(angle);
+          currentArcLength = capArcLength + cylinderPartLength + segmentProgress * capArcLength;
+        }
+        const v = Math.max(0, Math.min(1, currentArcLength / totalArcLength));
+        let uOffset = 0;
+        if (iy === 0) {
+          uOffset = 0.5 / radialSegments;
+        } else if (iy === numVerticalSegments) {
+          uOffset = -0.5 / radialSegments;
+        }
+        for (let ix = 0; ix <= radialSegments; ix++) {
+          const u = ix / radialSegments;
+          const theta = u * Math.PI * 2;
+          const sinTheta = Math.sin(theta);
+          const cosTheta = Math.cos(theta);
+          vertex2.x = -profileRadius * cosTheta;
+          vertex2.y = profileY;
+          vertex2.z = profileRadius * sinTheta;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          normal.set(
+            -profileRadius * cosTheta,
+            normalYComponent,
+            profileRadius * sinTheta
+          );
+          normal.normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          uvs.push(u + uOffset, v);
+        }
+        if (iy > 0) {
+          const prevIndexRow = (iy - 1) * verticesPerRow;
+          for (let ix = 0; ix < radialSegments; ix++) {
+            const i1 = prevIndexRow + ix;
+            const i2 = prevIndexRow + ix + 1;
+            const i3 = iy * verticesPerRow + ix;
+            const i4 = iy * verticesPerRow + ix + 1;
+            indices.push(i1, i2, i3);
+            indices.push(i2, i4, i3);
+          }
+        }
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {CapsuleGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _CapsuleGeometry(data.radius, data.height, data.capSegments, data.radialSegments, data.heightSegments);
+    }
+  };
   var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
     /**
      * Constructs a new cylinder geometry.
@@ -17067,10 +18272,10 @@ var __ChristmasFpsGame = (() => {
         const vertex2 = new Vector3();
         let groupCount = 0;
         const radius = top === true ? radiusTop : radiusBottom;
-        const sign = top === true ? 1 : -1;
+        const sign2 = top === true ? 1 : -1;
         for (let x = 1; x <= radialSegments; x++) {
-          vertices.push(0, halfHeight * sign, 0);
-          normals.push(0, sign, 0);
+          vertices.push(0, halfHeight * sign2, 0);
+          normals.push(0, sign2, 0);
           uvs.push(0.5, 0.5);
           index++;
         }
@@ -17081,12 +18286,12 @@ var __ChristmasFpsGame = (() => {
           const cosTheta = Math.cos(theta);
           const sinTheta = Math.sin(theta);
           vertex2.x = radius * sinTheta;
-          vertex2.y = halfHeight * sign;
+          vertex2.y = halfHeight * sign2;
           vertex2.z = radius * cosTheta;
           vertices.push(vertex2.x, vertex2.y, vertex2.z);
-          normals.push(0, sign, 0);
+          normals.push(0, sign2, 0);
           uv.x = cosTheta * 0.5 + 0.5;
-          uv.y = sinTheta * 0.5 * sign + 0.5;
+          uv.y = sinTheta * 0.5 * sign2 + 0.5;
           uvs.push(uv.x, uv.y);
           index++;
         }
@@ -17329,6 +18534,2512 @@ var __ChristmasFpsGame = (() => {
      */
     static fromJSON(data) {
       return new _PolyhedronGeometry(data.vertices, data.indices, data.radius, data.detail);
+    }
+  };
+  var Curve = class {
+    /**
+     * Constructs a new curve.
+     */
+    constructor() {
+      this.type = "Curve";
+      this.arcLengthDivisions = 200;
+      this.needsUpdate = false;
+      this.cacheArcLengths = null;
+    }
+    /**
+     * This method returns a vector in 2D or 3D space (depending on the curve definition)
+     * for the given interpolation factor.
+     *
+     * @abstract
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+     * @return {(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
+     */
+    getPoint() {
+      warn("Curve: .getPoint() not implemented.");
+    }
+    /**
+     * This method returns a vector in 2D or 3D space (depending on the curve definition)
+     * for the given interpolation factor. Unlike {@link Curve#getPoint}, this method honors the length
+     * of the curve which equidistant samples.
+     *
+     * @param {number} u - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+     * @return {(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
+     */
+    getPointAt(u, optionalTarget) {
+      const t = this.getUtoTmapping(u);
+      return this.getPoint(t, optionalTarget);
+    }
+    /**
+     * This method samples the curve via {@link Curve#getPoint} and returns an array of points representing
+     * the curve shape.
+     *
+     * @param {number} [divisions=5] - The number of divisions.
+     * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values. The number of points is `divisions + 1`.
+     */
+    getPoints(divisions = 5) {
+      const points = [];
+      for (let d = 0; d <= divisions; d++) {
+        points.push(this.getPoint(d / divisions));
+      }
+      return points;
+    }
+    // Get sequence of points using getPointAt( u )
+    /**
+     * This method samples the curve via {@link Curve#getPointAt} and returns an array of points representing
+     * the curve shape. Unlike {@link Curve#getPoints}, this method returns equi-spaced points across the entire
+     * curve.
+     *
+     * @param {number} [divisions=5] - The number of divisions.
+     * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values. The number of points is `divisions + 1`.
+     */
+    getSpacedPoints(divisions = 5) {
+      const points = [];
+      for (let d = 0; d <= divisions; d++) {
+        points.push(this.getPointAt(d / divisions));
+      }
+      return points;
+    }
+    /**
+     * Returns the total arc length of the curve.
+     *
+     * @return {number} The length of the curve.
+     */
+    getLength() {
+      const lengths = this.getLengths();
+      return lengths[lengths.length - 1];
+    }
+    /**
+     * Returns an array of cumulative segment lengths of the curve.
+     *
+     * @param {number} [divisions=this.arcLengthDivisions] - The number of divisions.
+     * @return {Array<number>} An array holding the cumulative segment lengths.
+     */
+    getLengths(divisions = this.arcLengthDivisions) {
+      if (this.cacheArcLengths && this.cacheArcLengths.length === divisions + 1 && !this.needsUpdate) {
+        return this.cacheArcLengths;
+      }
+      this.needsUpdate = false;
+      const cache = [];
+      let current, last = this.getPoint(0);
+      let sum = 0;
+      cache.push(0);
+      for (let p = 1; p <= divisions; p++) {
+        current = this.getPoint(p / divisions);
+        sum += current.distanceTo(last);
+        cache.push(sum);
+        last = current;
+      }
+      this.cacheArcLengths = cache;
+      return cache;
+    }
+    /**
+     * Update the cumulative segment distance cache. The method must be called
+     * every time curve parameters are changed. If an updated curve is part of a
+     * composed curve like {@link CurvePath}, this method must be called on the
+     * composed curve, too.
+     */
+    updateArcLengths() {
+      this.needsUpdate = true;
+      this.getLengths();
+    }
+    /**
+     * Given an interpolation factor in the range `[0,1]`, this method returns an updated
+     * interpolation factor in the same range that can be ued to sample equidistant points
+     * from a curve.
+     *
+     * @param {number} u - The interpolation factor.
+     * @param {?number} distance - An optional distance on the curve.
+     * @return {number} The updated interpolation factor.
+     */
+    getUtoTmapping(u, distance = null) {
+      const arcLengths = this.getLengths();
+      let i = 0;
+      const il = arcLengths.length;
+      let targetArcLength;
+      if (distance) {
+        targetArcLength = distance;
+      } else {
+        targetArcLength = u * arcLengths[il - 1];
+      }
+      let low = 0, high = il - 1, comparison;
+      while (low <= high) {
+        i = Math.floor(low + (high - low) / 2);
+        comparison = arcLengths[i] - targetArcLength;
+        if (comparison < 0) {
+          low = i + 1;
+        } else if (comparison > 0) {
+          high = i - 1;
+        } else {
+          high = i;
+          break;
+        }
+      }
+      i = high;
+      if (arcLengths[i] === targetArcLength) {
+        return i / (il - 1);
+      }
+      const lengthBefore = arcLengths[i];
+      const lengthAfter = arcLengths[i + 1];
+      const segmentLength = lengthAfter - lengthBefore;
+      const segmentFraction = (targetArcLength - lengthBefore) / segmentLength;
+      const t = (i + segmentFraction) / (il - 1);
+      return t;
+    }
+    /**
+     * Returns a unit vector tangent for the given interpolation factor.
+     * If the derived curve does not implement its tangent derivation,
+     * two points a small delta apart will be used to find its gradient
+     * which seems to give a reasonable approximation.
+     *
+     * @param {number} t - The interpolation factor.
+     * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+     * @return {(Vector2|Vector3)} The tangent vector.
+     */
+    getTangent(t, optionalTarget) {
+      const delta = 1e-4;
+      let t1 = t - delta;
+      let t2 = t + delta;
+      if (t1 < 0) t1 = 0;
+      if (t2 > 1) t2 = 1;
+      const pt1 = this.getPoint(t1);
+      const pt2 = this.getPoint(t2);
+      const tangent = optionalTarget || (pt1.isVector2 ? new Vector2() : new Vector3());
+      tangent.copy(pt2).sub(pt1).normalize();
+      return tangent;
+    }
+    /**
+     * Same as {@link Curve#getTangent} but with equidistant samples.
+     *
+     * @param {number} u - The interpolation factor.
+     * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+     * @return {(Vector2|Vector3)} The tangent vector.
+     * @see {@link Curve#getPointAt}
+     */
+    getTangentAt(u, optionalTarget) {
+      const t = this.getUtoTmapping(u);
+      return this.getTangent(t, optionalTarget);
+    }
+    /**
+     * Generates the Frenet Frames. Requires a curve definition in 3D space. Used
+     * in geometries like {@link TubeGeometry} or {@link ExtrudeGeometry}.
+     *
+     * @param {number} segments - The number of segments.
+     * @param {boolean} [closed=false] - Whether the curve is closed or not.
+     * @return {{tangents: Array<Vector3>, normals: Array<Vector3>, binormals: Array<Vector3>}} The Frenet Frames.
+     */
+    computeFrenetFrames(segments, closed = false) {
+      const normal = new Vector3();
+      const tangents = [];
+      const normals = [];
+      const binormals = [];
+      const vec = new Vector3();
+      const mat = new Matrix4();
+      for (let i = 0; i <= segments; i++) {
+        const u = i / segments;
+        tangents[i] = this.getTangentAt(u, new Vector3());
+      }
+      normals[0] = new Vector3();
+      binormals[0] = new Vector3();
+      let min = Number.MAX_VALUE;
+      const tx = Math.abs(tangents[0].x);
+      const ty = Math.abs(tangents[0].y);
+      const tz = Math.abs(tangents[0].z);
+      if (tx <= min) {
+        min = tx;
+        normal.set(1, 0, 0);
+      }
+      if (ty <= min) {
+        min = ty;
+        normal.set(0, 1, 0);
+      }
+      if (tz <= min) {
+        normal.set(0, 0, 1);
+      }
+      vec.crossVectors(tangents[0], normal).normalize();
+      normals[0].crossVectors(tangents[0], vec);
+      binormals[0].crossVectors(tangents[0], normals[0]);
+      for (let i = 1; i <= segments; i++) {
+        normals[i] = normals[i - 1].clone();
+        binormals[i] = binormals[i - 1].clone();
+        vec.crossVectors(tangents[i - 1], tangents[i]);
+        if (vec.length() > Number.EPSILON) {
+          vec.normalize();
+          const theta = Math.acos(clamp(tangents[i - 1].dot(tangents[i]), -1, 1));
+          normals[i].applyMatrix4(mat.makeRotationAxis(vec, theta));
+        }
+        binormals[i].crossVectors(tangents[i], normals[i]);
+      }
+      if (closed === true) {
+        let theta = Math.acos(clamp(normals[0].dot(normals[segments]), -1, 1));
+        theta /= segments;
+        if (tangents[0].dot(vec.crossVectors(normals[0], normals[segments])) > 0) {
+          theta = -theta;
+        }
+        for (let i = 1; i <= segments; i++) {
+          normals[i].applyMatrix4(mat.makeRotationAxis(tangents[i], theta * i));
+          binormals[i].crossVectors(tangents[i], normals[i]);
+        }
+      }
+      return {
+        tangents,
+        normals,
+        binormals
+      };
+    }
+    /**
+     * Returns a new curve with copied values from this instance.
+     *
+     * @return {Curve} A clone of this instance.
+     */
+    clone() {
+      return new this.constructor().copy(this);
+    }
+    /**
+     * Copies the values of the given curve to this instance.
+     *
+     * @param {Curve} source - The curve to copy.
+     * @return {Curve} A reference to this curve.
+     */
+    copy(source) {
+      this.arcLengthDivisions = source.arcLengthDivisions;
+      this.cacheArcLengths = null;
+      return this;
+    }
+    /**
+     * Serializes the curve into JSON.
+     *
+     * @return {Object} A JSON object representing the serialized curve.
+     * @see {@link ObjectLoader#parse}
+     */
+    toJSON() {
+      const data = {
+        metadata: {
+          version: 4.7,
+          type: "Curve",
+          generator: "Curve.toJSON"
+        }
+      };
+      data.arcLengthDivisions = this.arcLengthDivisions;
+      data.type = this.type;
+      return data;
+    }
+    /**
+     * Deserializes the curve from the given JSON.
+     *
+     * @param {Object} json - The JSON holding the serialized curve.
+     * @return {Curve} A reference to this curve.
+     */
+    fromJSON(json) {
+      this.arcLengthDivisions = json.arcLengthDivisions;
+      this.cacheArcLengths = null;
+      return this;
+    }
+  };
+  var EllipseCurve = class extends Curve {
+    /**
+     * Constructs a new ellipse curve.
+     *
+     * @param {number} [aX=0] - The X center of the ellipse.
+     * @param {number} [aY=0] - The Y center of the ellipse.
+     * @param {number} [xRadius=1] - The radius of the ellipse in the x direction.
+     * @param {number} [yRadius=1] - The radius of the ellipse in the y direction.
+     * @param {number} [aStartAngle=0] - The start angle of the curve in radians starting from the positive X axis.
+     * @param {number} [aEndAngle=Math.PI*2] - The end angle of the curve in radians starting from the positive X axis.
+     * @param {boolean} [aClockwise=false] - Whether the ellipse is drawn clockwise or not.
+     * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+     */
+    constructor(aX = 0, aY = 0, xRadius = 1, yRadius = 1, aStartAngle = 0, aEndAngle = Math.PI * 2, aClockwise = false, aRotation = 0) {
+      super();
+      this.isEllipseCurve = true;
+      this.type = "EllipseCurve";
+      this.aX = aX;
+      this.aY = aY;
+      this.xRadius = xRadius;
+      this.yRadius = yRadius;
+      this.aStartAngle = aStartAngle;
+      this.aEndAngle = aEndAngle;
+      this.aClockwise = aClockwise;
+      this.aRotation = aRotation;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the curve.
+     */
+    getPoint(t, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      const twoPi = Math.PI * 2;
+      let deltaAngle = this.aEndAngle - this.aStartAngle;
+      const samePoints = Math.abs(deltaAngle) < Number.EPSILON;
+      while (deltaAngle < 0) deltaAngle += twoPi;
+      while (deltaAngle > twoPi) deltaAngle -= twoPi;
+      if (deltaAngle < Number.EPSILON) {
+        if (samePoints) {
+          deltaAngle = 0;
+        } else {
+          deltaAngle = twoPi;
+        }
+      }
+      if (this.aClockwise === true && !samePoints) {
+        if (deltaAngle === twoPi) {
+          deltaAngle = -twoPi;
+        } else {
+          deltaAngle = deltaAngle - twoPi;
+        }
+      }
+      const angle = this.aStartAngle + t * deltaAngle;
+      let x = this.aX + this.xRadius * Math.cos(angle);
+      let y = this.aY + this.yRadius * Math.sin(angle);
+      if (this.aRotation !== 0) {
+        const cos = Math.cos(this.aRotation);
+        const sin = Math.sin(this.aRotation);
+        const tx = x - this.aX;
+        const ty = y - this.aY;
+        x = tx * cos - ty * sin + this.aX;
+        y = tx * sin + ty * cos + this.aY;
+      }
+      return point.set(x, y);
+    }
+    copy(source) {
+      super.copy(source);
+      this.aX = source.aX;
+      this.aY = source.aY;
+      this.xRadius = source.xRadius;
+      this.yRadius = source.yRadius;
+      this.aStartAngle = source.aStartAngle;
+      this.aEndAngle = source.aEndAngle;
+      this.aClockwise = source.aClockwise;
+      this.aRotation = source.aRotation;
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.aX = this.aX;
+      data.aY = this.aY;
+      data.xRadius = this.xRadius;
+      data.yRadius = this.yRadius;
+      data.aStartAngle = this.aStartAngle;
+      data.aEndAngle = this.aEndAngle;
+      data.aClockwise = this.aClockwise;
+      data.aRotation = this.aRotation;
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.aX = json.aX;
+      this.aY = json.aY;
+      this.xRadius = json.xRadius;
+      this.yRadius = json.yRadius;
+      this.aStartAngle = json.aStartAngle;
+      this.aEndAngle = json.aEndAngle;
+      this.aClockwise = json.aClockwise;
+      this.aRotation = json.aRotation;
+      return this;
+    }
+  };
+  var ArcCurve = class extends EllipseCurve {
+    /**
+     * Constructs a new arc curve.
+     *
+     * @param {number} [aX=0] - The X center of the ellipse.
+     * @param {number} [aY=0] - The Y center of the ellipse.
+     * @param {number} [aRadius=1] - The radius of the ellipse in the x direction.
+     * @param {number} [aStartAngle=0] - The start angle of the curve in radians starting from the positive X axis.
+     * @param {number} [aEndAngle=Math.PI*2] - The end angle of the curve in radians starting from the positive X axis.
+     * @param {boolean} [aClockwise=false] - Whether the ellipse is drawn clockwise or not.
+     */
+    constructor(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+      super(aX, aY, aRadius, aRadius, aStartAngle, aEndAngle, aClockwise);
+      this.isArcCurve = true;
+      this.type = "ArcCurve";
+    }
+  };
+  function CubicPoly() {
+    let c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+    function init(x0, x1, t0, t1) {
+      c0 = x0;
+      c1 = t0;
+      c2 = -3 * x0 + 3 * x1 - 2 * t0 - t1;
+      c3 = 2 * x0 - 2 * x1 + t0 + t1;
+    }
+    return {
+      initCatmullRom: function(x0, x1, x2, x3, tension) {
+        init(x1, x2, tension * (x2 - x0), tension * (x3 - x1));
+      },
+      initNonuniformCatmullRom: function(x0, x1, x2, x3, dt0, dt1, dt2) {
+        let t1 = (x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1;
+        let t2 = (x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2;
+        t1 *= dt1;
+        t2 *= dt1;
+        init(x1, x2, t1, t2);
+      },
+      calc: function(t) {
+        const t2 = t * t;
+        const t3 = t2 * t;
+        return c0 + c1 * t + c2 * t2 + c3 * t3;
+      }
+    };
+  }
+  var tmp = /* @__PURE__ */ new Vector3();
+  var tmp2 = /* @__PURE__ */ new Vector3();
+  var px = /* @__PURE__ */ new CubicPoly();
+  var py = /* @__PURE__ */ new CubicPoly();
+  var pz = /* @__PURE__ */ new CubicPoly();
+  var CatmullRomCurve3 = class extends Curve {
+    /**
+     * Constructs a new Catmull-Rom curve.
+     *
+     * @param {Array<Vector3>} [points] - An array of 3D points defining the curve.
+     * @param {boolean} [closed=false] - Whether the curve is closed or not.
+     * @param {('centripetal'|'chordal'|'catmullrom')} [curveType='centripetal'] - The curve type.
+     * @param {number} [tension=0.5] - Tension of the curve.
+     */
+    constructor(points = [], closed = false, curveType = "centripetal", tension = 0.5) {
+      super();
+      this.isCatmullRomCurve3 = true;
+      this.type = "CatmullRomCurve3";
+      this.points = points;
+      this.closed = closed;
+      this.curveType = curveType;
+      this.tension = tension;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector3} The position on the curve.
+     */
+    getPoint(t, optionalTarget = new Vector3()) {
+      const point = optionalTarget;
+      const points = this.points;
+      const l = points.length;
+      const p = (l - (this.closed ? 0 : 1)) * t;
+      let intPoint = Math.floor(p);
+      let weight = p - intPoint;
+      if (this.closed) {
+        intPoint += intPoint > 0 ? 0 : (Math.floor(Math.abs(intPoint) / l) + 1) * l;
+      } else if (weight === 0 && intPoint === l - 1) {
+        intPoint = l - 2;
+        weight = 1;
+      }
+      let p0, p3;
+      if (this.closed || intPoint > 0) {
+        p0 = points[(intPoint - 1) % l];
+      } else {
+        tmp2.subVectors(points[0], points[1]).add(points[0]);
+        p0 = tmp2;
+      }
+      const p1 = points[intPoint % l];
+      const p2 = points[(intPoint + 1) % l];
+      if (this.closed || intPoint + 2 < l) {
+        p3 = points[(intPoint + 2) % l];
+      } else {
+        tmp.subVectors(points[l - 1], points[l - 2]).add(points[l - 1]);
+        p3 = tmp;
+      }
+      if (this.curveType === "centripetal" || this.curveType === "chordal") {
+        const pow = this.curveType === "chordal" ? 0.5 : 0.25;
+        let dt0 = Math.pow(p0.distanceToSquared(p1), pow);
+        let dt1 = Math.pow(p1.distanceToSquared(p2), pow);
+        let dt2 = Math.pow(p2.distanceToSquared(p3), pow);
+        if (dt1 < 1e-4) dt1 = 1;
+        if (dt0 < 1e-4) dt0 = dt1;
+        if (dt2 < 1e-4) dt2 = dt1;
+        px.initNonuniformCatmullRom(p0.x, p1.x, p2.x, p3.x, dt0, dt1, dt2);
+        py.initNonuniformCatmullRom(p0.y, p1.y, p2.y, p3.y, dt0, dt1, dt2);
+        pz.initNonuniformCatmullRom(p0.z, p1.z, p2.z, p3.z, dt0, dt1, dt2);
+      } else if (this.curveType === "catmullrom") {
+        px.initCatmullRom(p0.x, p1.x, p2.x, p3.x, this.tension);
+        py.initCatmullRom(p0.y, p1.y, p2.y, p3.y, this.tension);
+        pz.initCatmullRom(p0.z, p1.z, p2.z, p3.z, this.tension);
+      }
+      point.set(
+        px.calc(weight),
+        py.calc(weight),
+        pz.calc(weight)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.points = [];
+      for (let i = 0, l = source.points.length; i < l; i++) {
+        const point = source.points[i];
+        this.points.push(point.clone());
+      }
+      this.closed = source.closed;
+      this.curveType = source.curveType;
+      this.tension = source.tension;
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.points = [];
+      for (let i = 0, l = this.points.length; i < l; i++) {
+        const point = this.points[i];
+        data.points.push(point.toArray());
+      }
+      data.closed = this.closed;
+      data.curveType = this.curveType;
+      data.tension = this.tension;
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.points = [];
+      for (let i = 0, l = json.points.length; i < l; i++) {
+        const point = json.points[i];
+        this.points.push(new Vector3().fromArray(point));
+      }
+      this.closed = json.closed;
+      this.curveType = json.curveType;
+      this.tension = json.tension;
+      return this;
+    }
+  };
+  function CatmullRom(t, p0, p1, p2, p3) {
+    const v0 = (p2 - p0) * 0.5;
+    const v1 = (p3 - p1) * 0.5;
+    const t2 = t * t;
+    const t3 = t * t2;
+    return (2 * p1 - 2 * p2 + v0 + v1) * t3 + (-3 * p1 + 3 * p2 - 2 * v0 - v1) * t2 + v0 * t + p1;
+  }
+  function QuadraticBezierP0(t, p) {
+    const k = 1 - t;
+    return k * k * p;
+  }
+  function QuadraticBezierP1(t, p) {
+    return 2 * (1 - t) * t * p;
+  }
+  function QuadraticBezierP2(t, p) {
+    return t * t * p;
+  }
+  function QuadraticBezier(t, p0, p1, p2) {
+    return QuadraticBezierP0(t, p0) + QuadraticBezierP1(t, p1) + QuadraticBezierP2(t, p2);
+  }
+  function CubicBezierP0(t, p) {
+    const k = 1 - t;
+    return k * k * k * p;
+  }
+  function CubicBezierP1(t, p) {
+    const k = 1 - t;
+    return 3 * k * k * t * p;
+  }
+  function CubicBezierP2(t, p) {
+    return 3 * (1 - t) * t * t * p;
+  }
+  function CubicBezierP3(t, p) {
+    return t * t * t * p;
+  }
+  function CubicBezier(t, p0, p1, p2, p3) {
+    return CubicBezierP0(t, p0) + CubicBezierP1(t, p1) + CubicBezierP2(t, p2) + CubicBezierP3(t, p3);
+  }
+  var CubicBezierCurve = class extends Curve {
+    /**
+     * Constructs a new Cubic Bezier curve.
+     *
+     * @param {Vector2} [v0] - The start point.
+     * @param {Vector2} [v1] - The first control point.
+     * @param {Vector2} [v2] - The second control point.
+     * @param {Vector2} [v3] - The end point.
+     */
+    constructor(v0 = new Vector2(), v1 = new Vector2(), v2 = new Vector2(), v3 = new Vector2()) {
+      super();
+      this.isCubicBezierCurve = true;
+      this.type = "CubicBezierCurve";
+      this.v0 = v0;
+      this.v1 = v1;
+      this.v2 = v2;
+      this.v3 = v3;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the curve.
+     */
+    getPoint(t, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2, v3 = this.v3;
+      point.set(
+        CubicBezier(t, v0.x, v1.x, v2.x, v3.x),
+        CubicBezier(t, v0.y, v1.y, v2.y, v3.y)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.v0.copy(source.v0);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      this.v3.copy(source.v3);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v0 = this.v0.toArray();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      data.v3 = this.v3.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v0.fromArray(json.v0);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      this.v3.fromArray(json.v3);
+      return this;
+    }
+  };
+  var CubicBezierCurve3 = class extends Curve {
+    /**
+     * Constructs a new Cubic Bezier curve.
+     *
+     * @param {Vector3} [v0] - The start point.
+     * @param {Vector3} [v1] - The first control point.
+     * @param {Vector3} [v2] - The second control point.
+     * @param {Vector3} [v3] - The end point.
+     */
+    constructor(v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3()) {
+      super();
+      this.isCubicBezierCurve3 = true;
+      this.type = "CubicBezierCurve3";
+      this.v0 = v0;
+      this.v1 = v1;
+      this.v2 = v2;
+      this.v3 = v3;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector3} The position on the curve.
+     */
+    getPoint(t, optionalTarget = new Vector3()) {
+      const point = optionalTarget;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2, v3 = this.v3;
+      point.set(
+        CubicBezier(t, v0.x, v1.x, v2.x, v3.x),
+        CubicBezier(t, v0.y, v1.y, v2.y, v3.y),
+        CubicBezier(t, v0.z, v1.z, v2.z, v3.z)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.v0.copy(source.v0);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      this.v3.copy(source.v3);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v0 = this.v0.toArray();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      data.v3 = this.v3.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v0.fromArray(json.v0);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      this.v3.fromArray(json.v3);
+      return this;
+    }
+  };
+  var LineCurve = class extends Curve {
+    /**
+     * Constructs a new line curve.
+     *
+     * @param {Vector2} [v1] - The start point.
+     * @param {Vector2} [v2] - The end point.
+     */
+    constructor(v1 = new Vector2(), v2 = new Vector2()) {
+      super();
+      this.isLineCurve = true;
+      this.type = "LineCurve";
+      this.v1 = v1;
+      this.v2 = v2;
+    }
+    /**
+     * Returns a point on the line.
+     *
+     * @param {number} t - A interpolation factor representing a position on the line. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the line.
+     */
+    getPoint(t, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      if (t === 1) {
+        point.copy(this.v2);
+      } else {
+        point.copy(this.v2).sub(this.v1);
+        point.multiplyScalar(t).add(this.v1);
+      }
+      return point;
+    }
+    // Line curve is linear, so we can overwrite default getPointAt
+    getPointAt(u, optionalTarget) {
+      return this.getPoint(u, optionalTarget);
+    }
+    getTangent(t, optionalTarget = new Vector2()) {
+      return optionalTarget.subVectors(this.v2, this.v1).normalize();
+    }
+    getTangentAt(u, optionalTarget) {
+      return this.getTangent(u, optionalTarget);
+    }
+    copy(source) {
+      super.copy(source);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      return this;
+    }
+  };
+  var LineCurve3 = class extends Curve {
+    /**
+     * Constructs a new line curve.
+     *
+     * @param {Vector3} [v1] - The start point.
+     * @param {Vector3} [v2] - The end point.
+     */
+    constructor(v1 = new Vector3(), v2 = new Vector3()) {
+      super();
+      this.isLineCurve3 = true;
+      this.type = "LineCurve3";
+      this.v1 = v1;
+      this.v2 = v2;
+    }
+    /**
+     * Returns a point on the line.
+     *
+     * @param {number} t - A interpolation factor representing a position on the line. Must be in the range `[0,1]`.
+     * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector3} The position on the line.
+     */
+    getPoint(t, optionalTarget = new Vector3()) {
+      const point = optionalTarget;
+      if (t === 1) {
+        point.copy(this.v2);
+      } else {
+        point.copy(this.v2).sub(this.v1);
+        point.multiplyScalar(t).add(this.v1);
+      }
+      return point;
+    }
+    // Line curve is linear, so we can overwrite default getPointAt
+    getPointAt(u, optionalTarget) {
+      return this.getPoint(u, optionalTarget);
+    }
+    getTangent(t, optionalTarget = new Vector3()) {
+      return optionalTarget.subVectors(this.v2, this.v1).normalize();
+    }
+    getTangentAt(u, optionalTarget) {
+      return this.getTangent(u, optionalTarget);
+    }
+    copy(source) {
+      super.copy(source);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      return this;
+    }
+  };
+  var QuadraticBezierCurve = class extends Curve {
+    /**
+     * Constructs a new Quadratic Bezier curve.
+     *
+     * @param {Vector2} [v0] - The start point.
+     * @param {Vector2} [v1] - The control point.
+     * @param {Vector2} [v2] - The end point.
+     */
+    constructor(v0 = new Vector2(), v1 = new Vector2(), v2 = new Vector2()) {
+      super();
+      this.isQuadraticBezierCurve = true;
+      this.type = "QuadraticBezierCurve";
+      this.v0 = v0;
+      this.v1 = v1;
+      this.v2 = v2;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the curve.
+     */
+    getPoint(t, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2;
+      point.set(
+        QuadraticBezier(t, v0.x, v1.x, v2.x),
+        QuadraticBezier(t, v0.y, v1.y, v2.y)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.v0.copy(source.v0);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v0 = this.v0.toArray();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v0.fromArray(json.v0);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      return this;
+    }
+  };
+  var QuadraticBezierCurve3 = class extends Curve {
+    /**
+     * Constructs a new Quadratic Bezier curve.
+     *
+     * @param {Vector3} [v0] - The start point.
+     * @param {Vector3} [v1] - The control point.
+     * @param {Vector3} [v2] - The end point.
+     */
+    constructor(v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3()) {
+      super();
+      this.isQuadraticBezierCurve3 = true;
+      this.type = "QuadraticBezierCurve3";
+      this.v0 = v0;
+      this.v1 = v1;
+      this.v2 = v2;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector3} The position on the curve.
+     */
+    getPoint(t, optionalTarget = new Vector3()) {
+      const point = optionalTarget;
+      const v0 = this.v0, v1 = this.v1, v2 = this.v2;
+      point.set(
+        QuadraticBezier(t, v0.x, v1.x, v2.x),
+        QuadraticBezier(t, v0.y, v1.y, v2.y),
+        QuadraticBezier(t, v0.z, v1.z, v2.z)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.v0.copy(source.v0);
+      this.v1.copy(source.v1);
+      this.v2.copy(source.v2);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.v0 = this.v0.toArray();
+      data.v1 = this.v1.toArray();
+      data.v2 = this.v2.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.v0.fromArray(json.v0);
+      this.v1.fromArray(json.v1);
+      this.v2.fromArray(json.v2);
+      return this;
+    }
+  };
+  var SplineCurve = class extends Curve {
+    /**
+     * Constructs a new 2D spline curve.
+     *
+     * @param {Array<Vector2>} [points] -  An array of 2D points defining the curve.
+     */
+    constructor(points = []) {
+      super();
+      this.isSplineCurve = true;
+      this.type = "SplineCurve";
+      this.points = points;
+    }
+    /**
+     * Returns a point on the curve.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+     * @return {Vector2} The position on the curve.
+     */
+    getPoint(t, optionalTarget = new Vector2()) {
+      const point = optionalTarget;
+      const points = this.points;
+      const p = (points.length - 1) * t;
+      const intPoint = Math.floor(p);
+      const weight = p - intPoint;
+      const p0 = points[intPoint === 0 ? intPoint : intPoint - 1];
+      const p1 = points[intPoint];
+      const p2 = points[intPoint > points.length - 2 ? points.length - 1 : intPoint + 1];
+      const p3 = points[intPoint > points.length - 3 ? points.length - 1 : intPoint + 2];
+      point.set(
+        CatmullRom(weight, p0.x, p1.x, p2.x, p3.x),
+        CatmullRom(weight, p0.y, p1.y, p2.y, p3.y)
+      );
+      return point;
+    }
+    copy(source) {
+      super.copy(source);
+      this.points = [];
+      for (let i = 0, l = source.points.length; i < l; i++) {
+        const point = source.points[i];
+        this.points.push(point.clone());
+      }
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.points = [];
+      for (let i = 0, l = this.points.length; i < l; i++) {
+        const point = this.points[i];
+        data.points.push(point.toArray());
+      }
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.points = [];
+      for (let i = 0, l = json.points.length; i < l; i++) {
+        const point = json.points[i];
+        this.points.push(new Vector2().fromArray(point));
+      }
+      return this;
+    }
+  };
+  var Curves = /* @__PURE__ */ Object.freeze({
+    __proto__: null,
+    ArcCurve,
+    CatmullRomCurve3,
+    CubicBezierCurve,
+    CubicBezierCurve3,
+    EllipseCurve,
+    LineCurve,
+    LineCurve3,
+    QuadraticBezierCurve,
+    QuadraticBezierCurve3,
+    SplineCurve
+  });
+  var CurvePath = class extends Curve {
+    /**
+     * Constructs a new curve path.
+     */
+    constructor() {
+      super();
+      this.type = "CurvePath";
+      this.curves = [];
+      this.autoClose = false;
+      this.cacheLengths = null;
+    }
+    /**
+     * Adds a curve to this curve path.
+     *
+     * @param {Curve} curve - The curve to add.
+     */
+    add(curve) {
+      this.curves.push(curve);
+    }
+    /**
+     * Adds a line curve to close the path.
+     *
+     * @return {CurvePath} A reference to this curve path.
+     */
+    closePath() {
+      const startPoint = this.curves[0].getPoint(0);
+      const endPoint = this.curves[this.curves.length - 1].getPoint(1);
+      if (!startPoint.equals(endPoint)) {
+        const lineType = startPoint.isVector2 === true ? "LineCurve" : "LineCurve3";
+        this.curves.push(new Curves[lineType](endPoint, startPoint));
+      }
+      return this;
+    }
+    /**
+     * This method returns a vector in 2D or 3D space (depending on the curve definitions)
+     * for the given interpolation factor.
+     *
+     * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+     * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+     * @return {?(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
+     */
+    getPoint(t, optionalTarget) {
+      const d = t * this.getLength();
+      const curveLengths = this.getCurveLengths();
+      let i = 0;
+      while (i < curveLengths.length) {
+        if (curveLengths[i] >= d) {
+          const diff = curveLengths[i] - d;
+          const curve = this.curves[i];
+          const segmentLength = curve.getLength();
+          const u = segmentLength === 0 ? 0 : 1 - diff / segmentLength;
+          return curve.getPointAt(u, optionalTarget);
+        }
+        i++;
+      }
+      return null;
+    }
+    getLength() {
+      const lens = this.getCurveLengths();
+      return lens[lens.length - 1];
+    }
+    updateArcLengths() {
+      this.needsUpdate = true;
+      this.cacheLengths = null;
+      this.getCurveLengths();
+    }
+    /**
+     * Returns list of cumulative curve lengths of the defined curves.
+     *
+     * @return {Array<number>} The curve lengths.
+     */
+    getCurveLengths() {
+      if (this.cacheLengths && this.cacheLengths.length === this.curves.length) {
+        return this.cacheLengths;
+      }
+      const lengths = [];
+      let sums = 0;
+      for (let i = 0, l = this.curves.length; i < l; i++) {
+        sums += this.curves[i].getLength();
+        lengths.push(sums);
+      }
+      this.cacheLengths = lengths;
+      return lengths;
+    }
+    getSpacedPoints(divisions = 40) {
+      const points = [];
+      for (let i = 0; i <= divisions; i++) {
+        points.push(this.getPoint(i / divisions));
+      }
+      if (this.autoClose) {
+        points.push(points[0]);
+      }
+      return points;
+    }
+    getPoints(divisions = 12) {
+      const points = [];
+      let last;
+      for (let i = 0, curves = this.curves; i < curves.length; i++) {
+        const curve = curves[i];
+        const resolution = curve.isEllipseCurve ? divisions * 2 : curve.isLineCurve || curve.isLineCurve3 ? 1 : curve.isSplineCurve ? divisions * curve.points.length : divisions;
+        const pts = curve.getPoints(resolution);
+        for (let j = 0; j < pts.length; j++) {
+          const point = pts[j];
+          if (last && last.equals(point)) continue;
+          points.push(point);
+          last = point;
+        }
+      }
+      if (this.autoClose && points.length > 1 && !points[points.length - 1].equals(points[0])) {
+        points.push(points[0]);
+      }
+      return points;
+    }
+    copy(source) {
+      super.copy(source);
+      this.curves = [];
+      for (let i = 0, l = source.curves.length; i < l; i++) {
+        const curve = source.curves[i];
+        this.curves.push(curve.clone());
+      }
+      this.autoClose = source.autoClose;
+      this.cacheLengths = null;
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.autoClose = this.autoClose;
+      data.curves = [];
+      for (let i = 0, l = this.curves.length; i < l; i++) {
+        const curve = this.curves[i];
+        data.curves.push(curve.toJSON());
+      }
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.autoClose = json.autoClose;
+      this.curves = [];
+      for (let i = 0, l = json.curves.length; i < l; i++) {
+        const curve = json.curves[i];
+        this.curves.push(new Curves[curve.type]().fromJSON(curve));
+      }
+      this.cacheLengths = null;
+      return this;
+    }
+  };
+  var Path = class extends CurvePath {
+    /**
+     * Constructs a new path.
+     *
+     * @param {Array<Vector2>} [points] - An array of 2D points defining the path.
+     */
+    constructor(points) {
+      super();
+      this.type = "Path";
+      this.currentPoint = new Vector2();
+      if (points) {
+        this.setFromPoints(points);
+      }
+    }
+    /**
+     * Creates a path from the given list of points. The points are added
+     * to the path as instances of {@link LineCurve}.
+     *
+     * @param {Array<Vector2>} points - An array of 2D points.
+     * @return {Path} A reference to this path.
+     */
+    setFromPoints(points) {
+      this.moveTo(points[0].x, points[0].y);
+      for (let i = 1, l = points.length; i < l; i++) {
+        this.lineTo(points[i].x, points[i].y);
+      }
+      return this;
+    }
+    /**
+     * Moves {@link Path#currentPoint} to the given point.
+     *
+     * @param {number} x - The x coordinate.
+     * @param {number} y - The y coordinate.
+     * @return {Path} A reference to this path.
+     */
+    moveTo(x, y) {
+      this.currentPoint.set(x, y);
+      return this;
+    }
+    /**
+     * Adds an instance of {@link LineCurve} to the path by connecting
+     * the current point with the given one.
+     *
+     * @param {number} x - The x coordinate of the end point.
+     * @param {number} y - The y coordinate of the end point.
+     * @return {Path} A reference to this path.
+     */
+    lineTo(x, y) {
+      const curve = new LineCurve(this.currentPoint.clone(), new Vector2(x, y));
+      this.curves.push(curve);
+      this.currentPoint.set(x, y);
+      return this;
+    }
+    /**
+     * Adds an instance of {@link QuadraticBezierCurve} to the path by connecting
+     * the current point with the given one.
+     *
+     * @param {number} aCPx - The x coordinate of the control point.
+     * @param {number} aCPy - The y coordinate of the control point.
+     * @param {number} aX - The x coordinate of the end point.
+     * @param {number} aY - The y coordinate of the end point.
+     * @return {Path} A reference to this path.
+     */
+    quadraticCurveTo(aCPx, aCPy, aX, aY) {
+      const curve = new QuadraticBezierCurve(
+        this.currentPoint.clone(),
+        new Vector2(aCPx, aCPy),
+        new Vector2(aX, aY)
+      );
+      this.curves.push(curve);
+      this.currentPoint.set(aX, aY);
+      return this;
+    }
+    /**
+     * Adds an instance of {@link CubicBezierCurve} to the path by connecting
+     * the current point with the given one.
+     *
+     * @param {number} aCP1x - The x coordinate of the first control point.
+     * @param {number} aCP1y - The y coordinate of the first control point.
+     * @param {number} aCP2x - The x coordinate of the second control point.
+     * @param {number} aCP2y - The y coordinate of the second control point.
+     * @param {number} aX - The x coordinate of the end point.
+     * @param {number} aY - The y coordinate of the end point.
+     * @return {Path} A reference to this path.
+     */
+    bezierCurveTo(aCP1x, aCP1y, aCP2x, aCP2y, aX, aY) {
+      const curve = new CubicBezierCurve(
+        this.currentPoint.clone(),
+        new Vector2(aCP1x, aCP1y),
+        new Vector2(aCP2x, aCP2y),
+        new Vector2(aX, aY)
+      );
+      this.curves.push(curve);
+      this.currentPoint.set(aX, aY);
+      return this;
+    }
+    /**
+     * Adds an instance of {@link SplineCurve} to the path by connecting
+     * the current point with the given list of points.
+     *
+     * @param {Array<Vector2>} pts - An array of points in 2D space.
+     * @return {Path} A reference to this path.
+     */
+    splineThru(pts) {
+      const npts = [this.currentPoint.clone()].concat(pts);
+      const curve = new SplineCurve(npts);
+      this.curves.push(curve);
+      this.currentPoint.copy(pts[pts.length - 1]);
+      return this;
+    }
+    /**
+     * Adds an arc as an instance of {@link EllipseCurve} to the path, positioned relative
+     * to the current point.
+     *
+     * @param {number} [aX=0] - The x coordinate of the center of the arc offsetted from the previous curve.
+     * @param {number} [aY=0] - The y coordinate of the center of the arc offsetted from the previous curve.
+     * @param {number} [aRadius=1] - The radius of the arc.
+     * @param {number} [aStartAngle=0] - The start angle in radians.
+     * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+     * @param {boolean} [aClockwise=false] - Whether to sweep the arc clockwise or not.
+     * @return {Path} A reference to this path.
+     */
+    arc(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+      const x0 = this.currentPoint.x;
+      const y0 = this.currentPoint.y;
+      this.absarc(
+        aX + x0,
+        aY + y0,
+        aRadius,
+        aStartAngle,
+        aEndAngle,
+        aClockwise
+      );
+      return this;
+    }
+    /**
+     * Adds an absolutely positioned arc as an instance of {@link EllipseCurve} to the path.
+     *
+     * @param {number} [aX=0] - The x coordinate of the center of the arc.
+     * @param {number} [aY=0] - The y coordinate of the center of the arc.
+     * @param {number} [aRadius=1] - The radius of the arc.
+     * @param {number} [aStartAngle=0] - The start angle in radians.
+     * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+     * @param {boolean} [aClockwise=false] - Whether to sweep the arc clockwise or not.
+     * @return {Path} A reference to this path.
+     */
+    absarc(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+      this.absellipse(aX, aY, aRadius, aRadius, aStartAngle, aEndAngle, aClockwise);
+      return this;
+    }
+    /**
+     * Adds an ellipse as an instance of {@link EllipseCurve} to the path, positioned relative
+     * to the current point
+     *
+     * @param {number} [aX=0] - The x coordinate of the center of the ellipse offsetted from the previous curve.
+     * @param {number} [aY=0] - The y coordinate of the center of the ellipse offsetted from the previous curve.
+     * @param {number} [xRadius=1] - The radius of the ellipse in the x axis.
+     * @param {number} [yRadius=1] - The radius of the ellipse in the y axis.
+     * @param {number} [aStartAngle=0] - The start angle in radians.
+     * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+     * @param {boolean} [aClockwise=false] - Whether to sweep the ellipse clockwise or not.
+     * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+     * @return {Path} A reference to this path.
+     */
+    ellipse(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation) {
+      const x0 = this.currentPoint.x;
+      const y0 = this.currentPoint.y;
+      this.absellipse(aX + x0, aY + y0, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation);
+      return this;
+    }
+    /**
+     * Adds an absolutely positioned ellipse as an instance of {@link EllipseCurve} to the path.
+     *
+     * @param {number} [aX=0] - The x coordinate of the absolute center of the ellipse.
+     * @param {number} [aY=0] - The y coordinate of the absolute center of the ellipse.
+     * @param {number} [xRadius=1] - The radius of the ellipse in the x axis.
+     * @param {number} [yRadius=1] - The radius of the ellipse in the y axis.
+     * @param {number} [aStartAngle=0] - The start angle in radians.
+     * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+     * @param {boolean} [aClockwise=false] - Whether to sweep the ellipse clockwise or not.
+     * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+     * @return {Path} A reference to this path.
+     */
+    absellipse(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation) {
+      const curve = new EllipseCurve(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation);
+      if (this.curves.length > 0) {
+        const firstPoint = curve.getPoint(0);
+        if (!firstPoint.equals(this.currentPoint)) {
+          this.lineTo(firstPoint.x, firstPoint.y);
+        }
+      }
+      this.curves.push(curve);
+      const lastPoint = curve.getPoint(1);
+      this.currentPoint.copy(lastPoint);
+      return this;
+    }
+    copy(source) {
+      super.copy(source);
+      this.currentPoint.copy(source.currentPoint);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.currentPoint = this.currentPoint.toArray();
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.currentPoint.fromArray(json.currentPoint);
+      return this;
+    }
+  };
+  var Shape = class extends Path {
+    /**
+     * Constructs a new shape.
+     *
+     * @param {Array<Vector2>} [points] - An array of 2D points defining the shape.
+     */
+    constructor(points) {
+      super(points);
+      this.uuid = generateUUID();
+      this.type = "Shape";
+      this.holes = [];
+    }
+    /**
+     * Returns an array representing each contour of the holes
+     * as a list of 2D points.
+     *
+     * @param {number} divisions - The fineness of the result.
+     * @return {Array<Array<Vector2>>} The holes as a series of 2D points.
+     */
+    getPointsHoles(divisions) {
+      const holesPts = [];
+      for (let i = 0, l = this.holes.length; i < l; i++) {
+        holesPts[i] = this.holes[i].getPoints(divisions);
+      }
+      return holesPts;
+    }
+    // get points of shape and holes (keypoints based on segments parameter)
+    /**
+     * Returns an object that holds contour data for the shape and its holes as
+     * arrays of 2D points.
+     *
+     * @param {number} divisions - The fineness of the result.
+     * @return {{shape:Array<Vector2>,holes:Array<Array<Vector2>>}} An object with contour data.
+     */
+    extractPoints(divisions) {
+      return {
+        shape: this.getPoints(divisions),
+        holes: this.getPointsHoles(divisions)
+      };
+    }
+    copy(source) {
+      super.copy(source);
+      this.holes = [];
+      for (let i = 0, l = source.holes.length; i < l; i++) {
+        const hole = source.holes[i];
+        this.holes.push(hole.clone());
+      }
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.uuid = this.uuid;
+      data.holes = [];
+      for (let i = 0, l = this.holes.length; i < l; i++) {
+        const hole = this.holes[i];
+        data.holes.push(hole.toJSON());
+      }
+      return data;
+    }
+    fromJSON(json) {
+      super.fromJSON(json);
+      this.uuid = json.uuid;
+      this.holes = [];
+      for (let i = 0, l = json.holes.length; i < l; i++) {
+        const hole = json.holes[i];
+        this.holes.push(new Path().fromJSON(hole));
+      }
+      return this;
+    }
+  };
+  function earcut(data, holeIndices, dim = 2) {
+    const hasHoles = holeIndices && holeIndices.length;
+    const outerLen = hasHoles ? holeIndices[0] * dim : data.length;
+    let outerNode = linkedList(data, 0, outerLen, dim, true);
+    const triangles = [];
+    if (!outerNode || outerNode.next === outerNode.prev) return triangles;
+    let minX, minY, invSize;
+    if (hasHoles) outerNode = eliminateHoles(data, holeIndices, outerNode, dim);
+    if (data.length > 80 * dim) {
+      minX = data[0];
+      minY = data[1];
+      let maxX = minX;
+      let maxY = minY;
+      for (let i = dim; i < outerLen; i += dim) {
+        const x = data[i];
+        const y = data[i + 1];
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+      invSize = Math.max(maxX - minX, maxY - minY);
+      invSize = invSize !== 0 ? 32767 / invSize : 0;
+    }
+    earcutLinked(outerNode, triangles, dim, minX, minY, invSize, 0);
+    return triangles;
+  }
+  function linkedList(data, start, end, dim, clockwise) {
+    let last;
+    if (clockwise === signedArea(data, start, end, dim) > 0) {
+      for (let i = start; i < end; i += dim) last = insertNode(i / dim | 0, data[i], data[i + 1], last);
+    } else {
+      for (let i = end - dim; i >= start; i -= dim) last = insertNode(i / dim | 0, data[i], data[i + 1], last);
+    }
+    if (last && equals(last, last.next)) {
+      removeNode(last);
+      last = last.next;
+    }
+    return last;
+  }
+  function filterPoints(start, end) {
+    if (!start) return start;
+    if (!end) end = start;
+    let p = start, again;
+    do {
+      again = false;
+      if (!p.steiner && (equals(p, p.next) || area(p.prev, p, p.next) === 0)) {
+        removeNode(p);
+        p = end = p.prev;
+        if (p === p.next) break;
+        again = true;
+      } else {
+        p = p.next;
+      }
+    } while (again || p !== end);
+    return end;
+  }
+  function earcutLinked(ear, triangles, dim, minX, minY, invSize, pass) {
+    if (!ear) return;
+    if (!pass && invSize) indexCurve(ear, minX, minY, invSize);
+    let stop = ear;
+    while (ear.prev !== ear.next) {
+      const prev = ear.prev;
+      const next = ear.next;
+      if (invSize ? isEarHashed(ear, minX, minY, invSize) : isEar(ear)) {
+        triangles.push(prev.i, ear.i, next.i);
+        removeNode(ear);
+        ear = next.next;
+        stop = next.next;
+        continue;
+      }
+      ear = next;
+      if (ear === stop) {
+        if (!pass) {
+          earcutLinked(filterPoints(ear), triangles, dim, minX, minY, invSize, 1);
+        } else if (pass === 1) {
+          ear = cureLocalIntersections(filterPoints(ear), triangles);
+          earcutLinked(ear, triangles, dim, minX, minY, invSize, 2);
+        } else if (pass === 2) {
+          splitEarcut(ear, triangles, dim, minX, minY, invSize);
+        }
+        break;
+      }
+    }
+  }
+  function isEar(ear) {
+    const a = ear.prev, b = ear, c = ear.next;
+    if (area(a, b, c) >= 0) return false;
+    const ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
+    const x0 = Math.min(ax, bx, cx), y0 = Math.min(ay, by, cy), x1 = Math.max(ax, bx, cx), y1 = Math.max(ay, by, cy);
+    let p = c.next;
+    while (p !== a) {
+      if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+      p = p.next;
+    }
+    return true;
+  }
+  function isEarHashed(ear, minX, minY, invSize) {
+    const a = ear.prev, b = ear, c = ear.next;
+    if (area(a, b, c) >= 0) return false;
+    const ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
+    const x0 = Math.min(ax, bx, cx), y0 = Math.min(ay, by, cy), x1 = Math.max(ax, bx, cx), y1 = Math.max(ay, by, cy);
+    const minZ = zOrder(x0, y0, minX, minY, invSize), maxZ = zOrder(x1, y1, minX, minY, invSize);
+    let p = ear.prevZ, n = ear.nextZ;
+    while (p && p.z >= minZ && n && n.z <= maxZ) {
+      if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+      p = p.prevZ;
+      if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+      n = n.nextZ;
+    }
+    while (p && p.z >= minZ) {
+      if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+      p = p.prevZ;
+    }
+    while (n && n.z <= maxZ) {
+      if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+      n = n.nextZ;
+    }
+    return true;
+  }
+  function cureLocalIntersections(start, triangles) {
+    let p = start;
+    do {
+      const a = p.prev, b = p.next.next;
+      if (!equals(a, b) && intersects(a, p, p.next, b) && locallyInside(a, b) && locallyInside(b, a)) {
+        triangles.push(a.i, p.i, b.i);
+        removeNode(p);
+        removeNode(p.next);
+        p = start = b;
+      }
+      p = p.next;
+    } while (p !== start);
+    return filterPoints(p);
+  }
+  function splitEarcut(start, triangles, dim, minX, minY, invSize) {
+    let a = start;
+    do {
+      let b = a.next.next;
+      while (b !== a.prev) {
+        if (a.i !== b.i && isValidDiagonal(a, b)) {
+          let c = splitPolygon(a, b);
+          a = filterPoints(a, a.next);
+          c = filterPoints(c, c.next);
+          earcutLinked(a, triangles, dim, minX, minY, invSize, 0);
+          earcutLinked(c, triangles, dim, minX, minY, invSize, 0);
+          return;
+        }
+        b = b.next;
+      }
+      a = a.next;
+    } while (a !== start);
+  }
+  function eliminateHoles(data, holeIndices, outerNode, dim) {
+    const queue = [];
+    for (let i = 0, len = holeIndices.length; i < len; i++) {
+      const start = holeIndices[i] * dim;
+      const end = i < len - 1 ? holeIndices[i + 1] * dim : data.length;
+      const list = linkedList(data, start, end, dim, false);
+      if (list === list.next) list.steiner = true;
+      queue.push(getLeftmost(list));
+    }
+    queue.sort(compareXYSlope);
+    for (let i = 0; i < queue.length; i++) {
+      outerNode = eliminateHole(queue[i], outerNode);
+    }
+    return outerNode;
+  }
+  function compareXYSlope(a, b) {
+    let result = a.x - b.x;
+    if (result === 0) {
+      result = a.y - b.y;
+      if (result === 0) {
+        const aSlope = (a.next.y - a.y) / (a.next.x - a.x);
+        const bSlope = (b.next.y - b.y) / (b.next.x - b.x);
+        result = aSlope - bSlope;
+      }
+    }
+    return result;
+  }
+  function eliminateHole(hole, outerNode) {
+    const bridge = findHoleBridge(hole, outerNode);
+    if (!bridge) {
+      return outerNode;
+    }
+    const bridgeReverse = splitPolygon(bridge, hole);
+    filterPoints(bridgeReverse, bridgeReverse.next);
+    return filterPoints(bridge, bridge.next);
+  }
+  function findHoleBridge(hole, outerNode) {
+    let p = outerNode;
+    const hx = hole.x;
+    const hy = hole.y;
+    let qx = -Infinity;
+    let m;
+    if (equals(hole, p)) return p;
+    do {
+      if (equals(hole, p.next)) return p.next;
+      else if (hy <= p.y && hy >= p.next.y && p.next.y !== p.y) {
+        const x = p.x + (hy - p.y) * (p.next.x - p.x) / (p.next.y - p.y);
+        if (x <= hx && x > qx) {
+          qx = x;
+          m = p.x < p.next.x ? p : p.next;
+          if (x === hx) return m;
+        }
+      }
+      p = p.next;
+    } while (p !== outerNode);
+    if (!m) return null;
+    const stop = m;
+    const mx = m.x;
+    const my = m.y;
+    let tanMin = Infinity;
+    p = m;
+    do {
+      if (hx >= p.x && p.x >= mx && hx !== p.x && pointInTriangle(hy < my ? hx : qx, hy, mx, my, hy < my ? qx : hx, hy, p.x, p.y)) {
+        const tan = Math.abs(hy - p.y) / (hx - p.x);
+        if (locallyInside(p, hole) && (tan < tanMin || tan === tanMin && (p.x > m.x || p.x === m.x && sectorContainsSector(m, p)))) {
+          m = p;
+          tanMin = tan;
+        }
+      }
+      p = p.next;
+    } while (p !== stop);
+    return m;
+  }
+  function sectorContainsSector(m, p) {
+    return area(m.prev, m, p.prev) < 0 && area(p.next, m, m.next) < 0;
+  }
+  function indexCurve(start, minX, minY, invSize) {
+    let p = start;
+    do {
+      if (p.z === 0) p.z = zOrder(p.x, p.y, minX, minY, invSize);
+      p.prevZ = p.prev;
+      p.nextZ = p.next;
+      p = p.next;
+    } while (p !== start);
+    p.prevZ.nextZ = null;
+    p.prevZ = null;
+    sortLinked(p);
+  }
+  function sortLinked(list) {
+    let numMerges;
+    let inSize = 1;
+    do {
+      let p = list;
+      let e;
+      list = null;
+      let tail = null;
+      numMerges = 0;
+      while (p) {
+        numMerges++;
+        let q = p;
+        let pSize = 0;
+        for (let i = 0; i < inSize; i++) {
+          pSize++;
+          q = q.nextZ;
+          if (!q) break;
+        }
+        let qSize = inSize;
+        while (pSize > 0 || qSize > 0 && q) {
+          if (pSize !== 0 && (qSize === 0 || !q || p.z <= q.z)) {
+            e = p;
+            p = p.nextZ;
+            pSize--;
+          } else {
+            e = q;
+            q = q.nextZ;
+            qSize--;
+          }
+          if (tail) tail.nextZ = e;
+          else list = e;
+          e.prevZ = tail;
+          tail = e;
+        }
+        p = q;
+      }
+      tail.nextZ = null;
+      inSize *= 2;
+    } while (numMerges > 1);
+    return list;
+  }
+  function zOrder(x, y, minX, minY, invSize) {
+    x = (x - minX) * invSize | 0;
+    y = (y - minY) * invSize | 0;
+    x = (x | x << 8) & 16711935;
+    x = (x | x << 4) & 252645135;
+    x = (x | x << 2) & 858993459;
+    x = (x | x << 1) & 1431655765;
+    y = (y | y << 8) & 16711935;
+    y = (y | y << 4) & 252645135;
+    y = (y | y << 2) & 858993459;
+    y = (y | y << 1) & 1431655765;
+    return x | y << 1;
+  }
+  function getLeftmost(start) {
+    let p = start, leftmost = start;
+    do {
+      if (p.x < leftmost.x || p.x === leftmost.x && p.y < leftmost.y) leftmost = p;
+      p = p.next;
+    } while (p !== start);
+    return leftmost;
+  }
+  function pointInTriangle(ax, ay, bx, by, cx, cy, px2, py2) {
+    return (cx - px2) * (ay - py2) >= (ax - px2) * (cy - py2) && (ax - px2) * (by - py2) >= (bx - px2) * (ay - py2) && (bx - px2) * (cy - py2) >= (cx - px2) * (by - py2);
+  }
+  function pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, px2, py2) {
+    return !(ax === px2 && ay === py2) && pointInTriangle(ax, ay, bx, by, cx, cy, px2, py2);
+  }
+  function isValidDiagonal(a, b) {
+    return a.next.i !== b.i && a.prev.i !== b.i && !intersectsPolygon(a, b) && // doesn't intersect other edges
+    (locallyInside(a, b) && locallyInside(b, a) && middleInside(a, b) && // locally visible
+    (area(a.prev, a, b.prev) || area(a, b.prev, b)) || // does not create opposite-facing sectors
+    equals(a, b) && area(a.prev, a, a.next) > 0 && area(b.prev, b, b.next) > 0);
+  }
+  function area(p, q, r) {
+    return (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y);
+  }
+  function equals(p1, p2) {
+    return p1.x === p2.x && p1.y === p2.y;
+  }
+  function intersects(p1, q1, p2, q2) {
+    const o1 = sign(area(p1, q1, p2));
+    const o2 = sign(area(p1, q1, q2));
+    const o3 = sign(area(p2, q2, p1));
+    const o4 = sign(area(p2, q2, q1));
+    if (o1 !== o2 && o3 !== o4) return true;
+    if (o1 === 0 && onSegment(p1, p2, q1)) return true;
+    if (o2 === 0 && onSegment(p1, q2, q1)) return true;
+    if (o3 === 0 && onSegment(p2, p1, q2)) return true;
+    if (o4 === 0 && onSegment(p2, q1, q2)) return true;
+    return false;
+  }
+  function onSegment(p, q, r) {
+    return q.x <= Math.max(p.x, r.x) && q.x >= Math.min(p.x, r.x) && q.y <= Math.max(p.y, r.y) && q.y >= Math.min(p.y, r.y);
+  }
+  function sign(num) {
+    return num > 0 ? 1 : num < 0 ? -1 : 0;
+  }
+  function intersectsPolygon(a, b) {
+    let p = a;
+    do {
+      if (p.i !== a.i && p.next.i !== a.i && p.i !== b.i && p.next.i !== b.i && intersects(p, p.next, a, b)) return true;
+      p = p.next;
+    } while (p !== a);
+    return false;
+  }
+  function locallyInside(a, b) {
+    return area(a.prev, a, a.next) < 0 ? area(a, b, a.next) >= 0 && area(a, a.prev, b) >= 0 : area(a, b, a.prev) < 0 || area(a, a.next, b) < 0;
+  }
+  function middleInside(a, b) {
+    let p = a;
+    let inside = false;
+    const px2 = (a.x + b.x) / 2;
+    const py2 = (a.y + b.y) / 2;
+    do {
+      if (p.y > py2 !== p.next.y > py2 && p.next.y !== p.y && px2 < (p.next.x - p.x) * (py2 - p.y) / (p.next.y - p.y) + p.x)
+        inside = !inside;
+      p = p.next;
+    } while (p !== a);
+    return inside;
+  }
+  function splitPolygon(a, b) {
+    const a2 = createNode(a.i, a.x, a.y), b2 = createNode(b.i, b.x, b.y), an = a.next, bp = b.prev;
+    a.next = b;
+    b.prev = a;
+    a2.next = an;
+    an.prev = a2;
+    b2.next = a2;
+    a2.prev = b2;
+    bp.next = b2;
+    b2.prev = bp;
+    return b2;
+  }
+  function insertNode(i, x, y, last) {
+    const p = createNode(i, x, y);
+    if (!last) {
+      p.prev = p;
+      p.next = p;
+    } else {
+      p.next = last.next;
+      p.prev = last;
+      last.next.prev = p;
+      last.next = p;
+    }
+    return p;
+  }
+  function removeNode(p) {
+    p.next.prev = p.prev;
+    p.prev.next = p.next;
+    if (p.prevZ) p.prevZ.nextZ = p.nextZ;
+    if (p.nextZ) p.nextZ.prevZ = p.prevZ;
+  }
+  function createNode(i, x, y) {
+    return {
+      i,
+      // vertex index in coordinates array
+      x,
+      y,
+      // vertex coordinates
+      prev: null,
+      // previous and next vertex nodes in a polygon ring
+      next: null,
+      z: 0,
+      // z-order curve value
+      prevZ: null,
+      // previous and next nodes in z-order
+      nextZ: null,
+      steiner: false
+      // indicates whether this is a steiner point
+    };
+  }
+  function signedArea(data, start, end, dim) {
+    let sum = 0;
+    for (let i = start, j = end - dim; i < end; i += dim) {
+      sum += (data[j] - data[i]) * (data[i + 1] + data[j + 1]);
+      j = i;
+    }
+    return sum;
+  }
+  var Earcut = class {
+    /**
+     * Triangulates the given shape definition by returning an array of triangles.
+     *
+     * @param {Array<number>} data - An array with 2D points.
+     * @param {Array<number>} holeIndices - An array with indices defining holes.
+     * @param {number} [dim=2] - The number of coordinates per vertex in the input array.
+     * @return {Array<number>} An array representing the triangulated faces. Each face is defined by three consecutive numbers
+     * representing vertex indices.
+     */
+    static triangulate(data, holeIndices, dim = 2) {
+      return earcut(data, holeIndices, dim);
+    }
+  };
+  var ShapeUtils = class _ShapeUtils {
+    /**
+     * Calculate area of a ( 2D ) contour polygon.
+     *
+     * @param {Array<Vector2>} contour - An array of 2D points.
+     * @return {number} The area.
+     */
+    static area(contour) {
+      const n = contour.length;
+      let a = 0;
+      for (let p = n - 1, q = 0; q < n; p = q++) {
+        a += contour[p].x * contour[q].y - contour[q].x * contour[p].y;
+      }
+      return a * 0.5;
+    }
+    /**
+     * Returns `true` if the given contour uses a clockwise winding order.
+     *
+     * @param {Array<Vector2>} pts - An array of 2D points defining a polygon.
+     * @return {boolean} Whether the given contour uses a clockwise winding order or not.
+     */
+    static isClockWise(pts) {
+      return _ShapeUtils.area(pts) < 0;
+    }
+    /**
+     * Triangulates the given shape definition.
+     *
+     * @param {Array<Vector2>} contour - An array of 2D points defining the contour.
+     * @param {Array<Array<Vector2>>} holes - An array that holds arrays of 2D points defining the holes.
+     * @return {Array<Array<number>>} An array that holds for each face definition an array with three indices.
+     */
+    static triangulateShape(contour, holes) {
+      const vertices = [];
+      const holeIndices = [];
+      const faces = [];
+      removeDupEndPts(contour);
+      addContour(vertices, contour);
+      let holeIndex = contour.length;
+      holes.forEach(removeDupEndPts);
+      for (let i = 0; i < holes.length; i++) {
+        holeIndices.push(holeIndex);
+        holeIndex += holes[i].length;
+        addContour(vertices, holes[i]);
+      }
+      const triangles = Earcut.triangulate(vertices, holeIndices);
+      for (let i = 0; i < triangles.length; i += 3) {
+        faces.push(triangles.slice(i, i + 3));
+      }
+      return faces;
+    }
+  };
+  function removeDupEndPts(points) {
+    const l = points.length;
+    if (l > 2 && points[l - 1].equals(points[0])) {
+      points.pop();
+    }
+  }
+  function addContour(vertices, contour) {
+    for (let i = 0; i < contour.length; i++) {
+      vertices.push(contour[i].x);
+      vertices.push(contour[i].y);
+    }
+  }
+  var ExtrudeGeometry = class _ExtrudeGeometry extends BufferGeometry {
+    /**
+     * Constructs a new extrude geometry.
+     *
+     * @param {Shape|Array<Shape>} [shapes] - A shape or an array of shapes.
+     * @param {ExtrudeGeometry~Options} [options] - The extrude settings.
+     */
+    constructor(shapes = new Shape([new Vector2(0.5, 0.5), new Vector2(-0.5, 0.5), new Vector2(-0.5, -0.5), new Vector2(0.5, -0.5)]), options = {}) {
+      super();
+      this.type = "ExtrudeGeometry";
+      this.parameters = {
+        shapes,
+        options
+      };
+      shapes = Array.isArray(shapes) ? shapes : [shapes];
+      const scope = this;
+      const verticesArray = [];
+      const uvArray = [];
+      for (let i = 0, l = shapes.length; i < l; i++) {
+        const shape = shapes[i];
+        addShape(shape);
+      }
+      this.setAttribute("position", new Float32BufferAttribute(verticesArray, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvArray, 2));
+      this.computeVertexNormals();
+      function addShape(shape) {
+        const placeholder = [];
+        const curveSegments = options.curveSegments !== void 0 ? options.curveSegments : 12;
+        const steps = options.steps !== void 0 ? options.steps : 1;
+        const depth = options.depth !== void 0 ? options.depth : 1;
+        let bevelEnabled = options.bevelEnabled !== void 0 ? options.bevelEnabled : true;
+        let bevelThickness = options.bevelThickness !== void 0 ? options.bevelThickness : 0.2;
+        let bevelSize = options.bevelSize !== void 0 ? options.bevelSize : bevelThickness - 0.1;
+        let bevelOffset = options.bevelOffset !== void 0 ? options.bevelOffset : 0;
+        let bevelSegments = options.bevelSegments !== void 0 ? options.bevelSegments : 3;
+        const extrudePath = options.extrudePath;
+        const uvgen = options.UVGenerator !== void 0 ? options.UVGenerator : WorldUVGenerator;
+        let extrudePts, extrudeByPath = false;
+        let splineTube, binormal, normal, position2;
+        if (extrudePath) {
+          extrudePts = extrudePath.getSpacedPoints(steps);
+          extrudeByPath = true;
+          bevelEnabled = false;
+          const isClosed = extrudePath.isCatmullRomCurve3 ? extrudePath.closed : false;
+          splineTube = extrudePath.computeFrenetFrames(steps, isClosed);
+          binormal = new Vector3();
+          normal = new Vector3();
+          position2 = new Vector3();
+        }
+        if (!bevelEnabled) {
+          bevelSegments = 0;
+          bevelThickness = 0;
+          bevelSize = 0;
+          bevelOffset = 0;
+        }
+        const shapePoints = shape.extractPoints(curveSegments);
+        let vertices = shapePoints.shape;
+        const holes = shapePoints.holes;
+        const reverse = !ShapeUtils.isClockWise(vertices);
+        if (reverse) {
+          vertices = vertices.reverse();
+          for (let h = 0, hl = holes.length; h < hl; h++) {
+            const ahole = holes[h];
+            if (ShapeUtils.isClockWise(ahole)) {
+              holes[h] = ahole.reverse();
+            }
+          }
+        }
+        function mergeOverlappingPoints(points) {
+          const THRESHOLD = 1e-10;
+          const THRESHOLD_SQ = THRESHOLD * THRESHOLD;
+          let prevPos = points[0];
+          for (let i = 1; i <= points.length; i++) {
+            const currentIndex = i % points.length;
+            const currentPos = points[currentIndex];
+            const dx = currentPos.x - prevPos.x;
+            const dy = currentPos.y - prevPos.y;
+            const distSq = dx * dx + dy * dy;
+            const scalingFactorSqrt = Math.max(
+              Math.abs(currentPos.x),
+              Math.abs(currentPos.y),
+              Math.abs(prevPos.x),
+              Math.abs(prevPos.y)
+            );
+            const thresholdSqScaled = THRESHOLD_SQ * scalingFactorSqrt * scalingFactorSqrt;
+            if (distSq <= thresholdSqScaled) {
+              points.splice(currentIndex, 1);
+              i--;
+              continue;
+            }
+            prevPos = currentPos;
+          }
+        }
+        mergeOverlappingPoints(vertices);
+        holes.forEach(mergeOverlappingPoints);
+        const numHoles = holes.length;
+        const contour = vertices;
+        for (let h = 0; h < numHoles; h++) {
+          const ahole = holes[h];
+          vertices = vertices.concat(ahole);
+        }
+        function scalePt2(pt, vec, size) {
+          if (!vec) error("ExtrudeGeometry: vec does not exist");
+          return pt.clone().addScaledVector(vec, size);
+        }
+        const vlen = vertices.length;
+        function getBevelVec(inPt, inPrev, inNext) {
+          let v_trans_x, v_trans_y, shrink_by;
+          const v_prev_x = inPt.x - inPrev.x, v_prev_y = inPt.y - inPrev.y;
+          const v_next_x = inNext.x - inPt.x, v_next_y = inNext.y - inPt.y;
+          const v_prev_lensq = v_prev_x * v_prev_x + v_prev_y * v_prev_y;
+          const collinear0 = v_prev_x * v_next_y - v_prev_y * v_next_x;
+          if (Math.abs(collinear0) > Number.EPSILON) {
+            const v_prev_len = Math.sqrt(v_prev_lensq);
+            const v_next_len = Math.sqrt(v_next_x * v_next_x + v_next_y * v_next_y);
+            const ptPrevShift_x = inPrev.x - v_prev_y / v_prev_len;
+            const ptPrevShift_y = inPrev.y + v_prev_x / v_prev_len;
+            const ptNextShift_x = inNext.x - v_next_y / v_next_len;
+            const ptNextShift_y = inNext.y + v_next_x / v_next_len;
+            const sf = ((ptNextShift_x - ptPrevShift_x) * v_next_y - (ptNextShift_y - ptPrevShift_y) * v_next_x) / (v_prev_x * v_next_y - v_prev_y * v_next_x);
+            v_trans_x = ptPrevShift_x + v_prev_x * sf - inPt.x;
+            v_trans_y = ptPrevShift_y + v_prev_y * sf - inPt.y;
+            const v_trans_lensq = v_trans_x * v_trans_x + v_trans_y * v_trans_y;
+            if (v_trans_lensq <= 2) {
+              return new Vector2(v_trans_x, v_trans_y);
+            } else {
+              shrink_by = Math.sqrt(v_trans_lensq / 2);
+            }
+          } else {
+            let direction_eq = false;
+            if (v_prev_x > Number.EPSILON) {
+              if (v_next_x > Number.EPSILON) {
+                direction_eq = true;
+              }
+            } else {
+              if (v_prev_x < -Number.EPSILON) {
+                if (v_next_x < -Number.EPSILON) {
+                  direction_eq = true;
+                }
+              } else {
+                if (Math.sign(v_prev_y) === Math.sign(v_next_y)) {
+                  direction_eq = true;
+                }
+              }
+            }
+            if (direction_eq) {
+              v_trans_x = -v_prev_y;
+              v_trans_y = v_prev_x;
+              shrink_by = Math.sqrt(v_prev_lensq);
+            } else {
+              v_trans_x = v_prev_x;
+              v_trans_y = v_prev_y;
+              shrink_by = Math.sqrt(v_prev_lensq / 2);
+            }
+          }
+          return new Vector2(v_trans_x / shrink_by, v_trans_y / shrink_by);
+        }
+        const contourMovements = [];
+        for (let i = 0, il = contour.length, j = il - 1, k = i + 1; i < il; i++, j++, k++) {
+          if (j === il) j = 0;
+          if (k === il) k = 0;
+          contourMovements[i] = getBevelVec(contour[i], contour[j], contour[k]);
+        }
+        const holesMovements = [];
+        let oneHoleMovements, verticesMovements = contourMovements.concat();
+        for (let h = 0, hl = numHoles; h < hl; h++) {
+          const ahole = holes[h];
+          oneHoleMovements = [];
+          for (let i = 0, il = ahole.length, j = il - 1, k = i + 1; i < il; i++, j++, k++) {
+            if (j === il) j = 0;
+            if (k === il) k = 0;
+            oneHoleMovements[i] = getBevelVec(ahole[i], ahole[j], ahole[k]);
+          }
+          holesMovements.push(oneHoleMovements);
+          verticesMovements = verticesMovements.concat(oneHoleMovements);
+        }
+        let faces;
+        if (bevelSegments === 0) {
+          faces = ShapeUtils.triangulateShape(contour, holes);
+        } else {
+          const contractedContourVertices = [];
+          const expandedHoleVertices = [];
+          for (let b = 0; b < bevelSegments; b++) {
+            const t = b / bevelSegments;
+            const z = bevelThickness * Math.cos(t * Math.PI / 2);
+            const bs2 = bevelSize * Math.sin(t * Math.PI / 2) + bevelOffset;
+            for (let i = 0, il = contour.length; i < il; i++) {
+              const vert = scalePt2(contour[i], contourMovements[i], bs2);
+              v(vert.x, vert.y, -z);
+              if (t === 0) contractedContourVertices.push(vert);
+            }
+            for (let h = 0, hl = numHoles; h < hl; h++) {
+              const ahole = holes[h];
+              oneHoleMovements = holesMovements[h];
+              const oneHoleVertices = [];
+              for (let i = 0, il = ahole.length; i < il; i++) {
+                const vert = scalePt2(ahole[i], oneHoleMovements[i], bs2);
+                v(vert.x, vert.y, -z);
+                if (t === 0) oneHoleVertices.push(vert);
+              }
+              if (t === 0) expandedHoleVertices.push(oneHoleVertices);
+            }
+          }
+          faces = ShapeUtils.triangulateShape(contractedContourVertices, expandedHoleVertices);
+        }
+        const flen = faces.length;
+        const bs = bevelSize + bevelOffset;
+        for (let i = 0; i < vlen; i++) {
+          const vert = bevelEnabled ? scalePt2(vertices[i], verticesMovements[i], bs) : vertices[i];
+          if (!extrudeByPath) {
+            v(vert.x, vert.y, 0);
+          } else {
+            normal.copy(splineTube.normals[0]).multiplyScalar(vert.x);
+            binormal.copy(splineTube.binormals[0]).multiplyScalar(vert.y);
+            position2.copy(extrudePts[0]).add(normal).add(binormal);
+            v(position2.x, position2.y, position2.z);
+          }
+        }
+        for (let s = 1; s <= steps; s++) {
+          for (let i = 0; i < vlen; i++) {
+            const vert = bevelEnabled ? scalePt2(vertices[i], verticesMovements[i], bs) : vertices[i];
+            if (!extrudeByPath) {
+              v(vert.x, vert.y, depth / steps * s);
+            } else {
+              normal.copy(splineTube.normals[s]).multiplyScalar(vert.x);
+              binormal.copy(splineTube.binormals[s]).multiplyScalar(vert.y);
+              position2.copy(extrudePts[s]).add(normal).add(binormal);
+              v(position2.x, position2.y, position2.z);
+            }
+          }
+        }
+        for (let b = bevelSegments - 1; b >= 0; b--) {
+          const t = b / bevelSegments;
+          const z = bevelThickness * Math.cos(t * Math.PI / 2);
+          const bs2 = bevelSize * Math.sin(t * Math.PI / 2) + bevelOffset;
+          for (let i = 0, il = contour.length; i < il; i++) {
+            const vert = scalePt2(contour[i], contourMovements[i], bs2);
+            v(vert.x, vert.y, depth + z);
+          }
+          for (let h = 0, hl = holes.length; h < hl; h++) {
+            const ahole = holes[h];
+            oneHoleMovements = holesMovements[h];
+            for (let i = 0, il = ahole.length; i < il; i++) {
+              const vert = scalePt2(ahole[i], oneHoleMovements[i], bs2);
+              if (!extrudeByPath) {
+                v(vert.x, vert.y, depth + z);
+              } else {
+                v(vert.x, vert.y + extrudePts[steps - 1].y, extrudePts[steps - 1].x + z);
+              }
+            }
+          }
+        }
+        buildLidFaces();
+        buildSideFaces();
+        function buildLidFaces() {
+          const start = verticesArray.length / 3;
+          if (bevelEnabled) {
+            let layer = 0;
+            let offset = vlen * layer;
+            for (let i = 0; i < flen; i++) {
+              const face = faces[i];
+              f3(face[2] + offset, face[1] + offset, face[0] + offset);
+            }
+            layer = steps + bevelSegments * 2;
+            offset = vlen * layer;
+            for (let i = 0; i < flen; i++) {
+              const face = faces[i];
+              f3(face[0] + offset, face[1] + offset, face[2] + offset);
+            }
+          } else {
+            for (let i = 0; i < flen; i++) {
+              const face = faces[i];
+              f3(face[2], face[1], face[0]);
+            }
+            for (let i = 0; i < flen; i++) {
+              const face = faces[i];
+              f3(face[0] + vlen * steps, face[1] + vlen * steps, face[2] + vlen * steps);
+            }
+          }
+          scope.addGroup(start, verticesArray.length / 3 - start, 0);
+        }
+        function buildSideFaces() {
+          const start = verticesArray.length / 3;
+          let layeroffset = 0;
+          sidewalls(contour, layeroffset);
+          layeroffset += contour.length;
+          for (let h = 0, hl = holes.length; h < hl; h++) {
+            const ahole = holes[h];
+            sidewalls(ahole, layeroffset);
+            layeroffset += ahole.length;
+          }
+          scope.addGroup(start, verticesArray.length / 3 - start, 1);
+        }
+        function sidewalls(contour2, layeroffset) {
+          let i = contour2.length;
+          while (--i >= 0) {
+            const j = i;
+            let k = i - 1;
+            if (k < 0) k = contour2.length - 1;
+            for (let s = 0, sl = steps + bevelSegments * 2; s < sl; s++) {
+              const slen1 = vlen * s;
+              const slen2 = vlen * (s + 1);
+              const a = layeroffset + j + slen1, b = layeroffset + k + slen1, c = layeroffset + k + slen2, d = layeroffset + j + slen2;
+              f4(a, b, c, d);
+            }
+          }
+        }
+        function v(x, y, z) {
+          placeholder.push(x);
+          placeholder.push(y);
+          placeholder.push(z);
+        }
+        function f3(a, b, c) {
+          addVertex(a);
+          addVertex(b);
+          addVertex(c);
+          const nextIndex = verticesArray.length / 3;
+          const uvs = uvgen.generateTopUV(scope, verticesArray, nextIndex - 3, nextIndex - 2, nextIndex - 1);
+          addUV(uvs[0]);
+          addUV(uvs[1]);
+          addUV(uvs[2]);
+        }
+        function f4(a, b, c, d) {
+          addVertex(a);
+          addVertex(b);
+          addVertex(d);
+          addVertex(b);
+          addVertex(c);
+          addVertex(d);
+          const nextIndex = verticesArray.length / 3;
+          const uvs = uvgen.generateSideWallUV(scope, verticesArray, nextIndex - 6, nextIndex - 3, nextIndex - 2, nextIndex - 1);
+          addUV(uvs[0]);
+          addUV(uvs[1]);
+          addUV(uvs[3]);
+          addUV(uvs[1]);
+          addUV(uvs[2]);
+          addUV(uvs[3]);
+        }
+        function addVertex(index) {
+          verticesArray.push(placeholder[index * 3 + 0]);
+          verticesArray.push(placeholder[index * 3 + 1]);
+          verticesArray.push(placeholder[index * 3 + 2]);
+        }
+        function addUV(vector2) {
+          uvArray.push(vector2.x);
+          uvArray.push(vector2.y);
+        }
+      }
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      const shapes = this.parameters.shapes;
+      const options = this.parameters.options;
+      return toJSON$1(shapes, options, data);
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @param {Array<Shape>} shapes - An array of shapes.
+     * @return {ExtrudeGeometry} A new instance.
+     */
+    static fromJSON(data, shapes) {
+      const geometryShapes = [];
+      for (let j = 0, jl = data.shapes.length; j < jl; j++) {
+        const shape = shapes[data.shapes[j]];
+        geometryShapes.push(shape);
+      }
+      const extrudePath = data.options.extrudePath;
+      if (extrudePath !== void 0) {
+        data.options.extrudePath = new Curves[extrudePath.type]().fromJSON(extrudePath);
+      }
+      return new _ExtrudeGeometry(geometryShapes, data.options);
+    }
+  };
+  var WorldUVGenerator = {
+    generateTopUV: function(geometry, vertices, indexA, indexB, indexC) {
+      const a_x = vertices[indexA * 3];
+      const a_y = vertices[indexA * 3 + 1];
+      const b_x = vertices[indexB * 3];
+      const b_y = vertices[indexB * 3 + 1];
+      const c_x = vertices[indexC * 3];
+      const c_y = vertices[indexC * 3 + 1];
+      return [
+        new Vector2(a_x, a_y),
+        new Vector2(b_x, b_y),
+        new Vector2(c_x, c_y)
+      ];
+    },
+    generateSideWallUV: function(geometry, vertices, indexA, indexB, indexC, indexD) {
+      const a_x = vertices[indexA * 3];
+      const a_y = vertices[indexA * 3 + 1];
+      const a_z = vertices[indexA * 3 + 2];
+      const b_x = vertices[indexB * 3];
+      const b_y = vertices[indexB * 3 + 1];
+      const b_z = vertices[indexB * 3 + 2];
+      const c_x = vertices[indexC * 3];
+      const c_y = vertices[indexC * 3 + 1];
+      const c_z = vertices[indexC * 3 + 2];
+      const d_x = vertices[indexD * 3];
+      const d_y = vertices[indexD * 3 + 1];
+      const d_z = vertices[indexD * 3 + 2];
+      if (Math.abs(a_y - b_y) < Math.abs(a_x - b_x)) {
+        return [
+          new Vector2(a_x, 1 - a_z),
+          new Vector2(b_x, 1 - b_z),
+          new Vector2(c_x, 1 - c_z),
+          new Vector2(d_x, 1 - d_z)
+        ];
+      } else {
+        return [
+          new Vector2(a_y, 1 - a_z),
+          new Vector2(b_y, 1 - b_z),
+          new Vector2(c_y, 1 - c_z),
+          new Vector2(d_y, 1 - d_z)
+        ];
+      }
+    }
+  };
+  function toJSON$1(shapes, options, data) {
+    data.shapes = [];
+    if (Array.isArray(shapes)) {
+      for (let i = 0, l = shapes.length; i < l; i++) {
+        const shape = shapes[i];
+        data.shapes.push(shape.uuid);
+      }
+    } else {
+      data.shapes.push(shapes.uuid);
+    }
+    data.options = Object.assign({}, options);
+    if (options.extrudePath !== void 0) data.options.extrudePath = options.extrudePath.toJSON();
+    return data;
+  }
+  var LatheGeometry = class _LatheGeometry extends BufferGeometry {
+    /**
+     * Constructs a new lathe geometry.
+     *
+     * @param {Array<Vector2|Vector3>} [points] - An array of points in 2D space. The x-coordinate of each point
+     * must be greater than zero.
+     * @param {number} [segments=12] - The number of circumference segments to generate.
+     * @param {number} [phiStart=0] - The starting angle in radians.
+     * @param {number} [phiLength=Math.PI*2] - The radian (0 to 2PI) range of the lathed section 2PI is a
+     * closed lathe, less than 2PI is a portion.
+     */
+    constructor(points = [new Vector2(0, -0.5), new Vector2(0.5, 0), new Vector2(0, 0.5)], segments = 12, phiStart = 0, phiLength = Math.PI * 2) {
+      super();
+      this.type = "LatheGeometry";
+      this.parameters = {
+        points,
+        segments,
+        phiStart,
+        phiLength
+      };
+      segments = Math.floor(segments);
+      phiLength = clamp(phiLength, 0, Math.PI * 2);
+      const indices = [];
+      const vertices = [];
+      const uvs = [];
+      const initNormals = [];
+      const normals = [];
+      const inverseSegments = 1 / segments;
+      const vertex2 = new Vector3();
+      const uv = new Vector2();
+      const normal = new Vector3();
+      const curNormal = new Vector3();
+      const prevNormal = new Vector3();
+      let dx = 0;
+      let dy = 0;
+      for (let j = 0; j <= points.length - 1; j++) {
+        switch (j) {
+          case 0:
+            dx = points[j + 1].x - points[j].x;
+            dy = points[j + 1].y - points[j].y;
+            normal.x = dy * 1;
+            normal.y = -dx;
+            normal.z = dy * 0;
+            prevNormal.copy(normal);
+            normal.normalize();
+            initNormals.push(normal.x, normal.y, normal.z);
+            break;
+          case points.length - 1:
+            prevNormal.normalize();
+            initNormals.push(prevNormal.x, prevNormal.y, prevNormal.z);
+            break;
+          default:
+            dx = points[j + 1].x - points[j].x;
+            dy = points[j + 1].y - points[j].y;
+            normal.x = dy * 1;
+            normal.y = -dx;
+            normal.z = dy * 0;
+            curNormal.copy(normal);
+            normal.x += prevNormal.x;
+            normal.y += prevNormal.y;
+            normal.z += prevNormal.z;
+            normal.normalize();
+            initNormals.push(normal.x, normal.y, normal.z);
+            prevNormal.copy(curNormal);
+        }
+      }
+      for (let i = 0; i <= segments; i++) {
+        const phi = phiStart + i * inverseSegments * phiLength;
+        const sin = Math.sin(phi);
+        const cos = Math.cos(phi);
+        for (let j = 0; j <= points.length - 1; j++) {
+          vertex2.x = points[j].x * sin;
+          vertex2.y = points[j].y;
+          vertex2.z = points[j].x * cos;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          uv.x = i / segments;
+          uv.y = j / (points.length - 1);
+          uvs.push(uv.x, uv.y);
+          const x = initNormals[3 * j + 0] * sin;
+          const y = initNormals[3 * j + 1];
+          const z = initNormals[3 * j + 0] * cos;
+          normals.push(x, y, z);
+        }
+      }
+      for (let i = 0; i < segments; i++) {
+        for (let j = 0; j < points.length - 1; j++) {
+          const base = j + i * points.length;
+          const a = base;
+          const b = base + points.length;
+          const c = base + points.length + 1;
+          const d = base + 1;
+          indices.push(a, b, d);
+          indices.push(c, d, b);
+        }
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {LatheGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _LatheGeometry(data.points, data.segments, data.phiStart, data.phiLength);
     }
   };
   var OctahedronGeometry = class _OctahedronGeometry extends PolyhedronGeometry {
@@ -17724,6 +21435,119 @@ var __ChristmasFpsGame = (() => {
       return new _TorusGeometry(data.radius, data.tube, data.radialSegments, data.tubularSegments, data.arc, data.thetaStart, data.thetaLength);
     }
   };
+  var TubeGeometry = class _TubeGeometry extends BufferGeometry {
+    /**
+     * Constructs a new tube geometry.
+     *
+     * @param {Curve} [path=QuadraticBezierCurve3] - A 3D curve defining the path of the tube.
+     * @param {number} [tubularSegments=64] - The number of segments that make up the tube.
+     * @param {number} [radius=1] -The radius of the tube.
+     * @param {number} [radialSegments=8] - The number of segments that make up the cross-section.
+     * @param {boolean} [closed=false] - Whether the tube is closed or not.
+     */
+    constructor(path = new QuadraticBezierCurve3(new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0)), tubularSegments = 64, radius = 1, radialSegments = 8, closed = false) {
+      super();
+      this.type = "TubeGeometry";
+      this.parameters = {
+        path,
+        tubularSegments,
+        radius,
+        radialSegments,
+        closed
+      };
+      const frames = path.computeFrenetFrames(tubularSegments, closed);
+      this.tangents = frames.tangents;
+      this.normals = frames.normals;
+      this.binormals = frames.binormals;
+      const vertex2 = new Vector3();
+      const normal = new Vector3();
+      const uv = new Vector2();
+      let P = new Vector3();
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      const indices = [];
+      generateBufferData();
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+      function generateBufferData() {
+        for (let i = 0; i < tubularSegments; i++) {
+          generateSegment(i);
+        }
+        generateSegment(closed === false ? tubularSegments : 0);
+        generateUVs();
+        generateIndices();
+      }
+      function generateSegment(i) {
+        P = path.getPointAt(i / tubularSegments, P);
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+        for (let j = 0; j <= radialSegments; j++) {
+          const v = j / radialSegments * Math.PI * 2;
+          const sin = Math.sin(v);
+          const cos = -Math.cos(v);
+          normal.x = cos * N.x + sin * B.x;
+          normal.y = cos * N.y + sin * B.y;
+          normal.z = cos * N.z + sin * B.z;
+          normal.normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          vertex2.x = P.x + radius * normal.x;
+          vertex2.y = P.y + radius * normal.y;
+          vertex2.z = P.z + radius * normal.z;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+        }
+      }
+      function generateIndices() {
+        for (let j = 1; j <= tubularSegments; j++) {
+          for (let i = 1; i <= radialSegments; i++) {
+            const a = (radialSegments + 1) * (j - 1) + (i - 1);
+            const b = (radialSegments + 1) * j + (i - 1);
+            const c = (radialSegments + 1) * j + i;
+            const d = (radialSegments + 1) * (j - 1) + i;
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+      }
+      function generateUVs() {
+        for (let i = 0; i <= tubularSegments; i++) {
+          for (let j = 0; j <= radialSegments; j++) {
+            uv.x = i / tubularSegments;
+            uv.y = j / radialSegments;
+            uvs.push(uv.x, uv.y);
+          }
+        }
+      }
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.path = this.parameters.path.toJSON();
+      return data;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {TubeGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _TubeGeometry(
+        new Curves[data.path.type]().fromJSON(data.path),
+        data.tubularSegments,
+        data.radius,
+        data.radialSegments,
+        data.closed
+      );
+    }
+  };
   function cloneUniforms(src) {
     const dst = {};
     for (const u in src) {
@@ -17757,9 +21581,9 @@ var __ChristmasFpsGame = (() => {
   function mergeUniforms(uniforms) {
     const merged = {};
     for (let u = 0; u < uniforms.length; u++) {
-      const tmp = cloneUniforms(uniforms[u]);
-      for (const p in tmp) {
-        merged[p] = tmp[p];
+      const tmp3 = cloneUniforms(uniforms[u]);
+      for (const p in tmp3) {
+        merged[p] = tmp3[p];
       }
     }
     return merged;
@@ -18065,6 +21889,265 @@ var __ChristmasFpsGame = (() => {
       return this;
     }
   };
+  var MeshPhysicalMaterial = class extends MeshStandardMaterial {
+    /**
+     * Constructs a new mesh physical material.
+     *
+     * @param {Object} [parameters] - An object with one or more properties
+     * defining the material's appearance. Any property of the material
+     * (including any property from inherited materials) can be passed
+     * in here. Color values can be passed any type of value accepted
+     * by {@link Color#set}.
+     */
+    constructor(parameters) {
+      super();
+      this.isMeshPhysicalMaterial = true;
+      this.defines = {
+        "STANDARD": "",
+        "PHYSICAL": ""
+      };
+      this.type = "MeshPhysicalMaterial";
+      this.anisotropyRotation = 0;
+      this.anisotropyMap = null;
+      this.clearcoatMap = null;
+      this.clearcoatRoughness = 0;
+      this.clearcoatRoughnessMap = null;
+      this.clearcoatNormalScale = new Vector2(1, 1);
+      this.clearcoatNormalMap = null;
+      this.diffuseRoughnessMap = null;
+      this.ior = 1.5;
+      Object.defineProperty(this, "reflectivity", {
+        get: function() {
+          return clamp(2.5 * (this.ior - 1) / (this.ior + 1), 0, 1);
+        },
+        set: function(reflectivity) {
+          this.ior = (1 + 0.4 * reflectivity) / (1 - 0.4 * reflectivity);
+        }
+      });
+      this.iridescenceMap = null;
+      this.iridescenceIOR = 1.3;
+      this.iridescenceThicknessMinimum = 100;
+      this.iridescenceThicknessMaximum = 400;
+      this.iridescenceThicknessMap = null;
+      this.sheenColor = new Color(0);
+      this.sheenColorMap = null;
+      this.sheenRoughness = 1;
+      this.sheenRoughnessMap = null;
+      this.transmissionMap = null;
+      this.thickness = 0;
+      this.thicknessMap = null;
+      this.attenuationDistance = Infinity;
+      this.attenuationColor = new Color(1, 1, 1);
+      this.specularIntensity = 1;
+      this.specularIntensityMap = null;
+      this.specularColor = new Color(1, 1, 1);
+      this.specularColorMap = null;
+      this._anisotropy = 0;
+      this._clearcoat = 0;
+      this._diffuseRoughness = 0;
+      this._dispersion = 0;
+      this._iridescence = 0;
+      this._retroreflectivity = 0;
+      this._sheen = 0;
+      this._transmission = 0;
+      this.setValues(parameters);
+    }
+    /**
+     * The anisotropy strength, from `0.0` to `1.0`.
+     *
+     * @type {number}
+     * @default 0
+     */
+    get anisotropy() {
+      return this._anisotropy;
+    }
+    set anisotropy(value) {
+      if (this._anisotropy > 0 !== value > 0) {
+        this.version++;
+      }
+      this._anisotropy = value;
+    }
+    /**
+     * Represents the intensity of the clear coat layer, from `0.0` to `1.0`. Use
+     * clear coat related properties to enable multilayer materials that have a
+     * thin translucent layer over the base layer.
+     *
+     * @type {number}
+     * @default 0
+     */
+    get clearcoat() {
+      return this._clearcoat;
+    }
+    set clearcoat(value) {
+      if (this._clearcoat > 0 !== value > 0) {
+        this.version++;
+      }
+      this._clearcoat = value;
+    }
+    /**
+     * Roughness of the diffuse layer, from `0.0` to `1.0`. A value of `0.0`
+     * uses Lambertian diffuse reflection. Values above `0.0` use the EON
+     * energy-preserving rough diffuse model.
+     *
+     * @type {number}
+     * @default 0
+     */
+    get diffuseRoughness() {
+      return this._diffuseRoughness;
+    }
+    set diffuseRoughness(value) {
+      if (this._diffuseRoughness > 0 !== value > 0) {
+        this.version++;
+      }
+      this._diffuseRoughness = value;
+    }
+    /**
+     * The intensity of the iridescence layer, simulating RGB color shift based on the angle between
+     * the surface and the viewer, from `0.0` to `1.0`.
+     *
+     * @type {number}
+     * @default 0
+     */
+    get iridescence() {
+      return this._iridescence;
+    }
+    set iridescence(value) {
+      if (this._iridescence > 0 !== value > 0) {
+        this.version++;
+      }
+      this._iridescence = value;
+    }
+    /**
+     * Defines the strength of the angular separation of colors (chromatic aberration) transmitting
+     * through a relatively clear volume. Any value zero or larger is valid, the typical range of
+     * realistic values is `[0, 1]`. This property can be only be used with transmissive objects.
+     *
+     * @type {number}
+     * @default 0
+     */
+    get dispersion() {
+      return this._dispersion;
+    }
+    set dispersion(value) {
+      if (this._dispersion > 0 !== value > 0) {
+        this.version++;
+      }
+      this._dispersion = value;
+    }
+    /**
+     * The strength of retroreflection, from `0.0` to `1.0`. A value of `1.0`
+     * evaluates the material's microfacet reflection with the view direction
+     * reflected about the surface normal, redirecting the specular lobe back
+     * toward the light source.
+     *
+     * @type {number}
+     * @default 0
+     */
+    get retroreflectivity() {
+      return this._retroreflectivity;
+    }
+    set retroreflectivity(value) {
+      if (this._retroreflectivity > 0 !== value > 0) {
+        this.version++;
+      }
+      this._retroreflectivity = value;
+    }
+    /**
+     * The intensity of the sheen layer, from `0.0` to `1.0`.
+     *
+     * @type {number}
+     * @default 0
+     */
+    get sheen() {
+      return this._sheen;
+    }
+    set sheen(value) {
+      if (this._sheen > 0 !== value > 0) {
+        this.version++;
+      }
+      this._sheen = value;
+    }
+    /**
+     * Degree of transmission (or optical transparency), from `0.0` to `1.0`.
+     *
+     * Thin, transparent or semitransparent, plastic or glass materials remain
+     * largely reflective even if they are fully transmissive. The transmission
+     * property can be used to model these materials.
+     *
+     * When transmission is non-zero, `opacity` should be  set to `1`.
+     *
+     * @type {number}
+     * @default 0
+     */
+    get transmission() {
+      return this._transmission;
+    }
+    set transmission(value) {
+      if (this._transmission > 0 !== value > 0) {
+        this.version++;
+      }
+      this._transmission = value;
+    }
+    /**
+     * Array of exactly 2 elements, specifying minimum and maximum thickness of the iridescence layer.
+     *
+     * @deprecated since r187. Use {@link MeshPhysicalMaterial#iridescenceThicknessMinimum} and {@link MeshPhysicalMaterial#iridescenceThicknessMaximum} instead.
+     * @type {Array<number,number>}
+     * @default [100,400]
+     */
+    get iridescenceThicknessRange() {
+      warnOnce('MeshPhysicalMaterial: The "iridescenceThicknessRange" property has been replaced by "iridescenceThicknessMinimum" and "iridescenceThicknessMaximum".');
+      return [this.iridescenceThicknessMinimum, this.iridescenceThicknessMaximum];
+    }
+    set iridescenceThicknessRange(value) {
+      warnOnce('MeshPhysicalMaterial: The "iridescenceThicknessRange" property has been replaced by "iridescenceThicknessMinimum" and "iridescenceThicknessMaximum".');
+      this.iridescenceThicknessMinimum = value[0];
+      this.iridescenceThicknessMaximum = value[1];
+    }
+    copy(source) {
+      super.copy(source);
+      this.defines = {
+        "STANDARD": "",
+        "PHYSICAL": ""
+      };
+      this.anisotropy = source.anisotropy;
+      this.anisotropyRotation = source.anisotropyRotation;
+      this.anisotropyMap = source.anisotropyMap;
+      this.clearcoat = source.clearcoat;
+      this.clearcoatMap = source.clearcoatMap;
+      this.clearcoatRoughness = source.clearcoatRoughness;
+      this.clearcoatRoughnessMap = source.clearcoatRoughnessMap;
+      this.clearcoatNormalMap = source.clearcoatNormalMap;
+      this.clearcoatNormalScale.copy(source.clearcoatNormalScale);
+      this.diffuseRoughness = source.diffuseRoughness;
+      this.diffuseRoughnessMap = source.diffuseRoughnessMap;
+      this.dispersion = source.dispersion;
+      this.ior = source.ior;
+      this.iridescence = source.iridescence;
+      this.iridescenceMap = source.iridescenceMap;
+      this.iridescenceIOR = source.iridescenceIOR;
+      this.iridescenceThicknessMinimum = source.iridescenceThicknessMinimum;
+      this.iridescenceThicknessMaximum = source.iridescenceThicknessMaximum;
+      this.iridescenceThicknessMap = source.iridescenceThicknessMap;
+      this.retroreflectivity = source.retroreflectivity;
+      this.sheen = source.sheen;
+      this.sheenColor.copy(source.sheenColor);
+      this.sheenColorMap = source.sheenColorMap;
+      this.sheenRoughness = source.sheenRoughness;
+      this.sheenRoughnessMap = source.sheenRoughnessMap;
+      this.transmission = source.transmission;
+      this.transmissionMap = source.transmissionMap;
+      this.thickness = source.thickness;
+      this.thicknessMap = source.thicknessMap;
+      this.attenuationDistance = source.attenuationDistance;
+      this.attenuationColor.copy(source.attenuationColor);
+      this.specularIntensity = source.specularIntensity;
+      this.specularIntensityMap = source.specularIntensityMap;
+      this.specularColor.copy(source.specularColor);
+      this.specularColorMap = source.specularColorMap;
+      return this;
+    }
+  };
   var MeshDepthMaterial = class extends Material {
     /**
      * Constructs a new mesh depth material.
@@ -18142,6 +22225,64 @@ var __ChristmasFpsGame = (() => {
   }
   function hasTangents(settings) {
     return settings !== void 0 && settings.inTangents !== void 0 && settings.outTangents !== void 0;
+  }
+  function getKeyframeOrder(times) {
+    function compareTime(i, j) {
+      return times[i] - times[j];
+    }
+    const n = times.length;
+    const result = new Array(n);
+    for (let i = 0; i !== n; ++i) result[i] = i;
+    result.sort(compareTime);
+    return result;
+  }
+  function sortedArray(values, stride, order) {
+    const nValues = values.length;
+    const result = new values.constructor(nValues);
+    for (let i = 0, dstOffset = 0; dstOffset !== nValues; ++i) {
+      const srcOffset = order[i] * stride;
+      for (let j = 0; j !== stride; ++j) {
+        result[dstOffset++] = values[srcOffset + j];
+      }
+    }
+    return result;
+  }
+  function flattenJSON(jsonKeys, times, values, valuePropertyName) {
+    let i = 1, key = jsonKeys[0];
+    while (key !== void 0 && key[valuePropertyName] === void 0) {
+      key = jsonKeys[i++];
+    }
+    if (key === void 0) return;
+    let value = key[valuePropertyName];
+    if (value === void 0) return;
+    if (Array.isArray(value)) {
+      do {
+        value = key[valuePropertyName];
+        if (value !== void 0) {
+          times.push(key.time);
+          values.push(...value);
+        }
+        key = jsonKeys[i++];
+      } while (key !== void 0);
+    } else if (value.toArray !== void 0) {
+      do {
+        value = key[valuePropertyName];
+        if (value !== void 0) {
+          times.push(key.time);
+          value.toArray(values, values.length);
+        }
+        key = jsonKeys[i++];
+      } while (key !== void 0);
+    } else {
+      do {
+        value = key[valuePropertyName];
+        if (value !== void 0) {
+          times.push(key.time);
+          values.push(value);
+        }
+        key = jsonKeys[i++];
+      } while (key !== void 0);
+    }
   }
   var Interpolant = class {
     /**
@@ -18938,6 +23079,295 @@ var __ChristmasFpsGame = (() => {
     }
   };
   VectorKeyframeTrack.prototype.ValueTypeName = "vector";
+  var AnimationClip = class {
+    /**
+     * Constructs a new animation clip.
+     *
+     * Note: Instead of instantiating an AnimationClip directly with the constructor, you can
+     * use the static interface of this class for creating clips. In most cases though, animation clips
+     * will automatically be created by loaders when importing animated 3D assets.
+     *
+     * @param {string} [name=''] - The clip's name.
+     * @param {number} [duration=-1] - The clip's duration in seconds. If a negative value is passed,
+     * the duration will be calculated from the passed keyframes.
+     * @param {Array<KeyframeTrack>} tracks - An array of keyframe tracks.
+     * @param {(NormalAnimationBlendMode|AdditiveAnimationBlendMode)} [blendMode=NormalAnimationBlendMode] - Defines how the animation
+     * is blended/combined when two or more animations are simultaneously played.
+     */
+    constructor(name = "", duration = -1, tracks = [], blendMode = NormalAnimationBlendMode) {
+      this.name = name;
+      this.tracks = tracks;
+      this.duration = duration;
+      this.blendMode = blendMode;
+      this.uuid = generateUUID();
+      this.userData = {};
+      if (this.duration < 0) {
+        this.resetDuration();
+      }
+    }
+    /**
+     * Factory method for creating an animation clip from the given JSON.
+     *
+     * @static
+     * @param {Object} json - The serialized animation clip.
+     * @return {AnimationClip} The new animation clip.
+     */
+    static parse(json) {
+      const tracks = [], jsonTracks = json.tracks, frameTime = 1 / (json.fps || 1);
+      for (let i = 0, n = jsonTracks.length; i !== n; ++i) {
+        tracks.push(parseKeyframeTrack(jsonTracks[i]).scale(frameTime));
+      }
+      const clip = new this(json.name, json.duration, tracks, json.blendMode);
+      clip.uuid = json.uuid;
+      clip.userData = JSON.parse(json.userData || "{}");
+      return clip;
+    }
+    /**
+     * Serializes the given animation clip into JSON.
+     *
+     * @static
+     * @param {AnimationClip} clip - The animation clip to serialize.
+     * @return {Object} The JSON object.
+     */
+    static toJSON(clip) {
+      const tracks = [], clipTracks = clip.tracks;
+      const json = {
+        "name": clip.name,
+        "duration": clip.duration,
+        "tracks": tracks,
+        "uuid": clip.uuid,
+        "blendMode": clip.blendMode,
+        "userData": JSON.stringify(clip.userData)
+      };
+      for (let i = 0, n = clipTracks.length; i !== n; ++i) {
+        tracks.push(KeyframeTrack.toJSON(clipTracks[i]));
+      }
+      return json;
+    }
+    /**
+     * Returns a new animation clip from the passed morph targets array of a
+     * geometry, taking a name and the number of frames per second.
+     *
+     * Note: The fps parameter is required, but the animation speed can be
+     * overridden via {@link AnimationAction#setDuration}.
+     *
+     * @static
+     * @param {string} name - The name of the animation clip.
+     * @param {Array<Object>} morphTargetSequence - A sequence of morph targets.
+     * @param {number} fps - The Frames-Per-Second value.
+     * @param {boolean} noLoop - Whether the clip should be no loop or not.
+     * @return {AnimationClip} The new animation clip.
+     */
+    static CreateFromMorphTargetSequence(name, morphTargetSequence, fps, noLoop) {
+      const numMorphTargets = morphTargetSequence.length;
+      const tracks = [];
+      for (let i = 0; i < numMorphTargets; i++) {
+        let times = [];
+        let values = [];
+        times.push(
+          (i + numMorphTargets - 1) % numMorphTargets,
+          i,
+          (i + 1) % numMorphTargets
+        );
+        values.push(0, 1, 0);
+        const order = getKeyframeOrder(times);
+        times = sortedArray(times, 1, order);
+        values = sortedArray(values, 1, order);
+        if (!noLoop && times[0] === 0) {
+          times.push(numMorphTargets);
+          values.push(values[0]);
+        }
+        tracks.push(
+          new NumberKeyframeTrack(
+            ".morphTargetInfluences[" + morphTargetSequence[i].name + "]",
+            times,
+            values
+          ).scale(1 / fps)
+        );
+      }
+      return new this(name, -1, tracks);
+    }
+    /**
+     * Searches for an animation clip by name, taking as its first parameter
+     * either an array of clips, or a mesh or geometry that contains an
+     * array named "animations" property.
+     *
+     * @static
+     * @param {(Array<AnimationClip>|Object3D)} objectOrClipArray - The array or object to search through.
+     * @param {string} name - The name to search for.
+     * @return {?AnimationClip} The found animation clip. Returns `null` if no clip has been found.
+     */
+    static findByName(objectOrClipArray, name) {
+      let clipArray = objectOrClipArray;
+      if (!Array.isArray(objectOrClipArray)) {
+        const o = objectOrClipArray;
+        clipArray = o.geometry && o.geometry.animations || o.animations;
+      }
+      for (let i = 0; i < clipArray.length; i++) {
+        if (clipArray[i].name === name) {
+          return clipArray[i];
+        }
+      }
+      return null;
+    }
+    /**
+     * Returns an array of new AnimationClips created from the morph target
+     * sequences of a geometry, trying to sort morph target names into
+     * animation-group-based patterns like "Walk_001, Walk_002, Run_001, Run_002...".
+     *
+     * See {@link MD2Loader#parse} as an example for how the method should be used.
+     *
+     * @static
+     * @param {Array<Object>} morphTargets - A sequence of morph targets.
+     * @param {number} fps - The Frames-Per-Second value.
+     * @param {boolean} noLoop - Whether the clip should be no loop or not.
+     * @return {Array<AnimationClip>} An array of new animation clips.
+     */
+    static CreateClipsFromMorphTargetSequences(morphTargets, fps, noLoop) {
+      const animationToMorphTargets = {};
+      const pattern = /^([\w-]*?)([\d]+)$/;
+      for (let i = 0, il = morphTargets.length; i < il; i++) {
+        const morphTarget = morphTargets[i];
+        const parts = morphTarget.name.match(pattern);
+        if (parts && parts.length > 1) {
+          const name = parts[1];
+          let animationMorphTargets = animationToMorphTargets[name];
+          if (!animationMorphTargets) {
+            animationToMorphTargets[name] = animationMorphTargets = [];
+          }
+          animationMorphTargets.push(morphTarget);
+        }
+      }
+      const clips = [];
+      for (const name in animationToMorphTargets) {
+        clips.push(this.CreateFromMorphTargetSequence(name, animationToMorphTargets[name], fps, noLoop));
+      }
+      return clips;
+    }
+    /**
+     * Sets the duration of this clip to the duration of its longest keyframe track.
+     *
+     * @return {AnimationClip} A reference to this animation clip.
+     */
+    resetDuration() {
+      const tracks = this.tracks;
+      let duration = 0;
+      for (let i = 0, n = tracks.length; i !== n; ++i) {
+        const track = this.tracks[i];
+        duration = Math.max(duration, track.times[track.times.length - 1]);
+      }
+      this.duration = duration;
+      return this;
+    }
+    /**
+     * Trims all tracks to the clip's duration.
+     *
+     * @return {AnimationClip} A reference to this animation clip.
+     */
+    trim() {
+      for (let i = 0; i < this.tracks.length; i++) {
+        this.tracks[i].trim(0, this.duration);
+      }
+      return this;
+    }
+    /**
+     * Performs minimal validation on each track in the clip. Returns `true` if all
+     * tracks are valid.
+     *
+     * @return {boolean} Whether the clip's keyframes are valid or not.
+     */
+    validate() {
+      let valid = true;
+      for (let i = 0; i < this.tracks.length; i++) {
+        valid = valid && this.tracks[i].validate();
+      }
+      return valid;
+    }
+    /**
+     * Optimizes each track by removing equivalent sequential keys (which are
+     * common in morph target sequences).
+     *
+     * @return {AnimationClip} A reference to this animation clip.
+     */
+    optimize() {
+      for (let i = 0; i < this.tracks.length; i++) {
+        this.tracks[i].optimize();
+      }
+      return this;
+    }
+    /**
+     * Returns a new animation clip with copied values from this instance.
+     *
+     * @return {AnimationClip} A clone of this instance.
+     */
+    clone() {
+      const tracks = [];
+      for (let i = 0; i < this.tracks.length; i++) {
+        tracks.push(this.tracks[i].clone());
+      }
+      const clip = new this.constructor(this.name, this.duration, tracks, this.blendMode);
+      clip.userData = JSON.parse(JSON.stringify(this.userData));
+      return clip;
+    }
+    /**
+     * Serializes this animation clip into JSON.
+     *
+     * @return {Object} The JSON object.
+     */
+    toJSON() {
+      return this.constructor.toJSON(this);
+    }
+  };
+  function getTrackTypeForValueTypeName(typeName) {
+    switch (typeName.toLowerCase()) {
+      case "scalar":
+      case "double":
+      case "float":
+      case "number":
+      case "integer":
+        return NumberKeyframeTrack;
+      case "vector":
+      case "vector2":
+      case "vector3":
+      case "vector4":
+        return VectorKeyframeTrack;
+      case "color":
+        return ColorKeyframeTrack;
+      case "quaternion":
+        return QuaternionKeyframeTrack;
+      case "bool":
+      case "boolean":
+        return BooleanKeyframeTrack;
+      case "string":
+        return StringKeyframeTrack;
+    }
+    throw new Error("THREE.KeyframeTrack: Unsupported typeName: " + typeName);
+  }
+  function parseKeyframeTrack(json) {
+    if (json.type === void 0) {
+      throw new Error("THREE.KeyframeTrack: track type undefined, can not parse");
+    }
+    const trackType = getTrackTypeForValueTypeName(json.type);
+    if (json.times === void 0) {
+      const times = [], values = [];
+      flattenJSON(json.keys, times, values, "value");
+      json.times = times;
+      json.values = values;
+    }
+    let track;
+    if (trackType.parse !== void 0) {
+      track = trackType.parse(json);
+    } else {
+      track = new trackType(json.name, json.times, json.values, json.interpolation);
+    }
+    if (hasTangents(json.settings)) {
+      track.settings = {
+        inTangents: convertArray(json.settings.inTangents, Float32Array),
+        outTangents: convertArray(json.settings.outTangents, Float32Array)
+      };
+    }
+    return track;
+  }
   var Cache = {
     /**
      * Whether caching is enabled or not.
@@ -19249,6 +23679,190 @@ var __ChristmasFpsGame = (() => {
     }
   };
   Loader.DEFAULT_MATERIAL_NAME = "__DEFAULT";
+  var loading = {};
+  var HttpError = class extends Error {
+    constructor(message, response) {
+      super(message);
+      this.response = response;
+    }
+  };
+  var FileLoader = class extends Loader {
+    /**
+     * Constructs a new file loader.
+     *
+     * @param {LoadingManager} [manager] - The loading manager.
+     */
+    constructor(manager) {
+      super(manager);
+      this.mimeType = "";
+      this.responseType = "";
+      this._abortController = new AbortController();
+    }
+    /**
+     * Starts loading from the given URL and pass the loaded response to the `onLoad()` callback.
+     *
+     * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
+     * @param {function(any)} onLoad - Executed when the loading process has been finished.
+     * @param {onProgressCallback} [onProgress] - Executed while the loading is in progress.
+     * @param {onErrorCallback} [onError] - Executed when errors occur.
+     */
+    load(url, onLoad, onProgress, onError) {
+      if (url === void 0) url = "";
+      if (this.path !== void 0) url = this.path + url;
+      url = this.manager.resolveURL(url);
+      const cached = Cache.get(`file:${url}`);
+      if (cached !== void 0) {
+        this.manager.itemStart(url);
+        setTimeout(() => {
+          if (onLoad) onLoad(cached);
+          this.manager.itemEnd(url);
+        }, 0);
+        return;
+      }
+      if (loading[url] !== void 0) {
+        loading[url].push({
+          onLoad,
+          onProgress,
+          onError
+        });
+        return;
+      }
+      loading[url] = [];
+      loading[url].push({
+        onLoad,
+        onProgress,
+        onError
+      });
+      const req = new Request(url, {
+        headers: new Headers(this.requestHeader),
+        credentials: this.withCredentials ? "include" : "same-origin",
+        priority: this.priority,
+        cache: this.cache,
+        signal: typeof AbortSignal.any === "function" ? AbortSignal.any([this._abortController.signal, this.manager.abortController.signal]) : this._abortController.signal
+      });
+      const mimeType = this.mimeType;
+      const responseType = this.responseType;
+      fetch(req).then((response) => {
+        if (response.status === 200 || response.status === 0) {
+          if (response.status === 0) {
+            warn("FileLoader: HTTP Status 0 received.");
+          }
+          if (typeof ReadableStream === "undefined" || response.body === void 0 || response.body.getReader === void 0) {
+            return response;
+          }
+          const callbacks = loading[url];
+          const reader = response.body.getReader();
+          const contentLength = response.headers.get("X-File-Size") || response.headers.get("Content-Length");
+          const total = contentLength ? parseInt(contentLength) : 0;
+          const lengthComputable = total !== 0;
+          let loaded = 0;
+          const stream = new ReadableStream({
+            start(controller) {
+              readData();
+              function readData() {
+                reader.read().then(({ done, value }) => {
+                  if (done) {
+                    controller.close();
+                  } else {
+                    loaded += value.byteLength;
+                    const event = new ProgressEvent("progress", { lengthComputable, loaded, total });
+                    for (let i = 0, il = callbacks.length; i < il; i++) {
+                      const callback = callbacks[i];
+                      if (callback.onProgress) callback.onProgress(event);
+                    }
+                    controller.enqueue(value);
+                    readData();
+                  }
+                }, (e) => {
+                  controller.error(e);
+                });
+              }
+            }
+          });
+          return new Response(stream);
+        } else {
+          throw new HttpError(`fetch for "${response.url}" responded with ${response.status}: ${response.statusText}`, response);
+        }
+      }).then((response) => {
+        switch (responseType) {
+          case "arraybuffer":
+            return response.arrayBuffer();
+          case "blob":
+            return response.blob();
+          case "document":
+            return response.text().then((text) => {
+              const parser = new DOMParser();
+              return parser.parseFromString(text, mimeType);
+            });
+          case "json":
+            return response.json();
+          default:
+            if (mimeType === "") {
+              return response.text();
+            } else {
+              const re = /charset="?([^;"\s]*)"?/i;
+              const exec = re.exec(mimeType);
+              const label = exec && exec[1] ? exec[1].toLowerCase() : void 0;
+              const decoder = new TextDecoder(label);
+              return response.arrayBuffer().then((ab) => decoder.decode(ab));
+            }
+        }
+      }).then((data) => {
+        Cache.add(`file:${url}`, data);
+        const callbacks = loading[url];
+        delete loading[url];
+        for (let i = 0, il = callbacks.length; i < il; i++) {
+          const callback = callbacks[i];
+          if (callback.onLoad) callback.onLoad(data);
+        }
+      }).catch((err) => {
+        const callbacks = loading[url];
+        if (callbacks === void 0) {
+          this.manager.itemError(url);
+          throw err;
+        }
+        delete loading[url];
+        for (let i = 0, il = callbacks.length; i < il; i++) {
+          const callback = callbacks[i];
+          if (callback.onError) callback.onError(err);
+        }
+        this.manager.itemError(url);
+      }).finally(() => {
+        this.manager.itemEnd(url);
+      });
+      this.manager.itemStart(url);
+    }
+    /**
+     * Sets the expected response type.
+     *
+     * @param {('arraybuffer'|'blob'|'document'|'json'|'')} value - The response type.
+     * @return {FileLoader} A reference to this file loader.
+     */
+    setResponseType(value) {
+      this.responseType = value;
+      return this;
+    }
+    /**
+     * Sets the expected mime type of the loaded file.
+     *
+     * @param {string} value - The mime type.
+     * @return {FileLoader} A reference to this file loader.
+     */
+    setMimeType(value) {
+      this.mimeType = value;
+      return this;
+    }
+    /**
+     * Aborts ongoing fetch requests.
+     *
+     * @return {FileLoader} A reference to this instance.
+     */
+    abort() {
+      this._abortController.abort();
+      this._abortController = new AbortController();
+      return this;
+    }
+  };
   var _loading = /* @__PURE__ */ new WeakMap();
   var ImageLoader = class extends Loader {
     /**
@@ -19936,6 +24550,112 @@ var __ChristmasFpsGame = (() => {
       return data;
     }
   };
+  var SpotLightShadow = class extends LightShadow {
+    /**
+     * Constructs a new spot light shadow.
+     */
+    constructor() {
+      super(new PerspectiveCamera(50, 1, 0.5, 500));
+      this.isSpotLightShadow = true;
+      this.focus = 1;
+      this.aspect = 1;
+    }
+    updateMatrices(light) {
+      const camera = this.camera;
+      const fov2 = RAD2DEG * 2 * light.angle * this.focus;
+      const aspect2 = this.mapSize.width / this.mapSize.height * this.aspect;
+      const far = light.distance || camera.far;
+      if (fov2 !== camera.fov || aspect2 !== camera.aspect || far !== camera.far) {
+        camera.fov = fov2;
+        camera.aspect = aspect2;
+        camera.far = far;
+        camera.updateProjectionMatrix();
+      }
+      super.updateMatrices(light);
+    }
+    copy(source) {
+      super.copy(source);
+      this.focus = source.focus;
+      this.aspect = source.aspect;
+      return this;
+    }
+    /**
+     * Serializes the light shadow into JSON.
+     *
+     * @return {Object} A JSON object representing the serialized light shadow.
+     * @see {@link ObjectLoader#parse}
+     */
+    toJSON() {
+      const object = super.toJSON();
+      object.focus = this.focus;
+      object.aspect = this.aspect;
+      return object;
+    }
+  };
+  var SpotLight = class extends Light {
+    /**
+     * Constructs a new spot light.
+     *
+     * @param {(number|Color|string)} [color=0xffffff] - The light's color.
+     * @param {number} [intensity=1] - The light's strength/intensity measured in candela (cd).
+     * @param {number} [distance=0] - Maximum range of the light. `0` means no limit.
+     * @param {number} [angle=Math.PI/3] - Maximum angle of light dispersion from its direction whose upper bound is `Math.PI/2`.
+     * @param {number} [penumbra=0] - Percent of the spotlight cone that is attenuated due to penumbra. Value range is `[0,1]`.
+     * @param {number} [decay=2] - The amount the light dims along the distance of the light.
+     */
+    constructor(color, intensity, distance = 0, angle = Math.PI / 3, penumbra = 0, decay = 2) {
+      super(color, intensity);
+      this.isSpotLight = true;
+      this.type = "SpotLight";
+      this.position.copy(Object3D.DEFAULT_UP);
+      this.updateMatrix();
+      this.target = new Object3D();
+      this.distance = distance;
+      this.angle = angle;
+      this.penumbra = penumbra;
+      this.decay = decay;
+      this.map = null;
+      this.shadow = new SpotLightShadow();
+    }
+    /**
+     * The light's power. Power is the luminous power of the light measured in lumens (lm).
+     *  Changing the power will also change the light's intensity.
+     *
+     * @type {number}
+     */
+    get power() {
+      return this.intensity * Math.PI;
+    }
+    set power(power) {
+      this.intensity = power / Math.PI;
+    }
+    dispose() {
+      super.dispose();
+      this.shadow.dispose();
+    }
+    copy(source, recursive) {
+      super.copy(source, recursive);
+      this.distance = source.distance;
+      this.angle = source.angle;
+      this.penumbra = source.penumbra;
+      this.decay = source.decay;
+      this.target = source.target.clone();
+      this.map = source.map;
+      this.shadow = source.shadow.clone();
+      return this;
+    }
+    toJSON(meta) {
+      const data = super.toJSON(meta);
+      data.object.distance = this.distance;
+      data.object.angle = this.angle;
+      data.object.decay = this.decay;
+      data.object.penumbra = this.penumbra;
+      data.object.target = this.target.uuid;
+      if (this.map && this.map.isTexture) data.object.map = this.map.toJSON(meta).uuid;
+      data.object.shadow = this.shadow.toJSON();
+      return data;
+    }
+  };
   var PointLightShadow = class extends LightShadow {
     /**
      * Constructs a new point light shadow.
@@ -20149,6 +24869,142 @@ var __ChristmasFpsGame = (() => {
       data.object.shadow = this.shadow.toJSON();
       data.object.target = this.target.uuid;
       return data;
+    }
+  };
+  var LoaderUtils = class {
+    /**
+     * Extracts the base URL from the given URL.
+     *
+     * @param {string} url -The URL to extract the base URL from.
+     * @return {string} The extracted base URL.
+     */
+    static extractUrlBase(url) {
+      const index = url.lastIndexOf("/");
+      if (index === -1) return "./";
+      return url.slice(0, index + 1);
+    }
+    /**
+     * Resolves relative URLs against the given path. Absolute paths, data urls,
+     * and blob URLs will be returned as is. Invalid URLs will return an empty
+     * string.
+     *
+     * @param {string} url -The URL to resolve.
+     * @param {string} path - The base path for relative URLs to be resolved against.
+     * @return {string} The resolved URL.
+     */
+    static resolveURL(url, path) {
+      if (typeof url !== "string" || url === "") return "";
+      if (/^https?:\/\//i.test(path) && /^\//.test(url)) {
+        path = path.replace(/(^https?:\/\/[^\/]+).*/i, "$1");
+      }
+      if (/^(https?:)?\/\//i.test(url)) return url;
+      if (/^data:.*,.*$/i.test(url)) return url;
+      if (/^blob:.*$/i.test(url)) return url;
+      return path + url;
+    }
+  };
+  var _errorMap = /* @__PURE__ */ new WeakMap();
+  var ImageBitmapLoader = class extends Loader {
+    /**
+     * Constructs a new image bitmap loader.
+     *
+     * @param {LoadingManager} [manager] - The loading manager.
+     */
+    constructor(manager) {
+      super(manager);
+      this.isImageBitmapLoader = true;
+      if (typeof createImageBitmap === "undefined") {
+        warn("ImageBitmapLoader: createImageBitmap() not supported.");
+      }
+      if (typeof fetch === "undefined") {
+        warn("ImageBitmapLoader: fetch() not supported.");
+      }
+      this.options = { premultiplyAlpha: "none" };
+      this._abortController = new AbortController();
+    }
+    /**
+     * Sets the given loader options. The structure of the object must match the `options` parameter of
+     * [createImageBitmap](https://developer.mozilla.org/en-US/docs/Web/API/Window/createImageBitmap).
+     *
+     * Note: When caching is enabled, the cache key is based on the URL only. Loading the same URL with
+     * different options will return the cached result of the first request.
+     *
+     * @param {Object} options - The loader options to set.
+     * @return {ImageBitmapLoader} A reference to this image bitmap loader.
+     */
+    setOptions(options) {
+      this.options = options;
+      return this;
+    }
+    /**
+     * Starts loading from the given URL and pass the loaded image bitmap to the `onLoad()` callback.
+     *
+     * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
+     * @param {function(ImageBitmap)} onLoad - Executed when the loading process has been finished.
+     * @param {onProgressCallback} onProgress - Unsupported in this loader.
+     * @param {onErrorCallback} onError - Executed when errors occur.
+     */
+    load(url, onLoad, onProgress, onError) {
+      if (url === void 0) url = "";
+      if (this.path !== void 0) url = this.path + url;
+      url = this.manager.resolveURL(url);
+      const scope = this;
+      const cached = Cache.get(`image-bitmap:${url}`);
+      if (cached !== void 0) {
+        scope.manager.itemStart(url);
+        if (cached.then) {
+          cached.then((imageBitmap) => {
+            if (_errorMap.has(cached) === true) {
+              if (onError) onError(_errorMap.get(cached));
+              scope.manager.itemError(url);
+              scope.manager.itemEnd(url);
+            } else {
+              if (onLoad) onLoad(imageBitmap);
+              scope.manager.itemEnd(url);
+            }
+          });
+          return;
+        }
+        setTimeout(function() {
+          if (onLoad) onLoad(cached);
+          scope.manager.itemEnd(url);
+        }, 0);
+        return;
+      }
+      const fetchOptions = {};
+      fetchOptions.credentials = this.withCredentials || this.crossOrigin !== "anonymous" ? "include" : "same-origin";
+      fetchOptions.headers = this.requestHeader;
+      fetchOptions.priority = this.priority;
+      fetchOptions.cache = this.cache;
+      fetchOptions.signal = typeof AbortSignal.any === "function" ? AbortSignal.any([this._abortController.signal, this.manager.abortController.signal]) : this._abortController.signal;
+      const promise = fetch(url, fetchOptions).then(function(res) {
+        return res.blob();
+      }).then(function(blob) {
+        return createImageBitmap(blob, Object.assign({}, scope.options, { colorSpaceConversion: "none" }));
+      }).then(function(imageBitmap) {
+        Cache.add(`image-bitmap:${url}`, imageBitmap);
+        if (onLoad) onLoad(imageBitmap);
+        scope.manager.itemEnd(url);
+        return imageBitmap;
+      }).catch(function(e) {
+        if (onError) onError(e);
+        _errorMap.set(promise, e);
+        Cache.remove(`image-bitmap:${url}`);
+        scope.manager.itemError(url);
+        scope.manager.itemEnd(url);
+      });
+      Cache.add(`image-bitmap:${url}`, promise);
+      scope.manager.itemStart(url);
+    }
+    /**
+     * Aborts ongoing fetch requests.
+     *
+     * @return {ImageBitmapLoader} A reference to this instance.
+     */
+    abort() {
+      this._abortController.abort();
+      this._abortController = new AbortController();
+      return this;
     }
   };
   var fov = -90;
@@ -30729,7 +35585,7 @@ void main() {
       let _localClippingEnabled = false;
       const _projScreenMatrix3 = new Matrix4();
       const _vector3 = new Vector3();
-      const _vector4 = new Vector4();
+      const _vector42 = new Vector4();
       const _emptyScene = { background: null, fog: null, environment: null, overrideMaterial: null, isScene: true };
       let _renderBackground = false;
       function getTargetPixelRatio() {
@@ -31383,12 +36239,12 @@ void main() {
             const frustum = camera.isArrayCamera ? _frustumArray : _frustum;
             if (!object.frustumCulled || object.intersectsFrustum(frustum)) {
               if (sortObjects) {
-                _vector4.setFromMatrixPosition(object.matrixWorld).applyMatrix4(_projScreenMatrix3);
+                _vector42.setFromMatrixPosition(object.matrixWorld).applyMatrix4(_projScreenMatrix3);
               }
               const geometry = objects.update(object);
               const material = object.material;
               if (material.visible) {
-                currentRenderList.push(object, geometry, material, groupOrder, _vector4.z, null, camera);
+                currentRenderList.push(object, geometry, material, groupOrder, _vector42.z, null, camera);
               }
             }
           } else if (object.isMesh || object.isLine || object.isPoints) {
@@ -31399,12 +36255,12 @@ void main() {
               if (sortObjects) {
                 if (object.boundingSphere !== void 0) {
                   if (object.boundingSphere === null) object.computeBoundingSphere();
-                  _vector4.copy(object.boundingSphere.center);
+                  _vector42.copy(object.boundingSphere.center);
                 } else {
                   if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
-                  _vector4.copy(geometry.boundingSphere.center);
+                  _vector42.copy(geometry.boundingSphere.center);
                 }
-                _vector4.applyMatrix4(object.matrixWorld).applyMatrix4(_projScreenMatrix3);
+                _vector42.applyMatrix4(object.matrixWorld).applyMatrix4(_projScreenMatrix3);
               }
               if (Array.isArray(material)) {
                 const groups = geometry.groups;
@@ -31412,11 +36268,11 @@ void main() {
                   const group = groups[i];
                   const groupMaterial = material[group.materialIndex];
                   if (groupMaterial && groupMaterial.visible) {
-                    currentRenderList.push(object, geometry, groupMaterial, groupOrder, _vector4.z, group, camera);
+                    currentRenderList.push(object, geometry, groupMaterial, groupOrder, _vector42.z, group, camera);
                   }
                 }
               } else if (material.visible) {
-                currentRenderList.push(object, geometry, material, groupOrder, _vector4.z, null, camera);
+                currentRenderList.push(object, geometry, material, groupOrder, _vector42.z, null, camera);
               }
             }
           }
@@ -32301,6 +37157,3553 @@ void main() {
     }
   };
 
+  // node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
+  function toTrianglesDrawMode(geometry, drawMode) {
+    if (drawMode === TrianglesDrawMode) {
+      console.warn("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles.");
+      return geometry;
+    }
+    if (drawMode === TriangleFanDrawMode || drawMode === TriangleStripDrawMode) {
+      let index = geometry.getIndex();
+      if (index === null) {
+        const indices = [];
+        const position = geometry.getAttribute("position");
+        if (position !== void 0) {
+          for (let i = 0; i < position.count; i++) {
+            indices.push(i);
+          }
+          geometry.setIndex(indices);
+          index = geometry.getIndex();
+        } else {
+          console.error("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Undefined position attribute. Processing not possible.");
+          return geometry;
+        }
+      }
+      const numberOfTriangles = index.count - 2;
+      const newIndices = [];
+      if (drawMode === TriangleFanDrawMode) {
+        for (let i = 1; i <= numberOfTriangles; i++) {
+          newIndices.push(index.getX(0));
+          newIndices.push(index.getX(i));
+          newIndices.push(index.getX(i + 1));
+        }
+      } else {
+        for (let i = 0; i < numberOfTriangles; i++) {
+          if (i % 2 === 0) {
+            newIndices.push(index.getX(i));
+            newIndices.push(index.getX(i + 1));
+            newIndices.push(index.getX(i + 2));
+          } else {
+            newIndices.push(index.getX(i + 2));
+            newIndices.push(index.getX(i + 1));
+            newIndices.push(index.getX(i));
+          }
+        }
+      }
+      if (newIndices.length / 3 !== numberOfTriangles) {
+        console.error("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Unable to generate correct amount of triangles.");
+      }
+      geometry.setIndex(newIndices);
+      geometry.clearGroups();
+      return geometry;
+    } else {
+      console.error("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Unknown draw mode:", drawMode);
+      return geometry;
+    }
+  }
+
+  // node_modules/three/examples/jsm/utils/SkeletonUtils.js
+  function clone(source) {
+    const sourceLookup = /* @__PURE__ */ new Map();
+    const cloneLookup = /* @__PURE__ */ new Map();
+    const clone2 = source.clone();
+    parallelTraverse(source, clone2, function(sourceNode, clonedNode) {
+      sourceLookup.set(clonedNode, sourceNode);
+      cloneLookup.set(sourceNode, clonedNode);
+    });
+    clone2.traverse(function(node) {
+      if (!node.isSkinnedMesh) return;
+      const clonedMesh = node;
+      const sourceMesh = sourceLookup.get(node);
+      const sourceBones = sourceMesh.skeleton.bones;
+      clonedMesh.skeleton = sourceMesh.skeleton.clone();
+      clonedMesh.bindMatrix.copy(sourceMesh.bindMatrix);
+      clonedMesh.skeleton.bones = sourceBones.map(function(bone) {
+        return cloneLookup.get(bone);
+      });
+      clonedMesh.bind(clonedMesh.skeleton, clonedMesh.bindMatrix);
+    });
+    return clone2;
+  }
+  function parallelTraverse(a, b, callback) {
+    callback(a, b);
+    for (let i = 0; i < a.children.length; i++) {
+      parallelTraverse(a.children[i], b.children[i], callback);
+    }
+  }
+
+  // node_modules/three/examples/jsm/loaders/GLTFLoader.js
+  var GLTFLoader = class extends Loader {
+    /**
+     * Constructs a new glTF loader.
+     *
+     * @param {LoadingManager} [manager] - The loading manager.
+     */
+    constructor(manager) {
+      super(manager);
+      this.dracoLoader = null;
+      this.ktx2Loader = null;
+      this.meshoptDecoder = null;
+      this.pluginCallbacks = [];
+      this.register(function(parser) {
+        return new GLTFMaterialsClearcoatExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsDiffuseRoughnessExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsDispersionExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFTextureBasisUExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFTextureWebPExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFTextureAVIFExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsSheenExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsTransmissionExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsVolumeExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsIorExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsEmissiveStrengthExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsSpecularExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsIridescenceExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsAnisotropyExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMaterialsBumpExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFLightsExtension(parser);
+      });
+      this.register(function(parser) {
+        return new GLTFMeshoptCompression(parser, EXTENSIONS.EXT_MESHOPT_COMPRESSION);
+      });
+      this.register(function(parser) {
+        return new GLTFMeshoptCompression(parser, EXTENSIONS.KHR_MESHOPT_COMPRESSION);
+      });
+      this.register(function(parser) {
+        return new GLTFMeshGpuInstancing(parser);
+      });
+    }
+    /**
+     * Starts loading from the given URL and passes the loaded glTF asset
+     * to the `onLoad()` callback.
+     *
+     * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
+     * @param {function(GLTFLoader~LoadObject)} onLoad - Executed when the loading process has been finished.
+     * @param {onProgressCallback} onProgress - Executed while the loading is in progress.
+     * @param {onErrorCallback} onError - Executed when errors occur.
+     */
+    load(url, onLoad, onProgress, onError) {
+      const scope = this;
+      let resourcePath;
+      if (this.resourcePath !== "") {
+        resourcePath = this.resourcePath;
+      } else if (this.path !== "") {
+        const relativeUrl = LoaderUtils.extractUrlBase(url);
+        resourcePath = LoaderUtils.resolveURL(relativeUrl, this.path);
+      } else {
+        resourcePath = LoaderUtils.extractUrlBase(url);
+      }
+      this.manager.itemStart(url);
+      const _onError = function(e) {
+        if (onError) {
+          onError(e);
+        } else {
+          console.error(e);
+        }
+        scope.manager.itemError(url);
+        scope.manager.itemEnd(url);
+      };
+      const loader = new FileLoader(this.manager);
+      loader.setPriority(this.priority);
+      loader.setCache(this.cache);
+      loader.setPath(this.path);
+      loader.setResponseType("arraybuffer");
+      loader.setRequestHeader(this.requestHeader);
+      loader.setWithCredentials(this.withCredentials);
+      loader.load(url, function(data) {
+        try {
+          scope.parse(data, resourcePath, function(gltf) {
+            onLoad(gltf);
+            scope.manager.itemEnd(url);
+          }, _onError);
+        } catch (e) {
+          _onError(e);
+        }
+      }, onProgress, _onError);
+    }
+    /**
+     * Sets the given Draco loader to this loader. Required for decoding assets
+     * compressed with the `KHR_draco_mesh_compression` extension.
+     *
+     * @param {DRACOLoader} dracoLoader - The Draco loader to set.
+     * @return {GLTFLoader} A reference to this loader.
+     */
+    setDRACOLoader(dracoLoader) {
+      this.dracoLoader = dracoLoader;
+      return this;
+    }
+    /**
+     * Sets the given KTX2 loader to this loader. Required for loading KTX2
+     * compressed textures.
+     *
+     * @param {KTX2Loader} ktx2Loader - The KTX2 loader to set.
+     * @return {GLTFLoader} A reference to this loader.
+     */
+    setKTX2Loader(ktx2Loader) {
+      this.ktx2Loader = ktx2Loader;
+      return this;
+    }
+    /**
+     * Sets the given meshopt decoder. Required for decoding assets
+     * compressed with the `EXT_meshopt_compression` extension.
+     *
+     * @param {Object} meshoptDecoder - The meshopt decoder to set.
+     * @return {GLTFLoader} A reference to this loader.
+     */
+    setMeshoptDecoder(meshoptDecoder) {
+      this.meshoptDecoder = meshoptDecoder;
+      return this;
+    }
+    /**
+     * Registers a plugin callback. This API is internally used to implement the various
+     * glTF extensions but can also used by third-party code to add additional logic
+     * to the loader.
+     *
+     * @param {function(parser:GLTFParser)} callback - The callback function to register.
+     * @return {GLTFLoader} A reference to this loader.
+     */
+    register(callback) {
+      if (this.pluginCallbacks.indexOf(callback) === -1) {
+        this.pluginCallbacks.push(callback);
+      }
+      return this;
+    }
+    /**
+     * Unregisters a plugin callback.
+     *
+     * @param {Function} callback - The callback function to unregister.
+     * @return {GLTFLoader} A reference to this loader.
+     */
+    unregister(callback) {
+      if (this.pluginCallbacks.indexOf(callback) !== -1) {
+        this.pluginCallbacks.splice(this.pluginCallbacks.indexOf(callback), 1);
+      }
+      return this;
+    }
+    /**
+     * Parses the given glTF data and returns the resulting group.
+     *
+     * @param {string|ArrayBuffer} data - The raw glTF data.
+     * @param {string} path - The URL base path.
+     * @param {function(GLTFLoader~LoadObject)} onLoad - Executed when the loading process has been finished.
+     * @param {onErrorCallback} onError - Executed when errors occur.
+     */
+    parse(data, path, onLoad, onError) {
+      let json;
+      const extensions = {};
+      const plugins = {};
+      const textDecoder = new TextDecoder();
+      if (typeof data === "string") {
+        json = JSON.parse(data);
+      } else if (data instanceof ArrayBuffer) {
+        const magic = textDecoder.decode(new Uint8Array(data, 0, 4));
+        if (magic === BINARY_EXTENSION_HEADER_MAGIC) {
+          try {
+            extensions[EXTENSIONS.KHR_BINARY_GLTF] = new GLTFBinaryExtension(data);
+          } catch (error2) {
+            if (onError) onError(error2);
+            return;
+          }
+          json = JSON.parse(extensions[EXTENSIONS.KHR_BINARY_GLTF].content);
+        } else {
+          json = JSON.parse(textDecoder.decode(data));
+        }
+      } else {
+        json = data;
+      }
+      if (json.asset === void 0 || json.asset.version[0] < 2) {
+        if (onError) onError(new Error("THREE.GLTFLoader: Unsupported asset. glTF versions >=2.0 are supported."));
+        return;
+      }
+      const parser = new GLTFParser(json, {
+        path: path || this.resourcePath || "",
+        crossOrigin: this.crossOrigin,
+        priority: this.priority,
+        cache: this.cache,
+        withCredentials: this.withCredentials,
+        requestHeader: this.requestHeader,
+        manager: this.manager,
+        ktx2Loader: this.ktx2Loader,
+        meshoptDecoder: this.meshoptDecoder
+      });
+      parser.fileLoader.setRequestHeader(this.requestHeader);
+      for (let i = 0; i < this.pluginCallbacks.length; i++) {
+        const plugin = this.pluginCallbacks[i](parser);
+        if (!plugin.name) console.error("THREE.GLTFLoader: Invalid plugin found: missing name");
+        plugins[plugin.name] = plugin;
+        extensions[plugin.name] = true;
+      }
+      if (json.extensionsUsed) {
+        for (let i = 0; i < json.extensionsUsed.length; ++i) {
+          const extensionName = json.extensionsUsed[i];
+          const extensionsRequired = json.extensionsRequired || [];
+          switch (extensionName) {
+            case EXTENSIONS.KHR_MATERIALS_UNLIT:
+              extensions[extensionName] = new GLTFMaterialsUnlitExtension();
+              break;
+            case EXTENSIONS.KHR_DRACO_MESH_COMPRESSION:
+              extensions[extensionName] = new GLTFDracoMeshCompressionExtension(json, this.dracoLoader);
+              break;
+            case EXTENSIONS.KHR_TEXTURE_TRANSFORM:
+              extensions[extensionName] = new GLTFTextureTransformExtension();
+              break;
+            case EXTENSIONS.KHR_MESH_QUANTIZATION:
+              extensions[extensionName] = new GLTFMeshQuantizationExtension();
+              break;
+            default:
+              if (extensionsRequired.indexOf(extensionName) >= 0 && plugins[extensionName] === void 0) {
+                console.warn('THREE.GLTFLoader: Unknown extension "' + extensionName + '".');
+              }
+          }
+        }
+      }
+      parser.setExtensions(extensions);
+      parser.setPlugins(plugins);
+      parser.parse(onLoad, onError);
+    }
+    /**
+     * Async version of {@link GLTFLoader#parse}.
+     *
+     * @async
+     * @param {string|ArrayBuffer} data - The raw glTF data.
+     * @param {string} path - The URL base path.
+     * @return {Promise<GLTFLoader~LoadObject>} A Promise that resolves with the loaded glTF when the parsing has been finished.
+     */
+    parseAsync(data, path) {
+      const scope = this;
+      return new Promise(function(resolve, reject) {
+        scope.parse(data, path, resolve, reject);
+      });
+    }
+  };
+  function GLTFRegistry() {
+    let objects = {};
+    return {
+      get: function(key) {
+        return objects[key];
+      },
+      add: function(key, object) {
+        objects[key] = object;
+      },
+      remove: function(key) {
+        delete objects[key];
+      },
+      removeAll: function() {
+        objects = {};
+      }
+    };
+  }
+  function getMaterialExtension(parser, materialIndex, extensionName) {
+    const materialDef = parser.json.materials[materialIndex];
+    if (materialDef.extensions && materialDef.extensions[extensionName]) {
+      return materialDef.extensions[extensionName];
+    }
+    return null;
+  }
+  var EXTENSIONS = {
+    KHR_BINARY_GLTF: "KHR_binary_glTF",
+    KHR_DRACO_MESH_COMPRESSION: "KHR_draco_mesh_compression",
+    KHR_LIGHTS_PUNCTUAL: "KHR_lights_punctual",
+    KHR_MATERIALS_CLEARCOAT: "KHR_materials_clearcoat",
+    KHR_MATERIALS_DIFFUSE_ROUGHNESS: "KHR_materials_diffuse_roughness",
+    KHR_MATERIALS_DISPERSION: "KHR_materials_dispersion",
+    KHR_MATERIALS_IOR: "KHR_materials_ior",
+    KHR_MATERIALS_SHEEN: "KHR_materials_sheen",
+    KHR_MATERIALS_SPECULAR: "KHR_materials_specular",
+    KHR_MATERIALS_TRANSMISSION: "KHR_materials_transmission",
+    KHR_MATERIALS_IRIDESCENCE: "KHR_materials_iridescence",
+    KHR_MATERIALS_ANISOTROPY: "KHR_materials_anisotropy",
+    KHR_MATERIALS_UNLIT: "KHR_materials_unlit",
+    KHR_MATERIALS_VOLUME: "KHR_materials_volume",
+    KHR_TEXTURE_BASISU: "KHR_texture_basisu",
+    KHR_TEXTURE_TRANSFORM: "KHR_texture_transform",
+    KHR_MESH_QUANTIZATION: "KHR_mesh_quantization",
+    KHR_MATERIALS_EMISSIVE_STRENGTH: "KHR_materials_emissive_strength",
+    EXT_MATERIALS_BUMP: "EXT_materials_bump",
+    EXT_TEXTURE_WEBP: "EXT_texture_webp",
+    EXT_TEXTURE_AVIF: "EXT_texture_avif",
+    EXT_MESHOPT_COMPRESSION: "EXT_meshopt_compression",
+    KHR_MESHOPT_COMPRESSION: "KHR_meshopt_compression",
+    EXT_MESH_GPU_INSTANCING: "EXT_mesh_gpu_instancing"
+  };
+  var GLTFLightsExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_LIGHTS_PUNCTUAL;
+      this.cache = { refs: {}, uses: {} };
+    }
+    _markDefs() {
+      const parser = this.parser;
+      const nodeDefs = this.parser.json.nodes || [];
+      for (let nodeIndex = 0, nodeLength = nodeDefs.length; nodeIndex < nodeLength; nodeIndex++) {
+        const nodeDef = nodeDefs[nodeIndex];
+        if (nodeDef.extensions && nodeDef.extensions[this.name] && nodeDef.extensions[this.name].light !== void 0) {
+          parser._addNodeRef(this.cache, nodeDef.extensions[this.name].light);
+        }
+      }
+    }
+    _loadLight(lightIndex) {
+      const parser = this.parser;
+      const cacheKey = "light:" + lightIndex;
+      let dependency = parser.cache.get(cacheKey);
+      if (dependency) return dependency;
+      const json = parser.json;
+      const extensions = json.extensions && json.extensions[this.name] || {};
+      const lightDefs = extensions.lights || [];
+      const lightDef = lightDefs[lightIndex];
+      let lightNode;
+      const color = new Color(16777215);
+      if (lightDef.color !== void 0) color.setRGB(lightDef.color[0], lightDef.color[1], lightDef.color[2], LinearSRGBColorSpace);
+      const range = lightDef.range !== void 0 ? lightDef.range : 0;
+      switch (lightDef.type) {
+        case "directional":
+          lightNode = new DirectionalLight(color);
+          lightNode.target.position.set(0, 0, -1);
+          lightNode.add(lightNode.target);
+          break;
+        case "point":
+          lightNode = new PointLight(color);
+          lightNode.distance = range;
+          break;
+        case "spot":
+          lightNode = new SpotLight(color);
+          lightNode.distance = range;
+          lightDef.spot = lightDef.spot || {};
+          lightDef.spot.innerConeAngle = lightDef.spot.innerConeAngle !== void 0 ? lightDef.spot.innerConeAngle : 0;
+          lightDef.spot.outerConeAngle = lightDef.spot.outerConeAngle !== void 0 ? lightDef.spot.outerConeAngle : Math.PI / 4;
+          lightNode.angle = lightDef.spot.outerConeAngle;
+          lightNode.penumbra = 1 - lightDef.spot.innerConeAngle / lightDef.spot.outerConeAngle;
+          lightNode.target.position.set(0, 0, -1);
+          lightNode.add(lightNode.target);
+          break;
+        default:
+          throw new Error("THREE.GLTFLoader: Unexpected light type: " + lightDef.type);
+      }
+      lightNode.position.set(0, 0, 0);
+      assignExtrasToUserData(lightNode, lightDef);
+      if (lightDef.intensity !== void 0) lightNode.intensity = lightDef.intensity;
+      lightNode.name = parser.createUniqueName(lightDef.name || "light_" + lightIndex);
+      dependency = Promise.resolve(lightNode);
+      parser.cache.add(cacheKey, dependency);
+      return dependency;
+    }
+    getDependency(type, index) {
+      if (type !== "light") return;
+      return this._loadLight(index);
+    }
+    createNodeAttachment(nodeIndex) {
+      const self2 = this;
+      const parser = this.parser;
+      const json = parser.json;
+      const nodeDef = json.nodes[nodeIndex];
+      const lightDef = nodeDef.extensions && nodeDef.extensions[this.name] || {};
+      const lightIndex = lightDef.light;
+      if (lightIndex === void 0) return null;
+      return this._loadLight(lightIndex).then(function(light) {
+        return parser._getNodeRef(self2.cache, lightIndex, light);
+      });
+    }
+  };
+  var GLTFMaterialsUnlitExtension = class {
+    constructor() {
+      this.name = EXTENSIONS.KHR_MATERIALS_UNLIT;
+    }
+    getMaterialType() {
+      return MeshBasicMaterial;
+    }
+    extendParams(materialParams, materialDef, parser) {
+      const pending = [];
+      materialParams.color = new Color(1, 1, 1);
+      materialParams.opacity = 1;
+      const metallicRoughness = materialDef.pbrMetallicRoughness;
+      if (metallicRoughness) {
+        if (Array.isArray(metallicRoughness.baseColorFactor)) {
+          const array = metallicRoughness.baseColorFactor;
+          materialParams.color.setRGB(array[0], array[1], array[2], LinearSRGBColorSpace);
+          materialParams.opacity = array[3];
+        }
+        if (metallicRoughness.baseColorTexture !== void 0) {
+          pending.push(parser.assignTexture(materialParams, "map", metallicRoughness.baseColorTexture, SRGBColorSpace));
+        }
+      }
+      return Promise.all(pending);
+    }
+  };
+  var GLTFMaterialsEmissiveStrengthExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_EMISSIVE_STRENGTH;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      if (extension.emissiveStrength !== void 0) {
+        materialParams.emissiveIntensity = extension.emissiveStrength;
+      }
+      return Promise.resolve();
+    }
+  };
+  var GLTFMaterialsClearcoatExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_CLEARCOAT;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      const pending = [];
+      if (extension.clearcoatFactor !== void 0) {
+        materialParams.clearcoat = extension.clearcoatFactor;
+      }
+      if (extension.clearcoatTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "clearcoatMap", extension.clearcoatTexture));
+      }
+      if (extension.clearcoatRoughnessFactor !== void 0) {
+        materialParams.clearcoatRoughness = extension.clearcoatRoughnessFactor;
+      }
+      if (extension.clearcoatRoughnessTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "clearcoatRoughnessMap", extension.clearcoatRoughnessTexture));
+      }
+      if (extension.clearcoatNormalTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "clearcoatNormalMap", extension.clearcoatNormalTexture));
+        if (extension.clearcoatNormalTexture.scale !== void 0) {
+          const scale = extension.clearcoatNormalTexture.scale;
+          materialParams.clearcoatNormalScale = new Vector2(scale, scale);
+        }
+      }
+      return Promise.all(pending);
+    }
+  };
+  var GLTFMaterialsDiffuseRoughnessExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_DIFFUSE_ROUGHNESS;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      const pending = [];
+      materialParams.diffuseRoughness = extension.diffuseRoughnessFactor !== void 0 ? extension.diffuseRoughnessFactor : 0;
+      if (extension.diffuseRoughnessTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "diffuseRoughnessMap", extension.diffuseRoughnessTexture));
+      }
+      return Promise.all(pending);
+    }
+  };
+  var GLTFMaterialsDispersionExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_DISPERSION;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      materialParams.dispersion = extension.dispersion !== void 0 ? extension.dispersion : 0;
+      return Promise.resolve();
+    }
+  };
+  var GLTFMaterialsIridescenceExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_IRIDESCENCE;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      const pending = [];
+      if (extension.iridescenceFactor !== void 0) {
+        materialParams.iridescence = extension.iridescenceFactor;
+      }
+      if (extension.iridescenceTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "iridescenceMap", extension.iridescenceTexture));
+      }
+      if (extension.iridescenceIor !== void 0) {
+        materialParams.iridescenceIOR = extension.iridescenceIor;
+      }
+      if (extension.iridescenceThicknessMinimum !== void 0) {
+        materialParams.iridescenceThicknessMinimum = extension.iridescenceThicknessMinimum;
+      }
+      if (extension.iridescenceThicknessMaximum !== void 0) {
+        materialParams.iridescenceThicknessMaximum = extension.iridescenceThicknessMaximum;
+      }
+      if (extension.iridescenceThicknessTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "iridescenceThicknessMap", extension.iridescenceThicknessTexture));
+      }
+      return Promise.all(pending);
+    }
+  };
+  var GLTFMaterialsSheenExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_SHEEN;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      const pending = [];
+      materialParams.sheenColor = new Color(0, 0, 0);
+      materialParams.sheenRoughness = 0;
+      materialParams.sheen = 1;
+      if (extension.sheenColorFactor !== void 0) {
+        const colorFactor = extension.sheenColorFactor;
+        materialParams.sheenColor.setRGB(colorFactor[0], colorFactor[1], colorFactor[2], LinearSRGBColorSpace);
+      }
+      if (extension.sheenRoughnessFactor !== void 0) {
+        materialParams.sheenRoughness = extension.sheenRoughnessFactor;
+      }
+      if (extension.sheenColorTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "sheenColorMap", extension.sheenColorTexture, SRGBColorSpace));
+      }
+      if (extension.sheenRoughnessTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "sheenRoughnessMap", extension.sheenRoughnessTexture));
+      }
+      return Promise.all(pending);
+    }
+  };
+  var GLTFMaterialsTransmissionExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_TRANSMISSION;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      const pending = [];
+      if (extension.transmissionFactor !== void 0) {
+        materialParams.transmission = extension.transmissionFactor;
+      }
+      if (extension.transmissionTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "transmissionMap", extension.transmissionTexture));
+      }
+      return Promise.all(pending);
+    }
+  };
+  var GLTFMaterialsVolumeExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_VOLUME;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      const pending = [];
+      materialParams.thickness = extension.thicknessFactor !== void 0 ? extension.thicknessFactor : 0;
+      if (extension.thicknessTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "thicknessMap", extension.thicknessTexture));
+      }
+      materialParams.attenuationDistance = extension.attenuationDistance || Infinity;
+      const colorArray = extension.attenuationColor || [1, 1, 1];
+      materialParams.attenuationColor = new Color().setRGB(colorArray[0], colorArray[1], colorArray[2], LinearSRGBColorSpace);
+      return Promise.all(pending);
+    }
+  };
+  var GLTFMaterialsIorExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_IOR;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      materialParams.ior = extension.ior !== void 0 ? extension.ior : 1.5;
+      if (materialParams.ior === 0) materialParams.ior = 1e3;
+      return Promise.resolve();
+    }
+  };
+  var GLTFMaterialsSpecularExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_SPECULAR;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      const pending = [];
+      materialParams.specularIntensity = extension.specularFactor !== void 0 ? extension.specularFactor : 1;
+      if (extension.specularTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "specularIntensityMap", extension.specularTexture));
+      }
+      const colorArray = extension.specularColorFactor || [1, 1, 1];
+      materialParams.specularColor = new Color().setRGB(colorArray[0], colorArray[1], colorArray[2], LinearSRGBColorSpace);
+      if (extension.specularColorTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "specularColorMap", extension.specularColorTexture, SRGBColorSpace));
+      }
+      return Promise.all(pending);
+    }
+  };
+  var GLTFMaterialsBumpExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.EXT_MATERIALS_BUMP;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      const pending = [];
+      materialParams.bumpScale = extension.bumpFactor !== void 0 ? extension.bumpFactor : 1;
+      if (extension.bumpTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "bumpMap", extension.bumpTexture));
+      }
+      return Promise.all(pending);
+    }
+  };
+  var GLTFMaterialsAnisotropyExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_MATERIALS_ANISOTROPY;
+    }
+    getMaterialType(materialIndex) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      return extension !== null ? MeshPhysicalMaterial : null;
+    }
+    extendMaterialParams(materialIndex, materialParams) {
+      const extension = getMaterialExtension(this.parser, materialIndex, this.name);
+      if (extension === null) return Promise.resolve();
+      const pending = [];
+      if (extension.anisotropyStrength !== void 0) {
+        materialParams.anisotropy = extension.anisotropyStrength;
+      }
+      if (extension.anisotropyRotation !== void 0) {
+        materialParams.anisotropyRotation = extension.anisotropyRotation;
+      }
+      if (extension.anisotropyTexture !== void 0) {
+        pending.push(this.parser.assignTexture(materialParams, "anisotropyMap", extension.anisotropyTexture));
+      }
+      return Promise.all(pending);
+    }
+  };
+  var GLTFTextureBasisUExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.KHR_TEXTURE_BASISU;
+    }
+    loadTexture(textureIndex) {
+      const parser = this.parser;
+      const json = parser.json;
+      const textureDef = json.textures[textureIndex];
+      if (!textureDef.extensions || !textureDef.extensions[this.name]) {
+        return null;
+      }
+      const extension = textureDef.extensions[this.name];
+      const loader = parser.options.ktx2Loader;
+      if (!loader) {
+        if (json.extensionsRequired && json.extensionsRequired.indexOf(this.name) >= 0) {
+          throw new Error("THREE.GLTFLoader: setKTX2Loader must be called before loading KTX2 textures");
+        } else {
+          return null;
+        }
+      }
+      return parser.loadTextureImage(textureIndex, extension.source, loader);
+    }
+  };
+  var GLTFTextureWebPExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.EXT_TEXTURE_WEBP;
+    }
+    loadTexture(textureIndex) {
+      const name = this.name;
+      const parser = this.parser;
+      const json = parser.json;
+      const textureDef = json.textures[textureIndex];
+      if (!textureDef.extensions || !textureDef.extensions[name]) {
+        return null;
+      }
+      const extension = textureDef.extensions[name];
+      const source = json.images[extension.source];
+      let loader = parser.textureLoader;
+      if (source.uri) {
+        const handler = parser.options.manager.getHandler(source.uri);
+        if (handler !== null) loader = handler;
+      }
+      return parser.loadTextureImage(textureIndex, extension.source, loader);
+    }
+  };
+  var GLTFTextureAVIFExtension = class {
+    constructor(parser) {
+      this.parser = parser;
+      this.name = EXTENSIONS.EXT_TEXTURE_AVIF;
+    }
+    loadTexture(textureIndex) {
+      const name = this.name;
+      const parser = this.parser;
+      const json = parser.json;
+      const textureDef = json.textures[textureIndex];
+      if (!textureDef.extensions || !textureDef.extensions[name]) {
+        return null;
+      }
+      const extension = textureDef.extensions[name];
+      const source = json.images[extension.source];
+      let loader = parser.textureLoader;
+      if (source.uri) {
+        const handler = parser.options.manager.getHandler(source.uri);
+        if (handler !== null) loader = handler;
+      }
+      return parser.loadTextureImage(textureIndex, extension.source, loader);
+    }
+  };
+  var GLTFMeshoptCompression = class {
+    constructor(parser, name) {
+      this.name = name;
+      this.parser = parser;
+    }
+    loadBufferView(index) {
+      const json = this.parser.json;
+      const bufferView = json.bufferViews[index];
+      if (bufferView.extensions && bufferView.extensions[this.name]) {
+        const extensionDef = bufferView.extensions[this.name];
+        const buffer = this.parser.getDependency("buffer", extensionDef.buffer);
+        const decoder = this.parser.options.meshoptDecoder;
+        if (!decoder || !decoder.supported) {
+          if (json.extensionsRequired && json.extensionsRequired.indexOf(this.name) >= 0) {
+            throw new Error("THREE.GLTFLoader: setMeshoptDecoder must be called before loading compressed files");
+          } else {
+            return null;
+          }
+        }
+        return buffer.then(function(res) {
+          const byteOffset = extensionDef.byteOffset || 0;
+          const byteLength = extensionDef.byteLength || 0;
+          const count = extensionDef.count;
+          const stride = extensionDef.byteStride;
+          const source = new Uint8Array(res, byteOffset, byteLength);
+          if (decoder.decodeGltfBufferAsync) {
+            return decoder.decodeGltfBufferAsync(count, stride, source, extensionDef.mode, extensionDef.filter).then(function(res2) {
+              return res2.buffer;
+            });
+          } else {
+            return decoder.ready.then(function() {
+              const result = new ArrayBuffer(count * stride);
+              decoder.decodeGltfBuffer(new Uint8Array(result), count, stride, source, extensionDef.mode, extensionDef.filter);
+              return result;
+            });
+          }
+        });
+      } else {
+        return null;
+      }
+    }
+  };
+  var GLTFMeshGpuInstancing = class {
+    constructor(parser) {
+      this.name = EXTENSIONS.EXT_MESH_GPU_INSTANCING;
+      this.parser = parser;
+    }
+    createNodeMesh(nodeIndex) {
+      const json = this.parser.json;
+      const nodeDef = json.nodes[nodeIndex];
+      if (!nodeDef.extensions || !nodeDef.extensions[this.name] || nodeDef.mesh === void 0) {
+        return null;
+      }
+      const meshDef = json.meshes[nodeDef.mesh];
+      for (const primitive of meshDef.primitives) {
+        if (primitive.mode !== WEBGL_CONSTANTS.TRIANGLES && primitive.mode !== WEBGL_CONSTANTS.TRIANGLE_STRIP && primitive.mode !== WEBGL_CONSTANTS.TRIANGLE_FAN && primitive.mode !== void 0) {
+          return null;
+        }
+      }
+      const extensionDef = nodeDef.extensions[this.name];
+      const attributesDef = extensionDef.attributes;
+      const pending = [];
+      const attributes = {};
+      for (const key in attributesDef) {
+        pending.push(this.parser.getDependency("accessor", attributesDef[key]).then((accessor) => {
+          attributes[key] = accessor;
+          return attributes[key];
+        }));
+      }
+      if (pending.length < 1) {
+        return null;
+      }
+      pending.push(this.parser.createNodeMesh(nodeIndex));
+      return Promise.all(pending).then((results) => {
+        const nodeObject = results.pop();
+        const meshes = nodeObject.isGroup ? nodeObject.children : [nodeObject];
+        const count = results[0].count;
+        const instancedMeshes = [];
+        for (const mesh of meshes) {
+          const m = new Matrix4();
+          const p = new Vector3();
+          const q = new Quaternion();
+          const s = new Vector3(1, 1, 1);
+          const instancedMesh = new InstancedMesh(mesh.geometry, mesh.material, count);
+          for (let i = 0; i < count; i++) {
+            if (attributes.TRANSLATION) {
+              p.fromBufferAttribute(attributes.TRANSLATION, i);
+            }
+            if (attributes.ROTATION) {
+              q.fromBufferAttribute(attributes.ROTATION, i);
+            }
+            if (attributes.SCALE) {
+              s.fromBufferAttribute(attributes.SCALE, i);
+            }
+            instancedMesh.setMatrixAt(i, m.compose(p, q, s));
+          }
+          let instanceGeometry = null;
+          for (const attributeName in attributes) {
+            if (attributeName === "_COLOR_0") {
+              const attr = attributes[attributeName];
+              instancedMesh.instanceColor = new InstancedBufferAttribute(attr.array, attr.itemSize, attr.normalized);
+            } else if (attributeName !== "TRANSLATION" && attributeName !== "ROTATION" && attributeName !== "SCALE") {
+              if (instanceGeometry === null) {
+                const source = instancedMesh.geometry;
+                instanceGeometry = new BufferGeometry();
+                instanceGeometry.name = source.name;
+                for (const name in source.attributes) instanceGeometry.setAttribute(name, source.attributes[name]);
+                for (const name in source.morphAttributes) instanceGeometry.morphAttributes[name] = source.morphAttributes[name];
+                if (source.index !== null) instanceGeometry.setIndex(source.index);
+                instanceGeometry.morphTargetsRelative = source.morphTargetsRelative;
+                for (const group of source.groups) instanceGeometry.addGroup(group.start, group.count, group.materialIndex);
+                if (source.boundingBox !== null) instanceGeometry.boundingBox = source.boundingBox.clone();
+                if (source.boundingSphere !== null) instanceGeometry.boundingSphere = source.boundingSphere.clone();
+                instanceGeometry.drawRange.start = source.drawRange.start;
+                instanceGeometry.drawRange.count = source.drawRange.count;
+                instanceGeometry.userData = Object.assign({}, source.userData);
+                instancedMesh.geometry = instanceGeometry;
+              }
+              const attr = attributes[attributeName];
+              instanceGeometry.setAttribute(attributeName, new InstancedBufferAttribute(attr.array, attr.itemSize, attr.normalized));
+            }
+          }
+          Object3D.prototype.copy.call(instancedMesh, mesh);
+          this.parser.assignFinalMaterial(instancedMesh);
+          instancedMeshes.push(instancedMesh);
+        }
+        if (nodeObject.isGroup) {
+          nodeObject.clear();
+          nodeObject.add(...instancedMeshes);
+          return nodeObject;
+        }
+        return instancedMeshes[0];
+      });
+    }
+  };
+  var BINARY_EXTENSION_HEADER_MAGIC = "glTF";
+  var BINARY_EXTENSION_HEADER_LENGTH = 12;
+  var BINARY_EXTENSION_CHUNK_TYPES = { JSON: 1313821514, BIN: 5130562 };
+  var GLTFBinaryExtension = class {
+    constructor(data) {
+      this.name = EXTENSIONS.KHR_BINARY_GLTF;
+      this.content = null;
+      this.body = null;
+      const headerView = new DataView(data, 0, BINARY_EXTENSION_HEADER_LENGTH);
+      const textDecoder = new TextDecoder();
+      this.header = {
+        magic: textDecoder.decode(new Uint8Array(data.slice(0, 4))),
+        version: headerView.getUint32(4, true),
+        length: headerView.getUint32(8, true)
+      };
+      if (this.header.magic !== BINARY_EXTENSION_HEADER_MAGIC) {
+        throw new Error("THREE.GLTFLoader: Unsupported glTF-Binary header.");
+      } else if (this.header.version < 2) {
+        throw new Error("THREE.GLTFLoader: Legacy binary file detected.");
+      }
+      const chunkContentsLength = this.header.length - BINARY_EXTENSION_HEADER_LENGTH;
+      const chunkView = new DataView(data, BINARY_EXTENSION_HEADER_LENGTH);
+      let chunkIndex = 0;
+      while (chunkIndex < chunkContentsLength) {
+        const chunkLength = chunkView.getUint32(chunkIndex, true);
+        chunkIndex += 4;
+        const chunkType = chunkView.getUint32(chunkIndex, true);
+        chunkIndex += 4;
+        if (chunkType === BINARY_EXTENSION_CHUNK_TYPES.JSON) {
+          const contentArray = new Uint8Array(data, BINARY_EXTENSION_HEADER_LENGTH + chunkIndex, chunkLength);
+          this.content = textDecoder.decode(contentArray);
+        } else if (chunkType === BINARY_EXTENSION_CHUNK_TYPES.BIN) {
+          const byteOffset = BINARY_EXTENSION_HEADER_LENGTH + chunkIndex;
+          this.body = data.slice(byteOffset, byteOffset + chunkLength);
+        }
+        chunkIndex += chunkLength;
+      }
+      if (this.content === null) {
+        throw new Error("THREE.GLTFLoader: JSON content not found.");
+      }
+    }
+  };
+  var GLTFDracoMeshCompressionExtension = class {
+    constructor(json, dracoLoader) {
+      if (!dracoLoader) {
+        throw new Error("THREE.GLTFLoader: No DRACOLoader instance provided.");
+      }
+      this.name = EXTENSIONS.KHR_DRACO_MESH_COMPRESSION;
+      this.json = json;
+      this.dracoLoader = dracoLoader;
+      this.dracoLoader.preload();
+    }
+    decodePrimitive(primitive, parser) {
+      const json = this.json;
+      const dracoLoader = this.dracoLoader;
+      const bufferViewIndex = primitive.extensions[this.name].bufferView;
+      const gltfAttributeMap = primitive.extensions[this.name].attributes;
+      const threeAttributeMap = {};
+      const attributeNormalizedMap = {};
+      const attributeTypeMap = {};
+      for (const attributeName in gltfAttributeMap) {
+        const threeAttributeName = ATTRIBUTES[attributeName] || attributeName.toLowerCase();
+        threeAttributeMap[threeAttributeName] = gltfAttributeMap[attributeName];
+      }
+      for (const attributeName in primitive.attributes) {
+        const threeAttributeName = ATTRIBUTES[attributeName] || attributeName.toLowerCase();
+        if (gltfAttributeMap[attributeName] !== void 0) {
+          const accessorDef = json.accessors[primitive.attributes[attributeName]];
+          const componentType = WEBGL_COMPONENT_TYPES[accessorDef.componentType];
+          attributeTypeMap[threeAttributeName] = componentType.name;
+          attributeNormalizedMap[threeAttributeName] = accessorDef.normalized === true;
+        }
+      }
+      return parser.getDependency("bufferView", bufferViewIndex).then(function(bufferView) {
+        return new Promise(function(resolve, reject) {
+          dracoLoader.decodeDracoFile(bufferView, function(geometry) {
+            for (const attributeName in geometry.attributes) {
+              const attribute = geometry.attributes[attributeName];
+              const normalized = attributeNormalizedMap[attributeName];
+              if (normalized !== void 0) attribute.normalized = normalized;
+            }
+            resolve(geometry);
+          }, threeAttributeMap, attributeTypeMap, LinearSRGBColorSpace, reject);
+        });
+      });
+    }
+  };
+  var GLTFTextureTransformExtension = class {
+    constructor() {
+      this.name = EXTENSIONS.KHR_TEXTURE_TRANSFORM;
+    }
+    extendTexture(texture, transform) {
+      if ((transform.texCoord === void 0 || transform.texCoord === texture.channel) && transform.offset === void 0 && transform.rotation === void 0 && transform.scale === void 0) {
+        return texture;
+      }
+      texture = texture.clone();
+      if (transform.texCoord !== void 0) {
+        texture.channel = transform.texCoord;
+      }
+      if (transform.offset !== void 0) {
+        texture.offset.fromArray(transform.offset);
+      }
+      if (transform.rotation !== void 0) {
+        texture.rotation = transform.rotation;
+      }
+      if (transform.scale !== void 0) {
+        texture.repeat.fromArray(transform.scale);
+      }
+      if (transform.rotation !== void 0) {
+        const c = Math.cos(texture.rotation);
+        const s = Math.sin(texture.rotation);
+        texture.matrix.set(
+          texture.repeat.x * c,
+          texture.repeat.y * s,
+          texture.offset.x,
+          -texture.repeat.x * s,
+          texture.repeat.y * c,
+          texture.offset.y,
+          0,
+          0,
+          1
+        );
+        texture.matrixAutoUpdate = false;
+      }
+      texture.needsUpdate = true;
+      return texture;
+    }
+  };
+  var GLTFMeshQuantizationExtension = class {
+    constructor() {
+      this.name = EXTENSIONS.KHR_MESH_QUANTIZATION;
+    }
+  };
+  var GLTFCubicSplineInterpolant = class extends Interpolant {
+    constructor(parameterPositions, sampleValues, sampleSize, resultBuffer) {
+      super(parameterPositions, sampleValues, sampleSize, resultBuffer);
+    }
+    copySampleValue_(index) {
+      const result = this.resultBuffer, values = this.sampleValues, valueSize = this.valueSize, offset = index * valueSize * 3 + valueSize;
+      for (let i = 0; i !== valueSize; i++) {
+        result[i] = values[offset + i];
+      }
+      return result;
+    }
+    interpolate_(i1, t0, t, t1) {
+      const result = this.resultBuffer;
+      const values = this.sampleValues;
+      const stride = this.valueSize;
+      const stride2 = stride * 2;
+      const stride3 = stride * 3;
+      const td = t1 - t0;
+      const p = (t - t0) / td;
+      const pp = p * p;
+      const ppp = pp * p;
+      const offset1 = i1 * stride3;
+      const offset0 = offset1 - stride3;
+      const s2 = -2 * ppp + 3 * pp;
+      const s3 = ppp - pp;
+      const s0 = 1 - s2;
+      const s1 = s3 - pp + p;
+      for (let i = 0; i !== stride; i++) {
+        const p0 = values[offset0 + i + stride];
+        const m0 = values[offset0 + i + stride2] * td;
+        const p1 = values[offset1 + i + stride];
+        const m1 = values[offset1 + i] * td;
+        result[i] = s0 * p0 + s1 * m0 + s2 * p1 + s3 * m1;
+      }
+      return result;
+    }
+  };
+  var _quaternion = new Quaternion();
+  var GLTFCubicSplineQuaternionInterpolant = class extends GLTFCubicSplineInterpolant {
+    interpolate_(i1, t0, t, t1) {
+      const result = super.interpolate_(i1, t0, t, t1);
+      _quaternion.fromArray(result).normalize().toArray(result);
+      return result;
+    }
+  };
+  var WEBGL_CONSTANTS = {
+    FLOAT: 5126,
+    //FLOAT_MAT2: 35674,
+    FLOAT_MAT3: 35675,
+    FLOAT_MAT4: 35676,
+    FLOAT_VEC2: 35664,
+    FLOAT_VEC3: 35665,
+    FLOAT_VEC4: 35666,
+    LINEAR: 9729,
+    REPEAT: 10497,
+    SAMPLER_2D: 35678,
+    POINTS: 0,
+    LINES: 1,
+    LINE_LOOP: 2,
+    LINE_STRIP: 3,
+    TRIANGLES: 4,
+    TRIANGLE_STRIP: 5,
+    TRIANGLE_FAN: 6,
+    UNSIGNED_BYTE: 5121,
+    UNSIGNED_SHORT: 5123
+  };
+  var WEBGL_COMPONENT_TYPES = {
+    5120: Int8Array,
+    5121: Uint8Array,
+    5122: Int16Array,
+    5123: Uint16Array,
+    5125: Uint32Array,
+    5126: Float32Array
+  };
+  var WEBGL_FILTERS = {
+    9728: NearestFilter,
+    9729: LinearFilter,
+    9984: NearestMipmapNearestFilter,
+    9985: LinearMipmapNearestFilter,
+    9986: NearestMipmapLinearFilter,
+    9987: LinearMipmapLinearFilter
+  };
+  var WEBGL_WRAPPINGS = {
+    33071: ClampToEdgeWrapping,
+    33648: MirroredRepeatWrapping,
+    10497: RepeatWrapping
+  };
+  var WEBGL_TYPE_SIZES = {
+    "SCALAR": 1,
+    "VEC2": 2,
+    "VEC3": 3,
+    "VEC4": 4,
+    "MAT2": 4,
+    "MAT3": 9,
+    "MAT4": 16
+  };
+  var ATTRIBUTES = {
+    POSITION: "position",
+    NORMAL: "normal",
+    TANGENT: "tangent",
+    TEXCOORD_0: "uv",
+    TEXCOORD_1: "uv1",
+    TEXCOORD_2: "uv2",
+    TEXCOORD_3: "uv3",
+    COLOR_0: "color",
+    WEIGHTS_0: "skinWeight",
+    JOINTS_0: "skinIndex"
+  };
+  var PATH_PROPERTIES = {
+    scale: "scale",
+    translation: "position",
+    rotation: "quaternion",
+    weights: "morphTargetInfluences"
+  };
+  var INTERPOLATION = {
+    CUBICSPLINE: void 0,
+    // We use a custom interpolant (GLTFCubicSplineInterpolation) for CUBICSPLINE tracks. Each
+    // keyframe track will be initialized with a default interpolation type, then modified.
+    LINEAR: InterpolateLinear,
+    STEP: InterpolateDiscrete
+  };
+  var ALPHA_MODES = {
+    OPAQUE: "OPAQUE",
+    MASK: "MASK",
+    BLEND: "BLEND"
+  };
+  function createDefaultMaterial(cache) {
+    if (cache["DefaultMaterial"] === void 0) {
+      cache["DefaultMaterial"] = new MeshStandardMaterial({
+        color: 16777215,
+        emissive: 0,
+        metalness: 1,
+        roughness: 1,
+        transparent: false,
+        depthTest: true,
+        side: FrontSide
+      });
+    }
+    return cache["DefaultMaterial"];
+  }
+  function addUnknownExtensionsToUserData(knownExtensions, object, objectDef) {
+    for (const name in objectDef.extensions) {
+      if (knownExtensions[name] === void 0) {
+        object.userData.gltfExtensions = object.userData.gltfExtensions || {};
+        object.userData.gltfExtensions[name] = objectDef.extensions[name];
+      }
+    }
+  }
+  function assignExtrasToUserData(object, gltfDef) {
+    if (gltfDef.extras !== void 0) {
+      if (typeof gltfDef.extras === "object") {
+        Object.assign(object.userData, gltfDef.extras);
+      } else {
+        console.warn("THREE.GLTFLoader: Ignoring primitive type .extras, " + gltfDef.extras);
+      }
+    }
+  }
+  function addMorphTargets(geometry, targets, parser) {
+    let hasMorphPosition = false;
+    let hasMorphNormal = false;
+    let hasMorphColor = false;
+    for (let i = 0, il = targets.length; i < il; i++) {
+      const target = targets[i];
+      if (target.POSITION !== void 0) hasMorphPosition = true;
+      if (target.NORMAL !== void 0) hasMorphNormal = true;
+      if (target.COLOR_0 !== void 0) hasMorphColor = true;
+      if (hasMorphPosition && hasMorphNormal && hasMorphColor) break;
+    }
+    if (!hasMorphPosition && !hasMorphNormal && !hasMorphColor) return Promise.resolve(geometry);
+    const pendingPositionAccessors = [];
+    const pendingNormalAccessors = [];
+    const pendingColorAccessors = [];
+    for (let i = 0, il = targets.length; i < il; i++) {
+      const target = targets[i];
+      if (hasMorphPosition) {
+        const pendingAccessor = target.POSITION !== void 0 ? parser.getDependency("accessor", target.POSITION) : geometry.attributes.position;
+        pendingPositionAccessors.push(pendingAccessor);
+      }
+      if (hasMorphNormal) {
+        const pendingAccessor = target.NORMAL !== void 0 ? parser.getDependency("accessor", target.NORMAL) : geometry.attributes.normal;
+        pendingNormalAccessors.push(pendingAccessor);
+      }
+      if (hasMorphColor) {
+        const pendingAccessor = target.COLOR_0 !== void 0 ? parser.getDependency("accessor", target.COLOR_0) : geometry.attributes.color;
+        pendingColorAccessors.push(pendingAccessor);
+      }
+    }
+    return Promise.all([
+      Promise.all(pendingPositionAccessors),
+      Promise.all(pendingNormalAccessors),
+      Promise.all(pendingColorAccessors)
+    ]).then(function(accessors) {
+      const morphPositions = accessors[0];
+      const morphNormals = accessors[1];
+      const morphColors = accessors[2];
+      if (hasMorphPosition) geometry.morphAttributes.position = morphPositions;
+      if (hasMorphNormal) geometry.morphAttributes.normal = morphNormals;
+      if (hasMorphColor) geometry.morphAttributes.color = morphColors;
+      geometry.morphTargetsRelative = true;
+      return geometry;
+    });
+  }
+  function updateMorphTargets(mesh, meshDef) {
+    mesh.updateMorphTargets();
+    if (meshDef.weights !== void 0) {
+      for (let i = 0, il = meshDef.weights.length; i < il; i++) {
+        mesh.morphTargetInfluences[i] = meshDef.weights[i];
+      }
+    }
+    if (meshDef.extras && Array.isArray(meshDef.extras.targetNames)) {
+      const targetNames = meshDef.extras.targetNames;
+      if (mesh.morphTargetInfluences.length === targetNames.length) {
+        mesh.morphTargetDictionary = {};
+        for (let i = 0, il = targetNames.length; i < il; i++) {
+          mesh.morphTargetDictionary[targetNames[i]] = i;
+        }
+      } else {
+        console.warn("THREE.GLTFLoader: Invalid extras.targetNames length. Ignoring names.");
+      }
+    }
+  }
+  function createPrimitiveKey(primitiveDef) {
+    let geometryKey;
+    const dracoExtension = primitiveDef.extensions && primitiveDef.extensions[EXTENSIONS.KHR_DRACO_MESH_COMPRESSION];
+    if (dracoExtension) {
+      geometryKey = "draco:" + dracoExtension.bufferView + ":" + dracoExtension.indices + ":" + createAttributesKey(dracoExtension.attributes);
+    } else {
+      geometryKey = primitiveDef.indices + ":" + createAttributesKey(primitiveDef.attributes) + ":" + primitiveDef.mode;
+    }
+    if (primitiveDef.targets !== void 0) {
+      for (let i = 0, il = primitiveDef.targets.length; i < il; i++) {
+        geometryKey += ":" + createAttributesKey(primitiveDef.targets[i]);
+      }
+    }
+    return geometryKey;
+  }
+  function createAttributesKey(attributes) {
+    let attributesKey = "";
+    const keys = Object.keys(attributes).sort();
+    for (let i = 0, il = keys.length; i < il; i++) {
+      attributesKey += keys[i] + ":" + attributes[keys[i]] + ";";
+    }
+    return attributesKey;
+  }
+  function getNormalizedComponentScale(constructor) {
+    switch (constructor) {
+      case Int8Array:
+        return 1 / 127;
+      case Uint8Array:
+        return 1 / 255;
+      case Int16Array:
+        return 1 / 32767;
+      case Uint16Array:
+        return 1 / 65535;
+      default:
+        throw new Error("THREE.GLTFLoader: Unsupported normalized accessor component type.");
+    }
+  }
+  function getImageURIMimeType(uri) {
+    if (uri.search(/\.jpe?g($|\?)/i) > 0 || uri.search(/^data\:image\/jpeg/) === 0) return "image/jpeg";
+    if (uri.search(/\.webp($|\?)/i) > 0 || uri.search(/^data\:image\/webp/) === 0) return "image/webp";
+    if (uri.search(/\.ktx2($|\?)/i) > 0 || uri.search(/^data\:image\/ktx2/) === 0) return "image/ktx2";
+    return "image/png";
+  }
+  var _identityMatrix2 = new Matrix4();
+  var GLTFParser = class {
+    constructor(json = {}, options = {}) {
+      this.json = json;
+      this.extensions = {};
+      this.plugins = {};
+      this.options = options;
+      this.cache = new GLTFRegistry();
+      this.associations = /* @__PURE__ */ new Map();
+      this.primitiveCache = {};
+      this.nodeCache = {};
+      this.meshCache = { refs: {}, uses: {} };
+      this.cameraCache = { refs: {}, uses: {} };
+      this.lightCache = { refs: {}, uses: {} };
+      this.sourceCache = {};
+      this.textureCache = {};
+      this.nodeNamesUsed = {};
+      let isSafari = false;
+      let safariVersion = -1;
+      let isFirefox = false;
+      let firefoxVersion = -1;
+      if (typeof navigator !== "undefined" && typeof navigator.userAgent !== "undefined") {
+        const userAgent = navigator.userAgent;
+        isSafari = /^((?!chrome|android).)*safari/i.test(userAgent) === true;
+        const safariMatch = userAgent.match(/Version\/(\d+)/);
+        safariVersion = isSafari && safariMatch ? parseInt(safariMatch[1], 10) : -1;
+        isFirefox = userAgent.indexOf("Firefox") > -1;
+        firefoxVersion = isFirefox ? userAgent.match(/Firefox\/([0-9]+)\./)[1] : -1;
+      }
+      if (typeof createImageBitmap === "undefined" || isSafari && safariVersion < 17 || isFirefox && firefoxVersion < 98) {
+        this.textureLoader = new TextureLoader(this.options.manager);
+        this.textureLoader.setPriority(this.options.priority);
+        this.textureLoader.setCache(this.options.cache);
+      } else {
+        this.textureLoader = new ImageBitmapLoader(this.options.manager);
+        this.textureLoader.setPriority(this.options.priority);
+        this.textureLoader.setCache(this.options.cache);
+      }
+      this.textureLoader.setCrossOrigin(this.options.crossOrigin);
+      this.textureLoader.setWithCredentials(this.options.withCredentials);
+      this.textureLoader.setRequestHeader(this.options.requestHeader);
+      this.fileLoader = new FileLoader(this.options.manager);
+      this.fileLoader.setPriority(this.options.priority);
+      this.fileLoader.setCache(this.options.cache);
+      this.fileLoader.setResponseType("arraybuffer");
+      if (this.options.withCredentials || this.options.crossOrigin === "use-credentials") {
+        this.fileLoader.setWithCredentials(true);
+      }
+    }
+    setExtensions(extensions) {
+      this.extensions = extensions;
+    }
+    setPlugins(plugins) {
+      this.plugins = plugins;
+    }
+    parse(onLoad, onError) {
+      const parser = this;
+      const json = this.json;
+      const extensions = this.extensions;
+      this.cache.removeAll();
+      this.nodeCache = {};
+      this._invokeAll(function(ext) {
+        return ext._markDefs && ext._markDefs();
+      });
+      Promise.all(this._invokeAll(function(ext) {
+        return ext.beforeRoot && ext.beforeRoot();
+      })).then(function() {
+        return Promise.all([
+          parser.getDependencies("scene"),
+          parser.getDependencies("animation"),
+          parser.getDependencies("camera")
+        ]);
+      }).then(function(dependencies) {
+        const result = {
+          scene: dependencies[0][json.scene || 0],
+          scenes: dependencies[0],
+          animations: dependencies[1],
+          cameras: dependencies[2],
+          asset: json.asset,
+          parser,
+          userData: {}
+        };
+        addUnknownExtensionsToUserData(extensions, result, json);
+        assignExtrasToUserData(result, json);
+        return Promise.all(parser._invokeAll(function(ext) {
+          return ext.afterRoot && ext.afterRoot(result);
+        })).then(function() {
+          for (const scene of result.scenes) {
+            scene.updateMatrixWorld();
+          }
+          onLoad(result);
+        });
+      }).catch(onError);
+    }
+    /**
+     * Marks the special nodes/meshes in json for efficient parse.
+     *
+     * @private
+     */
+    _markDefs() {
+      const nodeDefs = this.json.nodes || [];
+      const skinDefs = this.json.skins || [];
+      const meshDefs = this.json.meshes || [];
+      for (let skinIndex = 0, skinLength = skinDefs.length; skinIndex < skinLength; skinIndex++) {
+        const joints = skinDefs[skinIndex].joints;
+        for (let i = 0, il = joints.length; i < il; i++) {
+          nodeDefs[joints[i]].isBone = true;
+        }
+      }
+      for (let nodeIndex = 0, nodeLength = nodeDefs.length; nodeIndex < nodeLength; nodeIndex++) {
+        const nodeDef = nodeDefs[nodeIndex];
+        if (nodeDef.mesh !== void 0) {
+          this._addNodeRef(this.meshCache, nodeDef.mesh);
+          if (nodeDef.skin !== void 0) {
+            meshDefs[nodeDef.mesh].isSkinnedMesh = true;
+          }
+        }
+        if (nodeDef.camera !== void 0) {
+          this._addNodeRef(this.cameraCache, nodeDef.camera);
+        }
+      }
+    }
+    /**
+     * Counts references to shared node / Object3D resources. These resources
+     * can be reused, or "instantiated", at multiple nodes in the scene
+     * hierarchy. Mesh, Camera, and Light instances are instantiated and must
+     * be marked. Non-scenegraph resources (like Materials, Geometries, and
+     * Textures) can be reused directly and are not marked here.
+     *
+     * Example: CesiumMilkTruck sample model reuses "Wheel" meshes.
+     *
+     * @private
+     * @param {Object} cache
+     * @param {Object3D} index
+     */
+    _addNodeRef(cache, index) {
+      if (index === void 0) return;
+      if (cache.refs[index] === void 0) {
+        cache.refs[index] = cache.uses[index] = 0;
+      }
+      cache.refs[index]++;
+    }
+    /**
+     * Returns a reference to a shared resource, cloning it if necessary.
+     *
+     * @private
+     * @param {Object} cache
+     * @param {number} index
+     * @param {Object} object
+     * @return {Object}
+     */
+    _getNodeRef(cache, index, object) {
+      if (cache.refs[index] <= 1) return object;
+      const ref = object.clone();
+      const updateMappings = (original, clone2) => {
+        const mappings = this.associations.get(original);
+        if (mappings != null) {
+          this.associations.set(clone2, mappings);
+        }
+        for (const [i, child] of original.children.entries()) {
+          updateMappings(child, clone2.children[i]);
+        }
+      };
+      updateMappings(object, ref);
+      ref.name += "_instance_" + cache.uses[index]++;
+      return ref;
+    }
+    _invokeOne(func) {
+      const extensions = Object.values(this.plugins);
+      extensions.push(this);
+      for (let i = 0; i < extensions.length; i++) {
+        const result = func(extensions[i]);
+        if (result) return result;
+      }
+      return null;
+    }
+    _invokeAll(func) {
+      const extensions = Object.values(this.plugins);
+      extensions.unshift(this);
+      const pending = [];
+      for (let i = 0; i < extensions.length; i++) {
+        const result = func(extensions[i]);
+        if (result) pending.push(result);
+      }
+      return pending;
+    }
+    /**
+     * Requests the specified dependency asynchronously, with caching.
+     *
+     * @private
+     * @param {string} type
+     * @param {number} index
+     * @return {Promise<Object3D|Material|Texture|AnimationClip|ArrayBuffer|Object>}
+     */
+    getDependency(type, index) {
+      const cacheKey = type + ":" + index;
+      let dependency = this.cache.get(cacheKey);
+      if (!dependency) {
+        switch (type) {
+          case "scene":
+            dependency = this.loadScene(index);
+            break;
+          case "node":
+            dependency = this._invokeOne(function(ext) {
+              return ext.loadNode && ext.loadNode(index);
+            });
+            break;
+          case "mesh":
+            dependency = this._invokeOne(function(ext) {
+              return ext.loadMesh && ext.loadMesh(index);
+            });
+            break;
+          case "accessor":
+            dependency = this.loadAccessor(index);
+            break;
+          case "bufferView":
+            dependency = this._invokeOne(function(ext) {
+              return ext.loadBufferView && ext.loadBufferView(index);
+            });
+            break;
+          case "buffer":
+            dependency = this.loadBuffer(index);
+            break;
+          case "material":
+            dependency = this._invokeOne(function(ext) {
+              return ext.loadMaterial && ext.loadMaterial(index);
+            });
+            break;
+          case "texture":
+            dependency = this._invokeOne(function(ext) {
+              return ext.loadTexture && ext.loadTexture(index);
+            });
+            break;
+          case "skin":
+            dependency = this.loadSkin(index);
+            break;
+          case "animation":
+            dependency = this._invokeOne(function(ext) {
+              return ext.loadAnimation && ext.loadAnimation(index);
+            });
+            break;
+          case "camera":
+            dependency = this.loadCamera(index);
+            break;
+          default:
+            dependency = this._invokeOne(function(ext) {
+              return ext != this && ext.getDependency && ext.getDependency(type, index);
+            });
+            if (!dependency) {
+              throw new Error("Unknown type: " + type);
+            }
+            break;
+        }
+        this.cache.add(cacheKey, dependency);
+      }
+      return dependency;
+    }
+    /**
+     * Requests all dependencies of the specified type asynchronously, with caching.
+     *
+     * @private
+     * @param {string} type
+     * @return {Promise<Array<Object>>}
+     */
+    getDependencies(type) {
+      let dependencies = this.cache.get(type);
+      if (!dependencies) {
+        const parser = this;
+        const defs = this.json[type + (type === "mesh" ? "es" : "s")] || [];
+        dependencies = Promise.all(defs.map(function(def, index) {
+          return parser.getDependency(type, index);
+        }));
+        this.cache.add(type, dependencies);
+      }
+      return dependencies;
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/blob/master/specification/2.0/README.md#buffers-and-buffer-views
+     *
+     * @private
+     * @param {number} bufferIndex
+     * @return {Promise<ArrayBuffer>}
+     */
+    loadBuffer(bufferIndex) {
+      const bufferDef = this.json.buffers[bufferIndex];
+      const loader = this.fileLoader;
+      if (bufferDef.type && bufferDef.type !== "arraybuffer") {
+        throw new Error("THREE.GLTFLoader: " + bufferDef.type + " buffer type is not supported.");
+      }
+      if (bufferDef.uri === void 0 && bufferIndex === 0) {
+        return Promise.resolve(this.extensions[EXTENSIONS.KHR_BINARY_GLTF].body);
+      }
+      const options = this.options;
+      return new Promise(function(resolve, reject) {
+        loader.load(LoaderUtils.resolveURL(bufferDef.uri, options.path), resolve, void 0, function() {
+          reject(new Error('THREE.GLTFLoader: Failed to load buffer "' + bufferDef.uri + '".'));
+        });
+      });
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/blob/master/specification/2.0/README.md#buffers-and-buffer-views
+     *
+     * @private
+     * @param {number} bufferViewIndex
+     * @return {Promise<ArrayBuffer>}
+     */
+    loadBufferView(bufferViewIndex) {
+      const bufferViewDef = this.json.bufferViews[bufferViewIndex];
+      return this.getDependency("buffer", bufferViewDef.buffer).then(function(buffer) {
+        const byteLength = bufferViewDef.byteLength || 0;
+        const byteOffset = bufferViewDef.byteOffset || 0;
+        return buffer.slice(byteOffset, byteOffset + byteLength);
+      });
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/blob/master/specification/2.0/README.md#accessors
+     *
+     * @private
+     * @param {number} accessorIndex
+     * @return {Promise<BufferAttribute|InterleavedBufferAttribute>}
+     */
+    loadAccessor(accessorIndex) {
+      const parser = this;
+      const json = this.json;
+      const accessorDef = this.json.accessors[accessorIndex];
+      if (accessorDef.bufferView === void 0 && accessorDef.sparse === void 0) {
+        const itemSize = WEBGL_TYPE_SIZES[accessorDef.type];
+        const TypedArray = WEBGL_COMPONENT_TYPES[accessorDef.componentType];
+        const normalized = accessorDef.normalized === true;
+        const array = new TypedArray(accessorDef.count * itemSize);
+        return Promise.resolve(new BufferAttribute(array, itemSize, normalized));
+      }
+      const pendingBufferViews = [];
+      if (accessorDef.bufferView !== void 0) {
+        pendingBufferViews.push(this.getDependency("bufferView", accessorDef.bufferView));
+      } else {
+        pendingBufferViews.push(null);
+      }
+      if (accessorDef.sparse !== void 0) {
+        pendingBufferViews.push(this.getDependency("bufferView", accessorDef.sparse.indices.bufferView));
+        pendingBufferViews.push(this.getDependency("bufferView", accessorDef.sparse.values.bufferView));
+      }
+      return Promise.all(pendingBufferViews).then(function(bufferViews) {
+        const bufferView = bufferViews[0];
+        const itemSize = WEBGL_TYPE_SIZES[accessorDef.type];
+        const TypedArray = WEBGL_COMPONENT_TYPES[accessorDef.componentType];
+        const elementBytes = TypedArray.BYTES_PER_ELEMENT;
+        const itemBytes = elementBytes * itemSize;
+        const byteOffset = accessorDef.byteOffset || 0;
+        const byteStride = accessorDef.bufferView !== void 0 ? json.bufferViews[accessorDef.bufferView].byteStride : void 0;
+        const normalized = accessorDef.normalized === true;
+        let array, bufferAttribute;
+        if (byteStride && byteStride !== itemBytes) {
+          const ibSlice = Math.floor(byteOffset / byteStride);
+          const ibCacheKey = "InterleavedBuffer:" + accessorDef.bufferView + ":" + accessorDef.componentType + ":" + ibSlice + ":" + accessorDef.count;
+          let ib = parser.cache.get(ibCacheKey);
+          if (!ib) {
+            array = new TypedArray(bufferView, ibSlice * byteStride, accessorDef.count * byteStride / elementBytes);
+            ib = new InterleavedBuffer(array, byteStride / elementBytes);
+            parser.cache.add(ibCacheKey, ib);
+          }
+          bufferAttribute = new InterleavedBufferAttribute(ib, itemSize, byteOffset % byteStride / elementBytes, normalized);
+        } else {
+          if (bufferView === null) {
+            array = new TypedArray(accessorDef.count * itemSize);
+          } else {
+            array = new TypedArray(bufferView, byteOffset, accessorDef.count * itemSize);
+          }
+          bufferAttribute = new BufferAttribute(array, itemSize, normalized);
+        }
+        if (accessorDef.sparse !== void 0) {
+          const itemSizeIndices = WEBGL_TYPE_SIZES.SCALAR;
+          const TypedArrayIndices = WEBGL_COMPONENT_TYPES[accessorDef.sparse.indices.componentType];
+          const byteOffsetIndices = accessorDef.sparse.indices.byteOffset || 0;
+          const byteOffsetValues = accessorDef.sparse.values.byteOffset || 0;
+          const sparseIndices = new TypedArrayIndices(bufferViews[1], byteOffsetIndices, accessorDef.sparse.count * itemSizeIndices);
+          const sparseValues = new TypedArray(bufferViews[2], byteOffsetValues, accessorDef.sparse.count * itemSize);
+          if (bufferView !== null) {
+            bufferAttribute = new BufferAttribute(bufferAttribute.array.slice(), bufferAttribute.itemSize, bufferAttribute.normalized);
+          }
+          bufferAttribute.normalized = false;
+          for (let i = 0, il = sparseIndices.length; i < il; i++) {
+            const index = sparseIndices[i];
+            bufferAttribute.setX(index, sparseValues[i * itemSize]);
+            if (itemSize >= 2) bufferAttribute.setY(index, sparseValues[i * itemSize + 1]);
+            if (itemSize >= 3) bufferAttribute.setZ(index, sparseValues[i * itemSize + 2]);
+            if (itemSize >= 4) bufferAttribute.setW(index, sparseValues[i * itemSize + 3]);
+            if (itemSize >= 5) throw new Error("THREE.GLTFLoader: Unsupported itemSize in sparse BufferAttribute.");
+          }
+          bufferAttribute.normalized = normalized;
+        }
+        return bufferAttribute;
+      });
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/tree/master/specification/2.0#textures
+     *
+     * @private
+     * @param {number} textureIndex
+     * @return {Promise<?Texture>}
+     */
+    loadTexture(textureIndex) {
+      const json = this.json;
+      const options = this.options;
+      const textureDef = json.textures[textureIndex];
+      const sourceIndex = textureDef.source;
+      const sourceDef = json.images[sourceIndex];
+      let loader = this.textureLoader;
+      if (sourceDef.uri) {
+        const handler = options.manager.getHandler(sourceDef.uri);
+        if (handler !== null) loader = handler;
+      }
+      return this.loadTextureImage(textureIndex, sourceIndex, loader);
+    }
+    loadTextureImage(textureIndex, sourceIndex, loader) {
+      const parser = this;
+      const json = this.json;
+      const textureDef = json.textures[textureIndex];
+      const sourceDef = json.images[sourceIndex];
+      const cacheKey = (sourceDef.uri || sourceDef.bufferView) + ":" + textureDef.sampler;
+      if (this.textureCache[cacheKey]) {
+        return this.textureCache[cacheKey];
+      }
+      const promise = this.loadImageSource(sourceIndex, loader).then(function(texture) {
+        texture.flipY = false;
+        texture.name = textureDef.name || sourceDef.name || "";
+        if (texture.name === "" && typeof sourceDef.uri === "string" && sourceDef.uri.startsWith("data:image/") === false) {
+          texture.name = sourceDef.uri;
+        }
+        const samplers = json.samplers || {};
+        const sampler = samplers[textureDef.sampler] || {};
+        texture.magFilter = WEBGL_FILTERS[sampler.magFilter] || LinearFilter;
+        texture.minFilter = WEBGL_FILTERS[sampler.minFilter] || LinearMipmapLinearFilter;
+        texture.wrapS = WEBGL_WRAPPINGS[sampler.wrapS] || RepeatWrapping;
+        texture.wrapT = WEBGL_WRAPPINGS[sampler.wrapT] || RepeatWrapping;
+        texture.generateMipmaps = !texture.isCompressedTexture && texture.minFilter !== NearestFilter && texture.minFilter !== LinearFilter;
+        parser.associations.set(texture, { textures: textureIndex });
+        return texture;
+      }).catch(function() {
+        return null;
+      });
+      this.textureCache[cacheKey] = promise;
+      return promise;
+    }
+    loadImageSource(sourceIndex, loader) {
+      const parser = this;
+      const json = this.json;
+      const options = this.options;
+      if (this.sourceCache[sourceIndex] !== void 0) {
+        return this.sourceCache[sourceIndex].then((texture) => texture.clone());
+      }
+      const sourceDef = json.images[sourceIndex];
+      const URL2 = self.URL || self.webkitURL;
+      let sourceURI = sourceDef.uri || "";
+      let isObjectURL = false;
+      let pending;
+      if (loader.isKTX2Loader === true && sourceDef.bufferView !== void 0) {
+        pending = parser.getDependency("bufferView", sourceDef.bufferView).then(function(bufferView) {
+          return new Promise(function(resolve, reject) {
+            loader.parse(bufferView, resolve, reject);
+          });
+        });
+      } else {
+        if (sourceDef.bufferView !== void 0) {
+          sourceURI = parser.getDependency("bufferView", sourceDef.bufferView).then(function(bufferView) {
+            isObjectURL = true;
+            const blob = new Blob([bufferView], { type: sourceDef.mimeType });
+            sourceURI = URL2.createObjectURL(blob);
+            return sourceURI;
+          });
+        } else if (sourceDef.uri === void 0) {
+          throw new Error("THREE.GLTFLoader: Image " + sourceIndex + " is missing URI and bufferView");
+        }
+        pending = Promise.resolve(sourceURI).then(function(sourceURI2) {
+          return new Promise(function(resolve, reject) {
+            let onLoad = resolve;
+            if (loader.isImageBitmapLoader === true) {
+              onLoad = function(imageBitmap) {
+                const texture = new Texture(imageBitmap);
+                texture.needsUpdate = true;
+                resolve(texture);
+              };
+            }
+            loader.load(LoaderUtils.resolveURL(sourceURI2, options.path), onLoad, void 0, reject);
+          });
+        });
+      }
+      const promise = pending.then(function(texture) {
+        if (isObjectURL === true) {
+          URL2.revokeObjectURL(sourceURI);
+        }
+        assignExtrasToUserData(texture, sourceDef);
+        texture.userData.mimeType = sourceDef.mimeType || getImageURIMimeType(sourceDef.uri);
+        return texture;
+      }).catch(function(error2) {
+        console.error("THREE.GLTFLoader: Couldn't load texture", sourceURI);
+        throw error2;
+      });
+      this.sourceCache[sourceIndex] = promise;
+      return promise;
+    }
+    /**
+     * Asynchronously assigns a texture to the given material parameters.
+     *
+     * @private
+     * @param {Object} materialParams
+     * @param {string} mapName
+     * @param {Object} mapDef
+     * @param {string} [colorSpace]
+     * @return {Promise<Texture>}
+     */
+    assignTexture(materialParams, mapName, mapDef, colorSpace) {
+      const parser = this;
+      return this.getDependency("texture", mapDef.index).then(function(texture) {
+        if (!texture) return null;
+        if (mapDef.texCoord !== void 0 && mapDef.texCoord > 0) {
+          texture = texture.clone();
+          texture.channel = mapDef.texCoord;
+        }
+        if (parser.extensions[EXTENSIONS.KHR_TEXTURE_TRANSFORM]) {
+          const transform = mapDef.extensions !== void 0 ? mapDef.extensions[EXTENSIONS.KHR_TEXTURE_TRANSFORM] : void 0;
+          if (transform) {
+            const gltfReference = parser.associations.get(texture);
+            texture = parser.extensions[EXTENSIONS.KHR_TEXTURE_TRANSFORM].extendTexture(texture, transform);
+            parser.associations.set(texture, gltfReference);
+          }
+        }
+        if (colorSpace !== void 0) {
+          texture.colorSpace = colorSpace;
+        }
+        materialParams[mapName] = texture;
+        return texture;
+      });
+    }
+    /**
+     * Assigns final material to a Mesh, Line, or Points instance. The instance
+     * already has a material (generated from the glTF material options alone)
+     * but reuse of the same glTF material may require multiple threejs materials
+     * to accommodate different primitive types, defines, etc. New materials will
+     * be created if necessary, and reused from a cache.
+     *
+     * @private
+     * @param {Object3D} mesh Mesh, Line, or Points instance.
+     */
+    assignFinalMaterial(mesh) {
+      const geometry = mesh.geometry;
+      let material = mesh.material;
+      const useDerivativeTangents = geometry.attributes.tangent === void 0;
+      const useVertexColors = geometry.attributes.color !== void 0;
+      const useFlatShading = geometry.attributes.normal === void 0;
+      if (mesh.isPoints) {
+        const cacheKey = "PointsMaterial:" + material.uuid;
+        let pointsMaterial = this.cache.get(cacheKey);
+        if (!pointsMaterial) {
+          pointsMaterial = new PointsMaterial();
+          Material.prototype.copy.call(pointsMaterial, material);
+          pointsMaterial.color.copy(material.color);
+          pointsMaterial.map = material.map;
+          pointsMaterial.sizeAttenuation = false;
+          this.cache.add(cacheKey, pointsMaterial);
+        }
+        material = pointsMaterial;
+      } else if (mesh.isLine) {
+        const cacheKey = "LineBasicMaterial:" + material.uuid;
+        let lineMaterial = this.cache.get(cacheKey);
+        if (!lineMaterial) {
+          lineMaterial = new LineBasicMaterial();
+          Material.prototype.copy.call(lineMaterial, material);
+          lineMaterial.color.copy(material.color);
+          lineMaterial.map = material.map;
+          this.cache.add(cacheKey, lineMaterial);
+        }
+        material = lineMaterial;
+      }
+      if (useDerivativeTangents || useVertexColors || useFlatShading) {
+        let cacheKey = "ClonedMaterial:" + material.uuid + ":";
+        if (useDerivativeTangents) cacheKey += "derivative-tangents:";
+        if (useVertexColors) cacheKey += "vertex-colors:";
+        if (useFlatShading) cacheKey += "flat-shading:";
+        let cachedMaterial = this.cache.get(cacheKey);
+        if (!cachedMaterial) {
+          cachedMaterial = material.clone();
+          if (useVertexColors) cachedMaterial.vertexColors = true;
+          if (useFlatShading) cachedMaterial.flatShading = true;
+          if (useDerivativeTangents) {
+            if (cachedMaterial.normalScale) cachedMaterial.normalScale.y *= -1;
+            if (cachedMaterial.clearcoatNormalScale) cachedMaterial.clearcoatNormalScale.y *= -1;
+          }
+          this.cache.add(cacheKey, cachedMaterial);
+          this.associations.set(cachedMaterial, this.associations.get(material));
+        }
+        material = cachedMaterial;
+      }
+      mesh.material = material;
+    }
+    getMaterialType() {
+      return MeshStandardMaterial;
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/blob/master/specification/2.0/README.md#materials
+     *
+     * @private
+     * @param {number} materialIndex
+     * @return {Promise<Material>}
+     */
+    loadMaterial(materialIndex) {
+      const parser = this;
+      const json = this.json;
+      const extensions = this.extensions;
+      const materialDef = json.materials[materialIndex];
+      let materialType;
+      const materialParams = {};
+      const materialExtensions = materialDef.extensions || {};
+      const pending = [];
+      if (materialExtensions[EXTENSIONS.KHR_MATERIALS_UNLIT]) {
+        const kmuExtension = extensions[EXTENSIONS.KHR_MATERIALS_UNLIT];
+        materialType = kmuExtension.getMaterialType();
+        pending.push(kmuExtension.extendParams(materialParams, materialDef, parser));
+      } else {
+        const metallicRoughness = materialDef.pbrMetallicRoughness || {};
+        materialParams.color = new Color(1, 1, 1);
+        materialParams.opacity = 1;
+        if (Array.isArray(metallicRoughness.baseColorFactor)) {
+          const array = metallicRoughness.baseColorFactor;
+          materialParams.color.setRGB(array[0], array[1], array[2], LinearSRGBColorSpace);
+          materialParams.opacity = array[3];
+        }
+        if (metallicRoughness.baseColorTexture !== void 0) {
+          pending.push(parser.assignTexture(materialParams, "map", metallicRoughness.baseColorTexture, SRGBColorSpace));
+        }
+        materialParams.metalness = metallicRoughness.metallicFactor !== void 0 ? metallicRoughness.metallicFactor : 1;
+        materialParams.roughness = metallicRoughness.roughnessFactor !== void 0 ? metallicRoughness.roughnessFactor : 1;
+        if (metallicRoughness.metallicRoughnessTexture !== void 0) {
+          pending.push(parser.assignTexture(materialParams, "metalnessMap", metallicRoughness.metallicRoughnessTexture));
+          pending.push(parser.assignTexture(materialParams, "roughnessMap", metallicRoughness.metallicRoughnessTexture));
+        }
+        materialType = this._invokeOne(function(ext) {
+          return ext.getMaterialType && ext.getMaterialType(materialIndex);
+        });
+        pending.push(Promise.all(this._invokeAll(function(ext) {
+          return ext.extendMaterialParams && ext.extendMaterialParams(materialIndex, materialParams);
+        })));
+      }
+      if (materialDef.doubleSided === true) {
+        materialParams.side = DoubleSide;
+      }
+      const alphaMode = materialDef.alphaMode || ALPHA_MODES.OPAQUE;
+      if (alphaMode === ALPHA_MODES.BLEND) {
+        materialParams.transparent = true;
+        materialParams.depthWrite = false;
+      } else {
+        materialParams.transparent = false;
+        if (alphaMode === ALPHA_MODES.MASK) {
+          materialParams.alphaTest = materialDef.alphaCutoff !== void 0 ? materialDef.alphaCutoff : 0.5;
+        }
+      }
+      if (materialDef.normalTexture !== void 0 && materialType !== MeshBasicMaterial) {
+        pending.push(parser.assignTexture(materialParams, "normalMap", materialDef.normalTexture));
+        materialParams.normalScale = new Vector2(1, 1);
+        if (materialDef.normalTexture.scale !== void 0) {
+          const scale = materialDef.normalTexture.scale;
+          materialParams.normalScale.set(scale, scale);
+        }
+      }
+      if (materialDef.occlusionTexture !== void 0 && materialType !== MeshBasicMaterial) {
+        pending.push(parser.assignTexture(materialParams, "aoMap", materialDef.occlusionTexture));
+        if (materialDef.occlusionTexture.strength !== void 0) {
+          materialParams.aoMapIntensity = materialDef.occlusionTexture.strength;
+        }
+      }
+      if (materialDef.emissiveFactor !== void 0 && materialType !== MeshBasicMaterial) {
+        const emissiveFactor = materialDef.emissiveFactor;
+        materialParams.emissive = new Color().setRGB(emissiveFactor[0], emissiveFactor[1], emissiveFactor[2], LinearSRGBColorSpace);
+      }
+      if (materialDef.emissiveTexture !== void 0 && materialType !== MeshBasicMaterial) {
+        pending.push(parser.assignTexture(materialParams, "emissiveMap", materialDef.emissiveTexture, SRGBColorSpace));
+      }
+      return Promise.all(pending).then(function() {
+        const material = new materialType(materialParams);
+        if (materialDef.name) material.name = materialDef.name;
+        assignExtrasToUserData(material, materialDef);
+        parser.associations.set(material, { materials: materialIndex });
+        if (materialDef.extensions) addUnknownExtensionsToUserData(extensions, material, materialDef);
+        return material;
+      });
+    }
+    /**
+     * When Object3D instances are targeted by animation, they need unique names.
+     *
+     * @private
+     * @param {string} originalName
+     * @return {string}
+     */
+    createUniqueName(originalName) {
+      const sanitizedName = PropertyBinding.sanitizeNodeName(originalName || "");
+      if (sanitizedName in this.nodeNamesUsed) {
+        return sanitizedName + "_" + ++this.nodeNamesUsed[sanitizedName];
+      } else {
+        this.nodeNamesUsed[sanitizedName] = 0;
+        return sanitizedName;
+      }
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/blob/master/specification/2.0/README.md#geometry
+     *
+     * Creates BufferGeometries from primitives.
+     *
+     * @private
+     * @param {Array<GLTF.Primitive>} primitives
+     * @return {Promise<Array<BufferGeometry>>}
+     */
+    loadGeometries(primitives) {
+      const parser = this;
+      const extensions = this.extensions;
+      const cache = this.primitiveCache;
+      function createDracoPrimitive(primitive) {
+        return extensions[EXTENSIONS.KHR_DRACO_MESH_COMPRESSION].decodePrimitive(primitive, parser).then(function(geometry) {
+          return addPrimitiveAttributes(geometry, primitive, parser);
+        });
+      }
+      const pending = [];
+      for (let i = 0, il = primitives.length; i < il; i++) {
+        const primitive = primitives[i];
+        const cacheKey = createPrimitiveKey(primitive);
+        const cached = cache[cacheKey];
+        if (cached) {
+          pending.push(cached.promise);
+        } else {
+          let geometryPromise;
+          if (primitive.extensions && primitive.extensions[EXTENSIONS.KHR_DRACO_MESH_COMPRESSION]) {
+            geometryPromise = createDracoPrimitive(primitive);
+          } else {
+            geometryPromise = addPrimitiveAttributes(new BufferGeometry(), primitive, parser);
+          }
+          if (primitive.mode === WEBGL_CONSTANTS.TRIANGLE_STRIP) {
+            geometryPromise = geometryPromise.then((geometry) => toTrianglesDrawMode(geometry, TriangleStripDrawMode));
+          } else if (primitive.mode === WEBGL_CONSTANTS.TRIANGLE_FAN) {
+            geometryPromise = geometryPromise.then((geometry) => toTrianglesDrawMode(geometry, TriangleFanDrawMode));
+          }
+          cache[cacheKey] = { primitive, promise: geometryPromise };
+          pending.push(geometryPromise);
+        }
+      }
+      return Promise.all(pending);
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/blob/master/specification/2.0/README.md#meshes
+     *
+     * @private
+     * @param {number} meshIndex
+     * @return {Promise<Group|Mesh|SkinnedMesh|Line|Points>}
+     */
+    loadMesh(meshIndex) {
+      const parser = this;
+      const json = this.json;
+      const extensions = this.extensions;
+      const meshDef = json.meshes[meshIndex];
+      const primitives = meshDef.primitives;
+      const pending = [];
+      for (let i = 0, il = primitives.length; i < il; i++) {
+        const material = primitives[i].material === void 0 ? createDefaultMaterial(this.cache) : this.getDependency("material", primitives[i].material);
+        pending.push(material);
+      }
+      pending.push(parser.loadGeometries(primitives));
+      return Promise.all(pending).then(async function(results) {
+        const materials = results.slice(0, results.length - 1);
+        const geometries = results[results.length - 1];
+        const meshes = [];
+        for (let i = 0, il = geometries.length; i < il; i++) {
+          const geometry = geometries[i];
+          const primitive = primitives[i];
+          let mesh;
+          const material = materials[i];
+          if (primitive.mode === WEBGL_CONSTANTS.TRIANGLES || primitive.mode === WEBGL_CONSTANTS.TRIANGLE_STRIP || primitive.mode === WEBGL_CONSTANTS.TRIANGLE_FAN || primitive.mode === void 0) {
+            const needsSkinning = meshDef.isSkinnedMesh === true;
+            const hasSkinningAttributes = geometry.hasAttribute("skinIndex") && geometry.hasAttribute("skinWeight");
+            if (needsSkinning && hasSkinningAttributes === false) {
+              console.warn("THREE.GLTFLoader: Missing skinIndex or skinWeight attributes. Skinning disabled.");
+            }
+            mesh = needsSkinning && hasSkinningAttributes ? new SkinnedMesh(geometry, material) : new Mesh(geometry, material);
+            if (mesh.isSkinnedMesh === true) {
+              mesh.normalizeSkinWeights();
+            }
+          } else if (primitive.mode === WEBGL_CONSTANTS.LINES) {
+            mesh = new LineSegments(geometry, material);
+          } else if (primitive.mode === WEBGL_CONSTANTS.LINE_STRIP) {
+            mesh = new Line(geometry, material);
+          } else if (primitive.mode === WEBGL_CONSTANTS.LINE_LOOP) {
+            mesh = new LineLoop(geometry, material);
+          } else if (primitive.mode === WEBGL_CONSTANTS.POINTS) {
+            mesh = new Points(geometry, material);
+          } else {
+            throw new Error("THREE.GLTFLoader: Primitive mode unsupported: " + primitive.mode);
+          }
+          if (Object.keys(mesh.geometry.morphAttributes).length > 0) {
+            updateMorphTargets(mesh, meshDef);
+          }
+          mesh.name = parser.createUniqueName(meshDef.name || "mesh_" + meshIndex);
+          assignExtrasToUserData(mesh, meshDef);
+          if (primitive.extensions) addUnknownExtensionsToUserData(extensions, mesh, primitive);
+          parser.assignFinalMaterial(mesh);
+          meshes.push(mesh);
+        }
+        for (let i = 0, il = meshes.length; i < il; i++) {
+          parser.associations.set(meshes[i], {
+            meshes: meshIndex,
+            primitives: i
+          });
+        }
+        if (meshes.length === 1) {
+          if (meshDef.extensions) addUnknownExtensionsToUserData(extensions, meshes[0], meshDef);
+          return meshes[0];
+        }
+        const group = new Group();
+        if (meshDef.extensions) addUnknownExtensionsToUserData(extensions, group, meshDef);
+        parser.associations.set(group, { meshes: meshIndex });
+        for (let i = 0, il = meshes.length; i < il; i++) {
+          group.add(meshes[i]);
+        }
+        return group;
+      });
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/tree/master/specification/2.0#cameras
+     *
+     * @private
+     * @param {number} cameraIndex
+     * @return {Promise<Camera>|undefined}
+     */
+    loadCamera(cameraIndex) {
+      let camera;
+      const cameraDef = this.json.cameras[cameraIndex];
+      const params = cameraDef[cameraDef.type];
+      if (!params) {
+        console.warn("THREE.GLTFLoader: Missing camera parameters.");
+        return;
+      }
+      if (cameraDef.type === "perspective") {
+        camera = new PerspectiveCamera(MathUtils.radToDeg(params.yfov), params.aspectRatio || 1, params.znear || 1, params.zfar || 2e6);
+      } else if (cameraDef.type === "orthographic") {
+        camera = new OrthographicCamera(-params.xmag, params.xmag, params.ymag, -params.ymag, params.znear, params.zfar);
+      }
+      if (cameraDef.name) camera.name = this.createUniqueName(cameraDef.name);
+      assignExtrasToUserData(camera, cameraDef);
+      return Promise.resolve(camera);
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/tree/master/specification/2.0#skins
+     *
+     * @private
+     * @param {number} skinIndex
+     * @return {Promise<Skeleton>}
+     */
+    loadSkin(skinIndex) {
+      const skinDef = this.json.skins[skinIndex];
+      const pending = [];
+      for (let i = 0, il = skinDef.joints.length; i < il; i++) {
+        pending.push(this._loadNodeShallow(skinDef.joints[i]));
+      }
+      if (skinDef.inverseBindMatrices !== void 0) {
+        pending.push(this.getDependency("accessor", skinDef.inverseBindMatrices));
+      } else {
+        pending.push(null);
+      }
+      return Promise.all(pending).then(function(results) {
+        const inverseBindMatrices = results.pop();
+        const jointNodes = results;
+        const bones = [];
+        const boneInverses = [];
+        for (let i = 0, il = jointNodes.length; i < il; i++) {
+          const jointNode = jointNodes[i];
+          if (jointNode) {
+            bones.push(jointNode);
+            const mat = new Matrix4();
+            if (inverseBindMatrices !== null) {
+              mat.fromArray(inverseBindMatrices.array, i * 16);
+            }
+            boneInverses.push(mat);
+          } else {
+            console.warn('THREE.GLTFLoader: Joint "%s" could not be found.', skinDef.joints[i]);
+          }
+        }
+        return new Skeleton(bones, boneInverses);
+      });
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/tree/master/specification/2.0#animations
+     *
+     * @private
+     * @param {number} animationIndex
+     * @return {Promise<AnimationClip>}
+     */
+    loadAnimation(animationIndex) {
+      const json = this.json;
+      const parser = this;
+      const animationDef = json.animations[animationIndex];
+      const animationName = animationDef.name ? animationDef.name : "animation_" + animationIndex;
+      const pendingNodes = [];
+      const pendingInputAccessors = [];
+      const pendingOutputAccessors = [];
+      const pendingSamplers = [];
+      const pendingTargets = [];
+      for (let i = 0, il = animationDef.channels.length; i < il; i++) {
+        const channel = animationDef.channels[i];
+        const sampler = animationDef.samplers[channel.sampler];
+        const target = channel.target;
+        const name = target.node;
+        const input = animationDef.parameters !== void 0 ? animationDef.parameters[sampler.input] : sampler.input;
+        const output = animationDef.parameters !== void 0 ? animationDef.parameters[sampler.output] : sampler.output;
+        if (target.node === void 0) continue;
+        pendingNodes.push(this.getDependency("node", name));
+        pendingInputAccessors.push(this.getDependency("accessor", input));
+        pendingOutputAccessors.push(this.getDependency("accessor", output));
+        pendingSamplers.push(sampler);
+        pendingTargets.push(target);
+      }
+      return Promise.all([
+        Promise.all(pendingNodes),
+        Promise.all(pendingInputAccessors),
+        Promise.all(pendingOutputAccessors),
+        Promise.all(pendingSamplers),
+        Promise.all(pendingTargets)
+      ]).then(function(dependencies) {
+        const nodes = dependencies[0];
+        const inputAccessors = dependencies[1];
+        const outputAccessors = dependencies[2];
+        const samplers = dependencies[3];
+        const targets = dependencies[4];
+        const tracks = [];
+        for (let i = 0, il = nodes.length; i < il; i++) {
+          const node = nodes[i];
+          const inputAccessor = inputAccessors[i];
+          const outputAccessor = outputAccessors[i];
+          const sampler = samplers[i];
+          const target = targets[i];
+          if (node === void 0) continue;
+          if (node.updateMatrix) {
+            node.updateMatrix();
+          }
+          const createdTracks = parser._createAnimationTracks(node, inputAccessor, outputAccessor, sampler, target);
+          if (createdTracks) {
+            for (let k = 0; k < createdTracks.length; k++) {
+              tracks.push(createdTracks[k]);
+            }
+          }
+        }
+        const animation = new AnimationClip(animationName, void 0, tracks);
+        assignExtrasToUserData(animation, animationDef);
+        return animation;
+      });
+    }
+    createNodeMesh(nodeIndex) {
+      const json = this.json;
+      const parser = this;
+      const nodeDef = json.nodes[nodeIndex];
+      if (nodeDef.mesh === void 0) return null;
+      return parser.getDependency("mesh", nodeDef.mesh).then(function(mesh) {
+        const node = parser._getNodeRef(parser.meshCache, nodeDef.mesh, mesh);
+        if (nodeDef.weights !== void 0) {
+          node.traverse(function(o) {
+            if (!o.isMesh) return;
+            for (let i = 0, il = nodeDef.weights.length; i < il; i++) {
+              o.morphTargetInfluences[i] = nodeDef.weights[i];
+            }
+          });
+        }
+        return node;
+      });
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/tree/master/specification/2.0#nodes-and-hierarchy
+     *
+     * @private
+     * @param {number} nodeIndex
+     * @return {Promise<Object3D>}
+     */
+    loadNode(nodeIndex) {
+      const json = this.json;
+      const parser = this;
+      const nodeDef = json.nodes[nodeIndex];
+      const nodePending = parser._loadNodeShallow(nodeIndex);
+      const childPending = [];
+      const childrenDef = nodeDef.children || [];
+      for (let i = 0, il = childrenDef.length; i < il; i++) {
+        childPending.push(parser.getDependency("node", childrenDef[i]));
+      }
+      const skeletonPending = nodeDef.skin === void 0 ? Promise.resolve(null) : parser.getDependency("skin", nodeDef.skin);
+      return Promise.all([
+        nodePending,
+        Promise.all(childPending),
+        skeletonPending
+      ]).then(function(results) {
+        const node = results[0];
+        const children = results[1];
+        const skeleton = results[2];
+        if (skeleton !== null) {
+          node.traverse(function(mesh) {
+            if (!mesh.isSkinnedMesh) return;
+            mesh.bind(skeleton, _identityMatrix2);
+          });
+        }
+        for (let i = 0, il = children.length; i < il; i++) {
+          node.add(children[i]);
+        }
+        if (node.userData.pivot !== void 0 && children.length > 0) {
+          const pivot = node.userData.pivot;
+          const pivotChild = children[0];
+          node.pivot = new Vector3().fromArray(pivot);
+          node.position.x -= pivot[0];
+          node.position.y -= pivot[1];
+          node.position.z -= pivot[2];
+          pivotChild.position.set(0, 0, 0);
+          delete node.userData.pivot;
+        }
+        return node;
+      });
+    }
+    // ._loadNodeShallow() parses a single node.
+    // skin and child nodes are created and added in .loadNode() (no '_' prefix).
+    _loadNodeShallow(nodeIndex) {
+      const json = this.json;
+      const extensions = this.extensions;
+      const parser = this;
+      if (this.nodeCache[nodeIndex] !== void 0) {
+        return this.nodeCache[nodeIndex];
+      }
+      const nodeDef = json.nodes[nodeIndex];
+      const nodeName = nodeDef.name ? parser.createUniqueName(nodeDef.name) : "";
+      const pending = [];
+      const meshPromise = parser._invokeOne(function(ext) {
+        return ext.createNodeMesh && ext.createNodeMesh(nodeIndex);
+      });
+      if (meshPromise) {
+        pending.push(meshPromise);
+      }
+      if (nodeDef.camera !== void 0) {
+        pending.push(parser.getDependency("camera", nodeDef.camera).then(function(camera) {
+          return parser._getNodeRef(parser.cameraCache, nodeDef.camera, camera);
+        }));
+      }
+      parser._invokeAll(function(ext) {
+        return ext.createNodeAttachment && ext.createNodeAttachment(nodeIndex);
+      }).forEach(function(promise) {
+        pending.push(promise);
+      });
+      this.nodeCache[nodeIndex] = Promise.all(pending).then(function(objects) {
+        let node;
+        if (nodeDef.isBone === true) {
+          node = new Bone();
+        } else if (objects.length > 1) {
+          node = new Group();
+        } else if (objects.length === 1) {
+          node = objects[0];
+        } else {
+          node = new Object3D();
+        }
+        if (node !== objects[0]) {
+          for (let i = 0, il = objects.length; i < il; i++) {
+            node.add(objects[i]);
+          }
+        }
+        if (nodeDef.name) {
+          node.userData.name = nodeDef.name;
+          node.name = nodeName;
+        }
+        assignExtrasToUserData(node, nodeDef);
+        if (nodeDef.extensions) addUnknownExtensionsToUserData(extensions, node, nodeDef);
+        if (nodeDef.matrix !== void 0) {
+          const matrix = new Matrix4();
+          matrix.fromArray(nodeDef.matrix);
+          node.applyMatrix4(matrix);
+        } else {
+          if (nodeDef.translation !== void 0) {
+            node.position.fromArray(nodeDef.translation);
+          }
+          if (nodeDef.rotation !== void 0) {
+            node.quaternion.fromArray(nodeDef.rotation);
+          }
+          if (nodeDef.scale !== void 0) {
+            node.scale.fromArray(nodeDef.scale);
+          }
+        }
+        if (!parser.associations.has(node)) {
+          parser.associations.set(node, {});
+        } else if (nodeDef.mesh !== void 0 && parser.meshCache.refs[nodeDef.mesh] > 1) {
+          const mapping = parser.associations.get(node);
+          parser.associations.set(node, { ...mapping });
+        }
+        parser.associations.get(node).nodes = nodeIndex;
+        return node;
+      });
+      return this.nodeCache[nodeIndex];
+    }
+    /**
+     * Specification: https://github.com/KhronosGroup/glTF/tree/master/specification/2.0#scenes
+     *
+     * @private
+     * @param {number} sceneIndex
+     * @return {Promise<Group>}
+     */
+    loadScene(sceneIndex) {
+      const extensions = this.extensions;
+      const sceneDef = this.json.scenes[sceneIndex];
+      const parser = this;
+      const scene = new Group();
+      if (sceneDef.name) scene.name = parser.createUniqueName(sceneDef.name);
+      assignExtrasToUserData(scene, sceneDef);
+      if (sceneDef.extensions) addUnknownExtensionsToUserData(extensions, scene, sceneDef);
+      const nodeIds = sceneDef.nodes || [];
+      const pending = [];
+      for (let i = 0, il = nodeIds.length; i < il; i++) {
+        pending.push(parser.getDependency("node", nodeIds[i]));
+      }
+      return Promise.all(pending).then(function(nodes) {
+        for (let i = 0, il = nodes.length; i < il; i++) {
+          const node = nodes[i];
+          if (node.parent !== null) {
+            scene.add(clone(node));
+          } else {
+            scene.add(node);
+          }
+        }
+        const reduceAssociations = (node) => {
+          const reducedAssociations = /* @__PURE__ */ new Map();
+          for (const [key, value] of parser.associations) {
+            if (key instanceof Material || key instanceof Texture) {
+              reducedAssociations.set(key, value);
+            }
+          }
+          node.traverse((node2) => {
+            const mappings = parser.associations.get(node2);
+            if (mappings != null) {
+              reducedAssociations.set(node2, mappings);
+            }
+          });
+          return reducedAssociations;
+        };
+        parser.associations = reduceAssociations(scene);
+        return scene;
+      });
+    }
+    _createAnimationTracks(node, inputAccessor, outputAccessor, sampler, target) {
+      const tracks = [];
+      const targetName = node.name ? node.name : node.uuid;
+      const targetNames = [];
+      function collectMorphTargets(object) {
+        if (object.morphTargetInfluences) {
+          targetNames.push(object.name ? object.name : object.uuid);
+        }
+      }
+      if (PATH_PROPERTIES[target.path] === PATH_PROPERTIES.weights) {
+        collectMorphTargets(node);
+        if (node.isGroup) {
+          node.children.forEach(collectMorphTargets);
+        }
+      } else {
+        targetNames.push(targetName);
+      }
+      let TypedKeyframeTrack;
+      switch (PATH_PROPERTIES[target.path]) {
+        case PATH_PROPERTIES.weights:
+          TypedKeyframeTrack = NumberKeyframeTrack;
+          break;
+        case PATH_PROPERTIES.rotation:
+          TypedKeyframeTrack = QuaternionKeyframeTrack;
+          break;
+        case PATH_PROPERTIES.translation:
+        case PATH_PROPERTIES.scale:
+          TypedKeyframeTrack = VectorKeyframeTrack;
+          break;
+        default:
+          switch (outputAccessor.itemSize) {
+            case 1:
+              TypedKeyframeTrack = NumberKeyframeTrack;
+              break;
+            case 2:
+            case 3:
+            default:
+              TypedKeyframeTrack = VectorKeyframeTrack;
+              break;
+          }
+          break;
+      }
+      const interpolation = sampler.interpolation !== void 0 ? INTERPOLATION[sampler.interpolation] : InterpolateLinear;
+      const outputArray = this._getArrayFromAccessor(outputAccessor);
+      for (let j = 0, jl = targetNames.length; j < jl; j++) {
+        const track = new TypedKeyframeTrack(
+          targetNames[j] + "." + PATH_PROPERTIES[target.path],
+          inputAccessor.array,
+          outputArray,
+          interpolation
+        );
+        if (sampler.interpolation === "CUBICSPLINE") {
+          this._createCubicSplineTrackInterpolant(track);
+        }
+        tracks.push(track);
+      }
+      return tracks;
+    }
+    _getArrayFromAccessor(accessor) {
+      let outputArray = accessor.array;
+      if (accessor.normalized) {
+        const scale = getNormalizedComponentScale(outputArray.constructor);
+        const scaled = new Float32Array(outputArray.length);
+        for (let j = 0, jl = outputArray.length; j < jl; j++) {
+          scaled[j] = outputArray[j] * scale;
+        }
+        outputArray = scaled;
+      }
+      return outputArray;
+    }
+    _createCubicSplineTrackInterpolant(track) {
+      track.createInterpolant = function InterpolantFactoryMethodGLTFCubicSpline(result) {
+        const interpolantType = this instanceof QuaternionKeyframeTrack ? GLTFCubicSplineQuaternionInterpolant : GLTFCubicSplineInterpolant;
+        return new interpolantType(this.times, this.values, this.getValueSize() / 3, result);
+      };
+      track.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline = true;
+    }
+  };
+  function computeBounds(geometry, primitiveDef, parser) {
+    const attributes = primitiveDef.attributes;
+    const box = new Box3();
+    if (attributes.POSITION !== void 0) {
+      const accessor = parser.json.accessors[attributes.POSITION];
+      const min = accessor.min;
+      const max = accessor.max;
+      if (min !== void 0 && max !== void 0) {
+        box.set(
+          new Vector3(min[0], min[1], min[2]),
+          new Vector3(max[0], max[1], max[2])
+        );
+        if (accessor.normalized) {
+          const boxScale = getNormalizedComponentScale(WEBGL_COMPONENT_TYPES[accessor.componentType]);
+          box.min.multiplyScalar(boxScale);
+          box.max.multiplyScalar(boxScale);
+        }
+      } else {
+        console.warn("THREE.GLTFLoader: Missing min/max properties for accessor POSITION.");
+        return;
+      }
+    } else {
+      return;
+    }
+    const targets = primitiveDef.targets;
+    if (targets !== void 0) {
+      const maxDisplacement = new Vector3();
+      const vector = new Vector3();
+      for (let i = 0, il = targets.length; i < il; i++) {
+        const target = targets[i];
+        if (target.POSITION !== void 0) {
+          const accessor = parser.json.accessors[target.POSITION];
+          const min = accessor.min;
+          const max = accessor.max;
+          if (min !== void 0 && max !== void 0) {
+            vector.setX(Math.max(Math.abs(min[0]), Math.abs(max[0])));
+            vector.setY(Math.max(Math.abs(min[1]), Math.abs(max[1])));
+            vector.setZ(Math.max(Math.abs(min[2]), Math.abs(max[2])));
+            if (accessor.normalized) {
+              const boxScale = getNormalizedComponentScale(WEBGL_COMPONENT_TYPES[accessor.componentType]);
+              vector.multiplyScalar(boxScale);
+            }
+            maxDisplacement.max(vector);
+          } else {
+            console.warn("THREE.GLTFLoader: Missing min/max properties for accessor POSITION.");
+          }
+        }
+      }
+      box.expandByVector(maxDisplacement);
+    }
+    geometry.boundingBox = box;
+    const sphere = new Sphere();
+    box.getCenter(sphere.center);
+    sphere.radius = box.min.distanceTo(box.max) / 2;
+    geometry.boundingSphere = sphere;
+  }
+  function addPrimitiveAttributes(geometry, primitiveDef, parser) {
+    const attributes = primitiveDef.attributes;
+    const pending = [];
+    function assignAttributeAccessor(accessorIndex, attributeName) {
+      return parser.getDependency("accessor", accessorIndex).then(function(accessor) {
+        geometry.setAttribute(attributeName, accessor);
+      });
+    }
+    for (const gltfAttributeName in attributes) {
+      const threeAttributeName = ATTRIBUTES[gltfAttributeName] || gltfAttributeName.toLowerCase();
+      if (threeAttributeName in geometry.attributes) continue;
+      pending.push(assignAttributeAccessor(attributes[gltfAttributeName], threeAttributeName));
+    }
+    if (primitiveDef.indices !== void 0 && !geometry.index) {
+      const accessor = parser.getDependency("accessor", primitiveDef.indices).then(function(accessor2) {
+        geometry.setIndex(accessor2);
+      });
+      pending.push(accessor);
+    }
+    if (ColorManagement.workingColorSpace !== LinearSRGBColorSpace && "COLOR_0" in attributes) {
+      console.warn(`THREE.GLTFLoader: Converting vertex colors from "srgb-linear" to "${ColorManagement.workingColorSpace}" not supported.`);
+    }
+    assignExtrasToUserData(geometry, primitiveDef);
+    computeBounds(geometry, primitiveDef, parser);
+    return Promise.all(pending).then(function() {
+      return primitiveDef.targets !== void 0 ? addMorphTargets(geometry, primitiveDef.targets, parser) : geometry;
+    });
+  }
+
+  // christmas_game/ts/glbModels.ts
+  var GLB_MODEL_SLOTS = [
+    "saber",
+    "rudolph",
+    "hippo",
+    "santa",
+    "sleigh",
+    "grinch",
+    "sonic",
+    "tails",
+    "knuckles",
+    "amy",
+    "charmander",
+    "jigglypuff",
+    "mewtwo",
+    "tom",
+    "jerry"
+  ];
+  async function loadGlbManifest(manifestUrl = "models/manifest.json") {
+    if (typeof window === "undefined") {
+      return {};
+    }
+    if (window.CHRISTMAS_GLB_MANIFEST && typeof window.CHRISTMAS_GLB_MANIFEST === "object") {
+      return window.CHRISTMAS_GLB_MANIFEST;
+    }
+    if (typeof fetch !== "function") {
+      return {};
+    }
+    try {
+      const res = await fetch(manifestUrl, { cache: "no-store" });
+      if (!res.ok) return {};
+      const parsed = await res.json();
+      if (!parsed || typeof parsed !== "object") return {};
+      return parsed;
+    } catch {
+      return {};
+    }
+  }
+  function normalizeGlbModel(root, targetHeight, yOffset = 0, rotationY = 0) {
+    const wrapper = new Group();
+    root.traverse((child) => {
+      if (child instanceof Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    root.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(root);
+    const size = new Vector3();
+    const center = new Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const safeH = Math.max(0.05, size.y);
+    const scale = targetHeight / safeH;
+    root.scale.multiplyScalar(scale);
+    root.position.set(-center.x * scale, -box.min.y * scale + yOffset, -center.z * scale);
+    wrapper.rotation.y = rotationY;
+    wrapper.add(root);
+    return wrapper;
+  }
+  async function applyGlbOverrides(manifest, slotTargets) {
+    if (typeof window === "undefined") {
+      return [];
+    }
+    const entries = Object.entries(manifest);
+    if (entries.length === 0) {
+      return [];
+    }
+    const loader = new GLTFLoader();
+    const loaded = [];
+    await Promise.all(
+      entries.map(async ([slot, entry]) => {
+        if (!entry || !entry.url) return;
+        const target = slotTargets[slot];
+        if (!target) return;
+        try {
+          const gltf = await loader.loadAsync(entry.url);
+          const normalized = normalizeGlbModel(
+            gltf.scene,
+            entry.targetHeight ?? target.defaultHeight,
+            entry.yOffset ?? 0,
+            entry.rotationY ?? 0
+          );
+          for (const child of target.container.children) {
+            if (child instanceof Sprite) continue;
+            child.visible = false;
+          }
+          target.container.add(normalized);
+          loaded.push(slot);
+        } catch {
+        }
+      })
+    );
+    return loaded;
+  }
+
+  // christmas_game/ts/hud.ts
+  function drawFpsHudOverlay(canvas, sim) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    if (sim.phase !== "explore" && sim.phase !== "grinch_showdown") return;
+    drawCrosshair(ctx, w, h, sim);
+    if (sim.phase === "explore") {
+      drawMiniRadar(ctx, w, h, sim);
+    }
+  }
+  function drawCrosshair(ctx, w, h, sim) {
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const locked = sim.aimTargetId !== null;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (sim.scanPulse > 0.01) {
+      const r = 24 + (1 - sim.scanPulse) * Math.min(w, h) * 0.36;
+      ctx.strokeStyle = `rgba(255, 224, 118, ${sim.scanPulse * 0.65})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = locked ? "#ffd95e" : "rgba(255, 255, 255, 0.82)";
+    ctx.lineWidth = locked ? 3 : 2;
+    const ringR = locked ? 18 + Math.sin(sim.elapsed * 12) * 2.5 : 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 4; i += 1) {
+      const a = i * Math.PI / 2 + (locked ? sim.elapsed * 2 : 0);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (ringR - 4), Math.sin(a) * (ringR - 4));
+      ctx.lineTo(Math.cos(a) * (ringR + 7), Math.sin(a) * (ringR + 7));
+      ctx.stroke();
+    }
+    ctx.fillStyle = locked ? "#fff3a6" : "#ffffff";
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawMiniRadar(ctx, w, _h, sim) {
+    const radius = w < 520 ? 44 : 56;
+    const cx = w - radius - 16;
+    const cy = radius + 82;
+    const scale = (radius - 8) / VILLAGE_RADIUS;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = "rgba(10, 22, 44, 0.72)";
+    ctx.strokeStyle = "rgba(255, 226, 130, 0.75)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.save();
+    ctx.rotate(-sim.yaw);
+    for (const lm of LANDMARKS) {
+      const rx = (lm.x - sim.x) * scale;
+      const rz = (lm.z - sim.z) * scale;
+      const dist = Math.hypot(rx, rz);
+      const maxR = radius - 7;
+      const clampScale = dist > maxR && dist > 0.01 ? maxR / dist : 1;
+      const px2 = rx * clampScale;
+      const py2 = rz * clampScale;
+      ctx.fillStyle = lm.beaconHex;
+      ctx.beginPath();
+      ctx.arc(px2, py2, lm.id === sim.trackedZone ? 5.2 : 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const mob of sim.minecraftMobs) {
+      const mx = (mob.x - sim.x) * scale;
+      const mz = (mob.z - sim.z) * scale;
+      const dist = Math.hypot(mx, mz);
+      if (dist > radius - 8) continue;
+      ctx.fillStyle = "#4ade80";
+      ctx.fillRect(mx - 2.5, mz - 2.5, 5, 5);
+    }
+    const sx = (sim.saberPose.x - sim.x) * scale;
+    const sz = (sim.saberPose.z - sim.z) * scale;
+    ctx.fillStyle = "#ffe08a";
+    ctx.beginPath();
+    ctx.arc(sx, sz, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(5, 5);
+    ctx.lineTo(0, 2);
+    ctx.lineTo(-5, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // christmas_game/ts/keepsake.ts
+  function sanitizeKeepsakeNote(raw) {
+    if (!raw) return "";
+    return raw.replace(/\s+/g, " ").trim().slice(0, 64);
+  }
+  function buildKeepsakeSpec(snap, rawNote) {
+    const squadNames = snap.squadUnlocked.length > 0 ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ") : "Saber, Santa, Rudolph, Hippo, Tom & Jerry, Pokemon Trio";
+    return {
+      width: 1080,
+      height: 1440,
+      headline: "Merry Christmas 2026, John & Luke!",
+      subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
+      squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`,
+      customNote: sanitizeKeepsakeNote(rawNote)
+    };
+  }
+  function loadImageSafe(url) {
+    return new Promise((resolve) => {
+      if (typeof Image === "undefined") {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+  async function renderKeepsakeCanvas(snap, customNote) {
+    if (typeof document === "undefined") return null;
+    const spec = buildKeepsakeSpec(snap, customNote);
+    const canvas = document.createElement("canvas");
+    canvas.width = spec.width;
+    canvas.height = spec.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const bg = ctx.createLinearGradient(0, 0, 0, spec.height);
+    bg.addColorStop(0, "#0b1a3d");
+    bg.addColorStop(0.55, "#193a72");
+    bg.addColorStop(1, "#0d2248");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, spec.width, spec.height);
+    ctx.strokeStyle = "#ffd76a";
+    ctx.lineWidth = 14;
+    ctx.strokeRect(28, 28, spec.width - 56, spec.height - 56);
+    ctx.strokeStyle = "rgba(255, 215, 106, 0.45)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(48, 48, spec.width - 96, spec.height - 96);
+    for (let i = 0; i < 80; i += 1) {
+      const x = (i * 137 + 60) % (spec.width - 120) + 60;
+      const y = (i * 193 + 70) % (spec.height - 140) + 70;
+      ctx.fillStyle = i % 3 === 0 ? "rgba(255, 224, 118, 0.65)" : "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath();
+      ctx.arc(x, y, i % 4 === 0 ? 5 : 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#ffd76a";
+    ctx.beginPath();
+    ctx.roundRect(270, 82, 540, 56, 28);
+    ctx.fill();
+    ctx.fillStyle = "#162544";
+    ctx.font = "bold 28px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("OPERATION SAVE CHRISTMAS 2026", 540, 110);
+    ctx.fillStyle = "#fff9e6";
+    ctx.font = "bold 50px sans-serif";
+    ctx.fillText(spec.headline, 540, 198);
+    const [treeImg, saberImg, rudolphImg, hippoImg] = await Promise.all([
+      loadImageSafe("img/christmas_tree.jpg"),
+      loadImageSafe("img/saber_side.jpg"),
+      loadImageSafe("img/rudolph_jingle.jpg"),
+      loadImageSafe("img/christmas_hippo.jpg")
+    ]);
+    drawFramedPhoto(ctx, treeImg, 130, 260, 480, 640);
+    drawFramedPhoto(ctx, saberImg, 645, 260, 305, 230);
+    drawFramedPhoto(ctx, rudolphImg, 645, 515, 305, 180);
+    drawFramedPhoto(ctx, hippoImg, 645, 720, 305, 180);
+    ctx.fillStyle = "rgba(18, 42, 84, 0.9)";
+    ctx.strokeStyle = "#ff6f91";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(100, 955, 880, 145, 26);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffe585";
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillText("The Grinch's Heart Grew THREE Sizes!", 540, 1005);
+    ctx.fillStyle = "#e6f2ff";
+    ctx.font = "bold 26px sans-serif";
+    ctx.fillText(spec.subtitle, 540, 1058);
+    ctx.fillStyle = "#dceaff";
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText("Heroes: John (Star Scout) & Luke (Buddy Captain)", 540, 1185);
+    ctx.fillStyle = "#ffd76a";
+    ctx.font = "22px sans-serif";
+    ctx.fillText(spec.squadLine.slice(0, 74), 540, 1235);
+    if (spec.squadLine.length > 74) {
+      ctx.fillText(spec.squadLine.slice(74), 540, 1270);
+    }
+    if (spec.customNote) {
+      ctx.fillStyle = "#fff3a6";
+      ctx.font = "italic bold 28px sans-serif";
+      ctx.fillText(`"${spec.customNote}"`, 540, 1318);
+    }
+    ctx.fillStyle = "rgba(255, 249, 230, 0.8)";
+    ctx.font = "italic 22px sans-serif";
+    ctx.fillText("Snowflake Village 3D Adventure - Family Keepsake", 540, 1368);
+    return canvas;
+  }
+  function drawFramedPhoto(ctx, img, x, y, w, h) {
+    ctx.save();
+    ctx.fillStyle = "#162952";
+    ctx.strokeStyle = "#ffd76a";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 20);
+    ctx.fill();
+    ctx.stroke();
+    if (img) {
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 16);
+      ctx.clip();
+      const scale = Math.max(w / img.width, h / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    }
+    ctx.restore();
+  }
+  async function exportKeepsakePng(snap, customNote) {
+    const canvas = await renderKeepsakeCanvas(snap, customNote);
+    if (!canvas || typeof document === "undefined") return false;
+    try {
+      const dataUrl = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.download = "merry-christmas-2026-john-and-luke.png";
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // christmas_game/ts/music3d.ts
+  var C_MAJ = [60, 64, 67];
+  var F_MAJ = [60, 65, 69];
+  var G_MAJ = [59, 62, 67];
+  var G7 = [59, 65, 67];
+  var D_MIN = [62, 65, 69];
+  var A_MIN = [60, 64, 69];
+  var CHRISTMAS_SONGS = [
+    {
+      id: "rudolph",
+      title: "Rudolph the Red-Nosed Reindeer",
+      bpm: 136,
+      notes: [
+        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 0.5 },
+        { midi: 64, beats: 1, bass: 55 },
+        { midi: 72, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 2, bass: 55 },
+        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 3, bass: 50, chord: G7 },
+        { midi: 0, beats: 1 },
+        { midi: 65, beats: 0.5, bass: 50, chord: G7 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 0.5 },
+        { midi: 62, beats: 1, bass: 55 },
+        { midi: 71, beats: 1, bass: 50, chord: G7 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 2, bass: 55 },
+        { midi: 67, beats: 0.5, bass: 50, chord: G7 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 69, beats: 1 },
+        { midi: 64, beats: 3, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 1 },
+        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 0.5 },
+        { midi: 64, beats: 1, bass: 55 },
+        { midi: 72, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 2, bass: 55 },
+        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 3, bass: 50, chord: G7 },
+        { midi: 0, beats: 1 },
+        { midi: 65, beats: 0.5, bass: 50, chord: G7 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 0.5 },
+        { midi: 62, beats: 1, bass: 55 },
+        { midi: 71, beats: 1, bass: 50, chord: G7 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 2, bass: 55 },
+        { midi: 67, beats: 0.5, bass: 55, chord: G7 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 74, beats: 1 },
+        { midi: 72, beats: 3, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 1 }
+      ]
+    },
+    {
+      id: "hippo_song",
+      title: "I Want a Hippopotamus for Christmas",
+      bpm: 148,
+      notes: [
+        // Playful bouncy motif: "I want a hip-po-pot-a-mus for Christ-mas"
+        { midi: 60, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 64, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5, bass: 55 },
+        { midi: 64, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 72, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 1.5, bass: 55 },
+        { midi: 0, beats: 0.5 },
+        // "On-ly a hip-po-pot-a-mus will do!"
+        { midi: 65, beats: 0.5, bass: 53, chord: F_MAJ },
+        { midi: 69, beats: 0.5 },
+        { midi: 65, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 64, beats: 0.5 },
+        { midi: 60, beats: 0.5 },
+        { midi: 64, beats: 0.5 },
+        { midi: 62, beats: 1, bass: 50, chord: G7 },
+        { midi: 67, beats: 2, bass: 55 },
+        { midi: 0, beats: 1 },
+        // "No cro-co-diles, no rhi-no-ce-ro-ses"
+        { midi: 64, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 67, beats: 0.5 },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 0.5, bass: 55, chord: G_MAJ },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 0.5, bass: 53, chord: F_MAJ },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 64, beats: 0.5 },
+        { midi: 62, beats: 1, bass: 50, chord: G7 },
+        { midi: 67, beats: 1 },
+        { midi: 72, beats: 2.5, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 0.5 }
+      ]
+    },
+    {
+      id: "jingle_bells",
+      title: "Jingle Bells",
+      bpm: 146,
+      notes: [
+        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 2, bass: 55 },
+        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 2, bass: 55 },
+        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 67, beats: 1 },
+        { midi: 60, beats: 1.5, bass: 55 },
+        { midi: 62, beats: 0.5 },
+        { midi: 64, beats: 3.5, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 0.5 },
+        { midi: 65, beats: 1, bass: 53, chord: F_MAJ },
+        { midi: 65, beats: 1 },
+        { midi: 65, beats: 1.5, bass: 48 },
+        { midi: 65, beats: 0.5 },
+        { midi: 65, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 1, bass: 55 },
+        { midi: 64, beats: 0.5 },
+        { midi: 64, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55, chord: G7 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 1, bass: 55 },
+        { midi: 62, beats: 1 },
+        { midi: 60, beats: 3.5, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 0.5 }
+      ]
+    },
+    {
+      id: "frosty",
+      title: "Frosty the Snowman",
+      bpm: 138,
+      notes: [
+        { midi: 67, beats: 2, bass: 48, chord: C_MAJ },
+        { midi: 64, beats: 1.5 },
+        { midi: 65, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 72, beats: 2, bass: 48, chord: C_MAJ },
+        { midi: 71, beats: 0.5 },
+        { midi: 72, beats: 0.5 },
+        { midi: 74, beats: 1, bass: 53, chord: F_MAJ },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 1, bass: 55, chord: G_MAJ },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 3, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 1 },
+        { midi: 71, beats: 0.5, bass: 53, chord: F_MAJ },
+        { midi: 72, beats: 0.5 },
+        { midi: 74, beats: 1 },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1.5 },
+        { midi: 64, beats: 0.5, bass: 55 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 1, bass: 53, chord: F_MAJ },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 1, bass: 55, chord: G7 },
+        { midi: 64, beats: 1 },
+        { midi: 62, beats: 1 },
+        { midi: 60, beats: 3, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 1 }
+      ]
+    },
+    {
+      id: "santa_claus",
+      title: "Santa Claus Is Comin' to Town",
+      bpm: 142,
+      notes: [
+        { midi: 67, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 64, beats: 0.5 },
+        { midi: 65, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 67, beats: 1 },
+        { midi: 67, beats: 0.5, bass: 53, chord: F_MAJ },
+        { midi: 69, beats: 0.5 },
+        { midi: 71, beats: 0.5 },
+        { midi: 72, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 72, beats: 1.5 },
+        { midi: 64, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 65, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 67, beats: 1 },
+        { midi: 67, beats: 0.5, bass: 53, chord: F_MAJ },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 65, beats: 1, bass: 50, chord: D_MIN },
+        { midi: 65, beats: 1.5 },
+        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 67, beats: 1 },
+        { midi: 60, beats: 1, bass: 57, chord: A_MIN },
+        { midi: 64, beats: 1 },
+        { midi: 62, beats: 1, bass: 50, chord: D_MIN },
+        { midi: 65, beats: 1, bass: 55, chord: G7 },
+        { midi: 59, beats: 1 },
+        { midi: 60, beats: 3, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 1 }
+      ]
+    },
+    {
+      id: "we_wish",
+      title: "We Wish You a Merry Christmas",
+      bpm: 138,
+      notes: [
+        { midi: 62, beats: 1, bass: 55, chord: G_MAJ },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 66, beats: 0.5 },
+        { midi: 64, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 1, bass: 57, chord: A_MIN },
+        { midi: 69, beats: 1, bass: 57 },
+        { midi: 69, beats: 0.5 },
+        { midi: 71, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 66, beats: 1, bass: 50, chord: D_MIN },
+        { midi: 62, beats: 1 },
+        { midi: 62, beats: 1, bass: 59, chord: G_MAJ },
+        { midi: 71, beats: 1, bass: 59 },
+        { midi: 71, beats: 0.5 },
+        { midi: 72, beats: 0.5 },
+        { midi: 71, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 52, chord: C_MAJ },
+        { midi: 64, beats: 1 },
+        { midi: 62, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 62, beats: 0.5 },
+        { midi: 64, beats: 1, bass: 50, chord: D_MIN },
+        { midi: 69, beats: 1 },
+        { midi: 66, beats: 1, bass: 50, chord: G7 },
+        { midi: 67, beats: 2.5, bass: 55, chord: G_MAJ },
+        { midi: 0, beats: 0.5 }
+      ]
+    },
+    {
+      id: "sonic_dash",
+      title: "Seattle Sonic Speed Dash",
+      bpm: 162,
+      notes: [
+        // Bright upbeat Green-Hill-inspired holiday dash melody!
+        { midi: 72, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 69, beats: 0.5 },
+        { midi: 72, beats: 0.5 },
+        { midi: 71, beats: 0.5 },
+        { midi: 72, beats: 1, bass: 55 },
+        { midi: 71, beats: 1 },
+        { midi: 67, beats: 1.5, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 0.5 },
+        { midi: 69, beats: 0.5, bass: 53, chord: F_MAJ },
+        { midi: 76, beats: 0.5 },
+        { midi: 74, beats: 0.5 },
+        { midi: 72, beats: 0.5 },
+        { midi: 71, beats: 1, bass: 55, chord: G_MAJ },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 1 },
+        { midi: 67, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 72, beats: 0.5, bass: 48, chord: C_MAJ },
+        { midi: 74, beats: 0.5 },
+        { midi: 76, beats: 1, bass: 55 },
+        { midi: 79, beats: 1, bass: 48, chord: C_MAJ },
+        { midi: 76, beats: 0.5 },
+        { midi: 74, beats: 0.5 },
+        { midi: 72, beats: 2, bass: 48, chord: C_MAJ }
+      ]
+    },
+    {
+      id: "voxel_snow",
+      title: "Blocky Snowfall (Pixel Chimes)",
+      bpm: 112,
+      notes: [
+        // Peaceful crisp pixel-marimba winter tune for Minecraft Park!
+        { midi: 64, beats: 1.5, bass: 48, chord: C_MAJ },
+        { midi: 67, beats: 1.5 },
+        { midi: 71, beats: 1, bass: 55, chord: G_MAJ },
+        { midi: 72, beats: 2, bass: 57, chord: A_MIN },
+        { midi: 69, beats: 1.5, bass: 53, chord: F_MAJ },
+        { midi: 67, beats: 1.5 },
+        { midi: 64, beats: 2, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 1 },
+        { midi: 62, beats: 1.5, bass: 50, chord: D_MIN },
+        { midi: 67, beats: 1.5, bass: 55, chord: G_MAJ },
+        { midi: 64, beats: 1.5, bass: 57, chord: A_MIN },
+        { midi: 60, beats: 2.5, bass: 48, chord: C_MAJ },
+        { midi: 0, beats: 1 }
+      ]
+    }
+  ];
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+  var HolidayMusic = class {
+    constructor() {
+      this.enabled = true;
+      this.songIndex = 0;
+      this.tempoScale = 1;
+      this.ctx = null;
+      this.noteIndex = 0;
+      this.nextNoteTime = 0;
+      this.running = false;
+    }
+    get currentSong() {
+      return CHRISTMAS_SONGS[this.songIndex % CHRISTMAS_SONGS.length];
+    }
+    unlock(sharedCtx) {
+      if (sharedCtx) {
+        this.ctx = sharedCtx;
+      } else if (!this.ctx && typeof window !== "undefined") {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtor) {
+          try {
+            this.ctx = new AudioCtor();
+          } catch {
+            this.ctx = null;
+          }
+        }
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        void this.ctx.resume().catch(() => void 0);
+      }
+    }
+    start() {
+      this.running = true;
+      if (this.ctx) {
+        this.nextNoteTime = Math.max(this.ctx.currentTime + 0.05, this.nextNoteTime);
+      }
+    }
+    stop() {
+      this.running = false;
+    }
+    setBossTempo(isBoss) {
+      this.tempoScale = isBoss ? 1.12 : 1;
+    }
+    nextSong() {
+      this.songIndex = (this.songIndex + 1) % CHRISTMAS_SONGS.length;
+      this.noteIndex = 0;
+      if (this.ctx) {
+        this.nextNoteTime = this.ctx.currentTime + 0.08;
+      }
+      return this.currentSong;
+    }
+    selectSong(id) {
+      const idx = CHRISTMAS_SONGS.findIndex((s) => s.id === id);
+      if (idx >= 0 && idx !== this.songIndex) {
+        this.songIndex = idx;
+        this.noteIndex = 0;
+        if (this.ctx) {
+          this.nextNoteTime = this.ctx.currentTime + 0.1;
+        }
+      }
+    }
+    tick() {
+      if (!this.running || !this.enabled || !this.ctx) return;
+      if (this.ctx.state !== "running") return;
+      const now = this.ctx.currentTime;
+      if (this.nextNoteTime < now - 0.5) {
+        this.nextNoteTime = now + 0.06;
+      }
+      const lookAhead = 0.28;
+      while (this.nextNoteTime < now + lookAhead) {
+        const song = this.currentSong;
+        const note = song.notes[this.noteIndex];
+        const secPerBeat = 60 / (song.bpm * this.tempoScale);
+        const dur = note.beats * secPerBeat;
+        if (note.midi > 0) {
+          this.scheduleBellNote(midiToFreq(note.midi), this.nextNoteTime, dur);
+        }
+        if (note.chord && note.chord.length > 0) {
+          for (let c = 0; c < note.chord.length; c += 1) {
+            this.scheduleChordVoice(
+              midiToFreq(note.chord[c]),
+              this.nextNoteTime + c * 0.032,
+              Math.min(dur * 2.2, 0.85)
+            );
+          }
+        }
+        if (note.bass && note.bass > 0) {
+          this.scheduleWarmBass(midiToFreq(note.bass), this.nextNoteTime, Math.min(dur * 2, 0.9));
+          this.scheduleSleighTick(this.nextNoteTime);
+        }
+        this.nextNoteTime += dur;
+        this.noteIndex += 1;
+        if (this.noteIndex >= song.notes.length) {
+          this.noteIndex = 0;
+          this.songIndex = (this.songIndex + 1) % CHRISTMAS_SONGS.length;
+        }
+      }
+    }
+    scheduleBellNote(freq, startTime, duration) {
+      if (!this.ctx) return;
+      try {
+        const osc = this.ctx.createOscillator();
+        const overtone = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const overGain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, startTime);
+        overtone.type = "sine";
+        overtone.frequency.setValueAtTime(freq * 2, startTime);
+        const rel = Math.max(0.16, Math.min(duration * 0.95, 0.72));
+        gain.gain.setValueAtTime(1e-4, startTime);
+        gain.gain.linearRampToValueAtTime(0.062, startTime + 0.014);
+        gain.gain.exponentialRampToValueAtTime(1e-4, startTime + rel);
+        overGain.gain.setValueAtTime(1e-4, startTime);
+        overGain.gain.linearRampToValueAtTime(0.02, startTime + 0.01);
+        overGain.gain.exponentialRampToValueAtTime(1e-4, startTime + rel * 0.65);
+        osc.connect(gain);
+        overtone.connect(overGain);
+        gain.connect(this.ctx.destination);
+        overGain.connect(this.ctx.destination);
+        osc.start(startTime);
+        overtone.start(startTime);
+        osc.stop(startTime + rel + 0.03);
+        overtone.stop(startTime + rel + 0.03);
+      } catch {
+      }
+    }
+    scheduleChordVoice(freq, startTime, duration) {
+      if (!this.ctx) return;
+      try {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(1e-4, startTime);
+        gain.gain.linearRampToValueAtTime(0.018, startTime + 0.025);
+        gain.gain.exponentialRampToValueAtTime(1e-4, startTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.03);
+      } catch {
+      }
+    }
+    scheduleWarmBass(freq, startTime, duration) {
+      if (!this.ctx) return;
+      try {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(1e-4, startTime);
+        gain.gain.linearRampToValueAtTime(0.038, startTime + 0.03);
+        gain.gain.exponentialRampToValueAtTime(1e-4, startTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.03);
+      } catch {
+      }
+    }
+    scheduleSleighTick(startTime) {
+      if (!this.ctx) return;
+      try {
+        for (let i = 0; i < 2; i += 1) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(i === 0 ? 3520 : 4186, startTime + i * 0.018);
+          gain.gain.setValueAtTime(1e-4, startTime + i * 0.018);
+          gain.gain.linearRampToValueAtTime(0.01, startTime + i * 0.018 + 5e-3);
+          gain.gain.exponentialRampToValueAtTime(1e-4, startTime + i * 0.018 + 0.07);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(startTime + i * 0.018);
+          osc.stop(startTime + i * 0.018 + 0.085);
+        }
+      } catch {
+      }
+    }
+  };
+
   // christmas_game/ts/minecraft3d.ts
   function createPixelFaceTexture(pixels, palette) {
     if (typeof document === "undefined") return null;
@@ -32646,7 +41049,23 @@ void main() {
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.05;
-    return { id, group, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, shadow };
+    const seenMats = /* @__PURE__ */ new Set();
+    const flashMaterials = [];
+    bodyPivot.traverse((obj) => {
+      if (!(obj instanceof Mesh)) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m instanceof MeshStandardMaterial && !seenMats.has(m)) {
+          seenMats.add(m);
+          flashMaterials.push({
+            mat: m,
+            baseEmissive: m.emissive.getHex(),
+            baseIntensity: m.emissiveIntensity
+          });
+        }
+      }
+    });
+    return { id, group, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, shadow, flashMaterials };
   }
   function buildHumanoidVoxel(parent, leftLeg, rightLeg, leftArm, rightArm, opts) {
     const s = opts.heightScale;
@@ -32687,978 +41106,6 @@ void main() {
     rightArm.add(ra);
     if (opts.armsOut) rightArm.rotation.x = -1.25;
     parent.add(rightArm);
-  }
-
-  // christmas_game/ts/models3d.ts
-  function makeMat(color, opts = {}) {
-    return new MeshStandardMaterial({
-      color,
-      roughness: opts.roughness ?? 0.65,
-      metalness: opts.metalness ?? 0.08,
-      emissive: opts.emissive ?? 0,
-      emissiveIntensity: opts.emissiveIntensity ?? 0
-    });
-  }
-  function addEyes(parent, y, z, sep, irisColor, radius = 0.09) {
-    const whiteMat = makeMat(16777215, { roughness: 0.25 });
-    const irisMat = makeMat(irisColor, { emissive: irisColor, emissiveIntensity: 0.25, roughness: 0.2 });
-    const pupilMat = makeMat(1120295, { roughness: 0.15 });
-    for (const sx of [-sep, sep]) {
-      const eye = new Mesh(new SphereGeometry(radius, 10, 8), whiteMat);
-      eye.position.set(sx, y, z);
-      parent.add(eye);
-      const iris = new Mesh(new SphereGeometry(radius * 0.65, 8, 8), irisMat);
-      iris.position.set(sx, y, z + radius * 0.55);
-      parent.add(iris);
-      const pupil = new Mesh(new SphereGeometry(radius * 0.36, 8, 8), pupilMat);
-      pupil.position.set(sx, y, z + radius * 0.85);
-      parent.add(pupil);
-    }
-  }
-  function createNameTag(label, accent) {
-    if (typeof document === "undefined") return null;
-    const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 64;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.fillStyle = "rgba(10, 22, 44, 0.84)";
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(8, 8, 240, 48, 22);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#fff8e1";
-    ctx.font = "bold 24px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(label, 128, 33);
-    const tex = new CanvasTexture(canvas);
-    tex.colorSpace = SRGBColorSpace;
-    const sprite = new Sprite(
-      new SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
-    );
-    sprite.scale.set(2.1, 0.52, 1);
-    return sprite;
-  }
-  function createSculptedCharacter(id, glowTex, shadowTex) {
-    const group = new Group();
-    let spinPart;
-    let flamePart;
-    let noseGlow;
-    let armPart;
-    let tagY = 2.6;
-    let tagLabel = "";
-    let tagColor = "#ffd76a";
-    let shadowR = 0.9;
-    switch (id) {
-      case "rudolph": {
-        tagLabel = "RUDOLPH";
-        tagColor = "#ff4b5c";
-        tagY = 2.95;
-        shadowR = 1.15;
-        const fur = makeMat(9262372);
-        const belly = makeMat(13010498);
-        const antlerMat = makeMat(6043166);
-        const redScarf = makeMat(14231096);
-        const body = new Mesh(new BoxGeometry(0.9, 0.82, 1.55), fur);
-        body.position.set(0, 1.15, 0);
-        body.castShadow = true;
-        group.add(body);
-        for (const [lx, lz] of [
-          [-0.3, 0.55],
-          [0.3, 0.55],
-          [-0.3, -0.55],
-          [0.3, -0.55]
-        ]) {
-          const leg = new Mesh(new CylinderGeometry(0.11, 0.09, 0.85, 8), fur);
-          leg.position.set(lx, 0.44, lz);
-          leg.castShadow = true;
-          group.add(leg);
-        }
-        const neck = new Mesh(new CylinderGeometry(0.24, 0.3, 0.72, 10), fur);
-        neck.position.set(0, 1.72, 0.58);
-        neck.rotation.x = 0.25;
-        group.add(neck);
-        const scarf = new Mesh(new TorusGeometry(0.3, 0.09, 8, 14), redScarf);
-        scarf.rotation.x = Math.PI / 2;
-        scarf.position.set(0, 1.65, 0.58);
-        group.add(scarf);
-        const head = new Mesh(new SphereGeometry(0.38, 12, 10), fur);
-        head.position.set(0, 2.08, 0.78);
-        head.castShadow = true;
-        group.add(head);
-        const snout = new Mesh(new SphereGeometry(0.26, 10, 8), belly);
-        snout.scale.set(0.95, 0.8, 1.25);
-        snout.position.set(0, 1.98, 1.12);
-        group.add(snout);
-        const nose = new Mesh(
-          new SphereGeometry(0.16, 12, 10),
-          makeMat(16719668, { emissive: 16716066, emissiveIntensity: 1.8, roughness: 0.15 })
-        );
-        nose.position.set(0, 2, 1.44);
-        group.add(nose);
-        if (glowTex) {
-          const flare = new Sprite(
-            new SpriteMaterial({
-              map: glowTex,
-              color: 16722748,
-              transparent: true,
-              opacity: 0.85,
-              blending: AdditiveBlending,
-              depthWrite: false
-            })
-          );
-          flare.scale.set(1.5, 1.5, 1);
-          flare.position.set(0, 2, 1.5);
-          group.add(flare);
-          noseGlow = flare;
-        }
-        addEyes(group, 2.18, 1.08, 0.16, 3900150, 0.075);
-        for (const sx of [-0.22, 0.22]) {
-          const main = new Mesh(new CylinderGeometry(0.04, 0.05, 0.65, 6), antlerMat);
-          main.position.set(sx * 1.4, 2.58, 0.72);
-          main.rotation.z = sx > 0 ? -0.35 : 0.35;
-          group.add(main);
-          const branch = new Mesh(new CylinderGeometry(0.03, 0.035, 0.34, 6), antlerMat);
-          branch.position.set(sx * 2, 2.7, 0.78);
-          branch.rotation.z = sx > 0 ? 0.45 : -0.45;
-          group.add(branch);
-        }
-        break;
-      }
-      case "hippo": {
-        tagLabel = "CHRISTMAS HIPPO";
-        tagColor = "#ff6f91";
-        tagY = 2.85;
-        shadowR = 1.25;
-        const skin = makeMat(4859160);
-        const suitRed = makeMat(14231096);
-        const whiteFur = makeMat(16317439);
-        const belly = new Mesh(new SphereGeometry(0.92, 14, 12), suitRed);
-        belly.scale.set(1.05, 0.95, 0.95);
-        belly.position.set(0, 1.05, 0);
-        belly.castShadow = true;
-        group.add(belly);
-        const trim = new Mesh(new TorusGeometry(0.84, 0.11, 8, 16), whiteFur);
-        trim.rotation.x = Math.PI / 2;
-        trim.position.y = 0.56;
-        group.add(trim);
-        const shirt = new Mesh(new SphereGeometry(0.54, 10, 10), whiteFur);
-        shirt.position.set(0, 1.05, 0.52);
-        group.add(shirt);
-        for (const sx of [-0.45, 0.45]) {
-          const foot = new Mesh(new CylinderGeometry(0.24, 0.28, 0.42, 10), skin);
-          foot.position.set(sx, 0.22, 0.15);
-          group.add(foot);
-        }
-        const head = new Mesh(new SphereGeometry(0.55, 14, 12), skin);
-        head.position.set(0, 1.98, 0.22);
-        head.castShadow = true;
-        group.add(head);
-        const snout = new Mesh(new SphereGeometry(0.46, 12, 10), skin);
-        snout.scale.set(1.15, 0.78, 1.15);
-        snout.position.set(0, 1.85, 0.72);
-        group.add(snout);
-        for (const tx of [-0.18, 0.18]) {
-          const tooth = new Mesh(new BoxGeometry(0.11, 0.14, 0.1), whiteFur);
-          tooth.position.set(tx, 1.62, 1.08);
-          group.add(tooth);
-        }
-        addEyes(group, 2.24, 0.64, 0.22, 16766826, 0.085);
-        for (const ex of [-0.44, 0.44]) {
-          const ear = new Mesh(new SphereGeometry(0.12, 8, 8), skin);
-          ear.position.set(ex, 2.42, 0.12);
-          group.add(ear);
-        }
-        const lolliArm = new Group();
-        lolliArm.position.set(0.88, 1.25, 0.4);
-        const stick = new Mesh(new CylinderGeometry(0.03, 0.03, 0.75, 6), whiteFur);
-        stick.position.y = 0.35;
-        lolliArm.add(stick);
-        const candy = new Mesh(
-          new CylinderGeometry(0.26, 0.26, 0.1, 14),
-          makeMat(16724821, { emissive: 9047844, emissiveIntensity: 0.4 })
-        );
-        candy.rotation.x = Math.PI / 2;
-        candy.position.y = 0.76;
-        lolliArm.add(candy);
-        group.add(lolliArm);
-        armPart = lolliArm;
-        break;
-      }
-      case "tom": {
-        tagLabel = "TOM";
-        tagColor = "#60a5fa";
-        tagY = 2.65;
-        const fur = makeMat(7045022);
-        const white = makeMat(15791871);
-        const bowRed = makeMat(14692657);
-        const body = new Mesh(new CylinderGeometry(0.28, 0.42, 1.05, 12), fur);
-        body.position.y = 0.92;
-        body.castShadow = true;
-        group.add(body);
-        const tummy = new Mesh(new SphereGeometry(0.3, 10, 8), white);
-        tummy.scale.set(0.85, 1.25, 0.65);
-        tummy.position.set(0, 0.92, 0.24);
-        group.add(tummy);
-        for (const lx of [-0.18, 0.18]) {
-          const leg = new Mesh(new CylinderGeometry(0.1, 0.1, 0.45, 8), fur);
-          leg.position.set(lx, 0.24, 0);
-          group.add(leg);
-        }
-        const head = new Mesh(new SphereGeometry(0.42, 14, 12), fur);
-        head.position.y = 1.72;
-        head.castShadow = true;
-        group.add(head);
-        const muzzle = new Mesh(new SphereGeometry(0.24, 10, 8), white);
-        muzzle.scale.set(1.2, 0.85, 0.85);
-        muzzle.position.set(0, 1.62, 0.32);
-        group.add(muzzle);
-        for (const ex of [-0.26, 0.26]) {
-          const ear = new Mesh(new ConeGeometry(0.15, 0.42, 6), fur);
-          ear.position.set(ex, 2.15, 0);
-          ear.rotation.z = ex > 0 ? -0.25 : 0.25;
-          group.add(ear);
-        }
-        const bow = new Mesh(new BoxGeometry(0.34, 0.14, 0.12), bowRed);
-        bow.position.set(0, 1.38, 0.34);
-        group.add(bow);
-        const tail = new Mesh(new CylinderGeometry(0.05, 0.06, 0.95, 8), fur);
-        tail.position.set(0, 0.85, -0.48);
-        tail.rotation.x = -0.65;
-        group.add(tail);
-        addEyes(group, 1.8, 0.35, 0.15, 16436245, 0.085);
-        break;
-      }
-      case "jerry": {
-        tagLabel = "JERRY";
-        tagColor = "#ffa63d";
-        tagY = 2.05;
-        shadowR = 0.65;
-        const fur = makeMat(11888949);
-        const belly = makeMat(16111283);
-        const pink = makeMat(16034216);
-        const cheeseMat = makeMat(16766011, { emissive: 11040256, emissiveIntensity: 0.35 });
-        const body = new Mesh(new SphereGeometry(0.34, 12, 10), fur);
-        body.scale.set(0.95, 1.2, 0.9);
-        body.position.y = 0.56;
-        body.castShadow = true;
-        group.add(body);
-        const tummy = new Mesh(new SphereGeometry(0.24, 10, 8), belly);
-        tummy.position.set(0, 0.56, 0.2);
-        group.add(tummy);
-        const head = new Mesh(new SphereGeometry(0.32, 12, 10), fur);
-        head.position.y = 1.12;
-        head.castShadow = true;
-        group.add(head);
-        for (const ex of [-0.34, 0.34]) {
-          const ear = new Mesh(new CylinderGeometry(0.24, 0.24, 0.07, 14), fur);
-          ear.rotation.x = Math.PI / 2;
-          ear.position.set(ex, 1.44, -0.02);
-          group.add(ear);
-          const inner = new Mesh(new CylinderGeometry(0.15, 0.15, 0.08, 12), pink);
-          inner.rotation.x = Math.PI / 2;
-          inner.position.set(ex, 1.44, 0.01);
-          group.add(inner);
-        }
-        const cheese = new Mesh(new ConeGeometry(0.24, 0.42, 3), cheeseMat);
-        cheese.rotation.z = Math.PI / 2;
-        cheese.position.set(0.24, 0.68, 0.34);
-        group.add(cheese);
-        armPart = cheese;
-        addEyes(group, 1.18, 0.27, 0.11, 3875862, 0.065);
-        break;
-      }
-      case "charmander": {
-        tagLabel = "CHARMANDER";
-        tagColor = "#ff7b29";
-        tagY = 2.45;
-        const orange = makeMat(16742178);
-        const cream = makeMat(16770457);
-        const body = new Mesh(new SphereGeometry(0.48, 14, 12), orange);
-        body.scale.set(0.95, 1.25, 0.95);
-        body.position.y = 0.86;
-        body.castShadow = true;
-        group.add(body);
-        const belly = new Mesh(new SphereGeometry(0.36, 12, 10), cream);
-        belly.scale.set(0.85, 1.1, 0.6);
-        belly.position.set(0, 0.82, 0.28);
-        group.add(belly);
-        const head = new Mesh(new SphereGeometry(0.38, 14, 12), orange);
-        head.position.set(0, 1.62, 0.1);
-        head.castShadow = true;
-        group.add(head);
-        const snout = new Mesh(new SphereGeometry(0.22, 10, 8), orange);
-        snout.scale.set(1.1, 0.78, 1.2);
-        snout.position.set(0, 1.54, 0.42);
-        group.add(snout);
-        for (const lx of [-0.24, 0.24]) {
-          const leg = new Mesh(new CylinderGeometry(0.14, 0.15, 0.42, 8), orange);
-          leg.position.set(lx, 0.22, 0.05);
-          group.add(leg);
-        }
-        const tail = new Mesh(new ConeGeometry(0.2, 0.95, 8), orange);
-        tail.position.set(0.25, 0.65, -0.55);
-        tail.rotation.x = -1.05;
-        tail.rotation.z = -0.35;
-        group.add(tail);
-        const flameGroup = new Group();
-        flameGroup.position.set(0.46, 0.96, -0.92);
-        const outerFlame = new Mesh(
-          new ConeGeometry(0.22, 0.58, 8),
-          makeMat(16726815, { emissive: 16726815, emissiveIntensity: 1.8 })
-        );
-        const innerFlame = new Mesh(
-          new ConeGeometry(0.12, 0.36, 8),
-          makeMat(16771670, { emissive: 16771670, emissiveIntensity: 2 })
-        );
-        innerFlame.position.y = -0.05;
-        flameGroup.add(outerFlame, innerFlame);
-        if (glowTex) {
-          const glow = new Sprite(
-            new SpriteMaterial({
-              map: glowTex,
-              color: 16747563,
-              transparent: true,
-              opacity: 0.85,
-              blending: AdditiveBlending,
-              depthWrite: false
-            })
-          );
-          glow.scale.set(1.7, 1.7, 1);
-          flameGroup.add(glow);
-        }
-        group.add(flameGroup);
-        flamePart = flameGroup;
-        addEyes(group, 1.68, 0.42, 0.15, 3718648, 0.085);
-        break;
-      }
-      case "jigglypuff": {
-        tagLabel = "JIGGLYPUFF";
-        tagColor = "#ff9ed2";
-        tagY = 2.45;
-        const pink = makeMat(16757721, { roughness: 0.45 });
-        const darkEar = makeMat(4857142);
-        const puff = new Mesh(new SphereGeometry(0.68, 16, 14), pink);
-        puff.position.y = 1.05;
-        puff.castShadow = true;
-        group.add(puff);
-        const curl = new Mesh(new TorusGeometry(0.18, 0.075, 8, 12, Math.PI * 1.4), pink);
-        curl.position.set(0, 1.62, 0.46);
-        group.add(curl);
-        for (const ex of [-0.42, 0.42]) {
-          const ear = new Mesh(new ConeGeometry(0.24, 0.48, 6), pink);
-          ear.position.set(ex, 1.68, 0);
-          ear.rotation.z = ex > 0 ? -0.45 : 0.45;
-          group.add(ear);
-          const inner = new Mesh(new ConeGeometry(0.13, 0.28, 6), darkEar);
-          inner.position.set(ex * 0.96, 1.66, 0.08);
-          inner.rotation.z = ex > 0 ? -0.45 : 0.45;
-          group.add(inner);
-        }
-        const micGroup = new Group();
-        micGroup.position.set(0.68, 1.05, 0.34);
-        const micBody = new Mesh(new CylinderGeometry(0.06, 0.06, 0.42, 8), makeMat(2853438));
-        const micTip = new Mesh(new SphereGeometry(0.11, 8, 8), makeMat(2042167));
-        micTip.position.y = 0.24;
-        micGroup.add(micBody, micTip);
-        group.add(micGroup);
-        armPart = micGroup;
-        addEyes(group, 1.15, 0.62, 0.24, 3003583, 0.14);
-        break;
-      }
-      case "mewtwo": {
-        tagLabel = "MEWTWO";
-        tagColor = "#c49bff";
-        tagY = 3.25;
-        shadowR = 1.1;
-        const pale = makeMat(14867184, { roughness: 0.38 });
-        const purple = makeMat(9067765, { emissive: 4988309, emissiveIntensity: 0.55, roughness: 0.25 });
-        const torso = new Mesh(new CylinderGeometry(0.28, 0.22, 0.95, 12), pale);
-        torso.position.y = 1.48;
-        torso.castShadow = true;
-        group.add(torso);
-        const hips = new Mesh(new SphereGeometry(0.44, 12, 10), purple);
-        hips.position.y = 0.95;
-        group.add(hips);
-        const head = new Mesh(new SphereGeometry(0.36, 14, 12), pale);
-        head.scale.set(0.95, 1.12, 1.05);
-        head.position.y = 2.22;
-        head.castShadow = true;
-        group.add(head);
-        for (const hx of [-0.18, 0.18]) {
-          const horn = new Mesh(new CylinderGeometry(0.06, 0.09, 0.36, 8), pale);
-          horn.position.set(hx, 2.6, -0.05);
-          horn.rotation.z = hx > 0 ? -0.2 : 0.2;
-          group.add(horn);
-        }
-        const tail = new Mesh(new TorusGeometry(0.62, 0.1, 8, 16, Math.PI * 1.2), purple);
-        tail.rotation.y = Math.PI / 2;
-        tail.position.set(0, 1.05, -0.58);
-        group.add(tail);
-        const ringGroup = new Group();
-        ringGroup.position.y = 1.55;
-        const ringMat = makeMat(12884991, { emissive: 10182117, emissiveIntensity: 1.5 });
-        const r1 = new Mesh(new TorusGeometry(1.05, 0.055, 8, 24), ringMat);
-        r1.rotation.x = Math.PI / 2.4;
-        const r2 = new Mesh(new TorusGeometry(0.88, 0.045, 8, 24), ringMat);
-        r2.rotation.y = Math.PI / 3;
-        ringGroup.add(r1, r2);
-        group.add(ringGroup);
-        spinPart = ringGroup;
-        if (glowTex) {
-          const aura = new Sprite(
-            new SpriteMaterial({
-              map: glowTex,
-              color: 11032055,
-              transparent: true,
-              opacity: 0.55,
-              blending: AdditiveBlending,
-              depthWrite: false
-            })
-          );
-          aura.scale.set(3.2, 3.2, 1);
-          aura.position.y = 1.65;
-          group.add(aura);
-        }
-        addEyes(group, 2.26, 0.33, 0.14, 11032055, 0.08);
-        break;
-      }
-      case "snow_golem": {
-        tagLabel = "SNOW-GOLEM";
-        tagColor = "#62e2ff";
-        tagY = 3.2;
-        shadowR = 1.25;
-        const snow = makeMat(15595519, { roughness: 0.78 });
-        const goldKey = makeMat(16766011, { metalness: 0.6, roughness: 0.25, emissive: 9067264, emissiveIntensity: 0.4 });
-        const carrot = makeMat(16743209);
-        const base = new Mesh(new SphereGeometry(0.88, 14, 12), snow);
-        base.position.y = 0.82;
-        base.castShadow = true;
-        group.add(base);
-        const mid = new Mesh(new SphereGeometry(0.64, 14, 12), snow);
-        mid.position.y = 1.85;
-        mid.castShadow = true;
-        group.add(mid);
-        const head = new Mesh(new SphereGeometry(0.46, 14, 12), snow);
-        head.position.y = 2.66;
-        head.castShadow = true;
-        group.add(head);
-        const nose = new Mesh(new ConeGeometry(0.11, 0.48, 8), carrot);
-        nose.rotation.x = Math.PI / 2;
-        nose.position.set(0, 2.64, 0.54);
-        group.add(nose);
-        const keyGroup = new Group();
-        keyGroup.position.set(0, 3.28, 0);
-        const stem = new Mesh(new CylinderGeometry(0.06, 0.06, 0.45, 8), goldKey);
-        const loopL = new Mesh(new TorusGeometry(0.22, 0.06, 8, 14), goldKey);
-        loopL.position.set(-0.22, 0.22, 0);
-        const loopR = new Mesh(new TorusGeometry(0.22, 0.06, 8, 14), goldKey);
-        loopR.position.set(0.22, 0.22, 0);
-        keyGroup.add(stem, loopL, loopR);
-        group.add(keyGroup);
-        spinPart = keyGroup;
-        addEyes(group, 2.74, 0.41, 0.16, 3718648, 0.085);
-        break;
-      }
-      case "santa": {
-        tagLabel = "SANTA CLAUS";
-        tagColor = "#ff6f91";
-        tagY = 3.1;
-        shadowR = 1.15;
-        const red = makeMat(14229554);
-        const white = makeMat(16317439);
-        const beltMat = makeMat(2042167);
-        const gold = makeMat(16766826, { metalness: 0.6, roughness: 0.25 });
-        const skin = makeMat(16766392);
-        const belly = new Mesh(new SphereGeometry(0.84, 14, 12), red);
-        belly.scale.set(1.05, 1.12, 1);
-        belly.position.y = 1.05;
-        belly.castShadow = true;
-        group.add(belly);
-        const belt = new Mesh(new CylinderGeometry(0.87, 0.87, 0.2, 16), beltMat);
-        belt.position.y = 0.95;
-        group.add(belt);
-        const buckle = new Mesh(new BoxGeometry(0.32, 0.28, 0.14), gold);
-        buckle.position.set(0, 0.95, 0.84);
-        group.add(buckle);
-        const head = new Mesh(new SphereGeometry(0.42, 14, 12), skin);
-        head.position.y = 2.02;
-        head.castShadow = true;
-        group.add(head);
-        const beard = new Mesh(new ConeGeometry(0.42, 0.72, 12), white);
-        beard.rotation.x = Math.PI;
-        beard.position.set(0, 1.66, 0.26);
-        group.add(beard);
-        const brim = new Mesh(new TorusGeometry(0.42, 0.11, 8, 16), white);
-        brim.rotation.x = Math.PI / 2;
-        brim.position.y = 2.3;
-        group.add(brim);
-        const hat = new Mesh(new ConeGeometry(0.42, 0.76, 12), red);
-        hat.position.set(0.06, 2.66, -0.05);
-        hat.rotation.z = -0.18;
-        group.add(hat);
-        const pom = new Mesh(new SphereGeometry(0.14, 10, 8), white);
-        pom.position.set(0.22, 3.04, -0.08);
-        group.add(pom);
-        const arm = new Group();
-        arm.position.set(0.84, 1.48, 0.1);
-        const sleeve = new Mesh(new CylinderGeometry(0.15, 0.16, 0.65, 8), red);
-        sleeve.position.y = 0.24;
-        const mitten = new Mesh(new SphereGeometry(0.16, 8, 8), white);
-        mitten.position.y = 0.58;
-        arm.add(sleeve, mitten);
-        group.add(arm);
-        armPart = arm;
-        addEyes(group, 2.08, 0.37, 0.15, 3900150, 0.075);
-        break;
-      }
-      case "grinch": {
-        tagLabel = "THE GRINCH";
-        tagColor = "#6ce86a";
-        tagY = 3.65;
-        shadowR = 1.25;
-        const green = makeMat(5424205, { emissive: 1460758, emissiveIntensity: 0.25 });
-        const red = makeMat(14229554);
-        const white = makeMat(16317439);
-        const tummy = new Mesh(new SphereGeometry(0.82, 14, 12), green);
-        tummy.scale.set(0.95, 1.15, 0.9);
-        tummy.position.y = 1.05;
-        tummy.castShadow = true;
-        group.add(tummy);
-        const chest = new Mesh(new CylinderGeometry(0.36, 0.68, 0.85, 12), green);
-        chest.position.y = 1.85;
-        group.add(chest);
-        const head = new Mesh(new SphereGeometry(0.46, 14, 12), green);
-        head.scale.set(0.95, 1.18, 0.95);
-        head.position.y = 2.55;
-        head.castShadow = true;
-        group.add(head);
-        const brim = new Mesh(new TorusGeometry(0.32, 0.08, 8, 14), white);
-        brim.rotation.x = Math.PI / 2;
-        brim.position.set(0, 3.04, 0);
-        group.add(brim);
-        const hat = new Mesh(new ConeGeometry(0.32, 0.65, 10), red);
-        hat.position.set(0.08, 3.36, 0);
-        hat.rotation.z = -0.22;
-        group.add(hat);
-        const pom = new Mesh(new SphereGeometry(0.11, 8, 8), white);
-        pom.position.set(0.22, 3.68, 0);
-        group.add(pom);
-        addEyes(group, 2.64, 0.41, 0.16, 16769075, 0.095);
-        const browMat = makeMat(1457431);
-        for (const sx of [-0.18, 0.18]) {
-          const brow = new Mesh(new BoxGeometry(0.24, 0.06, 0.08), browMat);
-          brow.position.set(sx, 2.8, 0.44);
-          brow.rotation.z = sx > 0 ? 0.35 : -0.35;
-          group.add(brow);
-        }
-        const arm = new Group();
-        arm.position.set(0.68, 1.98, 0.12);
-        const limb = new Mesh(new CylinderGeometry(0.11, 0.12, 0.85, 8), green);
-        limb.position.y = 0.25;
-        arm.add(limb);
-        group.add(arm);
-        armPart = arm;
-        break;
-      }
-    }
-    const tag = createNameTag(tagLabel, tagColor);
-    if (tag) {
-      tag.position.set(0, tagY, 0);
-      group.add(tag);
-    }
-    const shadow = new Mesh(
-      new PlaneGeometry(shadowR * 2, shadowR * 2),
-      new MeshBasicMaterial({
-        map: shadowTex,
-        transparent: true,
-        opacity: 0.72,
-        depthWrite: false
-      })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.05;
-    return {
-      id,
-      group,
-      shadow,
-      spinPart,
-      flamePart,
-      noseGlow,
-      armPart,
-      baseY: id === "grinch" ? 2.8 : 0
-    };
-  }
-  function createSculptedSaber(glowTex, shadowTex) {
-    const group = new Group();
-    const fur = makeMat(10251844, { roughness: 0.78 });
-    const spotMat = makeMat(4927001, { roughness: 0.82 });
-    const cream = makeMat(16117734, { roughness: 0.85 });
-    const pinkNose = makeMat(16029609, { roughness: 0.4 });
-    const fangMat = makeMat(16776952, { roughness: 0.3 });
-    const body = new Mesh(new SphereGeometry(0.46, 14, 12), fur);
-    body.scale.set(0.88, 0.82, 1.38);
-    body.position.set(0, 0.62, 0);
-    body.castShadow = true;
-    group.add(body);
-    for (const [sx, sy, sz] of [
-      [-0.32, 0.74, -0.1],
-      [0.32, 0.72, 0.08],
-      [-0.28, 0.7, 0.25],
-      [0.26, 0.76, -0.22],
-      [0, 0.94, -0.05]
-    ]) {
-      const spot = new Mesh(new SphereGeometry(0.11, 8, 6), spotMat);
-      spot.scale.set(1, 0.6, 1.2);
-      spot.position.set(sx, sy, sz);
-      group.add(spot);
-    }
-    const ruff = new Mesh(new TorusGeometry(0.32, 0.12, 8, 14), cream);
-    ruff.position.set(0, 0.84, 0.48);
-    group.add(ruff);
-    const head = new Mesh(new SphereGeometry(0.35, 14, 12), fur);
-    head.position.set(0, 0.94, 0.68);
-    head.castShadow = true;
-    group.add(head);
-    const muzzle = new Mesh(new SphereGeometry(0.2, 10, 8), cream);
-    muzzle.scale.set(1.15, 0.82, 1);
-    muzzle.position.set(0, 0.84, 0.96);
-    group.add(muzzle);
-    const nose = new Mesh(new SphereGeometry(0.085, 10, 8), pinkNose);
-    nose.scale.set(1.2, 0.85, 0.85);
-    nose.position.set(0, 0.9, 1.13);
-    group.add(nose);
-    for (const fx of [-0.11, 0.11]) {
-      const fang = new Mesh(new ConeGeometry(0.055, 0.3, 8), fangMat);
-      fang.rotation.x = Math.PI + 0.15;
-      fang.position.set(fx, 0.68, 1.04);
-      group.add(fang);
-    }
-    for (const ex of [-0.24, 0.24]) {
-      const ear = new Mesh(new SphereGeometry(0.12, 8, 8), spotMat);
-      ear.scale.set(1, 1.15, 0.6);
-      ear.position.set(ex, 1.24, 0.62);
-      group.add(ear);
-    }
-    addEyes(group, 1, 0.96, 0.15, 11817737, 0.085);
-    const paws = [];
-    for (const [px, pz] of [
-      [-0.24, 0.38],
-      [0.24, 0.38],
-      [-0.24, -0.36],
-      [0.24, -0.36]
-    ]) {
-      const pawGroup = new Group();
-      pawGroup.position.set(px, 0.44, pz);
-      const leg = new Mesh(new CylinderGeometry(0.1, 0.11, 0.34, 8), fur);
-      leg.position.y = -0.15;
-      leg.castShadow = true;
-      const sock = new Mesh(new SphereGeometry(0.12, 8, 8), cream);
-      sock.scale.set(1, 0.72, 1.25);
-      sock.position.set(0, -0.34, 0.04);
-      pawGroup.add(leg, sock);
-      group.add(pawGroup);
-      paws.push(pawGroup);
-    }
-    const tail = new Group();
-    tail.position.set(0, 0.72, -0.58);
-    const tailMesh = new Mesh(new CylinderGeometry(0.06, 0.08, 0.56, 8), fur);
-    tailMesh.rotation.x = -0.75;
-    tailMesh.position.set(0, 0.16, -0.18);
-    tail.add(tailMesh);
-    group.add(tail);
-    if (glowTex) {
-      const aura = new Sprite(
-        new SpriteMaterial({
-          map: glowTex,
-          color: 16769149,
-          transparent: true,
-          opacity: 0.42,
-          blending: AdditiveBlending,
-          depthWrite: false
-        })
-      );
-      aura.scale.set(1.9, 1.9, 1);
-      aura.position.set(0, 0.75, 0.2);
-      group.add(aura);
-    }
-    const tag = createNameTag("SABER", "#ffd76a");
-    if (tag) {
-      tag.scale.set(1.5, 0.38, 1);
-      tag.position.set(0, 1.72, 0.4);
-      group.add(tag);
-    }
-    const shadow = new Mesh(
-      new PlaneGeometry(1.5, 1.5),
-      new MeshBasicMaterial({
-        map: shadowTex,
-        transparent: true,
-        opacity: 0.68,
-        depthWrite: false
-      })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.04;
-    group.add(shadow);
-    return { group, tail, paws };
-  }
-
-  // christmas_game/ts/sonic3d.ts
-  function makeMat2(color, opts = {}) {
-    return new MeshStandardMaterial({
-      color,
-      roughness: opts.roughness ?? 0.55,
-      metalness: opts.metalness ?? 0.1,
-      emissive: opts.emissive ?? 0,
-      emissiveIntensity: opts.emissiveIntensity ?? 0
-    });
-  }
-  function createTag(label, accent) {
-    if (typeof document === "undefined") return null;
-    const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 56;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.fillStyle = "rgba(10, 22, 48, 0.86)";
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(10, 8, 236, 40, 18);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#fff8e1";
-    ctx.font = "bold 22px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(label, 128, 29);
-    const tex = new CanvasTexture(canvas);
-    tex.colorSpace = SRGBColorSpace;
-    const sprite = new Sprite(
-      new SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
-    );
-    sprite.scale.set(2, 0.45, 1);
-    return sprite;
-  }
-  function addSonicEyes(parent, y, z, irisColor) {
-    const whiteMat = makeMat2(16777215, { roughness: 0.2 });
-    const irisMat = makeMat2(irisColor, { emissive: irisColor, emissiveIntensity: 0.3 });
-    const pupilMat = makeMat2(1120295, { roughness: 0.15 });
-    for (const sx of [-0.14, 0.14]) {
-      const eye = new Mesh(new SphereGeometry(0.11, 10, 8), whiteMat);
-      eye.scale.set(0.85, 1.35, 0.7);
-      eye.position.set(sx, y, z);
-      parent.add(eye);
-      const iris = new Mesh(new SphereGeometry(0.07, 8, 8), irisMat);
-      iris.scale.set(0.85, 1.25, 0.7);
-      iris.position.set(sx, y, z + 0.06);
-      parent.add(iris);
-      const pupil = new Mesh(new SphereGeometry(0.04, 8, 8), pupilMat);
-      pupil.position.set(sx, y, z + 0.1);
-      parent.add(pupil);
-    }
-  }
-  function createSonicCharacter(id, shadowTex) {
-    const group = new Group();
-    let spinPart;
-    let armPart;
-    const white = makeMat2(16777215, { roughness: 0.4 });
-    const peach = makeMat2(16765606, { roughness: 0.6 });
-    const redShoe = makeMat2(14689330, { roughness: 0.4 });
-    const goldBuckle = makeMat2(16766826, { metalness: 0.6, roughness: 0.25 });
-    let tagLabel = "SONIC";
-    let tagColor = "#38bdf8";
-    if (id === "sonic") {
-      tagLabel = "SONIC";
-      tagColor = "#38bdf8";
-      const blue = makeMat2(1920728, { emissive: 730485, emissiveIntensity: 0.22 });
-      buildBaseBody(group, blue, peach, redShoe, white, goldBuckle);
-      for (const [qx, qy, qz, rx, rz] of [
-        [0, 1.85, -0.45, -0.7, 0],
-        [0, 1.58, -0.52, -1.05, 0],
-        [-0.24, 1.72, -0.4, -0.8, 0.35],
-        [0.24, 1.72, -0.4, -0.8, -0.35]
-      ]) {
-        const quill = new Mesh(new ConeGeometry(0.18, 0.68, 8), blue);
-        quill.position.set(qx, qy, qz);
-        quill.rotation.set(rx, 0, rz);
-        quill.castShadow = true;
-        group.add(quill);
-      }
-      for (const ex of [-0.26, 0.26]) {
-        const ear = new Mesh(new ConeGeometry(0.12, 0.3, 6), blue);
-        ear.position.set(ex, 2.08, 0.05);
-        ear.rotation.z = ex > 0 ? -0.35 : 0.35;
-        group.add(ear);
-      }
-      const nose = new Mesh(new SphereGeometry(0.06, 8, 8), makeMat2(1120295));
-      nose.position.set(0, 1.66, 0.48);
-      group.add(nose);
-      addSonicEyes(group, 1.76, 0.38, 2278750);
-      const arm = new Group();
-      arm.position.set(0.45, 1.25, 0.05);
-      const limb = new Mesh(new CylinderGeometry(0.07, 0.07, 0.45, 8), peach);
-      limb.position.y = 0.2;
-      const glove = new Mesh(new SphereGeometry(0.14, 10, 8), white);
-      glove.position.y = 0.46;
-      arm.add(limb, glove);
-      group.add(arm);
-      armPart = arm;
-    } else if (id === "tails") {
-      tagLabel = "TAILS";
-      tagColor = "#f59e0b";
-      const orange = makeMat2(16096779, { emissive: 7877903, emissiveIntensity: 0.18 });
-      buildBaseBody(group, orange, white, redShoe, white, goldBuckle, 0.92);
-      for (const ex of [-0.28, 0.28]) {
-        const ear = new Mesh(new ConeGeometry(0.17, 0.44, 6), orange);
-        ear.position.set(ex, 2.04, 0.02);
-        ear.rotation.z = ex > 0 ? -0.3 : 0.3;
-        group.add(ear);
-      }
-      const twinTails = new Group();
-      twinTails.position.set(0, 0.95, -0.45);
-      for (const side of [-1, 1]) {
-        const tGroup = new Group();
-        tGroup.rotation.z = side * 0.45;
-        const tailMain = new Mesh(new ConeGeometry(0.18, 0.85, 8), orange);
-        tailMain.rotation.x = -Math.PI / 2;
-        tailMain.position.set(side * 0.24, 0, -0.36);
-        const tip = new Mesh(new ConeGeometry(0.14, 0.32, 8), white);
-        tip.rotation.x = -Math.PI / 2;
-        tip.position.set(side * 0.24, 0, -0.78);
-        tGroup.add(tailMain, tip);
-        twinTails.add(tGroup);
-      }
-      group.add(twinTails);
-      spinPart = twinTails;
-      const nose = new Mesh(new SphereGeometry(0.055, 8, 8), makeMat2(1120295));
-      nose.position.set(0, 1.56, 0.44);
-      group.add(nose);
-      addSonicEyes(group, 1.66, 0.36, 3718648);
-    } else if (id === "knuckles") {
-      tagLabel = "KNUCKLES";
-      tagColor = "#ef4444";
-      const crimson = makeMat2(14427686, { emissive: 8330525, emissiveIntensity: 0.2 });
-      const greenShoe = makeMat2(1483594, { roughness: 0.45 });
-      buildBaseBody(group, crimson, crimson, greenShoe, white, goldBuckle, 1.04);
-      const crescent = new Mesh(new TorusGeometry(0.18, 0.045, 6, 12, Math.PI), white);
-      crescent.rotation.z = Math.PI;
-      crescent.position.set(0, 1.24, 0.34);
-      group.add(crescent);
-      for (const [qx, qz, rz] of [
-        [-0.36, -0.1, 0.22],
-        [0.36, -0.1, -0.22],
-        [-0.24, -0.36, 0.15],
-        [0.24, -0.36, -0.15]
-      ]) {
-        const dread = new Mesh(new CylinderGeometry(0.12, 0.09, 0.65, 8), crimson);
-        dread.position.set(qx, 1.58, qz);
-        dread.rotation.z = rz;
-        group.add(dread);
-      }
-      const fistArm = new Group();
-      fistArm.position.set(0.52, 1.2, 0.18);
-      const glove = new Mesh(new SphereGeometry(0.22, 10, 8), white);
-      const spike1 = new Mesh(new ConeGeometry(0.05, 0.16, 6), white);
-      spike1.rotation.x = Math.PI / 2;
-      spike1.position.set(-0.07, 0.04, 0.22);
-      const spike2 = new Mesh(new ConeGeometry(0.05, 0.16, 6), white);
-      spike2.rotation.x = Math.PI / 2;
-      spike2.position.set(0.07, 0.04, 0.22);
-      fistArm.add(glove, spike1, spike2);
-      group.add(fistArm);
-      armPart = fistArm;
-      const leftFist = new Mesh(new SphereGeometry(0.21, 10, 8), white);
-      leftFist.position.set(-0.5, 1.12, 0.18);
-      group.add(leftFist);
-      addSonicEyes(group, 1.82, 0.38, 11032055);
-    } else {
-      tagLabel = "AMY ROSE";
-      tagColor = "#f472b6";
-      const pink = makeMat2(16020150, { emissive: 8591427, emissiveIntensity: 0.18 });
-      const dressRed = makeMat2(14753096, { roughness: 0.45 });
-      buildBaseBody(group, pink, dressRed, dressRed, white, goldBuckle, 0.96);
-      const skirt = new Mesh(new ConeGeometry(0.46, 0.65, 12), dressRed);
-      skirt.position.y = 0.86;
-      skirt.castShadow = true;
-      group.add(skirt);
-      const hem = new Mesh(new TorusGeometry(0.45, 0.06, 6, 14), white);
-      hem.rotation.x = Math.PI / 2;
-      hem.position.y = 0.56;
-      group.add(hem);
-      const band = new Mesh(new TorusGeometry(0.36, 0.055, 6, 16, Math.PI), dressRed);
-      band.position.set(0, 1.82, 0.06);
-      group.add(band);
-      const hammerArm = new Group();
-      hammerArm.position.set(0.5, 1.25, 0.14);
-      const handle = new Mesh(new CylinderGeometry(0.045, 0.045, 0.95, 8), goldBuckle);
-      handle.position.y = 0.35;
-      const headRed = new Mesh(new CylinderGeometry(0.26, 0.26, 0.65, 12), dressRed);
-      headRed.rotation.z = Math.PI / 2;
-      headRed.position.y = 0.86;
-      const capL = new Mesh(new CylinderGeometry(0.27, 0.27, 0.1, 12), goldBuckle);
-      capL.rotation.z = Math.PI / 2;
-      capL.position.set(-0.32, 0.86, 0);
-      const capR = new Mesh(new CylinderGeometry(0.27, 0.27, 0.1, 12), goldBuckle);
-      capR.rotation.z = Math.PI / 2;
-      capR.position.set(0.32, 0.86, 0);
-      hammerArm.add(handle, headRed, capL, capR);
-      group.add(hammerArm);
-      armPart = hammerArm;
-      addSonicEyes(group, 1.72, 0.37, 2278750);
-    }
-    const tag = createTag(tagLabel, tagColor);
-    if (tag) {
-      tag.position.set(0, 2.55, 0);
-      group.add(tag);
-    }
-    const shadow = new Mesh(
-      new PlaneGeometry(1.7, 1.7),
-      new MeshBasicMaterial({
-        map: shadowTex,
-        transparent: true,
-        opacity: 0.7,
-        depthWrite: false
-      })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.05;
-    return { id, group, spinPart, armPart, shadow };
-  }
-  function buildBaseBody(group, primary, belly, shoeMat, white, gold, scale = 1) {
-    for (const lx of [-0.16, 0.16]) {
-      const leg = new Mesh(new CylinderGeometry(0.075, 0.075, 0.56 * scale, 8), primary);
-      leg.position.set(lx, 0.42 * scale, 0);
-      leg.castShadow = true;
-      const shoe = new Mesh(new BoxGeometry(0.24, 0.2, 0.44), shoeMat);
-      shoe.position.set(lx, 0.12, 0.08);
-      shoe.castShadow = true;
-      const stripe = new Mesh(new BoxGeometry(0.26, 0.08, 0.14), white);
-      stripe.position.set(lx, 0.14, 0.1);
-      const buckle = new Mesh(new BoxGeometry(0.08, 0.08, 0.08), gold);
-      buckle.position.set(lx + (lx > 0 ? 0.12 : -0.12), 0.14, 0.1);
-      group.add(leg, shoe, stripe, buckle);
-    }
-    const torso = new Mesh(new SphereGeometry(0.36 * scale, 12, 10), primary);
-    torso.scale.set(0.92, 1.22, 0.85);
-    torso.position.y = 1.05 * scale;
-    torso.castShadow = true;
-    group.add(torso);
-    const tummy = new Mesh(new SphereGeometry(0.26 * scale, 10, 8), belly);
-    tummy.scale.set(0.85, 1.05, 0.65);
-    tummy.position.set(0, 1.02 * scale, 0.22 * scale);
-    group.add(tummy);
-    const head = new Mesh(new SphereGeometry(0.4 * scale, 14, 12), primary);
-    head.position.y = 1.72 * scale;
-    head.castShadow = true;
-    group.add(head);
-    const muzzle = new Mesh(new SphereGeometry(0.22 * scale, 10, 8), makeMat2(16765606));
-    muzzle.scale.set(1.25, 0.72, 0.85);
-    muzzle.position.set(0, 1.6 * scale, 0.3 * scale);
-    group.add(muzzle);
   }
 
   // christmas_game/ts/textures3d.ts
@@ -34006,6 +41453,1283 @@ void main() {
     tex.colorSpace = SRGBColorSpace;
     return tex;
   }
+  function createSweaterTexture(baseHex, stripeHex = "#fff8e1") {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+    for (let y = 0; y < 256; y += 8) {
+      for (let x = y % 16 === 0 ? 0 : 4; x < 256; x += 8) {
+        ctx.fillRect(x, y, 3, 4);
+      }
+    }
+    ctx.fillStyle = stripeHex;
+    ctx.fillRect(0, 82, 256, 8);
+    ctx.fillRect(0, 146, 256, 8);
+    ctx.strokeStyle = stripeHex;
+    ctx.lineWidth = 3;
+    for (let cx = 32; cx < 256; cx += 64) {
+      for (let i = 0; i < 6; i += 1) {
+        const a = i * Math.PI / 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, 118);
+        ctx.lineTo(cx + Math.cos(a) * 18, 118 + Math.sin(a) * 18);
+        ctx.stroke();
+      }
+    }
+    const tex = new CanvasTexture(canvas);
+    tex.wrapS = RepeatWrapping;
+    tex.wrapT = RepeatWrapping;
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createPlushFurTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "#a6784c";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 380; i += 1) {
+      const x = i * 73 % 256;
+      const y = i * 109 % 256;
+      ctx.strokeStyle = i % 2 === 0 ? "rgba(245, 232, 212, 0.22)" : "rgba(75, 45, 22, 0.2)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 3, y + 9);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 28; i += 1) {
+      const x = (i * 89 + 22) % 236 + 10;
+      const y = (i * 61 + 18) % 236 + 10;
+      const r = 10 + i % 6;
+      ctx.fillStyle = "#52321b";
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * 0.78, i % 5 * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#8a5a34";
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 0.48, r * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const tex = new CanvasTexture(canvas);
+    tex.wrapS = RepeatWrapping;
+    tex.wrapT = RepeatWrapping;
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createSmilingFaceTexture(skinHex = "#ffd5b8", blushHex = "#ff8fa3", browHex = "#4a2e1b") {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = skinHex;
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = blushHex;
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.ellipse(104, 72, 13, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(152, 72, 13, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = browHex;
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(110, 50, 10, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(146, 50, 10, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.strokeStyle = "#7c2d12";
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.arc(128, 70, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    const tex = new CanvasTexture(canvas);
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createPixelOreTexture(oreHex, sparkleHex) {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 16;
+    canvas.height = 16;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const greys = ["#7a7e85", "#6d7178", "#888c94", "#64686f"];
+    for (let y = 0; y < 16; y += 1) {
+      for (let x = 0; x < 16; x += 1) {
+        ctx.fillStyle = greys[(x * 7 + y * 13) % greys.length];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    const orePixels = [
+      [2, 3],
+      [3, 3],
+      [3, 4],
+      [9, 2],
+      [10, 2],
+      [10, 3],
+      [11, 3],
+      [4, 9],
+      [5, 9],
+      [5, 10],
+      [6, 10],
+      [11, 10],
+      [12, 10],
+      [12, 11],
+      [7, 13],
+      [8, 13]
+    ];
+    for (let i = 0; i < orePixels.length; i += 1) {
+      const [ox, oy] = orePixels[i];
+      ctx.fillStyle = i % 3 === 0 ? sparkleHex : oreHex;
+      ctx.fillRect(ox, oy, 1, 1);
+    }
+    const tex = new CanvasTexture(canvas);
+    tex.magFilter = NearestFilter;
+    tex.minFilter = NearestFilter;
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createPixelWoodPlankTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 16;
+    canvas.height = 16;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const tones = ["#a27b4b", "#946d40", "#b08956", "#876136"];
+    for (let y = 0; y < 16; y += 1) {
+      const isSeam = y % 4 === 0;
+      for (let x = 0; x < 16; x += 1) {
+        if (isSeam || x === 8 && y % 8 < 4 || x === 0 && y % 8 >= 4) {
+          ctx.fillStyle = "#5d4021";
+        } else {
+          ctx.fillStyle = tones[(x * 3 + y * 5) % tones.length];
+        }
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    const tex = new CanvasTexture(canvas);
+    tex.magFilter = NearestFilter;
+    tex.minFilter = NearestFilter;
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createSunnySkyDomeTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, "#1d6fd8");
+    grad.addColorStop(0.45, "#59a8f5");
+    grad.addColorStop(0.78, "#bce0ff");
+    grad.addColorStop(1, "#fff3d6");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+    const sun = ctx.createRadialGradient(380, 74, 8, 380, 74, 62);
+    sun.addColorStop(0, "rgba(255, 252, 224, 1)");
+    sun.addColorStop(0.4, "rgba(255, 232, 148, 0.72)");
+    sun.addColorStop(1, "rgba(255, 232, 148, 0)");
+    ctx.fillStyle = sun;
+    ctx.fillRect(300, 6, 160, 140);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    for (const [cx, cy, rx, ry] of [
+      [95, 118, 48, 16],
+      [225, 96, 56, 18],
+      [445, 128, 44, 14],
+      [310, 140, 52, 15]
+    ]) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const tex = new CanvasTexture(canvas);
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createBlizzardSkyDomeTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, "#0b0724");
+    grad.addColorStop(0.35, "#231454");
+    grad.addColorStop(0.7, "#31246e");
+    grad.addColorStop(1, "#1e2a54");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+    const ribbonColors = [
+      "rgba(255, 75, 119, 0.35)",
+      "rgba(255, 215, 106, 0.32)",
+      "rgba(74, 222, 128, 0.36)",
+      "rgba(56, 189, 248, 0.35)",
+      "rgba(192, 132, 252, 0.36)"
+    ];
+    for (let i = 0; i < ribbonColors.length; i += 1) {
+      ctx.strokeStyle = ribbonColors[i];
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      for (let x = 0; x <= 512; x += 24) {
+        const y = 52 + i * 16 + Math.sin(x / 512 * Math.PI * 4 + i * 0.9) * 14;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+    for (let i = 0; i < 85; i += 1) {
+      const sx = i * 67 % 512;
+      const sy = i * 37 % 145;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+    const tex = new CanvasTexture(canvas);
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+
+  // christmas_game/ts/models3d.ts
+  function makeMat(color, opts = {}) {
+    return new MeshStandardMaterial({
+      color,
+      roughness: opts.roughness ?? 0.65,
+      metalness: opts.metalness ?? 0.08,
+      emissive: opts.emissive ?? 0,
+      emissiveIntensity: opts.emissiveIntensity ?? 0
+    });
+  }
+  function addEyes(parent, y, z, sep, irisColor, radius = 0.09) {
+    const eyeGroup = new Group();
+    eyeGroup.position.set(0, y, z);
+    const whiteMat = makeMat(16777215, { roughness: 0.25 });
+    const irisMat = makeMat(irisColor, { emissive: irisColor, emissiveIntensity: 0.25, roughness: 0.2 });
+    const pupilMat = makeMat(1120295, { roughness: 0.15 });
+    for (const sx of [-sep, sep]) {
+      const eye = new Mesh(new SphereGeometry(radius, 10, 8), whiteMat);
+      eye.position.set(sx, 0, 0);
+      eyeGroup.add(eye);
+      const iris = new Mesh(new SphereGeometry(radius * 0.65, 8, 8), irisMat);
+      iris.position.set(sx, 0, radius * 0.55);
+      eyeGroup.add(iris);
+      const pupil = new Mesh(new SphereGeometry(radius * 0.36, 8, 8), pupilMat);
+      pupil.position.set(sx, 0, radius * 0.85);
+      eyeGroup.add(pupil);
+    }
+    parent.add(eyeGroup);
+    return eyeGroup;
+  }
+  function createNameTag(label, accent) {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "rgba(10, 22, 44, 0.84)";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(8, 8, 240, 48, 22);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff8e1";
+    ctx.font = "bold 24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 128, 33);
+    const tex = new CanvasTexture(canvas);
+    tex.colorSpace = SRGBColorSpace;
+    const sprite = new Sprite(
+      new SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    sprite.scale.set(2.1, 0.52, 1);
+    return sprite;
+  }
+  function createSculptedCharacter(id, glowTex, shadowTex) {
+    const group = new Group();
+    let spinPart;
+    let flamePart;
+    let noseGlow;
+    let armPart;
+    let eyeGroup;
+    let tagY = 2.6;
+    let tagLabel = "";
+    let tagColor = "#ffd76a";
+    let shadowR = 0.9;
+    switch (id) {
+      case "rudolph": {
+        tagLabel = "RUDOLPH";
+        tagColor = "#ff4b5c";
+        tagY = 2.95;
+        shadowR = 1.15;
+        const fur = makeMat(9262372);
+        const belly = makeMat(13010498);
+        const antlerMat = makeMat(6043166);
+        const redScarf = makeMat(14231096);
+        const body = new Mesh(new CapsuleGeometry(0.43, 0.84, 6, 12), fur);
+        body.rotation.x = Math.PI / 2;
+        body.position.set(0, 1.15, 0);
+        body.castShadow = true;
+        group.add(body);
+        for (const [lx, lz] of [
+          [-0.3, 0.52],
+          [0.3, 0.52],
+          [-0.3, -0.52],
+          [0.3, -0.52]
+        ]) {
+          const leg = new Mesh(new CapsuleGeometry(0.1, 0.65, 4, 8), fur);
+          leg.position.set(lx, 0.44, lz);
+          leg.castShadow = true;
+          group.add(leg);
+        }
+        const neck = new Mesh(new CapsuleGeometry(0.24, 0.42, 4, 10), fur);
+        neck.position.set(0, 1.72, 0.58);
+        neck.rotation.x = 0.25;
+        group.add(neck);
+        const scarf = new Mesh(new TorusGeometry(0.3, 0.09, 8, 14), redScarf);
+        scarf.rotation.x = Math.PI / 2;
+        scarf.position.set(0, 1.65, 0.58);
+        group.add(scarf);
+        const head = new Mesh(new SphereGeometry(0.38, 12, 10), fur);
+        head.position.set(0, 2.08, 0.78);
+        head.castShadow = true;
+        group.add(head);
+        const snout = new Mesh(new SphereGeometry(0.26, 10, 8), belly);
+        snout.scale.set(0.95, 0.8, 1.25);
+        snout.position.set(0, 1.98, 1.12);
+        group.add(snout);
+        const nose = new Mesh(
+          new SphereGeometry(0.16, 12, 10),
+          makeMat(16719668, { emissive: 16716066, emissiveIntensity: 1.8, roughness: 0.15 })
+        );
+        nose.position.set(0, 2, 1.44);
+        group.add(nose);
+        if (glowTex) {
+          const flare = new Sprite(
+            new SpriteMaterial({
+              map: glowTex,
+              color: 16722748,
+              transparent: true,
+              opacity: 0.85,
+              blending: AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          flare.scale.set(1.5, 1.5, 1);
+          flare.position.set(0, 2, 1.5);
+          group.add(flare);
+          noseGlow = flare;
+        }
+        eyeGroup = addEyes(group, 2.18, 1.08, 0.16, 3900150, 0.075);
+        for (const side of [-1, 1]) {
+          const antlerCurve = new CatmullRomCurve3([
+            new Vector3(side * 0.16, 2.34, 0.74),
+            new Vector3(side * 0.34, 2.66, 0.7),
+            new Vector3(side * 0.58, 2.94, 0.82)
+          ]);
+          const main = new Mesh(new TubeGeometry(antlerCurve, 10, 0.042, 6, false), antlerMat);
+          main.castShadow = true;
+          group.add(main);
+          const tineCurve = new CatmullRomCurve3([
+            new Vector3(side * 0.32, 2.62, 0.72),
+            new Vector3(side * 0.24, 2.86, 0.9)
+          ]);
+          group.add(new Mesh(new TubeGeometry(tineCurve, 6, 0.03, 6, false), antlerMat));
+        }
+        break;
+      }
+      case "hippo": {
+        tagLabel = "CHRISTMAS HIPPO";
+        tagColor = "#ff6f91";
+        tagY = 2.85;
+        shadowR = 1.25;
+        const skin = makeMat(4859160);
+        const suitRed = makeMat(14231096);
+        const whiteFur = makeMat(16317439);
+        const belly = new Mesh(new SphereGeometry(0.92, 14, 12), suitRed);
+        belly.scale.set(1.05, 0.95, 0.95);
+        belly.position.set(0, 1.05, 0);
+        belly.castShadow = true;
+        group.add(belly);
+        const trim = new Mesh(new TorusGeometry(0.84, 0.11, 8, 16), whiteFur);
+        trim.rotation.x = Math.PI / 2;
+        trim.position.y = 0.56;
+        group.add(trim);
+        const shirt = new Mesh(new SphereGeometry(0.54, 10, 10), whiteFur);
+        shirt.position.set(0, 1.05, 0.52);
+        group.add(shirt);
+        for (const sx of [-0.45, 0.45]) {
+          const foot = new Mesh(new CylinderGeometry(0.24, 0.28, 0.42, 10), skin);
+          foot.position.set(sx, 0.22, 0.15);
+          group.add(foot);
+        }
+        const head = new Mesh(new SphereGeometry(0.55, 14, 12), skin);
+        head.position.set(0, 1.98, 0.22);
+        head.castShadow = true;
+        group.add(head);
+        const snout = new Mesh(new SphereGeometry(0.46, 12, 10), skin);
+        snout.scale.set(1.15, 0.78, 1.15);
+        snout.position.set(0, 1.85, 0.72);
+        group.add(snout);
+        for (const tx of [-0.18, 0.18]) {
+          const tooth = new Mesh(new BoxGeometry(0.11, 0.14, 0.1), whiteFur);
+          tooth.position.set(tx, 1.62, 1.08);
+          group.add(tooth);
+        }
+        eyeGroup = addEyes(group, 2.24, 0.64, 0.22, 16766826, 0.085);
+        for (const ex of [-0.44, 0.44]) {
+          const ear = new Mesh(new SphereGeometry(0.12, 8, 8), skin);
+          ear.position.set(ex, 2.42, 0.12);
+          group.add(ear);
+        }
+        const lolliArm = new Group();
+        lolliArm.position.set(0.88, 1.25, 0.4);
+        const stick = new Mesh(new CylinderGeometry(0.03, 0.03, 0.75, 6), whiteFur);
+        stick.position.y = 0.35;
+        lolliArm.add(stick);
+        const candy = new Mesh(
+          new CylinderGeometry(0.26, 0.26, 0.1, 14),
+          makeMat(16724821, { emissive: 9047844, emissiveIntensity: 0.4 })
+        );
+        candy.rotation.x = Math.PI / 2;
+        candy.position.y = 0.76;
+        lolliArm.add(candy);
+        group.add(lolliArm);
+        armPart = lolliArm;
+        break;
+      }
+      case "tom": {
+        tagLabel = "TOM";
+        tagColor = "#60a5fa";
+        tagY = 2.65;
+        const fur = makeMat(7045022);
+        const white = makeMat(15791871);
+        const bowRed = makeMat(14692657);
+        const body = new Mesh(new CapsuleGeometry(0.34, 0.62, 6, 12), fur);
+        body.position.y = 0.92;
+        body.castShadow = true;
+        group.add(body);
+        const tummy = new Mesh(new SphereGeometry(0.3, 10, 8), white);
+        tummy.scale.set(0.85, 1.25, 0.65);
+        tummy.position.set(0, 0.92, 0.24);
+        group.add(tummy);
+        for (const lx of [-0.18, 0.18]) {
+          const leg = new Mesh(new CapsuleGeometry(0.095, 0.28, 4, 8), fur);
+          leg.position.set(lx, 0.26, 0);
+          group.add(leg);
+        }
+        const head = new Mesh(new SphereGeometry(0.42, 14, 12), fur);
+        head.position.y = 1.72;
+        head.castShadow = true;
+        group.add(head);
+        const muzzle = new Mesh(new SphereGeometry(0.24, 10, 8), white);
+        muzzle.scale.set(1.2, 0.85, 0.85);
+        muzzle.position.set(0, 1.62, 0.32);
+        group.add(muzzle);
+        for (const ex of [-0.26, 0.26]) {
+          const ear = new Mesh(new ConeGeometry(0.15, 0.42, 6), fur);
+          ear.position.set(ex, 2.15, 0);
+          ear.rotation.z = ex > 0 ? -0.25 : 0.25;
+          group.add(ear);
+        }
+        const bow = new Mesh(new BoxGeometry(0.34, 0.14, 0.12), bowRed);
+        bow.position.set(0, 1.38, 0.34);
+        group.add(bow);
+        const tomTailCurve = new CatmullRomCurve3([
+          new Vector3(0, 0.62, -0.28),
+          new Vector3(0.08, 0.74, -0.64),
+          new Vector3(-0.06, 1.18, -0.78),
+          new Vector3(0.14, 1.48, -0.62)
+        ]);
+        const tail = new Mesh(new TubeGeometry(tomTailCurve, 14, 0.055, 8, false), fur);
+        group.add(tail);
+        eyeGroup = addEyes(group, 1.8, 0.35, 0.15, 16436245, 0.085);
+        break;
+      }
+      case "jerry": {
+        tagLabel = "JERRY";
+        tagColor = "#ffa63d";
+        tagY = 2.05;
+        shadowR = 0.65;
+        const fur = makeMat(11888949);
+        const belly = makeMat(16111283);
+        const pink = makeMat(16034216);
+        const cheeseMat = makeMat(16766011, { emissive: 11040256, emissiveIntensity: 0.35 });
+        const body = new Mesh(new SphereGeometry(0.34, 12, 10), fur);
+        body.scale.set(0.95, 1.2, 0.9);
+        body.position.y = 0.56;
+        body.castShadow = true;
+        group.add(body);
+        const tummy = new Mesh(new SphereGeometry(0.24, 10, 8), belly);
+        tummy.position.set(0, 0.56, 0.2);
+        group.add(tummy);
+        const head = new Mesh(new SphereGeometry(0.32, 12, 10), fur);
+        head.position.y = 1.12;
+        head.castShadow = true;
+        group.add(head);
+        for (const ex of [-0.34, 0.34]) {
+          const ear = new Mesh(new CylinderGeometry(0.24, 0.24, 0.07, 14), fur);
+          ear.rotation.x = Math.PI / 2;
+          ear.position.set(ex, 1.44, -0.02);
+          group.add(ear);
+          const inner = new Mesh(new CylinderGeometry(0.15, 0.15, 0.08, 12), pink);
+          inner.rotation.x = Math.PI / 2;
+          inner.position.set(ex, 1.44, 0.01);
+          group.add(inner);
+        }
+        const cheese = new Mesh(new ConeGeometry(0.24, 0.42, 3), cheeseMat);
+        cheese.rotation.z = Math.PI / 2;
+        cheese.position.set(0.24, 0.68, 0.34);
+        group.add(cheese);
+        armPart = cheese;
+        eyeGroup = addEyes(group, 1.18, 0.27, 0.11, 3875862, 0.065);
+        break;
+      }
+      case "charmander": {
+        tagLabel = "CHARMANDER";
+        tagColor = "#ff7b29";
+        tagY = 2.45;
+        const orange = makeMat(16742178);
+        const cream = makeMat(16770457);
+        const body = new Mesh(new SphereGeometry(0.48, 14, 12), orange);
+        body.scale.set(0.95, 1.25, 0.95);
+        body.position.y = 0.86;
+        body.castShadow = true;
+        group.add(body);
+        const belly = new Mesh(new SphereGeometry(0.36, 12, 10), cream);
+        belly.scale.set(0.85, 1.1, 0.6);
+        belly.position.set(0, 0.82, 0.28);
+        group.add(belly);
+        const head = new Mesh(new SphereGeometry(0.38, 14, 12), orange);
+        head.position.set(0, 1.62, 0.1);
+        head.castShadow = true;
+        group.add(head);
+        const snout = new Mesh(new SphereGeometry(0.22, 10, 8), orange);
+        snout.scale.set(1.1, 0.78, 1.2);
+        snout.position.set(0, 1.54, 0.42);
+        group.add(snout);
+        for (const lx of [-0.24, 0.24]) {
+          const leg = new Mesh(new CapsuleGeometry(0.13, 0.24, 4, 8), orange);
+          leg.position.set(lx, 0.24, 0.05);
+          group.add(leg);
+        }
+        const charTailCurve = new CatmullRomCurve3([
+          new Vector3(0, 0.56, -0.34),
+          new Vector3(0.18, 0.58, -0.72),
+          new Vector3(0.42, 0.78, -0.92),
+          new Vector3(0.46, 0.98, -0.92)
+        ]);
+        const tail = new Mesh(new TubeGeometry(charTailCurve, 12, 0.11, 8, false), orange);
+        tail.castShadow = true;
+        group.add(tail);
+        const flameGroup = new Group();
+        flameGroup.position.set(0.46, 0.96, -0.92);
+        const outerFlame = new Mesh(
+          new ConeGeometry(0.22, 0.58, 8),
+          makeMat(16726815, { emissive: 16726815, emissiveIntensity: 1.8 })
+        );
+        const innerFlame = new Mesh(
+          new ConeGeometry(0.12, 0.36, 8),
+          makeMat(16771670, { emissive: 16771670, emissiveIntensity: 2 })
+        );
+        innerFlame.position.y = -0.05;
+        flameGroup.add(outerFlame, innerFlame);
+        if (glowTex) {
+          const glow = new Sprite(
+            new SpriteMaterial({
+              map: glowTex,
+              color: 16747563,
+              transparent: true,
+              opacity: 0.85,
+              blending: AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          glow.scale.set(1.7, 1.7, 1);
+          flameGroup.add(glow);
+        }
+        group.add(flameGroup);
+        flamePart = flameGroup;
+        eyeGroup = addEyes(group, 1.68, 0.42, 0.15, 3718648, 0.085);
+        break;
+      }
+      case "jigglypuff": {
+        tagLabel = "JIGGLYPUFF";
+        tagColor = "#ff9ed2";
+        tagY = 2.45;
+        const pink = makeMat(16757721, { roughness: 0.45 });
+        const darkEar = makeMat(4857142);
+        const puff = new Mesh(new SphereGeometry(0.68, 16, 14), pink);
+        puff.position.y = 1.05;
+        puff.castShadow = true;
+        group.add(puff);
+        const curl = new Mesh(new TorusGeometry(0.18, 0.075, 8, 12, Math.PI * 1.4), pink);
+        curl.position.set(0, 1.62, 0.46);
+        group.add(curl);
+        for (const ex of [-0.42, 0.42]) {
+          const ear = new Mesh(new ConeGeometry(0.24, 0.48, 6), pink);
+          ear.position.set(ex, 1.68, 0);
+          ear.rotation.z = ex > 0 ? -0.45 : 0.45;
+          group.add(ear);
+          const inner = new Mesh(new ConeGeometry(0.13, 0.28, 6), darkEar);
+          inner.position.set(ex * 0.96, 1.66, 0.08);
+          inner.rotation.z = ex > 0 ? -0.45 : 0.45;
+          group.add(inner);
+        }
+        const micGroup = new Group();
+        micGroup.position.set(0.68, 1.05, 0.34);
+        const micBody = new Mesh(new CylinderGeometry(0.06, 0.06, 0.42, 8), makeMat(2853438));
+        const micTip = new Mesh(new SphereGeometry(0.11, 8, 8), makeMat(2042167));
+        micTip.position.y = 0.24;
+        micGroup.add(micBody, micTip);
+        group.add(micGroup);
+        armPart = micGroup;
+        eyeGroup = addEyes(group, 1.15, 0.62, 0.24, 3003583, 0.14);
+        break;
+      }
+      case "mewtwo": {
+        tagLabel = "MEWTWO";
+        tagColor = "#c49bff";
+        tagY = 3.25;
+        shadowR = 1.1;
+        const pale = makeMat(14867184, { roughness: 0.38 });
+        const purple = makeMat(9067765, { emissive: 4988309, emissiveIntensity: 0.55, roughness: 0.25 });
+        const torso = new Mesh(new CapsuleGeometry(0.26, 0.64, 6, 12), pale);
+        torso.position.y = 1.48;
+        torso.castShadow = true;
+        group.add(torso);
+        const hips = new Mesh(new SphereGeometry(0.44, 12, 10), purple);
+        hips.position.y = 0.95;
+        group.add(hips);
+        const head = new Mesh(new SphereGeometry(0.36, 14, 12), pale);
+        head.scale.set(0.95, 1.12, 1.05);
+        head.position.y = 2.22;
+        head.castShadow = true;
+        group.add(head);
+        for (const hx of [-0.18, 0.18]) {
+          const horn = new Mesh(new CylinderGeometry(0.06, 0.09, 0.36, 8), pale);
+          horn.position.set(hx, 2.6, -0.05);
+          horn.rotation.z = hx > 0 ? -0.2 : 0.2;
+          group.add(horn);
+        }
+        const mewTailCurve = new CatmullRomCurve3([
+          new Vector3(0, 0.88, -0.3),
+          new Vector3(0.25, 0.62, -0.82),
+          new Vector3(0.45, 1.15, -1.12),
+          new Vector3(0.15, 1.72, -0.88)
+        ]);
+        const tail = new Mesh(new TubeGeometry(mewTailCurve, 16, 0.11, 8, false), purple);
+        group.add(tail);
+        const ringGroup = new Group();
+        ringGroup.position.y = 1.55;
+        const ringMat = makeMat(12884991, { emissive: 10182117, emissiveIntensity: 1.5 });
+        const r1 = new Mesh(new TorusGeometry(1.05, 0.055, 8, 24), ringMat);
+        r1.rotation.x = Math.PI / 2.4;
+        const r2 = new Mesh(new TorusGeometry(0.88, 0.045, 8, 24), ringMat);
+        r2.rotation.y = Math.PI / 3;
+        ringGroup.add(r1, r2);
+        group.add(ringGroup);
+        spinPart = ringGroup;
+        if (glowTex) {
+          const aura = new Sprite(
+            new SpriteMaterial({
+              map: glowTex,
+              color: 11032055,
+              transparent: true,
+              opacity: 0.55,
+              blending: AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          aura.scale.set(3.2, 3.2, 1);
+          aura.position.y = 1.65;
+          group.add(aura);
+        }
+        eyeGroup = addEyes(group, 2.26, 0.33, 0.14, 11032055, 0.08);
+        break;
+      }
+      case "snow_golem": {
+        tagLabel = "SNOW-GOLEM";
+        tagColor = "#62e2ff";
+        tagY = 3.2;
+        shadowR = 1.25;
+        const snow = makeMat(15595519, { roughness: 0.78 });
+        const goldKey = makeMat(16766011, { metalness: 0.6, roughness: 0.25, emissive: 9067264, emissiveIntensity: 0.4 });
+        const carrot = makeMat(16743209);
+        const base = new Mesh(new SphereGeometry(0.88, 14, 12), snow);
+        base.position.y = 0.82;
+        base.castShadow = true;
+        group.add(base);
+        const mid = new Mesh(new SphereGeometry(0.64, 14, 12), snow);
+        mid.position.y = 1.85;
+        mid.castShadow = true;
+        group.add(mid);
+        const head = new Mesh(new SphereGeometry(0.46, 14, 12), snow);
+        head.position.y = 2.66;
+        head.castShadow = true;
+        group.add(head);
+        const nose = new Mesh(new ConeGeometry(0.11, 0.48, 8), carrot);
+        nose.rotation.x = Math.PI / 2;
+        nose.position.set(0, 2.64, 0.54);
+        group.add(nose);
+        const keyGroup = new Group();
+        keyGroup.position.set(0, 3.28, 0);
+        const stem = new Mesh(new CylinderGeometry(0.06, 0.06, 0.45, 8), goldKey);
+        const loopL = new Mesh(new TorusGeometry(0.22, 0.06, 8, 14), goldKey);
+        loopL.position.set(-0.22, 0.22, 0);
+        const loopR = new Mesh(new TorusGeometry(0.22, 0.06, 8, 14), goldKey);
+        loopR.position.set(0.22, 0.22, 0);
+        keyGroup.add(stem, loopL, loopR);
+        group.add(keyGroup);
+        spinPart = keyGroup;
+        eyeGroup = addEyes(group, 2.74, 0.41, 0.16, 3718648, 0.085);
+        break;
+      }
+      case "santa": {
+        tagLabel = "SANTA CLAUS";
+        tagColor = "#ff6f91";
+        tagY = 3.1;
+        shadowR = 1.15;
+        const red = makeMat(14229554);
+        const white = makeMat(16317439);
+        const beltMat = makeMat(2042167);
+        const gold = makeMat(16766826, { metalness: 0.6, roughness: 0.25 });
+        const santaFaceTex = createSmilingFaceTexture("#ffd5b8", "#ff8fa3", "#f8fbff");
+        const skin = new MeshStandardMaterial({
+          color: santaFaceTex ? 16777215 : 16766392,
+          map: santaFaceTex,
+          roughness: 0.62
+        });
+        const belly = new Mesh(new SphereGeometry(0.84, 14, 12), red);
+        belly.scale.set(1.05, 1.12, 1);
+        belly.position.y = 1.05;
+        belly.castShadow = true;
+        group.add(belly);
+        const belt = new Mesh(new CylinderGeometry(0.87, 0.87, 0.2, 16), beltMat);
+        belt.position.y = 0.95;
+        group.add(belt);
+        const buckle = new Mesh(new BoxGeometry(0.32, 0.28, 0.14), gold);
+        buckle.position.set(0, 0.95, 0.84);
+        group.add(buckle);
+        const head = new Mesh(new SphereGeometry(0.42, 16, 12), skin);
+        head.position.y = 2.02;
+        head.rotation.y = -Math.PI / 2;
+        head.castShadow = true;
+        group.add(head);
+        const beard = new Mesh(new ConeGeometry(0.42, 0.72, 12), white);
+        beard.rotation.x = Math.PI;
+        beard.position.set(0, 1.66, 0.26);
+        group.add(beard);
+        const brim = new Mesh(new TorusGeometry(0.42, 0.11, 8, 16), white);
+        brim.rotation.x = Math.PI / 2;
+        brim.position.y = 2.3;
+        group.add(brim);
+        const hat = new Mesh(new ConeGeometry(0.42, 0.76, 12), red);
+        hat.position.set(0.06, 2.66, -0.05);
+        hat.rotation.z = -0.18;
+        group.add(hat);
+        const pom = new Mesh(new SphereGeometry(0.14, 10, 8), white);
+        pom.position.set(0.22, 3.04, -0.08);
+        group.add(pom);
+        const arm = new Group();
+        arm.position.set(0.84, 1.48, 0.1);
+        const sleeve = new Mesh(new CapsuleGeometry(0.15, 0.45, 4, 8), red);
+        sleeve.position.y = 0.24;
+        const mitten = new Mesh(new SphereGeometry(0.16, 8, 8), white);
+        mitten.position.y = 0.58;
+        arm.add(sleeve, mitten);
+        group.add(arm);
+        armPart = arm;
+        eyeGroup = addEyes(group, 2.08, 0.37, 0.15, 3900150, 0.075);
+        break;
+      }
+      case "grinch": {
+        tagLabel = "THE GRINCH";
+        tagColor = "#6ce86a";
+        tagY = 3.65;
+        shadowR = 1.25;
+        const green = makeMat(5424205, { emissive: 1460758, emissiveIntensity: 0.25 });
+        const red = makeMat(14229554);
+        const white = makeMat(16317439);
+        const tummy = new Mesh(new SphereGeometry(0.82, 14, 12), green);
+        tummy.scale.set(0.95, 1.15, 0.9);
+        tummy.position.y = 1.05;
+        tummy.castShadow = true;
+        group.add(tummy);
+        const chest = new Mesh(new CapsuleGeometry(0.44, 0.52, 6, 12), green);
+        chest.position.y = 1.85;
+        group.add(chest);
+        const head = new Mesh(new SphereGeometry(0.46, 14, 12), green);
+        head.scale.set(0.95, 1.18, 0.95);
+        head.position.y = 2.55;
+        head.castShadow = true;
+        group.add(head);
+        const brim = new Mesh(new TorusGeometry(0.32, 0.08, 8, 14), white);
+        brim.rotation.x = Math.PI / 2;
+        brim.position.set(0, 3.04, 0);
+        group.add(brim);
+        const hat = new Mesh(new ConeGeometry(0.32, 0.65, 10), red);
+        hat.position.set(0.08, 3.36, 0);
+        hat.rotation.z = -0.22;
+        group.add(hat);
+        const pom = new Mesh(new SphereGeometry(0.11, 8, 8), white);
+        pom.position.set(0.22, 3.68, 0);
+        group.add(pom);
+        eyeGroup = addEyes(group, 2.64, 0.41, 0.16, 16769075, 0.095);
+        const browMat = makeMat(1457431);
+        for (const sx of [-0.18, 0.18]) {
+          const brow = new Mesh(new BoxGeometry(0.24, 0.06, 0.08), browMat);
+          brow.position.set(sx, 2.8, 0.44);
+          brow.rotation.z = sx > 0 ? 0.35 : -0.35;
+          group.add(brow);
+        }
+        const arm = new Group();
+        arm.position.set(0.68, 1.98, 0.12);
+        const limb = new Mesh(new CapsuleGeometry(0.11, 0.65, 4, 8), green);
+        limb.position.y = 0.25;
+        arm.add(limb);
+        group.add(arm);
+        armPart = arm;
+        break;
+      }
+    }
+    const tag = createNameTag(tagLabel, tagColor);
+    if (tag) {
+      tag.position.set(0, tagY, 0);
+      group.add(tag);
+    }
+    const shadow = new Mesh(
+      new PlaneGeometry(shadowR * 2, shadowR * 2),
+      new MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false
+      })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.05;
+    return {
+      id,
+      group,
+      shadow,
+      spinPart,
+      flamePart,
+      noseGlow,
+      armPart,
+      eyeGroup,
+      baseY: id === "grinch" ? 2.8 : 0
+    };
+  }
+  function createSculptedSaber(glowTex, shadowTex) {
+    const group = new Group();
+    const furTex = createPlushFurTexture();
+    const fur = new MeshStandardMaterial({
+      color: furTex ? 16777215 : 10251844,
+      map: furTex,
+      roughness: 0.84
+    });
+    const spotMat = makeMat(4927001, { roughness: 0.82 });
+    const cream = makeMat(16117734, { roughness: 0.85 });
+    const pinkNose = makeMat(16029609, { roughness: 0.4 });
+    const fangMat = makeMat(16776952, { roughness: 0.3 });
+    const body = new Mesh(new CapsuleGeometry(0.38, 0.56, 8, 14), fur);
+    body.rotation.x = Math.PI / 2;
+    body.position.set(0, 0.62, 0);
+    body.castShadow = true;
+    group.add(body);
+    for (const [sx, sy, sz] of [
+      [-0.32, 0.74, -0.1],
+      [0.32, 0.72, 0.08],
+      [-0.28, 0.7, 0.25],
+      [0.26, 0.76, -0.22],
+      [0, 0.94, -0.05]
+    ]) {
+      const spot = new Mesh(new SphereGeometry(0.11, 8, 6), spotMat);
+      spot.scale.set(1, 0.6, 1.2);
+      spot.position.set(sx, sy, sz);
+      group.add(spot);
+    }
+    const ruff = new Mesh(new TorusGeometry(0.32, 0.12, 8, 14), cream);
+    ruff.position.set(0, 0.84, 0.48);
+    group.add(ruff);
+    const head = new Mesh(new SphereGeometry(0.35, 14, 12), fur);
+    head.position.set(0, 0.94, 0.68);
+    head.castShadow = true;
+    group.add(head);
+    const muzzle = new Mesh(new SphereGeometry(0.2, 10, 8), cream);
+    muzzle.scale.set(1.15, 0.82, 1);
+    muzzle.position.set(0, 0.84, 0.96);
+    group.add(muzzle);
+    const nose = new Mesh(new SphereGeometry(0.085, 10, 8), pinkNose);
+    nose.scale.set(1.2, 0.85, 0.85);
+    nose.position.set(0, 0.9, 1.13);
+    group.add(nose);
+    for (const fx of [-0.11, 0.11]) {
+      const fang = new Mesh(new ConeGeometry(0.055, 0.3, 8), fangMat);
+      fang.rotation.x = Math.PI + 0.15;
+      fang.position.set(fx, 0.68, 1.04);
+      group.add(fang);
+    }
+    for (const ex of [-0.24, 0.24]) {
+      const ear = new Mesh(new SphereGeometry(0.12, 8, 8), spotMat);
+      ear.scale.set(1, 1.15, 0.6);
+      ear.position.set(ex, 1.24, 0.62);
+      group.add(ear);
+    }
+    const saberEyes = addEyes(group, 1, 0.96, 0.15, 11817737, 0.085);
+    const paws = [];
+    for (const [px2, pz2] of [
+      [-0.24, 0.38],
+      [0.24, 0.38],
+      [-0.24, -0.36],
+      [0.24, -0.36]
+    ]) {
+      const pawGroup = new Group();
+      pawGroup.position.set(px2, 0.44, pz2);
+      const leg = new Mesh(new CapsuleGeometry(0.1, 0.18, 4, 8), fur);
+      leg.position.y = -0.15;
+      leg.castShadow = true;
+      const sock = new Mesh(new SphereGeometry(0.12, 8, 8), cream);
+      sock.scale.set(1, 0.72, 1.25);
+      sock.position.set(0, -0.34, 0.04);
+      pawGroup.add(leg, sock);
+      group.add(pawGroup);
+      paws.push(pawGroup);
+    }
+    const tail = new Group();
+    tail.position.set(0, 0.72, -0.58);
+    const tailCurve = new CatmullRomCurve3([
+      new Vector3(0, 0, 0),
+      new Vector3(0, 0.14, -0.24),
+      new Vector3(0, 0.38, -0.38),
+      new Vector3(0, 0.56, -0.28)
+    ]);
+    const tailMesh = new Mesh(new TubeGeometry(tailCurve, 12, 0.068, 8, false), fur);
+    tailMesh.castShadow = true;
+    const tailTip = new Mesh(new SphereGeometry(0.085, 8, 8), spotMat);
+    tailTip.position.set(0, 0.56, -0.28);
+    tail.add(tailMesh, tailTip);
+    group.add(tail);
+    if (glowTex) {
+      const aura = new Sprite(
+        new SpriteMaterial({
+          map: glowTex,
+          color: 16769149,
+          transparent: true,
+          opacity: 0.42,
+          blending: AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      aura.scale.set(1.9, 1.9, 1);
+      aura.position.set(0, 0.75, 0.2);
+      group.add(aura);
+    }
+    const tag = createNameTag("SABER", "#ffd76a");
+    if (tag) {
+      tag.scale.set(1.5, 0.38, 1);
+      tag.position.set(0, 1.72, 0.4);
+      group.add(tag);
+    }
+    const shadow = new Mesh(
+      new PlaneGeometry(1.5, 1.5),
+      new MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.68,
+        depthWrite: false
+      })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.04;
+    group.add(shadow);
+    return { group, tail, paws, eyeGroup: saberEyes };
+  }
+
+  // christmas_game/ts/sonic3d.ts
+  function makeMat2(color, opts = {}) {
+    return new MeshStandardMaterial({
+      color,
+      roughness: opts.roughness ?? 0.55,
+      metalness: opts.metalness ?? 0.1,
+      emissive: opts.emissive ?? 0,
+      emissiveIntensity: opts.emissiveIntensity ?? 0
+    });
+  }
+  function createTag(label, accent) {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 56;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "rgba(10, 22, 48, 0.86)";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(10, 8, 236, 40, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff8e1";
+    ctx.font = "bold 22px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 128, 29);
+    const tex = new CanvasTexture(canvas);
+    tex.colorSpace = SRGBColorSpace;
+    const sprite = new Sprite(
+      new SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    sprite.scale.set(2, 0.45, 1);
+    return sprite;
+  }
+  function addSonicEyes(parent, y, z, irisColor) {
+    const eyeGroup = new Group();
+    eyeGroup.position.set(0, y, z);
+    const whiteMat = makeMat2(16777215, { roughness: 0.2 });
+    const irisMat = makeMat2(irisColor, { emissive: irisColor, emissiveIntensity: 0.3 });
+    const pupilMat = makeMat2(1120295, { roughness: 0.15 });
+    for (const sx of [-0.14, 0.14]) {
+      const eye = new Mesh(new SphereGeometry(0.11, 10, 8), whiteMat);
+      eye.scale.set(0.85, 1.35, 0.7);
+      eye.position.set(sx, 0, 0);
+      eyeGroup.add(eye);
+      const iris = new Mesh(new SphereGeometry(0.07, 8, 8), irisMat);
+      iris.scale.set(0.85, 1.25, 0.7);
+      iris.position.set(sx, 0, 0.06);
+      eyeGroup.add(iris);
+      const pupil = new Mesh(new SphereGeometry(0.04, 8, 8), pupilMat);
+      pupil.position.set(sx, 0, 0.1);
+      eyeGroup.add(pupil);
+    }
+    parent.add(eyeGroup);
+    return eyeGroup;
+  }
+  function createSonicCharacter(id, shadowTex) {
+    const group = new Group();
+    let spinPart;
+    let armPart;
+    let eyeGroup;
+    const white = makeMat2(16777215, { roughness: 0.4 });
+    const peach = makeMat2(16765606, { roughness: 0.6 });
+    const redShoe = makeMat2(14689330, { roughness: 0.4 });
+    const goldBuckle = makeMat2(16766826, { metalness: 0.6, roughness: 0.25 });
+    let tagLabel = "SONIC";
+    let tagColor = "#38bdf8";
+    if (id === "sonic") {
+      tagLabel = "SONIC";
+      tagColor = "#38bdf8";
+      const blue = makeMat2(1920728, { emissive: 730485, emissiveIntensity: 0.22 });
+      buildBaseBody(group, blue, peach, redShoe, white, goldBuckle);
+      for (const [qx, qy, qz, rx, rz] of [
+        [0, 1.85, -0.45, -0.7, 0],
+        [0, 1.58, -0.52, -1.05, 0],
+        [-0.24, 1.72, -0.4, -0.8, 0.35],
+        [0.24, 1.72, -0.4, -0.8, -0.35]
+      ]) {
+        const quill = new Mesh(new ConeGeometry(0.18, 0.68, 8), blue);
+        quill.position.set(qx, qy, qz);
+        quill.rotation.set(rx, 0, rz);
+        quill.castShadow = true;
+        group.add(quill);
+      }
+      for (const ex of [-0.26, 0.26]) {
+        const ear = new Mesh(new ConeGeometry(0.12, 0.3, 6), blue);
+        ear.position.set(ex, 2.08, 0.05);
+        ear.rotation.z = ex > 0 ? -0.35 : 0.35;
+        group.add(ear);
+      }
+      const nose = new Mesh(new SphereGeometry(0.06, 8, 8), makeMat2(1120295));
+      nose.position.set(0, 1.66, 0.48);
+      group.add(nose);
+      eyeGroup = addSonicEyes(group, 1.76, 0.38, 2278750);
+      const arm = new Group();
+      arm.position.set(0.45, 1.25, 0.05);
+      const limb = new Mesh(new CapsuleGeometry(0.065, 0.34, 4, 8), peach);
+      limb.position.y = 0.2;
+      const glove = new Mesh(new SphereGeometry(0.14, 10, 8), white);
+      glove.position.y = 0.46;
+      arm.add(limb, glove);
+      group.add(arm);
+      armPart = arm;
+    } else if (id === "tails") {
+      tagLabel = "TAILS";
+      tagColor = "#f59e0b";
+      const orange = makeMat2(16096779, { emissive: 7877903, emissiveIntensity: 0.18 });
+      buildBaseBody(group, orange, white, redShoe, white, goldBuckle, 0.92);
+      for (const ex of [-0.28, 0.28]) {
+        const ear = new Mesh(new ConeGeometry(0.17, 0.44, 6), orange);
+        ear.position.set(ex, 2.04, 0.02);
+        ear.rotation.z = ex > 0 ? -0.3 : 0.3;
+        group.add(ear);
+      }
+      const twinTails = new Group();
+      twinTails.position.set(0, 0.95, -0.42);
+      for (const side of [-1, 1]) {
+        const tGroup = new Group();
+        const tailCurve = new CatmullRomCurve3([
+          new Vector3(0, 0, 0),
+          new Vector3(side * 0.22, 0.06, -0.34),
+          new Vector3(side * 0.34, -0.05, -0.68)
+        ]);
+        const tailMain = new Mesh(new TubeGeometry(tailCurve, 10, 0.13, 8, false), orange);
+        const tip = new Mesh(new SphereGeometry(0.15, 8, 8), white);
+        tip.scale.set(0.9, 0.9, 1.4);
+        tip.position.set(side * 0.36, -0.06, -0.76);
+        tGroup.add(tailMain, tip);
+        twinTails.add(tGroup);
+      }
+      group.add(twinTails);
+      spinPart = twinTails;
+      const nose = new Mesh(new SphereGeometry(0.055, 8, 8), makeMat2(1120295));
+      nose.position.set(0, 1.56, 0.44);
+      group.add(nose);
+      eyeGroup = addSonicEyes(group, 1.66, 0.36, 3718648);
+    } else if (id === "knuckles") {
+      tagLabel = "KNUCKLES";
+      tagColor = "#ef4444";
+      const crimson = makeMat2(14427686, { emissive: 8330525, emissiveIntensity: 0.2 });
+      const greenShoe = makeMat2(1483594, { roughness: 0.45 });
+      buildBaseBody(group, crimson, crimson, greenShoe, white, goldBuckle, 1.04);
+      const crescent = new Mesh(new TorusGeometry(0.18, 0.045, 6, 12, Math.PI), white);
+      crescent.rotation.z = Math.PI;
+      crescent.position.set(0, 1.24, 0.34);
+      group.add(crescent);
+      for (const [qx, qz, dx] of [
+        [-0.34, -0.06, -0.14],
+        [0.34, -0.06, 0.14],
+        [-0.22, -0.32, -0.08],
+        [0.22, -0.32, 0.08]
+      ]) {
+        const dreadCurve = new CatmullRomCurve3([
+          new Vector3(qx * 0.72, 1.94, qz * 0.7),
+          new Vector3(qx, 1.62, qz - 0.06),
+          new Vector3(qx + dx, 1.24, qz - 0.12)
+        ]);
+        const dread = new Mesh(new TubeGeometry(dreadCurve, 8, 0.1, 8, false), crimson);
+        group.add(dread);
+      }
+      const fistArm = new Group();
+      fistArm.position.set(0.52, 1.2, 0.18);
+      const glove = new Mesh(new SphereGeometry(0.22, 10, 8), white);
+      const spike1 = new Mesh(new ConeGeometry(0.05, 0.16, 6), white);
+      spike1.rotation.x = Math.PI / 2;
+      spike1.position.set(-0.07, 0.04, 0.22);
+      const spike2 = new Mesh(new ConeGeometry(0.05, 0.16, 6), white);
+      spike2.rotation.x = Math.PI / 2;
+      spike2.position.set(0.07, 0.04, 0.22);
+      fistArm.add(glove, spike1, spike2);
+      group.add(fistArm);
+      armPart = fistArm;
+      const leftFist = new Mesh(new SphereGeometry(0.21, 10, 8), white);
+      leftFist.position.set(-0.5, 1.12, 0.18);
+      group.add(leftFist);
+      eyeGroup = addSonicEyes(group, 1.82, 0.38, 11032055);
+    } else {
+      tagLabel = "AMY ROSE";
+      tagColor = "#f472b6";
+      const pink = makeMat2(16020150, { emissive: 8591427, emissiveIntensity: 0.18 });
+      const dressRed = makeMat2(14753096, { roughness: 0.45 });
+      buildBaseBody(group, pink, dressRed, dressRed, white, goldBuckle, 0.96);
+      const skirt = new Mesh(new ConeGeometry(0.46, 0.65, 12), dressRed);
+      skirt.position.y = 0.86;
+      skirt.castShadow = true;
+      group.add(skirt);
+      const hem = new Mesh(new TorusGeometry(0.45, 0.06, 6, 14), white);
+      hem.rotation.x = Math.PI / 2;
+      hem.position.y = 0.56;
+      group.add(hem);
+      const band = new Mesh(new TorusGeometry(0.36, 0.055, 6, 16, Math.PI), dressRed);
+      band.position.set(0, 1.82, 0.06);
+      group.add(band);
+      const hammerArm = new Group();
+      hammerArm.position.set(0.5, 1.25, 0.14);
+      const handle = new Mesh(new CylinderGeometry(0.045, 0.045, 0.95, 8), goldBuckle);
+      handle.position.y = 0.35;
+      const headRed = new Mesh(new CylinderGeometry(0.26, 0.26, 0.65, 12), dressRed);
+      headRed.rotation.z = Math.PI / 2;
+      headRed.position.y = 0.86;
+      const capL = new Mesh(new CylinderGeometry(0.27, 0.27, 0.1, 12), goldBuckle);
+      capL.rotation.z = Math.PI / 2;
+      capL.position.set(-0.32, 0.86, 0);
+      const capR = new Mesh(new CylinderGeometry(0.27, 0.27, 0.1, 12), goldBuckle);
+      capR.rotation.z = Math.PI / 2;
+      capR.position.set(0.32, 0.86, 0);
+      hammerArm.add(handle, headRed, capL, capR);
+      group.add(hammerArm);
+      armPart = hammerArm;
+      eyeGroup = addSonicEyes(group, 1.72, 0.37, 2278750);
+    }
+    const tag = createTag(tagLabel, tagColor);
+    if (tag) {
+      tag.position.set(0, 2.55, 0);
+      group.add(tag);
+    }
+    const shadow = new Mesh(
+      new PlaneGeometry(1.7, 1.7),
+      new MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false
+      })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.05;
+    return { id, group, spinPart, armPart, eyeGroup, shadow };
+  }
+  function buildBaseBody(group, primary, belly, shoeMat, white, gold, scale = 1) {
+    for (const lx of [-0.16, 0.16]) {
+      const leg = new Mesh(new CapsuleGeometry(0.075, 0.42 * scale, 4, 8), primary);
+      leg.position.set(lx, 0.42 * scale, 0);
+      leg.castShadow = true;
+      const shoe = new Mesh(new CapsuleGeometry(0.12, 0.24, 6, 8), shoeMat);
+      shoe.rotation.x = Math.PI / 2;
+      shoe.position.set(lx, 0.13, 0.08);
+      shoe.castShadow = true;
+      const stripe = new Mesh(new BoxGeometry(0.25, 0.08, 0.14), white);
+      stripe.position.set(lx, 0.14, 0.1);
+      const buckle = new Mesh(new BoxGeometry(0.08, 0.08, 0.08), gold);
+      buckle.position.set(lx + (lx > 0 ? 0.12 : -0.12), 0.14, 0.1);
+      group.add(leg, shoe, stripe, buckle);
+    }
+    const torso = new Mesh(new SphereGeometry(0.36 * scale, 12, 10), primary);
+    torso.scale.set(0.92, 1.22, 0.85);
+    torso.position.y = 1.05 * scale;
+    torso.castShadow = true;
+    group.add(torso);
+    const tummy = new Mesh(new SphereGeometry(0.26 * scale, 10, 8), belly);
+    tummy.scale.set(0.85, 1.05, 0.65);
+    tummy.position.set(0, 1.02 * scale, 0.22 * scale);
+    group.add(tummy);
+    const head = new Mesh(new SphereGeometry(0.4 * scale, 14, 12), primary);
+    head.position.y = 1.72 * scale;
+    head.castShadow = true;
+    group.add(head);
+    const muzzle = new Mesh(new SphereGeometry(0.22 * scale, 10, 8), makeMat2(16765606));
+    muzzle.scale.set(1.25, 0.72, 0.85);
+    muzzle.position.set(0, 1.6 * scale, 0.3 * scale);
+    group.add(muzzle);
+  }
 
   // christmas_game/ts/renderer3d.ts
   var CAMERA_PRESETS = {
@@ -34013,18 +42737,42 @@ void main() {
     normal: { followDist: 5.4, height: 3.25, shoulderRight: 0.72, label: "Cam: Normal" },
     wide: { followDist: 7.6, height: 4.55, shoulderRight: 0.6, label: "Cam: Wide" }
   };
+  var SKY_THEMES = {
+    starlight: { label: "Sky: Starlight" },
+    sunny_day: { label: "Sky: Sunny Snow" },
+    rainbow_blizzard: { label: "Sky: Blizzard" }
+  };
   var ChristmasRenderer3D = class {
     constructor(canvas) {
       this.renderer = null;
       this.hasSkyDome = false;
+      this.skyMesh = null;
+      this.starlightSkyTex = null;
+      this.sunnySkyTex = null;
+      this.blizzardSkyTex = null;
+      this.hemiLight = null;
+      this.moonLight = null;
+      this.rimLight = null;
+      this.skyTheme = "starlight";
       this.lamppostCount = 0;
       this.snowmanCount = 0;
       this.glowTex = null;
       this.shadowTex = null;
+      this.johnSweaterTex = null;
+      this.lukeSweaterTex = null;
+      this.snowflakeTex = null;
+      this.fairytaleDetailCount = 0;
+      this.minecraftDetailCount = 0;
+      this.minecraftTorchFlames = [];
+      this.glbLoadedSlots = [];
       this.treeLights = [];
       this.treeStar = null;
       this.treeOrnaments = /* @__PURE__ */ new Map();
+      this.heroScarfTail = null;
+      this.shovelBladeMat = null;
+      this.shovelDiamondHalo = null;
       this.shovelSnowHeap = null;
+      this.heroCrownGroup = null;
       this.saberRig = null;
       this.cameraPreset = "normal";
       this.lastCameraDistFromHero = 0;
@@ -34044,7 +42792,14 @@ void main() {
       this.friendshipBeam = null;
       this.mcTrophyGroup = null;
       this.spaceNeedleElevator = null;
+      this.seattleGreatWheel = null;
+      this.seattleGondolas = [];
       this.hasSpaceNeedle = false;
+      this.hasSeattleGreatWheel = false;
+      this.hasJapanPokemonBackdrop = false;
+      this.japanLandmarkCount = 0;
+      this.sakuraPetals = [];
+      this.speedTrailTimer = 0;
       this.auroraMesh = null;
       this.auroraBaseZ = [];
       this.footprints = [];
@@ -34052,10 +42807,14 @@ void main() {
       this.lastFootZ = 11.5;
       this.footLeftToggle = false;
       this.fireworkTimer = 0.4;
+      this.seattleFwTimer = 0.2;
       this.sculptedCharacters = /* @__PURE__ */ new Map();
       this.minecraftRigs = /* @__PURE__ */ new Map();
       this.sonicRigs = /* @__PURE__ */ new Map();
       this.sonicRingMeshes = /* @__PURE__ */ new Map();
+      this.secretLetterMeshes = /* @__PURE__ */ new Map();
+      this.jumpSpringMeshes = /* @__PURE__ */ new Map();
+      this.snowmanPadMeshes = /* @__PURE__ */ new Map();
       this.dugPileMeshes = /* @__PURE__ */ new Map();
       this.snowflakeMeshes = /* @__PURE__ */ new Map();
       this.targetMeshes = /* @__PURE__ */ new Map();
@@ -34085,6 +42844,10 @@ void main() {
       this.brotherGroup = new Group();
       this.brotherCoatMat = new MeshStandardMaterial({ color: 14231096, roughness: 0.62 });
       this.brotherScarfMat = new MeshStandardMaterial({ color: 16766826, roughness: 0.55 });
+      this.brotherLeftLeg = new Group();
+      this.brotherRightLeg = new Group();
+      this.brotherRightArm = new Group();
+      this.brotherLauncher = new Group();
       this.pawGroup = new Group();
       this.scene.add(this.pawGroup);
       let ok = false;
@@ -34112,6 +42875,19 @@ void main() {
       this.toneMappingFilmic = ok;
       this.glowTex = createGlowSpriteTexture();
       this.shadowTex = createShadowDiscTexture();
+      this.snowflakeTex = createSnowflakeParticleTexture();
+      this.johnSweaterTex = createSweaterTexture("#2563eb", "#fff8e1");
+      this.lukeSweaterTex = createSweaterTexture("#d92638", "#fef3c7");
+      if (this.johnSweaterTex) {
+        this.heroCoatMat.color.setHex(16777215);
+        this.heroCoatMat.map = this.johnSweaterTex;
+        this.heroCoatMat.needsUpdate = true;
+      }
+      if (this.lukeSweaterTex) {
+        this.brotherCoatMat.color.setHex(16777215);
+        this.brotherCoatMat.map = this.lukeSweaterTex;
+        this.brotherCoatMat.needsUpdate = true;
+      }
       this.buildEnvironment();
       this.buildCentralTree();
       this.buildLamppostsAndSnowmen();
@@ -34128,12 +42904,81 @@ void main() {
       this.buildBeacons();
       this.buildCompanions();
       this.buildFallingSnow();
+      this.initGlbOverrides();
     }
     cycleCameraPreset() {
       const order = ["close", "normal", "wide"];
       const next = order[(order.indexOf(this.cameraPreset) + 1) % order.length];
       this.cameraPreset = next;
       return next;
+    }
+    cycleSkyTheme() {
+      const order = ["starlight", "sunny_day", "rainbow_blizzard"];
+      const next = order[(order.indexOf(this.skyTheme) + 1) % order.length];
+      this.setSkyTheme(next);
+      return next;
+    }
+    setSkyTheme(theme) {
+      this.skyTheme = theme;
+      const skyMat = this.skyMesh?.material;
+      if (theme === "sunny_day") {
+        this.scene.background = new Color(7059711);
+        this.scene.fog = new FogExp2(10211583, 42e-4);
+        if (skyMat && this.sunnySkyTex) {
+          skyMat.map = this.sunnySkyTex;
+          skyMat.needsUpdate = true;
+        }
+        if (this.hemiLight) {
+          this.hemiLight.color.setHex(16777215);
+          this.hemiLight.groundColor.setHex(9087176);
+          this.hemiLight.intensity = 1.42;
+        }
+        if (this.moonLight) {
+          this.moonLight.color.setHex(16774348);
+          this.moonLight.intensity = 1.72;
+        }
+        if (this.rimLight) this.rimLight.intensity = 0.28;
+        if (this.auroraMesh) this.auroraMesh.visible = false;
+      } else if (theme === "rainbow_blizzard") {
+        this.scene.background = new Color(1445688);
+        this.scene.fog = new FogExp2(2170194, 88e-4);
+        if (skyMat && this.blizzardSkyTex) {
+          skyMat.map = this.blizzardSkyTex;
+          skyMat.needsUpdate = true;
+        }
+        if (this.hemiLight) {
+          this.hemiLight.color.setHex(12891645);
+          this.hemiLight.groundColor.setHex(2435676);
+          this.hemiLight.intensity = 1.15;
+        }
+        if (this.moonLight) {
+          this.moonLight.color.setHex(16771010);
+          this.moonLight.intensity = 1.1;
+        }
+        if (this.rimLight) this.rimLight.intensity = 0.62;
+        if (this.auroraMesh) this.auroraMesh.visible = true;
+      } else {
+        this.scene.background = new Color(595504);
+        this.scene.fog = new FogExp2(1255762, 68e-4);
+        if (skyMat && this.starlightSkyTex) {
+          skyMat.map = this.starlightSkyTex;
+          skyMat.needsUpdate = true;
+        }
+        if (this.hemiLight) {
+          this.hemiLight.color.setHex(14281983);
+          this.hemiLight.groundColor.setHex(2834019);
+          this.hemiLight.intensity = 1.08;
+        }
+        if (this.moonLight) {
+          this.moonLight.color.setHex(16773590);
+          this.moonLight.intensity = 1.25;
+        }
+        if (this.rimLight) this.rimLight.intensity = 0.42;
+        if (this.auroraMesh) {
+          this.auroraMesh.visible = true;
+          this.auroraMesh.material.color.setHex(5436104);
+        }
+      }
     }
     resize(width, height) {
       const safeW = Math.max(1, width);
@@ -34156,7 +43001,7 @@ void main() {
       const rightX = Math.cos(sim.yaw);
       const rightZ = Math.sin(sim.yaw);
       const showHero = sim.phase === "explore" || sim.phase === "grinch_showdown";
-      this.activeHeroGroup.visible = showHero || sim.phase === "sleigh_flight";
+      this.activeHeroGroup.visible = showHero || sim.phase === "sleigh_flight" || sim.phase === "sleigh_tour";
       if (sim.phase === "sleigh_flight") {
         const flightY = 2 + Math.sin(sim.sleighFlightProgress * Math.PI) * 14;
         this.activeHeroGroup.position.set(sim.x, flightY + 0.35, sim.z - 2);
@@ -34167,9 +43012,18 @@ void main() {
           this.camera.position.x - this.activeHeroGroup.position.x,
           this.camera.position.z - this.activeHeroGroup.position.z
         );
+      } else if (sim.phase === "sleigh_tour") {
+        const tourY = 12.8 + Math.sin(sim.sleighTourAngle * 2) * 2.4;
+        this.activeHeroGroup.position.set(sim.x, tourY + 0.6, sim.z);
+        this.activeHeroGroup.rotation.y = Math.PI - sim.yaw;
+        const behindX = sim.x - fwdX * 8.2;
+        const behindZ = sim.z - fwdZ * 8.2;
+        this.camera.position.set(behindX, tourY + 3.8, behindZ);
+        this.camera.lookAt(sim.x * 0.45, 5.2, sim.z * 0.45);
+        this.lastCameraDistFromHero = Math.hypot(behindX - sim.x, behindZ - sim.z);
       } else if (showHero) {
         const walkStride = Math.sin(sim.walkBob);
-        const bobY = Math.abs(Math.sin(sim.walkBob)) * 0.08;
+        const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * 0.08;
         this.activeHeroGroup.position.set(sim.x, bobY, sim.z);
         this.activeHeroGroup.rotation.y = Math.PI - sim.yaw;
         this.heroLeftLeg.rotation.x = walkStride * 0.45;
@@ -34178,25 +43032,91 @@ void main() {
         const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
         this.heroRightArm.rotation.x = -0.35 - toolLift + walkStride * 0.15;
         const isJohn = sim.activeHero === "john";
-        this.heroCoatMat.color.setHex(isJohn ? 2450411 : 14231096);
+        const targetSweater = isJohn ? this.johnSweaterTex : this.lukeSweaterTex;
+        if (targetSweater) {
+          if (this.heroCoatMat.map !== targetSweater) {
+            this.heroCoatMat.map = targetSweater;
+            this.heroCoatMat.needsUpdate = true;
+          }
+          this.heroCoatMat.color.setHex(16777215);
+        } else {
+          this.heroCoatMat.color.setHex(isJohn ? 2450411 : 14231096);
+        }
         this.heroScarfMat.color.setHex(isJohn ? 16766826 : 16708551);
+        if (this.heroScarfTail) {
+          const boostFactor = sim.speedBoostTimer > 0 ? 1.85 : 1;
+          this.heroScarfTail.rotation.x = 0.22 + Math.abs(walkStride) * 0.42 * boostFactor;
+          this.heroScarfTail.rotation.z = -0.18 + Math.sin(sim.elapsed * 5.2) * 0.22 * boostFactor;
+        }
         this.johnShovelTool.visible = isJohn;
+        if (this.shovelBladeMat) {
+          if (sim.diamondShovel) {
+            this.shovelBladeMat.color.setHex(3729663);
+            this.shovelBladeMat.emissive.setHex(959977);
+            this.shovelBladeMat.emissiveIntensity = 1.25;
+          } else {
+            this.shovelBladeMat.color.setHex(3900150);
+            this.shovelBladeMat.emissive.setHex(0);
+            this.shovelBladeMat.emissiveIntensity = 0;
+          }
+        }
+        if (this.shovelDiamondHalo) {
+          this.shovelDiamondHalo.visible = sim.diamondShovel;
+        }
         if (this.shovelSnowHeap) {
           const heapScale = sim.toolSwing > 0.12 ? 0.8 + Math.sin(sim.toolSwing * Math.PI) * 0.7 : 0.45;
           this.shovelSnowHeap.scale.setScalar(heapScale);
         }
+        if (this.heroCrownGroup) {
+          this.heroCrownGroup.visible = sim.goldenCrownUnlocked;
+          if (this.heroCrownGroup.visible) {
+            this.heroCrownGroup.rotation.y = sim.elapsed * 1.4;
+          }
+        }
         this.lukeLauncherTool.visible = !isJohn;
+        const targetFov = sim.speedBoostTimer > 0 ? 76 : 68;
+        if (Math.abs(this.camera.fov - targetFov) > 0.08) {
+          this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 7);
+          this.camera.updateProjectionMatrix();
+        }
+        if (sim.speedBoostTimer > 0) {
+          this.speedTrailTimer -= dt;
+          if (this.speedTrailTimer <= 0) {
+            this.speedTrailTimer = 0.07;
+            this.spawnVfx({
+              kind: "burst",
+              x: sim.x - fwdX * 0.6,
+              y: 0.65,
+              z: sim.z - fwdZ * 0.6,
+              color: 3718648,
+              scale: 1.4
+            });
+          }
+        }
         const preset = CAMERA_PRESETS[this.cameraPreset];
-        const camX = sim.x - fwdX * preset.followDist + rightX * preset.shoulderRight;
-        const camZ = sim.z - fwdZ * preset.followDist + rightZ * preset.shoulderRight;
-        const camY = Math.max(1.55, preset.height - Math.sin(sim.pitch) * 2.5);
         const wiggleX = sim.giggleWiggleTimer > 0 ? Math.sin(sim.elapsed * 32) * 0.18 * sim.giggleWiggleTimer : 0;
-        this.camera.position.set(camX + wiggleX, camY, camZ);
-        const lookX = sim.x + fwdX * 13;
-        const lookY = EYE_HEIGHT + 0.35 + Math.sin(sim.pitch) * 7.8;
-        const lookZ = sim.z + fwdZ * 13;
-        this.camera.lookAt(lookX, lookY, lookZ);
-        this.lastCameraDistFromHero = Math.hypot(camX - sim.x, camZ - sim.z);
+        if (sim.coopMode) {
+          const midX = (sim.x + sim.brotherPose.x) * 0.5;
+          const midZ = (sim.z + sim.brotherPose.z) * 0.5;
+          const sep = Math.hypot(sim.x - sim.brotherPose.x, sim.z - sim.brotherPose.z);
+          const coopDist = preset.followDist + 2.2 + sep * 0.62;
+          const coopHeight = preset.height + 1.15 + sep * 0.22;
+          const camX = midX - fwdX * coopDist;
+          const camZ = midZ - fwdZ * coopDist;
+          this.camera.position.set(camX + wiggleX, Math.max(2.4, coopHeight), camZ);
+          this.camera.lookAt(midX + fwdX * 6.5, EYE_HEIGHT + 0.25, midZ + fwdZ * 6.5);
+          this.lastCameraDistFromHero = Math.hypot(camX - sim.x, camZ - sim.z);
+        } else {
+          const camX = sim.x - fwdX * preset.followDist + rightX * preset.shoulderRight;
+          const camZ = sim.z - fwdZ * preset.followDist + rightZ * preset.shoulderRight;
+          const camY = Math.max(1.55, preset.height + sim.jumpY * 0.45 - Math.sin(sim.pitch) * 2.5);
+          this.camera.position.set(camX + wiggleX, camY, camZ);
+          const lookX = sim.x + fwdX * 13;
+          const lookY = EYE_HEIGHT + 0.35 + sim.jumpY * 0.35 + Math.sin(sim.pitch) * 7.8;
+          const lookZ = sim.z + fwdZ * 13;
+          this.camera.lookAt(lookX, lookY, lookZ);
+          this.lastCameraDistFromHero = Math.hypot(camX - sim.x, camZ - sim.z);
+        }
       } else if (sim.phase === "tree_finale") {
         const a = sim.elapsed * 0.25;
         this.camera.position.set(Math.sin(a) * 13.5, 4.2, Math.cos(a) * 13.5);
@@ -34235,9 +43155,15 @@ void main() {
         if (sim.phase === "sleigh_flight") {
           const flightY = 2 + Math.sin(sim.sleighFlightProgress * Math.PI) * 14;
           this.santaSleighGroup.position.set(sim.x, flightY, sim.z - 2);
+          this.santaSleighGroup.rotation.y = 0;
+        } else if (sim.phase === "sleigh_tour") {
+          const tourY = 12.2 + Math.sin(sim.sleighTourAngle * 2) * 2.4;
+          this.santaSleighGroup.position.set(sim.x, tourY, sim.z);
+          this.santaSleighGroup.rotation.y = -sim.yaw;
         } else {
           const hover = sim.act4Stage === "ready_takeoff" || sim.finaleUnlocked ? 0.25 + Math.sin(sim.elapsed * 3.2) * 0.18 : 0;
           this.santaSleighGroup.position.set(0, hover, -46.5);
+          this.santaSleighGroup.rotation.y = 0;
         }
       }
       if (this.grinchFortCannon) {
@@ -34281,6 +43207,23 @@ void main() {
           });
         }
       }
+      if (sim.seattleFireworksTimer > 0) {
+        this.seattleFwTimer -= dt;
+        if (this.seattleFwTimer <= 0) {
+          this.seattleFwTimer = 0.55;
+          const sonicPalette = [3718648, 16766826, 16096779, 15680580, 16020150];
+          const idx = Math.floor(sim.elapsed * 9) % sonicPalette.length;
+          const a = sim.elapsed * 2.4;
+          this.spawnVfx({
+            kind: "heart_bloom",
+            x: Math.cos(a) * 8.5,
+            y: 22 + idx % 3 * 3.5,
+            z: 50.5 + Math.sin(a) * 8.5,
+            color: sonicPalette[idx],
+            scale: 8
+          });
+        }
+      }
       this.updateFootprints(sim, dt);
       this.animateAurora(sim.elapsed);
       this.animateCastBillboards(sim);
@@ -34297,18 +43240,34 @@ void main() {
           const hop = Math.abs(Math.sin(sim.saberPose.bobPhase)) * (sim.saberHintTimer > 0 ? 0.34 : 0.16);
           this.saberGroup.position.set(sim.saberPose.x, hop, sim.saberPose.z);
           this.saberGroup.rotation.y = Math.PI - sim.saberPose.yaw;
-          const broY = 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
+          const broY = sim.p2JumpY > 0.02 ? sim.p2JumpY : 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
           this.brotherGroup.position.set(sim.brotherPose.x, broY, sim.brotherPose.z);
           this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw;
+          const broStride = sim.coopMode && !sim.p2Moving ? 0 : Math.sin(sim.brotherPose.bobPhase);
+          this.brotherLeftLeg.rotation.x = broStride * 0.45;
+          this.brotherRightLeg.rotation.x = -broStride * 0.45;
+          const p2Lift = Math.sin(sim.p2ToolSwing * Math.PI) * 0.85;
+          this.brotherRightArm.rotation.x = -0.35 - p2Lift + broStride * 0.15;
+          this.brotherLauncher.visible = sim.coopMode || sim.activeHero === "john";
         }
         if (this.saberRig) {
           this.saberRig.tail.rotation.y = Math.sin(sim.elapsed * 7.5) * 0.45;
+          this.saberRig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, 0.7);
           for (let i = 0; i < this.saberRig.paws.length; i += 1) {
-            const sign = i % 2 === 0 ? 1 : -1;
-            this.saberRig.paws[i].rotation.x = Math.sin(sim.saberPose.bobPhase) * 0.42 * sign;
+            const sign2 = i % 2 === 0 ? 1 : -1;
+            this.saberRig.paws[i].rotation.x = Math.sin(sim.saberPose.bobPhase) * 0.42 * sign2;
           }
         }
-        this.brotherCoatMat.color.setHex(sim.activeHero === "john" ? 14231096 : 2450411);
+        const broSweater = sim.activeHero === "john" ? this.lukeSweaterTex : this.johnSweaterTex;
+        if (broSweater) {
+          if (this.brotherCoatMat.map !== broSweater) {
+            this.brotherCoatMat.map = broSweater;
+            this.brotherCoatMat.needsUpdate = true;
+          }
+          this.brotherCoatMat.color.setHex(16777215);
+        } else {
+          this.brotherCoatMat.color.setHex(sim.activeHero === "john" ? 14231096 : 2450411);
+        }
         this.brotherScarfMat.color.setHex(sim.activeHero === "john" ? 16708551 : 16766826);
       }
       if (this.lastTrackedZone !== sim.trackedZone) {
@@ -34325,6 +43284,9 @@ void main() {
       this.syncTargets(sim);
       this.syncMinecraftMobs(sim);
       this.syncSonicCastAndRings(sim);
+      this.syncJumpSprings(sim);
+      this.syncSnowmanPads(sim);
+      this.syncSecretLetters(sim);
       this.syncDugSnowPiles(sim);
       this.syncSnowballs(sim);
       this.syncGrinchTosses(sim);
@@ -34338,6 +43300,13 @@ void main() {
       if (this.spaceNeedleElevator) {
         this.spaceNeedleElevator.position.y = 11.5 + Math.sin(sim.elapsed * 0.7) * 7;
       }
+      if (this.seattleGreatWheel) {
+        const wheelRot = sim.elapsed * 0.24;
+        this.seattleGreatWheel.rotation.z = wheelRot;
+        for (const gondola of this.seattleGondolas) {
+          gondola.rotation.z = -wheelRot;
+        }
+      }
       this.animateSnowAndChimney(sim.elapsed);
       if (this.renderer) {
         this.renderer.render(this.scene, this.camera);
@@ -34350,6 +43319,9 @@ void main() {
         toneMappingFilmic: this.toneMappingFilmic,
         cameraMode: "back_follow",
         cameraPreset: this.cameraPreset,
+        skyTheme: this.skyTheme,
+        jumpSpringCount: this.jumpSpringMeshes.size,
+        snowmanPadCount: this.snowmanPadMeshes.size,
         activeHeroVisible: this.activeHeroGroup.visible,
         cameraDistanceFromHero: this.lastCameraDistFromHero,
         landmarkCount: LANDMARKS.length,
@@ -34363,8 +43335,15 @@ void main() {
         minecraftMobCount: this.minecraftRigs.size,
         sonicCharacterCount: this.sonicRigs.size,
         hasSpaceNeedle: this.hasSpaceNeedle,
+        hasSeattleGreatWheel: this.hasSeattleGreatWheel,
+        hasJapanPokemonBackdrop: this.hasJapanPokemonBackdrop,
+        japanLandmarkCount: this.japanLandmarkCount,
         hasSculptedSaber: this.saberRig !== null,
         hasAuroraCurtain: this.auroraMesh !== null,
+        fairytaleDetailCount: this.fairytaleDetailCount,
+        minecraftDetailCount: this.minecraftDetailCount,
+        glbPipelineReady: true,
+        glbLoadedCount: this.glbLoadedSlots.length,
         footprintCount: this.footprints.length,
         activeVfxCount: this.burstParticles.length + this.shockwaves.length,
         hasSkyDome: this.hasSkyDome,
@@ -34405,6 +43384,7 @@ void main() {
     buildEnvironment() {
       const hemi = new HemisphereLight(14281983, 2834019, 1.08);
       this.scene.add(hemi);
+      this.hemiLight = hemi;
       const moon = new DirectionalLight(16773590, 1.25);
       moon.position.set(36, 54, 28);
       moon.castShadow = true;
@@ -34418,15 +43398,25 @@ void main() {
       moon.shadow.camera.bottom = -115;
       moon.shadow.bias = -6e-4;
       this.scene.add(moon);
+      this.moonLight = moon;
       const rim = new DirectionalLight(8176895, 0.42);
       rim.position.set(-40, 22, -45);
       this.scene.add(rim);
-      const skyTex = createSkyDomeTexture();
+      this.rimLight = rim;
+      this.starlightSkyTex = createSkyDomeTexture();
+      this.sunnySkyTex = createSunnySkyDomeTexture();
+      this.blizzardSkyTex = createBlizzardSkyDomeTexture();
       const sky = new Mesh(
         new SphereGeometry(185, 28, 18),
-        new MeshBasicMaterial({ color: 16777215, map: skyTex, side: BackSide, fog: false })
+        new MeshBasicMaterial({
+          color: 16777215,
+          map: this.starlightSkyTex,
+          side: BackSide,
+          fog: false
+        })
       );
       this.scene.add(sky);
+      this.skyMesh = sky;
       this.hasSkyDome = true;
       const auroraGeo = new PlaneGeometry(140, 22, 28, 4);
       const aPos = auroraGeo.attributes.position;
@@ -34512,24 +43502,28 @@ void main() {
     }
     createPineTree(trunkMat, pineMat, snowCapMat) {
       const g = new Group();
-      const trunk = new Mesh(new CylinderGeometry(0.35, 0.48, 1.9, 8), trunkMat);
-      trunk.position.y = 0.95;
+      const trunk = new Mesh(new CylinderGeometry(0.32, 0.5, 2, 8), trunkMat);
+      trunk.position.y = 1;
       trunk.castShadow = true;
       g.add(trunk);
-      for (const [y, r, h] of [
-        [2.6, 2.2, 2.9],
-        [4.4, 1.7, 2.5],
-        [5.9, 1.15, 2.1]
-      ]) {
-        const cone = new Mesh(new ConeGeometry(r, h, 9), pineMat);
+      const tiers = [
+        [2.5, 2.35, 2.7, 0],
+        [4.05, 1.9, 2.4, 0.35],
+        [5.4, 1.4, 2.1, 0.7],
+        [6.5, 0.9, 1.65, 1.05]
+      ];
+      for (const [y, r, h, rotY] of tiers) {
+        const cone = new Mesh(new ConeGeometry(r, h, 7), pineMat);
         cone.position.y = y;
+        cone.rotation.y = rotY;
         cone.castShadow = true;
         cone.receiveShadow = true;
         g.add(cone);
+        const snowLayer = new Mesh(new ConeGeometry(r * 0.86, h * 0.46, 7), snowCapMat);
+        snowLayer.position.y = y + h * 0.28;
+        snowLayer.rotation.y = rotY;
+        g.add(snowLayer);
       }
-      const cap = new Mesh(new ConeGeometry(0.75, 1.15, 9), snowCapMat);
-      cap.position.y = 6.45;
-      g.add(cap);
       return g;
     }
     buildCentralTree() {
@@ -34610,21 +43604,35 @@ void main() {
         this.treeOrnaments.set(id, mesh);
       }
       const starGroup = new Group();
-      starGroup.position.y = 12.1;
+      starGroup.position.y = 12.15;
       const starMat = new MeshStandardMaterial({
         color: 16770168,
         emissive: 16760612,
         emissiveIntensity: 1.35,
-        metalness: 0.4,
+        metalness: 0.48,
         roughness: 0.2
       });
-      const core = new Mesh(new OctahedronGeometry(0.85, 0), starMat);
-      starGroup.add(core);
-      const cross = new Mesh(new OctahedronGeometry(0.85, 0), starMat);
-      cross.rotation.z = Math.PI / 4;
-      cross.scale.set(0.6, 1.35, 0.6);
-      starGroup.add(cross);
-      this.addGlowHalo(starGroup, 16769149, 4.6, 0, 0, 0, 0.78);
+      const starShape = new Shape();
+      for (let i = 0; i < 10; i += 1) {
+        const a = i / 10 * Math.PI * 2 + Math.PI / 2;
+        const rad = i % 2 === 0 ? 1.05 : 0.44;
+        const sx = Math.cos(a) * rad;
+        const sy = Math.sin(a) * rad;
+        if (i === 0) starShape.moveTo(sx, sy);
+        else starShape.lineTo(sx, sy);
+      }
+      starShape.closePath();
+      const starGeo = new ExtrudeGeometry(starShape, {
+        depth: 0.26,
+        bevelEnabled: true,
+        bevelThickness: 0.08,
+        bevelSize: 0.06,
+        bevelSegments: 2
+      });
+      starGeo.center();
+      const starMesh = new Mesh(starGeo, starMat);
+      starGroup.add(starMesh);
+      this.addGlowHalo(starGroup, 16769149, 4.8, 0, 0, 0, 0.8);
       group.add(starGroup);
       this.treeStar = starGroup;
       const warmLight = new PointLight(16765565, 22, 34);
@@ -34728,20 +43736,28 @@ void main() {
         const base = new Mesh(new CylinderGeometry(0.22, 0.34, 0.6, 8), ironMat);
         base.position.y = 0.3;
         lamp.add(base);
-        const post = new Mesh(new CylinderGeometry(0.09, 0.12, 3.5, 8), ironMat);
-        post.position.y = 2.1;
+        const post = new Mesh(new CylinderGeometry(0.085, 0.12, 3.3, 8), ironMat);
+        post.position.y = 2.05;
         post.castShadow = true;
         lamp.add(post);
-        const lantern = new Mesh(new OctahedronGeometry(0.34, 0), glassMat);
-        lantern.position.y = 4;
+        const swanCurve = new CatmullRomCurve3([
+          new Vector3(0, 3.62, 0),
+          new Vector3(0.08, 4.28, 0),
+          new Vector3(0.55, 4.42, 0),
+          new Vector3(0.76, 4.02, 0)
+        ]);
+        const swanArm = new Mesh(new TubeGeometry(swanCurve, 12, 0.052, 6, false), ironMat);
+        lamp.add(swanArm);
+        const lantern = new Mesh(new OctahedronGeometry(0.32, 0), glassMat);
+        lantern.position.set(0.76, 3.74, 0);
         lamp.add(lantern);
-        const cap = new Mesh(new ConeGeometry(0.42, 0.32, 6), ironMat);
-        cap.position.y = 4.35;
+        const cap = new Mesh(new ConeGeometry(0.4, 0.3, 6), ironMat);
+        cap.position.set(0.76, 4.08, 0);
         lamp.add(cap);
         const bow = new Mesh(new TorusGeometry(0.18, 0.06, 6, 10), bowMat);
-        bow.position.y = 3.2;
+        bow.position.y = 3.15;
         lamp.add(bow);
-        this.addGlowHalo(lamp, 16765565, 3.4, 0, 4, 0, 0.65);
+        this.addGlowHalo(lamp, 16765565, 3.5, 0.76, 3.74, 0, 0.65);
         lamp.position.set(lx, 0, lz);
         this.scene.add(lamp);
         this.lamppostCount += 1;
@@ -34795,9 +43811,9 @@ void main() {
       group.position.set(-34, 0, -22);
       group.rotation.y = Math.PI * 0.25;
       const pillarMat = new MeshStandardMaterial({ color: 13116728, roughness: 0.45 });
-      for (const px of [-4.8, 4.8]) {
+      for (const px2 of [-4.8, 4.8]) {
         const pillar = new Mesh(new CylinderGeometry(0.45, 0.58, 6.2, 12), pillarMat);
-        pillar.position.set(px, 3.1, 0);
+        pillar.position.set(px2, 3.1, 0);
         pillar.castShadow = true;
         group.add(pillar);
       }
@@ -34842,6 +43858,13 @@ void main() {
       );
       hippoPoster.position.set(0, 2.2, 2.45);
       barn.add(hippoPoster);
+      this.addFairytaleCottageDetails(barn, {
+        width: 5.6,
+        height: 4.2,
+        depth: 4.8,
+        includeDoor: false,
+        wreathY: 4.25
+      });
       group.add(barn);
       const drift = new Group();
       const snowMat = new MeshStandardMaterial({ color: 15135487, roughness: 0.85 });
@@ -34914,12 +43937,19 @@ void main() {
         this.chimneyPuffs.push(puff);
       }
       const signTex = createSignTexture("COZY CHEESE CABIN", "Tom & Jerry's Porch", "#ffa63d");
-      const sign = new Mesh(
+      const sign2 = new Mesh(
         new PlaneGeometry(4.6, 1.7),
         new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
       );
-      sign.position.set(0, 4.3, 3.05);
-      group.add(sign);
+      sign2.position.set(0, 4.3, 3.05);
+      group.add(sign2);
+      this.addFairytaleCottageDetails(group, {
+        width: 6.8,
+        height: 4.6,
+        depth: 5.6,
+        includeDoor: true,
+        wreathY: 2.35
+      });
       const warm = new PointLight(16757836, 16, 24);
       warm.position.set(0, 3.6, 5.2);
       group.add(warm);
@@ -34980,16 +44010,231 @@ void main() {
       bridge.visible = false;
       this.scene.add(bridge);
       this.psychicBridgeGroup = bridge;
-      const signTex = createSignTexture("CRYSTAL ICE CAVERN", "Charmander, Jigglypuff & Mewtwo", "#52d6ff");
-      const sign = new Mesh(
-        new PlaneGeometry(5, 1.8),
+      const signTex = createSignTexture(
+        "POKEMON JAPAN SANCTUARY",
+        "Mt. Fuji, Torii Gate & Crystal Cavern",
+        "#ff9ed2"
+      );
+      const sign2 = new Mesh(
+        new PlaneGeometry(6.2, 1.9),
         new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
       );
-      sign.position.set(0, 7.6, 0.4);
-      group.add(sign);
+      sign2.position.set(0, 7.8, 0.4);
+      group.add(sign2);
+      const vermilionMat = new MeshStandardMaterial({
+        color: 14427686,
+        roughness: 0.42,
+        metalness: 0.08
+      });
+      const darkRoofMat = new MeshStandardMaterial({ color: 1976635, roughness: 0.65 });
+      const snowMat = new MeshStandardMaterial({ color: 16186367, roughness: 0.8 });
+      const goldMat = new MeshStandardMaterial({
+        color: 16766826,
+        emissive: 12092939,
+        emissiveIntensity: 0.4,
+        metalness: 0.6,
+        roughness: 0.25
+      });
+      const shojiMat = new MeshStandardMaterial({
+        color: 16774604,
+        emissive: 16760405,
+        emissiveIntensity: 1.25
+      });
+      const torii = new Group();
+      torii.position.set(0, 0, 7.6);
+      for (const px2 of [-3.3, 3.3]) {
+        const base = new Mesh(new CylinderGeometry(0.42, 0.5, 0.85, 10), darkRoofMat);
+        base.position.set(px2, 0.42, 0);
+        const col = new Mesh(new CylinderGeometry(0.32, 0.38, 6.4, 12), vermilionMat);
+        col.position.set(px2, 3.6, 0);
+        col.castShadow = true;
+        torii.add(base, col);
+      }
+      const nuki = new Mesh(new BoxGeometry(8.2, 0.46, 0.44), vermilionMat);
+      nuki.position.set(0, 5.4, 0);
+      nuki.castShadow = true;
+      const kasagiCurve = new CatmullRomCurve3([
+        new Vector3(-4.8, 7.35, 0),
+        new Vector3(-2.6, 6.95, 0),
+        new Vector3(0, 6.85, 0),
+        new Vector3(2.6, 6.95, 0),
+        new Vector3(4.8, 7.35, 0)
+      ]);
+      const kasagi = new Mesh(new TubeGeometry(kasagiCurve, 18, 0.34, 8, false), darkRoofMat);
+      kasagi.castShadow = true;
+      const kasagiRed = new Mesh(new BoxGeometry(8.8, 0.36, 0.56), vermilionMat);
+      kasagiRed.position.set(0, 6.55, 0);
+      const centerPlaque = new Mesh(new BoxGeometry(0.85, 1.05, 0.24), darkRoofMat);
+      centerPlaque.position.set(0, 6, 0);
+      const goldTrim = new Mesh(new BoxGeometry(0.56, 0.72, 0.28), goldMat);
+      goldTrim.position.set(0, 6, 0);
+      torii.add(nuki, kasagi, kasagiRed, centerPlaque, goldTrim);
+      group.add(torii);
+      this.japanLandmarkCount += 1;
+      const fujiGroup = new Group();
+      fujiGroup.position.set(0, 0, -24);
+      const fujiLowerProfile = [
+        new Vector2(21.5, 0),
+        new Vector2(15.2, 6.5),
+        new Vector2(10.2, 13.5),
+        new Vector2(6.8, 18.2)
+      ];
+      const fujiLower = new Mesh(
+        new LatheGeometry(fujiLowerProfile, 28),
+        new MeshStandardMaterial({ color: 2768755, roughness: 0.88 })
+      );
+      const fujiSnowProfile = [
+        new Vector2(6.95, 18),
+        new Vector2(4.6, 22),
+        new Vector2(2.7, 25),
+        new Vector2(2.1, 25.4),
+        new Vector2(0.05, 24.9)
+      ];
+      const fujiSnow = new Mesh(
+        new LatheGeometry(fujiSnowProfile, 28),
+        new MeshStandardMaterial({
+          color: 16317695,
+          emissive: 9684477,
+          emissiveIntensity: 0.18,
+          roughness: 0.72
+        })
+      );
+      fujiGroup.add(fujiLower, fujiSnow);
+      this.addGlowHalo(fujiGroup, 16752338, 26, 0, 23, -2, 0.34);
+      group.add(fujiGroup);
+      this.japanLandmarkCount += 1;
+      const pagoda = new Group();
+      pagoda.position.set(-10.2, 0, -7.2);
+      const baseStone = new Mesh(
+        new BoxGeometry(5.6, 1.1, 5.6),
+        new MeshStandardMaterial({ color: 6583435, roughness: 0.88 })
+      );
+      baseStone.position.y = 0.55;
+      pagoda.add(baseStone);
+      for (let tier = 0; tier < 5; tier += 1) {
+        const w = 4.2 - tier * 0.46;
+        const tierY = 1.1 + tier * 2.25;
+        const story = new Mesh(new BoxGeometry(w, 1.55, w), vermilionMat);
+        story.position.y = tierY + 0.78;
+        story.castShadow = true;
+        pagoda.add(story);
+        const shoji = new Mesh(new BoxGeometry(w * 0.52, 0.78, w + 0.08), shojiMat);
+        shoji.position.y = tierY + 0.78;
+        pagoda.add(shoji);
+        const roofW = (w + 1.45) * 0.78;
+        const roof = new Mesh(new ConeGeometry(roofW, 1.1, 4), darkRoofMat);
+        roof.position.y = tierY + 1.88;
+        roof.rotation.y = Math.PI / 4;
+        roof.castShadow = true;
+        pagoda.add(roof);
+        const snowRoof = new Mesh(new ConeGeometry(roofW * 0.94, 0.55, 4), snowMat);
+        snowRoof.position.y = tierY + 2.12;
+        snowRoof.rotation.y = Math.PI / 4;
+        pagoda.add(snowRoof);
+      }
+      const sorinSpire = new Mesh(new CylinderGeometry(0.08, 0.16, 3.2, 8), goldMat);
+      sorinSpire.position.y = 14.2;
+      pagoda.add(sorinSpire);
+      this.addGlowHalo(pagoda, 16766826, 4.2, 0, 15.6, 0, 0.52);
+      group.add(pagoda);
+      this.japanLandmarkCount += 1;
+      const barkMat = new MeshStandardMaterial({ color: 4927012, roughness: 0.9 });
+      const sakuraMat = new MeshStandardMaterial({
+        color: 16758741,
+        emissive: 14362487,
+        emissiveIntensity: 0.22,
+        roughness: 0.72
+      });
+      const sakuraDeepMat = new MeshStandardMaterial({
+        color: 16020150,
+        emissive: 10295117,
+        emissiveIntensity: 0.18,
+        roughness: 0.75
+      });
+      const sakuraCoords = [
+        [-8.6, 3.6, 1.05],
+        [8.8, 3, 1],
+        [9.4, -6.2, 1.18]
+      ];
+      for (const [sx, sz, sc] of sakuraCoords) {
+        const tree = new Group();
+        tree.position.set(sx, 0, sz);
+        tree.scale.setScalar(sc);
+        const trunkCurve = new CatmullRomCurve3([
+          new Vector3(0, 0, 0),
+          new Vector3(0.25, 1.5, 0.12),
+          new Vector3(-0.18, 3.2, -0.1),
+          new Vector3(0.1, 4.3, 0.08)
+        ]);
+        const trunk = new Mesh(new TubeGeometry(trunkCurve, 10, 0.28, 7, false), barkMat);
+        trunk.castShadow = true;
+        tree.add(trunk);
+        for (const [bx, by, bz, br, deep] of [
+          [0, 4.7, 0, 1.75, false],
+          [-1.35, 4.1, 0.45, 1.25, true],
+          [1.35, 4.2, -0.35, 1.3, false],
+          [0.3, 5.4, 0.6, 1.15, true],
+          [-0.5, 5.2, -0.85, 1.1, false]
+        ]) {
+          const puff = new Mesh(new SphereGeometry(br, 10, 8), deep ? sakuraDeepMat : sakuraMat);
+          puff.scale.set(1.25, 0.78, 1.2);
+          puff.position.set(bx, by, bz);
+          puff.castShadow = true;
+          tree.add(puff);
+        }
+        const cap = new Mesh(new SphereGeometry(0.95, 8, 6), snowMat);
+        cap.scale.set(1.3, 0.35, 1.2);
+        cap.position.set(0, 5.95, 0);
+        tree.add(cap);
+        group.add(tree);
+        this.japanLandmarkCount += 1;
+      }
+      const stoneLanternMat = new MeshStandardMaterial({ color: 9741240, roughness: 0.88 });
+      for (const [lx, lz] of [
+        [-5.2, 5.4],
+        [5.2, 5.4],
+        [-6.2, 1.6],
+        [6.2, 1.6]
+      ]) {
+        const toro = new Group();
+        toro.position.set(lx, 0, lz);
+        const ped = new Mesh(new CylinderGeometry(0.3, 0.44, 0.5, 6), stoneLanternMat);
+        ped.position.y = 0.25;
+        const shaft = new Mesh(new CylinderGeometry(0.16, 0.2, 1.1, 6), stoneLanternMat);
+        shaft.position.y = 1.05;
+        const fireBox = new Mesh(new BoxGeometry(0.5, 0.52, 0.5), shojiMat);
+        fireBox.position.y = 1.82;
+        const lid = new Mesh(new ConeGeometry(0.68, 0.45, 6), stoneLanternMat);
+        lid.position.y = 2.28;
+        toro.add(ped, shaft, fireBox, lid);
+        this.addGlowHalo(toro, 16764006, 2.2, 0, 1.82, 0, 0.48);
+        group.add(toro);
+        this.japanLandmarkCount += 1;
+      }
+      const petalGeo = new PlaneGeometry(0.24, 0.16);
+      const petalMat = new MeshBasicMaterial({
+        color: 16758741,
+        side: DoubleSide,
+        transparent: true,
+        opacity: 0.88
+      });
+      for (let i = 0; i < 36; i += 1) {
+        const petal = new Mesh(petalGeo, petalMat);
+        petal.position.set(
+          i * 7 % 20 - 10,
+          1.2 + i * 5 % 8,
+          i * 11 % 16 - 8
+        );
+        group.add(petal);
+        this.sakuraPetals.push(petal);
+      }
+      this.hasJapanPokemonBackdrop = true;
       const iceLight = new PointLight(5428991, 16, 26);
       iceLight.position.set(0, 4.5, 2.5);
       group.add(iceLight);
+      const sakuraWarmLight = new PointLight(16752338, 14, 30);
+      sakuraWarmLight.position.set(0, 6.5, 7.5);
+      group.add(sakuraWarmLight);
       this.scene.add(group);
     }
     buildMinecraftSection() {
@@ -35025,13 +44270,13 @@ void main() {
       const arch = new Group();
       arch.position.set(-16.5, 0, 10);
       arch.rotation.y = Math.PI / 2;
-      for (const px of [-4, 4]) {
+      for (const px2 of [-4, 4]) {
         for (let by = 0; by < 5; by += 1) {
           const block = new Mesh(
             new BoxGeometry(1.15, 1.15, 1.15),
             by === 4 ? glowstoneMat : oakMat
           );
-          block.position.set(px, 0.58 + by * 1.15, 0);
+          block.position.set(px2, 0.58 + by * 1.15, 0);
           block.castShadow = true;
           arch.add(block);
         }
@@ -35053,12 +44298,12 @@ void main() {
         "Snowball Fight Arena!",
         "#4ade80"
       );
-      const sign = new Mesh(
+      const sign2 = new Mesh(
         new PlaneGeometry(7.2, 2.3),
         new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
       );
-      sign.position.set(0, 8.6, 0);
-      arch.add(sign);
+      sign2.position.set(0, 8.6, 0);
+      arch.add(sign2);
       this.addGlowHalo(arch, 4906624, 6, 0, 7.5, 0, 0.45);
       park.add(arch);
       const treeCoords = [
@@ -35108,6 +44353,137 @@ void main() {
       bigGift.add(rib1, rib2);
       fort.add(bigGift);
       park.add(fort);
+      const plankTex = createPixelWoodPlankTexture();
+      const craftMat = new MeshStandardMaterial({
+        color: plankTex ? 16777215 : 10252100,
+        map: plankTex,
+        roughness: 0.8
+      });
+      const craftTable = new Mesh(new BoxGeometry(1.1, 1.1, 1.1), craftMat);
+      craftTable.position.set(-30.5, 0.58, 14.5);
+      craftTable.castShadow = true;
+      park.add(craftTable);
+      const jackMat = new MeshStandardMaterial({
+        color: 16347926,
+        emissive: 16752666,
+        emissiveIntensity: 1.1,
+        roughness: 0.45
+      });
+      const jackOLantern = new Mesh(new BoxGeometry(0.95, 0.95, 0.95), jackMat);
+      jackOLantern.position.set(-30.5, 1.6, 14.5);
+      park.add(jackOLantern);
+      this.addGlowHalo(park, 16758605, 2.4, -30.5, 1.6, 14.5, 0.45);
+      this.minecraftDetailCount += 1;
+      const vXmas = new Group();
+      vXmas.position.set(-30.5, 0, 4.2);
+      for (let ty = 0; ty < 2; ty += 1) {
+        const log2 = new Mesh(new BoxGeometry(1.1, 1.1, 1.1), oakMat);
+        log2.position.y = 0.55 + ty * 1.1;
+        log2.castShadow = true;
+        vXmas.add(log2);
+      }
+      const vTreeTiers = [
+        [2.6, 4.4],
+        [3.7, 3.4],
+        [4.8, 2.4],
+        [5.9, 1.4]
+      ];
+      const ornColors = [16730972, 16766826, 3718648, 16020150];
+      for (let ti = 0; ti < vTreeTiers.length; ti += 1) {
+        const [ty, w] = vTreeTiers[ti];
+        const tier = new Mesh(new BoxGeometry(w, 1.05, w), leafMat);
+        tier.position.y = ty;
+        tier.castShadow = true;
+        vXmas.add(tier);
+        const frosting = new Mesh(new BoxGeometry(w + 0.08, 0.18, w + 0.08), snowBlockMat);
+        frosting.position.y = ty + 0.56;
+        vXmas.add(frosting);
+        const half = w * 0.5 + 0.06;
+        const ornSpecs = [
+          [half, 0],
+          [-half, 0],
+          [0, half],
+          [0, -half]
+        ];
+        for (let oi = 0; oi < ornSpecs.length; oi += 1) {
+          const [ox, oz] = ornSpecs[oi];
+          const col = ornColors[(ti + oi) % ornColors.length];
+          const cubeOrn = new Mesh(
+            new BoxGeometry(0.32, 0.32, 0.32),
+            new MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.3 })
+          );
+          cubeOrn.position.set(ox, ty, oz);
+          vXmas.add(cubeOrn);
+        }
+      }
+      const pixelStar = new Mesh(
+        new BoxGeometry(0.85, 0.85, 0.85),
+        new MeshStandardMaterial({
+          color: 16770168,
+          emissive: 16760612,
+          emissiveIntensity: 1.6
+        })
+      );
+      pixelStar.position.y = 7.05;
+      pixelStar.rotation.y = Math.PI / 4;
+      vXmas.add(pixelStar);
+      this.addGlowHalo(vXmas, 16769126, 3.6, 0, 7.05, 0, 0.65);
+      park.add(vXmas);
+      this.minecraftDetailCount += 1;
+      const oreSpecs = [
+        [-19.5, 4.2, "#22d3ee", "#a5f3fc", 440020],
+        [-28.5, 16.5, "#22c55e", "#bbf7d0", 1483594],
+        [-20, 16.4, "#facc15", "#fef08a", 13273604],
+        [-27.5, 3.4, "#ef4444", "#fca5a5", 14427686]
+      ];
+      for (const [ox, oz, oreHex, sparkleHex, glowHex] of oreSpecs) {
+        const oreTex = createPixelOreTexture(oreHex, sparkleHex);
+        const oreMat = new MeshStandardMaterial({
+          color: oreTex ? 16777215 : glowHex,
+          map: oreTex,
+          emissive: glowHex,
+          emissiveIntensity: 0.42,
+          roughness: 0.55
+        });
+        const mainBlock = new Mesh(new BoxGeometry(1.15, 1.15, 1.15), oreMat);
+        mainBlock.position.set(ox, 0.62, oz);
+        mainBlock.castShadow = true;
+        const sideBlock = new Mesh(new BoxGeometry(0.82, 0.82, 0.82), oreMat);
+        sideBlock.position.set(ox + 0.85, 0.46, oz + 0.28);
+        sideBlock.castShadow = true;
+        park.add(mainBlock, sideBlock);
+        this.addGlowHalo(park, glowHex, 2.1, ox, 0.9, oz, 0.34);
+        this.minecraftDetailCount += 1;
+      }
+      const torchStickMat = new MeshStandardMaterial({ color: 7029286, roughness: 0.88 });
+      const torchFlameMat = new MeshStandardMaterial({
+        color: 16769126,
+        emissive: 16747546,
+        emissiveIntensity: 1.9,
+        roughness: 0.2
+      });
+      const torchCoords = [
+        [-15.7, 3.2, 6],
+        [-15.7, 3.2, 14],
+        [-30.6, 2.7, 7.2],
+        [-30.6, 2.7, 12.8],
+        [-21.5, 1.4, 2.2],
+        [-26.5, 1.4, 2.2],
+        [-21.5, 1.4, 17.8],
+        [-26.5, 1.4, 17.8]
+      ];
+      for (const [tx, ty, tz] of torchCoords) {
+        const torch = new Group();
+        torch.position.set(tx, ty, tz);
+        const stick = new Mesh(new BoxGeometry(0.18, 0.85, 0.18), torchStickMat);
+        const flame = new Mesh(new BoxGeometry(0.24, 0.26, 0.24), torchFlameMat);
+        flame.position.y = 0.54;
+        torch.add(stick, flame);
+        this.addGlowHalo(torch, 16756276, 1.9, 0, 0.56, 0, 0.58);
+        park.add(torch);
+        this.minecraftTorchFlames.push(flame);
+        this.minecraftDetailCount += 1;
+      }
       const parkGlow = new PointLight(4906624, 18, 30);
       parkGlow.position.set(-22, 6.5, 10);
       park.add(parkGlow);
@@ -35183,12 +44559,12 @@ void main() {
         "Space Needle & Golden Speed Rings!",
         "#38bdf8"
       );
-      const sign = new Mesh(
+      const sign2 = new Mesh(
         new PlaneGeometry(7.8, 2.3),
         new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
       );
-      sign.position.set(0, 9.8, 0);
-      archGroup.add(sign);
+      sign2.position.set(0, 9.8, 0);
+      archGroup.add(sign2);
       seattle.add(archGroup);
       const needle = new Group();
       needle.position.set(0, 0, 50.5);
@@ -35205,27 +44581,39 @@ void main() {
       this.spaceNeedleElevator = elevator;
       for (let i = 0; i < 3; i += 1) {
         const a = i / 3 * Math.PI * 2 + Math.PI / 6;
-        const legLower = new Mesh(new CylinderGeometry(0.32, 0.52, 13.5, 8), whiteSteel);
-        legLower.position.set(Math.cos(a) * 2.2, 6.2, Math.sin(a) * 2.2);
-        legLower.rotation.z = Math.cos(a) * 0.19;
-        legLower.rotation.x = -Math.sin(a) * 0.19;
-        legLower.castShadow = true;
-        needle.add(legLower);
-        const legUpper = new Mesh(new CylinderGeometry(0.45, 0.28, 9, 8), whiteSteel);
-        legUpper.position.set(Math.cos(a) * 2.1, 16, Math.sin(a) * 2.1);
-        legUpper.rotation.z = -Math.cos(a) * 0.24;
-        legUpper.rotation.x = Math.sin(a) * 0.24;
-        needle.add(legUpper);
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const legCurve = new CatmullRomCurve3([
+          new Vector3(ca * 3.8, 0, sa * 3.8),
+          new Vector3(ca * 2.1, 6.2, sa * 2.1),
+          new Vector3(ca * 1.25, 13.4, sa * 1.25),
+          new Vector3(ca * 2.45, 19.8, sa * 2.45)
+        ]);
+        const leg = new Mesh(new TubeGeometry(legCurve, 20, 0.34, 8, false), whiteSteel);
+        leg.castShadow = true;
+        needle.add(leg);
       }
-      const saucerBot = new Mesh(new CylinderGeometry(5.6, 2.4, 1.6, 24), whiteSteel);
-      saucerBot.position.y = 20.4;
+      const saucerProfile = [
+        new Vector2(1.4, 19.4),
+        new Vector2(3.6, 20.1),
+        new Vector2(5.75, 21.05),
+        new Vector2(5.9, 21.35),
+        new Vector2(5.55, 21.35)
+      ];
+      const saucerBot = new Mesh(new LatheGeometry(saucerProfile, 28), whiteSteel);
       saucerBot.castShadow = true;
       needle.add(saucerBot);
-      const glassDeck = new Mesh(new CylinderGeometry(5.85, 5.6, 1.5, 24), glassMat);
-      glassDeck.position.y = 21.8;
+      const glassDeck = new Mesh(new CylinderGeometry(5.85, 5.65, 1.45, 28), glassMat);
+      glassDeck.position.y = 22.05;
       needle.add(glassDeck);
-      const saucerRoof = new Mesh(new CylinderGeometry(2.6, 6.1, 1.4, 24), whiteSteel);
-      saucerRoof.position.y = 23.1;
+      const roofProfile = [
+        new Vector2(6.15, 22.7),
+        new Vector2(5.5, 23.35),
+        new Vector2(3.1, 23.85),
+        new Vector2(1.3, 24.05),
+        new Vector2(0.36, 24.15)
+      ];
+      const saucerRoof = new Mesh(new LatheGeometry(roofProfile, 28), whiteSteel);
       needle.add(saucerRoof);
       const rimPalette = [16730972, 16766826, 3718648, 4906624];
       for (let i = 0; i < 16; i += 1) {
@@ -35277,6 +44665,57 @@ void main() {
       const plazaGlow = new PointLight(3718648, 18, 32);
       plazaGlow.position.set(0, 7, 42);
       seattle.add(plazaGlow);
+      const wheelBase = new Group();
+      wheelBase.position.set(-16.5, 0, 58);
+      wheelBase.rotation.y = 0.25;
+      for (const sx of [-1.4, 1.4]) {
+        const strutA = new Mesh(new CylinderGeometry(0.24, 0.34, 12.2, 8), whiteSteel);
+        strutA.position.set(sx, 5.6, -1.6);
+        strutA.rotation.x = 0.16;
+        const strutB = new Mesh(new CylinderGeometry(0.24, 0.34, 12.2, 8), whiteSteel);
+        strutB.position.set(sx, 5.6, 1.6);
+        strutB.rotation.x = -0.16;
+        wheelBase.add(strutA, strutB);
+      }
+      const wheelSpin = new Group();
+      wheelSpin.position.set(0, 11.4, 0);
+      const outerRim = new Mesh(
+        new TorusGeometry(7.6, 0.24, 10, 36),
+        new MeshStandardMaterial({
+          color: 14742270,
+          emissive: 3718648,
+          emissiveIntensity: 0.9
+        })
+      );
+      const innerRim = new Mesh(new TorusGeometry(4.2, 0.14, 8, 24), goldMat);
+      wheelSpin.add(outerRim, innerRim);
+      const gondolaPalette = [16730972, 16766826, 3718648, 4906624, 16020150, 11032055];
+      for (let i = 0; i < 12; i += 1) {
+        const a = i / 12 * Math.PI * 2;
+        const spoke = new Mesh(new CylinderGeometry(0.08, 0.08, 7.6, 6), whiteSteel);
+        spoke.position.set(Math.cos(a) * 3.8, Math.sin(a) * 3.8, 0);
+        spoke.rotation.z = a - Math.PI / 2;
+        wheelSpin.add(spoke);
+        const podPivot = new Group();
+        podPivot.position.set(Math.cos(a) * 7.6, Math.sin(a) * 7.6, 0);
+        const pod = new Mesh(
+          new BoxGeometry(1.1, 1.1, 1),
+          new MeshStandardMaterial({
+            color: gondolaPalette[i % gondolaPalette.length],
+            emissive: gondolaPalette[i % gondolaPalette.length],
+            emissiveIntensity: 0.7
+          })
+        );
+        pod.position.y = -0.55;
+        podPivot.add(pod);
+        wheelSpin.add(podPivot);
+        this.seattleGondolas.push(podPivot);
+      }
+      this.addGlowHalo(wheelSpin, 3718648, 12, 0, 0, 0, 0.32);
+      wheelBase.add(wheelSpin);
+      this.seattleGreatWheel = wheelSpin;
+      this.hasSeattleGreatWheel = true;
+      seattle.add(wheelBase);
       this.scene.add(seattle);
     }
     buildSantasWorkshopAndSleigh() {
@@ -35284,9 +44723,9 @@ void main() {
       workshop.position.set(0, 0, -42);
       const candyTex = createCandyStripeTexture();
       const candyMat = new MeshStandardMaterial({ color: 16777215, map: candyTex, roughness: 0.35 });
-      for (const px of [-5.2, 5.2]) {
+      for (const px2 of [-5.2, 5.2]) {
         const pillar = new Mesh(new CylinderGeometry(0.65, 0.72, 6.8, 14), candyMat);
-        pillar.position.set(px, 3.4, 0);
+        pillar.position.set(px2, 3.4, 0);
         pillar.castShadow = true;
         workshop.add(pillar);
       }
@@ -35333,6 +44772,16 @@ void main() {
       roof.rotation.y = Math.PI / 4;
       roof.castShadow = true;
       workshop.add(roof);
+      const workshopDetailsAnchor = new Group();
+      workshopDetailsAnchor.position.set(0, 0, -13);
+      this.addFairytaleCottageDetails(workshopDetailsAnchor, {
+        width: 10,
+        height: 5.6,
+        depth: 6.6,
+        includeDoor: true,
+        wreathY: 4.55
+      });
+      workshop.add(workshopDetailsAnchor);
       const warm = new PointLight(16748451, 18, 28);
       warm.position.set(0, 5.4, 2.5);
       workshop.add(warm);
@@ -35347,19 +44796,37 @@ void main() {
         emissiveIntensity: 0.35
       });
       for (const rx of [-1.25, 1.25]) {
-        const runner = new Mesh(new BoxGeometry(0.16, 0.16, 4.4), sleighGold);
-        runner.position.set(rx, 0.25, 0);
+        const runnerCurve = new CatmullRomCurve3([
+          new Vector3(rx, 0.24, 2.25),
+          new Vector3(rx, 0.22, 0.3),
+          new Vector3(rx, 0.26, -1.7),
+          new Vector3(rx, 0.72, -2.55),
+          new Vector3(rx, 1.28, -2.25),
+          new Vector3(rx, 1.15, -1.85)
+        ]);
+        const runner = new Mesh(new TubeGeometry(runnerCurve, 22, 0.085, 8, false), sleighGold);
         runner.castShadow = true;
         sleigh.add(runner);
-        const curl = new Mesh(new TorusGeometry(0.45, 0.08, 8, 12, Math.PI), sleighGold);
-        curl.rotation.y = Math.PI / 2;
-        curl.position.set(rx, 0.7, -2.1);
-        sleigh.add(curl);
+        for (const sz of [-1.1, 1.1]) {
+          const strut = new Mesh(new CylinderGeometry(0.06, 0.06, 0.62, 6), sleighGold);
+          strut.position.set(rx, 0.54, sz);
+          sleigh.add(strut);
+        }
       }
       const hull = new Mesh(new BoxGeometry(2.5, 1.1, 3.6), sleighRed);
       hull.position.set(0, 1, 0.1);
       hull.castShadow = true;
       sleigh.add(hull);
+      const trimCurve = new CatmullRomCurve3([
+        new Vector3(-1.26, 1.56, -1.65),
+        new Vector3(-1.26, 1.62, 0.2),
+        new Vector3(-1.26, 2.38, 1.82),
+        new Vector3(0, 2.52, 1.88),
+        new Vector3(1.26, 2.38, 1.82),
+        new Vector3(1.26, 1.62, 0.2),
+        new Vector3(1.26, 1.56, -1.65)
+      ]);
+      sleigh.add(new Mesh(new TubeGeometry(trimCurve, 24, 0.075, 8, false), sleighGold));
       const backrest = new Mesh(new BoxGeometry(2.5, 1.1, 0.32), sleighRed);
       backrest.position.set(0, 1.85, 1.75);
       backrest.rotation.x = 0.2;
@@ -35535,31 +45002,37 @@ void main() {
     }
     syncSonicCastAndRings(sim) {
       const visible = sim.phase === "explore";
+      const cheering = sim.seattleFireworksTimer > 0;
       for (const [id, rig] of this.sonicRigs) {
         rig.group.visible = visible;
         rig.shadow.visible = visible;
         if (!visible) continue;
+        const cheerHop = cheering ? Math.abs(Math.sin(sim.elapsed * 9.5)) * 0.95 : 0;
         if (id === "sonic") {
-          const angle = sim.elapsed * 1.85;
+          const angle = sim.elapsed * (cheering ? 3.2 : 1.85);
           const sx = Math.cos(angle) * 7.2;
           const sz = 46.5 + Math.sin(angle) * 7.2;
-          rig.group.position.set(sx, Math.abs(Math.sin(sim.elapsed * 10)) * 0.28, sz);
+          rig.group.position.set(sx, Math.abs(Math.sin(sim.elapsed * 10)) * 0.28 + cheerHop, sz);
           rig.group.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
           if (rig.armPart) rig.armPart.rotation.z = -0.35 + Math.sin(sim.elapsed * 9) * 0.35;
         } else if (id === "tails") {
-          rig.group.position.set(-5.4, 0.75 + Math.sin(sim.elapsed * 3.5) * 0.35, 43.2);
+          rig.group.position.set(-5.4, 0.75 + Math.sin(sim.elapsed * 3.5) * 0.35 + cheerHop, 43.2);
           rig.group.rotation.y = Math.atan2(sim.x - -5.4, sim.z - 43.2);
-          if (rig.spinPart) rig.spinPart.rotation.z = sim.elapsed * 16;
+          if (rig.spinPart) rig.spinPart.rotation.z = sim.elapsed * (cheering ? 24 : 16);
         } else if (id === "knuckles") {
-          rig.group.position.set(5.4, Math.abs(Math.sin(sim.elapsed * 3.8)) * 0.16, 43.2);
+          rig.group.position.set(5.4, Math.abs(Math.sin(sim.elapsed * 3.8)) * 0.16 + cheerHop, 43.2);
           rig.group.rotation.y = Math.atan2(sim.x - 5.4, sim.z - 43.2);
-          if (rig.armPart) rig.armPart.rotation.x = Math.sin(sim.elapsed * 5) * 0.35;
+          if (rig.armPart) rig.armPart.rotation.x = Math.sin(sim.elapsed * (cheering ? 10 : 5)) * 0.45;
         } else {
-          rig.group.position.set(0, Math.abs(Math.sin(sim.elapsed * 4.4)) * 0.2, 44);
+          rig.group.position.set(0, Math.abs(Math.sin(sim.elapsed * 4.4)) * 0.2 + cheerHop, 44);
           rig.group.rotation.y = Math.atan2(sim.x, sim.z - 44);
-          if (rig.armPart) rig.armPart.rotation.z = -0.25 + Math.sin(sim.elapsed * 6) * 0.45;
+          if (rig.armPart) rig.armPart.rotation.z = -0.25 + Math.sin(sim.elapsed * (cheering ? 11 : 6)) * 0.5;
         }
         rig.shadow.position.set(rig.group.position.x, 0.05, rig.group.position.z);
+        if (rig.eyeGroup) {
+          const phase = id === "sonic" ? 0.2 : id === "tails" ? 1.1 : id === "knuckles" ? 2.2 : 3;
+          rig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, phase);
+        }
       }
       for (const ring of sim.sonicRings) {
         let mesh = this.sonicRingMeshes.get(ring.id);
@@ -35582,6 +45055,38 @@ void main() {
         if (mesh.visible) {
           mesh.position.set(ring.x, ring.y + Math.sin(sim.elapsed * 3.5 + ring.x) * 0.2, ring.z);
           mesh.rotation.y = sim.elapsed * 3.2;
+        }
+      }
+    }
+    syncSecretLetters(sim) {
+      const show = sim.phase === "explore";
+      for (const letter of sim.secretLetters) {
+        let group = this.secretLetterMeshes.get(letter.id);
+        if (!group) {
+          group = new Group();
+          const env = new Mesh(
+            new BoxGeometry(0.92, 0.62, 0.14),
+            new MeshStandardMaterial({
+              color: 16775142,
+              emissive: 16766826,
+              emissiveIntensity: 0.65,
+              roughness: 0.35
+            })
+          );
+          const wax = new Mesh(
+            new SphereGeometry(0.14, 8, 8),
+            new MeshStandardMaterial({ color: 14753096, emissive: 10424889, emissiveIntensity: 0.8 })
+          );
+          wax.position.z = 0.08;
+          group.add(env, wax);
+          this.addGlowHalo(group, 16766826, 2.3, 0, 0, 0, 0.68);
+          this.scene.add(group);
+          this.secretLetterMeshes.set(letter.id, group);
+        }
+        group.visible = show && !letter.found;
+        if (group.visible) {
+          group.position.set(letter.x, 1.15 + Math.sin(sim.elapsed * 3 + letter.x) * 0.24, letter.z);
+          group.rotation.y = sim.elapsed * 1.4;
         }
       }
     }
@@ -35639,6 +45144,11 @@ void main() {
           rig.bodyPivot.rotation.z = Math.sin(t * Math.PI) * 0.65;
           rig.leftArm.rotation.x = -2.2;
           rig.rightArm.rotation.x = -2.2;
+          const flashAmt = Math.sin(t * Math.PI * 4) > 0 ? 1.1 : 0.45;
+          for (const fm of rig.flashMaterials) {
+            fm.mat.emissive.setHex(14218495);
+            fm.mat.emissiveIntensity = flashAmt;
+          }
         } else {
           const stride = Math.sin(sim.elapsed * 6.5 * mob.speed + mob.phase);
           const hopY = Math.abs(stride) * 0.1;
@@ -35653,6 +45163,10 @@ void main() {
           } else if (mob.id !== "mc_enderman") {
             rig.leftArm.rotation.x = -stride * 0.45;
             rig.rightArm.rotation.x = stride * 0.45;
+          }
+          for (const fm of rig.flashMaterials) {
+            fm.mat.emissive.setHex(fm.baseEmissive);
+            fm.mat.emissiveIntensity = fm.baseIntensity;
           }
         }
       }
@@ -35786,6 +45300,11 @@ void main() {
         }
         shadow.position.x = group.position.x;
         shadow.position.z = group.position.z;
+        const charIdx = castOrder.indexOf(id);
+        group.scale.y = 1 + Math.sin(sim.elapsed * 2.5 + charIdx * 0.85) * 0.022;
+        if (rig.eyeGroup) {
+          rig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, charIdx * 0.73);
+        }
         if (faceHero) {
           const dx = heroX - group.position.x;
           const dz = heroZ - group.position.z;
@@ -35814,15 +45333,21 @@ void main() {
       const whiteTrim = new MeshStandardMaterial({ color: 16317439, roughness: 0.8 });
       const bootMat = new MeshStandardMaterial({ color: 3876376, roughness: 0.85 });
       const pantsMat = new MeshStandardMaterial({ color: 1976635, roughness: 0.8 });
-      const skinMat = new MeshStandardMaterial({ color: 16766392, roughness: 0.6 });
+      const faceTex = createSmilingFaceTexture("#ffd5b8", "#ff8fa3", "#4a2e1b");
+      const skinMat = new MeshStandardMaterial({
+        color: faceTex ? 16777215 : 16766392,
+        map: faceTex,
+        roughness: 0.6
+      });
       const packMat = new MeshStandardMaterial({ color: 9065256, roughness: 0.78 });
-      const legGeo = new CylinderGeometry(0.11, 0.1, 0.56, 8);
-      const bootGeo = new BoxGeometry(0.22, 0.18, 0.34);
+      const legGeo = new CapsuleGeometry(0.105, 0.36, 4, 8);
+      const bootGeo = new CapsuleGeometry(0.11, 0.14, 4, 8);
       this.heroLeftLeg.position.set(-0.18, 0.62, 0);
       const lLegMesh = new Mesh(legGeo, pantsMat);
       lLegMesh.position.y = -0.26;
       lLegMesh.castShadow = true;
       const lBoot = new Mesh(bootGeo, bootMat);
+      lBoot.rotation.x = Math.PI / 2;
       lBoot.position.set(0, -0.52, 0.05);
       this.heroLeftLeg.add(lLegMesh, lBoot);
       this.activeHeroGroup.add(this.heroLeftLeg);
@@ -35831,10 +45356,11 @@ void main() {
       rLegMesh.position.y = -0.26;
       rLegMesh.castShadow = true;
       const rBoot = new Mesh(bootGeo, bootMat);
+      rBoot.rotation.x = Math.PI / 2;
       rBoot.position.set(0, -0.52, 0.05);
       this.heroRightLeg.add(rLegMesh, rBoot);
       this.activeHeroGroup.add(this.heroRightLeg);
-      const torso = new Mesh(new CylinderGeometry(0.32, 0.44, 0.86, 12), this.heroCoatMat);
+      const torso = new Mesh(new CapsuleGeometry(0.36, 0.44, 8, 14), this.heroCoatMat);
       torso.position.y = 1.02;
       torso.castShadow = true;
       this.activeHeroGroup.add(torso);
@@ -35856,12 +45382,14 @@ void main() {
       scarfRing.rotation.x = Math.PI / 2;
       scarfRing.position.y = 1.44;
       this.activeHeroGroup.add(scarfRing);
-      const scarfTail = new Mesh(new BoxGeometry(0.16, 0.44, 0.08), this.heroScarfMat);
+      const scarfTail = new Mesh(new CapsuleGeometry(0.08, 0.36, 4, 8), this.heroScarfMat);
       scarfTail.position.set(0.14, 1.24, -0.48);
       scarfTail.rotation.z = -0.18;
+      this.heroScarfTail = scarfTail;
       this.activeHeroGroup.add(scarfTail);
-      const heroHead = new Mesh(new SphereGeometry(0.29, 14, 12), skinMat);
+      const heroHead = new Mesh(new SphereGeometry(0.29, 16, 12), skinMat);
       heroHead.position.y = 1.72;
+      heroHead.rotation.y = -Math.PI / 2;
       heroHead.castShadow = true;
       this.activeHeroGroup.add(heroHead);
       const beanieBrim = new Mesh(new TorusGeometry(0.28, 0.075, 8, 16), whiteTrim);
@@ -35876,7 +45404,28 @@ void main() {
       const heroPom = new Mesh(new SphereGeometry(0.11, 10, 8), whiteTrim);
       heroPom.position.set(0, 2.36, -0.09);
       this.activeHeroGroup.add(heroPom);
-      const armGeo = new CylinderGeometry(0.09, 0.09, 0.56, 8);
+      const crown = new Group();
+      const crownMat = new MeshStandardMaterial({
+        color: 16769126,
+        emissive: 16758528,
+        emissiveIntensity: 1.15,
+        metalness: 0.65,
+        roughness: 0.22
+      });
+      const band = new Mesh(new CylinderGeometry(0.24, 0.22, 0.14, 12), crownMat);
+      crown.add(band);
+      for (let i = 0; i < 5; i += 1) {
+        const a = i / 5 * Math.PI * 2;
+        const spike = new Mesh(new ConeGeometry(0.06, 0.22, 6), crownMat);
+        spike.position.set(Math.cos(a) * 0.21, 0.16, Math.sin(a) * 0.21);
+        crown.add(spike);
+      }
+      this.addGlowHalo(crown, 16769126, 1.5, 0, 0.15, 0, 0.65);
+      crown.position.set(0, 2.46, -0.04);
+      crown.visible = false;
+      this.activeHeroGroup.add(crown);
+      this.heroCrownGroup = crown;
+      const armGeo = new CapsuleGeometry(0.09, 0.38, 4, 8);
       const mittenGeo = new SphereGeometry(0.12, 8, 8);
       this.heroLeftArm.position.set(-0.42, 1.32, 0);
       const lArmMesh = new Mesh(armGeo, this.heroCoatMat);
@@ -35898,6 +45447,7 @@ void main() {
         metalness: 0.48,
         roughness: 0.32
       });
+      this.shovelBladeMat = bladeMat;
       const goldEdge = new MeshStandardMaterial({
         color: 16766826,
         metalness: 0.65,
@@ -35935,6 +45485,9 @@ void main() {
       snowHeap.position.set(0, -0.14, 0.92);
       this.shovelSnowHeap = snowHeap;
       this.johnShovelTool.add(shaft, tGrip, blade, rimLeft, rimRight, cuttingEdge, snowHeap);
+      const diamondHalo = this.addGlowHalo(this.johnShovelTool, 3729663, 1.85, 0, -0.22, 0.94, 0.78);
+      diamondHalo.visible = false;
+      this.shovelDiamondHalo = diamondHalo;
       this.johnShovelTool.position.set(0.06, -0.42, 0.12);
       this.heroRightArm.add(this.johnShovelTool);
       const candyTex = createCandyStripeTexture();
@@ -35960,23 +45513,59 @@ void main() {
       this.saberRig = saberRig;
       this.saberGroup.add(saberRig.group);
       this.scene.add(this.saberGroup);
-      const coat = new Mesh(new CylinderGeometry(0.3, 0.42, 0.92, 10), this.brotherCoatMat);
-      coat.position.y = 0.68;
+      this.brotherLeftLeg.position.set(-0.16, 0.56, 0);
+      const blLeg = new Mesh(legGeo, pantsMat);
+      blLeg.position.y = -0.24;
+      const blBoot = new Mesh(bootGeo, bootMat);
+      blBoot.rotation.x = Math.PI / 2;
+      blBoot.position.set(0, -0.46, 0.05);
+      this.brotherLeftLeg.add(blLeg, blBoot);
+      this.brotherGroup.add(this.brotherLeftLeg);
+      this.brotherRightLeg.position.set(0.16, 0.56, 0);
+      const brLeg = new Mesh(legGeo, pantsMat);
+      brLeg.position.y = -0.24;
+      const brBoot = new Mesh(bootGeo, bootMat);
+      brBoot.rotation.x = Math.PI / 2;
+      brBoot.position.set(0, -0.46, 0.05);
+      this.brotherRightLeg.add(brLeg, brBoot);
+      this.brotherGroup.add(this.brotherRightLeg);
+      const coat = new Mesh(new CapsuleGeometry(0.34, 0.44, 6, 12), this.brotherCoatMat);
+      coat.position.y = 0.96;
       coat.castShadow = true;
       this.brotherGroup.add(coat);
       const scarf = new Mesh(new TorusGeometry(0.28, 0.09, 8, 14), this.brotherScarfMat);
       scarf.rotation.x = Math.PI / 2;
-      scarf.position.y = 1.16;
+      scarf.position.y = 1.38;
       this.brotherGroup.add(scarf);
-      const head = new Mesh(new SphereGeometry(0.28, 12, 10), skinMat);
-      head.position.y = 1.46;
+      const head = new Mesh(new SphereGeometry(0.28, 14, 12), skinMat);
+      head.position.y = 1.66;
+      head.rotation.y = -Math.PI / 2;
       this.brotherGroup.add(head);
       const hat = new Mesh(new ConeGeometry(0.3, 0.42, 10), this.brotherCoatMat);
-      hat.position.y = 1.82;
+      hat.position.y = 2.02;
       this.brotherGroup.add(hat);
       const pom = new Mesh(new SphereGeometry(0.09, 8, 8), whiteTrim);
-      pom.position.y = 2.04;
+      pom.position.y = 2.24;
       this.brotherGroup.add(pom);
+      this.brotherRightArm.position.set(0.4, 1.26, 0);
+      const broArmMesh = new Mesh(armGeo, this.brotherCoatMat);
+      broArmMesh.position.y = -0.22;
+      const broMitten = new Mesh(mittenGeo, this.brotherScarfMat);
+      broMitten.position.y = -0.48;
+      const broBarrel = new Mesh(
+        new CylinderGeometry(0.1, 0.12, 0.62, 10),
+        new MeshStandardMaterial({ color: 16777215, map: candyTex, roughness: 0.35 })
+      );
+      broBarrel.rotation.x = Math.PI / 2;
+      const broMuzzle = new Mesh(
+        new SphereGeometry(0.13, 8, 8),
+        new MeshStandardMaterial({ color: 16777215, emissive: 9167615, emissiveIntensity: 1 })
+      );
+      broMuzzle.position.z = 0.34;
+      this.brotherLauncher.add(broBarrel, broMuzzle);
+      this.brotherLauncher.position.set(0.05, -0.44, 0.32);
+      this.brotherRightArm.add(broArmMesh, broMitten, this.brotherLauncher);
+      this.brotherGroup.add(this.brotherRightArm);
       this.brotherGroup.add(this.createContactShadow(0.65));
       this.scene.add(this.brotherGroup);
     }
@@ -35990,7 +45579,7 @@ void main() {
       }
       const geo = new BufferGeometry();
       geo.setAttribute("position", new BufferAttribute(positions, 3));
-      const flakeTex = createSnowflakeParticleTexture();
+      const flakeTex = this.snowflakeTex ?? createSnowflakeParticleTexture();
       this.snowParticles = new Points(
         geo,
         new PointsMaterial({
@@ -36027,6 +45616,42 @@ void main() {
           maxScale: ev.scale ?? 6
         });
       }
+      if (ev.kind === "voxel_snow_burst") {
+        const cubeGeo = new BoxGeometry(0.24, 0.24, 0.24);
+        const flakeGeo = new PlaneGeometry(0.42, 0.42);
+        const whiteMat = new MeshBasicMaterial({ color: 16777215 });
+        const icyMat = new MeshBasicMaterial({ color: 12248829 });
+        const flakeMat = new MeshBasicMaterial({
+          color: 16777215,
+          map: this.snowflakeTex,
+          transparent: true,
+          opacity: 0.95,
+          side: DoubleSide,
+          depthWrite: false
+        });
+        const snowCount = 18;
+        for (let i = 0; i < snowCount; i += 1) {
+          const isFlake = i % 2 === 0;
+          const mesh = new Mesh(
+            isFlake ? flakeGeo : cubeGeo,
+            isFlake ? flakeMat : i % 3 === 0 ? icyMat : whiteMat
+          );
+          mesh.position.set(ev.x, ev.y + i % 3 * 0.22, ev.z);
+          const angle = i / snowCount * Math.PI * 2 + i % 3 * 0.25;
+          const spd = 2 + i % 5 * 1.05;
+          this.scene.add(mesh);
+          this.burstParticles.push({
+            mesh,
+            vx: Math.cos(angle) * spd,
+            vy: 2.8 + i % 4 * 1.15,
+            vz: Math.sin(angle) * spd,
+            gravity: 3.6,
+            life: 0,
+            maxLife: 0.95 + i % 4 * 0.18
+          });
+        }
+        return;
+      }
       const count = ev.kind === "heart_bloom" ? 28 : ev.kind === "combo_beam" ? 22 : 12;
       const mat = new MeshBasicMaterial({ color: ev.color });
       const geo = new OctahedronGeometry(ev.kind === "combo_beam" ? 0.24 : 0.16, 0);
@@ -36041,6 +45666,7 @@ void main() {
           vx: Math.cos(angle) * spd,
           vy: 2.5 + i % 3 * 1.9,
           vz: Math.sin(angle) * spd,
+          gravity: 7.5,
           life: 0,
           maxLife: 0.65 + i % 3 * 0.2
         });
@@ -36057,8 +45683,9 @@ void main() {
         p.mesh.position.x += p.vx * dt;
         p.mesh.position.y += p.vy * dt;
         p.mesh.position.z += p.vz * dt;
-        p.vy -= 7.5 * dt;
+        p.vy -= p.gravity * dt;
         p.mesh.rotation.y += dt * 6;
+        p.mesh.rotation.x += dt * 3;
         p.mesh.scale.setScalar(Math.max(0.05, 1 - p.life / p.maxLife));
         aliveP.push(p);
       }
@@ -36132,11 +45759,21 @@ void main() {
           emissive = 7055103;
           geo = new SphereGeometry(0.95, 12, 10);
           break;
-        case "bell":
+        case "bell": {
           color = 16765516;
           emissive = 12091136;
-          geo = new ConeGeometry(0.72, 1.2, 12);
+          const bellPts = [
+            new Vector2(0.08, 0.62),
+            new Vector2(0.24, 0.56),
+            new Vector2(0.36, 0.34),
+            new Vector2(0.48, -0.05),
+            new Vector2(0.68, -0.44),
+            new Vector2(0.8, -0.58),
+            new Vector2(0.72, -0.62)
+          ];
+          geo = new LatheGeometry(bellPts, 18);
           break;
+        }
         case "porch_track":
           color = 16762967;
           emissive = 11889920;
@@ -36205,13 +45842,13 @@ void main() {
         clapper.position.y = -0.62;
         group.add(clapper);
       } else if (t.kind === "grinch_cloud") {
-        for (const [px, py, pz, pr] of [
+        for (const [px2, py2, pz2, pr] of [
           [-0.65, -0.1, 0.1, 0.58],
           [0.65, -0.1, -0.1, 0.58],
           [0, 0.35, 0, 0.55]
         ]) {
           const puff = new Mesh(new SphereGeometry(pr, 8, 8), glowMat);
-          puff.position.set(px, py, pz);
+          puff.position.set(px2, py2, pz2);
           group.add(puff);
         }
       }
@@ -36336,10 +45973,14 @@ void main() {
     animateSnowAndChimney(elapsed) {
       if (this.snowParticles) {
         const attr = this.snowParticles.geometry.getAttribute("position");
+        const fallSpeed = this.skyTheme === "rainbow_blizzard" ? 0.115 : this.skyTheme === "sunny_day" ? 0.032 : 0.045;
+        const windSwirl = this.skyTheme === "rainbow_blizzard" ? 0.055 : 0.012;
         for (let i = 0; i < attr.count; i += 1) {
-          let y = attr.getY(i) - 0.045;
+          let y = attr.getY(i) - fallSpeed;
           if (y < 0.4) y = 28;
-          const x = attr.getX(i) + Math.sin(elapsed + i) * 0.012;
+          let x = attr.getX(i) + Math.sin(elapsed * 1.4 + i) * windSwirl;
+          if (x > 75) x = -75;
+          if (x < -75) x = 75;
           attr.setXYZ(i, x, y, attr.getZ(i));
         }
         attr.needsUpdate = true;
@@ -36350,9 +45991,22 @@ void main() {
         puff.position.y = 7.4 + cycle * 4.4;
         puff.scale.setScalar(0.75 + cycle * 0.85);
       }
+      for (let i = 0; i < this.minecraftTorchFlames.length; i += 1) {
+        const flame = this.minecraftTorchFlames[i];
+        const flicker = 0.88 + Math.sin(elapsed * 11 + i * 1.7) * 0.18;
+        flame.scale.set(flicker, 0.9 + Math.cos(elapsed * 14 + i) * 0.22, flicker);
+      }
+      for (let i = 0; i < this.sakuraPetals.length; i += 1) {
+        const petal = this.sakuraPetals[i];
+        const cycle = (elapsed * 0.22 + i * 0.19) % 1;
+        petal.position.y = 8.4 - cycle * 7.6;
+        petal.position.x = i * 7 % 20 - 10 + Math.sin(elapsed * 1.6 + i) * 1.1;
+        petal.rotation.x = elapsed * 2.1 + i;
+        petal.rotation.z = elapsed * 1.4 + i * 0.7;
+      }
     }
     animateAurora(elapsed) {
-      if (!this.auroraMesh) return;
+      if (!this.auroraMesh || !this.auroraMesh.visible) return;
       const pos = this.auroraMesh.geometry.attributes.position;
       for (let i = 0; i < pos.count; i += 1) {
         const x = pos.getX(i);
@@ -36361,7 +46015,132 @@ void main() {
       }
       pos.needsUpdate = true;
       const mat = this.auroraMesh.material;
-      mat.opacity = 0.18 + Math.sin(elapsed * 0.9) * 0.07;
+      if (this.skyTheme === "rainbow_blizzard") {
+        mat.color.setHSL(elapsed * 0.14 % 1, 0.92, 0.62);
+        mat.opacity = 0.34 + Math.sin(elapsed * 1.8) * 0.09;
+      } else {
+        mat.opacity = 0.18 + Math.sin(elapsed * 0.9) * 0.07;
+      }
+    }
+    syncJumpSprings(sim) {
+      const show = sim.phase === "explore" || sim.phase === "sleigh_tour";
+      for (const sp of sim.jumpSprings) {
+        let entry = this.jumpSpringMeshes.get(sp.id);
+        if (!entry) {
+          const group = new Group();
+          group.position.set(sp.x, 0.06, sp.z);
+          const base = new Mesh(
+            new CylinderGeometry(1.05, 1.18, 0.24, 16),
+            new MeshStandardMaterial({ color: 3359061, metalness: 0.5, roughness: 0.4 })
+          );
+          base.position.y = 0.12;
+          const coil = new Mesh(
+            new TorusGeometry(0.55, 0.11, 8, 16),
+            new MeshStandardMaterial({ color: 16766826, metalness: 0.7, roughness: 0.25 })
+          );
+          coil.rotation.x = Math.PI / 2;
+          coil.position.y = 0.38;
+          const topPad = new Group();
+          topPad.position.y = 0.56;
+          const padDisc = new Mesh(
+            new CylinderGeometry(1, 0.96, 0.24, 18),
+            new MeshStandardMaterial({
+              color: 14753096,
+              emissive: 10424889,
+              emissiveIntensity: 0.5,
+              roughness: 0.3
+            })
+          );
+          const starRing = new Mesh(
+            new TorusGeometry(0.56, 0.09, 6, 16),
+            new MeshStandardMaterial({
+              color: 16766826,
+              emissive: 16758528,
+              emissiveIntensity: 0.85
+            })
+          );
+          starRing.rotation.x = Math.PI / 2;
+          starRing.position.y = 0.13;
+          topPad.add(padDisc, starRing);
+          group.add(base, coil, topPad);
+          this.addGlowHalo(group, 16730972, 2.6, 0, 0.65, 0, 0.42);
+          this.scene.add(group);
+          entry = { group, topPad };
+          this.jumpSpringMeshes.set(sp.id, entry);
+        }
+        entry.group.visible = show;
+        const bounceOffset = sp.bounceTimer > 0 ? Math.sin(sp.bounceTimer * 18) * 0.28 : 0;
+        entry.topPad.position.y = 0.56 + bounceOffset;
+      }
+    }
+    syncSnowmanPads(sim) {
+      const show = sim.phase === "explore" || sim.phase === "sleigh_tour";
+      for (const pad of sim.snowmanPads) {
+        let entry = this.snowmanPadMeshes.get(pad.id);
+        if (!entry) {
+          const group = new Group();
+          group.position.set(pad.x, 0.05, pad.z);
+          const snowMat = new MeshStandardMaterial({ color: 16251903, roughness: 0.78 });
+          const scarfMat = new MeshStandardMaterial({ color: 14231096, roughness: 0.5 });
+          const hatMat = new MeshStandardMaterial({ color: 1976635, roughness: 0.65 });
+          const carrotMat = new MeshStandardMaterial({ color: 16743209, roughness: 0.45 });
+          const stickMat = new MeshStandardMaterial({ color: 6044193, roughness: 0.85 });
+          const ring = new Mesh(
+            new RingGeometry(1.15, 1.48, 22),
+            new MeshBasicMaterial({
+              color: 6480639,
+              transparent: true,
+              opacity: 0.7,
+              side: DoubleSide
+            })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.y = 0.06;
+          group.add(ring);
+          const stage1 = new Mesh(new SphereGeometry(0.84, 14, 12), snowMat);
+          stage1.position.y = 0.76;
+          stage1.castShadow = true;
+          const stage2 = new Group();
+          const mid = new Mesh(new SphereGeometry(0.6, 14, 12), snowMat);
+          mid.position.y = 1.78;
+          mid.castShadow = true;
+          const scarf = new Mesh(new TorusGeometry(0.42, 0.1, 8, 14), scarfMat);
+          scarf.rotation.x = Math.PI / 2;
+          scarf.position.y = 2.22;
+          const armL = new Mesh(new CylinderGeometry(0.04, 0.05, 0.95, 6), stickMat);
+          armL.position.set(-0.78, 1.92, 0);
+          armL.rotation.z = 1.1;
+          const armR = new Mesh(new CylinderGeometry(0.04, 0.05, 0.95, 6), stickMat);
+          armR.position.set(0.78, 1.92, 0);
+          armR.rotation.z = -1.1;
+          stage2.add(mid, scarf, armL, armR);
+          const stage3 = new Group();
+          const head = new Mesh(new SphereGeometry(0.42, 14, 12), snowMat);
+          head.position.y = 2.58;
+          head.castShadow = true;
+          const nose = new Mesh(new ConeGeometry(0.09, 0.42, 6), carrotMat);
+          nose.rotation.x = Math.PI / 2;
+          nose.position.set(0, 2.58, 0.48);
+          const brim = new Mesh(new CylinderGeometry(0.52, 0.52, 0.09, 14), hatMat);
+          brim.position.y = 2.94;
+          const crown = new Mesh(new CylinderGeometry(0.32, 0.35, 0.52, 14), hatMat);
+          crown.position.y = 3.22;
+          stage3.add(head, nose, brim, crown);
+          group.add(stage1, stage2, stage3);
+          this.scene.add(group);
+          entry = { group, stage1, stage2, stage3 };
+          this.snowmanPadMeshes.set(pad.id, entry);
+        }
+        entry.group.visible = show;
+        entry.stage1.visible = pad.stage >= 1;
+        entry.stage2.visible = pad.stage >= 2;
+        entry.stage3.visible = pad.stage >= 3;
+        if (pad.stage >= 3) {
+          entry.group.position.y = 0.05 + Math.abs(Math.sin(sim.elapsed * 3.8 + pad.x)) * 0.14;
+        } else {
+          entry.group.position.y = 0.05;
+        }
+      }
     }
     updateFootprints(sim, dt) {
       if (sim.phase === "explore" || sim.phase === "grinch_showdown") {
@@ -36405,9 +46184,156 @@ void main() {
       }
       this.footprints = alive;
     }
+    computeBlinkScaleY(elapsed, phaseOffset) {
+      const cycle = (elapsed + phaseOffset) % 3.8;
+      if (cycle < 0.16) {
+        return 1 - Math.sin(cycle / 0.16 * Math.PI) * 0.88;
+      }
+      return 1;
+    }
+    addFairytaleCottageDetails(parent, opts) {
+      const { width, height, depth, includeDoor, wreathY } = opts;
+      const frontZ = depth / 2;
+      const timberMat = new MeshStandardMaterial({ color: 4860950, roughness: 0.88 });
+      const icicleMat = new MeshStandardMaterial({
+        color: 14677759,
+        emissive: 6477055,
+        emissiveIntensity: 0.35,
+        roughness: 0.12,
+        transparent: true,
+        opacity: 0.82
+      });
+      const hollyMat = new MeshStandardMaterial({ color: 1467700, roughness: 0.65 });
+      const berryMat = new MeshStandardMaterial({
+        color: 14753096,
+        emissive: 10424889,
+        emissiveIntensity: 0.55
+      });
+      const goldKnobMat = new MeshStandardMaterial({
+        color: 16766826,
+        metalness: 0.65,
+        roughness: 0.25
+      });
+      for (const ez of [frontZ + 0.12, -(frontZ + 0.12)]) {
+        const beam = new Mesh(new BoxGeometry(width + 0.7, 0.24, 0.28), timberMat);
+        beam.position.set(0, height - 0.04, ez);
+        beam.castShadow = true;
+        parent.add(beam);
+      }
+      const icicleCount = Math.max(5, Math.floor(width * 1.15));
+      for (let i = 0; i < icicleCount; i += 1) {
+        const t = i / (icicleCount - 1);
+        const ix = -width * 0.48 + t * width * 0.96;
+        const len = 0.42 + i % 3 * 0.22;
+        const icicle = new Mesh(new ConeGeometry(0.065, len, 5), icicleMat);
+        icicle.rotation.x = Math.PI;
+        icicle.position.set(ix, height - 0.16 - len * 0.5, frontZ + 0.22);
+        parent.add(icicle);
+      }
+      const halfSpan = width * 0.52;
+      const wireCurve = new CatmullRomCurve3([
+        new Vector3(-halfSpan, height - 0.1, frontZ + 0.28),
+        new Vector3(-halfSpan * 0.48, height - 0.48, frontZ + 0.34),
+        new Vector3(0, height - 0.18, frontZ + 0.28),
+        new Vector3(halfSpan * 0.48, height - 0.48, frontZ + 0.34),
+        new Vector3(halfSpan, height - 0.1, frontZ + 0.28)
+      ]);
+      const wire = new Mesh(
+        new TubeGeometry(wireCurve, 22, 0.025, 5, false),
+        new MeshBasicMaterial({ color: 1976635 })
+      );
+      parent.add(wire);
+      const bulbPalette = [16730972, 16766826, 3718648, 4906624, 16752338];
+      const bulbCount = 9;
+      for (let i = 0; i < bulbCount; i += 1) {
+        const pt = wireCurve.getPoint(i / (bulbCount - 1));
+        const col = bulbPalette[i % bulbPalette.length];
+        const bulb = new Mesh(
+          new SphereGeometry(0.09, 6, 6),
+          new MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.45 })
+        );
+        bulb.position.set(pt.x, pt.y - 0.08, pt.z);
+        parent.add(bulb);
+      }
+      if (includeDoor) {
+        const frame = new Mesh(new BoxGeometry(1.5, 2.38, 0.18), timberMat);
+        frame.position.set(0, 1.19, frontZ + 0.06);
+        const doorPanel = new Mesh(
+          new BoxGeometry(1.24, 2.2, 0.22),
+          new MeshStandardMaterial({ color: 8142621, roughness: 0.78 })
+        );
+        doorPanel.position.set(0, 1.12, frontZ + 0.08);
+        const knob = new Mesh(new SphereGeometry(0.08, 8, 8), goldKnobMat);
+        knob.position.set(0.42, 1.08, frontZ + 0.22);
+        const step = new Mesh(new BoxGeometry(1.9, 0.26, 0.75), timberMat);
+        step.position.set(0, 0.13, frontZ + 0.42);
+        parent.add(frame, doorPanel, knob, step);
+      }
+      const wreath = new Group();
+      wreath.position.set(0, wreathY, frontZ + 0.24);
+      const ring = new Mesh(new TorusGeometry(0.44, 0.12, 8, 16), hollyMat);
+      wreath.add(ring);
+      const bow = new Mesh(new BoxGeometry(0.36, 0.16, 0.14), berryMat);
+      bow.position.set(0, -0.44, 0.06);
+      wreath.add(bow);
+      for (let i = 0; i < 6; i += 1) {
+        const a = i / 6 * Math.PI * 2;
+        const berry = new Mesh(new SphereGeometry(0.06, 6, 6), berryMat);
+        berry.position.set(Math.cos(a) * 0.44, Math.sin(a) * 0.44, 0.1);
+        wreath.add(berry);
+      }
+      parent.add(wreath);
+      this.fairytaleDetailCount += 1;
+    }
+    initGlbOverrides() {
+      const slotTargets = {};
+      if (this.saberRig) {
+        slotTargets.saber = { container: this.saberRig.group, defaultHeight: 1.35 };
+      }
+      if (this.santaSleighGroup) {
+        slotTargets.sleigh = { container: this.santaSleighGroup, defaultHeight: 2.4 };
+      }
+      const charHeights = {
+        rudolph: 2.9,
+        hippo: 2.7,
+        santa: 3,
+        grinch: 3.5,
+        charmander: 2.1,
+        jigglypuff: 1.9,
+        mewtwo: 2.8,
+        tom: 2.3,
+        jerry: 1.6
+      };
+      for (const [id, rig] of this.sculptedCharacters) {
+        if (id === "snow_golem") continue;
+        const slot = id;
+        slotTargets[slot] = { container: rig.group, defaultHeight: charHeights[slot] ?? 2.3 };
+      }
+      for (const [id, rig] of this.sonicRigs) {
+        slotTargets[id] = { container: rig.group, defaultHeight: 2.2 };
+      }
+      void loadGlbManifest().then(
+        (manifest) => applyGlbOverrides(manifest, slotTargets).then((loaded) => {
+          this.glbLoadedSlots = loaded;
+        })
+      );
+    }
   };
 
   // christmas_game/ts/speech.ts
+  function getVoiceProfile(speaker) {
+    const s = speaker.toLowerCase();
+    if (s.includes("santa")) return { rate: 0.9, pitch: 0.72 };
+    if (s.includes("mewtwo")) return { rate: 0.88, pitch: 0.78 };
+    if (s.includes("hippo")) return { rate: 0.94, pitch: 0.76 };
+    if (s.includes("grinch")) return { rate: 1.04, pitch: 0.84 };
+    if (s.includes("sonic")) return { rate: 1.18, pitch: 1.15 };
+    if (s.includes("jigglypuff") || s.includes("jerry") || s.includes("tails") || s.includes("amy")) {
+      return { rate: 1.06, pitch: 1.38 };
+    }
+    if (s.includes("saber")) return { rate: 1.02, pitch: 1.16 };
+    return { rate: 0.98, pitch: 1.06 };
+  }
   var HolidaySpeech = class {
     constructor() {
       this.enabled = true;
@@ -36418,10 +46344,11 @@ void main() {
       if (typeof SpeechSynthesisUtterance === "undefined") return;
       try {
         window.speechSynthesis.cancel();
+        const profile = getVoiceProfile(speaker);
         const utter = new SpeechSynthesisUtterance(`${speaker} says: ${text}`);
         utter.lang = "en-US";
-        utter.rate = 0.98;
-        utter.pitch = 1.06;
+        utter.rate = profile.rate;
+        utter.pitch = profile.pitch;
         window.speechSynthesis.speak(utter);
       } catch {
       }
@@ -36463,6 +46390,9 @@ void main() {
         ornamentsCollected: Array.isArray(parsed.ornamentsCollected) ? parsed.ornamentsCollected : [],
         squadUnlocked: Array.isArray(parsed.squadUnlocked) ? parsed.squadUnlocked : [],
         collectedSnowflakes: Array.isArray(parsed.collectedSnowflakes) ? parsed.collectedSnowflakes : [],
+        foundLetters: Array.isArray(parsed.foundLetters) ? parsed.foundLetters : [],
+        mcTrophyUnlocked: parsed.mcTrophyUnlocked === true,
+        seattleBestLapTime: typeof parsed.seattleBestLapTime === "number" && Number.isFinite(parsed.seattleBestLapTime) ? parsed.seattleBestLapTime : null,
         santaGateUnlocked: parsed.santaGateUnlocked === true,
         act4Stage,
         finaleUnlocked: parsed.finaleUnlocked === true,
@@ -36506,6 +46436,7 @@ void main() {
       this.queuedTurn = 0;
       this.queuedPitch = 0;
       this.pulseAction = false;
+      this.pulseP2Action = false;
       this.pulseSwap = false;
       this.pulseInteract = false;
       this.pulseSaber = false;
@@ -36520,6 +46451,7 @@ void main() {
       this.lookLastY = 0;
       this.lastSpokenText = "";
       this.lastMusicPhase = "";
+      this.albumOpen = false;
       this.hasSavedRun = false;
       this.lastTime = 0;
       this.rafId = 0;
@@ -36545,6 +46477,10 @@ void main() {
             this.music.selectSong("frosty");
           } else if (phaseKey === "santas_workshop") {
             this.music.selectSong("santa_claus");
+          } else if (phaseKey === "seattle_sonic") {
+            this.music.selectSong("sonic_dash");
+          } else if (phaseKey === "minecraft_park") {
+            this.music.selectSong("voxel_snow");
           }
           this.lastMusicPhase = phaseKey;
         }
@@ -36603,10 +46539,19 @@ void main() {
         this.keys.add(ev.code);
         if (ev.code === "Tab" || ev.code === "KeyC") this.pulseSwap = true;
         if (ev.code === "Space") this.pulseAction = true;
+        if (ev.code === "Enter" || ev.code === "ShiftRight") this.pulseP2Action = true;
         if (ev.code === "KeyE") this.pulseInteract = true;
         if (ev.code === "KeyH") this.pulseSaber = true;
         if (ev.code === "KeyV") {
           this.renderer.cycleCameraPreset();
+          this.syncDom();
+        }
+        if (ev.code === "KeyM") {
+          this.sim.toggleCoopMode();
+          this.syncDom();
+        }
+        if (ev.code === "KeyT") {
+          this.renderer.cycleSkyTheme();
           this.syncDom();
         }
         if (ev.code === "Digit1") this.pulseCombo = 1;
@@ -36760,6 +46705,25 @@ void main() {
         this.renderer.cycleCameraPreset();
         this.syncDom();
       });
+      el("btnCoop")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.toggleCoopMode();
+        this.syncDom();
+      });
+      el("btnSky")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.renderer.cycleSkyTheme();
+        this.syncDom();
+      });
+      el("btnTour")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        if (this.sim.phase === "sleigh_tour") {
+          this.sim.endSleighTour();
+        } else {
+          this.sim.startSleighTour();
+        }
+        this.syncDom();
+      });
       el("btnMcPark")?.addEventListener("click", () => {
         this.unlockAudioAndMusic();
         this.sim.visitMinecraftPark();
@@ -36768,6 +46732,16 @@ void main() {
       el("btnSeattle")?.addEventListener("click", () => {
         this.unlockAudioAndMusic();
         this.sim.visitSeattleSonic();
+        this.syncDom();
+      });
+      el("btnAlbum")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.albumOpen = !this.albumOpen;
+        this.syncDom();
+      });
+      el("btnAlbumClose")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.albumOpen = false;
         this.syncDom();
       });
       el("btnVoice")?.addEventListener("click", () => {
@@ -36803,25 +46777,71 @@ void main() {
       const pitchDelta = this.queuedPitch;
       this.queuedTurn = 0;
       this.queuedPitch = 0;
-      if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) forward += 1;
-      if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) forward -= 1;
-      if (this.keys.has("KeyD")) strafe += 1;
-      if (this.keys.has("KeyA")) strafe -= 1;
+      let p2Forward = 0;
+      let p2Strafe = 0;
+      let p2TurnDelta = 0;
+      let p2Action = this.pulseP2Action;
+      let gpAction = false;
+      let gpInteract = false;
+      let gpSwap = false;
       const turnRate = 2.05 * dt;
-      if (this.keys.has("ArrowLeft") || this.keys.has("KeyQ")) turnDelta -= turnRate;
-      if (this.keys.has("ArrowRight") || this.keys.has("KeyR")) turnDelta += turnRate;
+      if (this.sim.coopMode) {
+        if (this.keys.has("KeyW")) forward += 1;
+        if (this.keys.has("KeyS")) forward -= 1;
+        if (this.keys.has("KeyD")) strafe += 1;
+        if (this.keys.has("KeyA")) strafe -= 1;
+        if (this.keys.has("KeyQ")) turnDelta -= turnRate;
+        if (this.keys.has("KeyR")) turnDelta += turnRate;
+        if (this.keys.has("ArrowUp")) p2Forward += 1;
+        if (this.keys.has("ArrowDown")) p2Forward -= 1;
+        if (this.keys.has("ArrowLeft")) p2TurnDelta -= turnRate;
+        if (this.keys.has("ArrowRight")) p2TurnDelta += turnRate;
+      } else {
+        if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) forward += 1;
+        if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) forward -= 1;
+        if (this.keys.has("KeyD")) strafe += 1;
+        if (this.keys.has("KeyA")) strafe -= 1;
+        if (this.keys.has("ArrowLeft") || this.keys.has("KeyQ")) turnDelta -= turnRate;
+        if (this.keys.has("ArrowRight") || this.keys.has("KeyR")) turnDelta += turnRate;
+      }
+      if (typeof navigator !== "undefined" && typeof navigator.getGamepads === "function") {
+        const pads = navigator.getGamepads();
+        const pad0 = pads[0];
+        if (pad0) {
+          const dz = (v) => Math.abs(v) > 0.2 ? v : 0;
+          forward += -dz(pad0.axes[1] ?? 0);
+          strafe += dz(pad0.axes[0] ?? 0);
+          turnDelta += dz(pad0.axes[2] ?? 0) * turnRate * 1.15;
+          if (pad0.buttons[0]?.pressed || pad0.buttons[7]?.pressed) gpAction = true;
+          if (pad0.buttons[2]?.pressed) gpInteract = true;
+          if (pad0.buttons[3]?.pressed) gpSwap = true;
+        }
+        const pad1 = pads[1];
+        if (this.sim.coopMode && pad1) {
+          const dz = (v) => Math.abs(v) > 0.2 ? v : 0;
+          p2Forward += -dz(pad1.axes[1] ?? 0);
+          p2Strafe += dz(pad1.axes[0] ?? 0);
+          p2TurnDelta += dz(pad1.axes[2] ?? 0) * turnRate * 1.15;
+          if (pad1.buttons[0]?.pressed || pad1.buttons[7]?.pressed) p2Action = true;
+        }
+      }
       const input = {
         forward: Math.max(-1, Math.min(1, forward)),
         strafe: Math.max(-1, Math.min(1, strafe)),
         turnDelta,
         pitchDelta,
-        action: this.pulseAction,
-        swapHero: this.pulseSwap,
-        interact: this.pulseInteract,
+        action: this.pulseAction || gpAction,
+        swapHero: this.pulseSwap || gpSwap,
+        interact: this.pulseInteract || gpInteract,
         askSaber: this.pulseSaber,
-        comboIndex: this.pulseCombo
+        comboIndex: this.pulseCombo,
+        p2Forward: Math.max(-1, Math.min(1, p2Forward)),
+        p2Strafe: Math.max(-1, Math.min(1, p2Strafe)),
+        p2TurnDelta,
+        p2Action
       };
       this.pulseAction = false;
+      this.pulseP2Action = false;
       this.pulseSwap = false;
       this.pulseInteract = false;
       this.pulseSaber = false;
@@ -36838,7 +46858,7 @@ void main() {
       if (prologueScreen) prologueScreen.hidden = snap.phase !== "prologue";
       if (finaleScreen) finaleScreen.hidden = snap.phase !== "tree_finale";
       if (exploreHud) {
-        exploreHud.hidden = snap.phase !== "explore" && snap.phase !== "sleigh_flight" && snap.phase !== "grinch_showdown";
+        exploreHud.hidden = snap.phase !== "explore" && snap.phase !== "sleigh_flight" && snap.phase !== "sleigh_tour" && snap.phase !== "grinch_showdown";
       }
       const continueBtn = el("btnContinue");
       if (continueBtn) continueBtn.hidden = !this.hasSavedRun;
@@ -36852,10 +46872,19 @@ void main() {
           jingle_bells: "Song: Jingle Bells",
           frosty: "Song: Frosty",
           santa_claus: "Song: Santa Claus",
-          we_wish: "Song: Merry Xmas"
+          we_wish: "Song: Merry Xmas",
+          sonic_dash: "Song: Sonic Dash",
+          voxel_snow: "Song: Pixel Snow"
         };
         const shortTitle = songShort[this.music.currentSong.id] ?? "Song: Christmas";
         if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
+      }
+      const albumEl = el("albumScreen");
+      if (albumEl) {
+        albumEl.hidden = !this.albumOpen;
+        if (this.albumOpen) {
+          this.renderAlbumContent();
+        }
       }
       const turnBanner = el("btnTurnSwap");
       if (turnBanner) {
@@ -36868,6 +46897,21 @@ void main() {
       if (camBtn) {
         const camLabel = CAMERA_PRESETS[this.renderer.cameraPreset].label;
         if (camBtn.textContent !== camLabel) camBtn.textContent = camLabel;
+      }
+      const coopBtn = el("btnCoop");
+      if (coopBtn) {
+        const label = snap.coopMode ? "Mode: 2P Co-op" : "Mode: 1P";
+        if (coopBtn.textContent !== label) coopBtn.textContent = label;
+      }
+      const skyBtn = el("btnSky");
+      if (skyBtn) {
+        const label = SKY_THEMES[this.renderer.skyTheme].label;
+        if (skyBtn.textContent !== label) skyBtn.textContent = label;
+      }
+      const tourBtn = el("btnTour");
+      if (tourBtn) {
+        const label = snap.phase === "sleigh_tour" ? "Land Sleigh" : "Sleigh Tour";
+        if (tourBtn.textContent !== label) tourBtn.textContent = label;
       }
       const voiceBtn = el("btnVoice");
       if (voiceBtn) voiceBtn.textContent = this.speech.enabled ? "Voice: ON" : "Voice: OFF";
@@ -36897,13 +46941,17 @@ void main() {
       }
       const heroBadge = el("heroBadge");
       if (heroBadge) {
-        const label = snap.activeHero === "john" ? "JOHN - Star Scout" : "LUKE - Buddy Captain";
+        const label = snap.coopMode ? "2P CO-OP: JOHN (WASD+Space) + LUKE (Arrows+Enter)" : snap.activeHero === "john" ? "JOHN - Star Scout" : "LUKE - Buddy Captain";
         if (heroBadge.textContent !== label) heroBadge.textContent = label;
         heroBadge.dataset.hero = snap.activeHero;
       }
+      const swapBtn = el("btnSwap");
+      if (swapBtn) {
+        swapBtn.hidden = snap.coopMode || snap.phase === "sleigh_tour";
+      }
       const actionBtn = el("btnAction");
       if (actionBtn) {
-        const text = snap.activeHero === "john" ? "Dig & Toss Snow" : snap.superLauncher ? "Super Snowball!" : "Throw Snowball";
+        const text = snap.activeHero === "john" ? snap.diamondShovel ? "Diamond Shovel!" : "Dig & Toss Snow" : snap.superLauncher ? "Super Snowball!" : "Throw Snowball";
         if (actionBtn.textContent !== text) actionBtn.textContent = text;
       }
       const statsEl = el("hudStats");
@@ -36927,12 +46975,17 @@ void main() {
       }
       const interactBtn = el("btnInteract");
       if (interactBtn) {
-        interactBtn.hidden = snap.interactPrompt === null;
-        if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
+        if (snap.phase === "sleigh_tour") {
+          interactBtn.hidden = false;
+          interactBtn.textContent = "Land Sleigh (E)";
+        } else {
+          interactBtn.hidden = snap.interactPrompt === null;
+          if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
+        }
       }
       const dlgWrap = el("dialogueCard");
       if (dlgWrap) {
-        const showDlg = Boolean(snap.dialogue) && (snap.phase === "explore" || snap.phase === "sleigh_flight" || snap.phase === "grinch_showdown");
+        const showDlg = Boolean(snap.dialogue) && (snap.phase === "explore" || snap.phase === "sleigh_flight" || snap.phase === "sleigh_tour" || snap.phase === "grinch_showdown");
         dlgWrap.hidden = !showDlg;
         if (snap.dialogue && showDlg) {
           const speaker = el("dialogueSpeaker");
@@ -36953,6 +47006,42 @@ void main() {
             this.speech.speak(snap.dialogue.speaker, snap.dialogue.text);
           }
         }
+      }
+    }
+    renderAlbumContent() {
+      const snap = this.sim.getSnapshot();
+      const summaryEl = el("albumSummary");
+      if (summaryEl) {
+        const lapStr = snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
+        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
+      }
+      const lettersEl = el("albumLetters");
+      if (lettersEl) {
+        const items = this.sim.secretLetters.map(
+          (l) => l.found ? `<div class="letter-item found"><b>${l.title}:</b> ${l.message}</div>` : `<div class="letter-item locked"><b>${l.title}:</b> Hidden in snowy village - dig with John's Snow Shovel!</div>`
+        ).join("");
+        if (lettersEl.innerHTML !== items) lettersEl.innerHTML = items;
+      }
+      const stickersEl = el("albumStickers");
+      if (stickersEl) {
+        const allStickers = [
+          ["John & Luke", true],
+          ["Saber (Plush)", true],
+          ["Rudolph", snap.squadUnlocked.includes("rudolph")],
+          ["Christmas Hippo", snap.squadUnlocked.includes("hippo")],
+          ["Tom & Jerry", snap.squadUnlocked.includes("tom")],
+          ["Charmander", snap.squadUnlocked.includes("charmander")],
+          ["Jigglypuff", snap.squadUnlocked.includes("jigglypuff")],
+          ["Mewtwo", snap.squadUnlocked.includes("mewtwo")],
+          ["Santa Claus", snap.santaGateUnlocked],
+          ["The Grinch (Redeemed)", snap.finaleUnlocked],
+          ["Minecraft 6-Pack", snap.discoveredZones.includes("minecraft_park") || snap.minecraftHits > 0],
+          ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0]
+        ];
+        const html = allStickers.map(
+          ([name, unlocked]) => `<span class="sticker-chip ${unlocked ? "unlocked" : "locked"}">${unlocked ? "[*] " : "[ ] "}${name}</span>`
+        ).join("");
+        if (stickersEl.innerHTML !== html) stickersEl.innerHTML = html;
       }
     }
   };

@@ -8,6 +8,12 @@ export type MinecraftCharId =
   | "mc_zombie"
   | "mc_skeleton";
 
+export interface MinecraftFlashMat {
+  mat: THREE.MeshStandardMaterial;
+  baseEmissive: number;
+  baseIntensity: number;
+}
+
 export interface Minecraft3DRig {
   id: MinecraftCharId;
   group: THREE.Group;
@@ -17,6 +23,7 @@ export interface Minecraft3DRig {
   leftArm: THREE.Object3D;
   rightArm: THREE.Object3D;
   shadow: THREE.Mesh;
+  flashMaterials: MinecraftFlashMat[];
 }
 
 function createPixelFaceTexture(
@@ -410,7 +417,24 @@ export function createMinecraftCharacter(
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.05;
 
-  return { id, group, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, shadow };
+  const seenMats = new Set<THREE.MeshStandardMaterial>();
+  const flashMaterials: MinecraftFlashMat[] = [];
+  bodyPivot.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const m of mats) {
+      if (m instanceof THREE.MeshStandardMaterial && !seenMats.has(m)) {
+        seenMats.add(m);
+        flashMaterials.push({
+          mat: m,
+          baseEmissive: m.emissive.getHex(),
+          baseIntensity: m.emissiveIntensity
+        });
+      }
+    }
+  });
+
+  return { id, group, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, shadow, flashMaterials };
 }
 
 function buildHumanoidVoxel(

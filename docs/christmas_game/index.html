@@ -26,7 +26,7 @@
           Grinch's grumpy heart!
         </p>
         <div class="controls-tip">
-          Desktop: <b>WASD / Arrows</b> move, <b>Drag or Q/R</b> look, <b>Space</b> tool, <b>Tab / C</b> swap John &amp; Luke, <b>E</b> interact, <b>V</b> camera zoom, <b>1-3</b> Squad Combos, <b>H</b> Saber hint.
+          Desktop (1P Default): <b>WASD / Arrows</b> move, <b>Drag or Q/R</b> look, <b>Space</b> tool, <b>Tab / C</b> swap John &amp; Luke, <b>E</b> interact, <b>V</b> camera, <b>T</b> sky weather, <b>M</b> toggle <b>2P Co-op</b> (P1 John: WASD+Space, P2 Luke: Arrows+Enter, or 2 Gamepads!).
           <br />
           iPhone / iPad: Left joystick moves, drag sky to look, tap big festive buttons!
         </div>
@@ -82,6 +82,20 @@
       </div>
     </section>
 
+    <!-- 2026 Christmas Hero Sticker Album Modal -->
+    <section id="albumScreen" class="overlay-screen" hidden>
+      <div class="overlay-card album-card">
+        <div class="pill">2026 CHRISTMAS HERO PASSPORT</div>
+        <h2>John &amp; Luke's Sticker Album</h2>
+        <div id="albumSummary" class="controls-tip">Loading holiday progress...</div>
+        <div class="album-section-title">Secret 2026 Christmas Letters (Dig with John's Shovel!)</div>
+        <div id="albumLetters" class="album-letters"></div>
+        <div class="album-section-title">Holiday Cast Stickers</div>
+        <div id="albumStickers" class="album-stickers"></div>
+        <button id="btnAlbumClose" class="primary-btn" type="button">Back to Snowflake Village</button>
+      </div>
+    </section>
+
     <!-- Active 3D FPS HUD -->
     <div id="exploreHud" class="explore-hud" hidden>
       <header class="top-bar">
@@ -101,6 +115,10 @@
         <div class="top-right">
           <div id="hudStats" class="hud-stats">Ornaments 0/4 | Snowflakes 0/8 | Squad: Saber</div>
           <div class="toggle-row">
+            <button id="btnCoop" class="mini-btn" type="button">Mode: 1P</button>
+            <button id="btnSky" class="mini-btn" type="button">Sky: Starlight</button>
+            <button id="btnTour" class="mini-btn" type="button">Sleigh Tour</button>
+            <button id="btnAlbum" class="mini-btn" type="button">Album</button>
             <button id="btnSeattle" class="mini-btn" type="button">Seattle</button>
             <button id="btnMcPark" class="mini-btn" type="button">MC Park</button>
             <button id="btnCam" class="mini-btn" type="button">Cam: Normal</button>
