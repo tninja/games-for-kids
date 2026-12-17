@@ -36,6 +36,7 @@
         </div>
         <div class="quick-jump-row">
           <span class="quick-jump-label">Quick Jump:</span>
+          <button id="btnTitleMap" class="quick-chip chip-map" type="button">Village Map (9)</button>
           <button id="btnQuickSeattle" class="quick-chip chip-cyan" type="button">Seattle Sonic</button>
           <button id="btnQuickFoster" class="quick-chip chip-teal" type="button">Foster City, CA</button>
           <button id="btnQuickChurch" class="quick-chip chip-gold" type="button">Home of Christ</button>
@@ -102,6 +103,29 @@
         <div class="album-section-title">Holiday Cast Stickers</div>
         <div id="albumStickers" class="album-stickers"></div>
         <button id="btnAlbumClose" class="primary-btn" type="button">Back to Snowflake Village</button>
+      </div>
+    </section>
+
+    <!-- 2026 Village Quick-Teleport Map & Audio Control Hub -->
+    <section id="mapScreen" class="overlay-screen" hidden>
+      <div class="overlay-card map-card">
+        <div class="pill">SNOWFLAKE VILLAGE MAP &amp; AUDIO HUB</div>
+        <h2>World Tour &amp; Quick Teleport</h2>
+        <div class="tour-progress-wrap">
+          <div id="mapTourLabel" class="tour-progress-label">World Tour Progress: 1 / 9 Landmarks Visited</div>
+          <div class="tour-progress-track">
+            <div id="mapTourFill" class="tour-progress-fill" style="width: 11%"></div>
+          </div>
+        </div>
+        <div id="mapZoneGrid" class="map-grid"></div>
+        <div class="album-section-title">Sound &amp; Music Overview</div>
+        <div class="map-audio-bar">
+          <button id="btnMapSong" class="mini-btn" type="button">Song: Rudolph</button>
+          <button id="btnMapCheer" class="mini-btn" type="button">Cheer: EN</button>
+          <button id="btnMapVoice" class="mini-btn" type="button">Voice: ON</button>
+          <button id="btnMapMute" class="mini-btn" type="button">Sound: ON</button>
+        </div>
+        <button id="btnMapClose" class="primary-btn" type="button">Back to Adventure</button>
       </div>
     </section>
 
@@ -190,7 +214,11 @@
         </div>
         <div class="top-right">
           <div id="hudStats" class="hud-stats">Ornaments 0/4 | Snowflakes 0/8 | Squad: Saber</div>
-          <button id="btnMenu" class="mini-btn menu-toggle-btn" type="button" aria-expanded="false">Menu</button>
+          <div class="mobile-quick-bar">
+            <button id="btnParty" class="mini-btn party-accent-btn" type="button" hidden>Party!</button>
+            <button id="btnMap" class="mini-btn map-accent-btn" type="button">Map (1/9)</button>
+            <button id="btnMenu" class="mini-btn menu-toggle-btn" type="button" aria-expanded="false">Menu</button>
+          </div>
           <div id="hudToggleRow" class="toggle-row menu-collapsed">
             <button id="btnCoop" class="mini-btn" type="button">Mode: 1P</button>
             <button id="btnDance" class="mini-btn" type="button">Dance (F)</button>

@@ -22,8 +22,15 @@ import {
 } from "./storage";
 import { COMBO_LABELS, QUEST_META, SQUAD_LABELS, STORY_CARDS } from "./story";
 import type { PlayerSlot } from "../../foosball/ts/types";
-import type { FpsInput } from "./types";
-import { AIM_ASSIST_CONE, EYE_HEIGHT, LANDMARK_BY_ID, LANDMARKS, VILLAGE_RADIUS } from "./world";
+import type { FpsInput, ZoneId } from "./types";
+import {
+  AIM_ASSIST_CONE,
+  EXPLORABLE_VILLAGE_ZONES,
+  EYE_HEIGHT,
+  LANDMARK_BY_ID,
+  LANDMARKS,
+  VILLAGE_RADIUS
+} from "./world";
 
 export {
   AIM_ASSIST_CONE,
@@ -99,6 +106,8 @@ export class ChristmasFpsApp {
   private lastSpokenText = "";
   private lastMusicPhase = "";
   private albumOpen = false;
+  private mapOpen = false;
+  private lastMapRenderKey = "";
   private foosballWasOpen = false;
   private foosballWinRecordedThisMatch = false;
   private menuExpanded = false;
@@ -194,10 +203,20 @@ export class ChristmasFpsApp {
         this.sim.togglePhotoMode();
         this.syncDom();
       }
+      if (ev.code === "KeyG" && (this.sim.worldTourCompleted || this.sim.finaleUnlocked)) {
+        this.sim.triggerPartyShower();
+        this.syncDom();
+      }
       if (ev.code === "Digit1") this.pulseCombo = 1;
       if (ev.code === "Digit2") this.pulseCombo = 2;
       if (ev.code === "Digit3") this.pulseCombo = 3;
       if (ev.code === "Escape") {
+        if (this.mapOpen) {
+          this.mapOpen = false;
+        }
+        if (this.albumOpen) {
+          this.albumOpen = false;
+        }
         if (this.sim.photoMode) {
           this.sim.setPhotoMode(false);
         }
@@ -320,6 +339,16 @@ export class ChristmasFpsApp {
       this.music.selectSong(songId);
       this.syncDom();
     };
+    el<HTMLButtonElement>("btnTitleMap")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      const saved = loadSavedProgress();
+      if (saved) this.sim.applySave(saved);
+      if (this.sim.phase === "title") {
+        this.sim.enterVillage();
+      }
+      this.mapOpen = true;
+      this.syncDom();
+    });
     el<HTMLButtonElement>("btnQuickSeattle")?.addEventListener("click", () => {
       launchQuickZone(() => this.sim.visitSeattleSonic(), "sonic_dash");
     });
@@ -526,6 +555,56 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnAlbumClose")?.addEventListener("click", () => {
       this.audio.unlock();
       this.albumOpen = false;
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnMap")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.mapOpen = !this.mapOpen;
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnParty")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.triggerPartyShower();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnMapClose")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.mapOpen = false;
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnMapSong")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.audio.muted = false;
+      this.music.enabled = true;
+      this.music.nextSong();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnMapCheer")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.speech.bilingualCheer = !this.speech.bilingualCheer;
+      if (this.speech.bilingualCheer) {
+        this.speech.speak("Santa", "Merry Christmas to John and Luke!");
+      }
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnMapVoice")?.addEventListener("click", () => {
+      this.speech.enabled = !this.speech.enabled;
+      if (!this.speech.enabled) this.speech.stop();
+      this.persistNow();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnMapMute")?.addEventListener("click", () => {
+      this.audio.muted = !this.audio.muted;
+      this.audio.syncMute();
+      this.music.enabled = !this.audio.muted;
+      this.persistNow();
       this.syncDom();
     });
 
@@ -945,6 +1024,25 @@ export class ChristmasFpsApp {
       }
     }
 
+    const mapEl = el<HTMLElement>("mapScreen");
+    if (mapEl) {
+      mapEl.hidden = !this.mapOpen;
+      if (this.mapOpen) {
+        this.renderMapContent();
+      }
+    }
+
+    const mapBtn = el<HTMLButtonElement>("btnMap");
+    if (mapBtn) {
+      const mLabel = `Map (${snap.villageZonesVisited}/${snap.villageZonesTotal})`;
+      if (mapBtn.textContent !== mLabel) mapBtn.textContent = mLabel;
+    }
+
+    const partyBtn = el<HTMLButtonElement>("btnParty");
+    if (partyBtn) {
+      partyBtn.hidden = !(snap.worldTourCompleted || snap.finaleUnlocked);
+    }
+
     // Pass-and-Play brother turn prompt banner
     const turnBanner = el<HTMLButtonElement>("btnTurnSwap");
     if (turnBanner) {
@@ -1065,6 +1163,7 @@ export class ChristmasFpsApp {
       const trophyTag = snap.mcTrophyUnlocked ? " [Trophy!]" : "";
       const text =
         `Ornaments ${snap.ornamentsCollected.length}/4` +
+        ` | Tour ${snap.villageZonesVisited}/${snap.villageZonesTotal}` +
         ` | MC ${snap.minecraftHits}${trophyTag}` +
         ` | Rings ${snap.sonicRingsCollected}` +
         ` | Squad: ${squadStr}`;
@@ -1142,7 +1241,7 @@ export class ChristmasFpsApp {
       const lapStr =
         snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
       summaryEl.textContent =
-        `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal}` +
+        `Ornaments: ${snap.ornamentsCollected.length}/4 | World Tour: ${snap.villageZonesVisited}/${snap.villageZonesTotal} | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal}` +
         ` | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal}` +
         ` | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal}` +
         ` | Gifts: ${snap.giftsOpened}/${snap.giftsTotal}` +
@@ -1192,9 +1291,11 @@ export class ChristmasFpsApp {
         ["Safeway Hot Cocoa Fan", snap.safewayCocoaBought],
         ["Home of Christ Cupertino", snap.discoveredZones.includes("church_cupertino") || snap.churchChimesRung],
         ["Christmas Eve Candlelight", snap.churchCandlesLit],
+        ["Home of Christ Choir", snap.churchChoirSung],
         ["Church Foosball 3D", snap.foosballPlayed],
         ["Church Foosball Champion", snap.foosballWon],
         ["Wish Sky Lanterns", snap.lanternsReleased > 0],
+        ["World Tour Explorer (9/9)", snap.worldTourCompleted],
         ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
         ["Pikachu & Eevee", snap.pikachuEeveeMet],
         ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
@@ -1214,6 +1315,100 @@ export class ChristmasFpsApp {
         .join("");
       if (stickersEl.innerHTML !== html) stickersEl.innerHTML = html;
     }
+  }
+
+  private renderMapContent(): void {
+    const snap = this.sim.getSnapshot();
+    const tourLabel = el<HTMLElement>("mapTourLabel");
+    const tourFill = el<HTMLElement>("mapTourFill");
+    if (tourLabel) {
+      tourLabel.textContent = snap.worldTourCompleted
+        ? `WORLD TOUR CHAMPION! All ${snap.villageZonesTotal}/${snap.villageZonesTotal} Landmarks Visited!`
+        : `World Tour Progress: ${snap.villageZonesVisited} / ${snap.villageZonesTotal} Landmarks Visited`;
+    }
+    if (tourFill) {
+      const pct = Math.round((snap.villageZonesVisited / Math.max(1, snap.villageZonesTotal)) * 100);
+      tourFill.style.width = `${pct}%`;
+    }
+
+    const songShort: Record<string, string> = {
+      rudolph: "Song: Rudolph",
+      hippo_song: "Song: Hippo",
+      jingle_bells: "Song: Jingle Bells",
+      frosty: "Song: Frosty",
+      santa_claus: "Song: Santa Claus",
+      we_wish: "Song: Merry Xmas",
+      sonic_dash: "Song: Sonic Dash",
+      voxel_snow: "Song: Pixel Snow",
+      sakura_bells: "Song: Sakura",
+      silent_night: "Song: Silent Night"
+    };
+    const mSong = el<HTMLButtonElement>("btnMapSong");
+    if (mSong) mSong.textContent = songShort[this.music.currentSong.id] ?? "Song: Christmas";
+    const mCheer = el<HTMLButtonElement>("btnMapCheer");
+    if (mCheer) mCheer.textContent = this.speech.bilingualCheer ? "Cheer: EN+CN" : "Cheer: EN";
+    const mVoice = el<HTMLButtonElement>("btnMapVoice");
+    if (mVoice) mVoice.textContent = this.speech.enabled ? "Voice: ON" : "Voice: OFF";
+    const mMute = el<HTMLButtonElement>("btnMapMute");
+    if (mMute) mMute.textContent = this.audio.muted ? "Sound: OFF" : "Sound: ON";
+
+    const grid = el<HTMLElement>("mapZoneGrid");
+    if (!grid) return;
+    const renderKey = `${snap.discoveredZones.join(",")}|${snap.skatedOnRink}`;
+    if (renderKey === this.lastMapRenderKey && grid.childElementCount > 0) return;
+    this.lastMapRenderKey = renderKey;
+    grid.innerHTML = "";
+
+    const zoneSongMap: Partial<
+      Record<ZoneId, "sonic_dash" | "sakura_bells" | "voxel_snow" | "silent_night" | "jingle_bells" | "rudolph" | "santa_claus">
+    > = {
+      seattle_sonic: "sonic_dash",
+      ice_cavern: "sakura_bells",
+      minecraft_park: "voxel_snow",
+      church_cupertino: "silent_night",
+      jingle_square: "rudolph",
+      santas_workshop: "santa_claus",
+      foster_city: "jingle_bells"
+    };
+
+    for (const zId of EXPLORABLE_VILLAGE_ZONES) {
+      const spec = LANDMARK_BY_ID[zId];
+      const visited = snap.discoveredZones.includes(zId);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `map-zone-btn${visited ? " visited" : ""}`;
+      btn.innerHTML =
+        `<span class="map-zone-badge">${visited ? "[Visited]" : "[New!]"}</span>` +
+        `<span class="map-zone-title">${spec.name}</span>` +
+        `<span class="map-zone-sub">${spec.subtitle}</span>`;
+      btn.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.visitZone(zId);
+        const song = zoneSongMap[zId];
+        if (song) this.music.selectSong(song);
+        this.mapOpen = false;
+        this.persistNow();
+        this.syncDom();
+      });
+      grid.appendChild(btn);
+    }
+
+    // Bonus card: Starlight Ice Skating Rink!
+    const rinkBtn = document.createElement("button");
+    rinkBtn.type = "button";
+    rinkBtn.className = `map-zone-btn${snap.skatedOnRink ? " visited" : ""}`;
+    rinkBtn.innerHTML =
+      `<span class="map-zone-badge">${snap.skatedOnRink ? "[Skated!]" : "[Bonus]"}</span>` +
+      `<span class="map-zone-title">Starlight Ice Rink</span>` +
+      `<span class="map-zone-sub">Glide & Twirl on Glowing Ice</span>`;
+    rinkBtn.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.visitIceRink();
+      this.music.selectSong("jingle_bells");
+      this.mapOpen = false;
+      this.syncDom();
+    });
+    grid.appendChild(rinkBtn);
   }
 }
 

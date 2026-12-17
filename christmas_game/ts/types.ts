@@ -390,7 +390,9 @@ export interface SaveData {
   foosballWon?: boolean;
   churchChimesRung?: boolean;
   churchCandlesLit?: boolean;
+  churchChoirSung?: boolean;
   lanternsReleased?: number;
+  worldTourCompleted?: boolean;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
   finaleUnlocked: boolean;
@@ -445,7 +447,13 @@ export interface GameSnapshot {
   foosballWon: boolean;
   churchChimesRung: boolean;
   churchCandlesLit: boolean;
+  churchChoirSung: boolean;
   lanternsReleased: number;
+  villageZonesVisited: number;
+  villageZonesTotal: number;
+  worldTourCompleted: boolean;
+  partyShowerTimer: number;
+  partyCount: number;
   currentZone: ZoneId;
   trackedZone: ZoneId;
   discoveredZones: ZoneId[];

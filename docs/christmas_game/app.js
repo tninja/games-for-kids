@@ -36904,6 +36904,8 @@ void main() {
   var CHURCH_FOOSBALL_Z = 30.8;
   var CHURCH_CANDLE_X = -34.2;
   var CHURCH_CANDLE_Z = 38.6;
+  var CHURCH_CHOIR_X = -29.8;
+  var CHURCH_CHOIR_Z = 36.4;
   var CHURCH_NATIVITY_X = -43.5;
   var CHURCH_NATIVITY_Z = 30.5;
   function getFosterCityBridgeY(x, z) {
@@ -37089,6 +37091,9 @@ void main() {
     },
     {}
   );
+  var EXPLORABLE_VILLAGE_ZONES = LANDMARKS.filter(
+    (lm) => lm.id !== "mt_grinch"
+  ).map((lm) => lm.id);
   var COLLIDERS = [
     { id: "center_tree", x: 0, z: 0, radius: 4.1 },
     { id: "jingle_pillar_l", x: -30.5, z: -18.5, radius: 1.2 },
@@ -37570,8 +37575,14 @@ void main() {
       this.churchChimesRung = false;
       this.churchChimesTimer = 0;
       this.churchCandlesLit = false;
+      this.churchChoirSung = false;
+      this.churchChoirSingTimer = 0;
       this.lanternsReleased = 0;
       this.skyLanterns = [];
+      this.worldTourCompleted = false;
+      this.worldTourFireworksTimer = 0;
+      this.partyShowerTimer = 0;
+      this.partyCount = 0;
       this.currentZone = "plaza";
       this.trackedZone = "jingle_square";
       this.discoveredZones = /* @__PURE__ */ new Set(["plaza"]);
@@ -37650,6 +37661,7 @@ void main() {
       this.prevEmote = false;
       this.lastSoccerKicker = "john";
       this.cocoaSteamVfxTimer = 0;
+      this.partySnowTimer = 0;
       this.tourSparkleTimer = 0;
       this.skateSparkTimer = 0;
       this.slideSprayTimer = 0;
@@ -37679,6 +37691,7 @@ void main() {
       this.pitch = 0.04;
       this.currentZone = "minecraft_park";
       this.discoveredZones.add("minecraft_park");
+      this.checkWorldTourCompletion();
       if (this.activeHero !== "luke") {
         this.activeHero = "luke";
       }
@@ -37699,6 +37712,7 @@ void main() {
       this.pitch = 0.06;
       this.currentZone = "seattle_sonic";
       this.discoveredZones.add("seattle_sonic");
+      this.checkWorldTourCompletion();
       const spec = LANDMARK_BY_ID.seattle_sonic;
       this.dialogue = {
         speaker: spec.greetingSpeaker,
@@ -37718,6 +37732,7 @@ void main() {
       this.pitch = 0.05;
       this.currentZone = "ice_cavern";
       this.discoveredZones.add("ice_cavern");
+      this.checkWorldTourCompletion();
       const spec = LANDMARK_BY_ID.ice_cavern;
       this.dialogue = {
         speaker: "Pikachu & Charmander",
@@ -37756,6 +37771,7 @@ void main() {
       this.pitch = 0.04;
       this.currentZone = "foster_city";
       this.discoveredZones.add("foster_city");
+      this.checkWorldTourCompletion();
       const spec = LANDMARK_BY_ID.foster_city;
       this.dialogue = {
         speaker: spec.greetingSpeaker,
@@ -37777,6 +37793,7 @@ void main() {
       this.pitch = 0.05;
       this.currentZone = "church_cupertino";
       this.discoveredZones.add("church_cupertino");
+      this.checkWorldTourCompletion();
       const spec = LANDMARK_BY_ID.church_cupertino;
       this.dialogue = {
         speaker: spec.greetingSpeaker,
@@ -37916,6 +37933,114 @@ void main() {
       this.snowballToast = "SILENT NIGHT! All 7 Christmas Eve Candles glow brightly at Home of Christ Cupertino!";
       this.snowballToastTimer = 4;
     }
+    singWithChurchChoir() {
+      this.churchChoirSung = true;
+      this.churchChoirSingTimer = 4.4;
+      this.saveDirty = true;
+      this.pushSound("lullaby");
+      this.pushSound("bell");
+      this.pushVfx({
+        kind: "shockwave",
+        x: CHURCH_CHOIR_X,
+        y: 1,
+        z: CHURCH_CHOIR_Z,
+        color: 16766826,
+        scale: 5.5
+      });
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: CHURCH_CHOIR_X,
+        y: 2.8,
+        z: CHURCH_CHOIR_Z,
+        color: 16752338,
+        scale: 6
+      });
+      this.snowballToast = "SILENT NIGHT CHOIR! John, Luke & the Home of Christ Christmas Choir harmonize together!";
+      this.snowballToastTimer = 4;
+    }
+    visitZone(zoneId) {
+      this.foosballOpen = false;
+      this.photoMode = false;
+      if (zoneId === "minecraft_park") {
+        this.visitMinecraftPark();
+        return;
+      }
+      if (zoneId === "seattle_sonic") {
+        this.visitSeattleSonic();
+        return;
+      }
+      if (zoneId === "ice_cavern") {
+        this.visitPokemonJapan();
+        return;
+      }
+      if (zoneId === "foster_city") {
+        this.visitFosterCity();
+        return;
+      }
+      if (zoneId === "church_cupertino") {
+        this.visitChurchCupertino();
+        return;
+      }
+      this.phase = "explore";
+      this.jumpY = 0;
+      this.jumpVy = 0;
+      this.bridgeY = 0;
+      if (zoneId === "jingle_square") {
+        this.x = -27;
+        this.z = -16;
+        this.yaw = -Math.PI * 0.25;
+        this.pitch = 0.04;
+      } else if (zoneId === "cheese_cabin") {
+        this.x = 28.5;
+        this.z = -4;
+        this.yaw = Math.PI / 2;
+        this.pitch = 0.04;
+      } else if (zoneId === "santas_workshop") {
+        this.x = 0;
+        this.z = -37.5;
+        this.yaw = 0;
+        this.pitch = 0.05;
+      } else {
+        this.x = 0;
+        this.z = 11.5;
+        this.yaw = DEFAULT_YAW;
+        this.pitch = 0.04;
+      }
+      this.currentZone = zoneId;
+      this.discoveredZones.add(zoneId);
+      this.saveDirty = true;
+      const spec = LANDMARK_BY_ID[zoneId];
+      this.dialogue = {
+        speaker: spec.greetingSpeaker,
+        text: spec.greetingText,
+        portrait: spec.portraitImg ?? "img/christmas_tree.jpg",
+        accent: spec.beaconHex
+      };
+      this.pushSound("discover");
+      this.checkWorldTourCompletion();
+    }
+    getVillageZonesVisitedCount() {
+      let count = 0;
+      for (const z of EXPLORABLE_VILLAGE_ZONES) {
+        if (this.discoveredZones.has(z)) count += 1;
+      }
+      return count;
+    }
+    checkWorldTourCompletion() {
+      if (this.worldTourCompleted) return;
+      if (this.getVillageZonesVisitedCount() >= EXPLORABLE_VILLAGE_ZONES.length) {
+        this.worldTourCompleted = true;
+        this.worldTourFireworksTimer = 6;
+        this.saveDirty = true;
+        this.pushSound("finale_fanfare");
+        this.pushSound("quest_complete");
+        this.pushVfx({ kind: "shockwave", x: this.x, y: 1, z: this.z, color: 16766826, scale: 8.5 });
+        this.pushVfx({ kind: "heart_bloom", x: this.x, y: 14, z: this.z, color: 16730999, scale: 10 });
+        this.pushVfx({ kind: "heart_bloom", x: 0, y: 16, z: 0, color: 3718648, scale: 10 });
+        this.snowballToast = "WORLD TOUR CHAMPION! All 9/9 Christmas Landmarks Visited! Village-Wide Grand Fireworks!";
+        this.snowballToastTimer = 5;
+      }
+    }
     startMcChallenge() {
       this.mcChallengeActive = true;
       this.mcChallengeTimer = 30;
@@ -38033,8 +38158,15 @@ void main() {
       this.churchChimesRung = false;
       this.churchChimesTimer = 0;
       this.churchCandlesLit = false;
+      this.churchChoirSung = false;
+      this.churchChoirSingTimer = 0;
       this.lanternsReleased = 0;
       this.skyLanterns = [];
+      this.worldTourCompleted = false;
+      this.worldTourFireworksTimer = 0;
+      this.partyShowerTimer = 0;
+      this.partyCount = 0;
+      this.partySnowTimer = 0;
       this.jumpY = 0;
       this.jumpVy = 0;
       this.p2JumpY = 0;
@@ -38131,7 +38263,9 @@ void main() {
       this.foosballWon = save.foosballWon === true;
       this.churchChimesRung = save.churchChimesRung === true;
       this.churchCandlesLit = save.churchCandlesLit === true;
+      this.churchChoirSung = save.churchChoirSung === true;
       this.lanternsReleased = save.lanternsReleased ?? 0;
+      this.worldTourCompleted = save.worldTourCompleted === true || this.getVillageZonesVisitedCount() >= EXPLORABLE_VILLAGE_ZONES.length;
       this.syncCompletedQuestWorldFlags();
       this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
       if (this.santaGateUnlocked) {
@@ -38179,7 +38313,9 @@ void main() {
         foosballWon: this.foosballWon,
         churchChimesRung: this.churchChimesRung,
         churchCandlesLit: this.churchCandlesLit,
+        churchChoirSung: this.churchChoirSung,
         lanternsReleased: this.lanternsReleased,
+        worldTourCompleted: this.worldTourCompleted,
         santaGateUnlocked: this.santaGateUnlocked,
         act4Stage: this.act4Stage,
         finaleUnlocked: this.finaleUnlocked,
@@ -38261,6 +38397,45 @@ void main() {
       });
       this.snowballToast = "PARTY DANCE! John, Luke & Saber bust a festive Christmas move!";
       this.snowballToastTimer = 2.6;
+    }
+    triggerPartyShower() {
+      if (this.phase !== "explore" && this.phase !== "grinch_showdown" && this.phase !== "tree_finale") {
+        return;
+      }
+      this.partyShowerTimer = 6;
+      this.partySnowTimer = 0.08;
+      this.partyCount += 1;
+      this.rainbowSnowTimer = Math.max(this.rainbowSnowTimer, 8);
+      this.emoteTimer = Math.max(this.emoteTimer, 2.4);
+      this.pushSound("finale_fanfare");
+      this.pushSound("bell");
+      this.pushSound("saber_roar");
+      this.pushVfx({
+        kind: "shockwave",
+        x: this.x,
+        y: 0.9 + this.bridgeY,
+        z: this.z,
+        color: 16766826,
+        scale: 8
+      });
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: this.x,
+        y: 12,
+        z: this.z,
+        color: 16730999,
+        scale: 9
+      });
+      this.pushVfx({
+        kind: "voxel_snow_burst",
+        x: this.x,
+        y: 2.2 + this.bridgeY,
+        z: this.z,
+        color: 3718648,
+        scale: 4.5
+      });
+      this.snowballToast = "SNOWBALL PARTY SHOWER!! Rainbow Snowflakes, Fireworks & All Friends Cheer!";
+      this.snowballToastTimer = 4.2;
     }
     buySafewayHotCocoa() {
       this.safewayCocoaBought = true;
@@ -38603,7 +38778,27 @@ void main() {
       this.fosterFireworksTimer = Math.max(0, this.fosterFireworksTimer - dt);
       this.geeseHonkTimer = Math.max(0, this.geeseHonkTimer - dt);
       this.churchChimesTimer = Math.max(0, this.churchChimesTimer - dt);
+      this.churchChoirSingTimer = Math.max(0, this.churchChoirSingTimer - dt);
       this.foosballWinFireworksTimer = Math.max(0, this.foosballWinFireworksTimer - dt);
+      this.worldTourFireworksTimer = Math.max(0, this.worldTourFireworksTimer - dt);
+      this.partyShowerTimer = Math.max(0, this.partyShowerTimer - dt);
+      if (this.partyShowerTimer > 0 && (this.phase === "explore" || this.phase === "tree_finale")) {
+        this.partySnowTimer -= dt;
+        if (this.partySnowTimer <= 0) {
+          this.partySnowTimer = 0.32;
+          const pCols = [16730999, 16766826, 3718648, 4906624, 12616956];
+          const col = pCols[Math.floor(this.elapsed * 7) % pCols.length];
+          const a = this.elapsed * 3.4;
+          this.pushVfx({
+            kind: "voxel_snow_burst",
+            x: this.x + Math.cos(a) * 3.5,
+            y: 4.2 + this.bridgeY,
+            z: this.z + Math.sin(a) * 3.5,
+            color: col,
+            scale: 3.4
+          });
+        }
+      }
       this.cocoaSteamTimer = Math.max(0, this.cocoaSteamTimer - dt);
       if (this.skyLanterns.length > 0) {
         const aliveLanterns = [];
@@ -38970,7 +39165,13 @@ void main() {
         foosballWon: this.foosballWon,
         churchChimesRung: this.churchChimesRung,
         churchCandlesLit: this.churchCandlesLit,
+        churchChoirSung: this.churchChoirSung,
         lanternsReleased: this.lanternsReleased,
+        villageZonesVisited: this.getVillageZonesVisitedCount(),
+        villageZonesTotal: EXPLORABLE_VILLAGE_ZONES.length,
+        worldTourCompleted: this.worldTourCompleted,
+        partyShowerTimer: this.partyShowerTimer,
+        partyCount: this.partyCount,
         currentZone: this.currentZone,
         trackedZone: this.trackedZone,
         discoveredZones: [...this.discoveredZones],
@@ -39293,6 +39494,7 @@ void main() {
           this.dialogue = this.santaGateUnlocked ? STORY_CARDS.santa_gate_unlocked : STORY_CARDS.santa_gate_locked;
         }
         this.pushSound("discover");
+        this.checkWorldTourCompletion();
       }
     }
     pickRecommendedZone() {
@@ -39582,8 +39784,12 @@ void main() {
         this.interactPrompt = "Ring Church Christmas Chimes! (E)";
         return;
       }
-      if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 3.8) {
+      if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 3.4) {
         this.interactPrompt = this.churchCandlesLit ? "Re-light Christmas Eve Candles! (E)" : "Light Christmas Eve Candles! (E)";
+        return;
+      }
+      if (Math.hypot(this.x - CHURCH_CHOIR_X, this.z - CHURCH_CHOIR_Z) <= 3.5) {
+        this.interactPrompt = "Sing with Church Choir! (E)";
         return;
       }
       if (Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 4.6 || Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.2) {
@@ -39731,8 +39937,12 @@ void main() {
         this.ringChurchChimes();
         return;
       }
-      if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 4.2) {
+      if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 3.8) {
         this.lightChurchCandles();
+        return;
+      }
+      if (Math.hypot(this.x - CHURCH_CHOIR_X, this.z - CHURCH_CHOIR_Z) <= 3.9) {
+        this.singWithChurchChoir();
         return;
       }
       if (Math.hypot(this.x - ICE_SLIDE_X, this.z - ICE_SLIDE_TOP_Z) <= 5 || Math.hypot(this.x - ICE_SLIDE_X, this.z - (ICE_SLIDE_BOT_Z + 2.2)) <= 4.6) {
@@ -43957,8 +44167,14 @@ void main() {
     if (snap.churchCandlesLit) {
       highlights.push("Silent Night");
     }
+    if (snap.churchChoirSung) {
+      highlights.push("Church Choir");
+    }
     if (snap.lanternsReleased > 0) {
       highlights.push("Sky Lanterns");
+    }
+    if (snap.worldTourCompleted) {
+      highlights.push("World Tour 9/9");
     }
     if (snap.coopPlayed) {
       highlights.push("2P Co-op Badge");
@@ -47032,10 +47248,13 @@ void main() {
       this.churchCandleFlames = [];
       this.churchCandleHalos = [];
       this.churchCandleLight = null;
+      this.churchChoirSingers = [];
       this.bethlehemStarGroup = null;
       this.bethlehemBeamMat = null;
       this.churchFwTimer = 0;
       this.foosballFwTimer = 0;
+      this.worldTourFwTimer = 0;
+      this.partyFwTimer = 0;
       this.lanternStandCount = 0;
       this.skyLanternMeshes = /* @__PURE__ */ new Map();
       this.soccerScoreCanvas = null;
@@ -47670,6 +47889,40 @@ void main() {
           });
         }
       }
+      if (sim.worldTourFireworksTimer > 0) {
+        this.worldTourFwTimer -= dt;
+        if (this.worldTourFwTimer <= 0) {
+          this.worldTourFwTimer = 0.45;
+          const wtCols = [16730999, 16766826, 3718648, 4906624, 12616956, 3003583];
+          const idx = Math.floor(sim.elapsed * 10) % wtCols.length;
+          const a = sim.elapsed * 3.1;
+          this.spawnVfx({
+            kind: "heart_bloom",
+            x: sim.x + Math.cos(a) * 9,
+            y: 15 + idx % 3 * 3.2,
+            z: sim.z + Math.sin(a) * 9,
+            color: wtCols[idx],
+            scale: 9
+          });
+        }
+      }
+      if (sim.partyShowerTimer > 0) {
+        this.partyFwTimer -= dt;
+        if (this.partyFwTimer <= 0) {
+          this.partyFwTimer = 0.42;
+          const pCols = [16730999, 16766826, 3718648, 4906624, 12616956, 16752338];
+          const idx = Math.floor(sim.elapsed * 11) % pCols.length;
+          const a = sim.elapsed * 3.6;
+          this.spawnVfx({
+            kind: "heart_bloom",
+            x: sim.x + Math.cos(a) * 7.5,
+            y: 13.5 + idx % 3 * 3,
+            z: sim.z + Math.sin(a) * 7.5,
+            color: pCols[idx],
+            scale: 8.5
+          });
+        }
+      }
       this.syncChurchCupertinoProps(sim);
       this.syncSkyLanterns(sim);
       this.updateFootprints(sim, dt);
@@ -47814,6 +48067,7 @@ void main() {
         hasChurchFoosballTable: this.hasChurchFoosballTable,
         hasCandlelightStand: this.hasCandlelightStand,
         hasNativityScene: this.hasNativityScene,
+        churchChoirCount: this.churchChoirSingers.length,
         activeHat: this.lastActiveHat,
         gingerbreadCount: this.gingerbreadMeshes.size,
         fireworkLauncherCount: this.fireworkLauncherCount,
@@ -50737,6 +50991,59 @@ void main() {
       nativity.add(mangerGlow);
       churchRoot.add(nativity);
       this.hasNativityScene = true;
+      const choirGroup = new Group();
+      choirGroup.position.set(CHURCH_CHOIR_X, 0, CHURCH_CHOIR_Z);
+      choirGroup.rotation.y = -Math.PI * 0.72;
+      const riser = new Mesh(new BoxGeometry(3.8, 0.24, 1.55), oakMat);
+      riser.position.y = 0.12;
+      riser.receiveShadow = true;
+      choirGroup.add(riser);
+      const robeRed = new MeshStandardMaterial({ color: 12131356, roughness: 0.58 });
+      const robeGold = new MeshStandardMaterial({ color: 14251782, roughness: 0.55 });
+      const bookCover = new MeshStandardMaterial({ color: 1981066, roughness: 0.55 });
+      const pageWhite = new MeshStandardMaterial({ color: 16776693, roughness: 0.7 });
+      const choirXs = [-1.2, -0.4, 0.4, 1.2];
+      for (let i = 0; i < choirXs.length; i += 1) {
+        const singer = new Group();
+        singer.position.set(choirXs[i], 0.24, i % 2 * 0.14);
+        const robe = new Mesh(
+          new ConeGeometry(0.28, 1.12, 10),
+          i % 2 === 0 ? robeRed : robeGold
+        );
+        robe.position.y = 0.56;
+        robe.castShadow = true;
+        const collar = new Mesh(new TorusGeometry(0.17, 0.045, 6, 12), trimWhite);
+        collar.rotation.x = Math.PI / 2;
+        collar.position.y = 1.06;
+        const head = new Mesh(new SphereGeometry(0.18, 10, 8), skinWarm);
+        head.position.y = 1.28;
+        const hatBrim = new Mesh(new TorusGeometry(0.18, 0.045, 6, 12), trimWhite);
+        hatBrim.rotation.x = Math.PI / 2;
+        hatBrim.position.y = 1.4;
+        const hatCone = new Mesh(new ConeGeometry(0.19, 0.36, 8), robeRed);
+        hatCone.position.set(0.03, 1.58, -0.02);
+        hatCone.rotation.z = -0.18;
+        const hatPom = new Mesh(new SphereGeometry(0.06, 6, 6), trimWhite);
+        hatPom.position.set(0.09, 1.76, -0.02);
+        const book = new Group();
+        book.position.set(0, 0.88, 0.28);
+        const cover = new Mesh(new BoxGeometry(0.32, 0.22, 0.04), bookCover);
+        const pages = new Mesh(new BoxGeometry(0.28, 0.19, 0.055), pageWhite);
+        book.add(cover, pages);
+        book.rotation.x = -0.45;
+        singer.add(robe, collar, head, hatBrim, hatCone, hatPom, book);
+        choirGroup.add(singer);
+        this.churchChoirSingers.push({ group: singer, book, phase: i * 1.15 });
+      }
+      const choirSignTex = createSignTexture("CHRISTMAS CHOIR", "Press E to Sing Carols!", "#ff9ed2");
+      const choirSign = new Mesh(
+        new PlaneGeometry(3.4, 0.96),
+        new MeshBasicMaterial({ color: 16777215, map: choirSignTex, side: DoubleSide })
+      );
+      choirSign.position.set(0, 2.55, -0.45);
+      choirGroup.add(choirSign);
+      this.addGlowHalo(choirGroup, 16765565, 3.2, 0, 1.6, 0.3, 0.42);
+      churchRoot.add(choirGroup);
       this.hasChurchCupertino = true;
       this.hasChurchFoosballTable = true;
       this.scene.add(churchRoot);
@@ -50786,6 +51093,13 @@ void main() {
       }
       if (this.bethlehemBeamMat) {
         this.bethlehemBeamMat.opacity = (sim.churchCandlesLit ? 0.24 : 0.16) + Math.sin(sim.elapsed * 2.2) * 0.05;
+      }
+      const choirSinging = sim.churchChoirSingTimer > 0;
+      for (const s of this.churchChoirSingers) {
+        const sway = Math.sin(sim.elapsed * (choirSinging ? 6.5 : 2.3) + s.phase);
+        s.group.rotation.z = sway * (choirSinging ? 0.14 : 0.06);
+        s.group.position.y = 0.24 + (choirSinging ? Math.abs(Math.sin(sim.elapsed * 7.5 + s.phase)) * 0.22 : 0);
+        s.book.position.y = 0.88 + (choirSinging ? 0.12 + Math.sin(sim.elapsed * 9 + s.phase) * 0.06 : 0);
       }
     }
     buildSkyLanternStands() {
@@ -51152,7 +51466,7 @@ void main() {
     }
     syncSonicCastAndRings(sim) {
       const visible = sim.phase === "explore";
-      const cheering = sim.seattleFireworksTimer > 0;
+      const cheering = sim.seattleFireworksTimer > 0 || sim.partyShowerTimer > 0;
       for (const [id, rig] of this.sonicRigs) {
         rig.group.visible = visible;
         rig.shadow.visible = visible;
@@ -52811,7 +53125,9 @@ void main() {
         foosballWon: parsed.foosballWon === true,
         churchChimesRung: parsed.churchChimesRung === true,
         churchCandlesLit: parsed.churchCandlesLit === true,
+        churchChoirSung: parsed.churchChoirSung === true,
         lanternsReleased: typeof parsed.lanternsReleased === "number" ? parsed.lanternsReleased : 0,
+        worldTourCompleted: parsed.worldTourCompleted === true,
         santaGateUnlocked: parsed.santaGateUnlocked === true,
         act4Stage,
         finaleUnlocked: parsed.finaleUnlocked === true,
@@ -52873,6 +53189,8 @@ void main() {
       this.lastSpokenText = "";
       this.lastMusicPhase = "";
       this.albumOpen = false;
+      this.mapOpen = false;
+      this.lastMapRenderKey = "";
       this.foosballWasOpen = false;
       this.foosballWinRecordedThisMatch = false;
       this.menuExpanded = false;
@@ -53002,10 +53320,20 @@ void main() {
           this.sim.togglePhotoMode();
           this.syncDom();
         }
+        if (ev.code === "KeyG" && (this.sim.worldTourCompleted || this.sim.finaleUnlocked)) {
+          this.sim.triggerPartyShower();
+          this.syncDom();
+        }
         if (ev.code === "Digit1") this.pulseCombo = 1;
         if (ev.code === "Digit2") this.pulseCombo = 2;
         if (ev.code === "Digit3") this.pulseCombo = 3;
         if (ev.code === "Escape") {
+          if (this.mapOpen) {
+            this.mapOpen = false;
+          }
+          if (this.albumOpen) {
+            this.albumOpen = false;
+          }
           if (this.sim.photoMode) {
             this.sim.setPhotoMode(false);
           }
@@ -53112,6 +53440,16 @@ void main() {
         this.music.selectSong(songId);
         this.syncDom();
       };
+      el("btnTitleMap")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        const saved = loadSavedProgress();
+        if (saved) this.sim.applySave(saved);
+        if (this.sim.phase === "title") {
+          this.sim.enterVillage();
+        }
+        this.mapOpen = true;
+        this.syncDom();
+      });
       el("btnQuickSeattle")?.addEventListener("click", () => {
         launchQuickZone(() => this.sim.visitSeattleSonic(), "sonic_dash");
       });
@@ -53287,6 +53625,49 @@ void main() {
       el("btnAlbumClose")?.addEventListener("click", () => {
         this.audio.unlock();
         this.albumOpen = false;
+        this.syncDom();
+      });
+      el("btnMap")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.mapOpen = !this.mapOpen;
+        this.syncDom();
+      });
+      el("btnParty")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.triggerPartyShower();
+        this.syncDom();
+      });
+      el("btnMapClose")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.mapOpen = false;
+        this.syncDom();
+      });
+      el("btnMapSong")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.audio.muted = false;
+        this.music.enabled = true;
+        this.music.nextSong();
+        this.syncDom();
+      });
+      el("btnMapCheer")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.speech.bilingualCheer = !this.speech.bilingualCheer;
+        if (this.speech.bilingualCheer) {
+          this.speech.speak("Santa", "Merry Christmas to John and Luke!");
+        }
+        this.syncDom();
+      });
+      el("btnMapVoice")?.addEventListener("click", () => {
+        this.speech.enabled = !this.speech.enabled;
+        if (!this.speech.enabled) this.speech.stop();
+        this.persistNow();
+        this.syncDom();
+      });
+      el("btnMapMute")?.addEventListener("click", () => {
+        this.audio.muted = !this.audio.muted;
+        this.audio.syncMute();
+        this.music.enabled = !this.audio.muted;
+        this.persistNow();
         this.syncDom();
       });
       el("btnVoice")?.addEventListener("click", () => {
@@ -53612,6 +53993,22 @@ void main() {
           this.renderAlbumContent();
         }
       }
+      const mapEl = el("mapScreen");
+      if (mapEl) {
+        mapEl.hidden = !this.mapOpen;
+        if (this.mapOpen) {
+          this.renderMapContent();
+        }
+      }
+      const mapBtn = el("btnMap");
+      if (mapBtn) {
+        const mLabel = `Map (${snap.villageZonesVisited}/${snap.villageZonesTotal})`;
+        if (mapBtn.textContent !== mLabel) mapBtn.textContent = mLabel;
+      }
+      const partyBtn = el("btnParty");
+      if (partyBtn) {
+        partyBtn.hidden = !(snap.worldTourCompleted || snap.finaleUnlocked);
+      }
       const turnBanner = el("btnTurnSwap");
       if (turnBanner) {
         turnBanner.hidden = snap.turnPrompt === null;
@@ -53693,7 +54090,7 @@ void main() {
       if (statsEl) {
         const squadStr = snap.squadUnlocked.length > 0 ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ") : "Saber";
         const trophyTag = snap.mcTrophyUnlocked ? " [Trophy!]" : "";
-        const text = `Ornaments ${snap.ornamentsCollected.length}/4 | MC ${snap.minecraftHits}${trophyTag} | Rings ${snap.sonicRingsCollected} | Squad: ${squadStr}`;
+        const text = `Ornaments ${snap.ornamentsCollected.length}/4 | Tour ${snap.villageZonesVisited}/${snap.villageZonesTotal} | MC ${snap.minecraftHits}${trophyTag} | Rings ${snap.sonicRingsCollected} | Squad: ${squadStr}`;
         if (statsEl.textContent !== text) statsEl.textContent = text;
       }
       const toastEl = el("snowballToast");
@@ -53754,7 +54151,7 @@ void main() {
       const summaryEl = el("albumSummary");
       if (summaryEl) {
         const lapStr = snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
-        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Ice Slides: ${snap.slidesRidden} | Soccer Goals: ${snap.soccerGoalsScored} | Sky Lanterns: ${snap.lanternsReleased} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
+        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | World Tour: ${snap.villageZonesVisited}/${snap.villageZonesTotal} | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Ice Slides: ${snap.slidesRidden} | Soccer Goals: ${snap.soccerGoalsScored} | Sky Lanterns: ${snap.lanternsReleased} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
       }
       const lettersEl = el("albumLetters");
       if (lettersEl) {
@@ -53785,9 +54182,11 @@ void main() {
           ["Safeway Hot Cocoa Fan", snap.safewayCocoaBought],
           ["Home of Christ Cupertino", snap.discoveredZones.includes("church_cupertino") || snap.churchChimesRung],
           ["Christmas Eve Candlelight", snap.churchCandlesLit],
+          ["Home of Christ Choir", snap.churchChoirSung],
           ["Church Foosball 3D", snap.foosballPlayed],
           ["Church Foosball Champion", snap.foosballWon],
           ["Wish Sky Lanterns", snap.lanternsReleased > 0],
+          ["World Tour Explorer (9/9)", snap.worldTourCompleted],
           ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
           ["Pikachu & Eevee", snap.pikachuEeveeMet],
           ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
@@ -53804,6 +54203,83 @@ void main() {
         ).join("");
         if (stickersEl.innerHTML !== html) stickersEl.innerHTML = html;
       }
+    }
+    renderMapContent() {
+      const snap = this.sim.getSnapshot();
+      const tourLabel = el("mapTourLabel");
+      const tourFill = el("mapTourFill");
+      if (tourLabel) {
+        tourLabel.textContent = snap.worldTourCompleted ? `WORLD TOUR CHAMPION! All ${snap.villageZonesTotal}/${snap.villageZonesTotal} Landmarks Visited!` : `World Tour Progress: ${snap.villageZonesVisited} / ${snap.villageZonesTotal} Landmarks Visited`;
+      }
+      if (tourFill) {
+        const pct = Math.round(snap.villageZonesVisited / Math.max(1, snap.villageZonesTotal) * 100);
+        tourFill.style.width = `${pct}%`;
+      }
+      const songShort = {
+        rudolph: "Song: Rudolph",
+        hippo_song: "Song: Hippo",
+        jingle_bells: "Song: Jingle Bells",
+        frosty: "Song: Frosty",
+        santa_claus: "Song: Santa Claus",
+        we_wish: "Song: Merry Xmas",
+        sonic_dash: "Song: Sonic Dash",
+        voxel_snow: "Song: Pixel Snow",
+        sakura_bells: "Song: Sakura",
+        silent_night: "Song: Silent Night"
+      };
+      const mSong = el("btnMapSong");
+      if (mSong) mSong.textContent = songShort[this.music.currentSong.id] ?? "Song: Christmas";
+      const mCheer = el("btnMapCheer");
+      if (mCheer) mCheer.textContent = this.speech.bilingualCheer ? "Cheer: EN+CN" : "Cheer: EN";
+      const mVoice = el("btnMapVoice");
+      if (mVoice) mVoice.textContent = this.speech.enabled ? "Voice: ON" : "Voice: OFF";
+      const mMute = el("btnMapMute");
+      if (mMute) mMute.textContent = this.audio.muted ? "Sound: OFF" : "Sound: ON";
+      const grid = el("mapZoneGrid");
+      if (!grid) return;
+      const renderKey = `${snap.discoveredZones.join(",")}|${snap.skatedOnRink}`;
+      if (renderKey === this.lastMapRenderKey && grid.childElementCount > 0) return;
+      this.lastMapRenderKey = renderKey;
+      grid.innerHTML = "";
+      const zoneSongMap = {
+        seattle_sonic: "sonic_dash",
+        ice_cavern: "sakura_bells",
+        minecraft_park: "voxel_snow",
+        church_cupertino: "silent_night",
+        jingle_square: "rudolph",
+        santas_workshop: "santa_claus",
+        foster_city: "jingle_bells"
+      };
+      for (const zId of EXPLORABLE_VILLAGE_ZONES) {
+        const spec = LANDMARK_BY_ID[zId];
+        const visited = snap.discoveredZones.includes(zId);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `map-zone-btn${visited ? " visited" : ""}`;
+        btn.innerHTML = `<span class="map-zone-badge">${visited ? "[Visited]" : "[New!]"}</span><span class="map-zone-title">${spec.name}</span><span class="map-zone-sub">${spec.subtitle}</span>`;
+        btn.addEventListener("click", () => {
+          this.unlockAudioAndMusic();
+          this.sim.visitZone(zId);
+          const song = zoneSongMap[zId];
+          if (song) this.music.selectSong(song);
+          this.mapOpen = false;
+          this.persistNow();
+          this.syncDom();
+        });
+        grid.appendChild(btn);
+      }
+      const rinkBtn = document.createElement("button");
+      rinkBtn.type = "button";
+      rinkBtn.className = `map-zone-btn${snap.skatedOnRink ? " visited" : ""}`;
+      rinkBtn.innerHTML = `<span class="map-zone-badge">${snap.skatedOnRink ? "[Skated!]" : "[Bonus]"}</span><span class="map-zone-title">Starlight Ice Rink</span><span class="map-zone-sub">Glide & Twirl on Glowing Ice</span>`;
+      rinkBtn.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.visitIceRink();
+        this.music.selectSong("jingle_bells");
+        this.mapOpen = false;
+        this.syncDom();
+      });
+      grid.appendChild(rinkBtn);
     }
   };
   if (typeof window !== "undefined" && typeof document !== "undefined") {

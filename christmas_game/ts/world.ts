@@ -47,6 +47,8 @@ export const CHURCH_FOOSBALL_X = -32.2;
 export const CHURCH_FOOSBALL_Z = 30.8;
 export const CHURCH_CANDLE_X = -34.2;
 export const CHURCH_CANDLE_Z = 38.6;
+export const CHURCH_CHOIR_X = -29.8;
+export const CHURCH_CHOIR_Z = 36.4;
 export const CHURCH_NATIVITY_X = -43.5;
 export const CHURCH_NATIVITY_Z = 30.5;
 
@@ -239,6 +241,10 @@ export const LANDMARK_BY_ID: Record<ZoneId, LandmarkSpec> = LANDMARKS.reduce(
   },
   {} as Record<ZoneId, LandmarkSpec>
 );
+
+export const EXPLORABLE_VILLAGE_ZONES: readonly ZoneId[] = LANDMARKS.filter(
+  (lm) => lm.id !== "mt_grinch"
+).map((lm) => lm.id);
 
 export const COLLIDERS: readonly ColliderCircle[] = [
   { id: "center_tree", x: 0, z: 0, radius: 4.1 },

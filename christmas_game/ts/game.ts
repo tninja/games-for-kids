@@ -40,11 +40,14 @@ import {
   CHURCH_BELL_Z,
   CHURCH_CANDLE_X,
   CHURCH_CANDLE_Z,
+  CHURCH_CHOIR_X,
+  CHURCH_CHOIR_Z,
   CHURCH_FOOSBALL_X,
   CHURCH_FOOSBALL_Z,
   CHURCH_X,
   CHURCH_Z,
   COLLIDERS,
+  EXPLORABLE_VILLAGE_ZONES,
   EYE_HEIGHT,
   FIREWORK_LAUNCHERS,
   FOSTER_CITY_X,
@@ -188,8 +191,14 @@ export class ChristmasFpsSimulation {
   churchChimesRung = false;
   churchChimesTimer = 0;
   churchCandlesLit = false;
+  churchChoirSung = false;
+  churchChoirSingTimer = 0;
   lanternsReleased = 0;
   skyLanterns: SkyLantern[] = [];
+  worldTourCompleted = false;
+  worldTourFireworksTimer = 0;
+  partyShowerTimer = 0;
+  partyCount = 0;
 
   currentZone: ZoneId = "plaza";
   trackedZone: ZoneId = "jingle_square";
@@ -277,6 +286,7 @@ export class ChristmasFpsSimulation {
   private prevEmote = false;
   private lastSoccerKicker: HeroId = "john";
   private cocoaSteamVfxTimer = 0;
+  private partySnowTimer = 0;
   private tourSparkleTimer = 0;
   private skateSparkTimer = 0;
   private slideSprayTimer = 0;
@@ -308,6 +318,7 @@ export class ChristmasFpsSimulation {
     this.pitch = 0.04;
     this.currentZone = "minecraft_park";
     this.discoveredZones.add("minecraft_park");
+    this.checkWorldTourCompletion();
     if (this.activeHero !== "luke") {
       this.activeHero = "luke";
     }
@@ -329,6 +340,7 @@ export class ChristmasFpsSimulation {
     this.pitch = 0.06;
     this.currentZone = "seattle_sonic";
     this.discoveredZones.add("seattle_sonic");
+    this.checkWorldTourCompletion();
     const spec = LANDMARK_BY_ID.seattle_sonic;
     this.dialogue = {
       speaker: spec.greetingSpeaker,
@@ -350,6 +362,7 @@ export class ChristmasFpsSimulation {
     this.pitch = 0.05;
     this.currentZone = "ice_cavern";
     this.discoveredZones.add("ice_cavern");
+    this.checkWorldTourCompletion();
     const spec = LANDMARK_BY_ID.ice_cavern;
     this.dialogue = {
       speaker: "Pikachu & Charmander",
@@ -391,6 +404,7 @@ export class ChristmasFpsSimulation {
     this.pitch = 0.04;
     this.currentZone = "foster_city";
     this.discoveredZones.add("foster_city");
+    this.checkWorldTourCompletion();
     const spec = LANDMARK_BY_ID.foster_city;
     this.dialogue = {
       speaker: spec.greetingSpeaker,
@@ -414,6 +428,7 @@ export class ChristmasFpsSimulation {
     this.pitch = 0.05;
     this.currentZone = "church_cupertino";
     this.discoveredZones.add("church_cupertino");
+    this.checkWorldTourCompletion();
     const spec = LANDMARK_BY_ID.church_cupertino;
     this.dialogue = {
       speaker: spec.greetingSpeaker,
@@ -564,6 +579,123 @@ export class ChristmasFpsSimulation {
     this.snowballToastTimer = 4.0;
   }
 
+  singWithChurchChoir(): void {
+    this.churchChoirSung = true;
+    this.churchChoirSingTimer = 4.4;
+    this.saveDirty = true;
+    this.pushSound("lullaby");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "shockwave",
+      x: CHURCH_CHOIR_X,
+      y: 1.0,
+      z: CHURCH_CHOIR_Z,
+      color: 0xffd76a,
+      scale: 5.5
+    });
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: CHURCH_CHOIR_X,
+      y: 2.8,
+      z: CHURCH_CHOIR_Z,
+      color: 0xff9ed2,
+      scale: 6.0
+    });
+    this.snowballToast =
+      "SILENT NIGHT CHOIR! John, Luke & the Home of Christ Christmas Choir harmonize together!";
+    this.snowballToastTimer = 4.0;
+  }
+
+  visitZone(zoneId: ZoneId): void {
+    this.foosballOpen = false;
+    this.photoMode = false;
+    if (zoneId === "minecraft_park") {
+      this.visitMinecraftPark();
+      return;
+    }
+    if (zoneId === "seattle_sonic") {
+      this.visitSeattleSonic();
+      return;
+    }
+    if (zoneId === "ice_cavern") {
+      this.visitPokemonJapan();
+      return;
+    }
+    if (zoneId === "foster_city") {
+      this.visitFosterCity();
+      return;
+    }
+    if (zoneId === "church_cupertino") {
+      this.visitChurchCupertino();
+      return;
+    }
+
+    this.phase = "explore";
+    this.jumpY = 0;
+    this.jumpVy = 0;
+    this.bridgeY = 0;
+
+    if (zoneId === "jingle_square") {
+      this.x = -27.0;
+      this.z = -16.0;
+      this.yaw = -Math.PI * 0.25;
+      this.pitch = 0.04;
+    } else if (zoneId === "cheese_cabin") {
+      this.x = 28.5;
+      this.z = -4.0;
+      this.yaw = Math.PI / 2;
+      this.pitch = 0.04;
+    } else if (zoneId === "santas_workshop") {
+      this.x = 0;
+      this.z = -37.5;
+      this.yaw = 0;
+      this.pitch = 0.05;
+    } else {
+      this.x = 0;
+      this.z = 11.5;
+      this.yaw = DEFAULT_YAW;
+      this.pitch = 0.04;
+    }
+
+    this.currentZone = zoneId;
+    this.discoveredZones.add(zoneId);
+    this.saveDirty = true;
+    const spec = LANDMARK_BY_ID[zoneId];
+    this.dialogue = {
+      speaker: spec.greetingSpeaker,
+      text: spec.greetingText,
+      portrait: spec.portraitImg ?? "img/christmas_tree.jpg",
+      accent: spec.beaconHex
+    };
+    this.pushSound("discover");
+    this.checkWorldTourCompletion();
+  }
+
+  getVillageZonesVisitedCount(): number {
+    let count = 0;
+    for (const z of EXPLORABLE_VILLAGE_ZONES) {
+      if (this.discoveredZones.has(z)) count += 1;
+    }
+    return count;
+  }
+
+  private checkWorldTourCompletion(): void {
+    if (this.worldTourCompleted) return;
+    if (this.getVillageZonesVisitedCount() >= EXPLORABLE_VILLAGE_ZONES.length) {
+      this.worldTourCompleted = true;
+      this.worldTourFireworksTimer = 6.0;
+      this.saveDirty = true;
+      this.pushSound("finale_fanfare");
+      this.pushSound("quest_complete");
+      this.pushVfx({ kind: "shockwave", x: this.x, y: 1.0, z: this.z, color: 0xffd76a, scale: 8.5 });
+      this.pushVfx({ kind: "heart_bloom", x: this.x, y: 14.0, z: this.z, color: 0xff4b77, scale: 10.0 });
+      this.pushVfx({ kind: "heart_bloom", x: 0, y: 16.0, z: 0, color: 0x38bdf8, scale: 10.0 });
+      this.snowballToast =
+        "WORLD TOUR CHAMPION! All 9/9 Christmas Landmarks Visited! Village-Wide Grand Fireworks!";
+      this.snowballToastTimer = 5.0;
+    }
+  }
+
   startMcChallenge(): void {
     this.mcChallengeActive = true;
     this.mcChallengeTimer = 30.0;
@@ -684,8 +816,15 @@ export class ChristmasFpsSimulation {
     this.churchChimesRung = false;
     this.churchChimesTimer = 0;
     this.churchCandlesLit = false;
+    this.churchChoirSung = false;
+    this.churchChoirSingTimer = 0;
     this.lanternsReleased = 0;
     this.skyLanterns = [];
+    this.worldTourCompleted = false;
+    this.worldTourFireworksTimer = 0;
+    this.partyShowerTimer = 0;
+    this.partyCount = 0;
+    this.partySnowTimer = 0;
     this.jumpY = 0;
     this.jumpVy = 0;
     this.p2JumpY = 0;
@@ -783,7 +922,11 @@ export class ChristmasFpsSimulation {
     this.foosballWon = save.foosballWon === true;
     this.churchChimesRung = save.churchChimesRung === true;
     this.churchCandlesLit = save.churchCandlesLit === true;
+    this.churchChoirSung = save.churchChoirSung === true;
     this.lanternsReleased = save.lanternsReleased ?? 0;
+    this.worldTourCompleted =
+      save.worldTourCompleted === true ||
+      this.getVillageZonesVisitedCount() >= EXPLORABLE_VILLAGE_ZONES.length;
     this.syncCompletedQuestWorldFlags();
     this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
     if (this.santaGateUnlocked) {
@@ -832,7 +975,9 @@ export class ChristmasFpsSimulation {
       foosballWon: this.foosballWon,
       churchChimesRung: this.churchChimesRung,
       churchCandlesLit: this.churchCandlesLit,
+      churchChoirSung: this.churchChoirSung,
       lanternsReleased: this.lanternsReleased,
+      worldTourCompleted: this.worldTourCompleted,
       santaGateUnlocked: this.santaGateUnlocked,
       act4Stage: this.act4Stage,
       finaleUnlocked: this.finaleUnlocked,
@@ -924,6 +1069,51 @@ export class ChristmasFpsSimulation {
     });
     this.snowballToast = "PARTY DANCE! John, Luke & Saber bust a festive Christmas move!";
     this.snowballToastTimer = 2.6;
+  }
+
+  triggerPartyShower(): void {
+    if (
+      this.phase !== "explore" &&
+      this.phase !== "grinch_showdown" &&
+      this.phase !== "tree_finale"
+    ) {
+      return;
+    }
+    this.partyShowerTimer = 6.0;
+    this.partySnowTimer = 0.08;
+    this.partyCount += 1;
+    this.rainbowSnowTimer = Math.max(this.rainbowSnowTimer, 8.0);
+    this.emoteTimer = Math.max(this.emoteTimer, 2.4);
+    this.pushSound("finale_fanfare");
+    this.pushSound("bell");
+    this.pushSound("saber_roar");
+    this.pushVfx({
+      kind: "shockwave",
+      x: this.x,
+      y: 0.9 + this.bridgeY,
+      z: this.z,
+      color: 0xffd76a,
+      scale: 8.0
+    });
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: this.x,
+      y: 12.0,
+      z: this.z,
+      color: 0xff4b77,
+      scale: 9.0
+    });
+    this.pushVfx({
+      kind: "voxel_snow_burst",
+      x: this.x,
+      y: 2.2 + this.bridgeY,
+      z: this.z,
+      color: 0x38bdf8,
+      scale: 4.5
+    });
+    this.snowballToast =
+      "SNOWBALL PARTY SHOWER!! Rainbow Snowflakes, Fireworks & All Friends Cheer!";
+    this.snowballToastTimer = 4.2;
   }
 
   buySafewayHotCocoa(): void {
@@ -1298,7 +1488,27 @@ export class ChristmasFpsSimulation {
     this.fosterFireworksTimer = Math.max(0, this.fosterFireworksTimer - dt);
     this.geeseHonkTimer = Math.max(0, this.geeseHonkTimer - dt);
     this.churchChimesTimer = Math.max(0, this.churchChimesTimer - dt);
+    this.churchChoirSingTimer = Math.max(0, this.churchChoirSingTimer - dt);
     this.foosballWinFireworksTimer = Math.max(0, this.foosballWinFireworksTimer - dt);
+    this.worldTourFireworksTimer = Math.max(0, this.worldTourFireworksTimer - dt);
+    this.partyShowerTimer = Math.max(0, this.partyShowerTimer - dt);
+    if (this.partyShowerTimer > 0 && (this.phase === "explore" || this.phase === "tree_finale")) {
+      this.partySnowTimer -= dt;
+      if (this.partySnowTimer <= 0) {
+        this.partySnowTimer = 0.32;
+        const pCols = [0xff4b77, 0xffd76a, 0x38bdf8, 0x4ade80, 0xc084fc];
+        const col = pCols[Math.floor(this.elapsed * 7) % pCols.length];
+        const a = this.elapsed * 3.4;
+        this.pushVfx({
+          kind: "voxel_snow_burst",
+          x: this.x + Math.cos(a) * 3.5,
+          y: 4.2 + this.bridgeY,
+          z: this.z + Math.sin(a) * 3.5,
+          color: col,
+          scale: 3.4
+        });
+      }
+    }
     this.cocoaSteamTimer = Math.max(0, this.cocoaSteamTimer - dt);
     if (this.skyLanterns.length > 0) {
       const aliveLanterns: SkyLantern[] = [];
@@ -1698,7 +1908,13 @@ export class ChristmasFpsSimulation {
       foosballWon: this.foosballWon,
       churchChimesRung: this.churchChimesRung,
       churchCandlesLit: this.churchCandlesLit,
+      churchChoirSung: this.churchChoirSung,
       lanternsReleased: this.lanternsReleased,
+      villageZonesVisited: this.getVillageZonesVisitedCount(),
+      villageZonesTotal: EXPLORABLE_VILLAGE_ZONES.length,
+      worldTourCompleted: this.worldTourCompleted,
+      partyShowerTimer: this.partyShowerTimer,
+      partyCount: this.partyCount,
       currentZone: this.currentZone,
       trackedZone: this.trackedZone,
       discoveredZones: [...this.discoveredZones],
@@ -2047,6 +2263,7 @@ export class ChristmasFpsSimulation {
           : STORY_CARDS.santa_gate_locked;
       }
       this.pushSound("discover");
+      this.checkWorldTourCompletion();
     }
   }
 
@@ -2376,10 +2593,14 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Ring Church Christmas Chimes! (E)";
       return;
     }
-    if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 3.8) {
+    if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 3.4) {
       this.interactPrompt = this.churchCandlesLit
         ? "Re-light Christmas Eve Candles! (E)"
         : "Light Christmas Eve Candles! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - CHURCH_CHOIR_X, this.z - CHURCH_CHOIR_Z) <= 3.5) {
+      this.interactPrompt = "Sing with Church Choir! (E)";
       return;
     }
     if (
@@ -2540,8 +2761,12 @@ export class ChristmasFpsSimulation {
       this.ringChurchChimes();
       return;
     }
-    if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 4.2) {
+    if (Math.hypot(this.x - CHURCH_CANDLE_X, this.z - CHURCH_CANDLE_Z) <= 3.8) {
       this.lightChurchCandles();
+      return;
+    }
+    if (Math.hypot(this.x - CHURCH_CHOIR_X, this.z - CHURCH_CHOIR_Z) <= 3.9) {
+      this.singWithChurchChoir();
       return;
     }
     if (

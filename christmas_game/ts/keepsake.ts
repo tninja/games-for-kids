@@ -57,8 +57,14 @@ export function buildKeepsakeSpec(
   if (snap.churchCandlesLit) {
     highlights.push("Silent Night");
   }
+  if (snap.churchChoirSung) {
+    highlights.push("Church Choir");
+  }
   if (snap.lanternsReleased > 0) {
     highlights.push("Sky Lanterns");
+  }
+  if (snap.worldTourCompleted) {
+    highlights.push("World Tour 9/9");
   }
   if (snap.coopPlayed) {
     highlights.push("2P Co-op Badge");

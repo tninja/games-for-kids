@@ -193,6 +193,35 @@ h2 {
   background: rgba(180, 118, 18, 0.94);
 }
 
+.chip-map {
+  background: linear-gradient(135deg, #6d28d9, #2563eb);
+  border-color: #ffe082;
+}
+
+.map-accent-btn {
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.92), rgba(37, 99, 235, 0.92));
+  border-color: #ffe082;
+}
+
+.mobile-quick-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.party-accent-btn {
+  background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+  border-color: #fff2be;
+  color: #ffffff;
+  font-weight: 800;
+  animation: comboPulse 1.2s infinite ease-in-out;
+}
+
+.party-accent-btn[hidden] {
+  display: none;
+}
+
 .primary-btn {
   min-height: 54px;
   padding: 12px 22px;
@@ -924,6 +953,104 @@ h2 {
   color: #9bb8db;
 }
 
+.map-card {
+  width: min(720px, 96vw);
+  text-align: center;
+}
+
+.tour-progress-wrap {
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 215, 106, 0.45);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+.tour-progress-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffe585;
+  margin-bottom: 6px;
+}
+
+.tour-progress-track {
+  width: 100%;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.tour-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #4ade80, #ffd76a);
+  transition: width 0.3s ease;
+}
+
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.map-zone-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(20, 44, 82, 0.9);
+  color: #f8fbff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-zone-btn.visited {
+  border-color: #4ade80;
+  background: rgba(20, 74, 52, 0.65);
+}
+
+.map-zone-btn:active {
+  transform: scale(0.97);
+}
+
+.map-zone-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff9e6;
+}
+
+.map-zone-sub {
+  font-size: 11px;
+  color: #bed6f8;
+  line-height: 1.25;
+}
+
+.map-zone-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffe585;
+}
+
+.map-zone-btn.visited .map-zone-badge {
+  background: rgba(74, 222, 128, 0.25);
+  color: #bbf7d0;
+}
+
+.map-audio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
 @media (max-width: 860px) {
   .menu-toggle-btn {
     display: inline-flex;
@@ -952,5 +1079,66 @@ h2 {
     min-height: 54px;
     padding: 8px 11px;
     font-size: 13px;
+  }
+  .map-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Ergonomic touch targets for iPad & iPhone screens */
+@media (pointer: coarse) {
+  .joystick-pad {
+    width: 124px;
+    height: 124px;
+  }
+  .joystick-knob {
+    width: 54px;
+    height: 54px;
+  }
+  .action-btn {
+    min-height: 58px;
+    padding: 10px 15px;
+    font-size: 14px;
+  }
+  .mini-btn {
+    min-height: 38px;
+    padding: 6px 12px;
+  }
+}
+
+/* Compact landscape mobile layout so 3D view stays wide open on iPhone landscape */
+@media (max-height: 520px) and (orientation: landscape) {
+  .top-bar {
+    top: max(6px, env(safe-area-inset-top));
+  }
+  .hero-badge {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .zone-label,
+  .hud-stats,
+  .objective-banner {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  .joystick-pad {
+    width: 96px;
+    height: 96px;
+  }
+  .joystick-knob {
+    width: 42px;
+    height: 42px;
+  }
+  .action-btn {
+    min-height: 46px;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .dialogue-card {
+    bottom: 76px;
+    padding: 8px 10px;
+  }
+  .fb-viewport {
+    max-height: 48dvh;
   }
 }

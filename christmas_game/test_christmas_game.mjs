@@ -1275,6 +1275,88 @@ for (const name of [
     restored26.applySave(saved26);
     assert.equal(restored26.foosballWon, true);
     assert.equal(restored26.lanternsReleased, 5);
+
+    // 27. Home of Christ Christmas Choir (4 3D Singers) + World Tour 9/9 Landmarks & Map Teleport Modal!
+    assert.equal(
+      funRenderer.getStats().churchChoirCount,
+      4,
+      "4 3D Christmas Choir Singers must be built at Home of Christ Cupertino"
+    );
+    const mapHtml = fs.readFileSync(path.resolve("docs", "christmas_game", "index.html"), "utf8");
+    assert.ok(mapHtml.includes('id="mapScreen"'), "Interactive Village Map modal must exist in built HTML");
+    assert.ok(mapHtml.includes('id="btnMap"'), "HUD Map button must exist in built HTML");
+    assert.ok(mapHtml.includes('id="btnTitleMap"'), "Title Screen Village Map button must exist in built HTML");
+
+    // Walk up to the 4-Singer Home of Christ Christmas Choir (-29.8, 36.4) and sing together!
+    funSim.x = -29.8;
+    funSim.z = 36.4;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Church Choir"),
+      `Expected Church Choir prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.churchChoirSung, true, "Interacting with Choir must mark churchChoirSung");
+    assert.ok(funSim.churchChoirSingTimer > 4.0);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "lullaby"));
+    funRenderer.render(funSim);
+
+    // Visit all 9 explorable village landmarks via Map Teleport (visitZone) -> World Tour Champion 9/9!
+    const tourSim = new ChristmasFpsSimulation();
+    tourSim.enterVillage();
+    assert.equal(tourSim.getSnapshot().villageZonesTotal, 9, "There must be 9 explorable village landmarks");
+    assert.equal(tourSim.worldTourCompleted, false);
+    for (const zId of [
+      "jingle_square",
+      "cheese_cabin",
+      "ice_cavern",
+      "minecraft_park",
+      "seattle_sonic",
+      "foster_city",
+      "church_cupertino",
+      "santas_workshop"
+    ]) {
+      tourSim.visitZone(zId);
+    }
+    assert.equal(tourSim.getSnapshot().villageZonesVisited, 9, "All 9/9 landmarks must be stamped");
+    assert.equal(tourSim.worldTourCompleted, true, "Visiting all 9 landmarks must complete World Tour");
+    assert.ok(tourSim.worldTourFireworksTimer > 5.0, "World Tour completion must launch village fireworks");
+    funRenderer.render(tourSim);
+
+    const ks27 = buildKeepsakeSpec(
+      { ...tourSim.getSnapshot(), churchChoirSung: true },
+      "World Tour & Choir!",
+      true
+    );
+    assert.ok(ks27.highlightsLine.includes("Church Choir"), "Keepsake must highlight Church Choir");
+    assert.ok(ks27.highlightsLine.includes("World Tour 9/9"), "Keepsake must highlight World Tour 9/9");
+
+    tourSim.churchChoirSung = true;
+    const saved27 = parseSaveData(serializeSaveData(tourSim.exportSave(false, true)));
+    assert.ok(saved27 && saved27.churchChoirSung === true && saved27.worldTourCompleted === true);
+    const restored27 = new ChristmasFpsSimulation();
+    restored27.applySave(saved27);
+    assert.equal(restored27.churchChoirSung, true);
+    assert.equal(restored27.worldTourCompleted, true);
+
+    // 28. Snowball Party Shower Button (9/9 World Tour Reward) + Mobile Touch / Landscape Polish!
+    assert.ok(mapHtml.includes('id="btnParty"'), "Party! celebration button must exist in built HTML");
+    const builtCss = fs.readFileSync(path.resolve("docs", "christmas_game", "style.css"), "utf8");
+    assert.ok(builtCss.includes("pointer: coarse"), "Mobile touch ergonomic media query must be bundled");
+    assert.ok(builtCss.includes("orientation: landscape"), "Mobile landscape compact layout must be bundled");
+
+    tourSim.drainSounds();
+    tourSim.triggerPartyShower();
+    assert.equal(tourSim.partyCount, 1, "Triggering Party Shower must increment partyCount");
+    assert.ok(tourSim.partyShowerTimer > 5.5, "Party Shower must run for 6 seconds");
+    assert.ok(tourSim.rainbowSnowTimer >= 8.0, "Party Shower must ignite Rainbow Snowflakes");
+    assert.ok(tourSim.emoteTimer >= 2.4, "Party Shower must trigger hero happy dance");
+    assert.ok(tourSim.drainSounds().some((c) => c.kind === "finale_fanfare"));
+    for (let i = 0; i < 8; i += 1) {
+      tourSim.step(0.05, {});
+      funRenderer.render(tourSim);
+    }
   }
 }
 

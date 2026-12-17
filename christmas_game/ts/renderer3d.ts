@@ -42,6 +42,8 @@ import {
   CHURCH_BELL_Z,
   CHURCH_CANDLE_X,
   CHURCH_CANDLE_Z,
+  CHURCH_CHOIR_X,
+  CHURCH_CHOIR_Z,
   CHURCH_FOOSBALL_X,
   CHURCH_FOOSBALL_Z,
   CHURCH_NATIVITY_X,
@@ -135,6 +137,7 @@ export interface Scene3DStats {
   hasChurchFoosballTable: boolean;
   hasCandlelightStand: boolean;
   hasNativityScene: boolean;
+  churchChoirCount: number;
   activeHat: HeroHatId;
   gingerbreadCount: number;
   fireworkLauncherCount: number;
@@ -286,10 +289,13 @@ export class ChristmasRenderer3D {
   private churchCandleFlames: THREE.Mesh[] = [];
   private churchCandleHalos: THREE.Sprite[] = [];
   private churchCandleLight: THREE.PointLight | null = null;
+  private churchChoirSingers: { group: THREE.Group; book: THREE.Group; phase: number }[] = [];
   private bethlehemStarGroup: THREE.Group | null = null;
   private bethlehemBeamMat: THREE.MeshBasicMaterial | null = null;
   private churchFwTimer = 0;
   private foosballFwTimer = 0;
+  private worldTourFwTimer = 0;
+  private partyFwTimer = 0;
   private lanternStandCount = 0;
   private skyLanternMeshes = new Map<number, THREE.Group>();
   private soccerScoreCanvas: HTMLCanvasElement | null = null;
@@ -1005,6 +1011,40 @@ export class ChristmasRenderer3D {
         });
       }
     }
+    if (sim.worldTourFireworksTimer > 0) {
+      this.worldTourFwTimer -= dt;
+      if (this.worldTourFwTimer <= 0) {
+        this.worldTourFwTimer = 0.45;
+        const wtCols = [0xff4b77, 0xffd76a, 0x38bdf8, 0x4ade80, 0xc084fc, 0x2dd4bf];
+        const idx = Math.floor(sim.elapsed * 10) % wtCols.length;
+        const a = sim.elapsed * 3.1;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: sim.x + Math.cos(a) * 9.0,
+          y: 15.0 + (idx % 3) * 3.2,
+          z: sim.z + Math.sin(a) * 9.0,
+          color: wtCols[idx],
+          scale: 9.0
+        });
+      }
+    }
+    if (sim.partyShowerTimer > 0) {
+      this.partyFwTimer -= dt;
+      if (this.partyFwTimer <= 0) {
+        this.partyFwTimer = 0.42;
+        const pCols = [0xff4b77, 0xffd76a, 0x38bdf8, 0x4ade80, 0xc084fc, 0xff9ed2];
+        const idx = Math.floor(sim.elapsed * 11) % pCols.length;
+        const a = sim.elapsed * 3.6;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: sim.x + Math.cos(a) * 7.5,
+          y: 13.5 + (idx % 3) * 3.0,
+          z: sim.z + Math.sin(a) * 7.5,
+          color: pCols[idx],
+          scale: 8.5
+        });
+      }
+    }
     this.syncChurchCupertinoProps(sim);
     this.syncSkyLanterns(sim);
 
@@ -1169,6 +1209,7 @@ export class ChristmasRenderer3D {
       hasChurchFoosballTable: this.hasChurchFoosballTable,
       hasCandlelightStand: this.hasCandlelightStand,
       hasNativityScene: this.hasNativityScene,
+      churchChoirCount: this.churchChoirSingers.length,
       activeHat: this.lastActiveHat,
       gingerbreadCount: this.gingerbreadMeshes.size,
       fireworkLauncherCount: this.fireworkLauncherCount,
@@ -4502,6 +4543,69 @@ export class ChristmasRenderer3D {
     churchRoot.add(nativity);
     this.hasNativityScene = true;
 
+    // 7. 4-Singer Home of Christ Christmas Carol Choir on Wooden Riser at (CHURCH_CHOIR_X, CHURCH_CHOIR_Z)!
+    const choirGroup = new THREE.Group();
+    choirGroup.position.set(CHURCH_CHOIR_X, 0, CHURCH_CHOIR_Z);
+    choirGroup.rotation.y = -Math.PI * 0.72;
+
+    const riser = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.24, 1.55), oakMat);
+    riser.position.y = 0.12;
+    riser.receiveShadow = true;
+    choirGroup.add(riser);
+
+    const robeRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.58 });
+    const robeGold = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55 });
+    const bookCover = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.55 });
+    const pageWhite = new THREE.MeshStandardMaterial({ color: 0xfffdf5, roughness: 0.7 });
+    const choirXs = [-1.2, -0.4, 0.4, 1.2];
+    for (let i = 0; i < choirXs.length; i += 1) {
+      const singer = new THREE.Group();
+      singer.position.set(choirXs[i], 0.24, (i % 2) * 0.14);
+
+      const robe = new THREE.Mesh(
+        new THREE.ConeGeometry(0.28, 1.12, 10),
+        i % 2 === 0 ? robeRed : robeGold
+      );
+      robe.position.y = 0.56;
+      robe.castShadow = true;
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 6, 12), trimWhite);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 1.06;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), skinWarm);
+      head.position.y = 1.28;
+      // Cute Santa Hat on each Christmas Choir singer!
+      const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 6, 12), trimWhite);
+      hatBrim.rotation.x = Math.PI / 2;
+      hatBrim.position.y = 1.4;
+      const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.36, 8), robeRed);
+      hatCone.position.set(0.03, 1.58, -0.02);
+      hatCone.rotation.z = -0.18;
+      const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), trimWhite);
+      hatPom.position.set(0.09, 1.76, -0.02);
+
+      // Open Christmas Carol Hymnal held in front
+      const book = new THREE.Group();
+      book.position.set(0, 0.88, 0.28);
+      const cover = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.04), bookCover);
+      const pages = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.19, 0.055), pageWhite);
+      book.add(cover, pages);
+      book.rotation.x = -0.45;
+
+      singer.add(robe, collar, head, hatBrim, hatCone, hatPom, book);
+      choirGroup.add(singer);
+      this.churchChoirSingers.push({ group: singer, book, phase: i * 1.15 });
+    }
+
+    const choirSignTex = createSignTexture("CHRISTMAS CHOIR", "Press E to Sing Carols!", "#ff9ed2");
+    const choirSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 0.96),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: choirSignTex, side: THREE.DoubleSide })
+    );
+    choirSign.position.set(0, 2.55, -0.45);
+    choirGroup.add(choirSign);
+    this.addGlowHalo(choirGroup, 0xffd27d, 3.2, 0, 1.6, 0.3, 0.42);
+    churchRoot.add(choirGroup);
+
     this.hasChurchCupertino = true;
     this.hasChurchFoosballTable = true;
     this.scene.add(churchRoot);
@@ -4557,6 +4661,14 @@ export class ChristmasRenderer3D {
     if (this.bethlehemBeamMat) {
       this.bethlehemBeamMat.opacity =
         (sim.churchCandlesLit ? 0.24 : 0.16) + Math.sin(sim.elapsed * 2.2) * 0.05;
+    }
+    // Gentle swaying (or cheerful carol bouncing when singing!) for the 4 Home of Christ Choir Singers!
+    const choirSinging = sim.churchChoirSingTimer > 0;
+    for (const s of this.churchChoirSingers) {
+      const sway = Math.sin(sim.elapsed * (choirSinging ? 6.5 : 2.3) + s.phase);
+      s.group.rotation.z = sway * (choirSinging ? 0.14 : 0.06);
+      s.group.position.y = 0.24 + (choirSinging ? Math.abs(Math.sin(sim.elapsed * 7.5 + s.phase)) * 0.22 : 0);
+      s.book.position.y = 0.88 + (choirSinging ? 0.12 + Math.sin(sim.elapsed * 9 + s.phase) * 0.06 : 0);
     }
   }
 
@@ -4974,7 +5086,7 @@ export class ChristmasRenderer3D {
 
   private syncSonicCastAndRings(sim: ChristmasFpsSimulation): void {
     const visible = sim.phase === "explore";
-    const cheering = sim.seattleFireworksTimer > 0;
+    const cheering = sim.seattleFireworksTimer > 0 || sim.partyShowerTimer > 0;
     for (const [id, rig] of this.sonicRigs) {
       rig.group.visible = visible;
       rig.shadow.visible = visible;
