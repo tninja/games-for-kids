@@ -1,5 +1,5 @@
 import type { ChristmasFpsSimulation } from "./game";
-import { LANDMARKS, VILLAGE_RADIUS } from "./world";
+import { ICE_RINK_RADIUS, ICE_RINK_X, ICE_RINK_Z, LANDMARKS, VILLAGE_RADIUS } from "./world";
 
 export function drawFpsHudOverlay(
   canvas: HTMLCanvasElement,
@@ -90,6 +90,19 @@ function drawMiniRadar(
   ctx.save();
   ctx.rotate(-sim.yaw);
 
+  // Starlight Ice Skating Rink (translucent icy-blue pond circle on mini-radar!)
+  const rinkX = (ICE_RINK_X - sim.x) * scale;
+  const rinkZ = (ICE_RINK_Z - sim.z) * scale;
+  if (Math.hypot(rinkX, rinkZ) < radius - 4) {
+    ctx.fillStyle = "rgba(125, 211, 252, 0.38)";
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.85)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(rinkX, rinkZ, Math.max(4, ICE_RINK_RADIUS * scale), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
   for (const lm of LANDMARKS) {
     const rx = (lm.x - sim.x) * scale;
     const rz = (lm.z - sim.z) * scale;
@@ -113,6 +126,37 @@ function drawMiniRadar(
     if (dist > radius - 8) continue;
     ctx.fillStyle = "#4ade80";
     ctx.fillRect(mx - 2.5, mz - 2.5, 5, 5);
+  }
+
+  // Unfound Golden Gingerbread Men as twinkling amber-gold diamond stars!
+  const gbPulse = 0.65 + Math.sin(sim.elapsed * 6) * 0.35;
+  ctx.fillStyle = `rgba(255, 200, 70, ${gbPulse})`;
+  for (const gb of sim.gingerbreadMen) {
+    if (gb.found) continue;
+    const gx = (gb.x - sim.x) * scale;
+    const gz = (gb.z - sim.z) * scale;
+    if (Math.hypot(gx, gz) > radius - 7) continue;
+    ctx.beginPath();
+    ctx.moveTo(gx, gz - 3.5);
+    ctx.lineTo(gx + 3.5, gz);
+    ctx.lineTo(gx, gz + 3.5);
+    ctx.lineTo(gx - 3.5, gz);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Moving Polar Express Mini Train as a bright golden-red locomotive beacon!
+  const tPos = sim.getPolarTrainPos();
+  const tx = (tPos.x - sim.x) * scale;
+  const tz = (tPos.z - sim.z) * scale;
+  if (Math.hypot(tx, tz) <= radius - 6) {
+    ctx.fillStyle = "#ff4b5c";
+    ctx.strokeStyle = "#ffd76a";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(tx, tz, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   const sx = (sim.saberPose.x - sim.x) * scale;

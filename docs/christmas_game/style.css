@@ -139,6 +139,52 @@ h2 {
   gap: 10px;
 }
 
+.quick-jump-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.quick-jump-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffd76a;
+}
+
+.quick-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.quick-chip:active {
+  transform: scale(0.96);
+}
+
+.chip-cyan {
+  background: rgba(14, 116, 194, 0.9);
+}
+
+.chip-pink {
+  background: rgba(190, 24, 93, 0.88);
+}
+
+.chip-green {
+  background: rgba(22, 128, 61, 0.9);
+}
+
+.chip-ice {
+  background: rgba(2, 132, 199, 0.88);
+}
+
 .primary-btn {
   min-height: 54px;
   padding: 12px 22px;

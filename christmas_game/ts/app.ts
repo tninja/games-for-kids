@@ -285,6 +285,27 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    const launchQuickZone = (jumpFn: () => void, songId: "sonic_dash" | "sakura_bells" | "voxel_snow" | "jingle_bells") => {
+      this.unlockAudioAndMusic();
+      const saved = loadSavedProgress();
+      if (saved) this.sim.applySave(saved);
+      jumpFn();
+      this.music.selectSong(songId);
+      this.syncDom();
+    };
+    el<HTMLButtonElement>("btnQuickSeattle")?.addEventListener("click", () => {
+      launchQuickZone(() => this.sim.visitSeattleSonic(), "sonic_dash");
+    });
+    el<HTMLButtonElement>("btnQuickJapan")?.addEventListener("click", () => {
+      launchQuickZone(() => this.sim.visitPokemonJapan(), "sakura_bells");
+    });
+    el<HTMLButtonElement>("btnQuickMc")?.addEventListener("click", () => {
+      launchQuickZone(() => this.sim.visitMinecraftPark(), "voxel_snow");
+    });
+    el<HTMLButtonElement>("btnQuickRink")?.addEventListener("click", () => {
+      launchQuickZone(() => this.sim.visitIceRink(), "jingle_bells");
+    });
+
     el<HTMLButtonElement>("btnEnterVillage")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.sim.enterVillage();
@@ -862,6 +883,7 @@ export class ChristmasFpsApp {
         ` | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal}` +
         ` | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal}` +
         ` | Gifts: ${snap.giftsOpened}/${snap.giftsTotal}` +
+        ` | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal}` +
         ` | Range Bullseyes: ${snap.rangeHits}` +
         ` | Springs: ${snap.springBounces}` +
         ` | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"}` +
@@ -903,6 +925,8 @@ export class ChristmasFpsApp {
         ["Gift Unwrapper (8/8)", snap.giftsOpened >= snap.giftsTotal],
         ["Snow Range Sharpshooter (5+)", snap.sharpshooterUnlocked],
         ["Polar Express Train Wave", snap.trainWaved],
+        ["Starlight Ice Skater", snap.skatedOnRink],
+        ["Gingerbread Hunter (5/5)", snap.rainbowTreeShow],
         ["2P Brothers Co-op Team", snap.coopPlayed]
       ];
       const html = allStickers

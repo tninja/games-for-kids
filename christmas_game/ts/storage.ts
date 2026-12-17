@@ -47,6 +47,8 @@ export function parseSaveData(raw: string | null): SaveData | null {
       rangeHits: typeof parsed.rangeHits === "number" ? parsed.rangeHits : 0,
       sharpshooterUnlocked: parsed.sharpshooterUnlocked === true,
       trainWaved: parsed.trainWaved === true,
+      skatedOnRink: parsed.skatedOnRink === true,
+      foundGingerbread: Array.isArray(parsed.foundGingerbread) ? parsed.foundGingerbread : [],
       santaGateUnlocked: parsed.santaGateUnlocked === true,
       act4Stage,
       finaleUnlocked: parsed.finaleUnlocked === true,

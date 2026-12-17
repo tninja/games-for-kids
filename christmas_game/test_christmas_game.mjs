@@ -820,6 +820,66 @@ for (const name of [
     restored16.applySave(saved16);
     assert.equal(restored16.sharpshooterUnlocked, true);
     assert.equal(restored16.trainWaved, true);
+
+    // 17. Starlight Ice Skating Rink (low-friction glide + sparkles) & 5 Hidden Gingerbread Men -> Rainbow Tree!
+    assert.equal(funRenderer.getStats().hasIceSkatingRink, true, "Starlight Ice Skating Rink must exist in 3D");
+    assert.equal(funRenderer.getStats().gingerbreadCount, 5, "5 Hidden Golden Gingerbread Men must exist in 3D");
+
+    // Step onto ice rink, accelerate, then release input and verify icy glide momentum!
+    funSim.x = -14.5;
+    funSim.z = 28.0;
+    funSim.yaw = 0;
+    for (let i = 0; i < 8; i += 1) {
+      funSim.step(0.04, { forward: 1 });
+      funRenderer.render(funSim);
+    }
+    assert.equal(funSim.isSkating, true, "Hero on ice rink must enter skating mode");
+    assert.equal(funSim.skatedOnRink, true);
+    const zBeforeGlide = funSim.z;
+    for (let i = 0; i < 6; i += 1) {
+      funSim.step(0.04, { forward: 0 });
+    }
+    assert.ok(funSim.z < zBeforeGlide - 0.5, "Releasing keys on ice rink must smoothly glide forward");
+
+    // Find all 5 Hidden Golden Gingerbread Men -> unlocks Super Christmas Tree Rainbow Light Show!
+    for (const gb of funSim.gingerbreadMen) {
+      funSim.x = gb.x;
+      funSim.z = gb.z;
+      funSim.step(0.04, {});
+      assert.equal(gb.found, true, `Gingerbread man ${gb.id} should be found`);
+    }
+    assert.equal(funSim.getSnapshot().gingerbreadFound, 5);
+    assert.equal(funSim.rainbowTreeShow, true, "Finding all 5 gingerbread men must unlock Rainbow Tree Light Show");
+    funRenderer.render(funSim);
+
+    const ks17 = buildKeepsakeSpec(funSim.getSnapshot(), "Skate & Shine!", true);
+    assert.ok(ks17.highlightsLine.includes("Ice Skater"));
+    assert.ok(ks17.highlightsLine.includes("Rainbow Tree"));
+
+    const saved17 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved17 && saved17.skatedOnRink === true && saved17.foundGingerbread?.length === 5);
+    const restored17 = new ChristmasFpsSimulation();
+    restored17.applySave(saved17);
+    assert.equal(restored17.skatedOnRink, true);
+    assert.equal(restored17.rainbowTreeShow, true);
+
+    // 18. Title Quick-Jump Ice Rink + Interactive 2026 Firework Launchers!
+    assert.equal(funRenderer.getStats().fireworkLauncherCount, 2, "2 Firework Launchers must exist in 3D");
+    funSim.visitIceRink();
+    assert.equal(funSim.phase, "explore");
+    assert.ok(Math.hypot(funSim.x - -14.5, funSim.z - 26.5) < 6.0, "visitIceRink should place player by Starlight Ice Rink");
+
+    // Walk up to Plaza Firework Launcher (-4.5, 9.8) and trigger 2026 Firework Show!
+    funSim.x = -4.5;
+    funSim.z = 11.2;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(funSim.interactPrompt && funSim.interactPrompt.includes("Fireworks"));
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.fireworksLaunched, 1, "Interacting with Firework Launcher must launch a show");
+    assert.ok(funSim.manualFireworksTimer > 3.5);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "finale_fanfare"));
+    funRenderer.render(funSim);
   }
 }
 

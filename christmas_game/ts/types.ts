@@ -220,6 +220,22 @@ export interface RangeTarget {
   spinTimer: number;
 }
 
+export interface GingerbreadMan {
+  id: string;
+  label: string;
+  zone: ZoneId;
+  x: number;
+  z: number;
+  found: boolean;
+}
+
+export interface FireworkLauncher {
+  id: string;
+  label: string;
+  x: number;
+  z: number;
+}
+
 export interface SnowballProjectile {
   id: number;
   kind: "snowball" | "shovel_snow";
@@ -341,6 +357,8 @@ export interface SaveData {
   rangeHits?: number;
   sharpshooterUnlocked?: boolean;
   trainWaved?: boolean;
+  skatedOnRink?: boolean;
+  foundGingerbread?: string[];
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
   finaleUnlocked: boolean;
@@ -371,6 +389,12 @@ export interface GameSnapshot {
   rangeHits: number;
   sharpshooterUnlocked: boolean;
   trainWaved: boolean;
+  isSkating: boolean;
+  skatedOnRink: boolean;
+  gingerbreadFound: number;
+  gingerbreadTotal: number;
+  rainbowTreeShow: boolean;
+  fireworksLaunched: number;
   currentZone: ZoneId;
   trackedZone: ZoneId;
   discoveredZones: ZoneId[];

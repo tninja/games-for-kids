@@ -9,6 +9,7 @@ import type {
   GamePhase,
   GameSnapshot,
   GiftBoxItem,
+  GingerbreadMan,
   GrinchTossItem,
   HeroId,
   InteractiveTarget,
@@ -35,9 +36,13 @@ import {
   AIM_ASSIST_CONE,
   COLLIDERS,
   EYE_HEIGHT,
+  FIREWORK_LAUNCHERS,
   GRINCH_ARENA_CENTER_X,
   GRINCH_ARENA_CENTER_Z,
   GRINCH_ARENA_RADIUS,
+  ICE_RINK_RADIUS,
+  ICE_RINK_X,
+  ICE_RINK_Z,
   LANDMARKS,
   LANDMARK_BY_ID,
   MAX_PITCH,
@@ -47,6 +52,7 @@ import {
   VILLAGE_RADIUS,
   buildPawprintTrail,
   createInitialGiftBoxes,
+  createInitialGingerbreadMen,
   createInitialJumpSprings,
   createInitialMinecraftMobs,
   createInitialRangeTargets,
@@ -113,6 +119,15 @@ export class ChristmasFpsSimulation {
   rangeHits = 0;
   sharpshooterUnlocked = false;
   rangeFireworksTimer = 0;
+  isSkating = false;
+  skatedOnRink = false;
+  skateVx = 0;
+  skateVz = 0;
+  rainbowTreeShow = false;
+  fireworksLaunched = 0;
+  manualFireworksTimer = 0;
+  manualFireworkX = 0;
+  manualFireworkZ = 0;
 
   currentZone: ZoneId = "plaza";
   trackedZone: ZoneId = "jingle_square";
@@ -153,6 +168,7 @@ export class ChristmasFpsSimulation {
   snowmanPads: SnowmanBuildPad[] = createInitialSnowmanPads();
   giftBoxes: GiftBoxItem[] = createInitialGiftBoxes();
   rangeTargets: RangeTarget[] = createInitialRangeTargets();
+  gingerbreadMen: GingerbreadMan[] = createInitialGingerbreadMen();
   minecraftHits = 0;
   mcChallengeActive = false;
   mcChallengeTimer = 0;
@@ -197,6 +213,7 @@ export class ChristmasFpsSimulation {
   private prevInteract = false;
   private prevSaber = false;
   private tourSparkleTimer = 0;
+  private skateSparkTimer = 0;
 
   startPrologue(): void {
     this.phase = "prologue";
@@ -277,6 +294,24 @@ export class ChristmasFpsSimulation {
     this.pushSound("bell");
   }
 
+  visitIceRink(): void {
+    this.phase = "explore";
+    this.x = ICE_RINK_X;
+    this.z = ICE_RINK_Z - 4.8;
+    this.jumpY = 0;
+    this.jumpVy = 0;
+    this.yaw = Math.PI; // Facing South right across the gleaming Starlight Ice Rink!
+    this.pitch = 0.04;
+    this.currentZone = "plaza";
+    this.dialogue = {
+      speaker: "Saber",
+      text: "ROAR-meow! Step onto the glowing blue Starlight Ice Rink to glide, twirl, and leave icy star trails!",
+      portrait: "img/saber_side.jpg",
+      accent: "#7dd3fc"
+    };
+    this.pushSound("bell");
+  }
+
   startMcChallenge(): void {
     this.mcChallengeActive = true;
     this.mcChallengeTimer = 30.0;
@@ -354,12 +389,20 @@ export class ChristmasFpsSimulation {
     this.snowmanPads = createInitialSnowmanPads();
     this.giftBoxes = createInitialGiftBoxes();
     this.rangeTargets = createInitialRangeTargets();
+    this.gingerbreadMen = createInitialGingerbreadMen();
     this.photoMode = false;
     this.rainbowSnowTimer = 0;
     this.trainWaved = false;
     this.rangeHits = 0;
     this.sharpshooterUnlocked = false;
     this.rangeFireworksTimer = 0;
+    this.isSkating = false;
+    this.skatedOnRink = false;
+    this.skateVx = 0;
+    this.skateVz = 0;
+    this.rainbowTreeShow = false;
+    this.fireworksLaunched = 0;
+    this.manualFireworksTimer = 0;
     this.jumpY = 0;
     this.jumpVy = 0;
     this.p2JumpY = 0;
@@ -438,6 +481,14 @@ export class ChristmasFpsSimulation {
     this.rangeHits = save.rangeHits ?? 0;
     this.sharpshooterUnlocked = save.sharpshooterUnlocked === true || this.rangeHits >= 5;
     this.trainWaved = save.trainWaved === true;
+    this.skatedOnRink = save.skatedOnRink === true;
+    if (Array.isArray(save.foundGingerbread)) {
+      for (const gbId of save.foundGingerbread) {
+        const gb = this.gingerbreadMen.find((g) => g.id === gbId);
+        if (gb) gb.found = true;
+      }
+    }
+    this.rainbowTreeShow = this.gingerbreadMen.every((g) => g.found);
     this.syncCompletedQuestWorldFlags();
     this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
     if (this.santaGateUnlocked) {
@@ -473,6 +524,8 @@ export class ChristmasFpsSimulation {
       rangeHits: this.rangeHits,
       sharpshooterUnlocked: this.sharpshooterUnlocked,
       trainWaved: this.trainWaved,
+      skatedOnRink: this.skatedOnRink,
+      foundGingerbread: this.gingerbreadMen.filter((g) => g.found).map((g) => g.id),
       santaGateUnlocked: this.santaGateUnlocked,
       act4Stage: this.act4Stage,
       finaleUnlocked: this.finaleUnlocked,
@@ -795,6 +848,7 @@ export class ChristmasFpsSimulation {
     this.japanBuddyCheerTimer = Math.max(0, this.japanBuddyCheerTimer - dt);
     this.rainbowSnowTimer = Math.max(0, this.rainbowSnowTimer - dt);
     this.rangeFireworksTimer = Math.max(0, this.rangeFireworksTimer - dt);
+    this.manualFireworksTimer = Math.max(0, this.manualFireworksTimer - dt);
     this.trainAngle = normalizeAngle(this.trainAngle + dt * 0.26);
     for (const rt of this.rangeTargets) {
       rt.z = rt.baseZ + Math.sin(this.elapsed * rt.slideSpeed + rt.phase) * rt.slideAmp;
@@ -905,24 +959,81 @@ export class ChristmasFpsSimulation {
     const rightZ = Math.sin(this.yaw);
 
     const moveMag = Math.hypot(merged.forward, merged.strafe);
-    if (moveMag > 0.01) {
+    const onIceRink =
+      this.phase === "explore" &&
+      Math.hypot(this.x - ICE_RINK_X, this.z - ICE_RINK_Z) <= ICE_RINK_RADIUS;
+
+    if (onIceRink) {
+      if (!this.isSkating) {
+        this.isSkating = true;
+        if (!this.skatedOnRink) {
+          this.skatedOnRink = true;
+          this.saveDirty = true;
+          this.pushSound("bell");
+          this.snowballToast = "WHEEE! Gliding on the Starlight Ice Skating Rink!";
+          this.snowballToastTimer = 2.6;
+        }
+      }
+      const boost = (this.speedBoostTimer > 0 ? 1.55 : 1.0) * 1.22;
       const clampedFwd = Math.max(-1, Math.min(1, merged.forward));
       const clampedStrafe = Math.max(-1, Math.min(1, merged.strafe));
-      const boost = this.speedBoostTimer > 0 ? 1.55 : 1.0;
-      this.x += (fwdX * clampedFwd * WALK_SPEED * boost + rightX * clampedStrafe * STRAFE_SPEED * boost) * dt;
-      this.z += (fwdZ * clampedFwd * WALK_SPEED * boost + rightZ * clampedStrafe * STRAFE_SPEED * boost) * dt;
-      this.resolveCollisions();
-      this.walkBob += dt * 9.5 * Math.min(1, moveMag);
-      this.stepTimer -= dt;
-      if (this.stepTimer <= 0) {
-        this.stepTimer = 0.42;
-        this.pushSound("step");
+      const targetVx = fwdX * clampedFwd * WALK_SPEED * boost + rightX * clampedStrafe * STRAFE_SPEED * boost;
+      const targetVz = fwdZ * clampedFwd * WALK_SPEED * boost + rightZ * clampedStrafe * STRAFE_SPEED * boost;
+
+      if (moveMag > 0.01) {
+        const accel = Math.min(1, dt * 4.2);
+        this.skateVx += (targetVx - this.skateVx) * accel;
+        this.skateVz += (targetVz - this.skateVz) * accel;
+      } else {
+        // Low-friction ice glide momentum!
+        const glideKeep = Math.max(0, 1 - dt * 1.35);
+        this.skateVx *= glideKeep;
+        this.skateVz *= glideKeep;
+      }
+
+      const glideSpd = Math.hypot(this.skateVx, this.skateVz);
+      if (glideSpd > 0.12) {
+        this.x += this.skateVx * dt;
+        this.z += this.skateVz * dt;
+        this.resolveCollisions();
+        this.walkBob += dt * 4.5;
+        this.skateSparkTimer -= dt;
+        if (this.skateSparkTimer <= 0 && glideSpd > 1.8) {
+          this.skateSparkTimer = 0.11;
+          this.pushVfx({
+            kind: "burst",
+            x: this.x,
+            y: 0.25,
+            z: this.z,
+            color: 0x7dd3fc,
+            scale: 1.35
+          });
+        }
+      }
+    } else {
+      this.isSkating = false;
+      this.skateVx = 0;
+      this.skateVz = 0;
+      if (moveMag > 0.01) {
+        const clampedFwd = Math.max(-1, Math.min(1, merged.forward));
+        const clampedStrafe = Math.max(-1, Math.min(1, merged.strafe));
+        const boost = this.speedBoostTimer > 0 ? 1.55 : 1.0;
+        this.x += (fwdX * clampedFwd * WALK_SPEED * boost + rightX * clampedStrafe * STRAFE_SPEED * boost) * dt;
+        this.z += (fwdZ * clampedFwd * WALK_SPEED * boost + rightZ * clampedStrafe * STRAFE_SPEED * boost) * dt;
+        this.resolveCollisions();
+        this.walkBob += dt * 9.5 * Math.min(1, moveMag);
+        this.stepTimer -= dt;
+        if (this.stepTimer <= 0) {
+          this.stepTimer = 0.42;
+          this.pushSound("step");
+        }
       }
     }
 
     if (this.phase === "explore") {
       this.updateZoneAndDiscovery();
       this.updateSnowflakes();
+      this.updateGingerbreadMen();
       this.updateDugSnowPiles(dt);
       this.updateSonicRings(dt);
       this.updateJumpSprings(dt);
@@ -995,6 +1106,12 @@ export class ChristmasFpsSimulation {
       rangeHits: this.rangeHits,
       sharpshooterUnlocked: this.sharpshooterUnlocked,
       trainWaved: this.trainWaved,
+      isSkating: this.isSkating,
+      skatedOnRink: this.skatedOnRink,
+      gingerbreadFound: this.gingerbreadMen.filter((g) => g.found).length,
+      gingerbreadTotal: this.gingerbreadMen.length,
+      rainbowTreeShow: this.rainbowTreeShow,
+      fireworksLaunched: this.fireworksLaunched,
       currentZone: this.currentZone,
       trackedZone: this.trackedZone,
       discoveredZones: [...this.discoveredZones],
@@ -1617,6 +1734,18 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Board Santa's Sleigh (E)";
       return;
     }
+    for (const fw of FIREWORK_LAUNCHERS) {
+      if (Math.hypot(this.x - fw.x, this.z - fw.z) <= 3.4) {
+        this.interactPrompt = "Launch 2026 Fireworks! (E)";
+        return;
+      }
+    }
+    for (const gb of this.gingerbreadMen) {
+      if (!gb.found && Math.hypot(this.x - gb.x, this.z - gb.z) <= 4.4) {
+        this.interactPrompt = "Find Golden Gingerbread Man (E)";
+        return;
+      }
+    }
     const trainPos = this.getPolarTrainPos();
     if (Math.hypot(this.x - trainPos.x, this.z - trainPos.z) <= 6.0) {
       this.interactPrompt = "Ride Polar Express (E)";
@@ -1687,6 +1816,18 @@ export class ChristmasFpsSimulation {
       return;
     }
 
+    for (const fw of FIREWORK_LAUNCHERS) {
+      if (Math.hypot(this.x - fw.x, this.z - fw.z) <= 3.6) {
+        this.launchFireworkShow(fw.x, fw.z, fw.label);
+        return;
+      }
+    }
+    for (const gb of this.gingerbreadMen) {
+      if (!gb.found && Math.hypot(this.x - gb.x, this.z - gb.z) <= 4.8) {
+        this.collectGingerbreadMan(gb);
+        return;
+      }
+    }
     const trainPos = this.getPolarTrainPos();
     if (Math.hypot(this.x - trainPos.x, this.z - trainPos.z) <= 6.5) {
       this.startTrainRide();
@@ -2115,6 +2256,57 @@ export class ChristmasFpsSimulation {
         this.pushVfx({ kind: "burst", x: sf.x, y: sf.y, z: sf.z, color: 0xffe066, scale: 2.2 });
       }
     }
+  }
+
+  private updateGingerbreadMen(): void {
+    for (const gb of this.gingerbreadMen) {
+      if (gb.found) continue;
+      const hitP1 = Math.hypot(this.x - gb.x, this.z - gb.z) <= 2.15;
+      const hitP2 = this.coopMode && Math.hypot(this.brotherPose.x - gb.x, this.brotherPose.z - gb.z) <= 2.15;
+      if (hitP1 || hitP2) {
+        this.collectGingerbreadMan(gb);
+      }
+    }
+  }
+
+  private collectGingerbreadMan(gb: GingerbreadMan): void {
+    if (gb.found) return;
+    gb.found = true;
+    this.saveDirty = true;
+    const foundCount = this.gingerbreadMen.filter((g) => g.found).length;
+    this.pushSound("collect");
+    this.pushSound("bell");
+    this.pushVfx({ kind: "burst", x: gb.x, y: 1.4, z: gb.z, color: 0xffd76a, scale: 3.6 });
+    this.pushVfx({ kind: "shockwave", x: gb.x, y: 0.5, z: gb.z, color: 0xff9ed2, scale: 4.8 });
+
+    if (foundCount >= this.gingerbreadMen.length) {
+      this.rainbowTreeShow = true;
+      this.pushSound("finale_fanfare");
+      this.pushVfx({ kind: "heart_bloom", x: 0, y: 14, z: 0, color: 0xff4b77, scale: 9.5 });
+      this.pushVfx({ kind: "heart_bloom", x: 4, y: 16, z: 4, color: 0x38bdf8, scale: 9.0 });
+      this.pushVfx({ kind: "heart_bloom", x: -4, y: 15, z: -4, color: 0x4ade80, scale: 9.0 });
+      this.snowballToast =
+        "ALL 5 GINGERBREAD MEN FOUND! Super Christmas Tree Rainbow Light Show UNLOCKED!";
+      this.snowballToastTimer = 5.0;
+    } else {
+      this.snowballToast = `YUM! Found Golden Gingerbread Man ${foundCount}/${this.gingerbreadMen.length} (${gb.label})!`;
+      this.snowballToastTimer = 3.2;
+    }
+  }
+
+  launchFireworkShow(fx: number, fz: number, label: string): void {
+    this.fireworksLaunched += 1;
+    this.manualFireworksTimer = 4.2;
+    this.manualFireworkX = fx;
+    this.manualFireworkZ = fz;
+    this.pushSound("sleigh_takeoff");
+    this.pushSound("finale_fanfare");
+    this.pushVfx({ kind: "shockwave", x: fx, y: 0.9, z: fz, color: 0xffd76a, scale: 5.0 });
+    this.pushVfx({ kind: "heart_bloom", x: fx, y: 16, z: fz, color: 0xff4b77, scale: 9.5 });
+    this.pushVfx({ kind: "heart_bloom", x: fx + 5, y: 18, z: fz - 4, color: 0x38bdf8, scale: 9.0 });
+    this.pushVfx({ kind: "heart_bloom", x: fx - 5, y: 17, z: fz + 4, color: 0xffd76a, scale: 9.0 });
+    this.snowballToast = `BOOM! 2026 Christmas Firework Show launched over ${label}!`;
+    this.snowballToastTimer = 3.6;
   }
 
   private triggerPrimaryAction(fwdX: number, fwdZ: number): void {

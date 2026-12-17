@@ -43,6 +43,12 @@ export function buildKeepsakeSpec(
   if (snap.trainWaved) {
     highlights.push("Polar Express");
   }
+  if (snap.skatedOnRink) {
+    highlights.push("Ice Skater");
+  }
+  if (snap.rainbowTreeShow) {
+    highlights.push("Rainbow Tree");
+  }
   if (snap.mcTrophyUnlocked) {
     highlights.push("MC Trophy");
   }

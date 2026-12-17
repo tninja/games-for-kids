@@ -37,7 +37,17 @@ import {
   loadPhotoTexture
 } from "./textures3d";
 import type { InteractiveTarget, OrnamentId, SkyTheme, VfxEvent } from "./types";
-import { COLLIDERS, EYE_HEIGHT, LANDMARKS, POLAR_TRAIN_RADIUS, VILLAGE_RADIUS } from "./world";
+import {
+  COLLIDERS,
+  EYE_HEIGHT,
+  FIREWORK_LAUNCHERS,
+  ICE_RINK_RADIUS,
+  ICE_RINK_X,
+  ICE_RINK_Z,
+  LANDMARKS,
+  POLAR_TRAIN_RADIUS,
+  VILLAGE_RADIUS
+} from "./world";
 
 export type CameraPreset = "close" | "normal" | "wide";
 
@@ -85,6 +95,9 @@ export interface Scene3DStats {
   japanLandmarkCount: number;
   hasPolarExpressTrain: boolean;
   rangeTargetCount: number;
+  hasIceSkatingRink: boolean;
+  gingerbreadCount: number;
+  fireworkLauncherCount: number;
   hasCoopOverheadBadges: boolean;
   hasSculptedSaber: boolean;
   hasAuroraCurtain: boolean;
@@ -210,9 +223,13 @@ export class ChristmasRenderer3D {
   private hasJapanPokemonBackdrop = false;
   private japanLandmarkCount = 0;
   private hasPolarExpressTrain = false;
+  private hasIceSkatingRink = false;
+  private fireworkLauncherCount = 0;
+  private manualFwTimer = 0.2;
   private trainCars: THREE.Group[] = [];
   private trainSteamPuffs: THREE.Mesh[] = [];
   private rangeTargetMeshes = new Map<string, THREE.Group>();
+  private gingerbreadMeshes = new Map<string, { group: THREE.Group; arm: THREE.Object3D }>();
   private rangeFwTimer = 0.2;
   private sakuraPetals: THREE.Mesh[] = [];
   private speedTrailTimer = 0;
@@ -329,6 +346,8 @@ export class ChristmasRenderer3D {
     this.buildCentralTree();
     this.buildPolarExpressTrain();
     this.buildSnowTargetRange();
+    this.buildIceSkatingRink();
+    this.buildFireworkLaunchers();
     this.buildLamppostsAndSnowmen();
     this.buildJingleBellSquare();
     this.buildCozyCheeseCabin();
@@ -500,6 +519,9 @@ export class ChristmasRenderer3D {
       this.activeHeroGroup.position.set(sim.x, bobY, sim.z);
       // Model local +Z faces forward; yaw=0 looks toward -Z, so rotate by PI - yaw
       this.activeHeroGroup.rotation.y = Math.PI - sim.yaw;
+      this.activeHeroGroup.rotation.z = sim.isSkating
+        ? Math.sin(sim.elapsed * 4.5) * 0.14
+        : 0;
 
       // Animate legs, arms, colors, and active 3D handheld tool (happy cheering wave in Photo Mode!)
       if (sim.photoMode) {
@@ -642,15 +664,22 @@ export class ChristmasRenderer3D {
       this.lastCameraDistFromHero = 14.5;
     }
 
-    // Progressive Plaza Tree lighting (0->4 ornaments)
+    // Progressive Plaza Tree lighting (0->4 ornaments, PLUS Super Rainbow Light Show when all 5 Gingerbread Men found!)
     const ornCount = sim.ornamentsCollected.size;
     const baseEmissive = 0.55 + ornCount * 0.42;
     for (let i = 0; i < this.treeLights.length; i += 1) {
       const mat = this.treeLights[i].material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = baseEmissive + Math.sin(sim.elapsed * 3.5 + i * 0.9) * 0.35;
+      if (sim.rainbowTreeShow) {
+        const hue = (sim.elapsed * 0.38 + i / this.treeLights.length) % 1;
+        mat.color.setHSL(hue, 0.95, 0.62);
+        mat.emissive.setHSL(hue, 0.98, 0.54);
+        mat.emissiveIntensity = 1.65 + Math.sin(sim.elapsed * 6.0 + i * 0.6) * 0.45;
+      } else {
+        mat.emissiveIntensity = baseEmissive + Math.sin(sim.elapsed * 3.5 + i * 0.9) * 0.35;
+      }
     }
     if (this.treeStar) {
-      this.treeStar.rotation.y = sim.elapsed * (0.9 + ornCount * 0.45);
+      this.treeStar.rotation.y = sim.elapsed * (sim.rainbowTreeShow ? 2.8 : 0.9 + ornCount * 0.45);
     }
     for (const [id, mesh] of this.treeOrnaments) {
       mesh.visible = sim.ornamentsCollected.has(id);
@@ -772,6 +801,25 @@ export class ChristmasRenderer3D {
       }
     }
 
+    // Periodic manual 2026 Firework Launcher Show!
+    if (sim.manualFireworksTimer > 0) {
+      this.manualFwTimer -= dt;
+      if (this.manualFwTimer <= 0) {
+        this.manualFwTimer = 0.48;
+        const fwCols = [0xff4b77, 0xffd76a, 0x38bdf8, 0x4ade80, 0xc084fc, 0xff9ed2];
+        const idx = Math.floor(sim.elapsed * 10) % fwCols.length;
+        const a = sim.elapsed * 2.8;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: sim.manualFireworkX + Math.cos(a) * 6.5,
+          y: 15.0 + (idx % 3) * 3.2,
+          z: sim.manualFireworkZ + Math.sin(a) * 6.5,
+          color: fwCols[idx],
+          scale: 8.5
+        });
+      }
+    }
+
     // Stamp & fade snowy boot footprints behind walking hero
     this.updateFootprints(sim, dt);
 
@@ -851,6 +899,7 @@ export class ChristmasRenderer3D {
     this.syncGiftBoxes(sim);
     this.syncRangeTargets(sim);
     this.syncPolarExpressTrain(sim);
+    this.syncGingerbreadMen(sim);
     this.syncSecretLetters(sim);
     this.syncDugSnowPiles(sim);
     this.syncSnowballs(sim);
@@ -909,6 +958,9 @@ export class ChristmasRenderer3D {
       japanLandmarkCount: this.japanLandmarkCount,
       hasPolarExpressTrain: this.hasPolarExpressTrain,
       rangeTargetCount: this.rangeTargetMeshes.size,
+      hasIceSkatingRink: this.hasIceSkatingRink,
+      gingerbreadCount: this.gingerbreadMeshes.size,
+      fireworkLauncherCount: this.fireworkLauncherCount,
       hasCoopOverheadBadges: true,
       hasSculptedSaber: this.saberRig !== null,
       hasAuroraCurtain: this.auroraMesh !== null,
@@ -1474,6 +1526,245 @@ export class ChristmasRenderer3D {
     range.add(rangeLight);
 
     this.scene.add(range);
+  }
+
+  private buildIceSkatingRink(): void {
+    const rink = new THREE.Group();
+    rink.position.set(ICE_RINK_X, 0, ICE_RINK_Z);
+
+    // Mirror-glossy icy blue skating pond!
+    const iceMat = new THREE.MeshStandardMaterial({
+      color: 0xbae6fd,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.28,
+      roughness: 0.08,
+      metalness: 0.42
+    });
+    const pond = new THREE.Mesh(
+      new THREE.CylinderGeometry(ICE_RINK_RADIUS, ICE_RINK_RADIUS + 0.45, 0.14, 36),
+      iceMat
+    );
+    pond.position.y = 0.08;
+    pond.receiveShadow = true;
+    rink.add(pond);
+
+    // Decorative glowing snowflake center inlay ring on the ice
+    const centerRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.2, 2.55, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide
+      })
+    );
+    centerRing.rotation.x = -Math.PI / 2;
+    centerRing.position.y = 0.17;
+    rink.add(centerRing);
+
+    // Snowbank border encircling the skating pond
+    const snowRim = new THREE.Mesh(
+      new THREE.TorusGeometry(ICE_RINK_RADIUS + 0.2, 0.34, 8, 36),
+      new THREE.MeshStandardMaterial({ color: 0xf6fbff, roughness: 0.85 })
+    );
+    snowRim.rotation.x = Math.PI / 2;
+    snowRim.position.y = 0.2;
+    rink.add(snowRim);
+
+    // 4 Festive Light Poles + draped fairy lights around the rink!
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.38 });
+    const bulbColors = [0xff4b5c, 0xffd76a, 0x38bdf8, 0x4ade80, 0xff9ed2];
+    const poleCoords: [number, number][] = [];
+    for (let i = 0; i < 4; i += 1) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const px = Math.cos(a) * (ICE_RINK_RADIUS + 0.5);
+      const pz = Math.sin(a) * (ICE_RINK_RADIUS + 0.5);
+      poleCoords.push([px, pz]);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 4.4, 8), poleMat);
+      pole.position.set(px, 2.2, pz);
+      pole.castShadow = true;
+      rink.add(pole);
+      this.addGlowHalo(rink, 0x7dd3fc, 2.6, px, 4.4, pz, 0.52);
+    }
+    for (let i = 0; i < 4; i += 1) {
+      const [ax, az] = poleCoords[i];
+      const [bx, bz] = poleCoords[(i + 1) % 4];
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(ax, 4.2, az),
+        new THREE.Vector3((ax + bx) * 0.5, 3.35, (az + bz) * 0.5),
+        new THREE.Vector3(bx, 4.2, bz)
+      ]);
+      const wire = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 12, 0.025, 5, false),
+        new THREE.MeshBasicMaterial({ color: 0x1e293b })
+      );
+      rink.add(wire);
+      for (let b = 1; b <= 5; b += 1) {
+        const pt = curve.getPoint(b / 6);
+        const col = bulbColors[(i * 5 + b) % bulbColors.length];
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.11, 6, 6),
+          new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.5 })
+        );
+        bulb.position.copy(pt);
+        rink.add(bulb);
+      }
+    }
+
+    const signTex = createSignTexture(
+      "STARLIGHT ICE RINK",
+      "Glide, Twirl & Sparkle on Ice!",
+      "#7dd3fc"
+    );
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 1.65),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: signTex, side: THREE.DoubleSide })
+    );
+    sign.position.set(0, 4.4, -(ICE_RINK_RADIUS + 0.6));
+    rink.add(sign);
+
+    const iceGlow = new THREE.PointLight(0x7dd3fc, 16, 24);
+    iceGlow.position.set(0, 4.8, 0);
+    rink.add(iceGlow);
+
+    this.scene.add(rink);
+    this.hasIceSkatingRink = true;
+  }
+
+  private buildFireworkLaunchers(): void {
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      metalness: 0.65,
+      roughness: 0.25,
+      emissive: 0x8a5b00,
+      emissiveIntensity: 0.35
+    });
+    const redMat = new THREE.MeshStandardMaterial({
+      color: 0xe11d48,
+      emissive: 0x9f1239,
+      emissiveIntensity: 0.45,
+      roughness: 0.35
+    });
+    const btnMat = new THREE.MeshStandardMaterial({
+      color: 0xff3b5c,
+      emissive: 0xff1f45,
+      emissiveIntensity: 1.4,
+      roughness: 0.2
+    });
+
+    for (const fw of FIREWORK_LAUNCHERS) {
+      const stand = new THREE.Group();
+      stand.position.set(fw.x, 0.06, fw.z);
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.85, 0.68, 8), goldMat);
+      base.position.y = 0.34;
+      base.castShadow = true;
+      stand.add(base);
+
+      // 3 Angled red-and-gold firework mortar tubes!
+      for (let i = 0; i < 3; i += 1) {
+        const a = (i / 3) * Math.PI * 2;
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.95, 10), redMat);
+        tube.position.set(Math.cos(a) * 0.34, 0.95, Math.sin(a) * 0.34);
+        tube.rotation.z = -Math.cos(a) * 0.22;
+        tube.rotation.x = Math.sin(a) * 0.22;
+        tube.castShadow = true;
+        stand.add(tube);
+      }
+
+      // Glowing red launch button cap in center
+      const pushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.22, 14), btnMat);
+      pushBtn.position.y = 0.78;
+      stand.add(pushBtn);
+
+      this.addGlowHalo(stand, 0xffd76a, 2.8, 0, 1.15, 0, 0.62);
+      this.scene.add(stand);
+      this.fireworkLauncherCount += 1;
+    }
+  }
+
+  private syncGingerbreadMen(sim: ChristmasFpsSimulation): void {
+    const show = sim.phase === "explore" || sim.phase === "sleigh_tour";
+    const cookieMat = new THREE.MeshStandardMaterial({
+      color: 0xc27b38,
+      emissive: 0x6e3a0a,
+      emissiveIntensity: 0.22,
+      roughness: 0.65
+    });
+    const icingMat = new THREE.MeshStandardMaterial({
+      color: 0xfffef8,
+      emissive: 0xffe4b5,
+      emissiveIntensity: 0.35
+    });
+    const gumRed = new THREE.MeshStandardMaterial({
+      color: 0xe11d48,
+      emissive: 0x9f1239,
+      emissiveIntensity: 0.65
+    });
+    const gumGreen = new THREE.MeshStandardMaterial({
+      color: 0x22c55e,
+      emissive: 0x15803d,
+      emissiveIntensity: 0.65
+    });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+
+    for (const gb of sim.gingerbreadMen) {
+      let entry = this.gingerbreadMeshes.get(gb.id);
+      if (!entry) {
+        const group = new THREE.Group();
+        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.38, 6, 10), cookieMat);
+        torso.scale.set(1.0, 1.0, 0.55);
+        torso.position.y = 0.78;
+        torso.castShadow = true;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), cookieMat);
+        head.scale.set(1.0, 1.0, 0.6);
+        head.position.y = 1.32;
+        head.castShadow = true;
+
+        // Legs & left arm
+        for (const lx of [-0.14, 0.14]) {
+          const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.24, 4, 8), cookieMat);
+          leg.position.set(lx, 0.26, 0);
+          group.add(leg);
+        }
+        const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.28, 4, 8), cookieMat);
+        leftArm.position.set(-0.36, 0.92, 0);
+        leftArm.rotation.z = 0.65;
+
+        // Waving right arm!
+        const arm = new THREE.Group();
+        arm.position.set(0.32, 0.98, 0);
+        const rightArmMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.32, 4, 8), cookieMat);
+        rightArmMesh.position.y = 0.16;
+        arm.add(rightArmMesh);
+
+        // Candy gumdrop buttons + white icing bowtie & eyes
+        const btn1 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), gumRed);
+        btn1.position.set(0, 0.88, 0.17);
+        const btn2 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), gumGreen);
+        btn2.position.set(0, 0.68, 0.17);
+        const bow = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.08), icingMat);
+        bow.position.set(0, 1.08, 0.16);
+        for (const ex of [-0.09, 0.09]) {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), eyeMat);
+          eye.position.set(ex, 1.38, 0.16);
+          group.add(eye);
+        }
+
+        group.add(torso, head, leftArm, arm, btn1, btn2, bow);
+        this.addGlowHalo(group, 0xffe066, 2.3, 0, 0.95, 0, 0.52);
+        this.scene.add(group);
+        entry = { group, arm };
+        this.gingerbreadMeshes.set(gb.id, entry);
+      }
+
+      entry.group.visible = show && !gb.found;
+      if (entry.group.visible) {
+        entry.group.position.set(gb.x, Math.abs(Math.sin(sim.elapsed * 4.5 + gb.x)) * 0.22, gb.z);
+        entry.group.rotation.y = Math.atan2(sim.x - gb.x, sim.z - gb.z);
+        entry.arm.rotation.z = -0.35 + Math.sin(sim.elapsed * 8.5 + gb.z) * 0.45;
+      }
+    }
   }
 
   private syncPolarExpressTrain(sim: ChristmasFpsSimulation): void {

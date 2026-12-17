@@ -1,8 +1,10 @@
 import type {
   CollectibleSnowflake,
   ColliderCircle,
+  FireworkLauncher,
   GiftBoxItem,
   GiftSurpriseKind,
+  GingerbreadMan,
   InteractiveTarget,
   JumpSpring,
   LandmarkSpec,
@@ -17,6 +19,13 @@ import type {
 
 export const VILLAGE_RADIUS = 66;
 export const POLAR_TRAIN_RADIUS = 14.6;
+export const ICE_RINK_X = -14.5;
+export const ICE_RINK_Z = 26.5;
+export const ICE_RINK_RADIUS = 7.8;
+export const FIREWORK_LAUNCHERS: readonly FireworkLauncher[] = [
+  { id: "fw_plaza", label: "Snowflake Plaza", x: -4.5, z: 9.8 },
+  { id: "fw_seattle", label: "Seattle Waterfront", x: -5.5, z: 53.5 }
+];
 export const EYE_HEIGHT = 1.65;
 export const PLAYER_RADIUS = 0.75;
 export const MIN_PITCH = -0.32;
@@ -489,6 +498,51 @@ export function createInitialRangeTargets(): RangeTarget[] {
       phase: 3.3,
       radius: 0.95,
       spinTimer: 0
+    }
+  ];
+}
+
+export function createInitialGingerbreadMen(): GingerbreadMan[] {
+  return [
+    {
+      id: "gb_seattle",
+      label: "Seattle Space Needle",
+      zone: "seattle_sonic",
+      x: 10.5,
+      z: 52.0,
+      found: false
+    },
+    {
+      id: "gb_japan",
+      label: "Mt. Fuji Japan Sanctuary",
+      zone: "ice_cavern",
+      x: 32.0,
+      z: 35.5,
+      found: false
+    },
+    {
+      id: "gb_minecraft",
+      label: "Minecraft Snowball Park",
+      zone: "minecraft_park",
+      x: -28.5,
+      z: 5.5,
+      found: false
+    },
+    {
+      id: "gb_cabin",
+      label: "Cozy Cheese Cabin",
+      zone: "cheese_cabin",
+      x: 37.5,
+      z: -10.5,
+      found: false
+    },
+    {
+      id: "gb_workshop",
+      label: "Santa's Workshop",
+      zone: "santas_workshop",
+      x: -7.5,
+      z: -49.5,
+      found: false
     }
   ];
 }
