@@ -4,8 +4,11 @@ import { ChristmasFpsSimulation, DEFAULT_YAW, HERO_HATS, STRAFE_SPEED, WALK_SPEE
 import { GLB_MODEL_SLOTS, loadGlbManifest } from "./glbModels";
 import { drawFpsHudOverlay } from "./hud";
 import {
+  buildCertificateSpec,
   buildKeepsakeSpec,
   captureFramedPhotoPng,
+  collectAlbumStickers,
+  exportCertificatePng,
   exportKeepsakePng,
   sanitizeKeepsakeNote
 } from "./keepsake";
@@ -57,8 +60,11 @@ export {
   STRAFE_SPEED,
   VILLAGE_RADIUS,
   WALK_SPEED,
+  buildCertificateSpec,
   buildKeepsakeSpec,
   captureFramedPhotoPng,
+  collectAlbumStickers,
+  exportCertificatePng,
   exportKeepsakePng,
   formatSpokenLine,
   getVoiceProfile,
@@ -634,6 +640,18 @@ export class ChristmasFpsApp {
       );
     });
 
+    const exportCertHandler = () => {
+      this.audio.unlock();
+      const noteInput = el<HTMLInputElement>("keepsakeNoteInput");
+      void exportCertificatePng(
+        this.sim.getSnapshot(),
+        noteInput?.value ?? "",
+        this.speech.bilingualCheer
+      );
+    };
+    el<HTMLButtonElement>("btnAlbumCertificate")?.addEventListener("click", exportCertHandler);
+    el<HTMLButtonElement>("btnFinaleCertificate")?.addEventListener("click", exportCertHandler);
+
     el<HTMLButtonElement>("btnFreeRoam")?.addEventListener("click", () => {
       this.audio.unlock();
       this.sim.returnToPlazaCelebration();
@@ -1144,13 +1162,15 @@ export class ChristmasFpsApp {
     const actionBtn = el<HTMLButtonElement>("btnAction");
     if (actionBtn) {
       const text =
-        snap.activeHero === "john"
-          ? snap.diamondShovel
-            ? "Diamond Shovel!"
-            : "Dig & Toss Snow"
-          : snap.superLauncher
-            ? "Super Snowball!"
-            : "Throw Snowball";
+        snap.phase === "sleigh_tour"
+          ? "Drop Gift! (Space)"
+          : snap.activeHero === "john"
+            ? snap.diamondShovel
+              ? "Diamond Shovel!"
+              : "Dig & Toss Snow"
+            : snap.superLauncher
+              ? "Super Snowball!"
+              : "Throw Snowball";
       if (actionBtn.textContent !== text) actionBtn.textContent = text;
     }
 
@@ -1248,6 +1268,8 @@ export class ChristmasFpsApp {
         ` | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal}` +
         ` | Ice Slides: ${snap.slidesRidden}` +
         ` | Soccer Goals: ${snap.soccerGoalsScored}` +
+        ` | Sleigh Gifts Best: ${snap.sleighBestGifts}` +
+        ` | Toys Wrapped: ${snap.toysWrapped}` +
         ` | Sky Lanterns: ${snap.lanternsReleased}` +
         ` | Range Bullseyes: ${snap.rangeHits}` +
         ` | Springs: ${snap.springBounces}` +
@@ -1271,45 +1293,10 @@ export class ChristmasFpsApp {
 
     const stickersEl = el<HTMLElement>("albumStickers");
     if (stickersEl) {
-      const allStickers: [string, boolean][] = [
-        ["John & Luke", true],
-        ["Saber (Plush)", true],
-        ["Rudolph", snap.squadUnlocked.includes("rudolph")],
-        ["Christmas Hippo", snap.squadUnlocked.includes("hippo")],
-        ["Tom & Jerry", snap.squadUnlocked.includes("tom")],
-        ["Charmander", snap.squadUnlocked.includes("charmander")],
-        ["Jigglypuff", snap.squadUnlocked.includes("jigglypuff")],
-        ["Mewtwo", snap.squadUnlocked.includes("mewtwo")],
-        ["Santa Claus", snap.santaGateUnlocked],
-        ["The Grinch (Redeemed)", snap.finaleUnlocked],
-        ["Minecraft 6-Pack", snap.discoveredZones.includes("minecraft_park") || snap.minecraftHits > 0],
-        ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0],
-        ["Foster City, CA Lagoon & Bridge", snap.discoveredZones.includes("foster_city") || snap.fosterBridgeRung],
-        ["Foster City Lagoon Sailor", snap.boatRidden],
-        ["Foster City Canada Geese", snap.geeseHonked],
-        ["Foster City Soccer Star", snap.soccerGoalsScored > 0],
-        ["Safeway Hot Cocoa Fan", snap.safewayCocoaBought],
-        ["Home of Christ Cupertino", snap.discoveredZones.includes("church_cupertino") || snap.churchChimesRung],
-        ["Christmas Eve Candlelight", snap.churchCandlesLit],
-        ["Home of Christ Choir", snap.churchChoirSung],
-        ["Church Foosball 3D", snap.foosballPlayed],
-        ["Church Foosball Champion", snap.foosballWon],
-        ["Wish Sky Lanterns", snap.lanternsReleased > 0],
-        ["World Tour Explorer (9/9)", snap.worldTourCompleted],
-        ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
-        ["Pikachu & Eevee", snap.pikachuEeveeMet],
-        ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
-        ["Gift Unwrapper (8/8)", snap.giftsOpened >= snap.giftsTotal],
-        ["Snow Range Sharpshooter (5+)", snap.sharpshooterUnlocked],
-        ["Polar Express Train Wave", snap.trainWaved],
-        ["Starlight Ice Skater", snap.skatedOnRink],
-        ["Candy Cane Slide Pro", snap.slidesRidden > 0],
-        ["Gingerbread Hunter (5/5)", snap.rainbowTreeShow],
-        ["2P Brothers Co-op Team", snap.coopPlayed]
-      ];
+      const allStickers = collectAlbumStickers(snap);
       const html = allStickers
         .map(
-          ([name, unlocked]) =>
+          ({ name, unlocked }) =>
             `<span class="sticker-chip ${unlocked ? "unlocked" : "locked"}">${unlocked ? "[*] " : "[ ] "}${name}</span>`
         )
         .join("");

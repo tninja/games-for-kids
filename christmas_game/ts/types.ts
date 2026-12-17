@@ -254,6 +254,23 @@ export interface SkyLantern {
   color: number;
 }
 
+export interface SleighChimney {
+  id: string;
+  label: string;
+  x: number;
+  z: number;
+}
+
+export interface DroppedGift {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  vy: number;
+  color: number;
+  life: number;
+}
+
 export interface SnowballProjectile {
   id: number;
   kind: "snowball" | "shovel_snow";
@@ -385,6 +402,7 @@ export interface SaveData {
   boatRidden?: boolean;
   geeseHonked?: boolean;
   soccerGoalsScored?: number;
+  soccerBestMatchGoals?: number;
   safewayCocoaBought?: boolean;
   foosballPlayed?: boolean;
   foosballWon?: boolean;
@@ -392,6 +410,11 @@ export interface SaveData {
   churchCandlesLit?: boolean;
   churchChoirSung?: boolean;
   lanternsReleased?: number;
+  sleighBestGifts?: number;
+  rudolphFedCarrots?: boolean;
+  toysWrapped?: number;
+  cheeseCatapultLaunched?: boolean;
+  cabinMilkSipped?: boolean;
   worldTourCompleted?: boolean;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
@@ -439,6 +462,11 @@ export interface GameSnapshot {
   soccerGoalsScored: number;
   soccerJohnGoals: number;
   soccerLukeGoals: number;
+  soccerMatchActive: boolean;
+  soccerMatchTimer: number;
+  soccerMatchJohnGoals: number;
+  soccerMatchLukeGoals: number;
+  soccerBestMatchGoals: number;
   safewayCocoaBought: boolean;
   cocoaSteamTimer: number;
   emoteTimer: number;
@@ -449,6 +477,12 @@ export interface GameSnapshot {
   churchCandlesLit: boolean;
   churchChoirSung: boolean;
   lanternsReleased: number;
+  sleighGiftsDelivered: number;
+  sleighBestGifts: number;
+  rudolphFedCarrots: boolean;
+  toysWrapped: number;
+  cheeseCatapultLaunched: boolean;
+  cabinMilkSipped: boolean;
   villageZonesVisited: number;
   villageZonesTotal: number;
   worldTourCompleted: boolean;

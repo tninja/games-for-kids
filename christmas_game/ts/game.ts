@@ -4,6 +4,7 @@ import type {
   CollectibleSnowflake,
   CompanionPose,
   DialogueCard,
+  DroppedGift,
   DugSnowPile,
   FpsInput,
   GamePhase,
@@ -36,6 +37,10 @@ import type {
 } from "./types";
 import {
   AIM_ASSIST_CONE,
+  CABIN_CATAPULT_X,
+  CABIN_CATAPULT_Z,
+  CABIN_MILK_X,
+  CABIN_MILK_Z,
   CHURCH_BELL_X,
   CHURCH_BELL_Z,
   CHURCH_CANDLE_X,
@@ -58,6 +63,8 @@ import {
   FOSTER_PARK_Z,
   FOSTER_SAFEWAY_X,
   FOSTER_SAFEWAY_Z,
+  FOSTER_SCOREBOARD_X,
+  FOSTER_SCOREBOARD_Z,
   FOSTER_SOCCER_X,
   FOSTER_SOCCER_Z,
   GRINCH_ARENA_CENTER_X,
@@ -77,6 +84,11 @@ import {
   MIN_PITCH,
   PLAYER_RADIUS,
   POLAR_TRAIN_RADIUS,
+  RUDOLPH_CARROT_X,
+  RUDOLPH_CARROT_Z,
+  SANTA_WRAPPER_X,
+  SANTA_WRAPPER_Z,
+  SLEIGH_CHIMNEYS,
   VILLAGE_RADIUS,
   buildPawprintTrail,
   createInitialGiftBoxes,
@@ -181,6 +193,12 @@ export class ChristmasFpsSimulation {
   soccerGoalsScored = 0;
   soccerJohnGoals = 0;
   soccerLukeGoals = 0;
+  soccerMatchActive = false;
+  soccerMatchTimer = 0;
+  soccerMatchJohnGoals = 0;
+  soccerMatchLukeGoals = 0;
+  soccerBestMatchGoals = 0;
+  soccerWinFireworksTimer = 0;
   safewayCocoaBought = false;
   cocoaSteamTimer = 0;
   emoteTimer = 0;
@@ -195,6 +213,16 @@ export class ChristmasFpsSimulation {
   churchChoirSingTimer = 0;
   lanternsReleased = 0;
   skyLanterns: SkyLantern[] = [];
+  sleighGiftsDelivered = 0;
+  sleighBestGifts = 0;
+  droppedGifts: DroppedGift[] = [];
+  rudolphFedCarrots = false;
+  rudolphCarrotCheerTimer = 0;
+  toysWrapped = 0;
+  santaWrapAnimTimer = 0;
+  cheeseCatapultLaunched = false;
+  cheeseCatapultTimer = 0;
+  cabinMilkSipped = false;
   worldTourCompleted = false;
   worldTourFireworksTimer = 0;
   partyShowerTimer = 0;
@@ -526,6 +554,133 @@ export class ChristmasFpsSimulation {
     this.snowballToastTimer = 3.8;
   }
 
+  feedRudolphCarrots(): void {
+    this.rudolphFedCarrots = true;
+    this.rudolphCarrotCheerTimer = 4.5;
+    this.saveDirty = true;
+    this.pushSound("collect");
+    this.pushSound("bell");
+    this.pushSound("sleigh_takeoff");
+    this.pushVfx({
+      kind: "shockwave",
+      x: RUDOLPH_CARROT_X,
+      y: 0.9,
+      z: RUDOLPH_CARROT_Z,
+      color: 0xff4b5c,
+      scale: 6.5
+    });
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: -28.5,
+      y: 3.6,
+      z: -31.5,
+      color: 0xffd76a,
+      scale: 7.5
+    });
+    this.snowballToast =
+      "CRUNCH-YUM! Rudolph's red nose glows super bright as Dasher, Dancer & Prancer leap into the sky!";
+    this.snowballToastTimer = 4.2;
+  }
+
+  wrapSantaToy(): void {
+    this.toysWrapped += 1;
+    this.santaWrapAnimTimer = 3.0;
+    this.speedBoostTimer = Math.max(this.speedBoostTimer, 6.0);
+    this.saveDirty = true;
+    this.pushSound("cartoon_zip");
+    this.pushSound("collect");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "shockwave",
+      x: SANTA_WRAPPER_X,
+      y: 1.2,
+      z: SANTA_WRAPPER_Z,
+      color: 0xffd76a,
+      scale: 5.5
+    });
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: 0,
+      y: 3.2,
+      z: -46.5,
+      color: 0xff4b77,
+      scale: 6.5
+    });
+    this.snowballToast = `ZIP-BOW! Toy #${this.toysWrapped} wrapped & zipped into Santa's Sleigh! 6s Elf Magic Boost!`;
+    this.snowballToastTimer = 3.8;
+  }
+
+  launchCheeseCatapult(): void {
+    this.cheeseCatapultLaunched = true;
+    this.cheeseCatapultTimer = 1.6;
+    this.saveDirty = true;
+    this.pushSound("hippo_boing");
+    this.pushSound("cartoon_zip");
+    this.pushVfx({
+      kind: "shockwave",
+      x: CABIN_CATAPULT_X,
+      y: 0.9,
+      z: CABIN_CATAPULT_Z,
+      color: 0xffd76a,
+      scale: 6.0
+    });
+    this.pushVfx({
+      kind: "voxel_snow_burst",
+      x: CABIN_CATAPULT_X,
+      y: 2.2,
+      z: CABIN_CATAPULT_Z,
+      color: 0xffffff,
+      scale: 4.0
+    });
+    // Launch 3 playful cartoon giant snowballs arching across Tom & Jerry's yard!
+    for (let i = -1; i <= 1; i += 1) {
+      this.snowballs.push({
+        id: this.nextProjectileId++,
+        kind: "snowball",
+        x: CABIN_CATAPULT_X,
+        y: 2.1,
+        z: CABIN_CATAPULT_Z,
+        vx: -11.0 + i * 2.5,
+        vy: 7.5 + Math.abs(i) * 0.8,
+        vz: -9.5,
+        life: 0,
+        maxLife: 1.6,
+        superCharged: true
+      });
+    }
+    this.snowballToast =
+      "BOING-WHOOSH! Tom & Jerry's Cartoon Snowball Catapult launched a snowy volley!";
+    this.snowballToastTimer = 3.6;
+  }
+
+  sipCabinWarmMilk(): void {
+    this.cabinMilkSipped = true;
+    this.cocoaSteamTimer = Math.max(this.cocoaSteamTimer, 6.0);
+    this.speedBoostTimer = Math.max(this.speedBoostTimer, 6.0);
+    this.saveDirty = true;
+    this.pushSound("collect");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "shockwave",
+      x: CABIN_MILK_X,
+      y: 0.8,
+      z: CABIN_MILK_Z,
+      color: 0xffe49e,
+      scale: 4.8
+    });
+    this.pushVfx({
+      kind: "burst",
+      x: this.x,
+      y: 2.2,
+      z: this.z,
+      color: 0xfff8dc,
+      scale: 3.2
+    });
+    this.snowballToast =
+      "MM-MMM! Warm Holiday Milk & Swiss Cheese with Tom & Jerry! 6s Cozy Boost!";
+    this.snowballToastTimer = 3.6;
+  }
+
   ringChurchChimes(): void {
     this.churchChimesRung = true;
     this.churchChimesTimer = 4.2;
@@ -719,6 +874,30 @@ export class ChristmasFpsSimulation {
     this.pushSound("sonic_ring");
   }
 
+  startSoccerMatch(): void {
+    this.soccerMatchActive = true;
+    this.soccerMatchTimer = 60.0;
+    this.soccerMatchJohnGoals = 0;
+    this.soccerMatchLukeGoals = 0;
+    this.soccerBallX = FOSTER_SOCCER_X;
+    this.soccerBallZ = FOSTER_SOCCER_Z;
+    this.soccerBallVx = 0;
+    this.soccerBallVz = 0;
+    this.pushSound("discover");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "shockwave",
+      x: FOSTER_SOCCER_X,
+      y: 0.4,
+      z: FOSTER_SOCCER_Z,
+      color: 0x4ade80,
+      scale: 7.0
+    });
+    this.snowballToast =
+      "60s FOSTER CITY SOCCER MATCH! Dribble or Snowball-Shoot Goals! John vs Luke!";
+    this.snowballToastTimer = 3.6;
+  }
+
   returnToPlazaCelebration(): void {
     this.phase = "explore";
     this.x = 0;
@@ -804,6 +983,12 @@ export class ChristmasFpsSimulation {
     this.soccerGoalsScored = 0;
     this.soccerJohnGoals = 0;
     this.soccerLukeGoals = 0;
+    this.soccerMatchActive = false;
+    this.soccerMatchTimer = 0;
+    this.soccerMatchJohnGoals = 0;
+    this.soccerMatchLukeGoals = 0;
+    this.soccerBestMatchGoals = 0;
+    this.soccerWinFireworksTimer = 0;
     this.lastSoccerKicker = "john";
     this.safewayCocoaBought = false;
     this.cocoaSteamTimer = 0;
@@ -820,6 +1005,16 @@ export class ChristmasFpsSimulation {
     this.churchChoirSingTimer = 0;
     this.lanternsReleased = 0;
     this.skyLanterns = [];
+    this.sleighGiftsDelivered = 0;
+    this.sleighBestGifts = 0;
+    this.droppedGifts = [];
+    this.rudolphFedCarrots = false;
+    this.rudolphCarrotCheerTimer = 0;
+    this.toysWrapped = 0;
+    this.santaWrapAnimTimer = 0;
+    this.cheeseCatapultLaunched = false;
+    this.cheeseCatapultTimer = 0;
+    this.cabinMilkSipped = false;
     this.worldTourCompleted = false;
     this.worldTourFireworksTimer = 0;
     this.partyShowerTimer = 0;
@@ -917,6 +1112,7 @@ export class ChristmasFpsSimulation {
     this.boatRidden = save.boatRidden === true;
     this.geeseHonked = save.geeseHonked === true;
     this.soccerGoalsScored = save.soccerGoalsScored ?? 0;
+    this.soccerBestMatchGoals = save.soccerBestMatchGoals ?? 0;
     this.safewayCocoaBought = save.safewayCocoaBought === true;
     this.foosballPlayed = save.foosballPlayed === true;
     this.foosballWon = save.foosballWon === true;
@@ -924,6 +1120,11 @@ export class ChristmasFpsSimulation {
     this.churchCandlesLit = save.churchCandlesLit === true;
     this.churchChoirSung = save.churchChoirSung === true;
     this.lanternsReleased = save.lanternsReleased ?? 0;
+    this.sleighBestGifts = save.sleighBestGifts ?? 0;
+    this.rudolphFedCarrots = save.rudolphFedCarrots === true;
+    this.toysWrapped = save.toysWrapped ?? 0;
+    this.cheeseCatapultLaunched = save.cheeseCatapultLaunched === true;
+    this.cabinMilkSipped = save.cabinMilkSipped === true;
     this.worldTourCompleted =
       save.worldTourCompleted === true ||
       this.getVillageZonesVisitedCount() >= EXPLORABLE_VILLAGE_ZONES.length;
@@ -970,6 +1171,7 @@ export class ChristmasFpsSimulation {
       boatRidden: this.boatRidden,
       geeseHonked: this.geeseHonked,
       soccerGoalsScored: this.soccerGoalsScored,
+      soccerBestMatchGoals: this.soccerBestMatchGoals,
       safewayCocoaBought: this.safewayCocoaBought,
       foosballPlayed: this.foosballPlayed,
       foosballWon: this.foosballWon,
@@ -977,6 +1179,11 @@ export class ChristmasFpsSimulation {
       churchCandlesLit: this.churchCandlesLit,
       churchChoirSung: this.churchChoirSung,
       lanternsReleased: this.lanternsReleased,
+      sleighBestGifts: this.sleighBestGifts,
+      rudolphFedCarrots: this.rudolphFedCarrots,
+      toysWrapped: this.toysWrapped,
+      cheeseCatapultLaunched: this.cheeseCatapultLaunched,
+      cabinMilkSipped: this.cabinMilkSipped,
       worldTourCompleted: this.worldTourCompleted,
       santaGateUnlocked: this.santaGateUnlocked,
       act4Stage: this.act4Stage,
@@ -1277,15 +1484,36 @@ export class ChristmasFpsSimulation {
     if (this.phase !== "explore" && this.phase !== "tree_finale") return;
     this.phase = "sleigh_tour";
     this.sleighTourAngle = 0;
+    this.sleighGiftsDelivered = 0;
+    this.droppedGifts = [];
     this.tourSparkleTimer = 0.1;
     this.dialogue = {
       speaker: "Santa",
-      text: "Ho ho ho! Enjoy a magical scenic sleigh tour high over Snowflake Village & Seattle! Press E or Land Sleigh anytime!",
+      text: "Ho ho ho! Press Space (or Drop Gift) to parachute presents onto the 6 glowing golden chimneys below! Press E anytime to land!",
       portrait: "img/rudolph_jingle.jpg",
       accent: "#ffd76a"
     };
     this.pushSound("sleigh_takeoff");
     this.pushVfx({ kind: "shockwave", x: this.x, y: 2.0, z: this.z, color: 0xffd76a, scale: 7 });
+  }
+
+  dropSleighGift(): void {
+    if (this.phase !== "sleigh_tour" || this.actionCooldown > 0) return;
+    this.actionCooldown = 0.45;
+    const tourY = 12.8 + Math.sin(this.sleighTourAngle * 2) * 2.4;
+    const colors = [0xd92638, 0x2b8a3e, 0x2563eb, 0xe89b1e, 0x9b5de5];
+    const color = colors[this.nextProjectileId % colors.length];
+    this.droppedGifts.push({
+      id: this.nextProjectileId++,
+      x: this.x,
+      y: tourY - 0.6,
+      z: this.z,
+      vy: -9.6,
+      color,
+      life: 0
+    });
+    this.pushSound("snowball");
+    this.pushVfx({ kind: "burst", x: this.x, y: tourY - 0.6, z: this.z, color: 0xffd76a, scale: 2.2 });
   }
 
   endSleighTour(): void {
@@ -1491,7 +1719,42 @@ export class ChristmasFpsSimulation {
     this.churchChoirSingTimer = Math.max(0, this.churchChoirSingTimer - dt);
     this.foosballWinFireworksTimer = Math.max(0, this.foosballWinFireworksTimer - dt);
     this.worldTourFireworksTimer = Math.max(0, this.worldTourFireworksTimer - dt);
+    this.soccerWinFireworksTimer = Math.max(0, this.soccerWinFireworksTimer - dt);
+    this.rudolphCarrotCheerTimer = Math.max(0, this.rudolphCarrotCheerTimer - dt);
+    this.santaWrapAnimTimer = Math.max(0, this.santaWrapAnimTimer - dt);
+    this.cheeseCatapultTimer = Math.max(0, this.cheeseCatapultTimer - dt);
     this.partyShowerTimer = Math.max(0, this.partyShowerTimer - dt);
+    if (this.soccerMatchActive && this.phase === "explore") {
+      this.soccerMatchTimer = Math.max(0, this.soccerMatchTimer - dt);
+      if (this.soccerMatchTimer <= 0) {
+        this.soccerMatchActive = false;
+        const totalGoals = this.soccerMatchJohnGoals + this.soccerMatchLukeGoals;
+        if (totalGoals > this.soccerBestMatchGoals) {
+          this.soccerBestMatchGoals = totalGoals;
+        }
+        this.soccerWinFireworksTimer = 4.8;
+        this.saveDirty = true;
+        this.pushSound("finale_fanfare");
+        this.pushSound("quest_complete");
+        this.pushVfx({
+          kind: "heart_bloom",
+          x: FOSTER_SOCCER_X,
+          y: 12.0,
+          z: FOSTER_SOCCER_Z,
+          color: 0x4ade80,
+          scale: 9.0
+        });
+        const winner =
+          this.soccerMatchJohnGoals > this.soccerMatchLukeGoals
+            ? "JOHN WINS!"
+            : this.soccerMatchLukeGoals > this.soccerMatchJohnGoals
+              ? "LUKE WINS!"
+              : "TIE GAME - GREAT TEAMWORK!";
+        this.snowballToast =
+          `FULL TIME! ${winner} (John ${this.soccerMatchJohnGoals} - Luke ${this.soccerMatchLukeGoals} | Best: ${this.soccerBestMatchGoals})`;
+        this.snowballToastTimer = 5.0;
+      }
+    }
     if (this.partyShowerTimer > 0 && (this.phase === "explore" || this.phase === "tree_finale")) {
       this.partySnowTimer -= dt;
       if (this.partySnowTimer <= 0) {
@@ -1588,6 +1851,63 @@ export class ChristmasFpsSimulation {
           color: 0xffd76a,
           scale: 2.0
         });
+      }
+      if (actionPressed && this.actionCooldown <= 0) {
+        this.dropSleighGift();
+      }
+      if (this.droppedGifts.length > 0) {
+        const aliveGifts: DroppedGift[] = [];
+        for (const g of this.droppedGifts) {
+          g.life += dt;
+          g.y += g.vy * dt;
+          if (g.y <= 3.6) {
+            let hitChimney = null as (typeof SLEIGH_CHIMNEYS)[number] | null;
+            for (const chim of SLEIGH_CHIMNEYS) {
+              if (Math.hypot(g.x - chim.x, g.z - chim.z) <= 7.2) {
+                hitChimney = chim;
+                break;
+              }
+            }
+            if (hitChimney) {
+              this.sleighGiftsDelivered += 1;
+              if (this.sleighGiftsDelivered > this.sleighBestGifts) {
+                this.sleighBestGifts = this.sleighGiftsDelivered;
+              }
+              this.saveDirty = true;
+              this.pushSound("bell");
+              this.pushSound("collect");
+              if (this.sleighGiftsDelivered % 3 === 0) {
+                this.pushSound("finale_fanfare");
+              }
+              this.pushVfx({
+                kind: "heart_bloom",
+                x: hitChimney.x,
+                y: 5.5,
+                z: hitChimney.z,
+                color: 0xffd76a,
+                scale: 8.0
+              });
+              this.pushVfx({
+                kind: "shockwave",
+                x: hitChimney.x,
+                y: 3.4,
+                z: hitChimney.z,
+                color: 0x4ade80,
+                scale: 6.5
+              });
+              this.snowballToast = `HO-HO-HO! Gift Delivered to ${hitChimney.label}! (Score: ${this.sleighGiftsDelivered} | Best: ${this.sleighBestGifts})`;
+              this.snowballToastTimer = 3.0;
+            } else {
+              this.pushVfx({ kind: "burst", x: g.x, y: 1.0, z: g.z, color: 0xffffff, scale: 2.5 });
+              this.snowballToast =
+                "Plop! Soft snow landing - drop right above the glowing golden chimney rings!";
+              this.snowballToastTimer = 2.0;
+            }
+            continue;
+          }
+          if (g.life < 4.0) aliveGifts.push(g);
+        }
+        this.droppedGifts = aliveGifts;
       }
       if (interactPressed) {
         this.endSleighTour();
@@ -1900,6 +2220,11 @@ export class ChristmasFpsSimulation {
       soccerGoalsScored: this.soccerGoalsScored,
       soccerJohnGoals: this.soccerJohnGoals,
       soccerLukeGoals: this.soccerLukeGoals,
+      soccerMatchActive: this.soccerMatchActive,
+      soccerMatchTimer: this.soccerMatchTimer,
+      soccerMatchJohnGoals: this.soccerMatchJohnGoals,
+      soccerMatchLukeGoals: this.soccerMatchLukeGoals,
+      soccerBestMatchGoals: this.soccerBestMatchGoals,
       safewayCocoaBought: this.safewayCocoaBought,
       cocoaSteamTimer: this.cocoaSteamTimer,
       emoteTimer: this.emoteTimer,
@@ -1910,6 +2235,12 @@ export class ChristmasFpsSimulation {
       churchCandlesLit: this.churchCandlesLit,
       churchChoirSung: this.churchChoirSung,
       lanternsReleased: this.lanternsReleased,
+      sleighGiftsDelivered: this.sleighGiftsDelivered,
+      sleighBestGifts: this.sleighBestGifts,
+      rudolphFedCarrots: this.rudolphFedCarrots,
+      toysWrapped: this.toysWrapped,
+      cheeseCatapultLaunched: this.cheeseCatapultLaunched,
+      cabinMilkSipped: this.cabinMilkSipped,
       villageZonesVisited: this.getVillageZonesVisitedCount(),
       villageZonesTotal: EXPLORABLE_VILLAGE_ZONES.length,
       worldTourCompleted: this.worldTourCompleted,
@@ -2316,6 +2647,9 @@ export class ChristmasFpsSimulation {
     if (this.phase === "sleigh_flight") {
       return "Flying on Santa's Sleigh to Mt. Grinch Peak!";
     }
+    if (this.phase === "sleigh_tour") {
+      return `SLEIGH GIFT DROP! Press Space over Glowing Chimneys! (Delivered: ${this.sleighGiftsDelivered} | Best: ${this.sleighBestGifts})`;
+    }
     if (this.phase === "grinch_showdown") {
       if (this.comboReadyIndex !== 0) {
         return `READY! Tap ${COMBO_LABELS[this.comboReadyIndex]}`;
@@ -2331,6 +2665,10 @@ export class ChristmasFpsSimulation {
     }
     if (this.phase === "tree_finale") {
       return "Merry Christmas 2026! All 4 Spirit Ornaments Saved!";
+    }
+
+    if (this.soccerMatchActive) {
+      return `60s Foster City Soccer: John ${this.soccerMatchJohnGoals} - Luke ${this.soccerMatchLukeGoals} (${Math.ceil(this.soccerMatchTimer)}s left!)`;
     }
 
     if (this.currentZone === "minecraft_park") {
@@ -2585,6 +2923,13 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Get Safeway Hot Cocoa! (E)";
       return;
     }
+    if (
+      !this.soccerMatchActive &&
+      Math.hypot(this.x - FOSTER_SCOREBOARD_X, this.z - FOSTER_SCOREBOARD_Z) <= 4.2
+    ) {
+      this.interactPrompt = "Start 60s Soccer Match! (E)";
+      return;
+    }
     if (Math.hypot(this.x - CHURCH_FOOSBALL_X, this.z - CHURCH_FOOSBALL_Z) <= 3.8) {
       this.interactPrompt = "Play 3D Foosball! (E)";
       return;
@@ -2601,6 +2946,22 @@ export class ChristmasFpsSimulation {
     }
     if (Math.hypot(this.x - CHURCH_CHOIR_X, this.z - CHURCH_CHOIR_Z) <= 3.5) {
       this.interactPrompt = "Sing with Church Choir! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - RUDOLPH_CARROT_X, this.z - RUDOLPH_CARROT_Z) <= 3.8) {
+      this.interactPrompt = "Feed Rudolph Carrots! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - SANTA_WRAPPER_X, this.z - SANTA_WRAPPER_Z) <= 3.8) {
+      this.interactPrompt = "Wrap a Toy for Santa! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - CABIN_CATAPULT_X, this.z - CABIN_CATAPULT_Z) <= 3.5) {
+      this.interactPrompt = "Launch Cartoon Snowball Catapult! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - CABIN_MILK_X, this.z - CABIN_MILK_Z) <= 3.4) {
+      this.interactPrompt = "Sip Warm Milk & Cheese! (E)";
       return;
     }
     if (
@@ -2753,6 +3114,13 @@ export class ChristmasFpsSimulation {
       this.buySafewayHotCocoa();
       return;
     }
+    if (
+      !this.soccerMatchActive &&
+      Math.hypot(this.x - FOSTER_SCOREBOARD_X, this.z - FOSTER_SCOREBOARD_Z) <= 4.6
+    ) {
+      this.startSoccerMatch();
+      return;
+    }
     if (Math.hypot(this.x - CHURCH_FOOSBALL_X, this.z - CHURCH_FOOSBALL_Z) <= 4.2) {
       this.openFoosballTable();
       return;
@@ -2767,6 +3135,22 @@ export class ChristmasFpsSimulation {
     }
     if (Math.hypot(this.x - CHURCH_CHOIR_X, this.z - CHURCH_CHOIR_Z) <= 3.9) {
       this.singWithChurchChoir();
+      return;
+    }
+    if (Math.hypot(this.x - RUDOLPH_CARROT_X, this.z - RUDOLPH_CARROT_Z) <= 4.2) {
+      this.feedRudolphCarrots();
+      return;
+    }
+    if (Math.hypot(this.x - SANTA_WRAPPER_X, this.z - SANTA_WRAPPER_Z) <= 4.2) {
+      this.wrapSantaToy();
+      return;
+    }
+    if (Math.hypot(this.x - CABIN_CATAPULT_X, this.z - CABIN_CATAPULT_Z) <= 3.9) {
+      this.launchCheeseCatapult();
+      return;
+    }
+    if (Math.hypot(this.x - CABIN_MILK_X, this.z - CABIN_MILK_Z) <= 3.8) {
+      this.sipCabinWarmMilk();
       return;
     }
     if (
@@ -3307,8 +3691,10 @@ export class ChristmasFpsSimulation {
       this.soccerGoalsScored += 1;
       if (this.lastSoccerKicker === "luke") {
         this.soccerLukeGoals += 1;
+        if (this.soccerMatchActive) this.soccerMatchLukeGoals += 1;
       } else {
         this.soccerJohnGoals += 1;
+        if (this.soccerMatchActive) this.soccerMatchJohnGoals += 1;
       }
       this.saveDirty = true;
       this.pushSound("finale_fanfare");

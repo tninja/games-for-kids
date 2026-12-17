@@ -17,8 +17,10 @@ const {
   HolidaySpeech,
   LANDMARKS,
   VILLAGE_RADIUS,
+  buildCertificateSpec,
   buildKeepsakeSpec,
   captureFramedPhotoPng,
+  collectAlbumStickers,
   formatSpokenLine,
   getVoiceProfile,
   loadGlbManifest,
@@ -1357,6 +1359,206 @@ for (const name of [
       tourSim.step(0.05, {});
       funRenderer.render(tourSim);
     }
+
+    // 29. Foster City 60s John vs Luke Soccer Match + Printable 2026 Adventure Certificate PNG!
+    assert.ok(mapHtml.includes('id="btnAlbumCertificate"'), "Album must include Save Printable Certificate PNG");
+    assert.ok(mapHtml.includes('id="btnFinaleCertificate"'), "Finale must include Save Certificate PNG");
+
+    funSim.x = 28.5;
+    funSim.z = -56.2;
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("60s Soccer Match"),
+      `Expected 60s Soccer Match prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.soccerMatchActive, true, "Interacting at Scoreboard must start 60s Soccer Match");
+    assert.ok(funSim.soccerMatchTimer > 59.0);
+    assert.ok(funSim.getSnapshot().objectiveBanner.includes("60s Foster City Soccer"));
+
+    // Score 1 goal for John & 1 goal for Luke during the 60s match!
+    funSim.activeHero = "john";
+    funSim.soccerBallX = 33.1;
+    funSim.soccerBallZ = -52.5;
+    funSim.x = 32.3;
+    funSim.z = -52.5;
+    for (let i = 0; i < 10; i += 1) {
+      funSim.step(0.04, {});
+      funRenderer.render(funSim);
+    }
+    assert.equal(funSim.soccerMatchJohnGoals, 1);
+
+    funSim.activeHero = "luke";
+    funSim.soccerBallX = 33.1;
+    funSim.soccerBallZ = -52.5;
+    funSim.x = 32.3;
+    funSim.z = -52.5;
+    for (let i = 0; i < 10; i += 1) {
+      funSim.step(0.04, {});
+      funRenderer.render(funSim);
+    }
+    assert.equal(funSim.soccerMatchLukeGoals, 1);
+
+    // Finish the 60s countdown -> records soccerBestMatchGoals & triggers celebration fireworks!
+    funSim.soccerMatchTimer = 0.03;
+    funSim.drainSounds();
+    funSim.step(0.05, {});
+    assert.equal(funSim.soccerMatchActive, false, "Soccer match must finish cleanly at 0s");
+    assert.equal(funSim.soccerBestMatchGoals, 2, "Best 60s soccer match total goals must be saved");
+    assert.ok(funSim.soccerWinFireworksTimer > 4.0);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "finale_fanfare"));
+    funRenderer.render(funSim);
+
+    const saved29 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved29 && saved29.soccerBestMatchGoals === 2);
+    const restored29 = new ChristmasFpsSimulation();
+    restored29.applySave(saved29);
+    assert.equal(restored29.soccerBestMatchGoals, 2);
+
+    // Printable 2026 Adventure Certificate Spec & Shared 40-Sticker List (5x8 perfect grid!)
+    const snap29 = funSim.getSnapshot();
+    const stickers29 = collectAlbumStickers(snap29);
+    assert.equal(stickers29.length, 40, "Sticker Album & Certificate must track all 40 stickers");
+    assert.ok(
+      stickers29.some((s) => s.name === "60s Soccer Match Finisher" && s.unlocked),
+      "Finishing 60s Soccer Match must unlock its sticker"
+    );
+    const certSpec = buildCertificateSpec(snap29, "Best Christmas Ever!", true);
+    assert.equal(certSpec.width, 1440);
+    assert.equal(certSpec.height, 1080);
+    assert.ok(certSpec.title.includes("SHENG DAN KUAI LE!"));
+    assert.ok(certSpec.summaryLine.includes("Soccer Best 2"));
+    assert.equal(certSpec.customNote, "Best Christmas Ever!");
+
+    // 30. Interactive Sleigh Gift Drop Mini-Game (Parachute Presents onto 6 Glowing Rooftop Chimneys!)
+    assert.equal(
+      funRenderer.getStats().sleighChimneyCount,
+      6,
+      "6 glowing rooftop chimney targets must exist for Sleigh Gift Drop"
+    );
+    funSim.startSleighTour();
+    assert.equal(funSim.phase, "sleigh_tour");
+    funSim.sleighTourAngle = 0.59; // Directly approaching Chimney #1 (angle 0.6)
+    funSim.actionCooldown = 0;
+    funSim.step(0.02, { action: false });
+    funSim.step(0.02, { action: true });
+    assert.equal(funSim.droppedGifts.length, 1, "Pressing Space during Sleigh Tour must drop a parachute gift");
+    for (let i = 0; i < 40; i += 1) {
+      funSim.step(0.04, {});
+      funRenderer.render(funSim);
+      if (funSim.sleighGiftsDelivered >= 1) break;
+    }
+    assert.equal(
+      funSim.sleighGiftsDelivered,
+      1,
+      "Parachute gift dropped above glowing chimney must score a delivery"
+    );
+    assert.equal(funSim.sleighBestGifts, 1);
+    funSim.endSleighTour();
+    assert.equal(funSim.phase, "explore");
+
+    const ks30 = buildKeepsakeSpec(funSim.getSnapshot(), "Sleigh Drops!", true);
+    assert.ok(ks30.highlightsLine.includes("Sleigh Gifts 1"));
+    const saved30 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved30 && saved30.sleighBestGifts === 1);
+    const restored30 = new ChristmasFpsSimulation();
+    restored30.applySave(saved30);
+    assert.equal(restored30.sleighBestGifts, 1);
+
+    // 31. Rudolph's Reindeer Ranch & Flight Academy + Santa's North Pole Toy Factory & Gift Wrapper!
+    const stats31 = funRenderer.getStats();
+    assert.equal(stats31.ranchReindeerCount, 3, "3 partner reindeer (Dasher, Dancer, Prancer) must exist in Ranch");
+    assert.equal(stats31.workshopElfCount, 3, "3 sculpted Christmas Elves must exist at Santa's Workshop");
+    assert.equal(stats31.hasNiceListBoard, true, "Santa's 2026 Nice List board must be built in 3D");
+    assert.equal(stats31.hasToyConveyor, true, "Moving 3D Toy Conveyor & Gift Wrapping Machine must be built");
+
+    // Feed Rudolph Carrots at (-30.2, -26.8)!
+    funSim.x = -30.2;
+    funSim.z = -26.8;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Feed Rudolph Carrots"),
+      `Expected Feed Rudolph Carrots prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.rudolphFedCarrots, true, "Feeding carrots must mark rudolphFedCarrots");
+    assert.ok(funSim.rudolphCarrotCheerTimer > 4.0);
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "sleigh_takeoff"));
+    funRenderer.render(funSim);
+
+    // Wrap a Toy on Santa's Gift Wrapping Machine at (7.4, -49.6)!
+    funSim.x = 7.4;
+    funSim.z = -49.6;
+    funSim.speedBoostTimer = 0;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Wrap a Toy for Santa"),
+      `Expected Wrap a Toy prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.toysWrapped, 1, "Wrapping a toy must increment toysWrapped");
+    assert.ok(funSim.santaWrapAnimTimer > 2.5);
+    assert.ok(funSim.speedBoostTimer >= 5.5, "Wrapping a toy must grant 6s Elf Magic Boost");
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "cartoon_zip"));
+    funRenderer.render(funSim);
+
+    const ks31 = buildKeepsakeSpec(funSim.getSnapshot(), "Reindeer & Chief Elf!", true);
+    assert.ok(ks31.highlightsLine.includes("Reindeer Ranch"), "Keepsake must highlight Reindeer Ranch");
+    assert.ok(ks31.highlightsLine.includes("Chief Elf (1)"), "Keepsake must highlight Chief Elf");
+
+    const saved31 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved31 && saved31.rudolphFedCarrots === true && saved31.toysWrapped === 1);
+    const restored31 = new ChristmasFpsSimulation();
+    restored31.applySave(saved31);
+    assert.equal(restored31.rudolphFedCarrots, true);
+    assert.equal(restored31.toysWrapped, 1);
+
+    // 32. Tom & Jerry Cozy Cheese Cabin Upgrade: 3D Golden Cheese Windmill, Cartoon Catapult & Warm Milk Bar!
+    const stats32 = funRenderer.getStats();
+    assert.equal(stats32.hasCheeseWindmill, true, "3D Golden Swiss Cheese Windmill must be built");
+    assert.equal(stats32.hasCheeseCatapult, true, "3D Cartoon Snowball Catapult must be built");
+
+    // Launch Tom & Jerry's Cartoon Snowball Catapult at (36.2, 5.4)!
+    funSim.x = 36.2;
+    funSim.z = 5.4;
+    funSim.snowballs = [];
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Cartoon Snowball Catapult"),
+      `Expected Cartoon Snowball Catapult prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.cheeseCatapultLaunched, true);
+    assert.ok(funSim.cheeseCatapultTimer > 1.4);
+    assert.equal(funSim.snowballs.length, 3, "Cartoon Catapult must launch a volley of 3 giant snowballs");
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "hippo_boing"));
+    funRenderer.render(funSim);
+
+    // Sip Warm Milk & Swiss Cheese at (41.2, 2.6)!
+    funSim.x = 41.2;
+    funSim.z = 2.6;
+    funSim.speedBoostTimer = 0;
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Warm Milk & Cheese"),
+      `Expected Warm Milk & Cheese prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.cabinMilkSipped, true);
+    assert.ok(funSim.speedBoostTimer >= 5.5, "Warm Milk & Cheese must grant 6s Cozy Boost");
+    funRenderer.render(funSim);
+
+    const ks32 = buildKeepsakeSpec(funSim.getSnapshot(), "Tom & Jerry Fun!", true);
+    assert.ok(ks32.highlightsLine.includes("Cheese Windmill"));
+    const saved32 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved32 && saved32.cheeseCatapultLaunched === true && saved32.cabinMilkSipped === true);
+    const restored32 = new ChristmasFpsSimulation();
+    restored32.applySave(saved32);
+    assert.equal(restored32.cheeseCatapultLaunched, true);
+    assert.equal(restored32.cabinMilkSipped, true);
   }
 }
 

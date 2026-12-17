@@ -38,6 +38,10 @@ import {
 } from "./textures3d";
 import type { HeroHatId, InteractiveTarget, OrnamentId, SkyTheme, VfxEvent } from "./types";
 import {
+  CABIN_CATAPULT_X,
+  CABIN_CATAPULT_Z,
+  CABIN_MILK_X,
+  CABIN_MILK_Z,
   CHURCH_BELL_X,
   CHURCH_BELL_Z,
   CHURCH_CANDLE_X,
@@ -74,6 +78,11 @@ import {
   LANDMARKS,
   LANTERN_STANDS,
   POLAR_TRAIN_RADIUS,
+  RUDOLPH_CARROT_X,
+  RUDOLPH_CARROT_Z,
+  SANTA_WRAPPER_X,
+  SANTA_WRAPPER_Z,
+  SLEIGH_CHIMNEYS,
   VILLAGE_RADIUS,
   getFosterCityBridgeY
 } from "./world";
@@ -138,11 +147,18 @@ export interface Scene3DStats {
   hasCandlelightStand: boolean;
   hasNativityScene: boolean;
   churchChoirCount: number;
+  ranchReindeerCount: number;
+  workshopElfCount: number;
+  hasNiceListBoard: boolean;
+  hasToyConveyor: boolean;
+  hasCheeseWindmill: boolean;
+  hasCheeseCatapult: boolean;
   activeHat: HeroHatId;
   gingerbreadCount: number;
   fireworkLauncherCount: number;
   lanternStandCount: number;
   activeSkyLanternCount: number;
+  sleighChimneyCount: number;
   hasCoopOverheadBadges: boolean;
   hasSculptedSaber: boolean;
   hasAuroraCurtain: boolean;
@@ -290,14 +306,27 @@ export class ChristmasRenderer3D {
   private churchCandleHalos: THREE.Sprite[] = [];
   private churchCandleLight: THREE.PointLight | null = null;
   private churchChoirSingers: { group: THREE.Group; book: THREE.Group; phase: number }[] = [];
+  private ranchReindeer: { group: THREE.Group; cx: number; cz: number; rx: number; rz: number; phase: number }[] = [];
+  private workshopElves: { group: THREE.Group; arm: THREE.Object3D; phase: number }[] = [];
+  private workshopFacadeGears: THREE.Mesh[] = [];
+  private conveyorToys: { mesh: THREE.Object3D; offset: number }[] = [];
+  private hasNiceListBoard = false;
+  private hasToyConveyor = false;
+  private hasCheeseWindmill = false;
+  private hasCheeseCatapult = false;
+  private cheeseWindmillBlades: THREE.Group | null = null;
+  private cheeseCatapultArm: THREE.Group | null = null;
   private bethlehemStarGroup: THREE.Group | null = null;
   private bethlehemBeamMat: THREE.MeshBasicMaterial | null = null;
   private churchFwTimer = 0;
   private foosballFwTimer = 0;
   private worldTourFwTimer = 0;
+  private soccerFwTimer = 0;
   private partyFwTimer = 0;
   private lanternStandCount = 0;
   private skyLanternMeshes = new Map<number, THREE.Group>();
+  private sleighChimneyBeacons: THREE.Group[] = [];
+  private droppedGiftMeshes = new Map<number, THREE.Group>();
   private soccerScoreCanvas: HTMLCanvasElement | null = null;
   private soccerScoreTex: THREE.CanvasTexture | null = null;
   private lastScoreboardKey = "";
@@ -432,6 +461,7 @@ export class ChristmasRenderer3D {
     this.buildCandyCaneIceSlide();
     this.buildFireworkLaunchers();
     this.buildSkyLanternStands();
+    this.buildSleighChimneys();
     this.buildLamppostsAndSnowmen();
     this.buildJingleBellSquare();
     this.buildCozyCheeseCabin();
@@ -1045,8 +1075,27 @@ export class ChristmasRenderer3D {
         });
       }
     }
+    if (sim.soccerWinFireworksTimer > 0) {
+      this.soccerFwTimer -= dt;
+      if (this.soccerFwTimer <= 0) {
+        this.soccerFwTimer = 0.48;
+        const sCols = [0x4ade80, 0xffd76a, 0x38bdf8, 0xff4b5c];
+        const idx = Math.floor(sim.elapsed * 9) % sCols.length;
+        const a = sim.elapsed * 3.0;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: FOSTER_SOCCER_X + Math.cos(a) * 6.0,
+          y: 12.5 + (idx % 3) * 2.6,
+          z: FOSTER_SOCCER_Z + Math.sin(a) * 6.0,
+          color: sCols[idx],
+          scale: 8.2
+        });
+      }
+    }
     this.syncChurchCupertinoProps(sim);
+    this.syncRudolphAndSantaProps(sim);
     this.syncSkyLanterns(sim);
+    this.syncSleighGiftDrop(sim);
 
     // Stamp & fade snowy boot footprints behind walking hero
     this.updateFootprints(sim, dt);
@@ -1210,11 +1259,18 @@ export class ChristmasRenderer3D {
       hasCandlelightStand: this.hasCandlelightStand,
       hasNativityScene: this.hasNativityScene,
       churchChoirCount: this.churchChoirSingers.length,
+      ranchReindeerCount: this.ranchReindeer.length,
+      workshopElfCount: this.workshopElves.length,
+      hasNiceListBoard: this.hasNiceListBoard,
+      hasToyConveyor: this.hasToyConveyor,
+      hasCheeseWindmill: this.hasCheeseWindmill,
+      hasCheeseCatapult: this.hasCheeseCatapult,
       activeHat: this.lastActiveHat,
       gingerbreadCount: this.gingerbreadMeshes.size,
       fireworkLauncherCount: this.fireworkLauncherCount,
       lanternStandCount: this.lanternStandCount,
       activeSkyLanternCount: this.skyLanternMeshes.size,
+      sleighChimneyCount: this.sleighChimneyBeacons.length,
       hasCoopOverheadBadges: true,
       hasSculptedSaber: this.saberRig !== null,
       hasAuroraCurtain: this.auroraMesh !== null,
@@ -2390,6 +2446,176 @@ export class ChristmasRenderer3D {
     group.add(drift);
     this.hippoSnowdrift = drift;
 
+    // 2. Rudolph's Reindeer Ranch & North Pole Flight Academy at world (-28.5, 0, -31.5)!
+    const ranch = new THREE.Group();
+    ranch.position.set(-28.5, 0, -31.5);
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.85 });
+    const deerFur = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.72 });
+    const antlerMat = new THREE.MeshStandardMaterial({ color: 0xd4b483, roughness: 0.65 });
+    const goldBell = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: 0xb8860b,
+      emissiveIntensity: 0.55,
+      metalness: 0.5
+    });
+    const scarfColors = [0xd92638, 0x16a34a, 0x2563eb];
+
+    // Wooden fence perimeter (9.2m x 7.2m) with glowing holiday fence lights
+    const fenceCorners: [number, number][] = [
+      [-4.6, -3.6],
+      [0, -3.6],
+      [4.6, -3.6],
+      [4.6, 0],
+      [4.6, 3.6],
+      [0, 3.6],
+      [-4.6, 3.6],
+      [-4.6, 0]
+    ];
+    for (let i = 0; i < fenceCorners.length; i += 1) {
+      const [fx, fz] = fenceCorners[i];
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.35, 6), fenceMat);
+      post.position.set(fx, 0.68, fz);
+      post.castShadow = true;
+      ranch.add(post);
+      const bulbCol = i % 2 === 0 ? 0xff4b5c : 0xffd76a;
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 6, 6),
+        new THREE.MeshStandardMaterial({ color: bulbCol, emissive: bulbCol, emissiveIntensity: 1.5 })
+      );
+      bulb.position.set(fx, 1.42, fz);
+      ranch.add(bulb);
+    }
+    for (const rz of [-3.6, 3.6]) {
+      for (const ry of [0.55, 1.05]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.1, 0.1), fenceMat);
+        rail.position.set(0, ry, rz);
+        ranch.add(rail);
+      }
+    }
+    for (const rx of [-4.6, 4.6]) {
+      for (const ry of [0.55, 1.05]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 7.2), fenceMat);
+        rail.position.set(rx, ry, 0);
+        ranch.add(rail);
+      }
+    }
+
+    // 3 Animated Sculpted Partner Reindeer (Dasher, Dancer & Prancer) trotting in the Ranch!
+    const deerSpecs: [number, number, number][] = [
+      [-1.5, -0.8, 0.2],
+      [1.6, 0.5, 2.3],
+      [0.2, 1.2, 4.4]
+    ];
+    for (let i = 0; i < deerSpecs.length; i += 1) {
+      const [ox, oz, ph] = deerSpecs[i];
+      const deer = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.72, 6, 10), deerFur);
+      body.rotation.x = Math.PI / 2;
+      body.position.y = 0.92;
+      body.castShadow = true;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.65, 8), deerFur);
+      neck.position.set(0, 1.32, 0.44);
+      neck.rotation.x = 0.28;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), deerFur);
+      head.scale.set(0.85, 0.85, 1.25);
+      head.position.set(0, 1.66, 0.62);
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.2, 0.055, 6, 12),
+        new THREE.MeshStandardMaterial({ color: scarfColors[i % scarfColors.length], roughness: 0.55 })
+      );
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0, 1.28, 0.4);
+      const bell = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), goldBell);
+      bell.position.set(0, 1.22, 0.6);
+      deer.add(body, neck, head, collar, bell);
+
+      for (const side of [-1, 1]) {
+        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.55, 6), antlerMat);
+        ant.position.set(side * 0.16, 1.98, 0.58);
+        ant.rotation.z = -side * 0.38;
+        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.28, 5), antlerMat);
+        fork.position.set(side * 0.26, 2.1, 0.64);
+        fork.rotation.z = side * 0.25;
+        deer.add(ant, fork);
+      }
+      for (const [lx, lz] of [
+        [-0.18, 0.34],
+        [0.18, 0.34],
+        [-0.18, -0.34],
+        [0.18, -0.34]
+      ]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.78, 6), deerFur);
+        leg.position.set(lx, 0.42, lz);
+        deer.add(leg);
+      }
+      deer.position.set(-28.5 + ox, 0, -31.5 + oz);
+      this.scene.add(deer);
+      this.ranchReindeer.push({
+        group: deer,
+        cx: -28.5 + ox * 0.4,
+        cz: -31.5 + oz * 0.4,
+        rx: 2.1,
+        rz: 1.5,
+        phase: ph
+      });
+    }
+
+    // Glowing North Pole Flight Academy Runway Lights & Marquee Sign!
+    for (let i = 0; i < 6; i += 1) {
+      const t = i / 5;
+      const rx = 5.4 - t * 2.2;
+      const rz = 4.2 - t * 9.5;
+      for (const side of [-1.2, 1.2]) {
+        const col = i % 2 === 0 ? 0xff4b5c : 0xffd76a;
+        const lamp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 8, 6),
+          new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.8 })
+        );
+        lamp.position.set(rx + side, 0.25, rz);
+        ranch.add(lamp);
+      }
+    }
+    const ranchSignTex = createSignTexture(
+      "RUDOLPH'S FLIGHT ACADEMY",
+      "Reindeer Ranch & North Pole Runway!",
+      "#ff4b5c"
+    );
+    const ranchSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 1.55),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: ranchSignTex, side: THREE.DoubleSide })
+    );
+    ranchSign.position.set(0, 3.2, -3.7);
+    ranch.add(ranchSign);
+    this.scene.add(ranch);
+
+    // 3. Interactive Carrot Trough for Feeding Rudolph at (RUDOLPH_CARROT_X, RUDOLPH_CARROT_Z)!
+    const carrotStand = new THREE.Group();
+    carrotStand.position.set(RUDOLPH_CARROT_X, 0, RUDOLPH_CARROT_Z);
+    const trough = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.72, 0.95), fenceMat);
+    trough.position.y = 0.36;
+    trough.castShadow = true;
+    carrotStand.add(trough);
+    const carrotMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.6 });
+    for (let i = 0; i < 6; i += 1) {
+      const cx = -0.52 + i * 0.21;
+      const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.48, 7), carrotMat);
+      carrot.position.set(cx, 0.85, (i % 2 - 0.5) * 0.22);
+      carrot.rotation.z = -0.35 + (i % 3) * 0.3;
+      const top = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 5), leafMat);
+      top.position.set(cx, 1.12, (i % 2 - 0.5) * 0.22);
+      carrotStand.add(carrot, top);
+    }
+    const carrotSignTex = createSignTexture("CARROTS FOR RUDOLPH", "Press E to Feed!", "#fb923c");
+    const carrotSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.8, 0.85),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: carrotSignTex, side: THREE.DoubleSide })
+    );
+    carrotSign.position.set(0, 2.05, 0);
+    carrotStand.add(carrotSign);
+    this.addGlowHalo(carrotStand, 0xfb923c, 2.5, 0, 1.0, 0, 0.42);
+    this.scene.add(carrotStand);
+
     const glow = new THREE.PointLight(0xff3b4c, 12, 26);
     glow.position.set(0, 5.5, 2.5);
     group.add(glow);
@@ -2477,6 +2703,139 @@ export class ChristmasRenderer3D {
     group.add(warm);
 
     this.scene.add(group);
+
+    // 2. Giant Spinning 3D Golden Swiss Cheese Windmill at world (44.2, 0, 5.2)!
+    const mill = new THREE.Group();
+    mill.position.set(44.2, 0, 5.2);
+    mill.rotation.y = -Math.PI * 0.62;
+
+    const cheeseGold = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xca8a04,
+      emissiveIntensity: 0.25,
+      roughness: 0.52
+    });
+    const cheeseHoleMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.78 });
+    const barnRed = new THREE.MeshStandardMaterial({ color: 0xc82538, roughness: 0.52 });
+    const darkWood = new THREE.MeshStandardMaterial({ color: 0x6b3e1d, roughness: 0.8 });
+
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 2.35, 6.2, 16), cheeseGold);
+    tower.position.y = 3.1;
+    tower.castShadow = true;
+    tower.receiveShadow = true;
+    mill.add(tower);
+
+    // Cute recessed Swiss cheese craters dotted around the windmill tower
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2;
+      const hy = 1.6 + (i % 3) * 1.4;
+      const r = 2.15 - (hy / 6.2) * 0.45;
+      const hole = new THREE.Mesh(new THREE.SphereGeometry(0.32 + (i % 2) * 0.12, 8, 6), cheeseHoleMat);
+      hole.position.set(Math.cos(a) * r, hy, Math.sin(a) * r);
+      mill.add(hole);
+    }
+
+    const millCap = new THREE.Mesh(new THREE.ConeGeometry(2.3, 2.2, 14), barnRed);
+    millCap.position.y = 7.2;
+    millCap.castShadow = true;
+    mill.add(millCap);
+
+    // 4 Giant Spinning Golden Cheese-Wedge Windmill Blades!
+    const blades = new THREE.Group();
+    blades.position.set(0, 5.3, 1.95);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.45, 10), darkWood);
+    hub.rotation.x = Math.PI / 2;
+    blades.add(hub);
+    for (let i = 0; i < 4; i += 1) {
+      const arm = new THREE.Group();
+      arm.rotation.z = (i * Math.PI) / 2;
+      const spar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.6, 0.14), darkWood);
+      spar.position.y = 1.85;
+      const sail = new THREE.Mesh(new THREE.BoxGeometry(0.92, 2.65, 0.08), cheeseGold);
+      sail.position.set(0.45, 2.15, 0.04);
+      arm.add(spar, sail);
+      blades.add(arm);
+    }
+    mill.add(blades);
+    this.cheeseWindmillBlades = blades;
+    this.addGlowHalo(mill, 0xffd76a, 4.4, 0, 5.4, 2.2, 0.45);
+    this.scene.add(mill);
+    this.hasCheeseWindmill = true;
+
+    // 3. Tom & Jerry Playful Cartoon Snowball Catapult at (CABIN_CATAPULT_X, CABIN_CATAPULT_Z)!
+    const cat = new THREE.Group();
+    cat.position.set(CABIN_CATAPULT_X, 0, CABIN_CATAPULT_Z);
+    cat.rotation.y = Math.PI * 0.72;
+
+    const frameBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 2.1), darkWood);
+    frameBase.position.y = 0.46;
+    frameBase.castShadow = true;
+    cat.add(frameBase);
+    for (const [wx, wz] of [
+      [-0.82, -0.7],
+      [0.82, -0.7],
+      [-0.82, 0.7],
+      [0.82, 0.7]
+    ]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 10), barnRed);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(wx, 0.32, wz);
+      cat.add(wheel);
+    }
+    const armPivot = new THREE.Group();
+    armPivot.position.set(0, 0.72, 0.35);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 2.2), darkWood);
+    beam.position.set(0, 0.2, -0.85);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.28, 0.32, 10), barnRed);
+    cup.position.set(0, 0.42, -1.85);
+    const ammoBall = new THREE.Mesh(
+      new THREE.SphereGeometry(0.38, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xbae6fd, emissiveIntensity: 0.4 })
+    );
+    ammoBall.position.set(0, 0.65, -1.85);
+    armPivot.add(beam, cup, ammoBall);
+    cat.add(armPivot);
+    this.cheeseCatapultArm = armPivot;
+
+    const catSignTex = createSignTexture("CARTOON CATAPULT", "Press E to Launch!", "#ff4b5c");
+    const catSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.0, 0.9),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: catSignTex, side: THREE.DoubleSide })
+    );
+    catSign.position.set(0, 2.35, 0);
+    cat.add(catSign);
+    this.scene.add(cat);
+    this.hasCheeseCatapult = true;
+
+    // 4. Warm Holiday Milk & Swiss Cheese Bar at (CABIN_MILK_X, CABIN_MILK_Z)!
+    const milkBar = new THREE.Group();
+    milkBar.position.set(CABIN_MILK_X, 0, CABIN_MILK_Z);
+    milkBar.rotation.y = -Math.PI * 0.4;
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.96, 1.05), darkWood);
+    counter.position.y = 0.48;
+    counter.castShadow = true;
+    const milkWhite = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xfff3c4,
+      emissiveIntensity: 0.55
+    });
+    const pitcher = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.62, 10), milkWhite);
+    pitcher.position.set(-0.55, 1.28, 0);
+    const mug1 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.26, 8), barnRed);
+    mug1.position.set(-0.08, 1.1, 0.18);
+    const mug2 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.26, 8), barnRed);
+    mug2.position.set(0.24, 1.1, -0.14);
+    const cheeseWedge = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.52, 3), cheeseGold);
+    cheeseWedge.position.set(0.72, 1.22, 0);
+    const milkSignTex = createSignTexture("WARM MILK & CHEESE", "Press E for Cozy Boost!", "#ffe082");
+    const milkSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.0, 0.9),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: milkSignTex, side: THREE.DoubleSide })
+    );
+    milkSign.position.set(0, 2.35, -0.35);
+    milkBar.add(counter, pitcher, mug1, mug2, cheeseWedge, milkSign);
+    this.addGlowHalo(milkBar, 0xffe49e, 2.8, 0, 1.4, 0, 0.42);
+    this.scene.add(milkBar);
   }
 
   private buildCrystalIceCavern(): void {
@@ -3989,15 +4348,23 @@ export class ChristmasRenderer3D {
         this.fosterSoccerBall.rotation.z -= sim.soccerBallVx * 0.08;
       }
     }
-    this.updateSoccerScoreboardTexture(sim.soccerJohnGoals, sim.soccerLukeGoals, sim.soccerGoalsScored);
+    this.updateSoccerScoreboardTexture(
+      sim.soccerMatchActive ? sim.soccerMatchJohnGoals : sim.soccerJohnGoals,
+      sim.soccerMatchActive ? sim.soccerMatchLukeGoals : sim.soccerLukeGoals,
+      sim.soccerGoalsScored,
+      sim.soccerMatchActive ? Math.ceil(sim.soccerMatchTimer) : null,
+      sim.soccerBestMatchGoals
+    );
   }
 
   private updateSoccerScoreboardTexture(
     johnGoals: number,
     lukeGoals: number,
-    totalGoals: number
+    totalGoals: number,
+    matchSecLeft: number | null = null,
+    bestMatch = 0
   ): void {
-    const key = `${johnGoals}-${lukeGoals}-${totalGoals}`;
+    const key = `${johnGoals}-${lukeGoals}-${totalGoals}-${matchSecLeft ?? "idle"}-${bestMatch}`;
     if (key === this.lastScoreboardKey) return;
     this.lastScoreboardKey = key;
     if (!this.soccerScoreCanvas || !this.soccerScoreTex) return;
@@ -4009,7 +4376,7 @@ export class ChristmasRenderer3D {
     ctx.fillStyle = "#08142b";
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = "#4ade80";
+    ctx.strokeStyle = matchSecLeft !== null ? "#ffd76a" : "#4ade80";
     ctx.lineWidth = 6;
     ctx.strokeRect(6, 6, w - 12, h - 12);
 
@@ -4017,7 +4384,13 @@ export class ChristmasRenderer3D {
     ctx.font = "bold 24px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("FOSTER CITY SOCCER - LIVE SCORE", w / 2, 30);
+    ctx.fillText(
+      matchSecLeft !== null
+        ? `60s SOCCER MATCH - TIME LEFT: ${matchSecLeft}s`
+        : "FOSTER CITY SOCCER - LIVE SCORE",
+      w / 2,
+      30
+    );
 
     // Big bright LED score digits for John vs Luke!
     ctx.fillStyle = "#38bdf8";
@@ -4033,8 +4406,14 @@ export class ChristmasRenderer3D {
     ctx.fillText(`LUKE ${lukeGoals}`, w * 0.72, 86);
 
     ctx.fillStyle = "#86efac";
-    ctx.font = "bold 20px sans-serif";
-    ctx.fillText(`TOTAL GOALS: ${totalGoals}  |  KICK OR SNOWBALL SHOT!`, w / 2, 134);
+    ctx.font = "bold 19px sans-serif";
+    ctx.fillText(
+      matchSecLeft !== null
+        ? "DRIBBLE OR SNOWBALL POWER-SHOT TO SCORE!"
+        : `TOTAL: ${totalGoals} | BEST 60s: ${bestMatch} | PRESS E FOR 60s MATCH!`,
+      w / 2,
+      134
+    );
 
     this.soccerScoreTex.needsUpdate = true;
   }
@@ -4757,6 +5136,97 @@ export class ChristmasRenderer3D {
     }
   }
 
+  private buildSleighChimneys(): void {
+    const brickMat = new THREE.MeshStandardMaterial({ color: 0x9b2c2c, roughness: 0.78 });
+    const snowTrim = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.8 });
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xffd76a,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide
+    });
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffd76a,
+      transparent: true,
+      opacity: 0.22,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    for (const chim of SLEIGH_CHIMNEYS) {
+      const g = new THREE.Group();
+      g.position.set(chim.x, 0, chim.z);
+
+      const stack = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.2, 1.5), brickMat);
+      stack.position.y = 1.6;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 1.8), snowTrim);
+      cap.position.y = 3.25;
+      const targetRing = new THREE.Mesh(new THREE.RingGeometry(2.8, 3.8, 24), ringMat);
+      targetRing.rotation.x = -Math.PI / 2;
+      targetRing.position.y = 3.6;
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.2, 9.0, 14, 1, true), beamMat);
+      beam.position.y = 7.8;
+
+      g.add(stack, cap, targetRing, beam);
+      this.addGlowHalo(g, 0xffd76a, 4.5, 0, 3.8, 0, 0.7);
+      g.visible = false;
+      this.scene.add(g);
+      this.sleighChimneyBeacons.push(g);
+    }
+  }
+
+  private syncSleighGiftDrop(sim: ChristmasFpsSimulation): void {
+    const show = sim.phase === "sleigh_tour";
+    for (let i = 0; i < this.sleighChimneyBeacons.length; i += 1) {
+      const b = this.sleighChimneyBeacons[i];
+      b.visible = show;
+      if (show) {
+        const pulse = 1.0 + Math.sin(sim.elapsed * 5.0 + i) * 0.12;
+        b.scale.set(pulse, 1, pulse);
+      }
+    }
+
+    const activeIds = new Set<number>();
+    for (const g of sim.droppedGifts) {
+      activeIds.add(g.id);
+      let mesh = this.droppedGiftMeshes.get(g.id);
+      if (!mesh) {
+        mesh = new THREE.Group();
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.95, 0.95),
+          new THREE.MeshStandardMaterial({ color: g.color, roughness: 0.4 })
+        );
+        const ribMat = new THREE.MeshStandardMaterial({
+          color: 0xffe066,
+          emissive: 0xb8860b,
+          emissiveIntensity: 0.45
+        });
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 0.18), ribMat);
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.02, 1.02), ribMat);
+        // Cute red-and-white Christmas parachute canopy above the falling present!
+        const canopy = new THREE.Mesh(
+          new THREE.SphereGeometry(1.05, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+          new THREE.MeshStandardMaterial({ color: 0xfff5f5, emissive: 0xff4b5c, emissiveIntensity: 0.35 })
+        );
+        canopy.position.y = 1.35;
+        mesh.add(box, r1, r2, canopy);
+        this.addGlowHalo(mesh, 0xffd76a, 2.8, 0, 0.4, 0, 0.55);
+        this.scene.add(mesh);
+        this.droppedGiftMeshes.set(g.id, mesh);
+      }
+      mesh.position.set(g.x, g.y, g.z);
+      mesh.rotation.y = sim.elapsed * 2.5 + g.id;
+      mesh.rotation.z = Math.sin(sim.elapsed * 5.5 + g.id) * 0.14;
+    }
+    for (const [id, mesh] of this.droppedGiftMeshes) {
+      if (!activeIds.has(id)) {
+        this.scene.remove(mesh);
+        this.droppedGiftMeshes.delete(id);
+      }
+    }
+  }
+
   private buildSantasWorkshopAndSleigh(): void {
     const workshop = new THREE.Group();
     workshop.position.set(0, 0, -42);
@@ -4898,6 +5368,239 @@ export class ChristmasRenderer3D {
     sleigh.position.set(0, 0, -46.5);
     this.scene.add(sleigh);
     this.santaSleighGroup = sleigh;
+
+    // 2. Giant Rotating Golden Clockwork Gears on Santa's Toy Factory Front Facade!
+    const gearGold = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: 0xb8860b,
+      emissiveIntensity: 0.55,
+      metalness: 0.65,
+      roughness: 0.25
+    });
+    for (const gx of [-3.7, 3.7]) {
+      const gear = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.22, 8, 10), gearGold);
+      gear.position.set(gx, 4.9, -51.55);
+      this.scene.add(gear);
+      this.workshopFacadeGears.push(gear);
+    }
+
+    // 3. Towering Candy-Striped NORTH POLE Milestone Signpost at (-8.2, 0, -43.5)!
+    const poleGroup = new THREE.Group();
+    poleGroup.position.set(-8.2, 0, -43.5);
+    const poleShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 5.2, 12), candyMat);
+    poleShaft.position.y = 2.6;
+    poleShaft.castShadow = true;
+    const poleOrb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), gearGold);
+    poleOrb.position.y = 5.45;
+    const npSignTex = createSignTexture("NORTH POLE", "0 Miles - Toy Factory!", "#ff4b5c");
+    const npSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 1.05),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: npSignTex, side: THREE.DoubleSide })
+    );
+    npSign.position.set(0, 4.2, 0.35);
+    poleGroup.add(poleShaft, poleOrb, npSign);
+    this.addGlowHalo(poleGroup, 0xffd76a, 3.2, 0, 5.45, 0, 0.65);
+    this.scene.add(poleGroup);
+
+    // 4. Official Glowing 3D "SANTA'S 2026 NICE LIST" Board at (8.4, 0, -43.5) featuring JOHN & LUKE!
+    const niceGroup = new THREE.Group();
+    niceGroup.position.set(8.4, 0, -43.5);
+    niceGroup.rotation.y = -0.28;
+    const frameWood = new THREE.MeshStandardMaterial({ color: 0x6b3f1f, roughness: 0.72 });
+    for (const px of [-1.85, 1.85]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.2, 8), frameWood);
+      post.position.set(px, 1.1, 0);
+      niceGroup.add(post);
+    }
+    const boardBack = new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.85, 0.24), frameWood);
+    boardBack.position.set(0, 3.05, 0);
+    boardBack.castShadow = true;
+    niceGroup.add(boardBack);
+
+    let niceTex: THREE.CanvasTexture | null = null;
+    if (typeof document !== "undefined") {
+      const nc = document.createElement("canvas");
+      nc.width = 512;
+      nc.height = 320;
+      const nctx = nc.getContext("2d");
+      if (nctx) {
+        nctx.fillStyle = "#fff9e6";
+        nctx.fillRect(0, 0, 512, 320);
+        nctx.strokeStyle = "#b91c1c";
+        nctx.lineWidth = 14;
+        nctx.strokeRect(10, 10, 492, 300);
+        nctx.fillStyle = "#b91c1c";
+        nctx.font = "bold 30px sans-serif";
+        nctx.textAlign = "center";
+        nctx.fillText("SANTA'S 2026 NICE LIST", 256, 56);
+        nctx.fillStyle = "#166534";
+        nctx.font = "bold 34px sans-serif";
+        nctx.fillText("#1  JOHN  - EXTRA NICE!", 256, 130);
+        nctx.fillStyle = "#1d4ed8";
+        nctx.fillText("#2  LUKE  - EXTRA NICE!", 256, 195);
+        nctx.fillStyle = "#b45309";
+        nctx.font = "bold 26px sans-serif";
+        nctx.fillText("#3  SABER - BEST HOLIDAY CAT!", 256, 256);
+        niceTex = new THREE.CanvasTexture(nc);
+        niceTex.colorSpace = THREE.SRGBColorSpace;
+      }
+    }
+    const niceFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 2.58),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: niceTex, side: THREE.DoubleSide })
+    );
+    niceFace.position.set(0, 3.05, 0.14);
+    niceGroup.add(niceFace);
+    this.addGlowHalo(niceGroup, 0xffd76a, 4.0, 0, 3.2, 0.3, 0.42);
+    this.scene.add(niceGroup);
+    this.hasNiceListBoard = true;
+
+    // 5. 3 Busy Sculpted 3D Workshop Elves cheering around Santa's Toy Factory!
+    const elfGreen = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.52 });
+    const elfRed = new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.48 });
+    const elfSkin = new THREE.MeshStandardMaterial({ color: 0xffd5b8, roughness: 0.6 });
+    const elfWhite = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.7 });
+    const elfCoords: [number, number, number][] = [
+      [-6.8, -46.2, 0.4],
+      [6.8, -46.2, -0.4],
+      [7.8, -51.0, -0.9]
+    ];
+    for (let i = 0; i < elfCoords.length; i += 1) {
+      const [ex, ez, rot] = elfCoords[i];
+      const elf = new THREE.Group();
+      elf.position.set(ex, 0, ez);
+      elf.rotation.y = rot;
+      const tunic = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.96, 10), i % 2 === 0 ? elfGreen : elfRed);
+      tunic.position.y = 0.56;
+      tunic.castShadow = true;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), elfSkin);
+      head.position.y = 1.18;
+      const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 6, 12), elfWhite);
+      hatBrim.rotation.x = Math.PI / 2;
+      hatBrim.position.y = 1.32;
+      const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.48, 8), i % 2 === 0 ? elfRed : elfGreen);
+      hatCone.position.set(0.04, 1.56, 0);
+      hatCone.rotation.z = -0.22;
+      const hatBell = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), gearGold);
+      hatBell.position.set(0.13, 1.8, 0);
+      const waveArm = new THREE.Group();
+      waveArm.position.set(0.3, 0.92, 0);
+      const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.28, 4, 6), i % 2 === 0 ? elfGreen : elfRed);
+      armMesh.position.y = 0.14;
+      waveArm.add(armMesh);
+      elf.add(tunic, head, hatBrim, hatCone, hatBell, waveArm);
+      this.scene.add(elf);
+      this.workshopElves.push({ group: elf, arm: waveArm, phase: i * 1.6 });
+    }
+
+    // 6. Live Moving 3D Toy Conveyor Belt & Gift Wrapping Machine at (SANTA_WRAPPER_X, SANTA_WRAPPER_Z)!
+    const conv = new THREE.Group();
+    conv.position.set(SANTA_WRAPPER_X, 0, SANTA_WRAPPER_Z);
+    const beltFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.85, 5.2),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.45, roughness: 0.45 })
+    );
+    beltFrame.position.y = 0.45;
+    beltFrame.castShadow = true;
+    const beltTop = new THREE.Mesh(
+      new THREE.BoxGeometry(1.22, 0.08, 5.0),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })
+    );
+    beltTop.position.y = 0.9;
+    conv.add(beltFrame, beltTop);
+
+    // Festive Golden Gift-Wrapping Archway over the Conveyor Belt!
+    for (const ax of [-0.76, 0.76]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.9, 0.65), elfRed);
+      col.position.set(ax, 1.5, 0);
+      conv.add(col);
+    }
+    const archTop = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.48, 0.78), elfRed);
+    archTop.position.set(0, 2.55, 0);
+    const archBow = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.09, 8, 14), gearGold);
+    archBow.position.set(0, 2.95, 0);
+    conv.add(archTop, archBow);
+
+    // 5 Animated Moving Toys & Wrapped Gifts gliding along the belt!
+    const toyColors = [0xd92638, 0x38bdf8, 0xffd76a, 0x4ade80, 0xc084fc];
+    for (let i = 0; i < 5; i += 1) {
+      const parcel = new THREE.Group();
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.56, 0.56),
+        new THREE.MeshStandardMaterial({ color: toyColors[i], roughness: 0.38 })
+      );
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.12), gearGold);
+      parcel.add(box, rib);
+      parcel.position.set(0, 1.24, -2.2 + i * 1.1);
+      conv.add(parcel);
+      this.conveyorToys.push({ mesh: parcel, offset: i / 5 });
+    }
+
+    const wrapSignTex = createSignTexture("GIFT WRAPPING MACHINE", "Press E to Wrap a Toy!", "#ffd76a");
+    const wrapSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 1.0),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: wrapSignTex, side: THREE.DoubleSide })
+    );
+    wrapSign.position.set(0, 3.85, 0);
+    conv.add(wrapSign);
+    this.addGlowHalo(conv, 0xffd76a, 3.4, 0, 2.5, 0, 0.45);
+    this.scene.add(conv);
+    this.hasToyConveyor = true;
+  }
+
+  private syncRudolphAndSantaProps(sim: ChristmasFpsSimulation): void {
+    // 1. Trotting & leaping Ranch Reindeer (Dasher, Dancer, Prancer)
+    const carrotBoost = sim.rudolphCarrotCheerTimer > 0;
+    for (const d of this.ranchReindeer) {
+      const a = sim.elapsed * (carrotBoost ? 1.85 : 0.72) + d.phase;
+      const nx = d.cx + Math.cos(a) * d.rx;
+      const nz = d.cz + Math.sin(a) * d.rz;
+      const leap = carrotBoost
+        ? 0.45 + Math.abs(Math.sin(sim.elapsed * 7.5 + d.phase)) * 1.55
+        : Math.abs(Math.sin(sim.elapsed * 4.5 + d.phase)) * 0.16;
+      d.group.position.set(nx, leap, nz);
+      d.group.rotation.y = Math.atan2(-Math.sin(a) * d.rx, Math.cos(a) * d.rz);
+    }
+    if (this.rudolphNoseLight && carrotBoost) {
+      this.rudolphNoseLight.intensity = 34 + Math.sin(sim.elapsed * 14) * 8;
+    }
+
+    // 2. Rotating Santa's Toy Factory Golden Facade Gears
+    for (let i = 0; i < this.workshopFacadeGears.length; i += 1) {
+      const dir = i % 2 === 0 ? 1 : -1;
+      const spd = sim.santaWrapAnimTimer > 0 ? 3.5 : 0.9;
+      this.workshopFacadeGears[i].rotation.z = sim.elapsed * spd * dir;
+    }
+
+    // 3. Cheering 3D Workshop Elves
+    const wrapping = sim.santaWrapAnimTimer > 0;
+    for (const e of this.workshopElves) {
+      e.group.position.y = wrapping
+        ? Math.abs(Math.sin(sim.elapsed * 10 + e.phase)) * 0.42
+        : Math.abs(Math.sin(sim.elapsed * 3.2 + e.phase)) * 0.08;
+      e.arm.rotation.z = -0.35 + Math.sin(sim.elapsed * (wrapping ? 13 : 5.0) + e.phase) * 0.55;
+    }
+
+    // 4. Moving 3D Toy Conveyor Belt Parcels
+    const beltSpeed = wrapping ? 0.55 : 0.16;
+    for (const t of this.conveyorToys) {
+      const cycle = (sim.elapsed * beltSpeed + t.offset) % 1;
+      t.mesh.position.z = -2.25 + cycle * 4.5;
+      t.mesh.rotation.y = sim.elapsed * 1.4 + t.offset * 6;
+    }
+
+    // 5. Spinning 3D Golden Cheese Windmill & Snapping Tom & Jerry Catapult Arm!
+    if (this.cheeseWindmillBlades) {
+      this.cheeseWindmillBlades.rotation.z = sim.elapsed * 0.95;
+    }
+    if (this.cheeseCatapultArm) {
+      if (sim.cheeseCatapultTimer > 0) {
+        const t = sim.cheeseCatapultTimer / 1.6;
+        this.cheeseCatapultArm.rotation.x = Math.sin(t * Math.PI) * 1.15;
+      } else {
+        this.cheeseCatapultArm.rotation.x = 0.08 + Math.sin(sim.elapsed * 2.4) * 0.04;
+      }
+    }
   }
 
   private buildMtGrinchSummitArena(): void {

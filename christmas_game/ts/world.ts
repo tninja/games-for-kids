@@ -12,6 +12,7 @@ import type {
   PawprintNode,
   RangeTarget,
   SecretLetter,
+  SleighChimney,
   SnowmanBuildPad,
   SonicRing,
   ZoneId
@@ -39,6 +40,8 @@ export const FOSTER_SAFEWAY_X = 43.9;
 export const FOSTER_SAFEWAY_Z = -21.9;
 export const FOSTER_SOCCER_X = 28.5;
 export const FOSTER_SOCCER_Z = -52.5;
+export const FOSTER_SCOREBOARD_X = 28.5;
+export const FOSTER_SCOREBOARD_Z = -56.2;
 export const CHURCH_X = -38.0;
 export const CHURCH_Z = 36.0;
 export const CHURCH_BELL_X = -37.2;
@@ -51,6 +54,14 @@ export const CHURCH_CHOIR_X = -29.8;
 export const CHURCH_CHOIR_Z = 36.4;
 export const CHURCH_NATIVITY_X = -43.5;
 export const CHURCH_NATIVITY_Z = 30.5;
+export const RUDOLPH_CARROT_X = -30.2;
+export const RUDOLPH_CARROT_Z = -26.8;
+export const SANTA_WRAPPER_X = 7.4;
+export const SANTA_WRAPPER_Z = -49.6;
+export const CABIN_CATAPULT_X = 36.2;
+export const CABIN_CATAPULT_Z = 5.4;
+export const CABIN_MILK_X = 41.2;
+export const CABIN_MILK_Z = 2.6;
 
 export function getFosterCityBridgeY(x: number, z: number): number {
   const dx = Math.abs(x - FOSTER_CITY_X);
@@ -69,6 +80,15 @@ export const FIREWORK_LAUNCHERS: readonly FireworkLauncher[] = [
 export const LANTERN_STANDS: readonly FireworkLauncher[] = [
   { id: "lantern_plaza", label: "Snowflake Village Plaza", x: 7.8, z: -8.6 },
   { id: "lantern_church", label: "Home of Christ Cupertino", x: -38.8, z: 27.2 }
+];
+
+export const SLEIGH_CHIMNEYS: readonly SleighChimney[] = [
+  { id: "chim_japan", label: "Japan Pagoda Rooftop", x: Math.sin(0.6) * 34, z: Math.cos(0.6) * 34 },
+  { id: "chim_cabin", label: "Cozy Cheese Cabin Chimney", x: Math.sin(1.6) * 34, z: Math.cos(1.6) * 34 },
+  { id: "chim_foster", label: "Foster City Waterfront", x: Math.sin(2.6) * 34, z: Math.cos(2.6) * 34 },
+  { id: "chim_jingle", label: "Jingle Bell Barn Chimney", x: Math.sin(3.65) * 34, z: Math.cos(3.65) * 34 },
+  { id: "chim_mc", label: "Minecraft Snow Fort", x: Math.sin(4.7) * 34, z: Math.cos(4.7) * 34 },
+  { id: "chim_church", label: "Home of Christ Courtyard", x: Math.sin(5.75) * 34, z: Math.cos(5.75) * 34 }
 ];
 export const EYE_HEIGHT = 1.65;
 export const PLAYER_RADIUS = 0.75;

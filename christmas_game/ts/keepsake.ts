@@ -11,6 +11,92 @@ export interface KeepsakeSpec {
   customNote: string;
 }
 
+export interface StickerEntry {
+  name: string;
+  unlocked: boolean;
+}
+
+export interface CertificateSpec {
+  width: number;
+  height: number;
+  title: string;
+  awardedTo: string;
+  summaryLine: string;
+  stickers: StickerEntry[];
+  unlockedCount: number;
+  customNote: string;
+}
+
+export function collectAlbumStickers(snap: GameSnapshot): StickerEntry[] {
+  const pairs: [string, boolean][] = [
+    ["John & Luke", true],
+    ["Saber (Plush)", true],
+    ["Rudolph", snap.squadUnlocked.includes("rudolph")],
+    ["Christmas Hippo", snap.squadUnlocked.includes("hippo")],
+    ["Tom & Jerry", snap.squadUnlocked.includes("tom")],
+    ["Charmander", snap.squadUnlocked.includes("charmander")],
+    ["Jigglypuff", snap.squadUnlocked.includes("jigglypuff")],
+    ["Mewtwo", snap.squadUnlocked.includes("mewtwo")],
+    ["Santa Claus", snap.santaGateUnlocked],
+    ["The Grinch (Redeemed)", snap.finaleUnlocked],
+    ["Minecraft 6-Pack", snap.discoveredZones.includes("minecraft_park") || snap.minecraftHits > 0],
+    ["Sonic, Tails, Knuckles & Amy", snap.discoveredZones.includes("seattle_sonic") || snap.sonicRingsCollected > 0],
+    ["Foster City Lagoon & Bridge", snap.discoveredZones.includes("foster_city") || snap.fosterBridgeRung],
+    ["Foster City Lagoon Sailor", snap.boatRidden],
+    ["Foster City Canada Geese", snap.geeseHonked],
+    ["Foster City Soccer Star", snap.soccerGoalsScored > 0],
+    ["60s Soccer Match Finisher", snap.soccerBestMatchGoals > 0],
+    ["Safeway Hot Cocoa Fan", snap.safewayCocoaBought],
+    ["Home of Christ Cupertino", snap.discoveredZones.includes("church_cupertino") || snap.churchChimesRung],
+    ["Christmas Eve Candlelight", snap.churchCandlesLit],
+    ["Home of Christ Choir", snap.churchChoirSung],
+    ["Church Foosball 3D", snap.foosballPlayed],
+    ["Church Foosball Champion", snap.foosballWon],
+    ["Wish Sky Lanterns", snap.lanternsReleased > 0],
+    ["Sleigh Gift Dropper", snap.sleighBestGifts > 0],
+    ["Rudolph's Carrot Buddy", snap.rudolphFedCarrots],
+    ["Santa's Chief Elf", snap.toysWrapped > 0],
+    ["Cartoon Catapult Prankster", snap.cheeseCatapultLaunched],
+    ["Warm Milk & Cheese Fan", snap.cabinMilkSipped],
+    ["World Tour Explorer (9/9)", snap.worldTourCompleted],
+    ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
+    ["Pikachu & Eevee", snap.pikachuEeveeMet],
+    ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
+    ["Gift Unwrapper (8/8)", snap.giftsOpened >= snap.giftsTotal],
+    ["Snow Range Sharpshooter", snap.sharpshooterUnlocked],
+    ["Polar Express Train Wave", snap.trainWaved],
+    ["Starlight Ice Skater", snap.skatedOnRink],
+    ["Candy Cane Slide Pro", snap.slidesRidden > 0],
+    ["Gingerbread Hunter (5/5)", snap.rainbowTreeShow],
+    ["2P Brothers Co-op Team", snap.coopPlayed]
+  ];
+  return pairs.map(([name, unlocked]) => ({ name, unlocked }));
+}
+
+export function buildCertificateSpec(
+  snap: GameSnapshot,
+  rawNote?: string,
+  bilingualCheer = false
+): CertificateSpec {
+  const stickers = collectAlbumStickers(snap);
+  const unlockedCount = stickers.filter((s) => s.unlocked).length;
+  return {
+    width: 1440,
+    height: 1080,
+    title: bilingualCheer
+      ? "2026 CHRISTMAS ADVENTURE CERTIFICATE - SHENG DAN KUAI LE!"
+      : "OFFICIAL 2026 CHRISTMAS ADVENTURE CERTIFICATE",
+    awardedTo: "Proudly Awarded to JOHN & LUKE (and Saber!)",
+    summaryLine:
+      `Ornaments ${snap.ornamentsCollected.length}/4 | World Tour ${snap.villageZonesVisited}/${snap.villageZonesTotal}` +
+      ` | Stickers ${unlockedCount}/${stickers.length}` +
+      ` | Soccer Best ${snap.soccerBestMatchGoals} | Sky Lanterns ${snap.lanternsReleased}`,
+    stickers,
+    unlockedCount,
+    customNote: sanitizeKeepsakeNote(rawNote)
+  };
+}
+
 export function sanitizeKeepsakeNote(raw?: string): string {
   if (!raw) return "";
   return raw.replace(/\s+/g, " ").trim().slice(0, 64);
@@ -62,6 +148,18 @@ export function buildKeepsakeSpec(
   }
   if (snap.lanternsReleased > 0) {
     highlights.push("Sky Lanterns");
+  }
+  if (snap.sleighBestGifts > 0) {
+    highlights.push(`Sleigh Gifts ${snap.sleighBestGifts}`);
+  }
+  if (snap.rudolphFedCarrots) {
+    highlights.push("Reindeer Ranch");
+  }
+  if (snap.toysWrapped > 0) {
+    highlights.push(`Chief Elf (${snap.toysWrapped})`);
+  }
+  if (snap.cheeseCatapultLaunched || snap.cabinMilkSipped) {
+    highlights.push("Cheese Windmill");
   }
   if (snap.worldTourCompleted) {
     highlights.push("World Tour 9/9");
@@ -337,6 +435,184 @@ export function captureFramedPhotoPng(
     const dataUrl = out.toDataURL("image/png");
     const link = document.createElement("a");
     link.download = "christmas-2026-photo.png";
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function renderCertificateCanvas(
+  snap: GameSnapshot,
+  customNote?: string,
+  bilingualCheer = false
+): Promise<HTMLCanvasElement | null> {
+  if (typeof document === "undefined") return null;
+  const spec = buildCertificateSpec(snap, customNote, bilingualCheer);
+  const canvas = document.createElement("canvas");
+  canvas.width = spec.width;
+  canvas.height = spec.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  // Warm printable parchment-cream backdrop with royal navy & gold ornamental border
+  const bg = ctx.createLinearGradient(0, 0, 0, spec.height);
+  bg.addColorStop(0, "#fffdf5");
+  bg.addColorStop(0.5, "#fef9e7");
+  bg.addColorStop(1, "#fdf3d7");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, spec.width, spec.height);
+
+  ctx.strokeStyle = "#162952";
+  ctx.lineWidth = 22;
+  ctx.strokeRect(24, 24, spec.width - 48, spec.height - 48);
+  ctx.strokeStyle = "#d99a00";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(46, 46, spec.width - 92, spec.height - 92);
+  ctx.strokeStyle = "#b91c1c";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(60, 60, spec.width - 120, spec.height - 120);
+
+  // Corner festive holly medallions
+  for (const [hx, hy] of [
+    [76, 76],
+    [spec.width - 76, 76],
+    [76, spec.height - 76],
+    [spec.width - 76, spec.height - 76]
+  ]) {
+    ctx.fillStyle = "#166534";
+    ctx.beginPath();
+    ctx.arc(hx, hy, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.arc(hx, hy, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Top Header Ribbon & Award Title
+  ctx.fillStyle = "#162952";
+  ctx.beginPath();
+  ctx.roundRect(210, 84, 1020, 58, 29);
+  ctx.fill();
+  ctx.strokeStyle = "#ffd76a";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffe585";
+  ctx.font = "bold 26px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(spec.title, spec.width / 2, 113);
+
+  ctx.fillStyle = "#9f1239";
+  ctx.font = "bold 46px sans-serif";
+  ctx.fillText(spec.awardedTo, spec.width / 2, 188);
+
+  ctx.fillStyle = "#1e3a5f";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText(spec.summaryLine, spec.width / 2, 236);
+
+  // Framed Family Photos flanking the Official Seal
+  const [treeImg, saberImg] = await Promise.all([
+    loadImageSafe("img/christmas_tree.jpg"),
+    loadImageSafe("img/saber_side.jpg")
+  ]);
+  drawFramedPhoto(ctx, treeImg, 96, 102, 104, 146);
+  drawFramedPhoto(ctx, saberImg, spec.width - 216, 102, 120, 146);
+
+  // Multi-column Sticker Showcase Grid (auto-fits all stickers cleanly above the wish banner!)
+  const cols = 5;
+  const rows = Math.max(1, Math.ceil(spec.stickers.length / cols));
+  const startX = 90;
+  const startY = 278;
+  const cellW = 244;
+  const gapX = 10;
+  const gapY = 7;
+  const cellH = Math.min(72, Math.floor((574 - (rows - 1) * gapY) / rows));
+
+  for (let i = 0; i < spec.stickers.length; i += 1) {
+    const st = spec.stickers[i];
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = startX + col * (cellW + gapX);
+    const y = startY + row * (cellH + gapY);
+
+    ctx.fillStyle = st.unlocked ? "#e8f8ef" : "#f1f5f9";
+    ctx.strokeStyle = st.unlocked ? "#16a34a" : "#cbd5e1";
+    ctx.lineWidth = st.unlocked ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, cellW, cellH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = st.unlocked ? "#14532d" : "#94a3b8";
+    ctx.font = st.unlocked ? "bold 16px sans-serif" : "15px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const prefix = st.unlocked ? "[*] " : "[ ] ";
+    const label = (prefix + st.name).slice(0, 26);
+    ctx.fillText(label, x + cellW / 2, y + cellH / 2);
+  }
+
+  // Custom Family Wish Banner
+  const wishText =
+    spec.customNote || "Merry Christmas 2026! May joy, kindness, and adventure shine all year long!";
+  ctx.fillStyle = "#162952";
+  ctx.beginPath();
+  ctx.roundRect(120, 868, 1200, 56, 18);
+  ctx.fill();
+  ctx.fillStyle = "#ffe585";
+  ctx.font = "italic bold 24px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`"${wishText}"`, spec.width / 2, 896);
+
+  // Official Santa & Saber Signatures + Gold Seal
+  ctx.strokeStyle = "#8a5b00";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(180, 972);
+  ctx.lineTo(500, 972);
+  ctx.moveTo(940, 972);
+  ctx.lineTo(1260, 972);
+  ctx.stroke();
+
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("Santa Claus & Rudolph", 340, 998);
+  ctx.fillText("Saber (Chief Holiday Cat)", 1100, 998);
+
+  // Golden Wax Seal in center bottom
+  ctx.fillStyle = "#d92638";
+  ctx.strokeStyle = "#ffd76a";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(spec.width / 2, 972, 42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#fff9e6";
+  ctx.font = "bold 17px sans-serif";
+  ctx.fillText("2026", spec.width / 2, 964);
+  ctx.font = "bold 13px sans-serif";
+  ctx.fillText("VERIFIED", spec.width / 2, 984);
+
+  return canvas;
+}
+
+export async function exportCertificatePng(
+  snap: GameSnapshot,
+  customNote?: string,
+  bilingualCheer = false
+): Promise<boolean> {
+  const canvas = await renderCertificateCanvas(snap, customNote, bilingualCheer);
+  if (!canvas || typeof document === "undefined") return false;
+  try {
+    const dataUrl = canvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.download = "christmas-2026-adventure-certificate-john-and-luke.png";
     link.href = dataUrl;
     document.body.appendChild(link);
     link.click();
