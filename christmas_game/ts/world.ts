@@ -1,11 +1,14 @@
 import type {
   CollectibleSnowflake,
   ColliderCircle,
+  GiftBoxItem,
+  GiftSurpriseKind,
   InteractiveTarget,
   JumpSpring,
   LandmarkSpec,
   MinecraftMob,
   PawprintNode,
+  RangeTarget,
   SecretLetter,
   SnowmanBuildPad,
   SonicRing,
@@ -13,6 +16,7 @@ import type {
 } from "./types";
 
 export const VILLAGE_RADIUS = 66;
+export const POLAR_TRAIN_RADIUS = 14.6;
 export const EYE_HEIGHT = 1.65;
 export const PLAYER_RADIUS = 0.75;
 export const MIN_PITCH = -0.32;
@@ -411,6 +415,81 @@ export function createInitialSnowmanPads(): SnowmanBuildPad[] {
     { id: "sm_pad_plaza", x: -8.8, z: 13.5, zone: "plaza", stage: 0 },
     { id: "sm_pad_cabin", x: 33.5, z: -10.0, zone: "cheese_cabin", stage: 0 },
     { id: "sm_pad_seattle", x: -9.2, z: 37.5, zone: "seattle_sonic", stage: 0 }
+  ];
+}
+
+export function createInitialGiftBoxes(): GiftBoxItem[] {
+  const colors = [0xd92638, 0x2b8a3e, 0x2b6cb0, 0xe89b1e, 0x9b5de5, 0xff5c8a, 0x0ea5e9, 0x16a34a];
+  const surprises: GiftSurpriseKind[] = [
+    "candy_boost",
+    "giant_fireworks",
+    "rainbow_snow",
+    "giggle_jingle"
+  ];
+  const boxes: GiftBoxItem[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2 + 0.35;
+    const dist = 5.05 + (i % 2) * 0.45;
+    boxes.push({
+      id: `gift_${i + 1}`,
+      x: Math.cos(a) * dist,
+      z: Math.sin(a) * dist,
+      angle: a,
+      width: 0.72 + (i % 3) * 0.14,
+      height: 0.62 + (i % 2) * 0.22,
+      color: colors[i % colors.length],
+      surprise: surprises[i % surprises.length],
+      opened: false,
+      openAnim: 0
+    });
+  }
+  return boxes;
+}
+
+export function createInitialRangeTargets(): RangeTarget[] {
+  return [
+    {
+      id: "range_target_1",
+      baseX: 19.2,
+      baseY: 1.9,
+      baseZ: -13.0,
+      x: 19.2,
+      y: 1.9,
+      z: -13.0,
+      slideAmp: 1.8,
+      slideSpeed: 1.4,
+      phase: 0,
+      radius: 0.95,
+      spinTimer: 0
+    },
+    {
+      id: "range_target_2",
+      baseX: 19.2,
+      baseY: 2.85,
+      baseZ: -10.0,
+      x: 19.2,
+      y: 2.85,
+      z: -10.0,
+      slideAmp: 2.3,
+      slideSpeed: 2.0,
+      phase: 1.7,
+      radius: 0.95,
+      spinTimer: 0
+    },
+    {
+      id: "range_target_3",
+      baseX: 19.2,
+      baseY: 2.05,
+      baseZ: -7.0,
+      x: 19.2,
+      y: 2.05,
+      z: -7.0,
+      slideAmp: 1.9,
+      slideSpeed: 1.65,
+      phase: 3.3,
+      radius: 0.95,
+      spinTimer: 0
+    }
   ];
 }
 

@@ -17,6 +17,8 @@ const {
   LANDMARKS,
   VILLAGE_RADIUS,
   buildKeepsakeSpec,
+  captureFramedPhotoPng,
+  formatSpokenLine,
   getVoiceProfile,
   loadGlbManifest,
   parseSaveData,
@@ -320,6 +322,14 @@ for (const name of [
   assert.ok(getVoiceProfile("Santa").pitch < 0.8, "Santa voice should be deep and jolly");
   assert.ok(getVoiceProfile("Sonic").rate > 1.1, "Sonic voice should be fast and energetic");
   assert.ok(getVoiceProfile("Jigglypuff").pitch > 1.3, "Jigglypuff voice should be bright and playful");
+  assert.ok(getVoiceProfile("Pikachu").pitch > 1.45, "Pikachu voice should be bright and electric");
+  assert.ok(getVoiceProfile("Polar Express").pitch < 0.85, "Polar Express conductor voice should be deep");
+  const bilingualLine = formatSpokenLine("Pikachu", "Happy Holidays!", true);
+  assert.ok(bilingualLine.includes("Pika-pika!"), "Speech formatter should prepend character catchphrase");
+  assert.ok(
+    bilingualLine.includes("Sheng Dan Kuai Le!"),
+    "Bilingual holiday cheer should append Sheng Dan Kuai Le!"
+  );
 
   const music = new HolidayMusic();
   assert.equal(CHRISTMAS_SONGS.length, 9);
@@ -711,6 +721,105 @@ for (const name of [
     assert.equal(restoredFun.coopPlayed, true);
     assert.equal(restoredFun.pikachuEeveeMet, true);
     assert.ok(restoredFun.springBounces >= 1);
+
+    // 15. Back-Follow Anti-Clip Camera + Photo Mode + 8 Interactive Unwrappable Plaza Gift Boxes!
+    assert.equal(funRenderer.getStats().giftBoxCount, 8, "8 interactive gift boxes must sit around Plaza Tree");
+    // Stand immediately north of center_tree facing North so back-follow camera would hit tree trunk -> anti-clip pulls in!
+    funSim.x = 0;
+    funSim.z = -5.2;
+    funSim.yaw = 0;
+    funRenderer.render(funSim);
+    assert.equal(
+      funRenderer.getStats().cameraClipClamped,
+      true,
+      "Back-follow camera must clamp forward when blocked by tree/building collider"
+    );
+    assert.ok(funRenderer.getStats().cameraDistanceFromHero < 4.5);
+
+    // Photo Mode: freezes walking while allowing smooth yaw/pitch framing!
+    assert.equal(funSim.togglePhotoMode(), true);
+    const frozenZ = funSim.z;
+    const beforeYaw = funSim.yaw;
+    funSim.step(0.05, { forward: 1, turnDelta: 0.35 });
+    funRenderer.render(funSim);
+    assert.equal(funSim.z, frozenZ, "Photo Mode must hold hero still while framing");
+    assert.ok(Math.abs(funSim.yaw - beforeYaw) > 0.2, "Photo Mode must allow orbiting camera angle");
+    assert.equal(captureFramedPhotoPng(null, "Snowflake Village Plaza"), false);
+    assert.equal(funSim.togglePhotoMode(), false);
+
+    // Unwrap all 8 Gift Boxes around the Giant Plaza Tree!
+    for (const box of funSim.giftBoxes) {
+      funSim.x = box.x * 1.35;
+      funSim.z = box.z * 1.35;
+      funSim.step(0.02, { interact: false });
+      funSim.step(0.02, { interact: true });
+      assert.equal(box.opened, true, `Gift box ${box.id} should unwrap on interact`);
+      funRenderer.render(funSim);
+    }
+    assert.equal(funSim.getSnapshot().giftsOpened, 8, "All 8 Plaza gift boxes should be opened");
+    assert.ok(funSim.rainbowSnowTimer > 0, "Rainbow Snowball gift should activate rainbowSnowTimer");
+    const ksGifts = buildKeepsakeSpec(funSim.getSnapshot(), "Merry 2026!");
+    assert.ok(ksGifts.highlightsLine.includes("Gifts 8/8"), "Keepsake postcard must display Gifts 8/8");
+    const giftSave = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(giftSave && giftSave.openedGifts && giftSave.openedGifts.length === 8);
+
+    // 16. Polar Express Mini Train (orbit + whistle wave) & Sliding Snow Target Range (5 bullseyes -> Sharpshooter!)
+    assert.equal(funRenderer.getStats().hasPolarExpressTrain, true, "Polar Express train must be built in 3D");
+    assert.equal(funRenderer.getStats().rangeTargetCount, 3, "3 sliding bullseye targets must exist in 3D");
+
+    const trainBefore = funSim.trainAngle;
+    funSim.step(0.05, {});
+    assert.notEqual(funSim.trainAngle, trainBefore, "Polar Express train must continuously orbit Plaza");
+
+    const tPos = funSim.getPolarTrainPos();
+    funSim.x = tPos.x;
+    funSim.z = tPos.z;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.trainWaved, true, "Boarding Polar Express must set trainWaved");
+    assert.equal(funSim.phase, "train_ride", "Interacting near Polar Express must board the train");
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "train_whistle"), "Boarding must blow train_whistle SFX");
+    assert.ok(funSim.snowballToast && funSim.snowballToast.includes("CHOO-CHOO"));
+    for (let i = 0; i < 6; i += 1) {
+      funSim.step(0.05, {});
+      funRenderer.render(funSim);
+    }
+    funSim.step(0.02, { interact: false });
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.phase, "explore", "Pressing E while riding Polar Express must hop off cleanly");
+
+    // Score 5 bullseyes on the sliding Snow Target Range to unlock Sharpshooter Firework Rain!
+    if (funSim.activeHero !== "luke") funSim.swapHero();
+    for (let shot = 0; shot < 5; shot += 1) {
+      for (let i = 0; i < 14; i += 1) funSim.step(0.04, {});
+      const rt = funSim.rangeTargets[shot % funSim.rangeTargets.length];
+      funSim.x = rt.x - 6.0;
+      funSim.z = rt.z;
+      funSim.yaw = Math.PI / 2; // Facing East (+X) straight at the sliding range target!
+      funSim.pitch = 0.08;
+      funSim.step(0.01, {});
+      funSim.step(0.02, { action: true });
+      for (let i = 0; i < 30; i += 1) {
+        funSim.step(0.025, {});
+        funRenderer.render(funSim);
+      }
+    }
+    assert.ok(funSim.rangeHits >= 5, `Expected >=5 range hits, got ${funSim.rangeHits}`);
+    assert.equal(funSim.sharpshooterUnlocked, true, "5 bullseye hits must unlock Sharpshooter");
+    assert.ok(funSim.rangeFireworksTimer > 2.0, "Unlocking Sharpshooter must launch celebratory fireworks");
+
+    const ksFinal = buildKeepsakeSpec(funSim.getSnapshot(), "Best Christmas!", true);
+    assert.ok(ksFinal.headline.includes("Sheng Dan Kuai Le!"), "Bilingual keepsake headline should include Mandarin cheer");
+    assert.ok(ksFinal.highlightsLine.includes("Sharpshooter"));
+    assert.ok(ksFinal.highlightsLine.includes("Polar Express"));
+
+    const saved16 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved16 && saved16.sharpshooterUnlocked === true && saved16.trainWaved === true);
+    const restored16 = new ChristmasFpsSimulation();
+    restored16.applySave(saved16);
+    assert.equal(restored16.sharpshooterUnlocked, true);
+    assert.equal(restored16.trainWaved, true);
   }
 }
 

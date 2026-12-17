@@ -170,6 +170,14 @@ export class HolidayAudio {
         this.tone(1318.5, 0.11, "sine", 0.13, now);
         this.tone(1975.5, 0.24, "sine", 0.13, now + 0.075);
         break;
+      case "train_whistle":
+        // Warm festive two-puff Polar Express steam whistle ("Choo-Choo!")
+        this.tone(587.33, 0.18, "triangle", 0.11, now);
+        this.tone(739.99, 0.18, "sine", 0.09, now);
+        this.tone(587.33, 0.34, "triangle", 0.12, now + 0.22);
+        this.tone(739.99, 0.34, "sine", 0.1, now + 0.22);
+        this.tone(880.0, 0.34, "sine", 0.08, now + 0.22);
+        break;
       case "finale_fanfare":
         this.tone(523.25, 0.15, "triangle", 0.14, now);
         this.tone(659.25, 0.15, "triangle", 0.14, now + 0.14);

@@ -46,7 +46,9 @@ var __ChristmasFpsGame = (() => {
     VILLAGE_RADIUS: () => VILLAGE_RADIUS,
     WALK_SPEED: () => WALK_SPEED,
     buildKeepsakeSpec: () => buildKeepsakeSpec,
+    captureFramedPhotoPng: () => captureFramedPhotoPng,
     exportKeepsakePng: () => exportKeepsakePng,
+    formatSpokenLine: () => formatSpokenLine,
     getVoiceProfile: () => getVoiceProfile,
     loadGlbManifest: () => loadGlbManifest,
     parseSaveData: () => parseSaveData,
@@ -208,6 +210,13 @@ var __ChristmasFpsGame = (() => {
         case "sonic_ring":
           this.tone(1318.5, 0.11, "sine", 0.13, now);
           this.tone(1975.5, 0.24, "sine", 0.13, now + 0.075);
+          break;
+        case "train_whistle":
+          this.tone(587.33, 0.18, "triangle", 0.11, now);
+          this.tone(739.99, 0.18, "sine", 0.09, now);
+          this.tone(587.33, 0.34, "triangle", 0.12, now + 0.22);
+          this.tone(739.99, 0.34, "sine", 0.1, now + 0.22);
+          this.tone(880, 0.34, "sine", 0.08, now + 0.22);
           break;
         case "finale_fanfare":
           this.tone(523.25, 0.15, "triangle", 0.14, now);
@@ -476,6 +485,7 @@ var __ChristmasFpsGame = (() => {
 
   // christmas_game/ts/world.ts
   var VILLAGE_RADIUS = 66;
+  var POLAR_TRAIN_RADIUS = 14.6;
   var EYE_HEIGHT = 1.65;
   var PLAYER_RADIUS = 0.75;
   var MIN_PITCH = -0.32;
@@ -856,6 +866,79 @@ var __ChristmasFpsGame = (() => {
       { id: "sm_pad_seattle", x: -9.2, z: 37.5, zone: "seattle_sonic", stage: 0 }
     ];
   }
+  function createInitialGiftBoxes() {
+    const colors = [14231096, 2853438, 2845872, 15244062, 10182117, 16735370, 959977, 1483594];
+    const surprises = [
+      "candy_boost",
+      "giant_fireworks",
+      "rainbow_snow",
+      "giggle_jingle"
+    ];
+    const boxes = [];
+    for (let i = 0; i < 8; i += 1) {
+      const a = i / 8 * Math.PI * 2 + 0.35;
+      const dist = 5.05 + i % 2 * 0.45;
+      boxes.push({
+        id: `gift_${i + 1}`,
+        x: Math.cos(a) * dist,
+        z: Math.sin(a) * dist,
+        angle: a,
+        width: 0.72 + i % 3 * 0.14,
+        height: 0.62 + i % 2 * 0.22,
+        color: colors[i % colors.length],
+        surprise: surprises[i % surprises.length],
+        opened: false,
+        openAnim: 0
+      });
+    }
+    return boxes;
+  }
+  function createInitialRangeTargets() {
+    return [
+      {
+        id: "range_target_1",
+        baseX: 19.2,
+        baseY: 1.9,
+        baseZ: -13,
+        x: 19.2,
+        y: 1.9,
+        z: -13,
+        slideAmp: 1.8,
+        slideSpeed: 1.4,
+        phase: 0,
+        radius: 0.95,
+        spinTimer: 0
+      },
+      {
+        id: "range_target_2",
+        baseX: 19.2,
+        baseY: 2.85,
+        baseZ: -10,
+        x: 19.2,
+        y: 2.85,
+        z: -10,
+        slideAmp: 2.3,
+        slideSpeed: 2,
+        phase: 1.7,
+        radius: 0.95,
+        spinTimer: 0
+      },
+      {
+        id: "range_target_3",
+        baseX: 19.2,
+        baseY: 2.05,
+        baseZ: -7,
+        x: 19.2,
+        y: 2.05,
+        z: -7,
+        slideAmp: 1.9,
+        slideSpeed: 1.65,
+        phase: 3.3,
+        radius: 0.95,
+        spinTimer: 0
+      }
+    ];
+  }
   function buildPawprintTrail(targetZone) {
     const landmark = LANDMARK_BY_ID[targetZone];
     const startX = 0;
@@ -905,6 +988,7 @@ var __ChristmasFpsGame = (() => {
     constructor() {
       this.phase = "title";
       this.coopMode = false;
+      this.photoMode = false;
       this.activeHero = "john";
       this.x = 0;
       this.z = 11.5;
@@ -926,6 +1010,12 @@ var __ChristmasFpsGame = (() => {
       this.coopPlayed = false;
       this.pikachuEeveeMet = false;
       this.japanBuddyCheerTimer = 0;
+      this.rainbowSnowTimer = 0;
+      this.trainAngle = 0.4;
+      this.trainWaved = false;
+      this.rangeHits = 0;
+      this.sharpshooterUnlocked = false;
+      this.rangeFireworksTimer = 0;
       this.currentZone = "plaza";
       this.trackedZone = "jingle_square";
       this.discoveredZones = /* @__PURE__ */ new Set(["plaza"]);
@@ -959,6 +1049,8 @@ var __ChristmasFpsGame = (() => {
       this.sonicRings = createInitialSonicRings();
       this.jumpSprings = createInitialJumpSprings();
       this.snowmanPads = createInitialSnowmanPads();
+      this.giftBoxes = createInitialGiftBoxes();
+      this.rangeTargets = createInitialRangeTargets();
       this.minecraftHits = 0;
       this.mcChallengeActive = false;
       this.mcChallengeTimer = 0;
@@ -1145,6 +1237,14 @@ var __ChristmasFpsGame = (() => {
       this.sonicRings = createInitialSonicRings();
       this.jumpSprings = createInitialJumpSprings();
       this.snowmanPads = createInitialSnowmanPads();
+      this.giftBoxes = createInitialGiftBoxes();
+      this.rangeTargets = createInitialRangeTargets();
+      this.photoMode = false;
+      this.rainbowSnowTimer = 0;
+      this.trainWaved = false;
+      this.rangeHits = 0;
+      this.sharpshooterUnlocked = false;
+      this.rangeFireworksTimer = 0;
       this.jumpY = 0;
       this.jumpVy = 0;
       this.p2JumpY = 0;
@@ -1210,6 +1310,18 @@ var __ChristmasFpsGame = (() => {
       for (let i = 0; i < savedSnowmen; i += 1) {
         this.snowmanPads[i].stage = 3;
       }
+      if (Array.isArray(save.openedGifts)) {
+        for (const gId of save.openedGifts) {
+          const box = this.giftBoxes.find((g) => g.id === gId);
+          if (box) {
+            box.opened = true;
+            box.openAnim = 1;
+          }
+        }
+      }
+      this.rangeHits = save.rangeHits ?? 0;
+      this.sharpshooterUnlocked = save.sharpshooterUnlocked === true || this.rangeHits >= 5;
+      this.trainWaved = save.trainWaved === true;
       this.syncCompletedQuestWorldFlags();
       this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
       if (this.santaGateUnlocked) {
@@ -1240,6 +1352,10 @@ var __ChristmasFpsGame = (() => {
         springBounces: this.springBounces,
         coopPlayed: this.coopPlayed,
         pikachuEeveeMet: this.pikachuEeveeMet,
+        openedGifts: this.giftBoxes.filter((g) => g.opened).map((g) => g.id),
+        rangeHits: this.rangeHits,
+        sharpshooterUnlocked: this.sharpshooterUnlocked,
+        trainWaved: this.trainWaved,
         santaGateUnlocked: this.santaGateUnlocked,
         act4Stage: this.act4Stage,
         finaleUnlocked: this.finaleUnlocked,
@@ -1284,6 +1400,59 @@ var __ChristmasFpsGame = (() => {
     toggleCoopMode() {
       this.setCoopMode(!this.coopMode);
       return this.coopMode;
+    }
+    setPhotoMode(enabled) {
+      if (enabled && this.phase !== "explore" && this.phase !== "grinch_showdown" && this.phase !== "sleigh_tour" && this.phase !== "train_ride") {
+        return;
+      }
+      this.photoMode = enabled;
+      if (enabled) {
+        this.dialogue = null;
+        this.pushSound("discover");
+      }
+    }
+    togglePhotoMode() {
+      this.setPhotoMode(!this.photoMode);
+      return this.photoMode;
+    }
+    getPolarTrainPos() {
+      return {
+        x: Math.cos(this.trainAngle) * POLAR_TRAIN_RADIUS,
+        z: Math.sin(this.trainAngle) * POLAR_TRAIN_RADIUS
+      };
+    }
+    startTrainRide() {
+      if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      const trainPos = this.getPolarTrainPos();
+      this.trainWaved = true;
+      this.saveDirty = true;
+      this.phase = "train_ride";
+      this.pushSound("train_whistle");
+      this.pushVfx({ kind: "burst", x: trainPos.x, y: 2.6, z: trainPos.z, color: 16766826, scale: 3.8 });
+      this.pushVfx({ kind: "voxel_snow_burst", x: trainPos.x, y: 2.8, z: trainPos.z, color: 16777215, scale: 3 });
+      this.dialogue = {
+        speaker: "Polar Express",
+        text: "CHOO-CHOO! All aboard! Enjoy the cozy Polar Express lantern ride around Snowflake Tree - press E anytime to hop off!",
+        portrait: "img/christmas_tree.jpg",
+        accent: "#ffd76a"
+      };
+      this.snowballToast = "CHOO-CHOO! Riding the Polar Express around Snowflake Village Plaza!";
+      this.snowballToastTimer = 3.2;
+    }
+    endTrainRide() {
+      if (this.phase !== "train_ride") return;
+      const coachAngle = this.trainAngle - 0.19;
+      this.phase = "explore";
+      this.photoMode = false;
+      this.x = Math.cos(coachAngle) * (POLAR_TRAIN_RADIUS - 2.6);
+      this.z = Math.sin(coachAngle) * (POLAR_TRAIN_RADIUS - 2.6);
+      this.jumpY = 0;
+      this.jumpVy = 0;
+      this.currentZone = "plaza";
+      this.dialogue = null;
+      this.snowballToast = "Hopped off the Polar Express back onto Snowflake Village Plaza!";
+      this.snowballToastTimer = 2.6;
+      this.pushSound("discover");
     }
     startSleighTour() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
@@ -1476,6 +1645,18 @@ var __ChristmasFpsGame = (() => {
       this.speedBoostTimer = Math.max(0, this.speedBoostTimer - dt);
       this.seattleFireworksTimer = Math.max(0, this.seattleFireworksTimer - dt);
       this.japanBuddyCheerTimer = Math.max(0, this.japanBuddyCheerTimer - dt);
+      this.rainbowSnowTimer = Math.max(0, this.rainbowSnowTimer - dt);
+      this.rangeFireworksTimer = Math.max(0, this.rangeFireworksTimer - dt);
+      this.trainAngle = normalizeAngle(this.trainAngle + dt * 0.26);
+      for (const rt of this.rangeTargets) {
+        rt.z = rt.baseZ + Math.sin(this.elapsed * rt.slideSpeed + rt.phase) * rt.slideAmp;
+        rt.spinTimer = Math.max(0, rt.spinTimer - dt);
+      }
+      for (const box of this.giftBoxes) {
+        if (box.opened && box.openAnim < 1) {
+          box.openAnim = Math.min(1, box.openAnim + dt * 2.6);
+        }
+      }
       if (this.seattleLapActive && this.phase === "explore") {
         this.seattleLapTime += dt;
       }
@@ -1519,7 +1700,36 @@ var __ChristmasFpsGame = (() => {
         }
         return;
       }
+      if (this.phase === "train_ride") {
+        const coachAngle = this.trainAngle - 0.19;
+        this.x = Math.cos(coachAngle) * POLAR_TRAIN_RADIUS;
+        this.z = Math.sin(coachAngle) * POLAR_TRAIN_RADIUS;
+        if (this.photoMode) {
+          if (merged.turnDelta !== 0) {
+            this.yaw = normalizeAngle(this.yaw + merged.turnDelta);
+          }
+          if (merged.pitchDelta !== 0) {
+            this.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, this.pitch + merged.pitchDelta));
+          }
+        } else {
+          this.yaw = normalizeAngle(Math.atan2(-Math.sin(coachAngle), -Math.cos(coachAngle)));
+          this.pitch = 0.04;
+        }
+        if (interactPressed) {
+          this.endTrainRide();
+        }
+        return;
+      }
       if (this.phase !== "explore" && this.phase !== "grinch_showdown") return;
+      if (this.photoMode) {
+        if (merged.turnDelta !== 0) {
+          this.yaw = normalizeAngle(this.yaw + merged.turnDelta);
+        }
+        if (merged.pitchDelta !== 0) {
+          this.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, this.pitch + merged.pitchDelta));
+        }
+        return;
+      }
       if (swapPressed) this.swapHero();
       if (saberPressed) this.askSaberForHint();
       if (merged.comboIndex !== 0) {
@@ -1599,6 +1809,7 @@ var __ChristmasFpsGame = (() => {
       return {
         phase: this.phase,
         coopMode: this.coopMode,
+        photoMode: this.photoMode,
         activeHero: this.activeHero,
         x: this.x,
         z: this.z,
@@ -1612,6 +1823,12 @@ var __ChristmasFpsGame = (() => {
         springBounces: this.springBounces,
         coopPlayed: this.coopPlayed,
         pikachuEeveeMet: this.pikachuEeveeMet,
+        rainbowSnowTimer: this.rainbowSnowTimer,
+        giftsOpened: this.giftBoxes.filter((g) => g.opened).length,
+        giftsTotal: this.giftBoxes.length,
+        rangeHits: this.rangeHits,
+        sharpshooterUnlocked: this.sharpshooterUnlocked,
+        trainWaved: this.trainWaved,
         currentZone: this.currentZone,
         trackedZone: this.trackedZone,
         discoveredZones: [...this.discoveredZones],
@@ -2128,6 +2345,21 @@ var __ChristmasFpsGame = (() => {
             }
           }
         }
+        for (const rt of this.rangeTargets) {
+          const dx = rt.x - this.x;
+          const dz = rt.z - this.z;
+          const horizDist = Math.hypot(dx, dz);
+          if (horizDist < 0.8 || horizDist > 34) continue;
+          const dot = (dx * fwdX + dz * fwdZ) / horizDist;
+          const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
+          if (angle <= AIM_ASSIST_CONE) {
+            const score = angle * 10 + horizDist * 0.12 + 0.1;
+            if (score < bestScore) {
+              bestScore = score;
+              bestId = rt.id;
+            }
+          }
+        }
       }
       this.aimTargetId = bestId;
     }
@@ -2153,6 +2385,17 @@ var __ChristmasFpsGame = (() => {
       if ((this.act4Stage === "ready_takeoff" || this.finaleUnlocked) && Math.hypot(this.x - 0, this.z - -46.5) <= 9.5) {
         this.interactPrompt = "Board Santa's Sleigh (E)";
         return;
+      }
+      const trainPos = this.getPolarTrainPos();
+      if (Math.hypot(this.x - trainPos.x, this.z - trainPos.z) <= 6) {
+        this.interactPrompt = "Ride Polar Express (E)";
+        return;
+      }
+      for (const box of this.giftBoxes) {
+        if (!box.opened && Math.hypot(this.x - box.x, this.z - box.z) <= 3.9) {
+          this.interactPrompt = "Open Christmas Gift (E)";
+          return;
+        }
       }
       for (const pad of this.snowmanPads) {
         if (pad.stage < 3 && Math.hypot(this.x - pad.x, this.z - pad.z) <= 5) {
@@ -2204,6 +2447,17 @@ var __ChristmasFpsGame = (() => {
       if ((this.act4Stage === "ready_takeoff" || this.finaleUnlocked) && Math.hypot(this.x - 0, this.z - -46.5) <= 10.5) {
         this.startSleighFlight();
         return;
+      }
+      const trainPos = this.getPolarTrainPos();
+      if (Math.hypot(this.x - trainPos.x, this.z - trainPos.z) <= 6.5) {
+        this.startTrainRide();
+        return;
+      }
+      for (const box of this.giftBoxes) {
+        if (!box.opened && Math.hypot(this.x - box.x, this.z - box.z) <= 4.3) {
+          this.openGiftBox(box);
+          return;
+        }
       }
       for (const pad of this.snowmanPads) {
         if (pad.stage < 3 && Math.hypot(this.x - pad.x, this.z - pad.z) <= 5.4) {
@@ -2502,6 +2756,60 @@ var __ChristmasFpsGame = (() => {
         this.snowballToastTimer = 3.5;
       }
     }
+    openGiftBox(box) {
+      if (box.opened) return;
+      box.opened = true;
+      box.openAnim = 0.05;
+      this.saveDirty = true;
+      const openedCount = this.giftBoxes.filter((g) => g.opened).length;
+      this.pushVfx({ kind: "shockwave", x: box.x, y: 0.9, z: box.z, color: 16766826, scale: 5.5 });
+      this.pushVfx({ kind: "burst", x: box.x, y: 1.4, z: box.z, color: box.color, scale: 4 });
+      if (box.surprise === "candy_boost") {
+        this.speedBoostTimer = Math.max(this.speedBoostTimer, 6);
+        this.pushSound("sonic_ring");
+        this.snowballToast = `GIFT ${openedCount}/${this.giftBoxes.length}: Candy Cane Turbo! 6s Super Speed Boost!`;
+      } else if (box.surprise === "giant_fireworks") {
+        this.pushSound("finale_fanfare");
+        this.pushVfx({ kind: "heart_bloom", x: 0, y: 15, z: 0, color: 16730999, scale: 9 });
+        this.pushVfx({ kind: "heart_bloom", x: 5, y: 17, z: 3, color: 16766826, scale: 8.5 });
+        this.pushVfx({ kind: "heart_bloom", x: -5, y: 16, z: -3, color: 3718648, scale: 8.5 });
+        this.snowballToast = `GIFT ${openedCount}/${this.giftBoxes.length}: GIANT CHRISTMAS TREE FIREWORKS!`;
+      } else if (box.surprise === "rainbow_snow") {
+        this.rainbowSnowTimer = 12;
+        this.pushSound("quest_complete");
+        this.pushVfx({ kind: "burst", x: box.x, y: 1.8, z: box.z, color: 12616956, scale: 4.5 });
+        this.snowballToast = `GIFT ${openedCount}/${this.giftBoxes.length}: RAINBOW SNOWBALL POWER for 12s!`;
+      } else {
+        this.saberHintTimer = Math.max(this.saberHintTimer, 5);
+        this.pushSound("bell");
+        this.pushSound("saber_roar");
+        this.pushVfx({ kind: "voxel_snow_burst", x: box.x, y: 1.4, z: box.z, color: 16777215, scale: 4 });
+        this.snowballToast = `GIFT ${openedCount}/${this.giftBoxes.length}: Jingle Giggle Surprise! Saber dances with joy!`;
+      }
+      this.snowballToastTimer = 3.6;
+    }
+    handleRangeTargetHit(rt) {
+      rt.spinTimer = 1.05;
+      this.rangeHits += 1;
+      this.saveDirty = true;
+      this.pushSound("bell");
+      this.pushSound("collect");
+      this.pushVfx({ kind: "burst", x: rt.x, y: rt.y, z: rt.z, color: 16766826, scale: 3.4 });
+      this.pushVfx({ kind: "shockwave", x: rt.x, y: rt.y, z: rt.z, color: 16730972, scale: 4.5 });
+      if (this.rangeHits >= 5 && !this.sharpshooterUnlocked) {
+        this.sharpshooterUnlocked = true;
+        this.rangeFireworksTimer = 4.2;
+        this.pushSound("finale_fanfare");
+        this.pushVfx({ kind: "heart_bloom", x: rt.x, y: 12, z: rt.z, color: 16730999, scale: 8.5 });
+        this.pushVfx({ kind: "heart_bloom", x: rt.x - 3, y: 14, z: rt.z + 3, color: 16766826, scale: 8 });
+        this.pushVfx({ kind: "heart_bloom", x: rt.x + 2, y: 13, z: rt.z - 3, color: 3718648, scale: 8 });
+        this.snowballToast = "SHARPSHOOTER! 5 Bullseyes on the Snow Target Range! Firework Rain!";
+        this.snowballToastTimer = 4.5;
+      } else {
+        this.snowballToast = this.sharpshooterUnlocked ? `BULLSEYE! Snow Range Score: ${this.rangeHits}!` : `BULLSEYE! Snow Target Range: ${this.rangeHits}/5 for Firework Rain!`;
+        this.snowballToastTimer = 2.4;
+      }
+    }
     updateSnowflakes() {
       for (const sf of this.snowflakes) {
         if (sf.collected || !sf.revealed) continue;
@@ -2543,6 +2851,12 @@ var __ChristmasFpsGame = (() => {
         for (const pad of this.snowmanPads) {
           if (pad.stage < 3 && Math.hypot(pad.x - this.x, pad.z - this.z) <= 4.6) {
             this.advanceSnowmanPad(pad);
+            break;
+          }
+        }
+        for (const box of this.giftBoxes) {
+          if (!box.opened && Math.hypot(box.x - this.x, box.z - this.z) <= 4) {
+            this.openGiftBox(box);
             break;
           }
         }
@@ -2685,6 +2999,7 @@ var __ChristmasFpsGame = (() => {
       if (this.aimTargetId) {
         const target = kind === "snowball" ? this.targets.find((item) => item.id === this.aimTargetId && item.visible) : void 0;
         const mob = !target ? this.minecraftMobs.find((m) => m.id === this.aimTargetId) : void 0;
+        const rangeT = !target && !mob ? this.rangeTargets.find((r) => r.id === this.aimTargetId) : void 0;
         if (target) {
           const dx = target.x - this.x;
           const dy = target.y - (EYE_HEIGHT - 0.15);
@@ -2699,6 +3014,16 @@ var __ChristmasFpsGame = (() => {
           const dx = mob.x - this.x;
           const dy = 1.45 - (EYE_HEIGHT - 0.15);
           const dz = mob.z - this.z;
+          const len2 = Math.hypot(dx, dy, dz);
+          if (len2 > 0.1) {
+            dirX = dx / len2;
+            dirY = dy / len2;
+            dirZ = dz / len2;
+          }
+        } else if (rangeT) {
+          const dx = rangeT.x - this.x;
+          const dy = rangeT.y - (EYE_HEIGHT - 0.15);
+          const dz = rangeT.z - this.z;
           const len2 = Math.hypot(dx, dy, dz);
           if (len2 > 0.1) {
             dirX = dx / len2;
@@ -2765,6 +3090,17 @@ var __ChristmasFpsGame = (() => {
             if (distXZ <= mob.radius + hitPad && ball.y >= 0.15 && ball.y <= 3.2) {
               hit = true;
               this.handleMinecraftSnowballHit(mob, ball);
+              break;
+            }
+          }
+        }
+        if (!hit && this.phase === "explore") {
+          const pad = ball.kind === "shovel_snow" ? 0.75 : 0.5;
+          for (const rt of this.rangeTargets) {
+            const dist = Math.hypot(ball.x - rt.x, ball.y - rt.y, ball.z - rt.z);
+            if (dist <= rt.radius + pad) {
+              hit = true;
+              this.handleRangeTargetHit(rt);
               break;
             }
           }
@@ -40034,6 +40370,7 @@ void main() {
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
+    if (sim.photoMode) return;
     if (sim.phase !== "explore" && sim.phase !== "grinch_showdown") return;
     drawCrosshair(ctx, w, h, sim);
     if (sim.phase === "explore") {
@@ -40144,10 +40481,11 @@ void main() {
     if (!raw) return "";
     return raw.replace(/\s+/g, " ").trim().slice(0, 64);
   }
-  function buildKeepsakeSpec(snap, rawNote) {
+  function buildKeepsakeSpec(snap, rawNote, bilingualCheer = false) {
     const squadNames = snap.squadUnlocked.length > 0 ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ") : "Saber, Santa, Rudolph, Hippo, Tom & Jerry, Pokemon Trio";
     const highlights = [
       `Snowmen ${snap.snowmenBuilt}/${snap.snowmenTotal}`,
+      `Gifts ${snap.giftsOpened}/${snap.giftsTotal}`,
       `Springs ${snap.springBounces}`
     ];
     if (snap.discoveredZones.includes("ice_cavern") || snap.pikachuEeveeMet) {
@@ -40155,6 +40493,12 @@ void main() {
     }
     if (snap.coopPlayed) {
       highlights.push("2P Co-op Badge");
+    }
+    if (snap.sharpshooterUnlocked) {
+      highlights.push("Sharpshooter");
+    }
+    if (snap.trainWaved) {
+      highlights.push("Polar Express");
     }
     if (snap.mcTrophyUnlocked) {
       highlights.push("MC Trophy");
@@ -40165,7 +40509,7 @@ void main() {
     return {
       width: 1080,
       height: 1440,
-      headline: "Merry Christmas 2026, John & Luke!",
+      headline: bilingualCheer ? "Merry Christmas 2026 - Sheng Dan Kuai Le!" : "Merry Christmas 2026, John & Luke!",
       subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
       squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`,
       highlightsLine: `2026 Highlights: ${highlights.join(" | ")}`,
@@ -40184,9 +40528,9 @@ void main() {
       img.src = url;
     });
   }
-  async function renderKeepsakeCanvas(snap, customNote) {
+  async function renderKeepsakeCanvas(snap, customNote, bilingualCheer = false) {
     if (typeof document === "undefined") return null;
-    const spec = buildKeepsakeSpec(snap, customNote);
+    const spec = buildKeepsakeSpec(snap, customNote, bilingualCheer);
     const canvas = document.createElement("canvas");
     canvas.width = spec.width;
     canvas.height = spec.height;
@@ -40289,13 +40633,65 @@ void main() {
     }
     ctx.restore();
   }
-  async function exportKeepsakePng(snap, customNote) {
-    const canvas = await renderKeepsakeCanvas(snap, customNote);
+  async function exportKeepsakePng(snap, customNote, bilingualCheer = false) {
+    const canvas = await renderKeepsakeCanvas(snap, customNote, bilingualCheer);
     if (!canvas || typeof document === "undefined") return false;
     try {
       const dataUrl = canvas.toDataURL("image/png");
       const link = document.createElement("a");
       link.download = "merry-christmas-2026-john-and-luke.png";
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function captureFramedPhotoPng(sourceCanvas, zoneName, bilingualCheer = false) {
+    if (!sourceCanvas || typeof document === "undefined") return false;
+    const out = document.createElement("canvas");
+    out.width = 1280;
+    out.height = 720;
+    const ctx = out.getContext("2d");
+    if (!ctx) return false;
+    ctx.fillStyle = "#0b1a3d";
+    ctx.fillRect(0, 0, out.width, out.height);
+    try {
+      ctx.drawImage(sourceCanvas, 26, 26, out.width - 52, out.height - 110);
+    } catch {
+      return false;
+    }
+    ctx.strokeStyle = "#ffd76a";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(22, 22, out.width - 44, out.height - 44);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(32, 32, out.width - 64, out.height - 122);
+    ctx.fillStyle = "#fff8dc";
+    for (const [cx, cy] of [
+      [54, 54],
+      [out.width - 54, 54],
+      [54, out.height - 110],
+      [out.width - 54, out.height - 110]
+    ]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(12, 26, 56, 0.94)";
+    ctx.fillRect(28, out.height - 82, out.width - 56, 54);
+    ctx.fillStyle = "#ffe478";
+    ctx.font = "bold 28px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const captionPrefix = bilingualCheer ? "MERRY CHRISTMAS 2026 (SHENG DAN KUAI LE!)" : "MERRY CHRISTMAS 2026 - JOHN & LUKE";
+    ctx.fillText(`${captionPrefix}  |  ${zoneName}`, out.width / 2, out.height - 55);
+    try {
+      const dataUrl = out.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.download = "christmas-2026-photo.png";
       link.href = dataUrl;
       document.body.appendChild(link);
       link.click();
@@ -43053,6 +43449,7 @@ void main() {
       this.saberRig = null;
       this.cameraPreset = "normal";
       this.lastCameraDistFromHero = 0;
+      this.lastCameraClipClamped = false;
       this.pawMeshes = [];
       this.pawTex = null;
       this.lastTrackedZone = "";
@@ -43075,6 +43472,11 @@ void main() {
       this.hasSeattleGreatWheel = false;
       this.hasJapanPokemonBackdrop = false;
       this.japanLandmarkCount = 0;
+      this.hasPolarExpressTrain = false;
+      this.trainCars = [];
+      this.trainSteamPuffs = [];
+      this.rangeTargetMeshes = /* @__PURE__ */ new Map();
+      this.rangeFwTimer = 0.2;
       this.sakuraPetals = [];
       this.speedTrailTimer = 0;
       this.auroraMesh = null;
@@ -43092,6 +43494,7 @@ void main() {
       this.secretLetterMeshes = /* @__PURE__ */ new Map();
       this.jumpSpringMeshes = /* @__PURE__ */ new Map();
       this.snowmanPadMeshes = /* @__PURE__ */ new Map();
+      this.giftBoxMeshes = /* @__PURE__ */ new Map();
       this.dugPileMeshes = /* @__PURE__ */ new Map();
       this.snowflakeMeshes = /* @__PURE__ */ new Map();
       this.targetMeshes = /* @__PURE__ */ new Map();
@@ -43133,6 +43536,7 @@ void main() {
           this.renderer = new WebGLRenderer({
             canvas,
             antialias: true,
+            preserveDrawingBuffer: true,
             powerPreference: "high-performance"
           });
           this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -43167,6 +43571,8 @@ void main() {
       }
       this.buildEnvironment();
       this.buildCentralTree();
+      this.buildPolarExpressTrain();
+      this.buildSnowTargetRange();
       this.buildLamppostsAndSnowmen();
       this.buildJingleBellSquare();
       this.buildCozyCheeseCabin();
@@ -43278,7 +43684,7 @@ void main() {
       const rightX = Math.cos(sim.yaw);
       const rightZ = Math.sin(sim.yaw);
       const showHero = sim.phase === "explore" || sim.phase === "grinch_showdown";
-      this.activeHeroGroup.visible = showHero || sim.phase === "sleigh_flight" || sim.phase === "sleigh_tour";
+      this.activeHeroGroup.visible = showHero || sim.phase === "sleigh_flight" || sim.phase === "sleigh_tour" || sim.phase === "train_ride";
       if (sim.phase === "sleigh_flight") {
         const flightY = 2 + Math.sin(sim.sleighFlightProgress * Math.PI) * 14;
         this.activeHeroGroup.position.set(sim.x, flightY + 0.35, sim.z - 2);
@@ -43298,16 +43704,38 @@ void main() {
         this.camera.position.set(behindX, tourY + 3.8, behindZ);
         this.camera.lookAt(sim.x * 0.45, 5.2, sim.z * 0.45);
         this.lastCameraDistFromHero = Math.hypot(behindX - sim.x, behindZ - sim.z);
+      } else if (sim.phase === "train_ride") {
+        const coachAngle = sim.trainAngle - 0.19;
+        const cx = Math.cos(coachAngle) * POLAR_TRAIN_RADIUS;
+        const cz = Math.sin(coachAngle) * POLAR_TRAIN_RADIUS;
+        this.activeHeroGroup.position.set(cx, 0.96, cz);
+        this.activeHeroGroup.rotation.y = Math.atan2(-Math.sin(coachAngle), Math.cos(coachAngle));
+        this.heroLeftArm.rotation.x = -2.2 + Math.sin(sim.elapsed * 5) * 0.28;
+        this.heroRightArm.rotation.x = -2 + Math.cos(sim.elapsed * 5) * 0.28;
+        const camAngle = coachAngle - 0.34;
+        const camR = POLAR_TRAIN_RADIUS + 2.4;
+        const camX = Math.cos(camAngle) * camR;
+        const camZ = Math.sin(camAngle) * camR;
+        this.camera.position.set(camX, 3.6, camZ);
+        this.camera.lookAt(cx * 0.55, 2.5, cz * 0.55);
+        this.lastCameraDistFromHero = Math.hypot(camX - cx, camZ - cz);
       } else if (showHero) {
         const walkStride = Math.sin(sim.walkBob);
         const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * 0.08;
         this.activeHeroGroup.position.set(sim.x, bobY, sim.z);
         this.activeHeroGroup.rotation.y = Math.PI - sim.yaw;
-        this.heroLeftLeg.rotation.x = walkStride * 0.45;
-        this.heroRightLeg.rotation.x = -walkStride * 0.45;
-        this.heroLeftArm.rotation.x = -walkStride * 0.35;
-        const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
-        this.heroRightArm.rotation.x = -0.35 - toolLift + walkStride * 0.15;
+        if (sim.photoMode) {
+          this.heroLeftLeg.rotation.x = 0;
+          this.heroRightLeg.rotation.x = 0;
+          this.heroLeftArm.rotation.x = -2.35 + Math.sin(sim.elapsed * 5.2) * 0.25;
+          this.heroRightArm.rotation.x = -2.2 + Math.cos(sim.elapsed * 5.2) * 0.25;
+        } else {
+          this.heroLeftLeg.rotation.x = walkStride * 0.45;
+          this.heroRightLeg.rotation.x = -walkStride * 0.45;
+          this.heroLeftArm.rotation.x = -walkStride * 0.35;
+          const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
+          this.heroRightArm.rotation.x = -0.35 - toolLift + walkStride * 0.15;
+        }
         const isJohn = sim.activeHero === "john";
         const targetSweater = isJohn ? this.johnSweaterTex : this.lukeSweaterTex;
         if (targetSweater) {
@@ -43384,21 +43812,37 @@ void main() {
           const sep = Math.hypot(sim.x - sim.brotherPose.x, sim.z - sim.brotherPose.z);
           const coopDist = preset.followDist + 2.2 + sep * 0.62;
           const coopHeight = preset.height + 1.15 + sep * 0.22;
-          const camX = midX - fwdX * coopDist;
-          const camZ = midZ - fwdZ * coopDist;
-          this.camera.position.set(camX + wiggleX, Math.max(2.4, coopHeight), camZ);
+          const desiredX = midX - fwdX * coopDist;
+          const desiredZ = midZ - fwdZ * coopDist;
+          const safe = this.resolveAntiClipCamera(
+            midX,
+            midZ,
+            desiredX,
+            desiredZ,
+            Math.max(2.4, coopHeight),
+            sim.phase === "explore"
+          );
+          this.camera.position.set(safe.x + wiggleX, safe.y, safe.z);
           this.camera.lookAt(midX + fwdX * 6.5, EYE_HEIGHT + 0.25, midZ + fwdZ * 6.5);
-          this.lastCameraDistFromHero = Math.hypot(camX - sim.x, camZ - sim.z);
+          this.lastCameraDistFromHero = Math.hypot(safe.x - sim.x, safe.z - sim.z);
         } else {
-          const camX = sim.x - fwdX * preset.followDist + rightX * preset.shoulderRight;
-          const camZ = sim.z - fwdZ * preset.followDist + rightZ * preset.shoulderRight;
-          const camY = Math.max(1.55, preset.height + sim.jumpY * 0.45 - Math.sin(sim.pitch) * 2.5);
-          this.camera.position.set(camX + wiggleX, camY, camZ);
+          const desiredX = sim.x - fwdX * preset.followDist + rightX * preset.shoulderRight;
+          const desiredZ = sim.z - fwdZ * preset.followDist + rightZ * preset.shoulderRight;
+          const desiredY = Math.max(1.55, preset.height + sim.jumpY * 0.45 - Math.sin(sim.pitch) * 2.5);
+          const safe = this.resolveAntiClipCamera(
+            sim.x,
+            sim.z,
+            desiredX,
+            desiredZ,
+            desiredY,
+            sim.phase === "explore"
+          );
+          this.camera.position.set(safe.x + wiggleX, safe.y, safe.z);
           const lookX = sim.x + fwdX * 13;
           const lookY = EYE_HEIGHT + 0.35 + sim.jumpY * 0.35 + Math.sin(sim.pitch) * 7.8;
           const lookZ = sim.z + fwdZ * 13;
           this.camera.lookAt(lookX, lookY, lookZ);
-          this.lastCameraDistFromHero = Math.hypot(camX - sim.x, camZ - sim.z);
+          this.lastCameraDistFromHero = Math.hypot(safe.x - sim.x, safe.z - sim.z);
         }
       } else if (sim.phase === "tree_finale") {
         const a = sim.elapsed * 0.25;
@@ -43507,6 +43951,22 @@ void main() {
           });
         }
       }
+      if (sim.rangeFireworksTimer > 0) {
+        this.rangeFwTimer -= dt;
+        if (this.rangeFwTimer <= 0) {
+          this.rangeFwTimer = 0.55;
+          const palette = [16730972, 16766826, 3718648, 4906624, 16752338];
+          const idx = Math.floor(sim.elapsed * 8) % palette.length;
+          this.spawnVfx({
+            kind: "heart_bloom",
+            x: 19.2 + Math.cos(sim.elapsed * 3) * 3.5,
+            y: 12.5 + idx % 3 * 2.5,
+            z: -10 + Math.sin(sim.elapsed * 3) * 3.5,
+            color: palette[idx],
+            scale: 7.5
+          });
+        }
+      }
       this.updateFootprints(sim, dt);
       this.animateAurora(sim.elapsed);
       this.animateCastBillboards(sim);
@@ -43569,6 +44029,9 @@ void main() {
       this.syncSonicCastAndRings(sim);
       this.syncJumpSprings(sim);
       this.syncSnowmanPads(sim);
+      this.syncGiftBoxes(sim);
+      this.syncRangeTargets(sim);
+      this.syncPolarExpressTrain(sim);
       this.syncSecretLetters(sim);
       this.syncDugSnowPiles(sim);
       this.syncSnowballs(sim);
@@ -43602,9 +44065,11 @@ void main() {
         toneMappingFilmic: this.toneMappingFilmic,
         cameraMode: "back_follow",
         cameraPreset: this.cameraPreset,
+        cameraClipClamped: this.lastCameraClipClamped,
         skyTheme: this.skyTheme,
         jumpSpringCount: this.jumpSpringMeshes.size,
         snowmanPadCount: this.snowmanPadMeshes.size,
+        giftBoxCount: this.giftBoxMeshes.size,
         activeHeroVisible: this.activeHeroGroup.visible,
         cameraDistanceFromHero: this.lastCameraDistFromHero,
         landmarkCount: LANDMARKS.length,
@@ -43621,6 +44086,8 @@ void main() {
         hasSeattleGreatWheel: this.hasSeattleGreatWheel,
         hasJapanPokemonBackdrop: this.hasJapanPokemonBackdrop,
         japanLandmarkCount: this.japanLandmarkCount,
+        hasPolarExpressTrain: this.hasPolarExpressTrain,
+        rangeTargetCount: this.rangeTargetMeshes.size,
         hasCoopOverheadBadges: true,
         hasSculptedSaber: this.saberRig !== null,
         hasAuroraCurtain: this.auroraMesh !== null,
@@ -43922,31 +44389,6 @@ void main() {
       const warmLight = new PointLight(16765565, 22, 34);
       warmLight.position.set(0, 6.5, 4.5);
       group.add(warmLight);
-      const giftColors = [14231096, 2853438, 2845872, 15244062, 10182117, 16735370];
-      const ribbonMat = new MeshStandardMaterial({ color: 16769126, metalness: 0.35, roughness: 0.3 });
-      for (let i = 0; i < 8; i += 1) {
-        const a = i / 8 * Math.PI * 2 + 0.2;
-        const dist = 2.15 + i % 2 * 0.55;
-        const gw = 0.65 + i % 3 * 0.18;
-        const gh = 0.55 + i % 2 * 0.28;
-        const gift = new Group();
-        const box = new Mesh(
-          new BoxGeometry(gw, gh, gw),
-          new MeshStandardMaterial({ color: giftColors[i % giftColors.length], roughness: 0.45 })
-        );
-        box.position.y = gh / 2;
-        box.castShadow = true;
-        gift.add(box);
-        const rib1 = new Mesh(new BoxGeometry(gw + 0.04, gh + 0.04, 0.12), ribbonMat);
-        rib1.position.y = gh / 2;
-        gift.add(rib1);
-        const rib2 = new Mesh(new BoxGeometry(0.12, gh + 0.04, gw + 0.04), ribbonMat);
-        rib2.position.y = gh / 2;
-        gift.add(rib2);
-        gift.position.set(Math.cos(a) * dist, 0.1, Math.sin(a) * dist);
-        gift.rotation.y = a;
-        group.add(gift);
-      }
       const winTex = createWindowPaneTexture();
       const winMat = new MeshBasicMaterial({ map: winTex });
       const cottageColors = [13187915, 3903141, 3048768, 13929269];
@@ -43992,6 +44434,210 @@ void main() {
       shrine.position.set(0, 0.08, 4);
       group.add(shrine);
       this.scene.add(group);
+    }
+    buildPolarExpressTrain() {
+      const trackGroup = new Group();
+      const steelMat = new MeshStandardMaterial({
+        color: 14412542,
+        metalness: 0.78,
+        roughness: 0.22
+      });
+      const tieMat = new MeshStandardMaterial({ color: 6043166, roughness: 0.88 });
+      for (const rOffset of [-0.26, 0.26]) {
+        const rail = new Mesh(
+          new TorusGeometry(POLAR_TRAIN_RADIUS + rOffset, 0.045, 6, 72),
+          steelMat
+        );
+        rail.rotation.x = Math.PI / 2;
+        rail.position.y = 0.12;
+        trackGroup.add(rail);
+      }
+      for (let i = 0; i < 52; i += 1) {
+        const a = i / 52 * Math.PI * 2;
+        const tie = new Mesh(new BoxGeometry(0.92, 0.08, 0.2), tieMat);
+        tie.position.set(Math.cos(a) * POLAR_TRAIN_RADIUS, 0.08, Math.sin(a) * POLAR_TRAIN_RADIUS);
+        tie.rotation.y = -a;
+        trackGroup.add(tie);
+      }
+      this.scene.add(trackGroup);
+      const navyMat = new MeshStandardMaterial({ color: 1516884, roughness: 0.38, metalness: 0.35 });
+      const redMat = new MeshStandardMaterial({ color: 14231096, roughness: 0.4 });
+      const greenMat = new MeshStandardMaterial({ color: 1467700, roughness: 0.45 });
+      const brassMat = new MeshStandardMaterial({
+        color: 16766826,
+        metalness: 0.72,
+        roughness: 0.22,
+        emissive: 9067264,
+        emissiveIntensity: 0.3
+      });
+      const glowWinMat = new MeshStandardMaterial({
+        color: 16774604,
+        emissive: 16762967,
+        emissiveIntensity: 1.75
+      });
+      const snowRoofMat = new MeshStandardMaterial({ color: 16186367, roughness: 0.82 });
+      const engine = new Group();
+      const chassis = new Mesh(new BoxGeometry(1.15, 0.32, 2.5), redMat);
+      chassis.position.y = 0.42;
+      chassis.castShadow = true;
+      const boiler = new Mesh(new CylinderGeometry(0.46, 0.46, 1.55, 14), navyMat);
+      boiler.rotation.x = Math.PI / 2;
+      boiler.position.set(0, 0.96, 0.35);
+      boiler.castShadow = true;
+      const brassBand = new Mesh(new TorusGeometry(0.47, 0.045, 6, 16), brassMat);
+      brassBand.position.set(0, 0.96, 0.72);
+      const cab = new Mesh(new BoxGeometry(1.22, 1.2, 0.95), redMat);
+      cab.position.set(0, 1.15, -0.72);
+      cab.castShadow = true;
+      const cabWin = new Mesh(new BoxGeometry(1.26, 0.42, 0.56), glowWinMat);
+      cabWin.position.set(0, 1.32, -0.72);
+      const cabRoof = new Mesh(new BoxGeometry(1.36, 0.16, 1.12), snowRoofMat);
+      cabRoof.position.set(0, 1.82, -0.72);
+      const stack = new Mesh(new CylinderGeometry(0.2, 0.14, 0.78, 10), navyMat);
+      stack.position.set(0, 1.62, 0.82);
+      const cowcatcher = new Mesh(new ConeGeometry(0.56, 0.55, 4), brassMat);
+      cowcatcher.rotation.x = Math.PI / 2;
+      cowcatcher.rotation.y = Math.PI / 4;
+      cowcatcher.position.set(0, 0.44, 1.48);
+      const headlamp = new Mesh(new SphereGeometry(0.18, 10, 8), glowWinMat);
+      headlamp.position.set(0, 1.02, 1.18);
+      this.addGlowHalo(engine, 16769126, 3.2, 0, 1.02, 1.35, 0.72);
+      for (const [wx, wz] of [
+        [-0.6, 0.78],
+        [0.6, 0.78],
+        [-0.6, -0.68],
+        [0.6, -0.68]
+      ]) {
+        const wheel = new Mesh(new CylinderGeometry(0.28, 0.28, 0.12, 10), brassMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(wx, 0.32, wz);
+        engine.add(wheel);
+      }
+      const puffMat = new MeshBasicMaterial({ color: 16777215, transparent: true, opacity: 0.75 });
+      for (let i = 0; i < 3; i += 1) {
+        const puff = new Mesh(new SphereGeometry(0.22 + i * 0.08, 8, 6), puffMat);
+        puff.position.set(0, 2.2 + i * 0.5, 0.82);
+        engine.add(puff);
+        this.trainSteamPuffs.push(puff);
+      }
+      engine.add(chassis, boiler, brassBand, cab, cabWin, cabRoof, stack, cowcatcher, headlamp);
+      this.scene.add(engine);
+      this.trainCars.push(engine);
+      for (let c = 0; c < 2; c += 1) {
+        const car = new Group();
+        const body = new Mesh(
+          new BoxGeometry(1.16, 1.05, 2.15),
+          c === 0 ? greenMat : redMat
+        );
+        body.position.y = 0.88;
+        body.castShadow = true;
+        const winStrip = new Mesh(new BoxGeometry(1.2, 0.42, 1.65), glowWinMat);
+        winStrip.position.y = 1.02;
+        const roof = new Mesh(new BoxGeometry(1.3, 0.18, 2.3), snowRoofMat);
+        roof.position.y = 1.48;
+        const trim = new Mesh(new BoxGeometry(1.22, 0.1, 2.2), brassMat);
+        trim.position.y = 0.46;
+        car.add(body, winStrip, roof, trim);
+        this.addGlowHalo(car, 16765565, 2.4, 0, 1.1, 0, 0.35);
+        this.scene.add(car);
+        this.trainCars.push(car);
+      }
+      this.hasPolarExpressTrain = true;
+    }
+    buildSnowTargetRange() {
+      const range = new Group();
+      range.position.set(19.2, 0, -10);
+      const candyTex = createCandyStripeTexture();
+      const postMat = new MeshStandardMaterial({
+        color: candyTex ? 16777215 : 14231096,
+        map: candyTex,
+        roughness: 0.4
+      });
+      const railMat = new MeshStandardMaterial({ color: 7028253, roughness: 0.82 });
+      for (const pz2 of [-5.8, 5.8]) {
+        const post = new Mesh(new CylinderGeometry(0.24, 0.28, 4.6, 10), postMat);
+        post.position.set(0, 2.3, pz2);
+        post.castShadow = true;
+        range.add(post);
+      }
+      for (const ry of [1.9, 2.85]) {
+        const bar = new Mesh(new BoxGeometry(0.16, 0.16, 11.8), railMat);
+        bar.position.set(0.32, ry, 0);
+        range.add(bar);
+      }
+      const signTex = createSignTexture(
+        "SNOWBALL TARGET RANGE",
+        "Hit 5 Sliding Bullseyes for Fireworks!",
+        "#ff4b5c"
+      );
+      const sign2 = new Mesh(
+        new PlaneGeometry(6.8, 1.85),
+        new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
+      );
+      sign2.position.set(0, 5.2, 0);
+      sign2.rotation.y = -Math.PI / 2;
+      range.add(sign2);
+      const rangeLight = new PointLight(16765565, 14, 20);
+      rangeLight.position.set(-2.5, 4.2, 0);
+      range.add(rangeLight);
+      this.scene.add(range);
+    }
+    syncPolarExpressTrain(sim) {
+      const offsets = [0, -0.19, -0.37];
+      for (let i = 0; i < this.trainCars.length; i += 1) {
+        const car = this.trainCars[i];
+        const a = sim.trainAngle + (offsets[i] ?? 0);
+        car.position.set(Math.cos(a) * POLAR_TRAIN_RADIUS, 0.04, Math.sin(a) * POLAR_TRAIN_RADIUS);
+        car.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+      }
+      for (let i = 0; i < this.trainSteamPuffs.length; i += 1) {
+        const puff = this.trainSteamPuffs[i];
+        const cycle = (sim.elapsed * 0.9 + i * 0.33) % 1;
+        puff.position.y = 2 + cycle * 2.1;
+        puff.position.z = 0.82 - cycle * 0.65;
+        puff.scale.setScalar(0.65 + cycle * 1.15);
+      }
+    }
+    syncRangeTargets(sim) {
+      const redMat = new MeshStandardMaterial({
+        color: 14753096,
+        emissive: 8917815,
+        emissiveIntensity: 0.45,
+        roughness: 0.35
+      });
+      const whiteMat = new MeshStandardMaterial({
+        color: 16777215,
+        emissive: 14412542,
+        emissiveIntensity: 0.25,
+        roughness: 0.35
+      });
+      const goldMat = new MeshStandardMaterial({
+        color: 16766826,
+        emissive: 16758528,
+        emissiveIntensity: 1.15,
+        metalness: 0.55
+      });
+      for (const rt of sim.rangeTargets) {
+        let group = this.rangeTargetMeshes.get(rt.id);
+        if (!group) {
+          group = new Group();
+          const outer = new Mesh(new CylinderGeometry(0.92, 0.92, 0.14, 18), redMat);
+          outer.rotation.z = Math.PI / 2;
+          outer.castShadow = true;
+          const mid = new Mesh(new CylinderGeometry(0.62, 0.62, 0.18, 18), whiteMat);
+          mid.rotation.z = Math.PI / 2;
+          const bull = new Mesh(new CylinderGeometry(0.3, 0.3, 0.22, 16), goldMat);
+          bull.rotation.z = Math.PI / 2;
+          group.add(outer, mid, bull);
+          this.addGlowHalo(group, 16766826, 2.1, -0.15, 0, 0, 0.34);
+          this.scene.add(group);
+          this.rangeTargetMeshes.set(rt.id, group);
+        }
+        group.position.set(rt.x, rt.y, rt.z);
+        const isLocked = sim.aimTargetId === rt.id;
+        group.scale.setScalar(isLocked ? 1.16 : 1);
+        group.rotation.y = rt.spinTimer > 0 ? rt.spinTimer * Math.PI * 4 : 0;
+      }
     }
     buildLamppostsAndSnowmen() {
       const ironMat = new MeshStandardMaterial({ color: 1976635, metalness: 0.6, roughness: 0.4 });
@@ -46248,6 +46894,12 @@ void main() {
           this.snowballMeshes.set(ball.id, obj);
         }
         obj.position.set(ball.x, ball.y, ball.z);
+        if (sim.rainbowSnowTimer > 0 && obj instanceof Mesh) {
+          const mat = obj.material;
+          mat.color.setHSL((sim.elapsed * 1.4 + ball.id * 0.17) % 1, 0.92, 0.65);
+          mat.emissive.setHSL((sim.elapsed * 1.4 + ball.id * 0.17) % 1, 0.95, 0.52);
+          mat.emissiveIntensity = 1.4;
+        }
         if (ball.kind === "shovel_snow") {
           obj.rotation.x = sim.elapsed * 7;
           obj.rotation.y = sim.elapsed * 5;
@@ -46460,6 +47112,101 @@ void main() {
         }
       }
     }
+    syncGiftBoxes(sim) {
+      const ribbonMat = new MeshStandardMaterial({
+        color: 16769126,
+        metalness: 0.45,
+        roughness: 0.25,
+        emissive: 9067264,
+        emissiveIntensity: 0.25
+      });
+      for (const box of sim.giftBoxes) {
+        let entry = this.giftBoxMeshes.get(box.id);
+        if (!entry) {
+          const group = new Group();
+          group.position.set(box.x, 0.12, box.z);
+          group.rotation.y = box.angle;
+          const bodyMat = new MeshStandardMaterial({ color: box.color, roughness: 0.42 });
+          const baseMesh = new Mesh(new BoxGeometry(box.width, box.height, box.width), bodyMat);
+          baseMesh.position.y = box.height / 2;
+          baseMesh.castShadow = true;
+          const rib1 = new Mesh(
+            new BoxGeometry(box.width + 0.04, box.height + 0.02, 0.12),
+            ribbonMat
+          );
+          rib1.position.y = box.height / 2;
+          const rib2 = new Mesh(
+            new BoxGeometry(0.12, box.height + 0.02, box.width + 0.04),
+            ribbonMat
+          );
+          rib2.position.y = box.height / 2;
+          const lid = new Group();
+          lid.position.set(0, box.height, 0);
+          const lidTop = new Mesh(
+            new BoxGeometry(box.width + 0.08, 0.14, box.width + 0.08),
+            bodyMat
+          );
+          lidTop.position.y = 0.07;
+          lidTop.castShadow = true;
+          const bowA = new Mesh(new TorusGeometry(0.16, 0.045, 6, 12), ribbonMat);
+          bowA.position.set(-0.12, 0.24, 0);
+          bowA.rotation.y = Math.PI / 4;
+          const bowB = new Mesh(new TorusGeometry(0.16, 0.045, 6, 12), ribbonMat);
+          bowB.position.set(0.12, 0.24, 0);
+          bowB.rotation.y = -Math.PI / 4;
+          lid.add(lidTop, bowA, bowB);
+          const halo = this.addGlowHalo(group, 16769126, 2.2, 0, box.height + 0.35, 0, 0.36);
+          group.add(baseMesh, rib1, rib2, lid);
+          this.scene.add(group);
+          entry = { group, lid, halo };
+          this.giftBoxMeshes.set(box.id, entry);
+        }
+        if (box.opened) {
+          const t = box.openAnim;
+          entry.lid.position.set(0, box.height + Math.sin(t * Math.PI) * 1.35 + t * 0.25, -t * 0.55);
+          entry.lid.rotation.x = -t * 1.45;
+          entry.lid.rotation.y = t * Math.PI;
+          entry.halo.material.opacity = 0.12;
+        } else {
+          entry.lid.position.set(0, box.height, 0);
+          entry.lid.rotation.set(0, 0, 0);
+          entry.halo.material.opacity = 0.35 + Math.sin(sim.elapsed * 4 + box.angle) * 0.14;
+        }
+      }
+    }
+    resolveAntiClipCamera(originX, originZ, desiredX, desiredZ, desiredY, checkVillageBounds) {
+      const dx = desiredX - originX;
+      const dz = desiredZ - originZ;
+      let safeT = 1;
+      let clamped = false;
+      const samples = 8;
+      for (let i = 2; i <= samples; i += 1) {
+        const t = i / samples;
+        const sx = originX + dx * t;
+        const sz = originZ + dz * t;
+        let blocked = false;
+        for (const col of COLLIDERS) {
+          if (Math.hypot(sx - col.x, sz - col.z) < col.radius + 0.65) {
+            blocked = true;
+            break;
+          }
+        }
+        if (!blocked && checkVillageBounds && Math.hypot(sx, sz) > VILLAGE_RADIUS + 3.5) {
+          blocked = true;
+        }
+        if (blocked) {
+          safeT = Math.max(0.32, (i - 1) / samples);
+          clamped = true;
+          break;
+        }
+      }
+      this.lastCameraClipClamped = clamped;
+      return {
+        x: originX + dx * safeT,
+        y: clamped ? desiredY + 0.42 : desiredY,
+        z: originZ + dz * safeT
+      };
+    }
     updateFootprints(sim, dt) {
       if (sim.phase === "explore" || sim.phase === "grinch_showdown") {
         const moved = Math.hypot(sim.x - this.lastFootX, sim.z - this.lastFootZ);
@@ -46670,20 +47417,33 @@ void main() {
   // christmas_game/ts/speech.ts
   function getVoiceProfile(speaker) {
     const s = speaker.toLowerCase();
-    if (s.includes("santa")) return { rate: 0.9, pitch: 0.72 };
+    if (s.includes("santa")) return { rate: 0.9, pitch: 0.72, catchphrase: "Ho, ho, ho!" };
+    if (s.includes("polar") || s.includes("train")) {
+      return { rate: 0.92, pitch: 0.78, catchphrase: "Choo-choo! All aboard!" };
+    }
     if (s.includes("mewtwo")) return { rate: 0.88, pitch: 0.78 };
     if (s.includes("hippo")) return { rate: 0.94, pitch: 0.76 };
     if (s.includes("grinch")) return { rate: 1.04, pitch: 0.84 };
-    if (s.includes("sonic")) return { rate: 1.18, pitch: 1.15 };
+    if (s.includes("pikachu")) return { rate: 1.14, pitch: 1.52, catchphrase: "Pika-pika!" };
+    if (s.includes("eevee")) return { rate: 1.08, pitch: 1.44, catchphrase: "Eev-ee!" };
+    if (s.includes("sonic")) return { rate: 1.18, pitch: 1.15, catchphrase: "Gotta go fast!" };
     if (s.includes("jigglypuff") || s.includes("jerry") || s.includes("tails") || s.includes("amy")) {
       return { rate: 1.06, pitch: 1.38 };
     }
-    if (s.includes("saber")) return { rate: 1.02, pitch: 1.16 };
+    if (s.includes("saber")) return { rate: 1.02, pitch: 1.16, catchphrase: "ROAR-meow!" };
     return { rate: 0.98, pitch: 1.06 };
+  }
+  function formatSpokenLine(speaker, text, bilingualCheer = false) {
+    const profile = getVoiceProfile(speaker);
+    const hasCatch = profile.catchphrase && text.toLowerCase().includes(profile.catchphrase.slice(0, 5).toLowerCase());
+    const prefix = profile.catchphrase && !hasCatch ? `${profile.catchphrase} ` : "";
+    const suffix = bilingualCheer ? " Merry Christmas! Sheng Dan Kuai Le!" : "";
+    return `${speaker} says: ${prefix}${text}${suffix}`;
   }
   var HolidaySpeech = class {
     constructor() {
       this.enabled = true;
+      this.bilingualCheer = false;
     }
     speak(speaker, text) {
       if (!this.enabled) return;
@@ -46692,7 +47452,9 @@ void main() {
       try {
         window.speechSynthesis.cancel();
         const profile = getVoiceProfile(speaker);
-        const utter = new SpeechSynthesisUtterance(`${speaker} says: ${text}`);
+        const utter = new SpeechSynthesisUtterance(
+          formatSpokenLine(speaker, text, this.bilingualCheer)
+        );
         utter.lang = "en-US";
         utter.rate = profile.rate;
         utter.pitch = profile.pitch;
@@ -46744,6 +47506,10 @@ void main() {
         springBounces: typeof parsed.springBounces === "number" ? parsed.springBounces : 0,
         coopPlayed: parsed.coopPlayed === true,
         pikachuEeveeMet: parsed.pikachuEeveeMet === true,
+        openedGifts: Array.isArray(parsed.openedGifts) ? parsed.openedGifts : [],
+        rangeHits: typeof parsed.rangeHits === "number" ? parsed.rangeHits : 0,
+        sharpshooterUnlocked: parsed.sharpshooterUnlocked === true,
+        trainWaved: parsed.trainWaved === true,
         santaGateUnlocked: parsed.santaGateUnlocked === true,
         act4Stage,
         finaleUnlocked: parsed.finaleUnlocked === true,
@@ -46906,12 +47672,20 @@ void main() {
           this.renderer.cycleSkyTheme();
           this.syncDom();
         }
+        if (ev.code === "KeyP") {
+          this.sim.togglePhotoMode();
+          this.syncDom();
+        }
         if (ev.code === "Digit1") this.pulseCombo = 1;
         if (ev.code === "Digit2") this.pulseCombo = 2;
         if (ev.code === "Digit3") this.pulseCombo = 3;
         if (ev.code === "Escape") {
+          if (this.sim.photoMode) {
+            this.sim.setPhotoMode(false);
+          }
           this.sim.dismissDialogue();
           this.speech.stop();
+          this.syncDom();
         }
       });
       window.addEventListener("keyup", (ev) => {
@@ -47076,6 +47850,27 @@ void main() {
         }
         this.syncDom();
       });
+      el("btnPhoto")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.sim.togglePhotoMode();
+        this.syncDom();
+      });
+      el("btnExitPhoto")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.sim.setPhotoMode(false);
+        this.syncDom();
+      });
+      el("btnTakePhoto")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.renderer.render(this.sim);
+        const zoneName = LANDMARK_BY_ID[this.sim.currentZone].name;
+        const saved = captureFramedPhotoPng(this.glCanvas, zoneName, this.speech.bilingualCheer);
+        this.audio.play({ kind: saved ? "quest_complete" : "collect" });
+        const statusEl = el("photoStatus");
+        if (statusEl) {
+          statusEl.textContent = saved ? "Saved framed 2026 Christmas Photo PNG! Smile and snap another!" : "Photo ready! Open in a browser to download PNG.";
+        }
+      });
       el("btnMcPark")?.addEventListener("click", () => {
         this.unlockAudioAndMusic();
         this.sim.visitMinecraftPark();
@@ -47119,10 +47914,22 @@ void main() {
         this.persistNow();
         this.syncDom();
       });
+      el("btnCheer")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.speech.bilingualCheer = !this.speech.bilingualCheer;
+        if (this.speech.bilingualCheer) {
+          this.speech.speak("Santa", "Merry Christmas to John and Luke!");
+        }
+        this.syncDom();
+      });
       el("btnSaveKeepsake")?.addEventListener("click", () => {
         this.audio.unlock();
         const noteInput = el("keepsakeNoteInput");
-        void exportKeepsakePng(this.sim.getSnapshot(), noteInput?.value ?? "");
+        void exportKeepsakePng(
+          this.sim.getSnapshot(),
+          noteInput?.value ?? "",
+          this.speech.bilingualCheer
+        );
       });
       el("btnFreeRoam")?.addEventListener("click", () => {
         this.audio.unlock();
@@ -47227,7 +48034,11 @@ void main() {
       if (prologueScreen) prologueScreen.hidden = snap.phase !== "prologue";
       if (finaleScreen) finaleScreen.hidden = snap.phase !== "tree_finale";
       if (exploreHud) {
-        exploreHud.hidden = snap.phase !== "explore" && snap.phase !== "sleigh_flight" && snap.phase !== "sleigh_tour" && snap.phase !== "grinch_showdown";
+        exploreHud.hidden = snap.photoMode || snap.phase !== "explore" && snap.phase !== "sleigh_flight" && snap.phase !== "sleigh_tour" && snap.phase !== "train_ride" && snap.phase !== "grinch_showdown";
+      }
+      const photoOverlay = el("photoOverlay");
+      if (photoOverlay) {
+        photoOverlay.hidden = !snap.photoMode;
       }
       const continueBtn = el("btnContinue");
       if (continueBtn) continueBtn.hidden = !this.hasSavedRun;
@@ -47285,6 +48096,10 @@ void main() {
       }
       const voiceBtn = el("btnVoice");
       if (voiceBtn) voiceBtn.textContent = this.speech.enabled ? "Voice: ON" : "Voice: OFF";
+      const cheerBtn = el("btnCheer");
+      if (cheerBtn) {
+        cheerBtn.textContent = this.speech.bilingualCheer ? "Cheer: EN+CN" : "Cheer: EN";
+      }
       const zoneSpec = LANDMARK_BY_ID[snap.currentZone];
       const zoneLabel = el("zoneLabel");
       if (zoneLabel && zoneLabel.textContent !== zoneSpec.name) {
@@ -47317,7 +48132,7 @@ void main() {
       }
       const swapBtn = el("btnSwap");
       if (swapBtn) {
-        swapBtn.hidden = snap.coopMode || snap.phase === "sleigh_tour";
+        swapBtn.hidden = snap.coopMode || snap.phase === "sleigh_tour" || snap.phase === "train_ride";
       }
       const actionBtn = el("btnAction");
       if (actionBtn) {
@@ -47348,6 +48163,9 @@ void main() {
         if (snap.phase === "sleigh_tour") {
           interactBtn.hidden = false;
           interactBtn.textContent = "Land Sleigh (E)";
+        } else if (snap.phase === "train_ride") {
+          interactBtn.hidden = false;
+          interactBtn.textContent = "Hop Off Train (E)";
         } else {
           interactBtn.hidden = snap.interactPrompt === null;
           if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
@@ -47355,7 +48173,7 @@ void main() {
       }
       const dlgWrap = el("dialogueCard");
       if (dlgWrap) {
-        const showDlg = Boolean(snap.dialogue) && (snap.phase === "explore" || snap.phase === "sleigh_flight" || snap.phase === "sleigh_tour" || snap.phase === "grinch_showdown");
+        const showDlg = Boolean(snap.dialogue) && (snap.phase === "explore" || snap.phase === "sleigh_flight" || snap.phase === "sleigh_tour" || snap.phase === "train_ride" || snap.phase === "grinch_showdown");
         dlgWrap.hidden = !showDlg;
         if (snap.dialogue && showDlg) {
           const speaker = el("dialogueSpeaker");
@@ -47383,7 +48201,7 @@ void main() {
       const summaryEl = el("albumSummary");
       if (summaryEl) {
         const lapStr = snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
-        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
+        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
       }
       const lettersEl = el("albumLetters");
       if (lettersEl) {
@@ -47410,6 +48228,9 @@ void main() {
           ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
           ["Pikachu & Eevee", snap.pikachuEeveeMet],
           ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
+          ["Gift Unwrapper (8/8)", snap.giftsOpened >= snap.giftsTotal],
+          ["Snow Range Sharpshooter (5+)", snap.sharpshooterUnlocked],
+          ["Polar Express Train Wave", snap.trainWaved],
           ["2P Brothers Co-op Team", snap.coopPlayed]
         ];
         const html = allStickers.map(

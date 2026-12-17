@@ -2,10 +2,15 @@ import { HolidayAudio } from "./audio3d";
 import { ChristmasFpsSimulation, DEFAULT_YAW, STRAFE_SPEED, WALK_SPEED } from "./game";
 import { GLB_MODEL_SLOTS, loadGlbManifest } from "./glbModels";
 import { drawFpsHudOverlay } from "./hud";
-import { buildKeepsakeSpec, exportKeepsakePng, sanitizeKeepsakeNote } from "./keepsake";
+import {
+  buildKeepsakeSpec,
+  captureFramedPhotoPng,
+  exportKeepsakePng,
+  sanitizeKeepsakeNote
+} from "./keepsake";
 import { CHRISTMAS_SONGS, HolidayMusic } from "./music3d";
 import { CAMERA_PRESETS, ChristmasRenderer3D, SKY_THEMES } from "./renderer3d";
-import { HolidaySpeech, getVoiceProfile } from "./speech";
+import { HolidaySpeech, formatSpokenLine, getVoiceProfile } from "./speech";
 import {
   STORAGE_KEY,
   clearSavedProgress,
@@ -42,7 +47,9 @@ export {
   VILLAGE_RADIUS,
   WALK_SPEED,
   buildKeepsakeSpec,
+  captureFramedPhotoPng,
   exportKeepsakePng,
+  formatSpokenLine,
   getVoiceProfile,
   loadGlbManifest,
   parseSaveData,
@@ -162,12 +169,20 @@ export class ChristmasFpsApp {
         this.renderer.cycleSkyTheme();
         this.syncDom();
       }
+      if (ev.code === "KeyP") {
+        this.sim.togglePhotoMode();
+        this.syncDom();
+      }
       if (ev.code === "Digit1") this.pulseCombo = 1;
       if (ev.code === "Digit2") this.pulseCombo = 2;
       if (ev.code === "Digit3") this.pulseCombo = 3;
       if (ev.code === "Escape") {
+        if (this.sim.photoMode) {
+          this.sim.setPhotoMode(false);
+        }
         this.sim.dismissDialogue();
         this.speech.stop();
+        this.syncDom();
       }
     });
 
@@ -359,6 +374,32 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnPhoto")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.togglePhotoMode();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnExitPhoto")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.setPhotoMode(false);
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnTakePhoto")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.renderer.render(this.sim);
+      const zoneName = LANDMARK_BY_ID[this.sim.currentZone].name;
+      const saved = captureFramedPhotoPng(this.glCanvas, zoneName, this.speech.bilingualCheer);
+      this.audio.play({ kind: saved ? "quest_complete" : "collect" });
+      const statusEl = el<HTMLElement>("photoStatus");
+      if (statusEl) {
+        statusEl.textContent = saved
+          ? "Saved framed 2026 Christmas Photo PNG! Smile and snap another!"
+          : "Photo ready! Open in a browser to download PNG.";
+      }
+    });
+
     el<HTMLButtonElement>("btnMcPark")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.sim.visitMinecraftPark();
@@ -409,10 +450,23 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnCheer")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.speech.bilingualCheer = !this.speech.bilingualCheer;
+      if (this.speech.bilingualCheer) {
+        this.speech.speak("Santa", "Merry Christmas to John and Luke!");
+      }
+      this.syncDom();
+    });
+
     el<HTMLButtonElement>("btnSaveKeepsake")?.addEventListener("click", () => {
       this.audio.unlock();
       const noteInput = el<HTMLInputElement>("keepsakeNoteInput");
-      void exportKeepsakePng(this.sim.getSnapshot(), noteInput?.value ?? "");
+      void exportKeepsakePng(
+        this.sim.getSnapshot(),
+        noteInput?.value ?? "",
+        this.speech.bilingualCheer
+      );
     });
 
     el<HTMLButtonElement>("btnFreeRoam")?.addEventListener("click", () => {
@@ -577,10 +631,17 @@ export class ChristmasFpsApp {
     if (finaleScreen) finaleScreen.hidden = snap.phase !== "tree_finale";
     if (exploreHud) {
       exploreHud.hidden =
-        snap.phase !== "explore" &&
-        snap.phase !== "sleigh_flight" &&
-        snap.phase !== "sleigh_tour" &&
-        snap.phase !== "grinch_showdown";
+        snap.photoMode ||
+        (snap.phase !== "explore" &&
+          snap.phase !== "sleigh_flight" &&
+          snap.phase !== "sleigh_tour" &&
+          snap.phase !== "train_ride" &&
+          snap.phase !== "grinch_showdown");
+    }
+
+    const photoOverlay = el<HTMLElement>("photoOverlay");
+    if (photoOverlay) {
+      photoOverlay.hidden = !snap.photoMode;
     }
 
     const continueBtn = el<HTMLButtonElement>("btnContinue");
@@ -650,6 +711,11 @@ export class ChristmasFpsApp {
     const voiceBtn = el<HTMLButtonElement>("btnVoice");
     if (voiceBtn) voiceBtn.textContent = this.speech.enabled ? "Voice: ON" : "Voice: OFF";
 
+    const cheerBtn = el<HTMLButtonElement>("btnCheer");
+    if (cheerBtn) {
+      cheerBtn.textContent = this.speech.bilingualCheer ? "Cheer: EN+CN" : "Cheer: EN";
+    }
+
     const zoneSpec = LANDMARK_BY_ID[snap.currentZone];
     const zoneLabel = el<HTMLElement>("zoneLabel");
     if (zoneLabel && zoneLabel.textContent !== zoneSpec.name) {
@@ -693,7 +759,8 @@ export class ChristmasFpsApp {
 
     const swapBtn = el<HTMLButtonElement>("btnSwap");
     if (swapBtn) {
-      swapBtn.hidden = snap.coopMode || snap.phase === "sleigh_tour";
+      swapBtn.hidden =
+        snap.coopMode || snap.phase === "sleigh_tour" || snap.phase === "train_ride";
     }
 
     const actionBtn = el<HTMLButtonElement>("btnAction");
@@ -743,6 +810,9 @@ export class ChristmasFpsApp {
       if (snap.phase === "sleigh_tour") {
         interactBtn.hidden = false;
         interactBtn.textContent = "Land Sleigh (E)";
+      } else if (snap.phase === "train_ride") {
+        interactBtn.hidden = false;
+        interactBtn.textContent = "Hop Off Train (E)";
       } else {
         interactBtn.hidden = snap.interactPrompt === null;
         if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
@@ -756,6 +826,7 @@ export class ChristmasFpsApp {
         (snap.phase === "explore" ||
           snap.phase === "sleigh_flight" ||
           snap.phase === "sleigh_tour" ||
+          snap.phase === "train_ride" ||
           snap.phase === "grinch_showdown");
       dlgWrap.hidden = !showDlg;
       if (snap.dialogue && showDlg) {
@@ -790,6 +861,8 @@ export class ChristmasFpsApp {
         `Ornaments: ${snap.ornamentsCollected.length}/4 | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal}` +
         ` | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal}` +
         ` | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal}` +
+        ` | Gifts: ${snap.giftsOpened}/${snap.giftsTotal}` +
+        ` | Range Bullseyes: ${snap.rangeHits}` +
         ` | Springs: ${snap.springBounces}` +
         ` | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"}` +
         ` | Seattle Best Lap: ${lapStr}` +
@@ -827,6 +900,9 @@ export class ChristmasFpsApp {
         ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
         ["Pikachu & Eevee", snap.pikachuEeveeMet],
         ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
+        ["Gift Unwrapper (8/8)", snap.giftsOpened >= snap.giftsTotal],
+        ["Snow Range Sharpshooter (5+)", snap.sharpshooterUnlocked],
+        ["Polar Express Train Wave", snap.trainWaved],
         ["2P Brothers Co-op Team", snap.coopPlayed]
       ];
       const html = allStickers

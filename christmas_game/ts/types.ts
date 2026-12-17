@@ -6,6 +6,7 @@ export type GamePhase =
   | "explore"
   | "sleigh_flight"
   | "sleigh_tour"
+  | "train_ride"
   | "grinch_showdown"
   | "tree_finale";
 
@@ -185,6 +186,40 @@ export interface SnowmanBuildPad {
   stage: 0 | 1 | 2 | 3;
 }
 
+export type GiftSurpriseKind =
+  | "candy_boost"
+  | "giant_fireworks"
+  | "rainbow_snow"
+  | "giggle_jingle";
+
+export interface GiftBoxItem {
+  id: string;
+  x: number;
+  z: number;
+  angle: number;
+  width: number;
+  height: number;
+  color: number;
+  surprise: GiftSurpriseKind;
+  opened: boolean;
+  openAnim: number;
+}
+
+export interface RangeTarget {
+  id: string;
+  baseX: number;
+  baseY: number;
+  baseZ: number;
+  x: number;
+  y: number;
+  z: number;
+  slideAmp: number;
+  slideSpeed: number;
+  phase: number;
+  radius: number;
+  spinTimer: number;
+}
+
 export interface SnowballProjectile {
   id: number;
   kind: "snowball" | "shovel_snow";
@@ -276,6 +311,7 @@ export interface SoundCue {
     | "minecraft_bonk"
     | "snow_pile_boom"
     | "sonic_ring"
+    | "train_whistle"
     | "finale_fanfare";
 }
 
@@ -301,6 +337,10 @@ export interface SaveData {
   springBounces?: number;
   coopPlayed?: boolean;
   pikachuEeveeMet?: boolean;
+  openedGifts?: string[];
+  rangeHits?: number;
+  sharpshooterUnlocked?: boolean;
+  trainWaved?: boolean;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
   finaleUnlocked: boolean;
@@ -311,6 +351,7 @@ export interface SaveData {
 export interface GameSnapshot {
   phase: GamePhase;
   coopMode: boolean;
+  photoMode: boolean;
   activeHero: HeroId;
   x: number;
   z: number;
@@ -324,6 +365,12 @@ export interface GameSnapshot {
   springBounces: number;
   coopPlayed: boolean;
   pikachuEeveeMet: boolean;
+  rainbowSnowTimer: number;
+  giftsOpened: number;
+  giftsTotal: number;
+  rangeHits: number;
+  sharpshooterUnlocked: boolean;
+  trainWaved: boolean;
   currentZone: ZoneId;
   trackedZone: ZoneId;
   discoveredZones: ZoneId[];

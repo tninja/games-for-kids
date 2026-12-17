@@ -16,7 +16,11 @@ export function sanitizeKeepsakeNote(raw?: string): string {
   return raw.replace(/\s+/g, " ").trim().slice(0, 64);
 }
 
-export function buildKeepsakeSpec(snap: GameSnapshot, rawNote?: string): KeepsakeSpec {
+export function buildKeepsakeSpec(
+  snap: GameSnapshot,
+  rawNote?: string,
+  bilingualCheer = false
+): KeepsakeSpec {
   const squadNames =
     snap.squadUnlocked.length > 0
       ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ")
@@ -24,6 +28,7 @@ export function buildKeepsakeSpec(snap: GameSnapshot, rawNote?: string): Keepsak
 
   const highlights: string[] = [
     `Snowmen ${snap.snowmenBuilt}/${snap.snowmenTotal}`,
+    `Gifts ${snap.giftsOpened}/${snap.giftsTotal}`,
     `Springs ${snap.springBounces}`
   ];
   if (snap.discoveredZones.includes("ice_cavern") || snap.pikachuEeveeMet) {
@@ -31,6 +36,12 @@ export function buildKeepsakeSpec(snap: GameSnapshot, rawNote?: string): Keepsak
   }
   if (snap.coopPlayed) {
     highlights.push("2P Co-op Badge");
+  }
+  if (snap.sharpshooterUnlocked) {
+    highlights.push("Sharpshooter");
+  }
+  if (snap.trainWaved) {
+    highlights.push("Polar Express");
   }
   if (snap.mcTrophyUnlocked) {
     highlights.push("MC Trophy");
@@ -42,7 +53,9 @@ export function buildKeepsakeSpec(snap: GameSnapshot, rawNote?: string): Keepsak
   return {
     width: 1080,
     height: 1440,
-    headline: "Merry Christmas 2026, John & Luke!",
+    headline: bilingualCheer
+      ? "Merry Christmas 2026 - Sheng Dan Kuai Le!"
+      : "Merry Christmas 2026, John & Luke!",
     subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
     squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`,
     highlightsLine: `2026 Highlights: ${highlights.join(" | ")}`,
@@ -65,10 +78,11 @@ function loadImageSafe(url: string): Promise<HTMLImageElement | null> {
 
 export async function renderKeepsakeCanvas(
   snap: GameSnapshot,
-  customNote?: string
+  customNote?: string,
+  bilingualCheer = false
 ): Promise<HTMLCanvasElement | null> {
   if (typeof document === "undefined") return null;
-  const spec = buildKeepsakeSpec(snap, customNote);
+  const spec = buildKeepsakeSpec(snap, customNote, bilingualCheer);
   const canvas = document.createElement("canvas");
   canvas.width = spec.width;
   canvas.height = spec.height;
@@ -205,14 +219,83 @@ function drawFramedPhoto(
 
 export async function exportKeepsakePng(
   snap: GameSnapshot,
-  customNote?: string
+  customNote?: string,
+  bilingualCheer = false
 ): Promise<boolean> {
-  const canvas = await renderKeepsakeCanvas(snap, customNote);
+  const canvas = await renderKeepsakeCanvas(snap, customNote, bilingualCheer);
   if (!canvas || typeof document === "undefined") return false;
   try {
     const dataUrl = canvas.toDataURL("image/png");
     const link = document.createElement("a");
     link.download = "merry-christmas-2026-john-and-luke.png";
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function captureFramedPhotoPng(
+  sourceCanvas: HTMLCanvasElement | null,
+  zoneName: string,
+  bilingualCheer = false
+): boolean {
+  if (!sourceCanvas || typeof document === "undefined") return false;
+  const out = document.createElement("canvas");
+  out.width = 1280;
+  out.height = 720;
+  const ctx = out.getContext("2d");
+  if (!ctx) return false;
+
+  // Festive midnight gold frame border around live 3D screenshot
+  ctx.fillStyle = "#0b1a3d";
+  ctx.fillRect(0, 0, out.width, out.height);
+
+  try {
+    ctx.drawImage(sourceCanvas, 26, 26, out.width - 52, out.height - 110);
+  } catch {
+    return false;
+  }
+
+  ctx.strokeStyle = "#ffd76a";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(22, 22, out.width - 44, out.height - 44);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(32, 32, out.width - 64, out.height - 122);
+
+  // Decorative holiday snowflakes in corners
+  ctx.fillStyle = "#fff8dc";
+  for (const [cx, cy] of [
+    [54, 54],
+    [out.width - 54, 54],
+    [54, out.height - 110],
+    [out.width - 54, out.height - 110]
+  ]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Bottom 2026 Holiday Photo Caption Ribbon
+  ctx.fillStyle = "rgba(12, 26, 56, 0.94)";
+  ctx.fillRect(28, out.height - 82, out.width - 56, 54);
+  ctx.fillStyle = "#ffe478";
+  ctx.font = "bold 28px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const captionPrefix = bilingualCheer
+    ? "MERRY CHRISTMAS 2026 (SHENG DAN KUAI LE!)"
+    : "MERRY CHRISTMAS 2026 - JOHN & LUKE";
+  ctx.fillText(`${captionPrefix}  |  ${zoneName}`, out.width / 2, out.height - 55);
+
+  try {
+    const dataUrl = out.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.download = "christmas-2026-photo.png";
     link.href = dataUrl;
     document.body.appendChild(link);
     link.click();

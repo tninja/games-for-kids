@@ -12,6 +12,7 @@ export function drawFpsHudOverlay(
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
+  if (sim.photoMode) return;
   if (sim.phase !== "explore" && sim.phase !== "grinch_showdown") return;
 
   drawCrosshair(ctx, w, h, sim);
