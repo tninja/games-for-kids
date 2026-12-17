@@ -1,4 +1,4 @@
-export type SongId = "rudolph" | "jingle_bells" | "we_wish";
+export type SongId = "rudolph" | "jingle_bells" | "frosty" | "santa_claus" | "we_wish";
 
 export interface MusicNote {
   /** MIDI note number, or 0 for rest */
@@ -154,6 +154,82 @@ export const CHRISTMAS_SONGS: readonly ChristmasSong[] = [
       { midi: 62, beats: 1.0 },
       { midi: 60, beats: 3.5, bass: 48 },
       { midi: 0, beats: 0.5 }
+    ]
+  },
+  {
+    id: "frosty",
+    title: "Frosty the Snowman",
+    bpm: 138,
+    notes: [
+      // "Fros-ty the snow-man was a jol-ly hap-py soul"
+      { midi: 67, beats: 2.0, bass: 48 },
+      { midi: 64, beats: 1.5 },
+      { midi: 65, beats: 0.5 },
+      { midi: 67, beats: 1.0, bass: 55 },
+      { midi: 72, beats: 2.0, bass: 48 },
+      { midi: 71, beats: 0.5 },
+      { midi: 72, beats: 0.5 },
+      { midi: 74, beats: 1.0, bass: 53 },
+      { midi: 72, beats: 1.0 },
+      { midi: 71, beats: 1.0, bass: 55 },
+      { midi: 69, beats: 1.0 },
+      { midi: 67, beats: 3.0, bass: 48 },
+      { midi: 0, beats: 1.0 },
+      // "With a corn-cob pipe and a but-ton nose and two eyes made out of coal"
+      { midi: 71, beats: 0.5, bass: 53 },
+      { midi: 72, beats: 0.5 },
+      { midi: 74, beats: 1.0 },
+      { midi: 72, beats: 1.0 },
+      { midi: 71, beats: 1.0, bass: 48 },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 1.5 },
+      { midi: 64, beats: 0.5, bass: 55 },
+      { midi: 67, beats: 0.5 },
+      { midi: 69, beats: 1.0, bass: 53 },
+      { midi: 67, beats: 1.0 },
+      { midi: 65, beats: 1.0, bass: 55 },
+      { midi: 64, beats: 1.0 },
+      { midi: 62, beats: 1.0 },
+      { midi: 60, beats: 3.0, bass: 48 },
+      { midi: 0, beats: 1.0 }
+    ]
+  },
+  {
+    id: "santa_claus",
+    title: "Santa Claus Is Comin' to Town",
+    bpm: 142,
+    notes: [
+      // "You bet-ter watch out, you bet-ter not cry"
+      { midi: 67, beats: 0.5, bass: 48 },
+      { midi: 64, beats: 0.5 },
+      { midi: 65, beats: 0.5 },
+      { midi: 67, beats: 1.0, bass: 55 },
+      { midi: 67, beats: 1.0 },
+      { midi: 67, beats: 0.5, bass: 53 },
+      { midi: 69, beats: 0.5 },
+      { midi: 71, beats: 0.5 },
+      { midi: 72, beats: 1.0, bass: 48 },
+      { midi: 72, beats: 1.5 },
+      // "Bet-ter not pout I'm tel-ling you why"
+      { midi: 64, beats: 0.5, bass: 48 },
+      { midi: 65, beats: 0.5 },
+      { midi: 67, beats: 1.0, bass: 55 },
+      { midi: 67, beats: 1.0 },
+      { midi: 67, beats: 0.5, bass: 53 },
+      { midi: 69, beats: 0.5 },
+      { midi: 67, beats: 0.5 },
+      { midi: 65, beats: 1.0, bass: 50 },
+      { midi: 65, beats: 1.5 },
+      // "San-ta Claus is com-in' to town!"
+      { midi: 64, beats: 1.0, bass: 48 },
+      { midi: 67, beats: 1.0 },
+      { midi: 60, beats: 1.0, bass: 57 },
+      { midi: 64, beats: 1.0 },
+      { midi: 62, beats: 1.0, bass: 50 },
+      { midi: 65, beats: 1.0, bass: 55 },
+      { midi: 59, beats: 1.0 },
+      { midi: 60, beats: 3.0, bass: 48 },
+      { midi: 0, beats: 1.0 }
     ]
   },
   {

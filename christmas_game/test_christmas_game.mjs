@@ -302,12 +302,14 @@ for (const name of [
   speech.stop();
 
   const music = new HolidayMusic();
-  assert.equal(CHRISTMAS_SONGS.length, 3);
+  assert.equal(CHRISTMAS_SONGS.length, 5);
   assert.equal(music.currentSong.id, "rudolph");
   assert.ok(music.currentSong.notes.length > 30, "Rudolph melody should contain full tune");
   music.start();
   music.tick();
   assert.equal(music.nextSong().id, "jingle_bells");
+  assert.equal(music.nextSong().id, "frosty");
+  assert.equal(music.nextSong().id, "santa_claus");
   assert.equal(music.nextSong().id, "we_wish");
   music.selectSong("rudolph");
   assert.equal(music.currentSong.id, "rudolph");
@@ -322,6 +324,7 @@ for (const name of [
   const stats = renderer.getStats();
   assert.equal(stats.webglAvailable, false);
   assert.equal(stats.cameraMode, "back_follow");
+  assert.equal(stats.cameraPreset, "normal");
   assert.equal(stats.activeHeroVisible, true, "Active 3D hero actor must be visible in back-follow view");
   assert.ok(
     stats.cameraDistanceFromHero > 4.5,
@@ -332,8 +335,17 @@ for (const name of [
   assert.equal(stats.landmarkCount, LANDMARKS.length);
   assert.equal(stats.lamppostCount, 12);
   assert.equal(stats.snowmanCount, 6);
-  assert.equal(stats.characterBillboards, 8);
+  assert.equal(stats.sculptedCharacterCount, 10);
   assert.ok(stats.activeVfxCount > 0, "Renderer should spawn 3D VFX bursts from simulation events");
+
+  // Cycle camera zoom presets: normal -> wide -> close
+  assert.equal(renderer.cycleCameraPreset(), "wide");
+  renderer.render(sim);
+  assert.ok(renderer.getStats().cameraDistanceFromHero > 7.0, "Wide camera should zoom out");
+
+  assert.equal(renderer.cycleCameraPreset(), "close");
+  renderer.render(sim);
+  assert.ok(renderer.getStats().cameraDistanceFromHero < 4.5, "Close camera should zoom in");
 }
 
 console.log("All Christmas 3D FPS Milestone 3 (Full 5-Act + 3D Upgrade) headless tests passed!");

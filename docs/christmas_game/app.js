@@ -23,6 +23,7 @@ var __ChristmasFpsGame = (() => {
   var app_exports = {};
   __export(app_exports, {
     AIM_ASSIST_CONE: () => AIM_ASSIST_CONE,
+    CAMERA_PRESETS: () => CAMERA_PRESETS,
     CHRISTMAS_SONGS: () => CHRISTMAS_SONGS,
     COMBO_LABELS: () => COMBO_LABELS,
     ChristmasFpsApp: () => ChristmasFpsApp,
@@ -2226,6 +2227,82 @@ var __ChristmasFpsGame = (() => {
         { midi: 62, beats: 1 },
         { midi: 60, beats: 3.5, bass: 48 },
         { midi: 0, beats: 0.5 }
+      ]
+    },
+    {
+      id: "frosty",
+      title: "Frosty the Snowman",
+      bpm: 138,
+      notes: [
+        // "Fros-ty the snow-man was a jol-ly hap-py soul"
+        { midi: 67, beats: 2, bass: 48 },
+        { midi: 64, beats: 1.5 },
+        { midi: 65, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 72, beats: 2, bass: 48 },
+        { midi: 71, beats: 0.5 },
+        { midi: 72, beats: 0.5 },
+        { midi: 74, beats: 1, bass: 53 },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 1, bass: 55 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 3, bass: 48 },
+        { midi: 0, beats: 1 },
+        // "With a corn-cob pipe and a but-ton nose and two eyes made out of coal"
+        { midi: 71, beats: 0.5, bass: 53 },
+        { midi: 72, beats: 0.5 },
+        { midi: 74, beats: 1 },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 1, bass: 48 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1.5 },
+        { midi: 64, beats: 0.5, bass: 55 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 1, bass: 53 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 1, bass: 55 },
+        { midi: 64, beats: 1 },
+        { midi: 62, beats: 1 },
+        { midi: 60, beats: 3, bass: 48 },
+        { midi: 0, beats: 1 }
+      ]
+    },
+    {
+      id: "santa_claus",
+      title: "Santa Claus Is Comin' to Town",
+      bpm: 142,
+      notes: [
+        // "You bet-ter watch out, you bet-ter not cry"
+        { midi: 67, beats: 0.5, bass: 48 },
+        { midi: 64, beats: 0.5 },
+        { midi: 65, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 67, beats: 1 },
+        { midi: 67, beats: 0.5, bass: 53 },
+        { midi: 69, beats: 0.5 },
+        { midi: 71, beats: 0.5 },
+        { midi: 72, beats: 1, bass: 48 },
+        { midi: 72, beats: 1.5 },
+        // "Bet-ter not pout I'm tel-ling you why"
+        { midi: 64, beats: 0.5, bass: 48 },
+        { midi: 65, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 67, beats: 1 },
+        { midi: 67, beats: 0.5, bass: 53 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 65, beats: 1, bass: 50 },
+        { midi: 65, beats: 1.5 },
+        // "San-ta Claus is com-in' to town!"
+        { midi: 64, beats: 1, bass: 48 },
+        { midi: 67, beats: 1 },
+        { midi: 60, beats: 1, bass: 57 },
+        { midi: 64, beats: 1 },
+        { midi: 62, beats: 1, bass: 50 },
+        { midi: 65, beats: 1, bass: 55 },
+        { midi: 59, beats: 1 },
+        { midi: 60, beats: 3, bass: 48 },
+        { midi: 0, beats: 1 }
       ]
     },
     {
@@ -31504,305 +31581,608 @@ void main() {
     }
   };
 
-  // christmas_game/ts/artwork.ts
-  function createCharacterBillboardTexture(id) {
+  // christmas_game/ts/models3d.ts
+  function makeMat(color, opts = {}) {
+    return new MeshStandardMaterial({
+      color,
+      roughness: opts.roughness ?? 0.65,
+      metalness: opts.metalness ?? 0.08,
+      emissive: opts.emissive ?? 0,
+      emissiveIntensity: opts.emissiveIntensity ?? 0
+    });
+  }
+  function addEyes(parent, y, z, sep, irisColor, radius = 0.09) {
+    const whiteMat = makeMat(16777215, { roughness: 0.25 });
+    const irisMat = makeMat(irisColor, { emissive: irisColor, emissiveIntensity: 0.25, roughness: 0.2 });
+    const pupilMat = makeMat(1120295, { roughness: 0.15 });
+    for (const sx of [-sep, sep]) {
+      const eye = new Mesh(new SphereGeometry(radius, 10, 8), whiteMat);
+      eye.position.set(sx, y, z);
+      parent.add(eye);
+      const iris = new Mesh(new SphereGeometry(radius * 0.65, 8, 8), irisMat);
+      iris.position.set(sx, y, z + radius * 0.55);
+      parent.add(iris);
+      const pupil = new Mesh(new SphereGeometry(radius * 0.36, 8, 8), pupilMat);
+      pupil.position.set(sx, y, z + radius * 0.85);
+      parent.add(pupil);
+    }
+  }
+  function createNameTag(label, accent) {
     if (typeof document === "undefined") return null;
     const canvas = document.createElement("canvas");
     canvas.width = 256;
-    canvas.height = 300;
+    canvas.height = 64;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    ctx.clearRect(0, 0, 256, 300);
-    const bgColors = {
-      tom: ["#3a5a8c", "#1d2f4f", "TOM"],
-      jerry: ["#b87333", "#633816", "JERRY"],
-      charmander: ["#ff6b2b", "#a3280a", "CHARMANDER"],
-      jigglypuff: ["#ff9ed2", "#b84a8c", "JIGGLYPUFF"],
-      mewtwo: ["#9b72ff", "#3e2278", "MEWTWO"],
-      snow_golem: ["#6bc5e8", "#22577a", "SNOW-GOLEM"],
-      santa: ["#d92638", "#78101c", "SANTA"],
-      grinch: ["#52c44d", "#1e5921", "GRINCH"]
-    };
-    const [topC, botC, label] = bgColors[id];
-    const grad = ctx.createLinearGradient(0, 12, 0, 288);
-    grad.addColorStop(0, topC);
-    grad.addColorStop(1, botC);
-    ctx.fillStyle = grad;
-    ctx.strokeStyle = "#ffe07d";
-    ctx.lineWidth = 8;
+    ctx.fillStyle = "rgba(10, 22, 44, 0.84)";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.roundRect(14, 14, 228, 272, 30);
+    ctx.roundRect(8, 8, 240, 48, 22);
     ctx.fill();
     ctx.stroke();
-    ctx.save();
-    ctx.translate(128, 138);
-    drawCharacterFigure(ctx, id);
-    ctx.restore();
-    ctx.fillStyle = "rgba(10, 22, 44, 0.88)";
-    ctx.beginPath();
-    ctx.roundRect(30, 232, 196, 38, 14);
-    ctx.fill();
-    ctx.fillStyle = "#fff6d6";
-    ctx.font = "bold 22px sans-serif";
+    ctx.fillStyle = "#fff8e1";
+    ctx.font = "bold 24px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, 128, 251);
+    ctx.fillText(label, 128, 33);
     const tex = new CanvasTexture(canvas);
     tex.colorSpace = SRGBColorSpace;
-    return tex;
+    const sprite = new Sprite(
+      new SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    sprite.scale.set(2.1, 0.52, 1);
+    return sprite;
   }
-  function drawCharacterFigure(ctx, id) {
+  function createSculptedCharacter(id, glowTex, shadowTex) {
+    const group = new Group();
+    let spinPart;
+    let flamePart;
+    let noseGlow;
+    let armPart;
+    let tagY = 2.6;
+    let tagLabel = "";
+    let tagColor = "#ffd76a";
+    let shadowR = 0.9;
     switch (id) {
+      case "rudolph": {
+        tagLabel = "RUDOLPH";
+        tagColor = "#ff4b5c";
+        tagY = 2.95;
+        shadowR = 1.15;
+        const fur = makeMat(9262372);
+        const belly = makeMat(13010498);
+        const antlerMat = makeMat(6043166);
+        const redScarf = makeMat(14231096);
+        const body = new Mesh(new BoxGeometry(0.9, 0.82, 1.55), fur);
+        body.position.set(0, 1.15, 0);
+        body.castShadow = true;
+        group.add(body);
+        for (const [lx, lz] of [
+          [-0.3, 0.55],
+          [0.3, 0.55],
+          [-0.3, -0.55],
+          [0.3, -0.55]
+        ]) {
+          const leg = new Mesh(new CylinderGeometry(0.11, 0.09, 0.85, 8), fur);
+          leg.position.set(lx, 0.44, lz);
+          leg.castShadow = true;
+          group.add(leg);
+        }
+        const neck = new Mesh(new CylinderGeometry(0.24, 0.3, 0.72, 10), fur);
+        neck.position.set(0, 1.72, 0.58);
+        neck.rotation.x = 0.25;
+        group.add(neck);
+        const scarf = new Mesh(new TorusGeometry(0.3, 0.09, 8, 14), redScarf);
+        scarf.rotation.x = Math.PI / 2;
+        scarf.position.set(0, 1.65, 0.58);
+        group.add(scarf);
+        const head = new Mesh(new SphereGeometry(0.38, 12, 10), fur);
+        head.position.set(0, 2.08, 0.78);
+        head.castShadow = true;
+        group.add(head);
+        const snout = new Mesh(new SphereGeometry(0.26, 10, 8), belly);
+        snout.scale.set(0.95, 0.8, 1.25);
+        snout.position.set(0, 1.98, 1.12);
+        group.add(snout);
+        const nose = new Mesh(
+          new SphereGeometry(0.16, 12, 10),
+          makeMat(16719668, { emissive: 16716066, emissiveIntensity: 1.8, roughness: 0.15 })
+        );
+        nose.position.set(0, 2, 1.44);
+        group.add(nose);
+        if (glowTex) {
+          const flare = new Sprite(
+            new SpriteMaterial({
+              map: glowTex,
+              color: 16722748,
+              transparent: true,
+              opacity: 0.85,
+              blending: AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          flare.scale.set(1.5, 1.5, 1);
+          flare.position.set(0, 2, 1.5);
+          group.add(flare);
+          noseGlow = flare;
+        }
+        addEyes(group, 2.18, 1.08, 0.16, 3900150, 0.075);
+        for (const sx of [-0.22, 0.22]) {
+          const main = new Mesh(new CylinderGeometry(0.04, 0.05, 0.65, 6), antlerMat);
+          main.position.set(sx * 1.4, 2.58, 0.72);
+          main.rotation.z = sx > 0 ? -0.35 : 0.35;
+          group.add(main);
+          const branch = new Mesh(new CylinderGeometry(0.03, 0.035, 0.34, 6), antlerMat);
+          branch.position.set(sx * 2, 2.7, 0.78);
+          branch.rotation.z = sx > 0 ? 0.45 : -0.45;
+          group.add(branch);
+        }
+        break;
+      }
+      case "hippo": {
+        tagLabel = "CHRISTMAS HIPPO";
+        tagColor = "#ff6f91";
+        tagY = 2.85;
+        shadowR = 1.25;
+        const skin = makeMat(4859160);
+        const suitRed = makeMat(14231096);
+        const whiteFur = makeMat(16317439);
+        const belly = new Mesh(new SphereGeometry(0.92, 14, 12), suitRed);
+        belly.scale.set(1.05, 0.95, 0.95);
+        belly.position.set(0, 1.05, 0);
+        belly.castShadow = true;
+        group.add(belly);
+        const trim = new Mesh(new TorusGeometry(0.84, 0.11, 8, 16), whiteFur);
+        trim.rotation.x = Math.PI / 2;
+        trim.position.y = 0.56;
+        group.add(trim);
+        const shirt = new Mesh(new SphereGeometry(0.54, 10, 10), whiteFur);
+        shirt.position.set(0, 1.05, 0.52);
+        group.add(shirt);
+        for (const sx of [-0.45, 0.45]) {
+          const foot = new Mesh(new CylinderGeometry(0.24, 0.28, 0.42, 10), skin);
+          foot.position.set(sx, 0.22, 0.15);
+          group.add(foot);
+        }
+        const head = new Mesh(new SphereGeometry(0.55, 14, 12), skin);
+        head.position.set(0, 1.98, 0.22);
+        head.castShadow = true;
+        group.add(head);
+        const snout = new Mesh(new SphereGeometry(0.46, 12, 10), skin);
+        snout.scale.set(1.15, 0.78, 1.15);
+        snout.position.set(0, 1.85, 0.72);
+        group.add(snout);
+        for (const tx of [-0.18, 0.18]) {
+          const tooth = new Mesh(new BoxGeometry(0.11, 0.14, 0.1), whiteFur);
+          tooth.position.set(tx, 1.62, 1.08);
+          group.add(tooth);
+        }
+        addEyes(group, 2.24, 0.64, 0.22, 16766826, 0.085);
+        for (const ex of [-0.44, 0.44]) {
+          const ear = new Mesh(new SphereGeometry(0.12, 8, 8), skin);
+          ear.position.set(ex, 2.42, 0.12);
+          group.add(ear);
+        }
+        const lolliArm = new Group();
+        lolliArm.position.set(0.88, 1.25, 0.4);
+        const stick = new Mesh(new CylinderGeometry(0.03, 0.03, 0.75, 6), whiteFur);
+        stick.position.y = 0.35;
+        lolliArm.add(stick);
+        const candy = new Mesh(
+          new CylinderGeometry(0.26, 0.26, 0.1, 14),
+          makeMat(16724821, { emissive: 9047844, emissiveIntensity: 0.4 })
+        );
+        candy.rotation.x = Math.PI / 2;
+        candy.position.y = 0.76;
+        lolliArm.add(candy);
+        group.add(lolliArm);
+        armPart = lolliArm;
+        break;
+      }
       case "tom": {
-        ctx.fillStyle = "#7a8da8";
-        ctx.beginPath();
-        ctx.moveTo(-46, -24);
-        ctx.lineTo(-56, -74);
-        ctx.lineTo(-14, -46);
-        ctx.moveTo(46, -24);
-        ctx.lineTo(56, -74);
-        ctx.lineTo(14, -46);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(0, -10, 52, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#eef4fc";
-        ctx.beginPath();
-        ctx.ellipse(0, 12, 34, 24, 0, 0, Math.PI * 2);
-        ctx.fill();
-        drawEyes(ctx, -18, -16, 18, -16, "#ffe156");
-        ctx.fillStyle = "#222";
-        ctx.beginPath();
-        ctx.arc(0, 4, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#e03131";
-        ctx.beginPath();
-        ctx.ellipse(0, 48, 24, 11, 0, 0, Math.PI * 2);
-        ctx.fill();
+        tagLabel = "TOM";
+        tagColor = "#60a5fa";
+        tagY = 2.65;
+        const fur = makeMat(7045022);
+        const white = makeMat(15791871);
+        const bowRed = makeMat(14692657);
+        const body = new Mesh(new CylinderGeometry(0.28, 0.42, 1.05, 12), fur);
+        body.position.y = 0.92;
+        body.castShadow = true;
+        group.add(body);
+        const tummy = new Mesh(new SphereGeometry(0.3, 10, 8), white);
+        tummy.scale.set(0.85, 1.25, 0.65);
+        tummy.position.set(0, 0.92, 0.24);
+        group.add(tummy);
+        for (const lx of [-0.18, 0.18]) {
+          const leg = new Mesh(new CylinderGeometry(0.1, 0.1, 0.45, 8), fur);
+          leg.position.set(lx, 0.24, 0);
+          group.add(leg);
+        }
+        const head = new Mesh(new SphereGeometry(0.42, 14, 12), fur);
+        head.position.y = 1.72;
+        head.castShadow = true;
+        group.add(head);
+        const muzzle = new Mesh(new SphereGeometry(0.24, 10, 8), white);
+        muzzle.scale.set(1.2, 0.85, 0.85);
+        muzzle.position.set(0, 1.62, 0.32);
+        group.add(muzzle);
+        for (const ex of [-0.26, 0.26]) {
+          const ear = new Mesh(new ConeGeometry(0.15, 0.42, 6), fur);
+          ear.position.set(ex, 2.15, 0);
+          ear.rotation.z = ex > 0 ? -0.25 : 0.25;
+          group.add(ear);
+        }
+        const bow = new Mesh(new BoxGeometry(0.34, 0.14, 0.12), bowRed);
+        bow.position.set(0, 1.38, 0.34);
+        group.add(bow);
+        const tail = new Mesh(new CylinderGeometry(0.05, 0.06, 0.95, 8), fur);
+        tail.position.set(0, 0.85, -0.48);
+        tail.rotation.x = -0.65;
+        group.add(tail);
+        addEyes(group, 1.8, 0.35, 0.15, 16436245, 0.085);
         break;
       }
       case "jerry": {
-        ctx.fillStyle = "#b56935";
-        ctx.beginPath();
-        ctx.arc(-44, -44, 28, 0, Math.PI * 2);
-        ctx.arc(44, -44, 28, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#f2b8a0";
-        ctx.beginPath();
-        ctx.arc(-44, -44, 17, 0, Math.PI * 2);
-        ctx.arc(44, -44, 17, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#c97a40";
-        ctx.beginPath();
-        ctx.arc(0, -4, 44, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#f7dec0";
-        ctx.beginPath();
-        ctx.ellipse(0, 14, 26, 18, 0, 0, Math.PI * 2);
-        ctx.fill();
-        drawEyes(ctx, -14, -12, 14, -12, "#ffffff");
-        ctx.fillStyle = "#2b1912";
-        ctx.beginPath();
-        ctx.arc(0, 6, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ffd43b";
-        ctx.beginPath();
-        ctx.moveTo(-22, 42);
-        ctx.lineTo(28, 56);
-        ctx.lineTo(-18, 68);
-        ctx.closePath();
-        ctx.fill();
+        tagLabel = "JERRY";
+        tagColor = "#ffa63d";
+        tagY = 2.05;
+        shadowR = 0.65;
+        const fur = makeMat(11888949);
+        const belly = makeMat(16111283);
+        const pink = makeMat(16034216);
+        const cheeseMat = makeMat(16766011, { emissive: 11040256, emissiveIntensity: 0.35 });
+        const body = new Mesh(new SphereGeometry(0.34, 12, 10), fur);
+        body.scale.set(0.95, 1.2, 0.9);
+        body.position.y = 0.56;
+        body.castShadow = true;
+        group.add(body);
+        const tummy = new Mesh(new SphereGeometry(0.24, 10, 8), belly);
+        tummy.position.set(0, 0.56, 0.2);
+        group.add(tummy);
+        const head = new Mesh(new SphereGeometry(0.32, 12, 10), fur);
+        head.position.y = 1.12;
+        head.castShadow = true;
+        group.add(head);
+        for (const ex of [-0.34, 0.34]) {
+          const ear = new Mesh(new CylinderGeometry(0.24, 0.24, 0.07, 14), fur);
+          ear.rotation.x = Math.PI / 2;
+          ear.position.set(ex, 1.44, -0.02);
+          group.add(ear);
+          const inner = new Mesh(new CylinderGeometry(0.15, 0.15, 0.08, 12), pink);
+          inner.rotation.x = Math.PI / 2;
+          inner.position.set(ex, 1.44, 0.01);
+          group.add(inner);
+        }
+        const cheese = new Mesh(new ConeGeometry(0.24, 0.42, 3), cheeseMat);
+        cheese.rotation.z = Math.PI / 2;
+        cheese.position.set(0.24, 0.68, 0.34);
+        group.add(cheese);
+        armPart = cheese;
+        addEyes(group, 1.18, 0.27, 0.11, 3875862, 0.065);
         break;
       }
       case "charmander": {
-        ctx.fillStyle = "#ff7b29";
-        ctx.beginPath();
-        ctx.ellipse(0, 34, 34, 38, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ffe599";
-        ctx.beginPath();
-        ctx.ellipse(0, 42, 20, 26, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ff7b29";
-        ctx.beginPath();
-        ctx.arc(-4, -18, 40, 0, Math.PI * 2);
-        ctx.fill();
-        drawEyes(ctx, -18, -22, 10, -22, "#40c4ff");
-        ctx.strokeStyle = "#ff7b29";
-        ctx.lineWidth = 14;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(28, 48);
-        ctx.quadraticCurveTo(64, 42, 62, 6);
-        ctx.stroke();
-        ctx.fillStyle = "#ff3b1f";
-        ctx.beginPath();
-        ctx.ellipse(62, -12, 14, 22, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ffea56";
-        ctx.beginPath();
-        ctx.ellipse(62, -8, 7, 13, 0, 0, Math.PI * 2);
-        ctx.fill();
+        tagLabel = "CHARMANDER";
+        tagColor = "#ff7b29";
+        tagY = 2.45;
+        const orange = makeMat(16742178);
+        const cream = makeMat(16770457);
+        const body = new Mesh(new SphereGeometry(0.48, 14, 12), orange);
+        body.scale.set(0.95, 1.25, 0.95);
+        body.position.y = 0.86;
+        body.castShadow = true;
+        group.add(body);
+        const belly = new Mesh(new SphereGeometry(0.36, 12, 10), cream);
+        belly.scale.set(0.85, 1.1, 0.6);
+        belly.position.set(0, 0.82, 0.28);
+        group.add(belly);
+        const head = new Mesh(new SphereGeometry(0.38, 14, 12), orange);
+        head.position.set(0, 1.62, 0.1);
+        head.castShadow = true;
+        group.add(head);
+        const snout = new Mesh(new SphereGeometry(0.22, 10, 8), orange);
+        snout.scale.set(1.1, 0.78, 1.2);
+        snout.position.set(0, 1.54, 0.42);
+        group.add(snout);
+        for (const lx of [-0.24, 0.24]) {
+          const leg = new Mesh(new CylinderGeometry(0.14, 0.15, 0.42, 8), orange);
+          leg.position.set(lx, 0.22, 0.05);
+          group.add(leg);
+        }
+        const tail = new Mesh(new ConeGeometry(0.2, 0.95, 8), orange);
+        tail.position.set(0.25, 0.65, -0.55);
+        tail.rotation.x = -1.05;
+        tail.rotation.z = -0.35;
+        group.add(tail);
+        const flameGroup = new Group();
+        flameGroup.position.set(0.46, 0.96, -0.92);
+        const outerFlame = new Mesh(
+          new ConeGeometry(0.22, 0.58, 8),
+          makeMat(16726815, { emissive: 16726815, emissiveIntensity: 1.8 })
+        );
+        const innerFlame = new Mesh(
+          new ConeGeometry(0.12, 0.36, 8),
+          makeMat(16771670, { emissive: 16771670, emissiveIntensity: 2 })
+        );
+        innerFlame.position.y = -0.05;
+        flameGroup.add(outerFlame, innerFlame);
+        if (glowTex) {
+          const glow = new Sprite(
+            new SpriteMaterial({
+              map: glowTex,
+              color: 16747563,
+              transparent: true,
+              opacity: 0.85,
+              blending: AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          glow.scale.set(1.7, 1.7, 1);
+          flameGroup.add(glow);
+        }
+        group.add(flameGroup);
+        flamePart = flameGroup;
+        addEyes(group, 1.68, 0.42, 0.15, 3718648, 0.085);
         break;
       }
       case "jigglypuff": {
-        ctx.fillStyle = "#ffb3d9";
-        ctx.beginPath();
-        ctx.moveTo(-42, -32);
-        ctx.lineTo(-56, -70);
-        ctx.lineTo(-18, -50);
-        ctx.moveTo(42, -32);
-        ctx.lineTo(56, -70);
-        ctx.lineTo(18, -50);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(0, 6, 56, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#d96aa7";
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(0, -34, 15, 0.2, Math.PI * 1.65);
-        ctx.stroke();
-        drawEyes(ctx, -20, -2, 20, -2, "#38d9a9", 15);
-        ctx.strokeStyle = "#7a2954";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(0, 18, 10, 0.1, Math.PI - 0.1);
-        ctx.stroke();
-        ctx.fillStyle = "#2b8a3e";
-        ctx.fillRect(46, 8, 12, 38);
-        ctx.fillStyle = "#222";
-        ctx.beginPath();
-        ctx.arc(52, 4, 10, 0, Math.PI * 2);
-        ctx.fill();
+        tagLabel = "JIGGLYPUFF";
+        tagColor = "#ff9ed2";
+        tagY = 2.45;
+        const pink = makeMat(16757721, { roughness: 0.45 });
+        const darkEar = makeMat(4857142);
+        const puff = new Mesh(new SphereGeometry(0.68, 16, 14), pink);
+        puff.position.y = 1.05;
+        puff.castShadow = true;
+        group.add(puff);
+        const curl = new Mesh(new TorusGeometry(0.18, 0.075, 8, 12, Math.PI * 1.4), pink);
+        curl.position.set(0, 1.62, 0.46);
+        group.add(curl);
+        for (const ex of [-0.42, 0.42]) {
+          const ear = new Mesh(new ConeGeometry(0.24, 0.48, 6), pink);
+          ear.position.set(ex, 1.68, 0);
+          ear.rotation.z = ex > 0 ? -0.45 : 0.45;
+          group.add(ear);
+          const inner = new Mesh(new ConeGeometry(0.13, 0.28, 6), darkEar);
+          inner.position.set(ex * 0.96, 1.66, 0.08);
+          inner.rotation.z = ex > 0 ? -0.45 : 0.45;
+          group.add(inner);
+        }
+        const micGroup = new Group();
+        micGroup.position.set(0.68, 1.05, 0.34);
+        const micBody = new Mesh(new CylinderGeometry(0.06, 0.06, 0.42, 8), makeMat(2853438));
+        const micTip = new Mesh(new SphereGeometry(0.11, 8, 8), makeMat(2042167));
+        micTip.position.y = 0.24;
+        micGroup.add(micBody, micTip);
+        group.add(micGroup);
+        armPart = micGroup;
+        addEyes(group, 1.15, 0.62, 0.24, 3003583, 0.14);
         break;
       }
       case "mewtwo": {
-        const aura = ctx.createRadialGradient(0, 0, 14, 0, 0, 80);
-        aura.addColorStop(0, "rgba(196, 155, 255, 0.7)");
-        aura.addColorStop(1, "rgba(196, 155, 255, 0)");
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.arc(0, 0, 80, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#dcd3eb";
-        ctx.beginPath();
-        ctx.ellipse(0, 38, 28, 38, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#8a5cf5";
-        ctx.beginPath();
-        ctx.ellipse(0, 48, 22, 22, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#e6dff2";
-        ctx.beginPath();
-        ctx.roundRect(-26, -68, 14, 34, 6);
-        ctx.roundRect(12, -68, 14, 34, 6);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(0, -18, 34, 36, 0, 0, Math.PI * 2);
-        ctx.fill();
-        drawEyes(ctx, -14, -22, 14, -22, "#a855f7");
+        tagLabel = "MEWTWO";
+        tagColor = "#c49bff";
+        tagY = 3.25;
+        shadowR = 1.1;
+        const pale = makeMat(14867184, { roughness: 0.38 });
+        const purple = makeMat(9067765, { emissive: 4988309, emissiveIntensity: 0.55, roughness: 0.25 });
+        const torso = new Mesh(new CylinderGeometry(0.28, 0.22, 0.95, 12), pale);
+        torso.position.y = 1.48;
+        torso.castShadow = true;
+        group.add(torso);
+        const hips = new Mesh(new SphereGeometry(0.44, 12, 10), purple);
+        hips.position.y = 0.95;
+        group.add(hips);
+        const head = new Mesh(new SphereGeometry(0.36, 14, 12), pale);
+        head.scale.set(0.95, 1.12, 1.05);
+        head.position.y = 2.22;
+        head.castShadow = true;
+        group.add(head);
+        for (const hx of [-0.18, 0.18]) {
+          const horn = new Mesh(new CylinderGeometry(0.06, 0.09, 0.36, 8), pale);
+          horn.position.set(hx, 2.6, -0.05);
+          horn.rotation.z = hx > 0 ? -0.2 : 0.2;
+          group.add(horn);
+        }
+        const tail = new Mesh(new TorusGeometry(0.62, 0.1, 8, 16, Math.PI * 1.2), purple);
+        tail.rotation.y = Math.PI / 2;
+        tail.position.set(0, 1.05, -0.58);
+        group.add(tail);
+        const ringGroup = new Group();
+        ringGroup.position.y = 1.55;
+        const ringMat = makeMat(12884991, { emissive: 10182117, emissiveIntensity: 1.5 });
+        const r1 = new Mesh(new TorusGeometry(1.05, 0.055, 8, 24), ringMat);
+        r1.rotation.x = Math.PI / 2.4;
+        const r2 = new Mesh(new TorusGeometry(0.88, 0.045, 8, 24), ringMat);
+        r2.rotation.y = Math.PI / 3;
+        ringGroup.add(r1, r2);
+        group.add(ringGroup);
+        spinPart = ringGroup;
+        if (glowTex) {
+          const aura = new Sprite(
+            new SpriteMaterial({
+              map: glowTex,
+              color: 11032055,
+              transparent: true,
+              opacity: 0.55,
+              blending: AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          aura.scale.set(3.2, 3.2, 1);
+          aura.position.y = 1.65;
+          group.add(aura);
+        }
+        addEyes(group, 2.26, 0.33, 0.14, 11032055, 0.08);
         break;
       }
       case "snow_golem": {
-        ctx.fillStyle = "#e8f7ff";
-        ctx.beginPath();
-        ctx.arc(0, 38, 42, 0, Math.PI * 2);
-        ctx.arc(0, -18, 32, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#ffd43b";
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(0, -50);
-        ctx.lineTo(0, -72);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(-12, -74, 10, 0, Math.PI * 2);
-        ctx.arc(12, -74, 10, 0, Math.PI * 2);
-        ctx.stroke();
-        drawEyes(ctx, -12, -22, 12, -22, "#38bdf8");
-        ctx.fillStyle = "#ff8a2b";
-        ctx.beginPath();
-        ctx.moveTo(0, -14);
-        ctx.lineTo(24, -8);
-        ctx.lineTo(0, -2);
-        ctx.closePath();
-        ctx.fill();
+        tagLabel = "SNOW-GOLEM";
+        tagColor = "#62e2ff";
+        tagY = 3.2;
+        shadowR = 1.25;
+        const snow = makeMat(15595519, { roughness: 0.78 });
+        const goldKey = makeMat(16766011, { metalness: 0.6, roughness: 0.25, emissive: 9067264, emissiveIntensity: 0.4 });
+        const carrot = makeMat(16743209);
+        const base = new Mesh(new SphereGeometry(0.88, 14, 12), snow);
+        base.position.y = 0.82;
+        base.castShadow = true;
+        group.add(base);
+        const mid = new Mesh(new SphereGeometry(0.64, 14, 12), snow);
+        mid.position.y = 1.85;
+        mid.castShadow = true;
+        group.add(mid);
+        const head = new Mesh(new SphereGeometry(0.46, 14, 12), snow);
+        head.position.y = 2.66;
+        head.castShadow = true;
+        group.add(head);
+        const nose = new Mesh(new ConeGeometry(0.11, 0.48, 8), carrot);
+        nose.rotation.x = Math.PI / 2;
+        nose.position.set(0, 2.64, 0.54);
+        group.add(nose);
+        const keyGroup = new Group();
+        keyGroup.position.set(0, 3.28, 0);
+        const stem = new Mesh(new CylinderGeometry(0.06, 0.06, 0.45, 8), goldKey);
+        const loopL = new Mesh(new TorusGeometry(0.22, 0.06, 8, 14), goldKey);
+        loopL.position.set(-0.22, 0.22, 0);
+        const loopR = new Mesh(new TorusGeometry(0.22, 0.06, 8, 14), goldKey);
+        loopR.position.set(0.22, 0.22, 0);
+        keyGroup.add(stem, loopL, loopR);
+        group.add(keyGroup);
+        spinPart = keyGroup;
+        addEyes(group, 2.74, 0.41, 0.16, 3718648, 0.085);
         break;
       }
       case "santa": {
-        ctx.fillStyle = "#d92638";
-        ctx.beginPath();
-        ctx.ellipse(0, 50, 48, 34, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ffd6b8";
-        ctx.beginPath();
-        ctx.arc(0, -8, 36, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(0, 18, 38, 0, Math.PI);
-        ctx.fill();
-        ctx.fillStyle = "#d92638";
-        ctx.beginPath();
-        ctx.moveTo(-40, -28);
-        ctx.lineTo(40, -28);
-        ctx.lineTo(10, -82);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.roundRect(-44, -36, 88, 16, 8);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(12, -82, 12, 0, Math.PI * 2);
-        ctx.fill();
-        drawEyes(ctx, -13, -14, 13, -14, "#3b82f6");
+        tagLabel = "SANTA CLAUS";
+        tagColor = "#ff6f91";
+        tagY = 3.1;
+        shadowR = 1.15;
+        const red = makeMat(14229554);
+        const white = makeMat(16317439);
+        const beltMat = makeMat(2042167);
+        const gold = makeMat(16766826, { metalness: 0.6, roughness: 0.25 });
+        const skin = makeMat(16766392);
+        const belly = new Mesh(new SphereGeometry(0.84, 14, 12), red);
+        belly.scale.set(1.05, 1.12, 1);
+        belly.position.y = 1.05;
+        belly.castShadow = true;
+        group.add(belly);
+        const belt = new Mesh(new CylinderGeometry(0.87, 0.87, 0.2, 16), beltMat);
+        belt.position.y = 0.95;
+        group.add(belt);
+        const buckle = new Mesh(new BoxGeometry(0.32, 0.28, 0.14), gold);
+        buckle.position.set(0, 0.95, 0.84);
+        group.add(buckle);
+        const head = new Mesh(new SphereGeometry(0.42, 14, 12), skin);
+        head.position.y = 2.02;
+        head.castShadow = true;
+        group.add(head);
+        const beard = new Mesh(new ConeGeometry(0.42, 0.72, 12), white);
+        beard.rotation.x = Math.PI;
+        beard.position.set(0, 1.66, 0.26);
+        group.add(beard);
+        const brim = new Mesh(new TorusGeometry(0.42, 0.11, 8, 16), white);
+        brim.rotation.x = Math.PI / 2;
+        brim.position.y = 2.3;
+        group.add(brim);
+        const hat = new Mesh(new ConeGeometry(0.42, 0.76, 12), red);
+        hat.position.set(0.06, 2.66, -0.05);
+        hat.rotation.z = -0.18;
+        group.add(hat);
+        const pom = new Mesh(new SphereGeometry(0.14, 10, 8), white);
+        pom.position.set(0.22, 3.04, -0.08);
+        group.add(pom);
+        const arm = new Group();
+        arm.position.set(0.84, 1.48, 0.1);
+        const sleeve = new Mesh(new CylinderGeometry(0.15, 0.16, 0.65, 8), red);
+        sleeve.position.y = 0.24;
+        const mitten = new Mesh(new SphereGeometry(0.16, 8, 8), white);
+        mitten.position.y = 0.58;
+        arm.add(sleeve, mitten);
+        group.add(arm);
+        armPart = arm;
+        addEyes(group, 2.08, 0.37, 0.15, 3900150, 0.075);
         break;
       }
       case "grinch": {
-        ctx.fillStyle = "#69db5e";
-        ctx.beginPath();
-        ctx.ellipse(0, 6, 44, 52, 0, 0, Math.PI * 2);
-        ctx.fill();
-        drawEyes(ctx, -16, -10, 16, -10, "#ffe033");
-        ctx.strokeStyle = "#1b4d1d";
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(-28, -28);
-        ctx.lineTo(-6, -20);
-        ctx.moveTo(28, -28);
-        ctx.lineTo(6, -20);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, 18, 22, 0.15, Math.PI - 0.15);
-        ctx.stroke();
+        tagLabel = "THE GRINCH";
+        tagColor = "#6ce86a";
+        tagY = 3.65;
+        shadowR = 1.25;
+        const green = makeMat(5424205, { emissive: 1460758, emissiveIntensity: 0.25 });
+        const red = makeMat(14229554);
+        const white = makeMat(16317439);
+        const tummy = new Mesh(new SphereGeometry(0.82, 14, 12), green);
+        tummy.scale.set(0.95, 1.15, 0.9);
+        tummy.position.y = 1.05;
+        tummy.castShadow = true;
+        group.add(tummy);
+        const chest = new Mesh(new CylinderGeometry(0.36, 0.68, 0.85, 12), green);
+        chest.position.y = 1.85;
+        group.add(chest);
+        const head = new Mesh(new SphereGeometry(0.46, 14, 12), green);
+        head.scale.set(0.95, 1.18, 0.95);
+        head.position.y = 2.55;
+        head.castShadow = true;
+        group.add(head);
+        const brim = new Mesh(new TorusGeometry(0.32, 0.08, 8, 14), white);
+        brim.rotation.x = Math.PI / 2;
+        brim.position.set(0, 3.04, 0);
+        group.add(brim);
+        const hat = new Mesh(new ConeGeometry(0.32, 0.65, 10), red);
+        hat.position.set(0.08, 3.36, 0);
+        hat.rotation.z = -0.22;
+        group.add(hat);
+        const pom = new Mesh(new SphereGeometry(0.11, 8, 8), white);
+        pom.position.set(0.22, 3.68, 0);
+        group.add(pom);
+        addEyes(group, 2.64, 0.41, 0.16, 16769075, 0.095);
+        const browMat = makeMat(1457431);
+        for (const sx of [-0.18, 0.18]) {
+          const brow = new Mesh(new BoxGeometry(0.24, 0.06, 0.08), browMat);
+          brow.position.set(sx, 2.8, 0.44);
+          brow.rotation.z = sx > 0 ? 0.35 : -0.35;
+          group.add(brow);
+        }
+        const arm = new Group();
+        arm.position.set(0.68, 1.98, 0.12);
+        const limb = new Mesh(new CylinderGeometry(0.11, 0.12, 0.85, 8), green);
+        limb.position.y = 0.25;
+        arm.add(limb);
+        group.add(arm);
+        armPart = arm;
         break;
       }
     }
-  }
-  function drawEyes(ctx, lx, ly, rx, ry, iris, r = 10) {
-    for (const [x, y] of [
-      [lx, ly],
-      [rx, ry]
-    ]) {
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = iris;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 0.68, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#111827";
-      ctx.beginPath();
-      ctx.arc(x, y, r * 0.36, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.2, 0, Math.PI * 2);
-      ctx.fill();
+    const tag = createNameTag(tagLabel, tagColor);
+    if (tag) {
+      tag.position.set(0, tagY, 0);
+      group.add(tag);
     }
+    const shadow = new Mesh(
+      new PlaneGeometry(shadowR * 2, shadowR * 2),
+      new MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false
+      })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.05;
+    return {
+      id,
+      group,
+      shadow,
+      spinPart,
+      flamePart,
+      noseGlow,
+      armPart,
+      baseY: id === "grinch" ? 2.8 : 0
+    };
   }
 
   // christmas_game/ts/textures3d.ts
@@ -32152,6 +32532,11 @@ void main() {
   }
 
   // christmas_game/ts/renderer3d.ts
+  var CAMERA_PRESETS = {
+    close: { followDist: 4, height: 2.65, shoulderRight: 0.65, label: "Cam: Close" },
+    normal: { followDist: 5.4, height: 3.25, shoulderRight: 0.72, label: "Cam: Normal" },
+    wide: { followDist: 7.6, height: 4.55, shoulderRight: 0.6, label: "Cam: Wide" }
+  };
   var ChristmasRenderer3D = class {
     constructor(canvas) {
       this.renderer = null;
@@ -32163,6 +32548,7 @@ void main() {
       this.treeLights = [];
       this.treeStar = null;
       this.treeOrnaments = /* @__PURE__ */ new Map();
+      this.cameraPreset = "normal";
       this.lastCameraDistFromHero = 0;
       this.pawMeshes = [];
       this.pawTex = null;
@@ -32176,7 +32562,7 @@ void main() {
       this.santaSleighGroup = null;
       this.grinchHeartMesh = null;
       this.grinchFortCannon = null;
-      this.charBillboards = /* @__PURE__ */ new Map();
+      this.sculptedCharacters = /* @__PURE__ */ new Map();
       this.snowflakeMeshes = /* @__PURE__ */ new Map();
       this.targetMeshes = /* @__PURE__ */ new Map();
       this.snowballMeshes = /* @__PURE__ */ new Map();
@@ -32245,6 +32631,12 @@ void main() {
       this.buildCompanions();
       this.buildFallingSnow();
     }
+    cycleCameraPreset() {
+      const order = ["close", "normal", "wide"];
+      const next = order[(order.indexOf(this.cameraPreset) + 1) % order.length];
+      this.cameraPreset = next;
+      return next;
+    }
     resize(width, height) {
       const safeW = Math.max(1, width);
       const safeH = Math.max(1, height);
@@ -32292,11 +32684,10 @@ void main() {
         this.heroScarfMat.color.setHex(isJohn ? 16766826 : 16708551);
         this.johnLanternTool.visible = isJohn;
         this.lukeLauncherTool.visible = !isJohn;
-        const followDist = 5.4;
-        const shoulderRight = 0.72;
-        const camX = sim.x - fwdX * followDist + rightX * shoulderRight;
-        const camZ = sim.z - fwdZ * followDist + rightZ * shoulderRight;
-        const camY = Math.max(1.55, 3.25 - Math.sin(sim.pitch) * 2.5);
+        const preset = CAMERA_PRESETS[this.cameraPreset];
+        const camX = sim.x - fwdX * preset.followDist + rightX * preset.shoulderRight;
+        const camZ = sim.z - fwdZ * preset.followDist + rightZ * preset.shoulderRight;
+        const camY = Math.max(1.55, preset.height - Math.sin(sim.pitch) * 2.5);
         const wiggleX = sim.giggleWiggleTimer > 0 ? Math.sin(sim.elapsed * 32) * 0.18 * sim.giggleWiggleTimer : 0;
         this.camera.position.set(camX + wiggleX, camY, camZ);
         const lookX = sim.x + fwdX * 13;
@@ -32397,6 +32788,7 @@ void main() {
         shadowsEnabled: this.shadowsEnabled,
         toneMappingFilmic: this.toneMappingFilmic,
         cameraMode: "back_follow",
+        cameraPreset: this.cameraPreset,
         activeHeroVisible: this.activeHeroGroup.visible,
         cameraDistanceFromHero: this.lastCameraDistFromHero,
         landmarkCount: LANDMARKS.length,
@@ -32406,7 +32798,7 @@ void main() {
         snowflakeMeshes: this.snowflakeMeshes.size,
         targetMeshes: this.targetMeshes.size,
         snowballMeshes: this.snowballMeshes.size,
-        characterBillboards: this.charBillboards.size,
+        sculptedCharacterCount: this.sculptedCharacters.size,
         activeVfxCount: this.burstParticles.length + this.shockwaves.length,
         hasSkyDome: this.hasSkyDome,
         cameraX: this.camera.position.x,
@@ -33175,62 +33567,94 @@ void main() {
     }
     buildCharacterCast() {
       const specs = [
-        ["tom", 37, 1.8, -6, 2.4],
-        ["jerry", 34, 1.35, -2, 1.8],
-        ["charmander", 22.8, 1.65, 26.2, 2.2],
-        ["jigglypuff", 23, 2.1, 31.8, 2.1],
-        ["snow_golem", 26.2, 2.15, 34.4, 2.9],
-        ["mewtwo", 28.8, 2.45, 36.2, 3],
-        ["santa", 0, 2.1, -50.2, 3],
-        ["grinch", 0, 4.8, -104.2, 4.2]
+        ["rudolph", -32, 0, -21],
+        ["hippo", -38.5, 0, -24],
+        ["tom", 37, 0, -6],
+        ["jerry", 34, 0, -2],
+        ["charmander", 22.8, 0, 26.2],
+        ["jigglypuff", 23, 0, 31.8],
+        ["snow_golem", 26.2, 0, 34.4],
+        ["mewtwo", 28.8, 0.35, 36.2],
+        ["santa", 0, 0, -50.2],
+        ["grinch", 0, 2.8, -104.2]
       ];
-      for (const [id, x, y, z, scale] of specs) {
-        const tex = createCharacterBillboardTexture(id);
-        const mesh = new Mesh(
-          new PlaneGeometry(scale * 0.85, scale),
-          new MeshBasicMaterial({ color: 16777215, map: tex, transparent: true, side: DoubleSide })
-        );
-        mesh.position.set(x, y, z);
-        this.scene.add(mesh);
-        const shadow = this.createContactShadow(scale * 0.45);
-        shadow.position.set(x, 0.05, z);
-        this.scene.add(shadow);
-        this.charBillboards.set(id, { mesh, shadow });
+      for (const [id, x, y, z] of specs) {
+        const rig = createSculptedCharacter(id, this.glowTex, this.shadowTex);
+        rig.baseY = y;
+        rig.group.position.set(x, y, z);
+        rig.shadow.position.set(x, 0.05, z);
+        this.scene.add(rig.group);
+        this.scene.add(rig.shadow);
+        this.sculptedCharacters.set(id, rig);
       }
     }
     animateCastBillboards(sim) {
-      const camX = this.camera.position.x;
-      const camZ = this.camera.position.z;
-      for (const [id, entry] of this.charBillboards) {
-        const { mesh, shadow } = entry;
-        if (id === "tom" || id === "jerry") {
+      const heroX = sim.x;
+      const heroZ = sim.z;
+      for (const [id, rig] of this.sculptedCharacters) {
+        const { group, shadow } = rig;
+        let faceHero = true;
+        if (id === "rudolph") {
+          group.position.y = Math.abs(Math.sin(sim.elapsed * 3)) * 0.14;
+          if (rig.noseGlow) {
+            const lit = sim.questAStage === "complete";
+            const s = (lit ? 2.2 : 1) + Math.sin(sim.elapsed * 6) * 0.25;
+            rig.noseGlow.scale.set(s, s, 1);
+            rig.noseGlow.material.opacity = lit ? 0.95 : 0.45;
+          }
+        } else if (id === "hippo") {
+          const bounce = sim.questAStage === "complete" ? 0.42 : 0.14;
+          group.position.y = Math.abs(Math.sin(sim.elapsed * 4.2)) * bounce;
+          if (rig.armPart) rig.armPart.rotation.z = Math.sin(sim.elapsed * 4.2) * 0.28;
+        } else if (id === "tom" || id === "jerry") {
           if (sim.questBStage === "scan_porch" || sim.questBStage === "pop_lever") {
-            const angle = sim.elapsed * 1.9 + (id === "jerry" ? 0.9 : 0);
-            mesh.position.x = 36.2 + Math.cos(angle) * 3.1;
-            mesh.position.z = -4.2 + Math.sin(angle) * 3.1;
-            mesh.position.y = (id === "jerry" ? 1.25 : 1.7) + Math.abs(Math.sin(sim.elapsed * 7)) * 0.25;
+            const angle = sim.elapsed * 1.9 + (id === "jerry" ? 0.95 : 0);
+            const nx = 36.2 + Math.cos(angle) * 3.1;
+            const nz = -4.2 + Math.sin(angle) * 3.1;
+            group.position.set(nx, Math.abs(Math.sin(sim.elapsed * 8)) * 0.22, nz);
+            group.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
+            faceHero = false;
           } else {
-            mesh.position.x = id === "tom" ? 38.2 : 35.4;
-            mesh.position.z = -3.4;
-            mesh.position.y = (id === "jerry" ? 1.3 : 1.75) + Math.sin(sim.elapsed * 3) * 0.1;
+            group.position.set(id === "tom" ? 38.2 : 35.4, Math.abs(Math.sin(sim.elapsed * 3)) * 0.08, -3.4);
+            if (rig.armPart) rig.armPart.rotation.y = sim.elapsed * 2.2;
+          }
+        } else if (id === "charmander") {
+          group.position.y = Math.abs(Math.sin(sim.elapsed * 4)) * 0.14;
+          if (rig.flamePart) {
+            const f = 0.85 + Math.sin(sim.elapsed * 14) * 0.22;
+            rig.flamePart.scale.set(f, f * 1.15, f);
+          }
+        } else if (id === "jigglypuff") {
+          group.position.y = 0.2 + Math.sin(sim.elapsed * 2.8) * 0.22;
+          if (rig.armPart) rig.armPart.rotation.z = -0.25 + Math.sin(sim.elapsed * 5.2) * 0.35;
+        } else if (id === "mewtwo") {
+          group.position.y = 0.45 + Math.sin(sim.elapsed * 2.4 + 1) * 0.28;
+          if (rig.spinPart) {
+            rig.spinPart.rotation.y = sim.elapsed * 1.9;
+            rig.spinPart.rotation.z = Math.sin(sim.elapsed * 1.3) * 0.35;
           }
         } else if (id === "snow_golem") {
           const asleep = sim.questCStage === "find_star" || sim.questCStage === "complete";
-          mesh.position.y = asleep ? 1.35 : 2.15 + Math.abs(Math.sin(sim.elapsed * 4.5)) * 0.18;
-          mesh.rotation.z = asleep ? 0.55 : Math.sin(sim.elapsed * 3) * 0.08;
-        } else if (id === "jigglypuff" || id === "mewtwo") {
-          const baseY = id === "mewtwo" ? 2.45 : 2.1;
-          mesh.position.y = baseY + Math.sin(sim.elapsed * 2.6 + (id === "mewtwo" ? 1 : 0)) * 0.28;
-        } else if (id === "charmander") {
-          mesh.position.y = 1.65 + Math.abs(Math.sin(sim.elapsed * 4.2)) * 0.16;
+          group.position.y = asleep ? -0.15 : Math.abs(Math.sin(sim.elapsed * 4.2)) * 0.14;
+          group.rotation.z = asleep ? 0.58 : Math.sin(sim.elapsed * 3) * 0.06;
+          if (rig.spinPart && !asleep) {
+            rig.spinPart.rotation.y = sim.elapsed * 4.5;
+          }
+          if (asleep) faceHero = false;
+        } else if (id === "santa") {
+          group.position.y = Math.abs(Math.sin(sim.elapsed * 2.6)) * 0.1;
+          if (rig.armPart) rig.armPart.rotation.z = -0.4 + Math.sin(sim.elapsed * 5) * 0.35;
         } else if (id === "grinch") {
-          mesh.position.x = Math.sin(sim.elapsed * 1.4) * (sim.finaleUnlocked ? 0.4 : 2.6);
-          mesh.position.y = 4.7 + Math.abs(Math.sin(sim.elapsed * 3.8)) * 0.35;
+          group.position.x = Math.sin(sim.elapsed * 1.4) * (sim.finaleUnlocked ? 0.4 : 2.6);
+          group.position.y = 2.8 + Math.abs(Math.sin(sim.elapsed * 3.8)) * 0.28;
+          if (rig.armPart) rig.armPart.rotation.z = -0.35 + Math.sin(sim.elapsed * 6) * 0.4;
         }
-        shadow.position.x = mesh.position.x;
-        shadow.position.z = mesh.position.z;
-        if (id !== "snow_golem" || sim.questCStage !== "find_star" && sim.questCStage !== "complete") {
-          mesh.lookAt(camX, mesh.position.y, camZ);
+        shadow.position.x = group.position.x;
+        shadow.position.z = group.position.z;
+        if (faceHero) {
+          const dx = heroX - group.position.x;
+          const dz = heroZ - group.position.z;
+          group.rotation.y = Math.atan2(dx, dz);
         }
       }
     }
@@ -33872,12 +34296,19 @@ void main() {
         for (const cue of this.sim.drainSounds()) {
           this.audio.play(cue);
         }
-        if (this.sim.phase === "tree_finale" && this.lastMusicPhase !== "tree_finale") {
-          this.music.selectSong("we_wish");
-        } else if (this.sim.currentZone === "jingle_square" && this.lastMusicPhase !== "jingle_square") {
-          this.music.selectSong("rudolph");
+        const phaseKey = this.sim.phase === "tree_finale" ? "tree_finale" : this.sim.currentZone;
+        if (phaseKey !== this.lastMusicPhase) {
+          if (phaseKey === "tree_finale") {
+            this.music.selectSong("we_wish");
+          } else if (phaseKey === "jingle_square") {
+            this.music.selectSong("rudolph");
+          } else if (phaseKey === "ice_cavern") {
+            this.music.selectSong("frosty");
+          } else if (phaseKey === "santas_workshop") {
+            this.music.selectSong("santa_claus");
+          }
+          this.lastMusicPhase = phaseKey;
         }
-        this.lastMusicPhase = this.sim.phase === "tree_finale" ? "tree_finale" : this.sim.currentZone;
         this.music.tick();
         this.renderer.render(this.sim);
         if (this.hudCanvas) {
@@ -33935,6 +34366,10 @@ void main() {
         if (ev.code === "Space") this.pulseAction = true;
         if (ev.code === "KeyE") this.pulseInteract = true;
         if (ev.code === "KeyH") this.pulseSaber = true;
+        if (ev.code === "KeyV") {
+          this.renderer.cycleCameraPreset();
+          this.syncDom();
+        }
         if (ev.code === "Digit1") this.pulseCombo = 1;
         if (ev.code === "Digit2") this.pulseCombo = 2;
         if (ev.code === "Digit3") this.pulseCombo = 3;
@@ -34076,6 +34511,11 @@ void main() {
         this.music.nextSong();
         this.syncDom();
       });
+      el("btnCam")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.renderer.cycleCameraPreset();
+        this.syncDom();
+      });
       el("btnVoice")?.addEventListener("click", () => {
         this.speech.enabled = !this.speech.enabled;
         if (!this.speech.enabled) this.speech.stop();
@@ -34151,8 +34591,20 @@ void main() {
       if (muteBtn) muteBtn.textContent = this.audio.muted ? "Sound: OFF" : "Sound: ON";
       const songBtn = el("btnSong");
       if (songBtn) {
-        const shortTitle = this.music.currentSong.id === "rudolph" ? "Song: Rudolph" : this.music.currentSong.id === "jingle_bells" ? "Song: Jingle Bells" : "Song: Merry Xmas";
+        const songShort = {
+          rudolph: "Song: Rudolph",
+          jingle_bells: "Song: Jingle Bells",
+          frosty: "Song: Frosty",
+          santa_claus: "Song: Santa Claus",
+          we_wish: "Song: Merry Xmas"
+        };
+        const shortTitle = songShort[this.music.currentSong.id] ?? "Song: Christmas";
         if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
+      }
+      const camBtn = el("btnCam");
+      if (camBtn) {
+        const camLabel = CAMERA_PRESETS[this.renderer.cameraPreset].label;
+        if (camBtn.textContent !== camLabel) camBtn.textContent = camLabel;
       }
       const voiceBtn = el("btnVoice");
       if (voiceBtn) voiceBtn.textContent = this.speech.enabled ? "Voice: ON" : "Voice: OFF";

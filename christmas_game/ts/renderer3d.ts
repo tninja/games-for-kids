@@ -1,6 +1,10 @@
 import * as THREE from "three";
-import { createCharacterBillboardTexture, type CharacterArtId } from "./artwork";
 import type { ChristmasFpsSimulation } from "./game";
+import {
+  createSculptedCharacter,
+  type SculptedCharacterId,
+  type SculptedCharacterRig
+} from "./models3d";
 import {
   createCandyStripeTexture,
   createCobblePlazaTexture,
@@ -19,11 +23,23 @@ import {
 import type { InteractiveTarget, OrnamentId, VfxEvent } from "./types";
 import { EYE_HEIGHT, LANDMARKS, VILLAGE_RADIUS } from "./world";
 
+export type CameraPreset = "close" | "normal" | "wide";
+
+export const CAMERA_PRESETS: Record<
+  CameraPreset,
+  { followDist: number; height: number; shoulderRight: number; label: string }
+> = {
+  close: { followDist: 4.0, height: 2.65, shoulderRight: 0.65, label: "Cam: Close" },
+  normal: { followDist: 5.4, height: 3.25, shoulderRight: 0.72, label: "Cam: Normal" },
+  wide: { followDist: 7.6, height: 4.55, shoulderRight: 0.6, label: "Cam: Wide" }
+};
+
 export interface Scene3DStats {
   webglAvailable: boolean;
   shadowsEnabled: boolean;
   toneMappingFilmic: boolean;
   cameraMode: "back_follow";
+  cameraPreset: CameraPreset;
   activeHeroVisible: boolean;
   cameraDistanceFromHero: number;
   landmarkCount: number;
@@ -33,7 +49,7 @@ export interface Scene3DStats {
   snowflakeMeshes: number;
   targetMeshes: number;
   snowballMeshes: number;
-  characterBillboards: number;
+  sculptedCharacterCount: number;
   activeVfxCount: number;
   hasSkyDome: boolean;
   cameraX: number;
@@ -89,6 +105,7 @@ export class ChristmasRenderer3D {
   private brotherGroup: THREE.Group;
   private brotherCoatMat: THREE.MeshStandardMaterial;
   private brotherScarfMat: THREE.MeshStandardMaterial;
+  cameraPreset: CameraPreset = "normal";
   private lastCameraDistFromHero = 0;
   private pawGroup: THREE.Group;
   private pawMeshes: THREE.Mesh[] = [];
@@ -105,7 +122,7 @@ export class ChristmasRenderer3D {
   private grinchHeartMesh: THREE.Mesh | null = null;
   private grinchFortCannon: THREE.Group | null = null;
 
-  private charBillboards = new Map<CharacterArtId, { mesh: THREE.Mesh; shadow: THREE.Mesh }>();
+  private sculptedCharacters = new Map<SculptedCharacterId, SculptedCharacterRig>();
   private snowflakeMeshes = new Map<string, THREE.Group>();
   private targetMeshes = new Map<
     string,
@@ -187,6 +204,13 @@ export class ChristmasRenderer3D {
     this.buildFallingSnow();
   }
 
+  cycleCameraPreset(): CameraPreset {
+    const order: CameraPreset[] = ["close", "normal", "wide"];
+    const next = order[(order.indexOf(this.cameraPreset) + 1) % order.length];
+    this.cameraPreset = next;
+    return next;
+  }
+
   resize(width: number, height: number): void {
     const safeW = Math.max(1, width);
     const safeH = Math.max(1, height);
@@ -249,12 +273,11 @@ export class ChristmasRenderer3D {
       this.johnLanternTool.visible = isJohn;
       this.lukeLauncherTool.visible = !isJohn;
 
-      // Over-the-shoulder back-follow camera behind and slightly right of hero
-      const followDist = 5.4;
-      const shoulderRight = 0.72;
-      const camX = sim.x - fwdX * followDist + rightX * shoulderRight;
-      const camZ = sim.z - fwdZ * followDist + rightZ * shoulderRight;
-      const camY = Math.max(1.55, 3.25 - Math.sin(sim.pitch) * 2.5);
+      // Over-the-shoulder back-follow camera behind and slightly right of hero (Close / Normal / Wide)
+      const preset = CAMERA_PRESETS[this.cameraPreset];
+      const camX = sim.x - fwdX * preset.followDist + rightX * preset.shoulderRight;
+      const camZ = sim.z - fwdZ * preset.followDist + rightZ * preset.shoulderRight;
+      const camY = Math.max(1.55, preset.height - Math.sin(sim.pitch) * 2.5);
       const wiggleX =
         sim.giggleWiggleTimer > 0 ? Math.sin(sim.elapsed * 32) * 0.18 * sim.giggleWiggleTimer : 0;
 
@@ -379,6 +402,7 @@ export class ChristmasRenderer3D {
       shadowsEnabled: this.shadowsEnabled,
       toneMappingFilmic: this.toneMappingFilmic,
       cameraMode: "back_follow",
+      cameraPreset: this.cameraPreset,
       activeHeroVisible: this.activeHeroGroup.visible,
       cameraDistanceFromHero: this.lastCameraDistFromHero,
       landmarkCount: LANDMARKS.length,
@@ -388,7 +412,7 @@ export class ChristmasRenderer3D {
       snowflakeMeshes: this.snowflakeMeshes.size,
       targetMeshes: this.targetMeshes.size,
       snowballMeshes: this.snowballMeshes.size,
-      characterBillboards: this.charBillboards.size,
+      sculptedCharacterCount: this.sculptedCharacters.size,
       activeVfxCount: this.burstParticles.length + this.shockwaves.length,
       hasSkyDome: this.hasSkyDome,
       cameraX: this.camera.position.x,
@@ -1275,70 +1299,101 @@ export class ChristmasRenderer3D {
   }
 
   private buildCharacterCast(): void {
-    const specs: [CharacterArtId, number, number, number, number][] = [
-      ["tom", 37.0, 1.8, -6.0, 2.4],
-      ["jerry", 34.0, 1.35, -2.0, 1.8],
-      ["charmander", 22.8, 1.65, 26.2, 2.2],
-      ["jigglypuff", 23.0, 2.1, 31.8, 2.1],
-      ["snow_golem", 26.2, 2.15, 34.4, 2.9],
-      ["mewtwo", 28.8, 2.45, 36.2, 3.0],
-      ["santa", 0, 2.1, -50.2, 3.0],
-      ["grinch", 0, 4.8, -104.2, 4.2]
+    const specs: [SculptedCharacterId, number, number, number][] = [
+      ["rudolph", -32.0, 0, -21.0],
+      ["hippo", -38.5, 0, -24.0],
+      ["tom", 37.0, 0, -6.0],
+      ["jerry", 34.0, 0, -2.0],
+      ["charmander", 22.8, 0, 26.2],
+      ["jigglypuff", 23.0, 0, 31.8],
+      ["snow_golem", 26.2, 0, 34.4],
+      ["mewtwo", 28.8, 0.35, 36.2],
+      ["santa", 0, 0, -50.2],
+      ["grinch", 0, 2.8, -104.2]
     ];
 
-    for (const [id, x, y, z, scale] of specs) {
-      const tex = createCharacterBillboardTexture(id);
-      const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(scale * 0.85, scale),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, side: THREE.DoubleSide })
-      );
-      mesh.position.set(x, y, z);
-      this.scene.add(mesh);
-
-      const shadow = this.createContactShadow(scale * 0.45);
-      shadow.position.set(x, 0.05, z);
-      this.scene.add(shadow);
-
-      this.charBillboards.set(id, { mesh, shadow });
+    for (const [id, x, y, z] of specs) {
+      const rig = createSculptedCharacter(id, this.glowTex, this.shadowTex);
+      rig.baseY = y;
+      rig.group.position.set(x, y, z);
+      rig.shadow.position.set(x, 0.05, z);
+      this.scene.add(rig.group);
+      this.scene.add(rig.shadow);
+      this.sculptedCharacters.set(id, rig);
     }
   }
 
   private animateCastBillboards(sim: ChristmasFpsSimulation): void {
-    const camX = this.camera.position.x;
-    const camZ = this.camera.position.z;
+    const heroX = sim.x;
+    const heroZ = sim.z;
 
-    for (const [id, entry] of this.charBillboards) {
-      const { mesh, shadow } = entry;
-      if (id === "tom" || id === "jerry") {
+    for (const [id, rig] of this.sculptedCharacters) {
+      const { group, shadow } = rig;
+      let faceHero = true;
+
+      if (id === "rudolph") {
+        group.position.y = Math.abs(Math.sin(sim.elapsed * 3.0)) * 0.14;
+        if (rig.noseGlow) {
+          const lit = sim.questAStage === "complete";
+          const s = (lit ? 2.2 : 1.0) + Math.sin(sim.elapsed * 6) * 0.25;
+          rig.noseGlow.scale.set(s, s, 1);
+          rig.noseGlow.material.opacity = lit ? 0.95 : 0.45;
+        }
+      } else if (id === "hippo") {
+        const bounce = sim.questAStage === "complete" ? 0.42 : 0.14;
+        group.position.y = Math.abs(Math.sin(sim.elapsed * 4.2)) * bounce;
+        if (rig.armPart) rig.armPart.rotation.z = Math.sin(sim.elapsed * 4.2) * 0.28;
+      } else if (id === "tom" || id === "jerry") {
         if (sim.questBStage === "scan_porch" || sim.questBStage === "pop_lever") {
-          const angle = sim.elapsed * 1.9 + (id === "jerry" ? 0.9 : 0);
-          mesh.position.x = 36.2 + Math.cos(angle) * 3.1;
-          mesh.position.z = -4.2 + Math.sin(angle) * 3.1;
-          mesh.position.y = (id === "jerry" ? 1.25 : 1.7) + Math.abs(Math.sin(sim.elapsed * 7)) * 0.25;
+          const angle = sim.elapsed * 1.9 + (id === "jerry" ? 0.95 : 0);
+          const nx = 36.2 + Math.cos(angle) * 3.1;
+          const nz = -4.2 + Math.sin(angle) * 3.1;
+          group.position.set(nx, Math.abs(Math.sin(sim.elapsed * 8)) * 0.22, nz);
+          group.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
+          faceHero = false;
         } else {
-          mesh.position.x = id === "tom" ? 38.2 : 35.4;
-          mesh.position.z = -3.4;
-          mesh.position.y = (id === "jerry" ? 1.3 : 1.75) + Math.sin(sim.elapsed * 3) * 0.1;
+          group.position.set(id === "tom" ? 38.2 : 35.4, Math.abs(Math.sin(sim.elapsed * 3)) * 0.08, -3.4);
+          if (rig.armPart) rig.armPart.rotation.y = sim.elapsed * 2.2;
+        }
+      } else if (id === "charmander") {
+        group.position.y = Math.abs(Math.sin(sim.elapsed * 4.0)) * 0.14;
+        if (rig.flamePart) {
+          const f = 0.85 + Math.sin(sim.elapsed * 14) * 0.22;
+          rig.flamePart.scale.set(f, f * 1.15, f);
+        }
+      } else if (id === "jigglypuff") {
+        group.position.y = 0.2 + Math.sin(sim.elapsed * 2.8) * 0.22;
+        if (rig.armPart) rig.armPart.rotation.z = -0.25 + Math.sin(sim.elapsed * 5.2) * 0.35;
+      } else if (id === "mewtwo") {
+        group.position.y = 0.45 + Math.sin(sim.elapsed * 2.4 + 1.0) * 0.28;
+        if (rig.spinPart) {
+          rig.spinPart.rotation.y = sim.elapsed * 1.9;
+          rig.spinPart.rotation.z = Math.sin(sim.elapsed * 1.3) * 0.35;
         }
       } else if (id === "snow_golem") {
         const asleep = sim.questCStage === "find_star" || sim.questCStage === "complete";
-        mesh.position.y = asleep ? 1.35 : 2.15 + Math.abs(Math.sin(sim.elapsed * 4.5)) * 0.18;
-        mesh.rotation.z = asleep ? 0.55 : Math.sin(sim.elapsed * 3) * 0.08;
-      } else if (id === "jigglypuff" || id === "mewtwo") {
-        const baseY = id === "mewtwo" ? 2.45 : 2.1;
-        mesh.position.y = baseY + Math.sin(sim.elapsed * 2.6 + (id === "mewtwo" ? 1 : 0)) * 0.28;
-      } else if (id === "charmander") {
-        mesh.position.y = 1.65 + Math.abs(Math.sin(sim.elapsed * 4.2)) * 0.16;
+        group.position.y = asleep ? -0.15 : Math.abs(Math.sin(sim.elapsed * 4.2)) * 0.14;
+        group.rotation.z = asleep ? 0.58 : Math.sin(sim.elapsed * 3) * 0.06;
+        if (rig.spinPart && !asleep) {
+          rig.spinPart.rotation.y = sim.elapsed * 4.5;
+        }
+        if (asleep) faceHero = false;
+      } else if (id === "santa") {
+        group.position.y = Math.abs(Math.sin(sim.elapsed * 2.6)) * 0.1;
+        if (rig.armPart) rig.armPart.rotation.z = -0.4 + Math.sin(sim.elapsed * 5.0) * 0.35;
       } else if (id === "grinch") {
-        mesh.position.x = Math.sin(sim.elapsed * 1.4) * (sim.finaleUnlocked ? 0.4 : 2.6);
-        mesh.position.y = 4.7 + Math.abs(Math.sin(sim.elapsed * 3.8)) * 0.35;
+        group.position.x = Math.sin(sim.elapsed * 1.4) * (sim.finaleUnlocked ? 0.4 : 2.6);
+        group.position.y = 2.8 + Math.abs(Math.sin(sim.elapsed * 3.8)) * 0.28;
+        if (rig.armPart) rig.armPart.rotation.z = -0.35 + Math.sin(sim.elapsed * 6.0) * 0.4;
       }
 
-      shadow.position.x = mesh.position.x;
-      shadow.position.z = mesh.position.z;
+      shadow.position.x = group.position.x;
+      shadow.position.z = group.position.z;
 
-      if (id !== "snow_golem" || (sim.questCStage !== "find_star" && sim.questCStage !== "complete")) {
-        mesh.lookAt(camX, mesh.position.y, camZ);
+      if (faceHero) {
+        const dx = heroX - group.position.x;
+        const dz = heroZ - group.position.z;
+        group.rotation.y = Math.atan2(dx, dz);
       }
     }
   }

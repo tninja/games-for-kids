@@ -1,0 +1,763 @@
+import * as THREE from "three";
+
+export type SculptedCharacterId =
+  | "rudolph"
+  | "hippo"
+  | "tom"
+  | "jerry"
+  | "charmander"
+  | "jigglypuff"
+  | "mewtwo"
+  | "snow_golem"
+  | "santa"
+  | "grinch";
+
+export interface SculptedCharacterRig {
+  id: SculptedCharacterId;
+  group: THREE.Group;
+  shadow: THREE.Mesh;
+  spinPart?: THREE.Object3D;
+  flamePart?: THREE.Object3D;
+  noseGlow?: THREE.Sprite;
+  armPart?: THREE.Object3D;
+  baseY: number;
+}
+
+function makeMat(
+  color: number,
+  opts: { roughness?: number; metalness?: number; emissive?: number; emissiveIntensity?: number } = {}
+): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: opts.roughness ?? 0.65,
+    metalness: opts.metalness ?? 0.08,
+    emissive: opts.emissive ?? 0x000000,
+    emissiveIntensity: opts.emissiveIntensity ?? 0
+  });
+}
+
+function addEyes(
+  parent: THREE.Object3D,
+  y: number,
+  z: number,
+  sep: number,
+  irisColor: number,
+  radius = 0.09
+): void {
+  const whiteMat = makeMat(0xffffff, { roughness: 0.25 });
+  const irisMat = makeMat(irisColor, { emissive: irisColor, emissiveIntensity: 0.25, roughness: 0.2 });
+  const pupilMat = makeMat(0x111827, { roughness: 0.15 });
+
+  for (const sx of [-sep, sep]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 8), whiteMat);
+    eye.position.set(sx, y, z);
+    parent.add(eye);
+
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.65, 8, 8), irisMat);
+    iris.position.set(sx, y, z + radius * 0.55);
+    parent.add(iris);
+
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.36, 8, 8), pupilMat);
+    pupil.position.set(sx, y, z + radius * 0.85);
+    parent.add(pupil);
+  }
+}
+
+function createNameTag(label: string, accent: string): THREE.Sprite | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.fillStyle = "rgba(10, 22, 44, 0.84)";
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 240, 48, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fff8e1";
+  ctx.font = "bold 24px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, 128, 33);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+  );
+  sprite.scale.set(2.1, 0.52, 1);
+  return sprite;
+}
+
+export function createSculptedCharacter(
+  id: SculptedCharacterId,
+  glowTex: THREE.Texture | null,
+  shadowTex: THREE.Texture | null
+): SculptedCharacterRig {
+  const group = new THREE.Group();
+  let spinPart: THREE.Object3D | undefined;
+  let flamePart: THREE.Object3D | undefined;
+  let noseGlow: THREE.Sprite | undefined;
+  let armPart: THREE.Object3D | undefined;
+  let tagY = 2.6;
+  let tagLabel = "";
+  let tagColor = "#ffd76a";
+  let shadowR = 0.9;
+
+  switch (id) {
+    case "rudolph": {
+      tagLabel = "RUDOLPH";
+      tagColor = "#ff4b5c";
+      tagY = 2.95;
+      shadowR = 1.15;
+      const fur = makeMat(0x8d5524);
+      const belly = makeMat(0xc68642);
+      const antlerMat = makeMat(0x5c361e);
+      const redScarf = makeMat(0xd92638);
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.82, 1.55), fur);
+      body.position.set(0, 1.15, 0);
+      body.castShadow = true;
+      group.add(body);
+
+      for (const [lx, lz] of [
+        [-0.3, 0.55],
+        [0.3, 0.55],
+        [-0.3, -0.55],
+        [0.3, -0.55]
+      ]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.85, 8), fur);
+        leg.position.set(lx, 0.44, lz);
+        leg.castShadow = true;
+        group.add(leg);
+      }
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.72, 10), fur);
+      neck.position.set(0, 1.72, 0.58);
+      neck.rotation.x = 0.25;
+      group.add(neck);
+
+      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.09, 8, 14), redScarf);
+      scarf.rotation.x = Math.PI / 2;
+      scarf.position.set(0, 1.65, 0.58);
+      group.add(scarf);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), fur);
+      head.position.set(0, 2.08, 0.78);
+      head.castShadow = true;
+      group.add(head);
+
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), belly);
+      snout.scale.set(0.95, 0.8, 1.25);
+      snout.position.set(0, 1.98, 1.12);
+      group.add(snout);
+
+      // Famous glowing red nose!
+      const nose = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 12, 10),
+        makeMat(0xff1f34, { emissive: 0xff1122, emissiveIntensity: 1.8, roughness: 0.15 })
+      );
+      nose.position.set(0, 2.0, 1.44);
+      group.add(nose);
+
+      if (glowTex) {
+        const flare = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: glowTex,
+            color: 0xff2b3c,
+            transparent: true,
+            opacity: 0.85,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        flare.scale.set(1.5, 1.5, 1);
+        flare.position.set(0, 2.0, 1.5);
+        group.add(flare);
+        noseGlow = flare;
+      }
+
+      addEyes(group, 2.18, 1.08, 0.16, 0x3b82f6, 0.075);
+
+      // Branching antlers
+      for (const sx of [-0.22, 0.22]) {
+        const main = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.65, 6), antlerMat);
+        main.position.set(sx * 1.4, 2.58, 0.72);
+        main.rotation.z = sx > 0 ? -0.35 : 0.35;
+        group.add(main);
+        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 6), antlerMat);
+        branch.position.set(sx * 2.0, 2.7, 0.78);
+        branch.rotation.z = sx > 0 ? 0.45 : -0.45;
+        group.add(branch);
+      }
+      break;
+    }
+
+    case "hippo": {
+      tagLabel = "CHRISTMAS HIPPO";
+      tagColor = "#ff6f91";
+      tagY = 2.85;
+      shadowR = 1.25;
+      const skin = makeMat(0x4a2518);
+      const suitRed = makeMat(0xd92638);
+      const whiteFur = makeMat(0xf8fbff);
+
+      // Jolly plump Santa-suited hippo body
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.92, 14, 12), suitRed);
+      belly.scale.set(1.05, 0.95, 0.95);
+      belly.position.set(0, 1.05, 0);
+      belly.castShadow = true;
+      group.add(belly);
+
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.11, 8, 16), whiteFur);
+      trim.rotation.x = Math.PI / 2;
+      trim.position.y = 0.56;
+      group.add(trim);
+
+      const shirt = new THREE.Mesh(new THREE.SphereGeometry(0.54, 10, 10), whiteFur);
+      shirt.position.set(0, 1.05, 0.52);
+      group.add(shirt);
+
+      for (const sx of [-0.45, 0.45]) {
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.42, 10), skin);
+        foot.position.set(sx, 0.22, 0.15);
+        group.add(foot);
+      }
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), skin);
+      head.position.set(0, 1.98, 0.22);
+      head.castShadow = true;
+      group.add(head);
+
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), skin);
+      snout.scale.set(1.15, 0.78, 1.15);
+      snout.position.set(0, 1.85, 0.72);
+      group.add(snout);
+
+      // Cute wide smile + twin white teeth
+      for (const tx of [-0.18, 0.18]) {
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.1), whiteFur);
+        tooth.position.set(tx, 1.62, 1.08);
+        group.add(tooth);
+      }
+      addEyes(group, 2.24, 0.64, 0.22, 0xffd76a, 0.085);
+
+      // Little ears
+      for (const ex of [-0.44, 0.44]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), skin);
+        ear.position.set(ex, 2.42, 0.12);
+        group.add(ear);
+      }
+
+      // Lollipop held in paw!
+      const lolliArm = new THREE.Group();
+      lolliArm.position.set(0.88, 1.25, 0.4);
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 6), whiteFur);
+      stick.position.y = 0.35;
+      lolliArm.add(stick);
+      const candy = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.26, 0.26, 0.1, 14),
+        makeMat(0xff3355, { emissive: 0x8a0f24, emissiveIntensity: 0.4 })
+      );
+      candy.rotation.x = Math.PI / 2;
+      candy.position.y = 0.76;
+      lolliArm.add(candy);
+      group.add(lolliArm);
+      armPart = lolliArm;
+      break;
+    }
+
+    case "tom": {
+      tagLabel = "TOM";
+      tagColor = "#60a5fa";
+      tagY = 2.65;
+      const fur = makeMat(0x6b7f9e);
+      const white = makeMat(0xf0f6ff);
+      const bowRed = makeMat(0xe03131);
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.05, 12), fur);
+      body.position.y = 0.92;
+      body.castShadow = true;
+      group.add(body);
+
+      const tummy = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), white);
+      tummy.scale.set(0.85, 1.25, 0.65);
+      tummy.position.set(0, 0.92, 0.24);
+      group.add(tummy);
+
+      for (const lx of [-0.18, 0.18]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.45, 8), fur);
+        leg.position.set(lx, 0.24, 0);
+        group.add(leg);
+      }
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), fur);
+      head.position.y = 1.72;
+      head.castShadow = true;
+      group.add(head);
+
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), white);
+      muzzle.scale.set(1.2, 0.85, 0.85);
+      muzzle.position.set(0, 1.62, 0.32);
+      group.add(muzzle);
+
+      for (const ex of [-0.26, 0.26]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.42, 6), fur);
+        ear.position.set(ex, 2.15, 0);
+        ear.rotation.z = ex > 0 ? -0.25 : 0.25;
+        group.add(ear);
+      }
+
+      const bow = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.12), bowRed);
+      bow.position.set(0, 1.38, 0.34);
+      group.add(bow);
+
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.95, 8), fur);
+      tail.position.set(0, 0.85, -0.48);
+      tail.rotation.x = -0.65;
+      group.add(tail);
+
+      addEyes(group, 1.8, 0.35, 0.15, 0xfacc15, 0.085);
+      break;
+    }
+
+    case "jerry": {
+      tagLabel = "JERRY";
+      tagColor = "#ffa63d";
+      tagY = 2.05;
+      shadowR = 0.65;
+      const fur = makeMat(0xb56935);
+      const belly = makeMat(0xf5d6b3);
+      const pink = makeMat(0xf4a9a8);
+      const cheeseMat = makeMat(0xffd43b, { emissive: 0xa87600, emissiveIntensity: 0.35 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), fur);
+      body.scale.set(0.95, 1.2, 0.9);
+      body.position.y = 0.56;
+      body.castShadow = true;
+      group.add(body);
+
+      const tummy = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), belly);
+      tummy.position.set(0, 0.56, 0.2);
+      group.add(tummy);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), fur);
+      head.position.y = 1.12;
+      head.castShadow = true;
+      group.add(head);
+
+      // Iconic oversized round mouse ears!
+      for (const ex of [-0.34, 0.34]) {
+        const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 14), fur);
+        ear.rotation.x = Math.PI / 2;
+        ear.position.set(ex, 1.44, -0.02);
+        group.add(ear);
+        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), pink);
+        inner.rotation.x = Math.PI / 2;
+        inner.position.set(ex, 1.44, 0.01);
+        group.add(inner);
+      }
+
+      // Golden cheese wedge in Jerry's paws
+      const cheese = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 3), cheeseMat);
+      cheese.rotation.z = Math.PI / 2;
+      cheese.position.set(0.24, 0.68, 0.34);
+      group.add(cheese);
+      armPart = cheese;
+
+      addEyes(group, 1.18, 0.27, 0.11, 0x3b2416, 0.065);
+      break;
+    }
+
+    case "charmander": {
+      tagLabel = "CHARMANDER";
+      tagColor = "#ff7b29";
+      tagY = 2.45;
+      const orange = makeMat(0xff7722);
+      const cream = makeMat(0xffe599);
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 12), orange);
+      body.scale.set(0.95, 1.25, 0.95);
+      body.position.y = 0.86;
+      body.castShadow = true;
+      group.add(body);
+
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), cream);
+      belly.scale.set(0.85, 1.1, 0.6);
+      belly.position.set(0, 0.82, 0.28);
+      group.add(belly);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), orange);
+      head.position.set(0, 1.62, 0.1);
+      head.castShadow = true;
+      group.add(head);
+
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), orange);
+      snout.scale.set(1.1, 0.78, 1.2);
+      snout.position.set(0, 1.54, 0.42);
+      group.add(snout);
+
+      for (const lx of [-0.24, 0.24]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.42, 8), orange);
+        leg.position.set(lx, 0.22, 0.05);
+        group.add(leg);
+      }
+
+      // Curving orange tail + flickering glowing 3D flame!
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.95, 8), orange);
+      tail.position.set(0.25, 0.65, -0.55);
+      tail.rotation.x = -1.05;
+      tail.rotation.z = -0.35;
+      group.add(tail);
+
+      const flameGroup = new THREE.Group();
+      flameGroup.position.set(0.46, 0.96, -0.92);
+      const outerFlame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.22, 0.58, 8),
+        makeMat(0xff3b1f, { emissive: 0xff3b1f, emissiveIntensity: 1.8 })
+      );
+      const innerFlame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.12, 0.36, 8),
+        makeMat(0xffea56, { emissive: 0xffea56, emissiveIntensity: 2.0 })
+      );
+      innerFlame.position.y = -0.05;
+      flameGroup.add(outerFlame, innerFlame);
+      if (glowTex) {
+        const glow = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: glowTex,
+            color: 0xff8c2b,
+            transparent: true,
+            opacity: 0.85,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        glow.scale.set(1.7, 1.7, 1);
+        flameGroup.add(glow);
+      }
+      group.add(flameGroup);
+      flamePart = flameGroup;
+
+      addEyes(group, 1.68, 0.42, 0.15, 0x38bdf8, 0.085);
+      break;
+    }
+
+    case "jigglypuff": {
+      tagLabel = "JIGGLYPUFF";
+      tagColor = "#ff9ed2";
+      tagY = 2.45;
+      const pink = makeMat(0xffb3d9, { roughness: 0.45 });
+      const darkEar = makeMat(0x4a1d36);
+
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 14), pink);
+      puff.position.y = 1.05;
+      puff.castShadow = true;
+      group.add(puff);
+
+      // Cute forehead curl
+      const curl = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.075, 8, 12, Math.PI * 1.4), pink);
+      curl.position.set(0, 1.62, 0.46);
+      group.add(curl);
+
+      for (const ex of [-0.42, 0.42]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.48, 6), pink);
+        ear.position.set(ex, 1.68, 0);
+        ear.rotation.z = ex > 0 ? -0.45 : 0.45;
+        group.add(ear);
+        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 6), darkEar);
+        inner.position.set(ex * 0.96, 1.66, 0.08);
+        inner.rotation.z = ex > 0 ? -0.45 : 0.45;
+        group.add(inner);
+      }
+
+      // Signature marker microphone!
+      const micGroup = new THREE.Group();
+      micGroup.position.set(0.68, 1.05, 0.34);
+      const micBody = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.42, 8), makeMat(0x2b8a3e));
+      const micTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), makeMat(0x1f2937));
+      micTip.position.y = 0.24;
+      micGroup.add(micBody, micTip);
+      group.add(micGroup);
+      armPart = micGroup;
+
+      addEyes(group, 1.15, 0.62, 0.24, 0x2dd4bf, 0.14);
+      break;
+    }
+
+    case "mewtwo": {
+      tagLabel = "MEWTWO";
+      tagColor = "#c49bff";
+      tagY = 3.25;
+      shadowR = 1.1;
+      const pale = makeMat(0xe2daf0, { roughness: 0.38 });
+      const purple = makeMat(0x8a5cf5, { emissive: 0x4c1d95, emissiveIntensity: 0.55, roughness: 0.25 });
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.95, 12), pale);
+      torso.position.y = 1.48;
+      torso.castShadow = true;
+      group.add(torso);
+
+      const hips = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 10), purple);
+      hips.position.y = 0.95;
+      group.add(hips);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), pale);
+      head.scale.set(0.95, 1.12, 1.05);
+      head.position.y = 2.22;
+      head.castShadow = true;
+      group.add(head);
+
+      // Twin psychic horn crests
+      for (const hx of [-0.18, 0.18]) {
+        const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.36, 8), pale);
+        horn.position.set(hx, 2.6, -0.05);
+        horn.rotation.z = hx > 0 ? -0.2 : 0.2;
+        group.add(horn);
+      }
+
+      // Sweeping purple tail
+      const tail = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.1, 8, 16, Math.PI * 1.2), purple);
+      tail.rotation.y = Math.PI / 2;
+      tail.position.set(0, 1.05, -0.58);
+      group.add(tail);
+
+      // Orbiting psychic energy rings!
+      const ringGroup = new THREE.Group();
+      ringGroup.position.y = 1.55;
+      const ringMat = makeMat(0xc49bff, { emissive: 0x9b5de5, emissiveIntensity: 1.5 });
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.055, 8, 24), ringMat);
+      r1.rotation.x = Math.PI / 2.4;
+      const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.045, 8, 24), ringMat);
+      r2.rotation.y = Math.PI / 3;
+      ringGroup.add(r1, r2);
+      group.add(ringGroup);
+      spinPart = ringGroup;
+
+      if (glowTex) {
+        const aura = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: glowTex,
+            color: 0xa855f7,
+            transparent: true,
+            opacity: 0.55,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        aura.scale.set(3.2, 3.2, 1);
+        aura.position.y = 1.65;
+        group.add(aura);
+      }
+
+      addEyes(group, 2.26, 0.33, 0.14, 0xa855f7, 0.08);
+      break;
+    }
+
+    case "snow_golem": {
+      tagLabel = "SNOW-GOLEM";
+      tagColor = "#62e2ff";
+      tagY = 3.2;
+      shadowR = 1.25;
+      const snow = makeMat(0xedf7ff, { roughness: 0.78 });
+      const goldKey = makeMat(0xffd43b, { metalness: 0.6, roughness: 0.25, emissive: 0x8a5b00, emissiveIntensity: 0.4 });
+      const carrot = makeMat(0xff7b29);
+
+      const base = new THREE.Mesh(new THREE.SphereGeometry(0.88, 14, 12), snow);
+      base.position.y = 0.82;
+      base.castShadow = true;
+      group.add(base);
+
+      const mid = new THREE.Mesh(new THREE.SphereGeometry(0.64, 14, 12), snow);
+      mid.position.y = 1.85;
+      mid.castShadow = true;
+      group.add(mid);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), snow);
+      head.position.y = 2.66;
+      head.castShadow = true;
+      group.add(head);
+
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.48, 8), carrot);
+      nose.rotation.x = Math.PI / 2;
+      nose.position.set(0, 2.64, 0.54);
+      group.add(nose);
+
+      // Spinning golden wind-up key on top!
+      const keyGroup = new THREE.Group();
+      keyGroup.position.set(0, 3.28, 0);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.45, 8), goldKey);
+      const loopL = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 14), goldKey);
+      loopL.position.set(-0.22, 0.22, 0);
+      const loopR = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 14), goldKey);
+      loopR.position.set(0.22, 0.22, 0);
+      keyGroup.add(stem, loopL, loopR);
+      group.add(keyGroup);
+      spinPart = keyGroup;
+
+      addEyes(group, 2.74, 0.41, 0.16, 0x38bdf8, 0.085);
+      break;
+    }
+
+    case "santa": {
+      tagLabel = "SANTA CLAUS";
+      tagColor = "#ff6f91";
+      tagY = 3.1;
+      shadowR = 1.15;
+      const red = makeMat(0xd92032);
+      const white = makeMat(0xf8fbff);
+      const beltMat = makeMat(0x1f2937);
+      const gold = makeMat(0xffd76a, { metalness: 0.6, roughness: 0.25 });
+      const skin = makeMat(0xffd5b8);
+
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.84, 14, 12), red);
+      belly.scale.set(1.05, 1.12, 1.0);
+      belly.position.y = 1.05;
+      belly.castShadow = true;
+      group.add(belly);
+
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.87, 0.87, 0.2, 16), beltMat);
+      belt.position.y = 0.95;
+      group.add(belt);
+
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.14), gold);
+      buckle.position.set(0, 0.95, 0.84);
+      group.add(buckle);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), skin);
+      head.position.y = 2.02;
+      head.castShadow = true;
+      group.add(head);
+
+      // Fluffy white Santa beard
+      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.72, 12), white);
+      beard.rotation.x = Math.PI;
+      beard.position.set(0, 1.66, 0.26);
+      group.add(beard);
+
+      // Santa hat
+      const brim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.11, 8, 16), white);
+      brim.rotation.x = Math.PI / 2;
+      brim.position.y = 2.3;
+      group.add(brim);
+
+      const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.76, 12), red);
+      hat.position.set(0.06, 2.66, -0.05);
+      hat.rotation.z = -0.18;
+      group.add(hat);
+
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), white);
+      pom.position.set(0.22, 3.04, -0.08);
+      group.add(pom);
+
+      // Waving right arm
+      const arm = new THREE.Group();
+      arm.position.set(0.84, 1.48, 0.1);
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.65, 8), red);
+      sleeve.position.y = 0.24;
+      const mitten = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), white);
+      mitten.position.y = 0.58;
+      arm.add(sleeve, mitten);
+      group.add(arm);
+      armPart = arm;
+
+      addEyes(group, 2.08, 0.37, 0.15, 0x3b82f6, 0.075);
+      break;
+    }
+
+    case "grinch": {
+      tagLabel = "THE GRINCH";
+      tagColor = "#6ce86a";
+      tagY = 3.65;
+      shadowR = 1.25;
+      const green = makeMat(0x52c44d, { emissive: 0x164a16, emissiveIntensity: 0.25 });
+      const red = makeMat(0xd92032);
+      const white = makeMat(0xf8fbff);
+
+      const tummy = new THREE.Mesh(new THREE.SphereGeometry(0.82, 14, 12), green);
+      tummy.scale.set(0.95, 1.15, 0.9);
+      tummy.position.y = 1.05;
+      tummy.castShadow = true;
+      group.add(tummy);
+
+      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.68, 0.85, 12), green);
+      chest.position.y = 1.85;
+      group.add(chest);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), green);
+      head.scale.set(0.95, 1.18, 0.95);
+      head.position.y = 2.55;
+      head.castShadow = true;
+      group.add(head);
+
+      // Tiny Santa hat perched jauntily on Grinch's head
+      const brim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.08, 8, 14), white);
+      brim.rotation.x = Math.PI / 2;
+      brim.position.set(0, 3.04, 0);
+      group.add(brim);
+
+      const hat = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.65, 10), red);
+      hat.position.set(0.08, 3.36, 0);
+      hat.rotation.z = -0.22;
+      group.add(hat);
+
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), white);
+      pom.position.set(0.22, 3.68, 0);
+      group.add(pom);
+
+      // Mischievous yellow eyes + slanted dark brows
+      addEyes(group, 2.64, 0.41, 0.16, 0xffe033, 0.095);
+      const browMat = makeMat(0x163d17);
+      for (const sx of [-0.18, 0.18]) {
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.08), browMat);
+        brow.position.set(sx, 2.8, 0.44);
+        brow.rotation.z = sx > 0 ? 0.35 : -0.35;
+        group.add(brow);
+      }
+
+      // Expressive waving green arms
+      const arm = new THREE.Group();
+      arm.position.set(0.68, 1.98, 0.12);
+      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.85, 8), green);
+      limb.position.y = 0.25;
+      arm.add(limb);
+      group.add(arm);
+      armPart = arm;
+      break;
+    }
+  }
+
+  const tag = createNameTag(tagLabel, tagColor);
+  if (tag) {
+    tag.position.set(0, tagY, 0);
+    group.add(tag);
+  }
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(shadowR * 2, shadowR * 2),
+    new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false
+    })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.05;
+
+  return {
+    id,
+    group,
+    shadow,
+    spinPart,
+    flamePart,
+    noseGlow,
+    armPart,
+    baseY: id === "grinch" ? 2.8 : 0
+  };
+}

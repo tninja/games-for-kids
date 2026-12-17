@@ -3,7 +3,7 @@ import { ChristmasFpsSimulation, DEFAULT_YAW, STRAFE_SPEED, WALK_SPEED } from ".
 import { drawFpsHudOverlay } from "./hud";
 import { buildKeepsakeSpec, exportKeepsakePng } from "./keepsake";
 import { CHRISTMAS_SONGS, HolidayMusic } from "./music3d";
-import { ChristmasRenderer3D } from "./renderer3d";
+import { CAMERA_PRESETS, ChristmasRenderer3D } from "./renderer3d";
 import { HolidaySpeech } from "./speech";
 import {
   STORAGE_KEY,
@@ -19,6 +19,7 @@ import { AIM_ASSIST_CONE, EYE_HEIGHT, LANDMARK_BY_ID, LANDMARKS, VILLAGE_RADIUS 
 
 export {
   AIM_ASSIST_CONE,
+  CAMERA_PRESETS,
   CHRISTMAS_SONGS,
   COMBO_LABELS,
   ChristmasFpsSimulation,
@@ -139,6 +140,10 @@ export class ChristmasFpsApp {
       if (ev.code === "Space") this.pulseAction = true;
       if (ev.code === "KeyE") this.pulseInteract = true;
       if (ev.code === "KeyH") this.pulseSaber = true;
+      if (ev.code === "KeyV") {
+        this.renderer.cycleCameraPreset();
+        this.syncDom();
+      }
       if (ev.code === "Digit1") this.pulseCombo = 1;
       if (ev.code === "Digit2") this.pulseCombo = 2;
       if (ev.code === "Digit3") this.pulseCombo = 3;
@@ -302,6 +307,12 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnCam")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.renderer.cycleCameraPreset();
+      this.syncDom();
+    });
+
     el<HTMLButtonElement>("btnVoice")?.addEventListener("click", () => {
       this.speech.enabled = !this.speech.enabled;
       if (!this.speech.enabled) this.speech.stop();
@@ -383,15 +394,19 @@ export class ChristmasFpsApp {
       this.audio.play(cue);
     }
 
-    if (this.sim.phase === "tree_finale" && this.lastMusicPhase !== "tree_finale") {
-      this.music.selectSong("we_wish");
-    } else if (
-      this.sim.currentZone === "jingle_square" &&
-      this.lastMusicPhase !== "jingle_square"
-    ) {
-      this.music.selectSong("rudolph");
+    const phaseKey = this.sim.phase === "tree_finale" ? "tree_finale" : this.sim.currentZone;
+    if (phaseKey !== this.lastMusicPhase) {
+      if (phaseKey === "tree_finale") {
+        this.music.selectSong("we_wish");
+      } else if (phaseKey === "jingle_square") {
+        this.music.selectSong("rudolph");
+      } else if (phaseKey === "ice_cavern") {
+        this.music.selectSong("frosty");
+      } else if (phaseKey === "santas_workshop") {
+        this.music.selectSong("santa_claus");
+      }
+      this.lastMusicPhase = phaseKey;
     }
-    this.lastMusicPhase = this.sim.phase === "tree_finale" ? "tree_finale" : this.sim.currentZone;
     this.music.tick();
 
     this.renderer.render(this.sim);
@@ -429,13 +444,21 @@ export class ChristmasFpsApp {
 
     const songBtn = el<HTMLButtonElement>("btnSong");
     if (songBtn) {
-      const shortTitle =
-        this.music.currentSong.id === "rudolph"
-          ? "Song: Rudolph"
-          : this.music.currentSong.id === "jingle_bells"
-            ? "Song: Jingle Bells"
-            : "Song: Merry Xmas";
+      const songShort: Record<string, string> = {
+        rudolph: "Song: Rudolph",
+        jingle_bells: "Song: Jingle Bells",
+        frosty: "Song: Frosty",
+        santa_claus: "Song: Santa Claus",
+        we_wish: "Song: Merry Xmas"
+      };
+      const shortTitle = songShort[this.music.currentSong.id] ?? "Song: Christmas";
       if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
+    }
+
+    const camBtn = el<HTMLButtonElement>("btnCam");
+    if (camBtn) {
+      const camLabel = CAMERA_PRESETS[this.renderer.cameraPreset].label;
+      if (camBtn.textContent !== camLabel) camBtn.textContent = camLabel;
     }
 
     const voiceBtn = el<HTMLButtonElement>("btnVoice");
