@@ -1,6 +1,14 @@
-import type { SaveData } from "./types";
+import type { Act4Stage, SaveData } from "./types";
 
 export const STORAGE_KEY = "christmas-fps-2026-v1";
+
+const VALID_ACT4: readonly Act4Stage[] = [
+  "locked",
+  "align_gears",
+  "pop_latches",
+  "ready_takeoff",
+  "complete"
+];
 
 export function serializeSaveData(data: SaveData): string {
   return JSON.stringify(data);
@@ -13,6 +21,10 @@ export function parseSaveData(raw: string | null): SaveData | null {
     if (!parsed || typeof parsed !== "object" || parsed.version !== 1) {
       return null;
     }
+    const act4Stage: Act4Stage =
+      typeof parsed.act4Stage === "string" && VALID_ACT4.includes(parsed.act4Stage as Act4Stage)
+        ? (parsed.act4Stage as Act4Stage)
+        : "locked";
     return {
       version: 1,
       activeHero: parsed.activeHero === "luke" ? "luke" : "john",
@@ -22,6 +34,8 @@ export function parseSaveData(raw: string | null): SaveData | null {
       squadUnlocked: Array.isArray(parsed.squadUnlocked) ? parsed.squadUnlocked : [],
       collectedSnowflakes: Array.isArray(parsed.collectedSnowflakes) ? parsed.collectedSnowflakes : [],
       santaGateUnlocked: parsed.santaGateUnlocked === true,
+      act4Stage,
+      finaleUnlocked: parsed.finaleUnlocked === true,
       soundMuted: parsed.soundMuted === true,
       speechEnabled: parsed.speechEnabled !== false
     };

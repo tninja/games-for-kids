@@ -5,8 +5,8 @@ export class HolidayAudio {
   private ctx: AudioContext | null = null;
   private bellStep = 0;
 
-  unlock(): void {
-    if (typeof window === "undefined") return;
+  unlock(): AudioContext | null {
+    if (typeof window === "undefined") return null;
     if (!this.ctx) {
       const AudioCtor =
         window.AudioContext ||
@@ -22,6 +22,7 @@ export class HolidayAudio {
     if (this.ctx && this.ctx.state === "suspended") {
       void this.ctx.resume().catch(() => undefined);
     }
+    return this.ctx;
   }
 
   play(cue: SoundCue): void {
@@ -68,6 +69,27 @@ export class HolidayAudio {
         this.tone(659.25, 0.14, "triangle", 0.12, now + 0.12);
         this.tone(783.99, 0.14, "triangle", 0.12, now + 0.24);
         this.tone(1046.5, 0.38, "sine", 0.15, now + 0.36);
+        break;
+      case "sleigh_takeoff":
+        this.tone(392, 0.14, "sine", 0.11, now, 587.33);
+        this.tone(587.33, 0.18, "triangle", 0.12, now + 0.14, 880);
+        this.tone(880, 0.34, "sine", 0.13, now + 0.3, 1174.66);
+        break;
+      case "combo_blast":
+        this.tone(440, 0.12, "triangle", 0.13, now, 880);
+        this.tone(659.25, 0.16, "sine", 0.14, now + 0.1, 1318.5);
+        this.tone(1046.5, 0.32, "sine", 0.15, now + 0.22);
+        break;
+      case "grinch_giggle":
+        this.tone(260, 0.08, "triangle", 0.1, now, 340);
+        this.tone(310, 0.1, "triangle", 0.1, now + 0.09, 220);
+        break;
+      case "finale_fanfare":
+        this.tone(523.25, 0.15, "triangle", 0.14, now);
+        this.tone(659.25, 0.15, "triangle", 0.14, now + 0.14);
+        this.tone(783.99, 0.15, "triangle", 0.14, now + 0.28);
+        this.tone(1046.5, 0.22, "sine", 0.16, now + 0.42);
+        this.tone(1318.5, 0.45, "sine", 0.16, now + 0.62);
         break;
       case "collect":
         this.tone(587.33, 0.1, "sine", 0.11, now);

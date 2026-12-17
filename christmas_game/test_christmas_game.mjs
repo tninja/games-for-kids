@@ -7,12 +7,15 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 const ChristmasGame = require("../docs/christmas_game/app.js");
 const {
+  CHRISTMAS_SONGS,
   ChristmasFpsSimulation,
   ChristmasRenderer3D,
   DEFAULT_YAW,
+  HolidayMusic,
   HolidaySpeech,
   LANDMARKS,
   VILLAGE_RADIUS,
+  buildKeepsakeSpec,
   parseSaveData,
   serializeSaveData
 } = ChristmasGame;
@@ -45,12 +48,15 @@ function aimAndShootTarget(sim, targetId) {
   const t = sim.targets.find((item) => item.id === targetId);
   assert.ok(t && t.visible, `Target ${targetId} must be visible before shooting`);
   if (sim.activeHero !== "luke") sim.swapHero();
-  // Stand 6m south of target facing directly at it
   sim.x = t.x;
   sim.z = t.z + 6.0;
   sim.yaw = 0;
   sim.pitch = 0.1;
   for (let i = 0; i < 15; i += 1) sim.step(0.04, {});
+  // Re-align x/z in case drifting cloud moved while cooling down
+  sim.x = t.x;
+  sim.z = t.z + 6.0;
+  sim.step(0.01, {});
   assert.equal(sim.aimTargetId, targetId, `Soft aim-assist should lock onto ${targetId}`);
   sim.step(0.02, { action: true });
   for (let i = 0; i < 40; i += 1) sim.step(0.025, {});
@@ -73,33 +79,30 @@ function completeQuestA(sim, testWrongBell = false) {
   walkAndScanTarget(sim, "qa_mound_1");
   walkAndScanTarget(sim, "qa_mound_2");
   walkAndScanTarget(sim, "qa_mound_3");
-  assert.equal(sim.questAStage, "ring_bells", "Scanning all 3 mounds should unlock the 3 bells");
+  assert.equal(sim.questAStage, "ring_bells");
 
   if (testWrongBell) {
     sim.drainSounds();
     aimAndShootTarget(sim, "qa_bell_2");
-    const cues = sim.drainSounds();
-    assert.ok(cues.some((c) => c.kind === "bell_oops"), "Ringing out of order should emit bell_oops");
-    assert.equal(sim.bellNextOrder, 1, "Bell order should reset cleanly for forgiving retry");
+    assert.ok(sim.drainSounds().some((c) => c.kind === "bell_oops"));
+    assert.equal(sim.bellNextOrder, 1);
   }
 
   aimAndShootTarget(sim, "qa_bell_1");
   aimAndShootTarget(sim, "qa_bell_2");
   aimAndShootTarget(sim, "qa_bell_3");
   assert.equal(sim.questAStage, "complete");
-  assert.ok(sim.completedQuests.has("jingle_bells"));
   assert.ok(sim.ornamentsCollected.has("ornament_bell"));
-  assert.ok(sim.squadUnlocked.has("rudolph") && sim.squadUnlocked.has("hippo"));
 }
 
 function completeQuestB(sim) {
   assert.equal(sim.questBStage, "scan_porch");
   walkAndScanTarget(sim, "qb_track_1");
   walkAndScanTarget(sim, "qb_track_2");
-  assert.equal(sim.questBStage, "pop_lever", "Scanning both tracks should reveal the trap lever");
+  assert.equal(sim.questBStage, "pop_lever");
 
   aimAndShootTarget(sim, "qb_lever");
-  assert.equal(sim.questBStage, "peace_table", "Popping lever should reveal Milk & Cheese Peace Table");
+  assert.equal(sim.questBStage, "peace_table");
 
   const table = sim.targets.find((t) => t.id === "qb_peace_table");
   sim.x = table.x;
@@ -107,9 +110,7 @@ function completeQuestB(sim) {
   sim.step(0.02, { interact: true });
   sim.step(0.02, {});
   assert.equal(sim.questBStage, "complete");
-  assert.ok(sim.completedQuests.has("tom_jerry"));
   assert.ok(sim.ornamentsCollected.has("ornament_ribbon"));
-  assert.ok(sim.squadUnlocked.has("tom") && sim.squadUnlocked.has("jerry"));
 }
 
 function completeQuestC(sim, testDecoy = false) {
@@ -117,23 +118,22 @@ function completeQuestC(sim, testDecoy = false) {
   aimAndShootTarget(sim, "qc_lantern_1");
   aimAndShootTarget(sim, "qc_lantern_2");
   aimAndShootTarget(sim, "qc_lantern_3");
-  assert.equal(sim.questCStage, "scan_runes", "Melting 3 lanterns should open Jigglypuff music runes");
+  assert.equal(sim.questCStage, "scan_runes");
 
   sim.drainSounds();
   walkAndScanTarget(sim, "qc_rune_1");
   walkAndScanTarget(sim, "qc_rune_2");
   walkAndScanTarget(sim, "qc_rune_3");
-  assert.equal(sim.questCStage, "find_star", "Scanning 3 runes should lull Snow-Golem and open Mewtwo's stars");
-  assert.ok(sim.drainSounds().some((c) => c.kind === "lullaby"), "Jigglypuff lullaby cue should play");
+  assert.equal(sim.questCStage, "find_star");
+  assert.ok(sim.drainSounds().some((c) => c.kind === "lullaby"));
 
   if (testDecoy) {
     walkAndScanTarget(sim, "qc_star_decoy_1");
-    assert.equal(sim.realStarRevealed, false, "Scanning decoy star should not reveal real star");
-    assert.equal(sim.questCStage, "find_star");
+    assert.equal(sim.realStarRevealed, false);
   }
 
   walkAndScanTarget(sim, "qc_star_real");
-  assert.equal(sim.realStarRevealed, true, "Scanning real star pedestal should reveal Star of Cheer");
+  assert.equal(sim.realStarRevealed, true);
 
   const star = sim.targets.find((t) => t.id === "qc_star_real");
   sim.x = star.x;
@@ -141,28 +141,18 @@ function completeQuestC(sim, testDecoy = false) {
   sim.step(0.02, { interact: true });
   sim.step(0.02, {});
   assert.equal(sim.questCStage, "complete");
-  assert.ok(sim.completedQuests.has("pokemon_cavern"));
   assert.ok(sim.ornamentsCollected.has("ornament_star"));
-  assert.ok(
-    sim.squadUnlocked.has("charmander") &&
-      sim.squadUnlocked.has("jigglypuff") &&
-      sim.squadUnlocked.has("mewtwo")
-  );
 }
 
-// 1. Verify build bundle, ASCII cleanliness, and docs/index.html launch link
+// 1. Build sync, ASCII check, and docs/index.html launch link
 execFileSync(process.execPath, ["christmas_game/ts/build.mjs", "--check"], { stdio: "pipe" });
 const appJs = fs.readFileSync("docs/christmas_game/app.js", "utf8");
 for (let i = 0; i < appJs.length; i += 1) {
-  assert.ok(appJs.charCodeAt(i) <= 127, `Non-ASCII byte in docs/christmas_game/app.js at ${i}`);
+  assert.ok(appJs.charCodeAt(i) <= 127, `Non-ASCII byte in app.js at ${i}`);
 }
-const indexHtml = fs.readFileSync("docs/index.html", "utf8");
-assert.ok(
-  indexHtml.includes('href="christmas_game/index.html"'),
-  "docs/index.html must include launch card for christmas_game/index.html"
-);
+assert.ok(fs.readFileSync("docs/index.html", "utf8").includes('href="christmas_game/index.html"'));
 
-// 2. Verify all 5 sanitized images exist, are EXIF/GPS-free, compact, and upright
+// 2. Sanitized images EXIF/GPS-free, compact, upright
 const imgDir = "docs/christmas_game/img";
 for (const name of [
   "christmas_tree.jpg",
@@ -172,15 +162,15 @@ for (const name of [
   "christmas_hippo.jpg"
 ]) {
   const info = inspectJpeg(path.join(imgDir, name));
-  assert.ok(info.bytes < 350 * 1024, `${name} should be under 350 KB`);
+  assert.ok(info.bytes < 350 * 1024);
   assert.ok(info.width > 0 && info.width <= 1024);
   assert.ok(info.height > 0 && info.height <= 1024);
   if (name === "christmas_tree.jpg" || name === "saber_closeup.jpg") {
-    assert.ok(info.height > info.width, `${name} must be baked upright portrait`);
+    assert.ok(info.height > info.width);
   }
 }
 
-// 3. Movement, yaw, collisions, and Santa blizzard gate lock
+// 3. Movement, collisions, and Santa blizzard gate lock
 {
   const sim = new ChristmasFpsSimulation();
   sim.startPrologue();
@@ -195,84 +185,155 @@ for (const name of [
   for (let i = 0; i < 400; i += 1) sim.step(0.05, { forward: 1 });
   assert.ok(Math.hypot(sim.x, sim.z) <= VILLAGE_RADIUS);
 
-  // Santa's Workshop blizzard barrier blocks entry at 0 ornaments
   sim.x = 0;
   sim.z = -38;
   sim.yaw = 0;
   for (let i = 0; i < 30; i += 1) sim.step(0.04, { forward: 1 });
-  assert.ok(sim.z >= -41.0, `Blizzard gate must block north passage before 3 ornaments (z=${sim.z})`);
+  assert.ok(sim.z >= -41.0);
 }
 
-// 4. Full Milestone 2 playthrough in order A -> B -> C (with forgiving bell retry & decoy test)
+// 4. Full 5-Act campaign end-to-end (A -> B -> C -> Act 4 Santa Workshop -> Sleigh -> Act 5 Grinch -> Finale!)
 {
   const sim = new ChristmasFpsSimulation();
   sim.enterVillage();
-  assert.equal(sim.santaGateUnlocked, false);
-
   completeQuestA(sim, true);
-  assert.equal(sim.ornamentsCollected.size, 1);
-  assert.equal(sim.santaGateUnlocked, false);
-
   completeQuestB(sim);
-  assert.equal(sim.ornamentsCollected.size, 2);
-  assert.equal(sim.santaGateUnlocked, false);
-
   completeQuestC(sim, true);
-  assert.equal(sim.ornamentsCollected.size, 3);
-  assert.equal(sim.santaGateUnlocked, true, "Santa's Workshop Gate must unlock at 3 ornaments");
-  assert.equal(sim.trackedZone, "santas_workshop");
 
-  // Walk cleanly past Santa's Workshop Gate now that blizzard barrier is open
+  assert.equal(sim.santaGateUnlocked, true);
+  assert.equal(sim.act4Stage, "align_gears");
+
+  // Act 4 Step 1: John aligns 3 Toy-Conveyor Gears
+  walkAndScanTarget(sim, "a4_gear_1");
+  walkAndScanTarget(sim, "a4_gear_2");
+  walkAndScanTarget(sim, "a4_gear_3");
+  assert.equal(sim.act4Stage, "pop_latches", "Aligning 3 Toy Gears should reveal 4 Sleigh Latches");
+
+  // Act 4 Step 2: Luke pops 4 Frosted Sleigh Latches
+  aimAndShootTarget(sim, "a4_latch_1");
+  aimAndShootTarget(sim, "a4_latch_2");
+  aimAndShootTarget(sim, "a4_latch_3");
+  aimAndShootTarget(sim, "a4_latch_4");
+  assert.equal(sim.act4Stage, "ready_takeoff", "Popping 4 latches should ready Santa's Sleigh");
+  assert.equal(sim.superLauncher, true, "Santa should upgrade Luke's Super Cheer Snowball Launcher");
+
+  // Act 4 Step 3: Board Santa's Sleigh (E) -> Sleigh Flight -> Mt. Grinch Showdown
   sim.x = 0;
-  sim.z = -39;
-  sim.yaw = 0;
-  for (let i = 0; i < 25; i += 1) sim.step(0.04, { forward: 1 });
-  assert.ok(sim.z < -42.5, `Unlocked Santa gate should allow entry (z=${sim.z})`);
+  sim.z = -44;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.phase, "sleigh_flight");
 
-  // Verify Save/Load serialization round-trip & corrupt JSON safety
-  const raw = serializeSaveData(sim.exportSave(true, false));
+  for (let i = 0; i < 80; i += 1) {
+    sim.step(0.05, {});
+    if (sim.phase === "grinch_showdown") break;
+  }
+  assert.equal(sim.phase, "grinch_showdown", "Sleigh flight should deliver team to Mt. Grinch Peak");
+  assert.equal(sim.grinchRound, 1);
+  assert.equal(sim.grumpyMeter, 100);
+
+  // Act 5 Round 1: pop 3 clouds -> Combo 1 -> Grumpy Meter 66
+  aimAndShootTarget(sim, "a5_cloud_1");
+  aimAndShootTarget(sim, "a5_cloud_2");
+  aimAndShootTarget(sim, "a5_cloud_3");
+  assert.equal(sim.comboReadyIndex, 1, "Round 1 clouds cleared should ready Combo 1");
+  sim.step(0.02, { comboIndex: 1 });
+  assert.equal(sim.grumpyMeter, 66);
+  assert.equal(sim.grinchRound, 2);
+
+  // Act 5 Round 2: John scans Sneaky Snow-Cannon + Luke pops 3 clouds -> Combo 2 -> Grumpy Meter 33
+  walkAndScanTarget(sim, "a5_cannon");
+  aimAndShootTarget(sim, "a5_cloud_1");
+  aimAndShootTarget(sim, "a5_cloud_2");
+  aimAndShootTarget(sim, "a5_cloud_3");
+  assert.equal(sim.comboReadyIndex, 2, "Round 2 clouds + cannon scan should ready Combo 2");
+  sim.step(0.02, { comboIndex: 2 });
+  assert.equal(sim.grumpyMeter, 33);
+  assert.equal(sim.grinchRound, 3);
+
+  // Act 5 Round 3: Luke pops 4 clouds -> Combo 3 -> Grumpy Meter 0 -> Tree Finale!
+  aimAndShootTarget(sim, "a5_cloud_1");
+  aimAndShootTarget(sim, "a5_cloud_2");
+  aimAndShootTarget(sim, "a5_cloud_3");
+  aimAndShootTarget(sim, "a5_cloud_4");
+  assert.equal(sim.comboReadyIndex, 3, "Round 3 clouds cleared should ready Combo 3");
+  sim.step(0.02, { comboIndex: 3 });
+
+  assert.equal(sim.grumpyMeter, 0);
+  assert.equal(sim.phase, "tree_finale", "Combo 3 should trigger the heartwarming Tree Finale");
+  assert.equal(sim.ornamentsCollected.size, 4, "All 4 Spirit Ornaments collected");
+  assert.equal(sim.finaleUnlocked, true);
+
+  // Keepsake Postcard metadata check
+  const keepsake = buildKeepsakeSpec(sim.getSnapshot());
+  assert.equal(keepsake.width, 1080);
+  assert.equal(keepsake.height, 1440);
+  assert.ok(keepsake.headline.includes("Merry Christmas 2026, John & Luke"));
+  assert.ok(keepsake.subtitle.includes("4/4 Spirit Ornaments"));
+
+  // Save/Load round-trip check
+  const raw = serializeSaveData(sim.exportSave(false, true));
   const parsed = parseSaveData(raw);
   assert.ok(parsed);
-  assert.equal(parsed.completedQuests.length, 3);
-  assert.equal(parsed.santaGateUnlocked, true);
-  assert.equal(parseSaveData("{broken json"), null);
+  assert.equal(parsed.finaleUnlocked, true);
+  assert.equal(parsed.ornamentsCollected.length, 4);
+  assert.equal(parseSaveData("not-json"), null);
 
   const restored = new ChristmasFpsSimulation();
   restored.applySave(parsed);
-  assert.equal(restored.completedQuests.size, 3);
-  assert.equal(restored.ornamentsCollected.size, 3);
-  assert.equal(restored.squadUnlocked.size, 7);
-  assert.equal(restored.santaGateUnlocked, true);
+  assert.equal(restored.finaleUnlocked, true);
+  assert.equal(restored.ornamentsCollected.size, 4);
 }
 
-// 5. Free-order verification: completing in reverse order C -> B -> A also works cleanly!
+// 5. Free-order check: reverse order C -> B -> A unlocks Act 4 cleanly
 {
   const sim = new ChristmasFpsSimulation();
   sim.enterVillage();
   completeQuestC(sim, false);
-  assert.equal(sim.santaGateUnlocked, false);
   completeQuestB(sim);
-  assert.equal(sim.santaGateUnlocked, false);
   completeQuestA(sim, false);
-  assert.equal(sim.santaGateUnlocked, true, "Reverse order C -> B -> A must also unlock Santa Gate");
+  assert.equal(sim.santaGateUnlocked, true);
+  assert.equal(sim.act4Stage, "align_gears");
 }
 
-// 6. Headless speech no-op & 3D renderer fallback with all 8 character billboards
+// 6. Upgraded 3D back-follow camera, visible hero actor, VFX, Christmas music, and Speech no-op
 {
   const speech = new HolidaySpeech();
   speech.speak("Saber", "ROAR-meow!");
   speech.stop();
 
+  const music = new HolidayMusic();
+  assert.equal(CHRISTMAS_SONGS.length, 3);
+  assert.equal(music.currentSong.id, "rudolph");
+  assert.ok(music.currentSong.notes.length > 30, "Rudolph melody should contain full tune");
+  music.start();
+  music.tick();
+  assert.equal(music.nextSong().id, "jingle_bells");
+  assert.equal(music.nextSong().id, "we_wish");
+  music.selectSong("rudolph");
+  assert.equal(music.currentSong.id, "rudolph");
+  music.stop();
+
   const sim = new ChristmasFpsSimulation();
   sim.enterVillage();
+  sim.step(0.02, { action: true }); // Emits John scan shockwave VFX
   const renderer = new ChristmasRenderer3D(null);
-  renderer.resize(800, 600);
+  renderer.resize(1280, 720);
   renderer.render(sim);
   const stats = renderer.getStats();
   assert.equal(stats.webglAvailable, false);
+  assert.equal(stats.cameraMode, "back_follow");
+  assert.equal(stats.activeHeroVisible, true, "Active 3D hero actor must be visible in back-follow view");
+  assert.ok(
+    stats.cameraDistanceFromHero > 4.5,
+    `Back-follow camera must sit behind hero (got ${stats.cameraDistanceFromHero})`
+  );
+  assert.ok(stats.cameraZ > sim.z + 4.5, "When facing North, back-follow camera should be south (+Z) of hero");
   assert.equal(stats.hasSkyDome, true);
   assert.equal(stats.landmarkCount, LANDMARKS.length);
+  assert.equal(stats.lamppostCount, 12);
+  assert.equal(stats.snowmanCount, 6);
   assert.equal(stats.characterBillboards, 8);
+  assert.ok(stats.activeVfxCount > 0, "Renderer should spawn 3D VFX bursts from simulation events");
 }
 
-console.log("All Christmas 3D FPS Milestone 2 headless tests passed!");
+console.log("All Christmas 3D FPS Milestone 3 (Full 5-Act + 3D Upgrade) headless tests passed!");

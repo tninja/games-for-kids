@@ -1,0 +1,184 @@
+import type { GameSnapshot } from "./types";
+import { SQUAD_LABELS } from "./story";
+
+export interface KeepsakeSpec {
+  width: number;
+  height: number;
+  headline: string;
+  subtitle: string;
+  squadLine: string;
+}
+
+export function buildKeepsakeSpec(snap: GameSnapshot): KeepsakeSpec {
+  const squadNames =
+    snap.squadUnlocked.length > 0
+      ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ")
+      : "Saber, Santa, Rudolph, Hippo, Tom & Jerry, Pokemon Trio";
+
+  return {
+    width: 1080,
+    height: 1440,
+    headline: "Merry Christmas 2026, John & Luke!",
+    subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
+    squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`
+  };
+}
+
+function loadImageSafe(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    if (typeof Image === "undefined") {
+      resolve(null);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+export async function renderKeepsakeCanvas(
+  snap: GameSnapshot
+): Promise<HTMLCanvasElement | null> {
+  if (typeof document === "undefined") return null;
+  const spec = buildKeepsakeSpec(snap);
+  const canvas = document.createElement("canvas");
+  canvas.width = spec.width;
+  canvas.height = spec.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  // Festive midnight-to-winter-blue postcard backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, spec.height);
+  bg.addColorStop(0, "#0b1a3d");
+  bg.addColorStop(0.55, "#193a72");
+  bg.addColorStop(1, "#0d2248");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, spec.width, spec.height);
+
+  // Decorative gold double border
+  ctx.strokeStyle = "#ffd76a";
+  ctx.lineWidth = 14;
+  ctx.strokeRect(28, 28, spec.width - 56, spec.height - 56);
+  ctx.strokeStyle = "rgba(255, 215, 106, 0.45)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(48, 48, spec.width - 96, spec.height - 96);
+
+  // Falling snowflakes & golden stars
+  for (let i = 0; i < 80; i += 1) {
+    const x = (i * 137 + 60) % (spec.width - 120) + 60;
+    const y = (i * 193 + 70) % (spec.height - 140) + 70;
+    ctx.fillStyle = i % 3 === 0 ? "rgba(255, 224, 118, 0.65)" : "rgba(255, 255, 255, 0.55)";
+    ctx.beginPath();
+    ctx.arc(x, y, i % 4 === 0 ? 5 : 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Header badge & title
+  ctx.fillStyle = "#ffd76a";
+  ctx.beginPath();
+  ctx.roundRect(270, 82, 540, 56, 28);
+  ctx.fill();
+  ctx.fillStyle = "#162544";
+  ctx.font = "bold 28px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("OPERATION SAVE CHRISTMAS 2026", 540, 110);
+
+  ctx.fillStyle = "#fff9e6";
+  ctx.font = "bold 50px sans-serif";
+  ctx.fillText(spec.headline, 540, 198);
+
+  const [treeImg, saberImg, rudolphImg, hippoImg] = await Promise.all([
+    loadImageSafe("img/christmas_tree.jpg"),
+    loadImageSafe("img/saber_side.jpg"),
+    loadImageSafe("img/rudolph_jingle.jpg"),
+    loadImageSafe("img/christmas_hippo.jpg")
+  ]);
+
+  // Centerpiece upright family Christmas tree framed in gold
+  drawFramedPhoto(ctx, treeImg, 130, 260, 480, 640);
+  // Companion photo stack on the right
+  drawFramedPhoto(ctx, saberImg, 645, 260, 305, 230);
+  drawFramedPhoto(ctx, rudolphImg, 645, 515, 305, 180);
+  drawFramedPhoto(ctx, hippoImg, 645, 720, 305, 180);
+
+  // Grinch Heart Redemption Banner
+  ctx.fillStyle = "rgba(18, 42, 84, 0.9)";
+  ctx.strokeStyle = "#ff6f91";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.roundRect(100, 955, 880, 145, 26);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffe585";
+  ctx.font = "bold 34px sans-serif";
+  ctx.fillText("The Grinch's Heart Grew THREE Sizes!", 540, 1005);
+  ctx.fillStyle = "#e6f2ff";
+  ctx.font = "bold 26px sans-serif";
+  ctx.fillText(spec.subtitle, 540, 1058);
+
+  // Holiday Squad footer ribbon
+  ctx.fillStyle = "#dceaff";
+  ctx.font = "bold 24px sans-serif";
+  ctx.fillText("Heroes: John (Star Scout) & Luke (Buddy Captain)", 540, 1185);
+  ctx.fillStyle = "#ffd76a";
+  ctx.font = "22px sans-serif";
+  ctx.fillText(spec.squadLine.slice(0, 74), 540, 1235);
+  if (spec.squadLine.length > 74) {
+    ctx.fillText(spec.squadLine.slice(74), 540, 1270);
+  }
+
+  ctx.fillStyle = "rgba(255, 249, 230, 0.8)";
+  ctx.font = "italic 24px sans-serif";
+  ctx.fillText("Snowflake Village 3D FPS Adventure - Family Keepsake", 540, 1355);
+
+  return canvas;
+}
+
+function drawFramedPhoto(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+): void {
+  ctx.save();
+  ctx.fillStyle = "#162952";
+  ctx.strokeStyle = "#ffd76a";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  if (img) {
+    ctx.beginPath();
+    ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 16);
+    ctx.clip();
+    const scale = Math.max(w / img.width, h / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+  ctx.restore();
+}
+
+export async function exportKeepsakePng(snap: GameSnapshot): Promise<boolean> {
+  const canvas = await renderKeepsakeCanvas(snap);
+  if (!canvas || typeof document === "undefined") return false;
+  try {
+    const dataUrl = canvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.download = "merry-christmas-2026-john-and-luke.png";
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -23,12 +23,15 @@ var __ChristmasFpsGame = (() => {
   var app_exports = {};
   __export(app_exports, {
     AIM_ASSIST_CONE: () => AIM_ASSIST_CONE,
+    CHRISTMAS_SONGS: () => CHRISTMAS_SONGS,
+    COMBO_LABELS: () => COMBO_LABELS,
     ChristmasFpsApp: () => ChristmasFpsApp,
     ChristmasFpsSimulation: () => ChristmasFpsSimulation,
     ChristmasRenderer3D: () => ChristmasRenderer3D,
     DEFAULT_YAW: () => DEFAULT_YAW,
     EYE_HEIGHT: () => EYE_HEIGHT,
     HolidayAudio: () => HolidayAudio,
+    HolidayMusic: () => HolidayMusic,
     HolidaySpeech: () => HolidaySpeech,
     LANDMARKS: () => LANDMARKS,
     LANDMARK_BY_ID: () => LANDMARK_BY_ID,
@@ -39,6 +42,8 @@ var __ChristmasFpsGame = (() => {
     STRAFE_SPEED: () => STRAFE_SPEED,
     VILLAGE_RADIUS: () => VILLAGE_RADIUS,
     WALK_SPEED: () => WALK_SPEED,
+    buildKeepsakeSpec: () => buildKeepsakeSpec,
+    exportKeepsakePng: () => exportKeepsakePng,
     parseSaveData: () => parseSaveData,
     serializeSaveData: () => serializeSaveData
   });
@@ -51,7 +56,7 @@ var __ChristmasFpsGame = (() => {
       this.bellStep = 0;
     }
     unlock() {
-      if (typeof window === "undefined") return;
+      if (typeof window === "undefined") return null;
       if (!this.ctx) {
         const AudioCtor = window.AudioContext || window.webkitAudioContext;
         if (AudioCtor) {
@@ -65,6 +70,7 @@ var __ChristmasFpsGame = (() => {
       if (this.ctx && this.ctx.state === "suspended") {
         void this.ctx.resume().catch(() => void 0);
       }
+      return this.ctx;
     }
     play(cue) {
       if (this.muted || !this.ctx) return;
@@ -110,6 +116,27 @@ var __ChristmasFpsGame = (() => {
           this.tone(659.25, 0.14, "triangle", 0.12, now + 0.12);
           this.tone(783.99, 0.14, "triangle", 0.12, now + 0.24);
           this.tone(1046.5, 0.38, "sine", 0.15, now + 0.36);
+          break;
+        case "sleigh_takeoff":
+          this.tone(392, 0.14, "sine", 0.11, now, 587.33);
+          this.tone(587.33, 0.18, "triangle", 0.12, now + 0.14, 880);
+          this.tone(880, 0.34, "sine", 0.13, now + 0.3, 1174.66);
+          break;
+        case "combo_blast":
+          this.tone(440, 0.12, "triangle", 0.13, now, 880);
+          this.tone(659.25, 0.16, "sine", 0.14, now + 0.1, 1318.5);
+          this.tone(1046.5, 0.32, "sine", 0.15, now + 0.22);
+          break;
+        case "grinch_giggle":
+          this.tone(260, 0.08, "triangle", 0.1, now, 340);
+          this.tone(310, 0.1, "triangle", 0.1, now + 0.09, 220);
+          break;
+        case "finale_fanfare":
+          this.tone(523.25, 0.15, "triangle", 0.14, now);
+          this.tone(659.25, 0.15, "triangle", 0.14, now + 0.14);
+          this.tone(783.99, 0.15, "triangle", 0.14, now + 0.28);
+          this.tone(1046.5, 0.22, "sine", 0.16, now + 0.42);
+          this.tone(1318.5, 0.45, "sine", 0.16, now + 0.62);
           break;
         case "collect":
           this.tone(587.33, 0.1, "sine", 0.11, now);
@@ -188,6 +215,11 @@ var __ChristmasFpsGame = (() => {
     jigglypuff: "Jigglypuff",
     mewtwo: "Mewtwo"
   };
+  var COMBO_LABELS = {
+    1: "Combo 1: Charmander + Jigglypuff + Rudolph!",
+    2: "Combo 2: Tom & Jerry + Hippo Surprise!",
+    3: "Combo 3: Mewtwo + John, Luke & Saber Beam!"
+  };
   var STORY_CARDS = {
     prologue: {
       speaker: "Saber",
@@ -201,7 +233,7 @@ var __ChristmasFpsGame = (() => {
       portrait: "img/saber_closeup.jpg",
       accent: "#ffd76a"
     },
-    // Quest A: Jingle Bell Square
+    // Quest A
     qa_intro: {
       speaker: "Rudolph",
       text: "Uh-oh, John and Luke! The Grinch buried my 3 jingle bells in the snow mounds! John, scan the glowing mounds!",
@@ -222,14 +254,14 @@ var __ChristmasFpsGame = (() => {
     },
     qa_complete: {
       speaker: "Rudolph & Hippo",
-      text: "Jolly Hippo Bounce! My red nose is glowing again! Take the Jingle Bell Heart\u2014we are joining your squad!",
+      text: "Jolly Hippo Bounce! My red nose is glowing again! Take the Jingle Bell Heart - we are joining your squad!",
       portrait: "img/christmas_hippo.jpg",
       accent: "#ffd76a"
     },
-    // Quest B: Cozy Cheese Cabin
+    // Quest B
     qb_intro: {
       speaker: "Saber",
-      text: "Whoa! Tom and Jerry are racing in circles! John, scan the snowy porch with your Lantern to spot Jerry's tracks and Tom's trap!",
+      text: "Whoa! Tom and Jerry are racing in circles! John, scan the snowy porch with your Lantern to spot Jerry's tracks!",
       portrait: "img/saber_closeup.jpg",
       accent: "#ffa63d"
     },
@@ -241,7 +273,7 @@ var __ChristmasFpsGame = (() => {
     },
     qb_lever_popped: {
       speaker: "Luke",
-      text: "Nice shot! Tom is staring at the flying plush fish! Now let us share warm milk and cheddar cheese at the Peace Table!",
+      text: "Nice shot! Tom is staring at the flying plush fish! Now let us share warm milk and cheese at the Peace Table!",
       portrait: "img/saber_side.jpg",
       accent: "#ffa63d"
     },
@@ -251,16 +283,16 @@ var __ChristmasFpsGame = (() => {
       portrait: "img/saber_closeup.jpg",
       accent: "#ffd76a"
     },
-    // Quest C: Crystal Ice Cavern
+    // Quest C
     qc_intro: {
       speaker: "Charmander",
-      text: "Char-char! The Grinch froze the cavern! Luke, aim Cheer Snowballs at the 3 frosted lanterns so my tail flame can melt the ice wall!",
+      text: "Char-char! The Grinch froze the cavern! Luke, hit the 3 frosted lanterns so my tail flame can melt the ice wall!",
       portrait: "img/saber_side.jpg",
       accent: "#52d6ff"
     },
     qc_ice_melted: {
       speaker: "Jigglypuff",
-      text: "Jiggly-puff! The noisy Wind-Up Snow-Golem is blocking Mewtwo! John, scan the 3 glowing music runes so I can sing it to sleep!",
+      text: "Jiggly-puff! The noisy Wind-Up Snow-Golem is blocking Mewtwo! John, scan the 3 music runes so I can sing it to sleep!",
       portrait: "img/saber_side.jpg",
       accent: "#ff99cc"
     },
@@ -272,13 +304,13 @@ var __ChristmasFpsGame = (() => {
     },
     qc_decoy_star: {
       speaker: "John",
-      text: "Haha! That one is a silly green Grinch decoy! Let us scan the other star pedestals to find the warm golden glow!",
+      text: "Haha! That one is a silly green Grinch decoy! Let us scan another star pedestal to find the warm golden glow!",
       portrait: "img/saber_closeup.jpg",
       accent: "#6ce86a"
     },
     qc_real_star_revealed: {
       speaker: "Mewtwo",
-      text: "That warm golden light is the true Star of Cheer! Step up and claim it\u2014Charmander, Jigglypuff, and I stand with you!",
+      text: "That warm golden light is the true Star of Cheer! Step up and claim it - Charmander, Jigglypuff, and I stand with you!",
       portrait: "img/saber_closeup.jpg",
       accent: "#ffd76a"
     },
@@ -288,7 +320,7 @@ var __ChristmasFpsGame = (() => {
       portrait: "img/saber_closeup.jpg",
       accent: "#ffd76a"
     },
-    // Plaza Tree & Santa's Workshop Gate
+    // Plaza & Act 4: Santa's Workshop
     plaza_tree_progress: {
       speaker: "Saber",
       text: "Look how bright our family Christmas tree is getting! Follow my golden pawprints to find the next ornament!",
@@ -303,9 +335,64 @@ var __ChristmasFpsGame = (() => {
     },
     santa_gate_unlocked: {
       speaker: "Santa",
-      text: "Ho, ho, ho! All 3 village ornaments are shining! The blizzard gate is open\u2014come visit Santa's Workshop to prepare for Act 4!",
+      text: "Ho, ho, ho! All 3 village ornaments are shining! Come inside Santa's Workshop to fix the 3 Toy-Conveyor Gears!",
       portrait: "img/christmas_tree.jpg",
       accent: "#ff6f91"
+    },
+    act4_gears_done: {
+      speaker: "Santa",
+      text: "Splendid engineering, John! Now Luke, pop the 4 frosted sleigh latches with Cheer Snowballs while Rudolph hitches up!",
+      portrait: "img/rudolph_jingle.jpg",
+      accent: "#ff6f91"
+    },
+    act4_ready_takeoff: {
+      speaker: "Santa",
+      text: "My sleigh is ready and Luke now has the Super Cheer Snowball Launcher! Hop aboard (press E) to fly up to Mt. Grinch Peak!",
+      portrait: "img/saber_closeup.jpg",
+      accent: "#ffd76a"
+    },
+    // Act 5: Mt. Grinch Peak Festive Cheer Showdown
+    act5_intro: {
+      speaker: "The Grinch",
+      text: "Bah humbug! Nobody invited ME to Christmas, so I am keeping this Sleigh Spark Crystal in my Grouch-O-Matic Snow Fort!",
+      portrait: "img/saber_closeup.jpg",
+      accent: "#6ce86a"
+    },
+    act5_combo1_ready: {
+      speaker: "Charmander & Rudolph",
+      text: "All 3 grumpy clouds popped! Press Combo 1 (key 1) for Charmander's Warm Cocoa Flame + Jigglypuff & Rudolph's Jingle Show!",
+      portrait: "img/rudolph_jingle.jpg",
+      accent: "#ff922b"
+    },
+    act5_round2_start: {
+      speaker: "The Grinch",
+      text: "Gah! Too cheerful! Too musical! Wait till you see my sneaky Snow-Cannon! John, scan that cannon and Luke pop the clouds!",
+      portrait: "img/christmas_hippo.jpg",
+      accent: "#6ce86a"
+    },
+    act5_combo2_ready: {
+      speaker: "Tom, Jerry & Hippo",
+      text: "We found the weak spot! Press Combo 2 (key 2) so Tom & Jerry gift-wrap the snow cannon and Hippo bounces a giant lollipop!",
+      portrait: "img/christmas_hippo.jpg",
+      accent: "#ffa63d"
+    },
+    act5_round3_start: {
+      speaker: "The Grinch",
+      text: "Hey - this lollipop actually tastes great... WAIT NO! I am supposed to be grumpy! Pop my last 4 mega snow-clouds!",
+      portrait: "img/saber_side.jpg",
+      accent: "#6ce86a"
+    },
+    act5_combo3_ready: {
+      speaker: "Mewtwo & Saber",
+      text: "Now, John and Luke! Press Combo 3 (key 3) to unleash Mewtwo's Psychic Starlight and our Golden Friendship Beam!",
+      portrait: "img/saber_closeup.jpg",
+      accent: "#ffd76a"
+    },
+    act5_victory: {
+      speaker: "The Grinch",
+      text: "Whoa... my heart just grew THREE sizes! You really wanted to invite me to the party? Here is the Sleigh Spark Crystal - Merry Christmas!",
+      portrait: "img/christmas_tree.jpg",
+      accent: "#ffd76a"
     }
   };
 
@@ -314,8 +401,11 @@ var __ChristmasFpsGame = (() => {
   var EYE_HEIGHT = 1.65;
   var PLAYER_RADIUS = 0.75;
   var MIN_PITCH = -0.32;
-  var MAX_PITCH = 0.42;
-  var AIM_ASSIST_CONE = 0.28;
+  var MAX_PITCH = 0.44;
+  var AIM_ASSIST_CONE = 0.3;
+  var GRINCH_ARENA_CENTER_X = 0;
+  var GRINCH_ARENA_CENTER_Z = -94;
+  var GRINCH_ARENA_RADIUS = 15;
   var LANDMARKS = [
     {
       id: "plaza",
@@ -379,32 +469,32 @@ var __ChristmasFpsGame = (() => {
     },
     {
       id: "santas_workshop",
-      name: "Santa's Workshop Gate",
-      subtitle: "Candy-Cane North Arch",
+      name: "Santa's Workshop",
+      subtitle: "Act 4: Toy Gears & Sleigh Launch",
       x: 0,
-      z: -44,
-      radius: 13,
+      z: -47,
+      radius: 14,
       beaconColor: 16740241,
       beaconHex: "#ff6f91",
       accent: "candy",
-      hintText: "Head straight north to Santa's Workshop Gate! It opens as soon as all 3 village ornaments shine on our tree!",
+      hintText: "Head straight north to Santa's Workshop! Fix the 3 Toy Gears and 4 Sleigh Latches to fly to Mt. Grinch!",
       greetingSpeaker: "Santa",
-      greetingText: "Ho, ho, ho! Bring back all 3 village ornaments to melt the blizzard gate and start Act 4!",
+      greetingText: "Ho, ho, ho! Bring back all 3 village ornaments to melt the blizzard gate and launch my sleigh!",
       portraitImg: "img/saber_side.jpg"
     },
     {
       id: "mt_grinch",
       name: "Mt. Grinch Peak",
-      subtitle: "Distant Emerald Summit",
+      subtitle: "Act 5: Festive Cheer Showdown",
       x: 0,
-      z: -78,
-      radius: 10,
+      z: -102,
+      radius: 18,
       beaconColor: 7137386,
       beaconHex: "#6ce86a",
       accent: "green",
-      hintText: "Look high above Santa's Workshop\u2014that green spotlight is Mt. Grinch Peak!",
-      greetingSpeaker: "Saber",
-      greetingText: "Once Santa's sleigh is ready, we will fly up to Mt. Grinch Peak and melt his grumpy heart!",
+      hintText: "Look high above Santa's Workshop - that green spotlight is Mt. Grinch Peak!",
+      greetingSpeaker: "The Grinch",
+      greetingText: "Pop my grumpy snow-clouds and unleash your Squad Combos to melt my grumpy snow fort!",
       portraitImg: "img/saber_closeup.jpg"
     }
   ];
@@ -425,7 +515,7 @@ var __ChristmasFpsGame = (() => {
     { id: "cavern_crystal_r", x: 32.5, z: 27.5, radius: 2 },
     { id: "santa_pillar_l", x: -5.2, z: -42, radius: 1.3 },
     { id: "santa_pillar_r", x: 5.2, z: -42, radius: 1.3 },
-    { id: "santa_house", x: 0, z: -52, radius: 4.8 }
+    { id: "santa_house", x: 0, z: -55, radius: 4.8 }
   ];
   function createInitialSnowflakes() {
     return [
@@ -441,19 +531,19 @@ var __ChristmasFpsGame = (() => {
   }
   function createInitialTargets() {
     return [
-      // Quest A: 3 buried snow mounds (John scans) -> 3 hanging golden bells (Luke rings 1->2->3)
+      // Quest A
       { id: "qa_mound_1", zone: "jingle_square", questId: "jingle_bells", kind: "snow_mound", label: "Snow Mound 1", x: -29.5, y: 0.9, z: -16.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
       { id: "qa_mound_2", zone: "jingle_square", questId: "jingle_bells", kind: "snow_mound", label: "Snow Mound 2", x: -34, y: 0.9, z: -15.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
       { id: "qa_mound_3", zone: "jingle_square", questId: "jingle_bells", kind: "snow_mound", label: "Snow Mound 3", x: -37.5, y: 0.9, z: -19.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
       { id: "qa_bell_1", zone: "jingle_square", questId: "jingle_bells", kind: "bell", label: "Bell 1", orderIndex: 1, x: -31.8, y: 3.2, z: -19.8, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
       { id: "qa_bell_2", zone: "jingle_square", questId: "jingle_bells", kind: "bell", label: "Bell 2", orderIndex: 2, x: -34, y: 3.7, z: -22, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
       { id: "qa_bell_3", zone: "jingle_square", questId: "jingle_bells", kind: "bell", label: "Bell 3", orderIndex: 3, x: -36.2, y: 3.2, z: -24.2, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
-      // Quest B: 2 porch tracks (John scans) -> candy-cane lever (Luke pops) -> Peace Table (Interact/Action)
+      // Quest B
       { id: "qb_track_1", zone: "cheese_cabin", questId: "tom_jerry", kind: "porch_track", label: "Jerry's Track 1", x: 33.5, y: 0.8, z: -7.5, radius: 1.5, visible: true, activated: false, revealed: true, pulseTimer: 0 },
       { id: "qb_track_2", zone: "cheese_cabin", questId: "tom_jerry", kind: "porch_track", label: "Jerry's Track 2", x: 34.5, y: 0.8, z: -0.5, radius: 1.5, visible: true, activated: false, revealed: true, pulseTimer: 0 },
       { id: "qb_lever", zone: "cheese_cabin", questId: "tom_jerry", kind: "trap_lever", label: "Candy-Cane Trap Lever", x: 38.2, y: 2.3, z: -8.2, radius: 1.45, visible: false, activated: false, revealed: false, pulseTimer: 0 },
       { id: "qb_peace_table", zone: "cheese_cabin", questId: "tom_jerry", kind: "peace_table", label: "Milk & Cheese Peace Table", x: 36.8, y: 1.3, z: -3.5, radius: 1.7, visible: false, activated: false, revealed: false, pulseTimer: 0 },
-      // Quest C: 3 frosted lanterns (Luke/Charmander) -> 3 music runes (John/Jigglypuff) -> 3 Star Pedestals (John/Mewtwo)
+      // Quest C
       { id: "qc_lantern_1", zone: "ice_cavern", questId: "pokemon_cavern", kind: "frosted_lantern", label: "Frosted Lantern 1", x: 21.5, y: 2.3, z: 28.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
       { id: "qc_lantern_2", zone: "ice_cavern", questId: "pokemon_cavern", kind: "frosted_lantern", label: "Frosted Lantern 2", x: 25.5, y: 2.6, z: 26.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
       { id: "qc_lantern_3", zone: "ice_cavern", questId: "pokemon_cavern", kind: "frosted_lantern", label: "Frosted Lantern 3", x: 29.5, y: 2.3, z: 28.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
@@ -462,7 +552,21 @@ var __ChristmasFpsGame = (() => {
       { id: "qc_rune_3", zone: "ice_cavern", questId: "pokemon_cavern", kind: "music_rune", label: "Music Rune 3", x: 29.2, y: 2, z: 33, radius: 1.45, visible: false, activated: false, revealed: false, pulseTimer: 0 },
       { id: "qc_star_decoy_1", zone: "ice_cavern", questId: "pokemon_cavern", kind: "star_pedestal", label: "Left Star Pedestal", isRealStar: false, x: 23, y: 1.9, z: 40.5, radius: 1.5, visible: false, activated: false, revealed: false, pulseTimer: 0 },
       { id: "qc_star_real", zone: "ice_cavern", questId: "pokemon_cavern", kind: "star_pedestal", label: "Center Star Pedestal", isRealStar: true, x: 26.5, y: 2.1, z: 42, radius: 1.5, visible: false, activated: false, revealed: false, pulseTimer: 0 },
-      { id: "qc_star_decoy_2", zone: "ice_cavern", questId: "pokemon_cavern", kind: "star_pedestal", label: "Right Star Pedestal", isRealStar: false, x: 30, y: 1.9, z: 40.5, radius: 1.5, visible: false, activated: false, revealed: false, pulseTimer: 0 }
+      { id: "qc_star_decoy_2", zone: "ice_cavern", questId: "pokemon_cavern", kind: "star_pedestal", label: "Right Star Pedestal", isRealStar: false, x: 30, y: 1.9, z: 40.5, radius: 1.5, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      // Act 4: Santa's Workshop (3 Toy-Conveyor Gear Pillars -> 4 Frosted Sleigh Latches)
+      { id: "a4_gear_1", zone: "santas_workshop", questId: "act4", kind: "toy_gear", label: "Tree Gear", x: -4.2, y: 1.9, z: -46.5, radius: 1.4, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a4_gear_2", zone: "santas_workshop", questId: "act4", kind: "toy_gear", label: "Star Gear", x: 0, y: 1.9, z: -48.2, radius: 1.4, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a4_gear_3", zone: "santas_workshop", questId: "act4", kind: "toy_gear", label: "Bell Gear", x: 4.2, y: 1.9, z: -46.5, radius: 1.4, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a4_latch_1", zone: "santas_workshop", questId: "act4", kind: "sleigh_latch", label: "Sleigh Latch 1", x: -3.2, y: 2.2, z: -45.2, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a4_latch_2", zone: "santas_workshop", questId: "act4", kind: "sleigh_latch", label: "Sleigh Latch 2", x: -1.1, y: 2.6, z: -46, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a4_latch_3", zone: "santas_workshop", questId: "act4", kind: "sleigh_latch", label: "Sleigh Latch 3", x: 1.1, y: 2.6, z: -46, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a4_latch_4", zone: "santas_workshop", questId: "act4", kind: "sleigh_latch", label: "Sleigh Latch 4", x: 3.2, y: 2.2, z: -45.2, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      // Act 5: Mt. Grinch Peak Festive Cheer Showdown targets
+      { id: "a5_cloud_1", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 1", x: -6.2, y: 3.3, z: -102.5, baseX: -6.2, baseY: 3.3, baseZ: -102.5, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a5_cloud_2", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 2", x: -2.2, y: 4.3, z: -103.6, baseX: -2.2, baseY: 4.3, baseZ: -103.6, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a5_cloud_3", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 3", x: 6.2, y: 3.3, z: -102.5, baseX: 6.2, baseY: 3.3, baseZ: -102.5, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a5_cloud_4", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 4", x: 2.2, y: 2.9, z: -101.8, baseX: 2.2, baseY: 2.9, baseZ: -101.8, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+      { id: "a5_cannon", zone: "mt_grinch", questId: "act5", kind: "grinch_cannon", label: "Sneaky Snow-Cannon", x: 3.6, y: 2.2, z: -101.2, radius: 1.85, visible: false, activated: false, revealed: false, pulseTimer: 0 }
     ];
   }
   function buildPawprintTrail(targetZone) {
@@ -497,11 +601,12 @@ var __ChristmasFpsGame = (() => {
     action: false,
     swapHero: false,
     interact: false,
-    askSaber: false
+    askSaber: false,
+    comboIndex: 0
   };
   var WALK_SPEED = 11.8;
   var STRAFE_SPEED = 9.8;
-  var SNOWBALL_SPEED = 29;
+  var SNOWBALL_SPEED = 30;
   var DEFAULT_YAW = 0;
   function normalizeAngle(angle) {
     let a = angle;
@@ -529,11 +634,22 @@ var __ChristmasFpsGame = (() => {
       this.questAStage = "scan_mounds";
       this.questBStage = "scan_porch";
       this.questCStage = "melt_lanterns";
+      this.act4Stage = "locked";
       this.bellNextOrder = 1;
       this.realStarRevealed = false;
+      this.superLauncher = false;
+      this.finaleUnlocked = false;
+      // Sleigh flight & Act 5 Grinch Cheer Showdown state
+      this.sleighFlightProgress = 0;
+      this.grinchRound = 1;
+      this.grumpyMeter = 100;
+      this.comboReadyIndex = 0;
+      this.giggleWiggleTimer = 0;
+      this.grinchTossTimer = 2.4;
       this.snowflakes = createInitialSnowflakes();
       this.targets = createInitialTargets();
       this.snowballs = [];
+      this.grinchTosses = [];
       this.pawprints = buildPawprintTrail("jingle_square");
       this.saberPose = { x: -2, z: 10.2, yaw: 0, bobPhase: 0 };
       this.brotherPose = { x: 2.2, z: 10.6, yaw: 0, bobPhase: 1.2 };
@@ -549,6 +665,7 @@ var __ChristmasFpsGame = (() => {
       this.saveDirty = false;
       this.nextProjectileId = 1;
       this.soundQueue = [];
+      this.vfxQueue = [];
       this.prevAction = false;
       this.prevSwap = false;
       this.prevInteract = false;
@@ -570,6 +687,21 @@ var __ChristmasFpsGame = (() => {
       this.saberHintTimer = 6;
       this.pushSound("discover");
     }
+    returnToPlazaCelebration() {
+      this.phase = "explore";
+      this.x = 0;
+      this.z = 11.5;
+      this.yaw = DEFAULT_YAW;
+      this.pitch = 0.06;
+      this.currentZone = "plaza";
+      this.setTrackedZone("plaza");
+      this.dialogue = {
+        speaker: "Saber",
+        text: "Merry Christmas 2026! Explore Snowflake Village freely with all 4 Spirit Ornaments shining on our tree!",
+        portrait: "img/christmas_tree.jpg",
+        accent: "#ffd76a"
+      };
+    }
     resetForNewGame() {
       this.phase = "title";
       this.activeHero = "john";
@@ -585,11 +717,20 @@ var __ChristmasFpsGame = (() => {
       this.questAStage = "scan_mounds";
       this.questBStage = "scan_porch";
       this.questCStage = "melt_lanterns";
+      this.act4Stage = "locked";
       this.bellNextOrder = 1;
       this.realStarRevealed = false;
+      this.superLauncher = false;
+      this.finaleUnlocked = false;
+      this.sleighFlightProgress = 0;
+      this.grinchRound = 1;
+      this.grumpyMeter = 100;
+      this.comboReadyIndex = 0;
+      this.giggleWiggleTimer = 0;
       this.snowflakes = createInitialSnowflakes();
       this.targets = createInitialTargets();
       this.snowballs = [];
+      this.grinchTosses = [];
       this.setTrackedZone("jingle_square");
       this.dialogue = null;
     }
@@ -616,6 +757,15 @@ var __ChristmasFpsGame = (() => {
       }
       this.syncCompletedQuestWorldFlags();
       this.santaGateUnlocked = save.santaGateUnlocked || this.ornamentsCollected.size >= 3;
+      if (this.santaGateUnlocked) {
+        this.act4Stage = save.act4Stage && save.act4Stage !== "locked" ? save.act4Stage : "align_gears";
+        this.syncAct4WorldFlags();
+      }
+      this.finaleUnlocked = save.finaleUnlocked || this.ornamentsCollected.has("ornament_crystal");
+      if (this.finaleUnlocked) {
+        this.superLauncher = true;
+        this.grumpyMeter = 0;
+      }
       this.setTrackedZone(this.pickRecommendedZone());
     }
     exportSave(soundMuted, speechEnabled) {
@@ -628,6 +778,8 @@ var __ChristmasFpsGame = (() => {
         squadUnlocked: [...this.squadUnlocked],
         collectedSnowflakes: this.snowflakes.filter((s) => s.collected).map((s) => s.id),
         santaGateUnlocked: this.santaGateUnlocked,
+        act4Stage: this.act4Stage,
+        finaleUnlocked: this.finaleUnlocked,
         soundMuted,
         speechEnabled
       };
@@ -645,6 +797,16 @@ var __ChristmasFpsGame = (() => {
       this.pawprints = buildPawprintTrail(zone);
     }
     askSaberForHint() {
+      if (this.phase === "grinch_showdown") {
+        this.dialogue = {
+          speaker: "Saber",
+          text: this.getObjectiveBanner(),
+          portrait: "img/saber_closeup.jpg",
+          accent: "#6ce86a"
+        };
+        this.pushSound("saber_hint");
+        return;
+      }
       const nextZone = this.pickRecommendedZone();
       this.setTrackedZone(nextZone);
       const spec = LANDMARK_BY_ID[nextZone];
@@ -657,10 +819,82 @@ var __ChristmasFpsGame = (() => {
       };
       this.pushSound("saber_hint");
     }
+    startSleighFlight() {
+      this.phase = "sleigh_flight";
+      this.act4Stage = "complete";
+      this.sleighFlightProgress = 0;
+      this.superLauncher = true;
+      this.x = 0;
+      this.z = -46;
+      this.yaw = 0;
+      this.pitch = 0.14;
+      this.dialogue = {
+        speaker: "Santa",
+        text: "Up, up, and away! Rudolph, light the way to Mt. Grinch Peak!",
+        portrait: "img/rudolph_jingle.jpg",
+        accent: "#ffd76a"
+      };
+      this.pushSound("sleigh_takeoff");
+      this.pushVfx({ kind: "shockwave", x: 0, y: 2, z: -46, color: 16766826, scale: 6 });
+    }
+    startGrinchShowdown() {
+      this.phase = "grinch_showdown";
+      this.currentZone = "mt_grinch";
+      this.x = GRINCH_ARENA_CENTER_X;
+      this.z = GRINCH_ARENA_CENTER_Z + 8.5;
+      this.yaw = 0;
+      this.pitch = 0.08;
+      this.grinchRound = 1;
+      this.grumpyMeter = 100;
+      this.comboReadyIndex = 0;
+      this.grinchTosses = [];
+      this.grinchTossTimer = 2.6;
+      this.setupGrinchRoundTargets(1);
+      this.dialogue = STORY_CARDS.act5_intro;
+      this.pushSound("discover");
+    }
+    triggerSquadCombo(index) {
+      if (this.phase !== "grinch_showdown" || this.comboReadyIndex !== index) return false;
+      this.comboReadyIndex = 0;
+      this.pushSound("combo_blast");
+      if (index === 1) {
+        this.grumpyMeter = 66;
+        this.pushVfx({ kind: "combo_beam", x: 0, y: 3.4, z: -104, color: 16747563, scale: 8 });
+        this.pushVfx({ kind: "shockwave", x: 0, y: 2.5, z: -104, color: 16752338, scale: 10 });
+        this.grinchRound = 2;
+        this.setupGrinchRoundTargets(2);
+        this.dialogue = STORY_CARDS.act5_round2_start;
+      } else if (index === 2) {
+        this.grumpyMeter = 33;
+        this.pushVfx({ kind: "combo_beam", x: 0, y: 3.4, z: -104, color: 16754237, scale: 8 });
+        this.pushVfx({ kind: "burst", x: 0, y: 3.2, z: -104, color: 16730972, scale: 6 });
+        this.grinchRound = 3;
+        this.setupGrinchRoundTargets(3);
+        this.dialogue = STORY_CARDS.act5_round3_start;
+      } else {
+        this.grumpyMeter = 0;
+        this.ornamentsCollected.add("ornament_crystal");
+        this.finaleUnlocked = true;
+        this.phase = "tree_finale";
+        this.grinchTosses = [];
+        this.hideAct5Targets();
+        this.dialogue = STORY_CARDS.act5_victory;
+        this.pushSound("finale_fanfare");
+        this.pushVfx({ kind: "heart_bloom", x: 0, y: 4.5, z: -104, color: 16730999, scale: 12 });
+        this.saveDirty = true;
+      }
+      return true;
+    }
     drainSounds() {
       if (this.soundQueue.length === 0) return [];
       const copy = this.soundQueue.slice();
       this.soundQueue.length = 0;
+      return copy;
+    }
+    drainVfx() {
+      if (this.vfxQueue.length === 0) return [];
+      const copy = this.vfxQueue.slice();
+      this.vfxQueue.length = 0;
       return copy;
     }
     step(dtRaw, input = EMPTY_INPUT) {
@@ -674,7 +908,8 @@ var __ChristmasFpsGame = (() => {
         action: input.action ?? false,
         swapHero: input.swapHero ?? false,
         interact: input.interact ?? false,
-        askSaber: input.askSaber ?? false
+        askSaber: input.askSaber ?? false,
+        comboIndex: input.comboIndex ?? 0
       };
       const swapPressed = merged.swapHero && !this.prevSwap;
       const actionPressed = merged.action && !this.prevAction;
@@ -688,12 +923,28 @@ var __ChristmasFpsGame = (() => {
       this.toolSwing = Math.max(0, this.toolSwing - dt * 3.2);
       this.actionCooldown = Math.max(0, this.actionCooldown - dt);
       this.saberHintTimer = Math.max(0, this.saberHintTimer - dt);
+      this.giggleWiggleTimer = Math.max(0, this.giggleWiggleTimer - dt);
       for (const target of this.targets) {
         target.pulseTimer = Math.max(0, target.pulseTimer - dt);
       }
-      if (this.phase !== "explore") return;
+      if (this.phase === "sleigh_flight") {
+        this.sleighFlightProgress = Math.min(1, this.sleighFlightProgress + dt * 0.42);
+        const t = this.sleighFlightProgress;
+        this.x = Math.sin(t * Math.PI) * 3.5;
+        this.z = -46 + t * -40;
+        this.yaw = 0;
+        this.pitch = 0.16 - t * 0.08;
+        if (this.sleighFlightProgress >= 1) {
+          this.startGrinchShowdown();
+        }
+        return;
+      }
+      if (this.phase !== "explore" && this.phase !== "grinch_showdown") return;
       if (swapPressed) this.swapHero();
       if (saberPressed) this.askSaberForHint();
+      if (merged.comboIndex !== 0) {
+        this.triggerSquadCombo(merged.comboIndex);
+      }
       if (merged.turnDelta !== 0) {
         this.yaw = normalizeAngle(this.yaw + merged.turnDelta);
       }
@@ -718,10 +969,14 @@ var __ChristmasFpsGame = (() => {
           this.pushSound("step");
         }
       }
-      this.updateZoneAndDiscovery();
+      if (this.phase === "explore") {
+        this.updateZoneAndDiscovery();
+        this.updateSnowflakes();
+      } else {
+        this.updateGrinchShowdownArena(dt);
+      }
       this.updateAimTarget(fwdX, fwdZ);
       this.updateCompanions(dt, fwdX, fwdZ, rightX, rightZ);
-      this.updateSnowflakes();
       this.updateProjectiles(dt);
       this.updateInteractPrompt();
       if (actionPressed && this.actionCooldown <= 0) {
@@ -753,6 +1008,14 @@ var __ChristmasFpsGame = (() => {
         questAStage: this.questAStage,
         questBStage: this.questBStage,
         questCStage: this.questCStage,
+        act4Stage: this.act4Stage,
+        sleighFlightProgress: this.sleighFlightProgress,
+        grinchRound: this.grinchRound,
+        grumpyMeter: this.grumpyMeter,
+        comboReadyIndex: this.comboReadyIndex,
+        giggleWiggleTimer: this.giggleWiggleTimer,
+        finaleUnlocked: this.finaleUnlocked,
+        superLauncher: this.superLauncher,
         objectiveBanner: this.getObjectiveBanner(),
         snowflakesCollected,
         snowflakesTotal: this.snowflakes.length,
@@ -766,6 +1029,103 @@ var __ChristmasFpsGame = (() => {
     }
     pushSound(kind) {
       this.soundQueue.push({ kind });
+    }
+    pushVfx(ev) {
+      this.vfxQueue.push(ev);
+    }
+    setupGrinchRoundTargets(round) {
+      this.hideAct5Targets();
+      const cloudCount = round === 3 ? 4 : 3;
+      for (let i = 1; i <= cloudCount; i += 1) {
+        const c = this.targets.find((t) => t.id === `a5_cloud_${i}`);
+        if (c) {
+          c.visible = true;
+          c.activated = false;
+          c.revealed = true;
+          c.x = c.baseX ?? c.x;
+          c.y = c.baseY ?? c.y;
+          c.z = c.baseZ ?? c.z;
+        }
+      }
+      const cannon = this.targets.find((t) => t.id === "a5_cannon");
+      if (cannon) {
+        cannon.visible = round === 2;
+        cannon.activated = false;
+        cannon.revealed = round === 2;
+      }
+    }
+    hideAct5Targets() {
+      for (const t of this.targets) {
+        if (t.questId === "act5") {
+          t.visible = false;
+          t.activated = false;
+        }
+      }
+    }
+    updateGrinchShowdownArena(dt) {
+      const speed = this.grinchRound === 3 ? 1.55 : 1.05;
+      for (const t of this.targets) {
+        if (t.kind === "grinch_cloud" && t.visible && !t.activated) {
+          const bx = t.baseX ?? t.x;
+          const by = t.baseY ?? t.y;
+          const phase = t.id.charCodeAt(t.id.length - 1);
+          t.x = bx + Math.sin(this.elapsed * speed + phase) * 1.35;
+          t.y = by + Math.cos(this.elapsed * 1.9 + phase) * 0.4;
+        }
+      }
+      this.grinchTossTimer -= dt;
+      if (this.grinchTossTimer <= 0 && this.comboReadyIndex === 0) {
+        this.grinchTossTimer = this.grinchRound === 3 ? 2.1 : 2.9;
+        const dx = this.x - 0;
+        const dz = this.z - -104;
+        const len = Math.hypot(dx, dz) || 1;
+        this.grinchTosses.push({
+          id: this.nextProjectileId++,
+          kind: this.nextProjectileId % 2 === 0 ? "sock" : "snowball",
+          x: Math.sin(this.elapsed * 3) * 2.2,
+          y: 3.4,
+          z: -103.5,
+          vx: dx / len * 11.5,
+          vy: 3.2,
+          vz: dz / len * 11.5,
+          life: 0
+        });
+      }
+      const alive = [];
+      for (const item of this.grinchTosses) {
+        item.life += dt;
+        item.x += item.vx * dt;
+        item.y += item.vy * dt;
+        item.z += item.vz * dt;
+        item.vy -= 4.2 * dt;
+        const d = Math.hypot(item.x - this.x, item.z - this.z);
+        if (d < 1.15 && Math.abs(item.y - EYE_HEIGHT) < 1.3) {
+          this.giggleWiggleTimer = 0.55;
+          this.pushSound("grinch_giggle");
+          continue;
+        }
+        if (item.life < 2.6 && item.y > 0.15) {
+          alive.push(item);
+        }
+      }
+      this.grinchTosses = alive;
+    }
+    checkGrinchRoundReady() {
+      const activeClouds = this.targets.filter((t) => t.kind === "grinch_cloud" && t.visible);
+      const cloudsDone = activeClouds.length > 0 && activeClouds.every((t) => t.activated);
+      const cannon = this.targets.find((t) => t.id === "a5_cannon");
+      const cannonDone = this.grinchRound !== 2 || cannon !== void 0 && cannon.activated;
+      if (cloudsDone && cannonDone && this.comboReadyIndex === 0) {
+        this.comboReadyIndex = this.grinchRound;
+        if (this.grinchRound === 1) {
+          this.dialogue = STORY_CARDS.act5_combo1_ready;
+        } else if (this.grinchRound === 2) {
+          this.dialogue = STORY_CARDS.act5_combo2_ready;
+        } else {
+          this.dialogue = STORY_CARDS.act5_combo3_ready;
+        }
+        this.pushSound("discover");
+      }
     }
     syncCompletedQuestWorldFlags() {
       if (this.completedQuests.has("jingle_bells")) {
@@ -800,7 +1160,50 @@ var __ChristmasFpsGame = (() => {
         }
       }
     }
+    syncAct4WorldFlags() {
+      const gears = this.targets.filter((t) => t.kind === "toy_gear");
+      const latches = this.targets.filter((t) => t.kind === "sleigh_latch");
+      if (this.act4Stage === "align_gears") {
+        for (const g of gears) {
+          g.visible = true;
+          g.revealed = true;
+        }
+      } else if (this.act4Stage === "pop_latches") {
+        for (const g of gears) {
+          g.visible = true;
+          g.activated = true;
+          g.revealed = true;
+        }
+        for (const l of latches) {
+          l.visible = true;
+          l.revealed = true;
+        }
+      } else if (this.act4Stage === "ready_takeoff" || this.act4Stage === "complete") {
+        this.superLauncher = true;
+        for (const g of gears) {
+          g.visible = true;
+          g.activated = true;
+        }
+        for (const l of latches) {
+          l.visible = false;
+          l.activated = true;
+        }
+      }
+    }
     resolveCollisions() {
+      if (this.phase === "grinch_showdown") {
+        const dx = this.x - GRINCH_ARENA_CENTER_X;
+        const dz = this.z - GRINCH_ARENA_CENTER_Z;
+        const dist = Math.hypot(dx, dz);
+        const maxR = GRINCH_ARENA_RADIUS - PLAYER_RADIUS;
+        if (dist > maxR && dist > 1e-3) {
+          const s = maxR / dist;
+          this.x = GRINCH_ARENA_CENTER_X + dx * s;
+          this.z = GRINCH_ARENA_CENTER_Z + dz * s;
+        }
+        if (this.z < -97.5) this.z = -97.5;
+        return;
+      }
       const distFromCenter = Math.hypot(this.x, this.z);
       const maxDist = VILLAGE_RADIUS - PLAYER_RADIUS;
       if (distFromCenter > maxDist && distFromCenter > 1e-3) {
@@ -863,9 +1266,29 @@ var __ChristmasFpsGame = (() => {
       if (!this.completedQuests.has("jingle_bells")) return "jingle_square";
       if (!this.completedQuests.has("tom_jerry")) return "cheese_cabin";
       if (!this.completedQuests.has("pokemon_cavern")) return "ice_cavern";
-      return "santas_workshop";
+      if (!this.finaleUnlocked) return "santas_workshop";
+      return "plaza";
     }
     getObjectiveBanner() {
+      if (this.phase === "sleigh_flight") {
+        return "Flying on Santa's Sleigh to Mt. Grinch Peak!";
+      }
+      if (this.phase === "grinch_showdown") {
+        if (this.comboReadyIndex !== 0) {
+          return `READY! Tap ${COMBO_LABELS[this.comboReadyIndex]}`;
+        }
+        const rem = this.targets.filter((t) => t.kind === "grinch_cloud" && t.visible && !t.activated).length;
+        if (this.grinchRound === 2) {
+          const cannon = this.targets.find((t) => t.id === "a5_cannon");
+          if (cannon && !cannon.activated) {
+            return `Round 2: John scan Snow-Cannon & Luke pop ${rem} Grumpy Clouds!`;
+          }
+        }
+        return `Mt. Grinch Round ${this.grinchRound}/3: Luke pop ${rem} Grumpy Snow-Clouds!`;
+      }
+      if (this.phase === "tree_finale") {
+        return "Merry Christmas 2026! All 4 Spirit Ornaments Saved!";
+      }
       if (this.currentZone === "jingle_square" && this.questAStage !== "complete") {
         if (this.questAStage === "scan_mounds") {
           const done = this.targets.filter((t) => t.kind === "snow_mound" && t.activated).length;
@@ -890,21 +1313,45 @@ var __ChristmasFpsGame = (() => {
         }
         if (this.questCStage === "scan_runes") {
           const done = this.targets.filter((t) => t.kind === "music_rune" && t.activated).length;
-          return `Crystal Ice Cavern: John scan Music Runes for Jigglypuff (${done}/3)`;
+          return `Crystal Ice Cavern: John scan Music Runes (${done}/3)`;
         }
         if (!this.realStarRevealed) {
           return "Crystal Ice Cavern: John scan the 3 Stars to find the real one!";
         }
         return "Crystal Ice Cavern: Claim the Golden Star of Cheer (E)!";
       }
-      if (this.santaGateUnlocked) {
-        return "All 3 Village Ornaments Found! Visit Santa's Workshop Gate (North)!";
+      if (this.santaGateUnlocked && !this.finaleUnlocked) {
+        if (this.act4Stage === "align_gears") {
+          const done = this.targets.filter((t) => t.kind === "toy_gear" && t.activated).length;
+          return `Act 4 Santa's Workshop: John align Toy Gears (${done}/3)`;
+        }
+        if (this.act4Stage === "pop_latches") {
+          const done = this.targets.filter((t) => t.kind === "sleigh_latch" && t.activated).length;
+          return `Act 4 Santa's Workshop: Luke pop Sleigh Latches (${done}/4)`;
+        }
+        if (this.act4Stage === "ready_takeoff") {
+          return "Act 4 Ready! Board Santa's Sleigh (E) to fly to Mt. Grinch Peak!";
+        }
       }
-      return `Ornaments ${this.ornamentsCollected.size}/3 - Follow Saber's pawprints to ${LANDMARK_BY_ID[this.trackedZone].name}`;
+      if (this.finaleUnlocked) {
+        return "Christmas Saved (4/4 Ornaments)! Free Roam or Board Sleigh to Replay Finale!";
+      }
+      return `Ornaments ${this.ornamentsCollected.size}/4 - Follow Saber's pawprints to ${LANDMARK_BY_ID[this.trackedZone].name}`;
     }
     getContextualHintText(nextZone, fallback) {
+      if (this.currentZone === "santas_workshop" && this.santaGateUnlocked) {
+        if (this.act4Stage === "align_gears") {
+          return "Switch to John and scan the 3 glowing Toy-Conveyor Gears inside Santa's Workshop!";
+        }
+        if (this.act4Stage === "pop_latches") {
+          return "Switch to Luke and toss Cheer Snowballs at the 4 frosted Sleigh Latches!";
+        }
+        if (this.act4Stage === "ready_takeoff") {
+          return "Walk near Santa's Sleigh and press Interact (E) to fly up to Mt. Grinch Peak!";
+        }
+      }
       if (this.currentZone === "jingle_square" && this.questAStage === "scan_mounds") {
-        return "Switch to John (Star Scout) and press Space/Scan near the 3 snow mounds to uncover Rudolph's bells!";
+        return "Switch to John and press Space/Scan near the 3 snow mounds to uncover Rudolph's bells!";
       }
       if (this.currentZone === "jingle_square" && this.questAStage === "ring_bells") {
         return `Switch to Luke and toss Cheer Snowballs at Golden Bell ${this.bellNextOrder} next!`;
@@ -928,7 +1375,7 @@ var __ChristmasFpsGame = (() => {
         return this.realStarRevealed ? "Walk up to the glowing golden Center Star and press Interact (E) to claim the Star of Cheer!" : "Cross Mewtwo's crystal bridge and use John's Lantern to scan the 3 stars ahead!";
       }
       if (nextZone === "santas_workshop") {
-        return "All 3 ornaments are glowing on our tree! Follow my pawprints straight north to Santa's Workshop Gate!";
+        return "All 3 village ornaments are glowing! Follow my pawprints straight north into Santa's Workshop!";
       }
       return fallback;
     }
@@ -936,10 +1383,10 @@ var __ChristmasFpsGame = (() => {
       if (!target.visible) return false;
       if (this.activeHero === "john") {
         if (target.activated) return false;
-        return target.kind === "snow_mound" || target.kind === "porch_track" || target.kind === "music_rune" || target.kind === "star_pedestal" && !target.revealed;
+        return target.kind === "snow_mound" || target.kind === "porch_track" || target.kind === "music_rune" || target.kind === "toy_gear" || target.kind === "grinch_cannon" || target.kind === "star_pedestal" && !target.revealed;
       }
       if (target.activated && target.kind !== "bell") return false;
-      return target.kind === "bell" || target.kind === "trap_lever" || target.kind === "frosted_lantern" || target.kind === "peace_table";
+      return target.kind === "bell" || target.kind === "trap_lever" || target.kind === "frosted_lantern" || target.kind === "peace_table" || target.kind === "sleigh_latch" || target.kind === "grinch_cloud";
     }
     updateAimTarget(fwdX, fwdZ) {
       let bestId = null;
@@ -949,7 +1396,7 @@ var __ChristmasFpsGame = (() => {
         const dx = target.x - this.x;
         const dz = target.z - this.z;
         const horizDist = Math.hypot(dx, dz);
-        if (horizDist < 0.8 || horizDist > 30) continue;
+        if (horizDist < 0.8 || horizDist > 34) continue;
         const dot = (dx * fwdX + dz * fwdZ) / horizDist;
         const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
         if (angle <= AIM_ASSIST_CONE) {
@@ -963,6 +1410,10 @@ var __ChristmasFpsGame = (() => {
       this.aimTargetId = bestId;
     }
     updateInteractPrompt() {
+      if (this.phase !== "explore") {
+        this.interactPrompt = null;
+        return;
+      }
       if (this.questBStage === "peace_table") {
         const table = this.targets.find((t) => t.id === "qb_peace_table");
         if (table && Math.hypot(this.x - table.x, this.z - table.z) <= 5.5) {
@@ -977,6 +1428,10 @@ var __ChristmasFpsGame = (() => {
           return;
         }
       }
+      if ((this.act4Stage === "ready_takeoff" || this.finaleUnlocked) && Math.hypot(this.x - 0, this.z - -46.5) <= 9.5) {
+        this.interactPrompt = "Board Santa's Sleigh (E)";
+        return;
+      }
       if (this.nearbyLandmarkId) {
         const spec = LANDMARK_BY_ID[this.nearbyLandmarkId];
         this.interactPrompt = "Talk to " + spec.greetingSpeaker + " (E)";
@@ -985,6 +1440,7 @@ var __ChristmasFpsGame = (() => {
       this.interactPrompt = null;
     }
     triggerInteract() {
+      if (this.phase !== "explore") return;
       if (this.questBStage === "peace_table") {
         const table = this.targets.find((t) => t.id === "qb_peace_table");
         if (table && Math.hypot(this.x - table.x, this.z - table.z) <= 6.5) {
@@ -1000,6 +1456,10 @@ var __ChristmasFpsGame = (() => {
           this.completeQuest("pokemon_cavern");
           return;
         }
+      }
+      if ((this.act4Stage === "ready_takeoff" || this.finaleUnlocked) && Math.hypot(this.x - 0, this.z - -46.5) <= 10.5) {
+        this.startSleighFlight();
+        return;
       }
       if (this.nearbyLandmarkId === "santas_workshop") {
         this.dialogue = this.santaGateUnlocked ? STORY_CARDS.santa_gate_unlocked : STORY_CARDS.santa_gate_locked;
@@ -1044,18 +1504,27 @@ var __ChristmasFpsGame = (() => {
           sf.collected = true;
           this.saveDirty = true;
           this.pushSound("collect");
+          this.pushVfx({ kind: "burst", x: sf.x, y: sf.y, z: sf.z, color: 16769126, scale: 2.2 });
         }
       }
     }
     triggerPrimaryAction(fwdX, fwdZ) {
       this.toolSwing = 1;
       if (this.activeHero === "john") {
-        this.actionCooldown = 0.45;
+        this.actionCooldown = 0.44;
         this.scanPulse = 1;
         this.pushSound("scan");
+        this.pushVfx({
+          kind: "shockwave",
+          x: this.x + fwdX * 2,
+          y: 0.4,
+          z: this.z + fwdZ * 2,
+          color: 16769126,
+          scale: 5.5
+        });
         this.runJohnStarlightScan(fwdX, fwdZ);
       } else {
-        this.actionCooldown = 0.32;
+        this.actionCooldown = this.superLauncher ? 0.24 : 0.32;
         this.pushSound("snowball");
         this.launchLukeSnowball(fwdX, fwdZ);
       }
@@ -1067,9 +1536,10 @@ var __ChristmasFpsGame = (() => {
         if (Math.hypot(sf.x - this.x, sf.z - this.z) <= 16) {
           sf.revealed = true;
           revealedSnowflake = true;
+          this.pushVfx({ kind: "burst", x: sf.x, y: sf.y, z: sf.z, color: 16770672, scale: 2.4 });
         }
       }
-      if (this.questCStage === "find_star") {
+      if (this.phase === "explore" && this.questCStage === "find_star") {
         let chosenStar = null;
         if (this.aimTargetId) {
           const aimed = this.targets.find(
@@ -1091,6 +1561,14 @@ var __ChristmasFpsGame = (() => {
         if (chosenStar) {
           chosenStar.revealed = true;
           chosenStar.pulseTimer = 2.5;
+          this.pushVfx({
+            kind: "burst",
+            x: chosenStar.x,
+            y: chosenStar.y,
+            z: chosenStar.z,
+            color: chosenStar.isRealStar ? 16769126 : 5424205,
+            scale: 3
+          });
           if (chosenStar.isRealStar) {
             this.realStarRevealed = true;
             this.dialogue = STORY_CARDS.qc_real_star_revealed;
@@ -1109,24 +1587,40 @@ var __ChristmasFpsGame = (() => {
         const dx = target.x - this.x;
         const dz = target.z - this.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 16) continue;
+        const maxRange = target.kind === "grinch_cannon" ? 26 : 16;
+        if (dist > maxRange) continue;
         const dot = dist > 0.01 ? (dx * fwdX + dz * fwdZ) / dist : 1;
         if (dot < 0.55 && dist > 6.5) continue;
         if (target.kind === "snow_mound" && this.questAStage === "scan_mounds") {
           target.activated = true;
           target.pulseTimer = 2;
           this.pushSound("discover");
+          this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 16766826, scale: 2.5 });
           this.checkQuestAMoundsComplete();
         } else if (target.kind === "porch_track" && this.questBStage === "scan_porch") {
           target.activated = true;
           target.pulseTimer = 2;
           this.pushSound("discover");
+          this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 16754237, scale: 2.5 });
           this.checkQuestBTracksComplete();
         } else if (target.kind === "music_rune" && this.questCStage === "scan_runes") {
           target.activated = true;
           target.pulseTimer = 2;
           this.pushSound("bell");
+          this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 16752338, scale: 2.8 });
           this.checkQuestCRunesComplete();
+        } else if (target.kind === "toy_gear" && this.act4Stage === "align_gears") {
+          target.activated = true;
+          target.pulseTimer = 2;
+          this.pushSound("bell");
+          this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 16766826, scale: 2.8 });
+          this.checkAct4GearsComplete();
+        } else if (target.kind === "grinch_cannon" && this.phase === "grinch_showdown" && this.grinchRound === 2) {
+          target.activated = true;
+          target.pulseTimer = 2.5;
+          this.pushSound("discover");
+          this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 16766826, scale: 4 });
+          this.checkGrinchRoundReady();
         }
       }
       if (revealedSnowflake && !this.dialogue) {
@@ -1158,16 +1652,18 @@ var __ChristmasFpsGame = (() => {
         }
       }
       const len = Math.hypot(dirX, dirY, dirZ) || 1;
+      const speed = this.superLauncher ? SNOWBALL_SPEED * 1.18 : SNOWBALL_SPEED;
       this.snowballs.push({
         id: this.nextProjectileId++,
         x: this.x + fwdX * 0.7,
         y: EYE_HEIGHT - 0.15,
         z: this.z + fwdZ * 0.7,
-        vx: dirX / len * SNOWBALL_SPEED,
-        vy: dirY / len * SNOWBALL_SPEED,
-        vz: dirZ / len * SNOWBALL_SPEED,
+        vx: dirX / len * speed,
+        vy: dirY / len * speed,
+        vz: dirZ / len * speed,
         life: 0,
-        maxLife: 1.4
+        maxLife: 1.5,
+        superCharged: this.superLauncher
       });
     }
     updateProjectiles(dt) {
@@ -1177,15 +1673,16 @@ var __ChristmasFpsGame = (() => {
         ball.x += ball.vx * dt;
         ball.y += ball.vy * dt;
         ball.z += ball.vz * dt;
-        ball.vy -= 4.2 * dt;
+        ball.vy -= (ball.superCharged ? 2.6 : 4.2) * dt;
         let hit = false;
         for (const target of this.targets) {
           if (!target.visible) continue;
-          if (target.kind !== "bell" && target.kind !== "trap_lever" && target.kind !== "frosted_lantern" && target.kind !== "peace_table") {
+          if (target.activated && target.kind !== "bell") continue;
+          if (target.kind !== "bell" && target.kind !== "trap_lever" && target.kind !== "frosted_lantern" && target.kind !== "peace_table" && target.kind !== "sleigh_latch" && target.kind !== "grinch_cloud") {
             continue;
           }
           const dist = Math.hypot(ball.x - target.x, ball.y - target.y, ball.z - target.z);
-          if (dist <= target.radius + 0.5) {
+          if (dist <= target.radius + 0.55) {
             hit = true;
             this.handleSnowballHit(target);
             break;
@@ -1204,9 +1701,8 @@ var __ChristmasFpsGame = (() => {
           target.activated = true;
           this.bellNextOrder += 1;
           this.pushSound("bell");
-          if (this.bellNextOrder > 3) {
-            this.completeQuest("jingle_bells");
-          }
+          this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 16769126, scale: 3 });
+          if (this.bellNextOrder > 3) this.completeQuest("jingle_bells");
         } else if (!target.activated) {
           this.bellNextOrder = 1;
           for (const t of this.targets) {
@@ -1225,6 +1721,7 @@ var __ChristmasFpsGame = (() => {
           table.visible = true;
           table.revealed = true;
         }
+        this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 16754237, scale: 3 });
         this.dialogue = STORY_CARDS.qb_lever_popped;
         this.pushSound("discover");
         return;
@@ -1232,12 +1729,27 @@ var __ChristmasFpsGame = (() => {
       if (target.kind === "frosted_lantern" && this.questCStage === "melt_lanterns" && !target.activated) {
         target.activated = true;
         this.pushSound("fire_melt");
+        this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 16747563, scale: 3 });
         this.checkQuestCLanternsComplete();
         return;
       }
       if (target.kind === "peace_table" && this.questBStage === "peace_table" && !target.activated) {
         target.activated = true;
         this.completeQuest("tom_jerry");
+        return;
+      }
+      if (target.kind === "sleigh_latch" && this.act4Stage === "pop_latches" && !target.activated) {
+        target.activated = true;
+        this.pushSound("fire_melt");
+        this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 9167615, scale: 2.8 });
+        this.checkAct4LatchesComplete();
+        return;
+      }
+      if (target.kind === "grinch_cloud" && this.phase === "grinch_showdown" && !target.activated) {
+        target.activated = true;
+        this.pushSound("bell");
+        this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 7137386, scale: 3.6 });
+        this.checkGrinchRoundReady();
       }
     }
     checkQuestAMoundsComplete() {
@@ -1292,6 +1804,28 @@ var __ChristmasFpsGame = (() => {
         this.pushSound("lullaby");
       }
     }
+    checkAct4GearsComplete() {
+      const gears = this.targets.filter((t) => t.kind === "toy_gear");
+      if (gears.every((g) => g.activated)) {
+        this.act4Stage = "pop_latches";
+        this.syncAct4WorldFlags();
+        this.dialogue = STORY_CARDS.act4_gears_done;
+        this.pushSound("discover");
+        this.saveDirty = true;
+      }
+    }
+    checkAct4LatchesComplete() {
+      const latches = this.targets.filter((t) => t.kind === "sleigh_latch");
+      if (latches.every((l) => l.activated)) {
+        this.act4Stage = "ready_takeoff";
+        this.superLauncher = true;
+        this.syncAct4WorldFlags();
+        this.dialogue = STORY_CARDS.act4_ready_takeoff;
+        this.pushSound("quest_complete");
+        this.pushVfx({ kind: "shockwave", x: 0, y: 1.5, z: -46, color: 16766826, scale: 6 });
+        this.saveDirty = true;
+      }
+    }
     completeQuest(questId) {
       if (this.completedQuests.has(questId)) return;
       this.completedQuests.add(questId);
@@ -1311,8 +1845,11 @@ var __ChristmasFpsGame = (() => {
         this.dialogue = STORY_CARDS.qc_complete;
       }
       this.pushSound("quest_complete");
+      this.pushVfx({ kind: "shockwave", x: this.x, y: 1, z: this.z, color: 16766826, scale: 6 });
       if (this.ornamentsCollected.size >= 3 && !this.santaGateUnlocked) {
         this.santaGateUnlocked = true;
+        this.act4Stage = "align_gears";
+        this.syncAct4WorldFlags();
         this.dialogue = STORY_CARDS.santa_gate_unlocked;
       }
       this.setTrackedZone(this.pickRecommendedZone());
@@ -1327,10 +1864,11 @@ var __ChristmasFpsGame = (() => {
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    if (sim.phase !== "explore") return;
+    if (sim.phase !== "explore" && sim.phase !== "grinch_showdown") return;
     drawCrosshair(ctx, w, h, sim);
-    drawViewmodel(ctx, w, h, sim);
-    drawMiniRadar(ctx, w, h, sim);
+    if (sim.phase === "explore") {
+      drawMiniRadar(ctx, w, h, sim);
+    }
   }
   function drawCrosshair(ctx, w, h, sim) {
     const cx = w * 0.5;
@@ -1339,7 +1877,7 @@ var __ChristmasFpsGame = (() => {
     ctx.save();
     ctx.translate(cx, cy);
     if (sim.scanPulse > 0.01) {
-      const r = 24 + (1 - sim.scanPulse) * Math.min(w, h) * 0.38;
+      const r = 24 + (1 - sim.scanPulse) * Math.min(w, h) * 0.36;
       ctx.strokeStyle = `rgba(255, 224, 118, ${sim.scanPulse * 0.65})`;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -1365,90 +1903,10 @@ var __ChristmasFpsGame = (() => {
     ctx.fill();
     ctx.restore();
   }
-  function drawViewmodel(ctx, w, h, sim) {
-    const scale = Math.max(0.65, Math.min(1.15, Math.min(w, h) / 720));
-    const bobX = Math.cos(sim.walkBob * 0.5) * 9 * scale;
-    const bobY = Math.abs(Math.sin(sim.walkBob)) * 11 * scale;
-    const swing = Math.sin(sim.toolSwing * Math.PI) * 28 * scale;
-    ctx.save();
-    ctx.translate(w - 135 * scale + bobX, h - 105 * scale + bobY - swing);
-    ctx.scale(scale, scale);
-    if (sim.activeHero === "john") {
-      ctx.rotate(-0.18 + sim.toolSwing * 0.25);
-      const glowR = 62 + sim.scanPulse * 48;
-      const glow = ctx.createRadialGradient(0, -34, 8, 0, -34, glowR);
-      glow.addColorStop(0, `rgba(255, 234, 145, ${0.42 + sim.scanPulse * 0.45})`);
-      glow.addColorStop(1, "rgba(255, 210, 90, 0)");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, -34, glowR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#2b6cb0";
-      ctx.beginPath();
-      ctx.roundRect(-24, 34, 48, 56, 18);
-      ctx.fill();
-      ctx.fillStyle = "#e6f2ff";
-      ctx.fillRect(-26, 72, 52, 14);
-      ctx.fillStyle = "#d9a441";
-      ctx.fillRect(-10, -4, 20, 44);
-      ctx.fillStyle = "#fff4bd";
-      ctx.strokeStyle = "#b57c1f";
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(0, -34, 36, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = "#3b82f6";
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 6; i += 1) {
-        const a = i * Math.PI / 3 + sim.elapsed * 0.7;
-        ctx.beginPath();
-        ctx.moveTo(0, -34);
-        ctx.lineTo(Math.cos(a) * 20, -34 + Math.sin(a) * 20);
-        ctx.stroke();
-      }
-    } else {
-      ctx.rotate(0.14 - sim.toolSwing * 0.28);
-      ctx.fillStyle = "#c92a3e";
-      ctx.beginPath();
-      ctx.roundRect(-24, 36, 48, 56, 18);
-      ctx.fill();
-      ctx.fillStyle = "#fff4e6";
-      ctx.fillRect(-26, 74, 52, 14);
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = "#d92b3a";
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.roundRect(-22, -52, 44, 96, 18);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = "#d92b3a";
-      ctx.lineWidth = 7;
-      for (let y = -32; y <= 24; y += 22) {
-        ctx.beginPath();
-        ctx.moveTo(-18, y);
-        ctx.lineTo(18, y - 10);
-        ctx.stroke();
-      }
-      const snowGlow = ctx.createRadialGradient(0, -64, 4, 0, -64, 32);
-      snowGlow.addColorStop(0, "rgba(255, 255, 255, 0.95)");
-      snowGlow.addColorStop(0.7, "rgba(135, 224, 255, 0.55)");
-      snowGlow.addColorStop(1, "rgba(135, 224, 255, 0)");
-      ctx.fillStyle = snowGlow;
-      ctx.beginPath();
-      ctx.arc(0, -64, 32, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#f0fbff";
-      ctx.beginPath();
-      ctx.arc(0, -64, 17, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
   function drawMiniRadar(ctx, w, _h, sim) {
     const radius = w < 520 ? 44 : 56;
     const cx = w - radius - 16;
-    const cy = radius + 68;
+    const cy = radius + 82;
     const scale = (radius - 8) / VILLAGE_RADIUS;
     ctx.save();
     ctx.translate(cx, cy);
@@ -1491,6 +1949,476 @@ var __ChristmasFpsGame = (() => {
     ctx.fill();
     ctx.restore();
   }
+
+  // christmas_game/ts/keepsake.ts
+  function buildKeepsakeSpec(snap) {
+    const squadNames = snap.squadUnlocked.length > 0 ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ") : "Saber, Santa, Rudolph, Hippo, Tom & Jerry, Pokemon Trio";
+    return {
+      width: 1080,
+      height: 1440,
+      headline: "Merry Christmas 2026, John & Luke!",
+      subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
+      squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`
+    };
+  }
+  function loadImageSafe(url) {
+    return new Promise((resolve) => {
+      if (typeof Image === "undefined") {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+  async function renderKeepsakeCanvas(snap) {
+    if (typeof document === "undefined") return null;
+    const spec = buildKeepsakeSpec(snap);
+    const canvas = document.createElement("canvas");
+    canvas.width = spec.width;
+    canvas.height = spec.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const bg = ctx.createLinearGradient(0, 0, 0, spec.height);
+    bg.addColorStop(0, "#0b1a3d");
+    bg.addColorStop(0.55, "#193a72");
+    bg.addColorStop(1, "#0d2248");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, spec.width, spec.height);
+    ctx.strokeStyle = "#ffd76a";
+    ctx.lineWidth = 14;
+    ctx.strokeRect(28, 28, spec.width - 56, spec.height - 56);
+    ctx.strokeStyle = "rgba(255, 215, 106, 0.45)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(48, 48, spec.width - 96, spec.height - 96);
+    for (let i = 0; i < 80; i += 1) {
+      const x = (i * 137 + 60) % (spec.width - 120) + 60;
+      const y = (i * 193 + 70) % (spec.height - 140) + 70;
+      ctx.fillStyle = i % 3 === 0 ? "rgba(255, 224, 118, 0.65)" : "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath();
+      ctx.arc(x, y, i % 4 === 0 ? 5 : 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#ffd76a";
+    ctx.beginPath();
+    ctx.roundRect(270, 82, 540, 56, 28);
+    ctx.fill();
+    ctx.fillStyle = "#162544";
+    ctx.font = "bold 28px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("OPERATION SAVE CHRISTMAS 2026", 540, 110);
+    ctx.fillStyle = "#fff9e6";
+    ctx.font = "bold 50px sans-serif";
+    ctx.fillText(spec.headline, 540, 198);
+    const [treeImg, saberImg, rudolphImg, hippoImg] = await Promise.all([
+      loadImageSafe("img/christmas_tree.jpg"),
+      loadImageSafe("img/saber_side.jpg"),
+      loadImageSafe("img/rudolph_jingle.jpg"),
+      loadImageSafe("img/christmas_hippo.jpg")
+    ]);
+    drawFramedPhoto(ctx, treeImg, 130, 260, 480, 640);
+    drawFramedPhoto(ctx, saberImg, 645, 260, 305, 230);
+    drawFramedPhoto(ctx, rudolphImg, 645, 515, 305, 180);
+    drawFramedPhoto(ctx, hippoImg, 645, 720, 305, 180);
+    ctx.fillStyle = "rgba(18, 42, 84, 0.9)";
+    ctx.strokeStyle = "#ff6f91";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(100, 955, 880, 145, 26);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffe585";
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillText("The Grinch's Heart Grew THREE Sizes!", 540, 1005);
+    ctx.fillStyle = "#e6f2ff";
+    ctx.font = "bold 26px sans-serif";
+    ctx.fillText(spec.subtitle, 540, 1058);
+    ctx.fillStyle = "#dceaff";
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText("Heroes: John (Star Scout) & Luke (Buddy Captain)", 540, 1185);
+    ctx.fillStyle = "#ffd76a";
+    ctx.font = "22px sans-serif";
+    ctx.fillText(spec.squadLine.slice(0, 74), 540, 1235);
+    if (spec.squadLine.length > 74) {
+      ctx.fillText(spec.squadLine.slice(74), 540, 1270);
+    }
+    ctx.fillStyle = "rgba(255, 249, 230, 0.8)";
+    ctx.font = "italic 24px sans-serif";
+    ctx.fillText("Snowflake Village 3D FPS Adventure - Family Keepsake", 540, 1355);
+    return canvas;
+  }
+  function drawFramedPhoto(ctx, img, x, y, w, h) {
+    ctx.save();
+    ctx.fillStyle = "#162952";
+    ctx.strokeStyle = "#ffd76a";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 20);
+    ctx.fill();
+    ctx.stroke();
+    if (img) {
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 16);
+      ctx.clip();
+      const scale = Math.max(w / img.width, h / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    }
+    ctx.restore();
+  }
+  async function exportKeepsakePng(snap) {
+    const canvas = await renderKeepsakeCanvas(snap);
+    if (!canvas || typeof document === "undefined") return false;
+    try {
+      const dataUrl = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.download = "merry-christmas-2026-john-and-luke.png";
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // christmas_game/ts/music3d.ts
+  var CHRISTMAS_SONGS = [
+    {
+      id: "rudolph",
+      title: "Rudolph the Red-Nosed Reindeer",
+      bpm: 136,
+      notes: [
+        // "Ru-dolph the red-nosed rein-deer"
+        { midi: 67, beats: 0.5, bass: 48 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 0.5 },
+        { midi: 64, beats: 1, bass: 55 },
+        { midi: 72, beats: 1, bass: 48 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 2, bass: 55 },
+        // "Had a ve-ry shi-ny nose"
+        { midi: 67, beats: 0.5, bass: 48 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 3, bass: 50 },
+        { midi: 0, beats: 1 },
+        // "And if you e-ver saw it"
+        { midi: 65, beats: 0.5, bass: 50 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 0.5 },
+        { midi: 62, beats: 1, bass: 55 },
+        { midi: 71, beats: 1, bass: 50 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 2, bass: 55 },
+        // "You would e-ven say it glows"
+        { midi: 67, beats: 0.5, bass: 50 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 69, beats: 1 },
+        { midi: 64, beats: 3, bass: 48 },
+        { midi: 0, beats: 1 },
+        // "All of the o-ther rein-deer"
+        { midi: 67, beats: 0.5, bass: 48 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 0.5 },
+        { midi: 64, beats: 1, bass: 55 },
+        { midi: 72, beats: 1, bass: 48 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 2, bass: 55 },
+        // "Used to laugh and call him names"
+        { midi: 67, beats: 0.5, bass: 48 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 72, beats: 1 },
+        { midi: 71, beats: 3, bass: 50 },
+        { midi: 0, beats: 1 },
+        // "They ne-ver let poor Ru-dolph"
+        { midi: 65, beats: 0.5, bass: 50 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 0.5 },
+        { midi: 62, beats: 1, bass: 55 },
+        { midi: 71, beats: 1, bass: 50 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 2, bass: 55 },
+        // "Join in a-ny rein-deer games"
+        { midi: 67, beats: 0.5, bass: 55 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 74, beats: 1 },
+        { midi: 72, beats: 3, bass: 48 },
+        { midi: 0, beats: 1 }
+      ]
+    },
+    {
+      id: "jingle_bells",
+      title: "Jingle Bells",
+      bpm: 146,
+      notes: [
+        // "Jin-gle bells, jin-gle bells, jin-gle all the way"
+        { midi: 64, beats: 1, bass: 48 },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 2, bass: 55 },
+        { midi: 64, beats: 1, bass: 48 },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 2, bass: 55 },
+        { midi: 64, beats: 1, bass: 48 },
+        { midi: 67, beats: 1 },
+        { midi: 60, beats: 1.5, bass: 55 },
+        { midi: 62, beats: 0.5 },
+        { midi: 64, beats: 3.5, bass: 48 },
+        { midi: 0, beats: 0.5 },
+        // "Oh what fun it is to ride in a one-horse o-pen sleigh"
+        { midi: 65, beats: 1, bass: 53 },
+        { midi: 65, beats: 1 },
+        { midi: 65, beats: 1.5, bass: 48 },
+        { midi: 65, beats: 0.5 },
+        { midi: 65, beats: 1, bass: 48 },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 1, bass: 55 },
+        { midi: 64, beats: 0.5 },
+        { midi: 64, beats: 0.5 },
+        { midi: 64, beats: 1, bass: 50 },
+        { midi: 62, beats: 1 },
+        { midi: 62, beats: 1, bass: 55 },
+        { midi: 64, beats: 1 },
+        { midi: 62, beats: 2, bass: 50 },
+        { midi: 67, beats: 2, bass: 55 },
+        // Repeat final joyous phrase
+        { midi: 64, beats: 1, bass: 48 },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 2, bass: 55 },
+        { midi: 64, beats: 1, bass: 48 },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 2, bass: 55 },
+        { midi: 64, beats: 1, bass: 48 },
+        { midi: 67, beats: 1 },
+        { midi: 60, beats: 1.5, bass: 55 },
+        { midi: 62, beats: 0.5 },
+        { midi: 64, beats: 3.5, bass: 48 },
+        { midi: 0, beats: 0.5 },
+        { midi: 65, beats: 1, bass: 53 },
+        { midi: 65, beats: 1 },
+        { midi: 65, beats: 1.5, bass: 48 },
+        { midi: 65, beats: 0.5 },
+        { midi: 65, beats: 1, bass: 48 },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 1, bass: 55 },
+        { midi: 64, beats: 0.5 },
+        { midi: 64, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 1, bass: 55 },
+        { midi: 62, beats: 1 },
+        { midi: 60, beats: 3.5, bass: 48 },
+        { midi: 0, beats: 0.5 }
+      ]
+    },
+    {
+      id: "we_wish",
+      title: "We Wish You a Merry Christmas",
+      bpm: 138,
+      notes: [
+        { midi: 62, beats: 1, bass: 55 },
+        { midi: 67, beats: 1, bass: 55 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 66, beats: 0.5 },
+        { midi: 64, beats: 1, bass: 48 },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 1, bass: 57 },
+        { midi: 69, beats: 1, bass: 57 },
+        { midi: 69, beats: 0.5 },
+        { midi: 71, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 66, beats: 1, bass: 50 },
+        { midi: 62, beats: 1 },
+        { midi: 62, beats: 1, bass: 59 },
+        { midi: 71, beats: 1, bass: 59 },
+        { midi: 71, beats: 0.5 },
+        { midi: 72, beats: 0.5 },
+        { midi: 71, beats: 0.5 },
+        { midi: 69, beats: 0.5 },
+        { midi: 67, beats: 1, bass: 52 },
+        { midi: 64, beats: 1 },
+        { midi: 62, beats: 0.5, bass: 48 },
+        { midi: 62, beats: 0.5 },
+        { midi: 64, beats: 1, bass: 50 },
+        { midi: 69, beats: 1 },
+        { midi: 66, beats: 1, bass: 50 },
+        { midi: 67, beats: 2.5, bass: 55 },
+        { midi: 0, beats: 0.5 }
+      ]
+    }
+  ];
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+  var HolidayMusic = class {
+    constructor() {
+      this.enabled = true;
+      this.songIndex = 0;
+      this.ctx = null;
+      this.noteIndex = 0;
+      this.nextNoteTime = 0;
+      this.running = false;
+    }
+    get currentSong() {
+      return CHRISTMAS_SONGS[this.songIndex % CHRISTMAS_SONGS.length];
+    }
+    unlock(sharedCtx) {
+      if (sharedCtx) {
+        this.ctx = sharedCtx;
+      } else if (!this.ctx && typeof window !== "undefined") {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtor) {
+          try {
+            this.ctx = new AudioCtor();
+          } catch {
+            this.ctx = null;
+          }
+        }
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        void this.ctx.resume().catch(() => void 0);
+      }
+    }
+    start() {
+      this.running = true;
+      if (this.ctx) {
+        this.nextNoteTime = Math.max(this.ctx.currentTime + 0.05, this.nextNoteTime);
+      }
+    }
+    stop() {
+      this.running = false;
+    }
+    nextSong() {
+      this.songIndex = (this.songIndex + 1) % CHRISTMAS_SONGS.length;
+      this.noteIndex = 0;
+      if (this.ctx) {
+        this.nextNoteTime = this.ctx.currentTime + 0.08;
+      }
+      return this.currentSong;
+    }
+    selectSong(id) {
+      const idx = CHRISTMAS_SONGS.findIndex((s) => s.id === id);
+      if (idx >= 0 && idx !== this.songIndex) {
+        this.songIndex = idx;
+        this.noteIndex = 0;
+        if (this.ctx) {
+          this.nextNoteTime = this.ctx.currentTime + 0.1;
+        }
+      }
+    }
+    /** Call once per animation frame to schedule upcoming holiday music box notes cleanly. */
+    tick() {
+      if (!this.running || !this.enabled || !this.ctx) return;
+      if (this.ctx.state !== "running") return;
+      const now = this.ctx.currentTime;
+      if (this.nextNoteTime < now - 0.5) {
+        this.nextNoteTime = now + 0.06;
+      }
+      const lookAhead = 0.28;
+      while (this.nextNoteTime < now + lookAhead) {
+        const song = this.currentSong;
+        const note = song.notes[this.noteIndex];
+        const secPerBeat = 60 / song.bpm;
+        const dur = note.beats * secPerBeat;
+        if (note.midi > 0) {
+          this.scheduleBellNote(midiToFreq(note.midi), this.nextNoteTime, dur);
+        }
+        if (note.bass && note.bass > 0) {
+          this.scheduleWarmBass(midiToFreq(note.bass), this.nextNoteTime, Math.min(dur * 2, 0.9));
+          this.scheduleSleighTick(this.nextNoteTime);
+        }
+        this.nextNoteTime += dur;
+        this.noteIndex += 1;
+        if (this.noteIndex >= song.notes.length) {
+          this.noteIndex = 0;
+          this.songIndex = (this.songIndex + 1) % CHRISTMAS_SONGS.length;
+        }
+      }
+    }
+    scheduleBellNote(freq, startTime, duration) {
+      if (!this.ctx) return;
+      try {
+        const osc = this.ctx.createOscillator();
+        const overtone = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const overGain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, startTime);
+        overtone.type = "sine";
+        overtone.frequency.setValueAtTime(freq * 2, startTime);
+        const rel = Math.max(0.16, Math.min(duration * 0.95, 0.72));
+        gain.gain.setValueAtTime(1e-4, startTime);
+        gain.gain.linearRampToValueAtTime(0.068, startTime + 0.014);
+        gain.gain.exponentialRampToValueAtTime(1e-4, startTime + rel);
+        overGain.gain.setValueAtTime(1e-4, startTime);
+        overGain.gain.linearRampToValueAtTime(0.022, startTime + 0.01);
+        overGain.gain.exponentialRampToValueAtTime(1e-4, startTime + rel * 0.65);
+        osc.connect(gain);
+        overtone.connect(overGain);
+        gain.connect(this.ctx.destination);
+        overGain.connect(this.ctx.destination);
+        osc.start(startTime);
+        overtone.start(startTime);
+        osc.stop(startTime + rel + 0.03);
+        overtone.stop(startTime + rel + 0.03);
+      } catch {
+      }
+    }
+    scheduleWarmBass(freq, startTime, duration) {
+      if (!this.ctx) return;
+      try {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(1e-4, startTime);
+        gain.gain.linearRampToValueAtTime(0.042, startTime + 0.03);
+        gain.gain.exponentialRampToValueAtTime(1e-4, startTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.03);
+      } catch {
+      }
+    }
+    scheduleSleighTick(startTime) {
+      if (!this.ctx) return;
+      try {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(3520, startTime);
+        gain.gain.setValueAtTime(1e-4, startTime);
+        gain.gain.linearRampToValueAtTime(0.012, startTime + 5e-3);
+        gain.gain.exponentialRampToValueAtTime(1e-4, startTime + 0.075);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 0.09);
+      } catch {
+      }
+    }
+  };
 
   // node_modules/three/build/three.core.js
   var REVISION = "187";
@@ -12166,6 +13094,529 @@ var __ChristmasFpsGame = (() => {
       this.dispatchEvent({ type: "dispose" });
     }
   };
+  var InterleavedBuffer = class {
+    /**
+     * Constructs a new interleaved buffer.
+     *
+     * @param {TypedArray} array - A typed array with a shared buffer storing attribute data.
+     * @param {number} stride - The number of typed-array elements per vertex.
+     */
+    constructor(array, stride) {
+      this.isInterleavedBuffer = true;
+      this.array = array;
+      this.stride = stride;
+      this.count = array !== void 0 ? array.length / stride : 0;
+      this.usage = StaticDrawUsage;
+      this.updateRanges = [];
+      this.version = 0;
+      this.uuid = generateUUID();
+    }
+    /**
+     * A callback function that is executed after the renderer has transferred the attribute array
+     * data to the GPU.
+     */
+    onUploadCallback() {
+    }
+    /**
+     * Flag to indicate that this attribute has changed and should be re-sent to
+     * the GPU. Set this to `true` when you modify the value of the array.
+     *
+     * @type {number}
+     * @default false
+     * @param {boolean} value
+     */
+    set needsUpdate(value) {
+      if (value === true) this.version++;
+    }
+    /**
+     * Sets the usage of this interleaved buffer.
+     *
+     * @param {(StaticDrawUsage|DynamicDrawUsage|StreamDrawUsage|StaticReadUsage|DynamicReadUsage|StreamReadUsage|StaticCopyUsage|DynamicCopyUsage|StreamCopyUsage)} value - The usage to set.
+     * @return {InterleavedBuffer} A reference to this interleaved buffer.
+     */
+    setUsage(value) {
+      this.usage = value;
+      return this;
+    }
+    /**
+     * Adds a range of data in the data array to be updated on the GPU.
+     *
+     * @param {number} start - Position at which to start update.
+     * @param {number} count - The number of components to update.
+     */
+    addUpdateRange(start, count) {
+      this.updateRanges.push({ start, count });
+    }
+    /**
+     * Clears the update ranges.
+     */
+    clearUpdateRanges() {
+      this.updateRanges.length = 0;
+    }
+    /**
+     * Copies the values of the given interleaved buffer to this instance.
+     *
+     * @param {InterleavedBuffer} source - The interleaved buffer to copy.
+     * @return {InterleavedBuffer} A reference to this instance.
+     */
+    copy(source) {
+      this.array = new source.array.constructor(source.array);
+      this.count = source.count;
+      this.stride = source.stride;
+      this.usage = source.usage;
+      return this;
+    }
+    /**
+     * Copies a vector from the given interleaved buffer to this one. The start
+     * and destination position in the attribute buffers are represented by the
+     * given indices.
+     *
+     * @param {number} index1 - The destination index into this interleaved buffer.
+     * @param {InterleavedBuffer} interleavedBuffer - The interleaved buffer to copy from.
+     * @param {number} index2 - The source index into the given interleaved buffer.
+     * @return {InterleavedBuffer} A reference to this instance.
+     */
+    copyAt(index1, interleavedBuffer, index2) {
+      index1 *= this.stride;
+      index2 *= interleavedBuffer.stride;
+      for (let i = 0, l = this.stride; i < l; i++) {
+        this.array[index1 + i] = interleavedBuffer.array[index2 + i];
+      }
+      return this;
+    }
+    /**
+     * Sets the given array data in the interleaved buffer.
+     *
+     * @param {(TypedArray|Array)} value - The array data to set.
+     * @param {number} [offset=0] - The offset in this interleaved buffer's array.
+     * @return {InterleavedBuffer} A reference to this instance.
+     */
+    set(value, offset = 0) {
+      this.array.set(value, offset);
+      return this;
+    }
+    /**
+     * Returns a new interleaved buffer with copied values from this instance.
+     *
+     * @param {Object} [data] - An object with shared array buffers that allows to retain shared structures.
+     * @return {InterleavedBuffer} A clone of this instance.
+     */
+    clone(data) {
+      if (data.arrayBuffers === void 0) {
+        data.arrayBuffers = {};
+      }
+      const key = getArrayKey(this.array);
+      if (data.arrayBuffers[key] === void 0) {
+        data.arrayBuffers[key] = this.array.slice(0).buffer;
+      }
+      const array = new this.array.constructor(data.arrayBuffers[key]);
+      const ib = new this.constructor(array, this.stride);
+      ib.setUsage(this.usage);
+      return ib;
+    }
+    /**
+     * Sets the given callback function that is executed after the Renderer has transferred
+     * the array data to the GPU. Can be used to perform clean-up operations after
+     * the upload when data are not needed anymore on the CPU side.
+     *
+     * @param {Function} callback - The `onUpload()` callback.
+     * @return {InterleavedBuffer} A reference to this instance.
+     */
+    onUpload(callback) {
+      this.onUploadCallback = callback;
+      return this;
+    }
+    /**
+     * Serializes the interleaved buffer into JSON.
+     *
+     * @param {Object} [data] - An optional value holding meta information about the serialization.
+     * @return {Object} A JSON object representing the serialized interleaved buffer.
+     */
+    toJSON(data) {
+      if (data.arrayBuffers === void 0) {
+        data.arrayBuffers = {};
+      }
+      const key = getArrayKey(this.array);
+      if (data.arrayBuffers[key] === void 0) {
+        data.arrayBuffers[key] = Array.from(new Uint32Array(this.array.slice(0).buffer));
+      }
+      const json = {
+        uuid: this.uuid,
+        buffer: key,
+        type: this.array.constructor.name,
+        stride: this.stride
+      };
+      json.usage = this.usage;
+      return json;
+    }
+  };
+  function getArrayKey(array) {
+    if (array.buffer._uuid === void 0) {
+      array.buffer._uuid = generateUUID();
+    }
+    if (array.byteOffset === 0 && array.byteLength === array.buffer.byteLength) return array.buffer._uuid;
+    return array.buffer._uuid + ":" + array.byteOffset + ":" + array.byteLength;
+  }
+  var _vector$8 = /* @__PURE__ */ new Vector3();
+  var InterleavedBufferAttribute = class _InterleavedBufferAttribute {
+    /**
+     * Constructs a new interleaved buffer attribute.
+     *
+     * @param {InterleavedBuffer} interleavedBuffer - The buffer holding the interleaved data.
+     * @param {number} itemSize - The item size.
+     * @param {number} offset - The attribute offset into the buffer.
+     * @param {boolean} [normalized=false] - Whether the data are normalized or not.
+     */
+    constructor(interleavedBuffer, itemSize, offset, normalized = false) {
+      this.isInterleavedBufferAttribute = true;
+      this.name = "";
+      this.data = interleavedBuffer;
+      this.itemSize = itemSize;
+      this.offset = offset;
+      this.normalized = normalized;
+      this._normalizationScale = interleavedBuffer !== void 0 ? getNormalizationScale(interleavedBuffer.array) : void 0;
+    }
+    /**
+     * The item count of this buffer attribute.
+     *
+     * @type {number}
+     * @readonly
+     */
+    get count() {
+      return this.data.count;
+    }
+    /**
+     * The array holding the interleaved buffer attribute data.
+     *
+     * @type {TypedArray}
+     */
+    get array() {
+      return this.data.array;
+    }
+    /**
+     * Flag to indicate that this attribute has changed and should be re-sent to
+     * the GPU. Set this to `true` when you modify the value of the array.
+     *
+     * @type {number}
+     * @default false
+     * @param {boolean} value
+     */
+    set needsUpdate(value) {
+      this.data.needsUpdate = value;
+    }
+    /**
+     * Applies the given 4x4 matrix to the given attribute. Only works with
+     * item size `3`.
+     *
+     * @param {Matrix4} m - The matrix to apply.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    applyMatrix4(m) {
+      for (let i = 0, l = this.data.count; i < l; i++) {
+        _vector$8.fromBufferAttribute(this, i);
+        _vector$8.applyMatrix4(m);
+        this.setXYZ(i, _vector$8.x, _vector$8.y, _vector$8.z);
+      }
+      return this;
+    }
+    /**
+     * Applies the given 3x3 normal matrix to the given attribute. Only works with
+     * item size `3`.
+     *
+     * @param {Matrix3} m - The normal matrix to apply.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    applyNormalMatrix(m) {
+      for (let i = 0, l = this.count; i < l; i++) {
+        _vector$8.fromBufferAttribute(this, i);
+        _vector$8.applyNormalMatrix(m);
+        this.setXYZ(i, _vector$8.x, _vector$8.y, _vector$8.z);
+      }
+      return this;
+    }
+    /**
+     * Applies the given 4x4 matrix to the given attribute. Only works with
+     * item size `3` and with direction vectors.
+     *
+     * @param {Matrix4} m - The matrix to apply.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    transformDirection(m) {
+      for (let i = 0, l = this.count; i < l; i++) {
+        _vector$8.fromBufferAttribute(this, i);
+        _vector$8.transformDirection(m);
+        this.setXYZ(i, _vector$8.x, _vector$8.y, _vector$8.z);
+      }
+      return this;
+    }
+    /**
+     * Returns the given component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @param {number} component - The component index.
+     * @return {number} The returned value.
+     */
+    getComponent(index, component) {
+      let value = this.array[index * this.data.stride + this.offset + component];
+      if (this.normalized) value = this._denormalize(value);
+      return value;
+    }
+    /**
+     * Sets the given value to the given component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @param {number} component - The component index.
+     * @param {number} value - The value to set.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    setComponent(index, component, value) {
+      if (this.normalized) value = this._normalize(value);
+      this.data.array[index * this.data.stride + this.offset + component] = value;
+      return this;
+    }
+    /**
+     * Sets the x component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @param {number} x - The value to set.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    setX(index, x) {
+      if (this.normalized) x = this._normalize(x);
+      this.data.array[index * this.data.stride + this.offset] = x;
+      return this;
+    }
+    /**
+     * Sets the y component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @param {number} y - The value to set.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    setY(index, y) {
+      if (this.normalized) y = this._normalize(y);
+      this.data.array[index * this.data.stride + this.offset + 1] = y;
+      return this;
+    }
+    /**
+     * Sets the z component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @param {number} z - The value to set.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    setZ(index, z) {
+      if (this.normalized) z = this._normalize(z);
+      this.data.array[index * this.data.stride + this.offset + 2] = z;
+      return this;
+    }
+    /**
+     * Sets the w component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @param {number} w - The value to set.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    setW(index, w) {
+      if (this.normalized) w = this._normalize(w);
+      this.data.array[index * this.data.stride + this.offset + 3] = w;
+      return this;
+    }
+    /**
+     * Returns the x component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @return {number} The x component.
+     */
+    getX(index) {
+      let x = this.data.array[index * this.data.stride + this.offset];
+      if (this.normalized) x = this._denormalize(x);
+      return x;
+    }
+    /**
+     * Returns the y component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @return {number} The y component.
+     */
+    getY(index) {
+      let y = this.data.array[index * this.data.stride + this.offset + 1];
+      if (this.normalized) y = this._denormalize(y);
+      return y;
+    }
+    /**
+     * Returns the z component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @return {number} The z component.
+     */
+    getZ(index) {
+      let z = this.data.array[index * this.data.stride + this.offset + 2];
+      if (this.normalized) z = this._denormalize(z);
+      return z;
+    }
+    /**
+     * Returns the w component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @return {number} The w component.
+     */
+    getW(index) {
+      let w = this.data.array[index * this.data.stride + this.offset + 3];
+      if (this.normalized) w = this._denormalize(w);
+      return w;
+    }
+    /**
+     * Sets the x and y component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @param {number} x - The value for the x component to set.
+     * @param {number} y - The value for the y component to set.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    setXY(index, x, y) {
+      index = index * this.data.stride + this.offset;
+      if (this.normalized) {
+        x = this._normalize(x);
+        y = this._normalize(y);
+      }
+      this.data.array[index + 0] = x;
+      this.data.array[index + 1] = y;
+      return this;
+    }
+    /**
+     * Sets the x, y and z component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @param {number} x - The value for the x component to set.
+     * @param {number} y - The value for the y component to set.
+     * @param {number} z - The value for the z component to set.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    setXYZ(index, x, y, z) {
+      index = index * this.data.stride + this.offset;
+      if (this.normalized) {
+        x = this._normalize(x);
+        y = this._normalize(y);
+        z = this._normalize(z);
+      }
+      this.data.array[index + 0] = x;
+      this.data.array[index + 1] = y;
+      this.data.array[index + 2] = z;
+      return this;
+    }
+    /**
+     * Sets the x, y, z and w component of the vector at the given index.
+     *
+     * @param {number} index - The index into the buffer attribute.
+     * @param {number} x - The value for the x component to set.
+     * @param {number} y - The value for the y component to set.
+     * @param {number} z - The value for the z component to set.
+     * @param {number} w - The value for the w component to set.
+     * @return {InterleavedBufferAttribute} A reference to this instance.
+     */
+    setXYZW(index, x, y, z, w) {
+      index = index * this.data.stride + this.offset;
+      if (this.normalized) {
+        x = this._normalize(x);
+        y = this._normalize(y);
+        z = this._normalize(z);
+        w = this._normalize(w);
+      }
+      this.data.array[index + 0] = x;
+      this.data.array[index + 1] = y;
+      this.data.array[index + 2] = z;
+      this.data.array[index + 3] = w;
+      return this;
+    }
+    /**
+     * Returns a new buffer attribute with copied values from this instance.
+     *
+     * If no parameter is provided, cloning an interleaved buffer attribute will de-interleave buffer data.
+     *
+     * @param {Object} [data] - An object with interleaved buffers that allows to retain the interleaved property.
+     * @return {BufferAttribute|InterleavedBufferAttribute} A clone of this instance.
+     */
+    clone(data) {
+      if (data === void 0) {
+        log("InterleavedBufferAttribute.clone(): Cloning an interleaved buffer attribute will de-interleave buffer data.");
+        const array = [];
+        for (let i = 0; i < this.count; i++) {
+          const index = i * this.data.stride + this.offset;
+          for (let j = 0; j < this.itemSize; j++) {
+            array.push(this.data.array[index + j]);
+          }
+        }
+        return new BufferAttribute(new this.array.constructor(array), this.itemSize, this.normalized);
+      } else {
+        if (data.interleavedBuffers === void 0) {
+          data.interleavedBuffers = {};
+        }
+        if (data.interleavedBuffers[this.data.uuid] === void 0) {
+          data.interleavedBuffers[this.data.uuid] = this.data.clone(data);
+        }
+        return new _InterleavedBufferAttribute(data.interleavedBuffers[this.data.uuid], this.itemSize, this.offset, this.normalized);
+      }
+    }
+    /**
+     * Serializes the buffer attribute into JSON.
+     *
+     * If no parameter is provided, cloning an interleaved buffer attribute will de-interleave buffer data.
+     *
+     * @param {Object} [data] - An optional value holding meta information about the serialization.
+     * @return {Object} A JSON object representing the serialized buffer attribute.
+     */
+    toJSON(data) {
+      if (data === void 0) {
+        log("InterleavedBufferAttribute.toJSON(): Serializing an interleaved buffer attribute will de-interleave buffer data.");
+        const array = [];
+        for (let i = 0; i < this.count; i++) {
+          const index = i * this.data.stride + this.offset;
+          for (let j = 0; j < this.itemSize; j++) {
+            array.push(this.data.array[index + j]);
+          }
+        }
+        return {
+          itemSize: this.itemSize,
+          type: this.array.constructor.name,
+          array,
+          normalized: this.normalized
+        };
+      } else {
+        if (data.interleavedBuffers === void 0) {
+          data.interleavedBuffers = {};
+        }
+        if (data.interleavedBuffers[this.data.uuid] === void 0) {
+          data.interleavedBuffers[this.data.uuid] = this.data.toJSON(data);
+        }
+        return {
+          isInterleavedBufferAttribute: true,
+          itemSize: this.itemSize,
+          data: this.data.uuid,
+          offset: this.offset,
+          normalized: this.normalized
+        };
+      }
+    }
+    /**
+     * Denormalizes the value using cached normalization factor.
+     *
+     * @private
+     */
+    _denormalize(value) {
+      const scale = this._normalizationScale;
+      return scale !== void 0 ? Math.max(value / scale, -1) : denormalize(value, this.data.array);
+    }
+    /**
+     * Normalizes the value using cached normalization factor.
+     *
+     * @private
+     */
+    _normalize(value) {
+      const scale = this._normalizationScale;
+      return scale !== void 0 ? Math.round(value * scale) : normalize(value, this.data.array);
+    }
+  };
   var _vector1 = /* @__PURE__ */ new Vector3();
   var _vector2 = /* @__PURE__ */ new Vector3();
   var _normalMatrix = /* @__PURE__ */ new Matrix3();
@@ -13018,6 +14469,180 @@ var __ChristmasFpsGame = (() => {
       if (value === true) this.version++;
     }
   };
+  var SpriteMaterial = class extends Material {
+    /**
+     * Constructs a new sprite material.
+     *
+     * @param {Object} [parameters] - An object with one or more properties
+     * defining the material's appearance. Any property of the material
+     * (including any property from inherited materials) can be passed
+     * in here. Color values can be passed any type of value accepted
+     * by {@link Color#set}.
+     */
+    constructor(parameters) {
+      super();
+      this.isSpriteMaterial = true;
+      this.type = "SpriteMaterial";
+      this.color = new Color(16777215);
+      this.map = null;
+      this.alphaMap = null;
+      this.rotation = 0;
+      this.sizeAttenuation = true;
+      this.transparent = true;
+      this.fog = true;
+      this.setValues(parameters);
+    }
+    copy(source) {
+      super.copy(source);
+      this.color.copy(source.color);
+      this.map = source.map;
+      this.alphaMap = source.alphaMap;
+      this.rotation = source.rotation;
+      this.sizeAttenuation = source.sizeAttenuation;
+      this.fog = source.fog;
+      return this;
+    }
+  };
+  var _geometry;
+  var _intersectPoint = /* @__PURE__ */ new Vector3();
+  var _worldScale = /* @__PURE__ */ new Vector3();
+  var _mvPosition = /* @__PURE__ */ new Vector3();
+  var _alignedPosition = /* @__PURE__ */ new Vector2();
+  var _rotatedPosition = /* @__PURE__ */ new Vector2();
+  var _viewWorldMatrix = /* @__PURE__ */ new Matrix4();
+  var _vA$1 = /* @__PURE__ */ new Vector3();
+  var _vB$1 = /* @__PURE__ */ new Vector3();
+  var _vC$1 = /* @__PURE__ */ new Vector3();
+  var _uvA = /* @__PURE__ */ new Vector2();
+  var _uvB = /* @__PURE__ */ new Vector2();
+  var _uvC = /* @__PURE__ */ new Vector2();
+  var Sprite = class extends Object3D {
+    /**
+     * Constructs a new sprite.
+     *
+     * @param {(SpriteMaterial|SpriteNodeMaterial)} [material] - The sprite material.
+     */
+    constructor(material = new SpriteMaterial()) {
+      super();
+      this.isSprite = true;
+      this.type = "Sprite";
+      if (_geometry === void 0) {
+        _geometry = new BufferGeometry();
+        const float32Array = new Float32Array([
+          -0.5,
+          -0.5,
+          0,
+          0,
+          0,
+          0.5,
+          -0.5,
+          0,
+          1,
+          0,
+          0.5,
+          0.5,
+          0,
+          1,
+          1,
+          -0.5,
+          0.5,
+          0,
+          0,
+          1
+        ]);
+        const interleavedBuffer = new InterleavedBuffer(float32Array, 5);
+        _geometry.setIndex([0, 1, 2, 0, 2, 3]);
+        _geometry.setAttribute("position", new InterleavedBufferAttribute(interleavedBuffer, 3, 0, false));
+        _geometry.setAttribute("uv", new InterleavedBufferAttribute(interleavedBuffer, 2, 3, false));
+      }
+      this.geometry = _geometry;
+      this.material = material;
+      this.center = new Vector2(0.5, 0.5);
+      this.count = 1;
+    }
+    /**
+     * Returns `true` if this sprite intersects the given frustum.
+     *
+     * @param {Frustum|FrustumArray} frustum - The frustum to test.
+     * @return {boolean} Whether this sprite intersects the given frustum or not.
+     */
+    intersectsFrustum(frustum) {
+      return frustum.intersectsSprite(this);
+    }
+    /**
+     * Computes intersection points between a casted ray and this sprite.
+     *
+     * @param {Raycaster} raycaster - The raycaster.
+     * @param {Array<Object>} intersects - The target array that holds the intersection points.
+     */
+    raycast(raycaster, intersects) {
+      if (raycaster.camera === null) {
+        error('Sprite: "Raycaster.camera" needs to be set in order to raycast against sprites.');
+      }
+      _worldScale.setFromMatrixScale(this.matrixWorld);
+      _viewWorldMatrix.copy(raycaster.camera.matrixWorld);
+      this.modelViewMatrix.multiplyMatrices(raycaster.camera.matrixWorldInverse, this.matrixWorld);
+      _mvPosition.setFromMatrixPosition(this.modelViewMatrix);
+      if (raycaster.camera.isPerspectiveCamera && this.material.sizeAttenuation === false) {
+        _worldScale.multiplyScalar(-_mvPosition.z);
+      }
+      const rotation = this.material.rotation;
+      let sin, cos;
+      if (rotation !== 0) {
+        cos = Math.cos(rotation);
+        sin = Math.sin(rotation);
+      }
+      const center = this.center;
+      transformVertex(_vA$1.set(-0.5, -0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+      transformVertex(_vB$1.set(0.5, -0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+      transformVertex(_vC$1.set(0.5, 0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+      _uvA.set(0, 0);
+      _uvB.set(1, 0);
+      _uvC.set(1, 1);
+      let intersect = raycaster.ray.intersectTriangle(_vA$1, _vB$1, _vC$1, false, _intersectPoint);
+      if (intersect === null) {
+        transformVertex(_vB$1.set(-0.5, 0.5, 0), _mvPosition, center, _worldScale, sin, cos);
+        _uvB.set(0, 1);
+        intersect = raycaster.ray.intersectTriangle(_vA$1, _vC$1, _vB$1, false, _intersectPoint);
+        if (intersect === null) {
+          return;
+        }
+      }
+      const distance = raycaster.ray.origin.distanceTo(_intersectPoint);
+      if (distance < raycaster.near || distance > raycaster.far) return;
+      intersects.push({
+        distance,
+        point: _intersectPoint.clone(),
+        uv: Triangle.getInterpolation(_intersectPoint, _vA$1, _vB$1, _vC$1, _uvA, _uvB, _uvC, new Vector2()),
+        face: null,
+        object: this
+      });
+    }
+    copy(source, recursive) {
+      super.copy(source, recursive);
+      if (source.center !== void 0) this.center.copy(source.center);
+      this.material = source.material;
+      return this;
+    }
+    toJSON(meta) {
+      const data = super.toJSON(meta);
+      data.object.center = this.center.toArray();
+      return data;
+    }
+  };
+  function transformVertex(vertexPosition, mvPosition, center, scale, sin, cos) {
+    _alignedPosition.subVectors(vertexPosition, center).addScalar(0.5).multiply(scale);
+    if (sin !== void 0) {
+      _rotatedPosition.x = cos * _alignedPosition.x - sin * _alignedPosition.y;
+      _rotatedPosition.y = sin * _alignedPosition.x + cos * _alignedPosition.y;
+    } else {
+      _rotatedPosition.copy(_alignedPosition);
+    }
+    vertexPosition.copy(mvPosition);
+    vertexPosition.x += _rotatedPosition.x;
+    vertexPosition.y += _rotatedPosition.y;
+    vertexPosition.applyMatrix4(_viewWorldMatrix);
+  }
   var _vector$7 = /* @__PURE__ */ new Vector3();
   var _segCenter = /* @__PURE__ */ new Vector3();
   var _segDir = /* @__PURE__ */ new Vector3();
@@ -14548,69 +16173,6 @@ var __ChristmasFpsGame = (() => {
       return new _BoxGeometry(data.width, data.height, data.depth, data.widthSegments, data.heightSegments, data.depthSegments);
     }
   };
-  var CircleGeometry = class _CircleGeometry extends BufferGeometry {
-    /**
-     * Constructs a new circle geometry.
-     *
-     * @param {number} [radius=1] - Radius of the circle.
-     * @param {number} [segments=32] - Number of segments (triangles), minimum = `3`.
-     * @param {number} [thetaStart=0] - Start angle for first segment in radians.
-     * @param {number} [thetaLength=Math.PI*2] - The central angle, often called theta,
-     * of the circular sector in radians. The default value results in a complete circle.
-     */
-    constructor(radius = 1, segments = 32, thetaStart = 0, thetaLength = Math.PI * 2) {
-      super();
-      this.type = "CircleGeometry";
-      this.parameters = {
-        radius,
-        segments,
-        thetaStart,
-        thetaLength
-      };
-      segments = Math.max(3, segments);
-      const indices = [];
-      const vertices = [];
-      const normals = [];
-      const uvs = [];
-      const vertex2 = new Vector3();
-      const uv = new Vector2();
-      vertices.push(0, 0, 0);
-      normals.push(0, 0, 1);
-      uvs.push(0.5, 0.5);
-      for (let s = 0, i = 3; s <= segments; s++, i += 3) {
-        const segment = thetaStart + s / segments * thetaLength;
-        vertex2.x = radius * Math.cos(segment);
-        vertex2.y = radius * Math.sin(segment);
-        vertices.push(vertex2.x, vertex2.y, vertex2.z);
-        normals.push(0, 0, 1);
-        uv.x = (vertices[i] / radius + 1) / 2;
-        uv.y = (vertices[i + 1] / radius + 1) / 2;
-        uvs.push(uv.x, uv.y);
-      }
-      for (let i = 1; i <= segments; i++) {
-        indices.push(i, i + 1, 0);
-      }
-      this.setIndex(indices);
-      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
-      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
-      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
-    }
-    copy(source) {
-      super.copy(source);
-      this.parameters = Object.assign({}, source.parameters);
-      return this;
-    }
-    /**
-     * Factory method for creating an instance of this class from the given
-     * JSON object.
-     *
-     * @param {Object} data - A JSON object representing the serialized geometry.
-     * @return {CircleGeometry} A new instance.
-     */
-    static fromJSON(data) {
-      return new _CircleGeometry(data.radius, data.segments, data.thetaStart, data.thetaLength);
-    }
-  };
   var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
     /**
      * Constructs a new cylinder geometry.
@@ -15113,6 +16675,84 @@ var __ChristmasFpsGame = (() => {
      */
     static fromJSON(data) {
       return new _PlaneGeometry(data.width, data.height, data.widthSegments, data.heightSegments);
+    }
+  };
+  var RingGeometry = class _RingGeometry extends BufferGeometry {
+    /**
+     * Constructs a new ring geometry.
+     *
+     * @param {number} [innerRadius=0.5] - The inner radius of the ring.
+     * @param {number} [outerRadius=1] - The outer radius of the ring.
+     * @param {number} [thetaSegments=32] - Number of segments. A higher number means the ring will be more round. Minimum is `3`.
+     * @param {number} [phiSegments=1] - Number of segments per ring segment. Minimum is `1`.
+     * @param {number} [thetaStart=0] - Starting angle in radians.
+     * @param {number} [thetaLength=Math.PI*2] - Central angle in radians.
+     */
+    constructor(innerRadius = 0.5, outerRadius = 1, thetaSegments = 32, phiSegments = 1, thetaStart = 0, thetaLength = Math.PI * 2) {
+      super();
+      this.type = "RingGeometry";
+      this.parameters = {
+        innerRadius,
+        outerRadius,
+        thetaSegments,
+        phiSegments,
+        thetaStart,
+        thetaLength
+      };
+      thetaSegments = Math.max(3, thetaSegments);
+      phiSegments = Math.max(1, phiSegments);
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      let radius = innerRadius;
+      const radiusStep = (outerRadius - innerRadius) / phiSegments;
+      const vertex2 = new Vector3();
+      const uv = new Vector2();
+      for (let j = 0; j <= phiSegments; j++) {
+        for (let i = 0; i <= thetaSegments; i++) {
+          const segment = thetaStart + i / thetaSegments * thetaLength;
+          vertex2.x = radius * Math.cos(segment);
+          vertex2.y = radius * Math.sin(segment);
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          normals.push(0, 0, 1);
+          uv.x = (vertex2.x / outerRadius + 1) / 2;
+          uv.y = (vertex2.y / outerRadius + 1) / 2;
+          uvs.push(uv.x, uv.y);
+        }
+        radius += radiusStep;
+      }
+      for (let j = 0; j < phiSegments; j++) {
+        const thetaSegmentLevel = j * (thetaSegments + 1);
+        for (let i = 0; i < thetaSegments; i++) {
+          const segment = i + thetaSegmentLevel;
+          const a = segment;
+          const b = segment + thetaSegments + 1;
+          const c = segment + thetaSegments + 2;
+          const d = segment + 1;
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {RingGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _RingGeometry(data.innerRadius, data.outerRadius, data.thetaSegments, data.phiSegments, data.thetaStart, data.thetaLength);
     }
   };
   var SphereGeometry = class _SphereGeometry extends BufferGeometry {
@@ -30173,65 +31813,252 @@ void main() {
     canvas.height = 512;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    ctx.fillStyle = "#e8f3ff";
+    ctx.fillStyle = "#e7f2ff";
     ctx.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 420; i += 1) {
       const x = i * 97 % 512;
       const y = i * 151 % 512;
-      const r = 8 + i % 18;
-      ctx.fillStyle = i % 2 === 0 ? "rgba(255, 255, 255, 0.55)" : "rgba(189, 220, 250, 0.35)";
+      const r = 10 + i % 24;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255, 255, 255, 0.58)" : "rgba(181, 211, 245, 0.34)";
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.ellipse(x, y, r * 1.4, r * 0.85, i % 6 * 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
-    for (let i = 0; i < 180; i += 1) {
+    for (let i = 0; i < 260; i += 1) {
       const x = (i * 211 + 37) % 512;
       const y = (i * 139 + 71) % 512;
-      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-      ctx.fillRect(x, y, 3, 3);
+      ctx.fillStyle = i % 4 === 0 ? "rgba(255, 252, 232, 0.95)" : "rgba(255, 255, 255, 0.92)";
+      ctx.fillRect(x, y, 2.5, 2.5);
     }
     const tex = new CanvasTexture(canvas);
     tex.wrapS = RepeatWrapping;
     tex.wrapT = RepeatWrapping;
-    tex.repeat.set(16, 16);
+    tex.repeat.set(22, 22);
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createSnowBumpTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 320; i += 1) {
+      const x = i * 73 % 256;
+      const y = i * 113 % 256;
+      const r = 6 + i % 16;
+      const v = i % 2 === 0 ? 175 : 95;
+      ctx.fillStyle = `rgba(${v},${v},${v},0.32)`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const tex = new CanvasTexture(canvas);
+    tex.wrapS = RepeatWrapping;
+    tex.wrapT = RepeatWrapping;
+    tex.repeat.set(22, 22);
+    return tex;
+  }
+  function createCobblePlazaTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "#d9e8fa";
+    ctx.fillRect(0, 0, 512, 512);
+    for (let row = 0; row < 12; row += 1) {
+      for (let col = 0; col < 10; col += 1) {
+        const offset = row % 2 * 26;
+        const x = col * 52 + offset - 20;
+        const y = row * 44 + 4;
+        const shade = 128 + (row * 17 + col * 31) % 34;
+        ctx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 22})`;
+        ctx.strokeStyle = "rgba(235, 246, 255, 0.85)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(x, y, 46, 36, 10);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    const tex = new CanvasTexture(canvas);
+    tex.wrapS = RepeatWrapping;
+    tex.wrapT = RepeatWrapping;
+    tex.repeat.set(4, 4);
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createWoodLogTexture(tint = "#8a5328") {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, 256, 256);
+    const rows = 8;
+    const h = 256 / rows;
+    for (let i = 0; i < rows; i += 1) {
+      const y = i * h;
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, "rgba(255, 232, 198, 0.22)");
+      g.addColorStop(0.5, "rgba(0, 0, 0, 0)");
+      g.addColorStop(1, "rgba(24, 10, 4, 0.42)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y, 256, h);
+      ctx.strokeStyle = "rgba(42, 20, 8, 0.28)";
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < 3; k += 1) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 6 + k * 9);
+        ctx.bezierCurveTo(80, y + 4 + k * 8, 170, y + 10 + k * 8, 256, y + 6 + k * 9);
+        ctx.stroke();
+      }
+    }
+    const tex = new CanvasTexture(canvas);
+    tex.wrapS = RepeatWrapping;
+    tex.wrapT = RepeatWrapping;
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createWindowPaneTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const g = ctx.createRadialGradient(128, 128, 16, 128, 128, 140);
+    g.addColorStop(0, "#fffbe0");
+    g.addColorStop(0.55, "#ffd266");
+    g.addColorStop(1, "#e08724");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = "#5c3317";
+    ctx.lineWidth = 18;
+    ctx.strokeRect(9, 9, 238, 238);
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(128, 0);
+    ctx.lineTo(128, 256);
+    ctx.moveTo(0, 128);
+    ctx.lineTo(256, 128);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(245, 250, 255, 0.9)";
+    ctx.fillRect(10, 224, 236, 22);
+    const tex = new CanvasTexture(canvas);
     tex.colorSpace = SRGBColorSpace;
     return tex;
   }
   function createSkyDomeTexture() {
     if (typeof document === "undefined") return null;
     const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 256;
+    canvas.width = 1024;
+    canvas.height = 512;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, "#07132b");
-    grad.addColorStop(0.45, "#122b57");
-    grad.addColorStop(0.78, "#295287");
-    grad.addColorStop(1, "#a6c8ee");
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, "#050d21");
+    grad.addColorStop(0.32, "#0d224a");
+    grad.addColorStop(0.62, "#20447c");
+    grad.addColorStop(0.82, "#4f7eb3");
+    grad.addColorStop(1, "#b4d5f5");
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 256);
-    const aurora = ctx.createLinearGradient(60, 40, 450, 120);
-    aurora.addColorStop(0, "rgba(82, 240, 195, 0)");
-    aurora.addColorStop(0.35, "rgba(82, 240, 195, 0.22)");
-    aurora.addColorStop(0.65, "rgba(130, 190, 255, 0.20)");
-    aurora.addColorStop(1, "rgba(255, 215, 110, 0)");
-    ctx.fillStyle = aurora;
-    ctx.beginPath();
-    ctx.ellipse(256, 86, 210, 24, -0.08, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 0; i < 140; i += 1) {
-      const x = (i * 89 + 19) % 512;
-      const y = (i * 53 + 11) % 145;
-      const size = i % 7 === 0 ? 2.6 : 1.5;
-      ctx.fillStyle = i % 5 === 0 ? "#ffeaa0" : "#ffffff";
+    ctx.fillRect(0, 0, 1024, 512);
+    const ribbons = [
+      [280, 150, -0.09, "rgba(72, 245, 195, 0.28)", "rgba(110, 190, 255, 0.24)"],
+      [720, 130, 0.08, "rgba(170, 125, 255, 0.24)", "rgba(82, 245, 200, 0.26)"]
+    ];
+    for (const [cx, cy, rot, c1, c2] of ribbons) {
+      const a = ctx.createLinearGradient(cx - 260, cy - 30, cx + 260, cy + 30);
+      a.addColorStop(0, "rgba(0,0,0,0)");
+      a.addColorStop(0.35, c1);
+      a.addColorStop(0.68, c2);
+      a.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = a;
       ctx.beginPath();
-      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, 290, 38, rot, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const moonG = ctx.createRadialGradient(240, 128, 12, 240, 128, 125);
+    moonG.addColorStop(0, "rgba(255, 253, 238, 1)");
+    moonG.addColorStop(0.24, "rgba(232, 244, 255, 0.92)");
+    moonG.addColorStop(0.55, "rgba(145, 198, 255, 0.26)");
+    moonG.addColorStop(1, "rgba(145, 198, 255, 0)");
+    ctx.fillStyle = moonG;
+    ctx.beginPath();
+    ctx.arc(240, 128, 125, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 280; i += 1) {
+      const x = (i * 197 + 41) % 1024;
+      const y = (i * 89 + 13) % 280;
+      const r = i % 11 === 0 ? 2.5 : i % 3 === 0 ? 1.5 : 0.95;
+      ctx.fillStyle = i % 5 === 0 ? "#ffeaa0" : i % 7 === 0 ? "#b8e0ff" : "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
     const tex = new CanvasTexture(canvas);
     tex.colorSpace = SRGBColorSpace;
     return tex;
+  }
+  function createGlowSpriteTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.24, "rgba(255,255,255,0.82)");
+    g.addColorStop(0.58, "rgba(255,255,255,0.22)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    const tex = new CanvasTexture(canvas);
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createSnowflakeParticleTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 30);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.5, "rgba(230,245,255,0.85)");
+    g.addColorStop(1, "rgba(220,240,255,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(32, 32, 30, 0, Math.PI * 2);
+    ctx.fill();
+    const tex = new CanvasTexture(canvas);
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+  function createShadowDiscTexture() {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 58);
+    g.addColorStop(0, "rgba(10, 22, 46, 0.56)");
+    g.addColorStop(0.6, "rgba(10, 22, 46, 0.24)");
+    g.addColorStop(1, "rgba(10, 22, 46, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new CanvasTexture(canvas);
   }
   function createPawprintTexture() {
     if (typeof document === "undefined") return null;
@@ -30251,13 +32078,12 @@ void main() {
     ctx.beginPath();
     ctx.ellipse(64, 78, 22, 17, 0, 0, Math.PI * 2);
     ctx.fill();
-    const toes = [
+    for (const [tx, ty] of [
       [38, 48],
       [55, 36],
       [73, 36],
       [90, 48]
-    ];
-    for (const [tx, ty] of toes) {
+    ]) {
       ctx.beginPath();
       ctx.ellipse(tx, ty, 9, 12, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -30297,7 +32123,10 @@ void main() {
     canvas.height = 192;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    ctx.fillStyle = "#182848";
+    const g = ctx.createLinearGradient(0, 0, 0, 192);
+    g.addColorStop(0, "#1d3563");
+    g.addColorStop(1, "#0d1b36");
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 192);
     ctx.strokeStyle = accent;
     ctx.lineWidth = 10;
@@ -30306,7 +32135,7 @@ void main() {
     ctx.font = "bold 40px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(title, 256, 76);
+    ctx.fillText(title, 256, 74);
     ctx.fillStyle = accent;
     ctx.font = "bold 26px sans-serif";
     ctx.fillText(subtitle, 256, 130);
@@ -30327,33 +32156,55 @@ void main() {
     constructor(canvas) {
       this.renderer = null;
       this.hasSkyDome = false;
+      this.lamppostCount = 0;
+      this.snowmanCount = 0;
+      this.glowTex = null;
+      this.shadowTex = null;
       this.treeLights = [];
       this.treeStar = null;
       this.treeOrnaments = /* @__PURE__ */ new Map();
+      this.lastCameraDistFromHero = 0;
       this.pawMeshes = [];
       this.pawTex = null;
       this.lastTrackedZone = "";
-      // Dynamic quest world props & characters
+      // Dynamic world props
       this.hippoSnowdrift = null;
       this.rudolphNoseLight = null;
       this.iceWallMesh = null;
       this.psychicBridgeGroup = null;
       this.santaBlizzardGate = null;
+      this.santaSleighGroup = null;
+      this.grinchHeartMesh = null;
+      this.grinchFortCannon = null;
       this.charBillboards = /* @__PURE__ */ new Map();
       this.snowflakeMeshes = /* @__PURE__ */ new Map();
       this.targetMeshes = /* @__PURE__ */ new Map();
       this.snowballMeshes = /* @__PURE__ */ new Map();
+      this.grinchTossMeshes = /* @__PURE__ */ new Map();
       this.snowParticles = null;
       this.chimneyPuffs = [];
+      this.burstParticles = [];
+      this.shockwaves = [];
+      this.lastTime = 0;
       this.scene = new Scene();
-      this.scene.background = new Color(793917);
-      this.scene.fog = new FogExp2(1453916, 82e-4);
-      this.camera = new PerspectiveCamera(68, 16 / 9, 0.1, 220);
+      this.scene.background = new Color(595504);
+      this.scene.fog = new FogExp2(1255762, 68e-4);
+      this.camera = new PerspectiveCamera(68, 16 / 9, 0.1, 260);
       this.camera.rotation.order = "YXZ";
       this.camera.position.set(0, EYE_HEIGHT, 11.5);
+      this.activeHeroGroup = new Group();
+      this.heroCoatMat = new MeshStandardMaterial({ color: 2450411, roughness: 0.62 });
+      this.heroScarfMat = new MeshStandardMaterial({ color: 16766826, roughness: 0.55 });
+      this.heroLeftLeg = new Group();
+      this.heroRightLeg = new Group();
+      this.heroLeftArm = new Group();
+      this.heroRightArm = new Group();
+      this.johnLanternTool = new Group();
+      this.lukeLauncherTool = new Group();
       this.saberGroup = new Group();
       this.brotherGroup = new Group();
-      this.brotherScarfMat = new MeshStandardMaterial({ color: 14232378, roughness: 0.6 });
+      this.brotherCoatMat = new MeshStandardMaterial({ color: 14231096, roughness: 0.62 });
+      this.brotherScarfMat = new MeshStandardMaterial({ color: 16766826, roughness: 0.55 });
       this.pawGroup = new Group();
       this.scene.add(this.pawGroup);
       let ok = false;
@@ -30366,6 +32217,10 @@ void main() {
           });
           this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           this.renderer.outputColorSpace = SRGBColorSpace;
+          this.renderer.toneMapping = ACESFilmicToneMapping;
+          this.renderer.toneMappingExposure = 1.15;
+          this.renderer.shadowMap.enabled = true;
+          this.renderer.shadowMap.type = PCFSoftShadowMap;
           ok = true;
         } catch {
           this.renderer = null;
@@ -30373,12 +32228,18 @@ void main() {
         }
       }
       this.webglAvailable = ok;
+      this.shadowsEnabled = ok;
+      this.toneMappingFilmic = ok;
+      this.glowTex = createGlowSpriteTexture();
+      this.shadowTex = createShadowDiscTexture();
       this.buildEnvironment();
       this.buildCentralTree();
+      this.buildLamppostsAndSnowmen();
       this.buildJingleBellSquare();
       this.buildCozyCheeseCabin();
       this.buildCrystalIceCavern();
-      this.buildSantasWorkshopAndGrinchPeak();
+      this.buildSantasWorkshopAndSleigh();
+      this.buildMtGrinchSummitArena();
       this.buildCharacterCast();
       this.buildBeacons();
       this.buildCompanions();
@@ -30394,57 +32255,128 @@ void main() {
       }
     }
     render(sim) {
-      const bobOffset = sim.phase === "explore" ? Math.sin(sim.walkBob) * 0.055 : 0;
-      this.camera.position.set(sim.x, EYE_HEIGHT + bobOffset, sim.z);
-      this.camera.rotation.y = -sim.yaw;
-      this.camera.rotation.x = sim.pitch;
+      const dt = Math.min(0.05, Math.max(1e-3, sim.elapsed - this.lastTime));
+      this.lastTime = sim.elapsed;
+      for (const ev of sim.drainVfx()) {
+        this.spawnVfx(ev);
+      }
+      this.updateVfx(dt);
+      const fwdX = Math.sin(sim.yaw);
+      const fwdZ = -Math.cos(sim.yaw);
+      const rightX = Math.cos(sim.yaw);
+      const rightZ = Math.sin(sim.yaw);
+      const showHero = sim.phase === "explore" || sim.phase === "grinch_showdown";
+      this.activeHeroGroup.visible = showHero || sim.phase === "sleigh_flight";
+      if (sim.phase === "sleigh_flight") {
+        const flightY = 2 + Math.sin(sim.sleighFlightProgress * Math.PI) * 14;
+        this.activeHeroGroup.position.set(sim.x, flightY + 0.35, sim.z - 2);
+        this.activeHeroGroup.rotation.y = -sim.yaw + Math.PI;
+        this.camera.position.set(sim.x + 1.2, flightY + 3.4, sim.z + 5.2);
+        this.camera.lookAt(sim.x, flightY + 1.6, sim.z - 12);
+        this.lastCameraDistFromHero = Math.hypot(
+          this.camera.position.x - this.activeHeroGroup.position.x,
+          this.camera.position.z - this.activeHeroGroup.position.z
+        );
+      } else if (showHero) {
+        const walkStride = Math.sin(sim.walkBob);
+        const bobY = Math.abs(Math.sin(sim.walkBob)) * 0.08;
+        this.activeHeroGroup.position.set(sim.x, bobY, sim.z);
+        this.activeHeroGroup.rotation.y = Math.PI - sim.yaw;
+        this.heroLeftLeg.rotation.x = walkStride * 0.45;
+        this.heroRightLeg.rotation.x = -walkStride * 0.45;
+        this.heroLeftArm.rotation.x = -walkStride * 0.35;
+        const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
+        this.heroRightArm.rotation.x = -0.35 - toolLift + walkStride * 0.15;
+        const isJohn = sim.activeHero === "john";
+        this.heroCoatMat.color.setHex(isJohn ? 2450411 : 14231096);
+        this.heroScarfMat.color.setHex(isJohn ? 16766826 : 16708551);
+        this.johnLanternTool.visible = isJohn;
+        this.lukeLauncherTool.visible = !isJohn;
+        const followDist = 5.4;
+        const shoulderRight = 0.72;
+        const camX = sim.x - fwdX * followDist + rightX * shoulderRight;
+        const camZ = sim.z - fwdZ * followDist + rightZ * shoulderRight;
+        const camY = Math.max(1.55, 3.25 - Math.sin(sim.pitch) * 2.5);
+        const wiggleX = sim.giggleWiggleTimer > 0 ? Math.sin(sim.elapsed * 32) * 0.18 * sim.giggleWiggleTimer : 0;
+        this.camera.position.set(camX + wiggleX, camY, camZ);
+        const lookX = sim.x + fwdX * 13;
+        const lookY = EYE_HEIGHT + 0.35 + Math.sin(sim.pitch) * 7.8;
+        const lookZ = sim.z + fwdZ * 13;
+        this.camera.lookAt(lookX, lookY, lookZ);
+        this.lastCameraDistFromHero = Math.hypot(camX - sim.x, camZ - sim.z);
+      } else if (sim.phase === "tree_finale") {
+        const a = sim.elapsed * 0.25;
+        this.camera.position.set(Math.sin(a) * 13.5, 4.2, Math.cos(a) * 13.5);
+        this.camera.lookAt(0, 4.4, 0);
+        this.lastCameraDistFromHero = 13.5;
+      } else {
+        const a = sim.elapsed * 0.12;
+        this.camera.position.set(Math.sin(a) * 14.5, 4.5, Math.cos(a) * 14.5);
+        this.camera.lookAt(0, 4.2, 0);
+        this.lastCameraDistFromHero = 14.5;
+      }
       const ornCount = sim.ornamentsCollected.size;
-      const baseEmissive = 0.45 + ornCount * 0.45;
+      const baseEmissive = 0.55 + ornCount * 0.42;
       for (let i = 0; i < this.treeLights.length; i += 1) {
         const mat = this.treeLights[i].material;
-        mat.emissiveIntensity = baseEmissive + Math.sin(sim.elapsed * 3.5 + i * 0.9) * 0.32;
+        mat.emissiveIntensity = baseEmissive + Math.sin(sim.elapsed * 3.5 + i * 0.9) * 0.35;
       }
       if (this.treeStar) {
-        this.treeStar.rotation.y = sim.elapsed * (0.9 + ornCount * 0.4);
-        const starMat = this.treeStar.material;
-        starMat.emissiveIntensity = 0.9 + ornCount * 0.35;
+        this.treeStar.rotation.y = sim.elapsed * (0.9 + ornCount * 0.45);
       }
       for (const [id, mesh] of this.treeOrnaments) {
         mesh.visible = sim.ornamentsCollected.has(id);
-        if (mesh.visible) {
-          mesh.rotation.y = sim.elapsed * 1.4;
-        }
+        if (mesh.visible) mesh.rotation.y = sim.elapsed * 1.6;
       }
-      if (this.hippoSnowdrift) {
-        this.hippoSnowdrift.visible = sim.questAStage !== "complete";
-      }
-      if (this.rudolphNoseLight) {
-        this.rudolphNoseLight.intensity = sim.questAStage === "complete" ? 28 : 8;
-      }
-      if (this.iceWallMesh) {
-        this.iceWallMesh.visible = sim.questCStage === "melt_lanterns";
-      }
+      if (this.hippoSnowdrift) this.hippoSnowdrift.visible = sim.questAStage !== "complete";
+      if (this.rudolphNoseLight) this.rudolphNoseLight.intensity = sim.questAStage === "complete" ? 28 : 9;
+      if (this.iceWallMesh) this.iceWallMesh.visible = sim.questCStage === "melt_lanterns";
       if (this.psychicBridgeGroup) {
         this.psychicBridgeGroup.visible = sim.questCStage === "find_star" || sim.questCStage === "complete";
         if (this.psychicBridgeGroup.visible) {
           this.psychicBridgeGroup.position.y = Math.sin(sim.elapsed * 2.2) * 0.14;
         }
       }
-      if (this.santaBlizzardGate) {
-        this.santaBlizzardGate.visible = !sim.santaGateUnlocked;
+      if (this.santaBlizzardGate) this.santaBlizzardGate.visible = !sim.santaGateUnlocked;
+      if (this.santaSleighGroup) {
+        if (sim.phase === "sleigh_flight") {
+          const flightY = 2 + Math.sin(sim.sleighFlightProgress * Math.PI) * 14;
+          this.santaSleighGroup.position.set(sim.x, flightY, sim.z - 2);
+        } else {
+          const hover = sim.act4Stage === "ready_takeoff" || sim.finaleUnlocked ? 0.25 + Math.sin(sim.elapsed * 3.2) * 0.18 : 0;
+          this.santaSleighGroup.position.set(0, hover, -46.5);
+        }
+      }
+      if (this.grinchFortCannon) {
+        this.grinchFortCannon.rotation.y = Math.sin(sim.elapsed * 1.4) * 0.35;
+      }
+      if (this.grinchHeartMesh) {
+        this.grinchHeartMesh.visible = sim.finaleUnlocked || sim.grumpyMeter === 0;
+        if (this.grinchHeartMesh.visible) {
+          const pulse = 1 + Math.sin(sim.elapsed * 4.5) * 0.15;
+          this.grinchHeartMesh.scale.setScalar(pulse);
+          this.grinchHeartMesh.rotation.y = sim.elapsed * 1.2;
+        }
       }
       this.animateCastBillboards(sim);
-      const saberY = 1.05 + Math.abs(Math.sin(sim.saberPose.bobPhase)) * 0.18;
-      this.saberGroup.position.set(sim.saberPose.x, saberY, sim.saberPose.z);
-      this.saberGroup.lookAt(this.camera.position.x, saberY, this.camera.position.z);
-      const broY = 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
-      this.brotherGroup.position.set(sim.brotherPose.x, broY, sim.brotherPose.z);
-      this.brotherGroup.rotation.y = -sim.brotherPose.yaw + Math.PI;
-      this.brotherScarfMat.color.setHex(sim.activeHero === "john" ? 14232378 : 2845872);
+      const showCompanions = sim.phase === "explore" || sim.phase === "grinch_showdown";
+      this.saberGroup.visible = showCompanions;
+      this.brotherGroup.visible = showCompanions;
+      if (showCompanions) {
+        const saberY = 1.08 + Math.abs(Math.sin(sim.saberPose.bobPhase)) * 0.18;
+        this.saberGroup.position.set(sim.saberPose.x, saberY, sim.saberPose.z);
+        this.saberGroup.lookAt(this.camera.position.x, saberY, this.camera.position.z);
+        const broY = 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
+        this.brotherGroup.position.set(sim.brotherPose.x, broY, sim.brotherPose.z);
+        this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw;
+        this.brotherCoatMat.color.setHex(sim.activeHero === "john" ? 14231096 : 2450411);
+        this.brotherScarfMat.color.setHex(sim.activeHero === "john" ? 16708551 : 16766826);
+      }
       if (this.lastTrackedZone !== sim.trackedZone) {
         this.rebuildPawprints(sim);
         this.lastTrackedZone = sim.trackedZone;
       }
+      this.pawGroup.visible = sim.phase === "explore";
       const hintBoost = sim.saberHintTimer > 0 ? 1 : 0.55;
       for (let i = 0; i < this.pawMeshes.length; i += 1) {
         const mat = this.pawMeshes[i].material;
@@ -30453,6 +32385,7 @@ void main() {
       this.syncSnowflakes(sim);
       this.syncTargets(sim);
       this.syncSnowballs(sim);
+      this.syncGrinchTosses(sim);
       this.animateSnowAndChimney(sim.elapsed);
       if (this.renderer) {
         this.renderer.render(this.scene, this.camera);
@@ -30461,189 +32394,437 @@ void main() {
     getStats() {
       return {
         webglAvailable: this.webglAvailable,
+        shadowsEnabled: this.shadowsEnabled,
+        toneMappingFilmic: this.toneMappingFilmic,
+        cameraMode: "back_follow",
+        activeHeroVisible: this.activeHeroGroup.visible,
+        cameraDistanceFromHero: this.lastCameraDistFromHero,
         landmarkCount: LANDMARKS.length,
+        lamppostCount: this.lamppostCount,
+        snowmanCount: this.snowmanCount,
         pawprintCount: this.pawMeshes.length,
         snowflakeMeshes: this.snowflakeMeshes.size,
         targetMeshes: this.targetMeshes.size,
         snowballMeshes: this.snowballMeshes.size,
         characterBillboards: this.charBillboards.size,
+        activeVfxCount: this.burstParticles.length + this.shockwaves.length,
         hasSkyDome: this.hasSkyDome,
         cameraX: this.camera.position.x,
         cameraY: this.camera.position.y,
         cameraZ: this.camera.position.z
       };
     }
+    addGlowHalo(parent, color, size, x, y, z, opacity = 0.78) {
+      const mat = new SpriteMaterial({
+        map: this.glowTex,
+        color,
+        transparent: true,
+        opacity,
+        blending: AdditiveBlending,
+        depthWrite: false
+      });
+      const sprite = new Sprite(mat);
+      sprite.scale.set(size, size, 1);
+      sprite.position.set(x, y, z);
+      parent.add(sprite);
+      return sprite;
+    }
+    createContactShadow(radius) {
+      const mesh = new Mesh(
+        new PlaneGeometry(radius * 2, radius * 2),
+        new MeshBasicMaterial({
+          map: this.shadowTex,
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false
+        })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.04;
+      return mesh;
+    }
     buildEnvironment() {
-      const hemi = new HemisphereLight(14281983, 3886446, 1.05);
+      const hemi = new HemisphereLight(14281983, 2834019, 1.08);
       this.scene.add(hemi);
-      const moon = new DirectionalLight(16774365, 0.95);
-      moon.position.set(28, 45, 22);
+      const moon = new DirectionalLight(16773590, 1.25);
+      moon.position.set(36, 54, 28);
+      moon.castShadow = true;
+      moon.shadow.mapSize.width = 2048;
+      moon.shadow.mapSize.height = 2048;
+      moon.shadow.camera.near = 10;
+      moon.shadow.camera.far = 180;
+      moon.shadow.camera.left = -78;
+      moon.shadow.camera.right = 78;
+      moon.shadow.camera.top = 78;
+      moon.shadow.camera.bottom = -115;
+      moon.shadow.bias = -6e-4;
       this.scene.add(moon);
+      const rim = new DirectionalLight(8176895, 0.42);
+      rim.position.set(-40, 22, -45);
+      this.scene.add(rim);
       const skyTex = createSkyDomeTexture();
       const sky = new Mesh(
-        new SphereGeometry(150, 24, 16),
+        new SphereGeometry(185, 28, 18),
         new MeshBasicMaterial({ color: 16777215, map: skyTex, side: BackSide, fog: false })
       );
       this.scene.add(sky);
       this.hasSkyDome = true;
       const snowTex = createSnowGroundTexture();
+      const snowBump = createSnowBumpTexture();
+      const groundGeo = new PlaneGeometry(250, 260, 52, 52);
+      groundGeo.rotateX(-Math.PI / 2);
+      const pos = groundGeo.attributes.position;
+      for (let i = 0; i < pos.count; i += 1) {
+        const gx = pos.getX(i);
+        const gz = pos.getZ(i);
+        const dist = Math.hypot(gx, gz);
+        const inArena = Math.hypot(gx, gz + 94) < 20;
+        let h = 0;
+        if (!inArena && dist > 58 && !(Math.abs(gx) < 16 && gz < -35 && gz > -115)) {
+          const rimFactor = Math.min(1, (dist - 58) / 36);
+          h = rimFactor * rimFactor * (7.5 + Math.sin(gx * 0.11) * 2.5 + Math.cos(gz * 0.13) * 2.5);
+        } else if (!inArena && dist > 16) {
+          h = Math.sin(gx * 0.08) * Math.cos(gz * 0.08) * 0.22;
+        }
+        pos.setY(i, h);
+      }
+      groundGeo.computeVertexNormals();
       const ground = new Mesh(
-        new CircleGeometry(98, 48),
-        new MeshStandardMaterial({ color: 15792127, map: snowTex, roughness: 0.92 })
+        groundGeo,
+        new MeshStandardMaterial({
+          color: 15792127,
+          map: snowTex,
+          bumpMap: snowBump,
+          bumpScale: 0.18,
+          roughness: 0.88,
+          metalness: 0.04
+        })
       );
-      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
       this.scene.add(ground);
+      const cobbleTex = createCobblePlazaTexture();
+      const plaza = new Mesh(
+        new CylinderGeometry(13.5, 14.2, 0.18, 36),
+        new MeshStandardMaterial({
+          color: 16777215,
+          map: cobbleTex,
+          roughness: 0.85
+        })
+      );
+      plaza.position.y = 0.04;
+      plaza.receiveShadow = true;
+      this.scene.add(plaza);
       const trunkMat = new MeshStandardMaterial({ color: 6044193, roughness: 0.9 });
-      const pineMat = new MeshStandardMaterial({ color: 1988152, roughness: 0.8 });
+      const pineMat = new MeshStandardMaterial({ color: 1791029, roughness: 0.82 });
       const snowCapMat = new MeshStandardMaterial({ color: 16054783, roughness: 0.85 });
-      for (let i = 0; i < 42; i += 1) {
-        const angle = i / 42 * Math.PI * 2;
-        if (Math.abs(Math.sin(angle)) < 0.16 && Math.cos(angle) < 0) continue;
-        const r = VILLAGE_RADIUS + 3 + i % 4 * 2.8;
+      for (let i = 0; i < 46; i += 1) {
+        const angle = i / 46 * Math.PI * 2;
+        if (Math.abs(Math.sin(angle)) < 0.18 && Math.cos(angle) < 0) continue;
+        const r = VILLAGE_RADIUS + 2 + i % 4 * 3.2;
         const pine = this.createPineTree(trunkMat, pineMat, snowCapMat);
         pine.position.set(Math.sin(angle) * r, 0, Math.cos(angle) * r);
-        pine.scale.setScalar(0.85 + i % 5 * 0.18);
+        pine.scale.setScalar(0.9 + i % 5 * 0.22);
         this.scene.add(pine);
       }
       this.pawTex = createPawprintTexture();
     }
     createPineTree(trunkMat, pineMat, snowCapMat) {
       const g = new Group();
-      const trunk = new Mesh(new CylinderGeometry(0.35, 0.45, 1.8, 7), trunkMat);
-      trunk.position.y = 0.9;
+      const trunk = new Mesh(new CylinderGeometry(0.35, 0.48, 1.9, 8), trunkMat);
+      trunk.position.y = 0.95;
+      trunk.castShadow = true;
       g.add(trunk);
       for (const [y, r, h] of [
-        [2.5, 2.1, 2.8],
-        [4.3, 1.6, 2.4],
-        [5.8, 1.1, 2]
+        [2.6, 2.2, 2.9],
+        [4.4, 1.7, 2.5],
+        [5.9, 1.15, 2.1]
       ]) {
-        const cone = new Mesh(new ConeGeometry(r, h, 8), pineMat);
+        const cone = new Mesh(new ConeGeometry(r, h, 9), pineMat);
         cone.position.y = y;
+        cone.castShadow = true;
+        cone.receiveShadow = true;
         g.add(cone);
       }
-      const cap = new Mesh(new ConeGeometry(0.7, 1.1, 8), snowCapMat);
-      cap.position.y = 6.35;
+      const cap = new Mesh(new ConeGeometry(0.75, 1.15, 9), snowCapMat);
+      cap.position.y = 6.45;
       g.add(cap);
       return g;
     }
     buildCentralTree() {
       const group = new Group();
       const trunk = new Mesh(
-        new CylinderGeometry(0.75, 1.05, 2.6, 10),
+        new CylinderGeometry(0.78, 1.1, 2.6, 12),
         new MeshStandardMaterial({ color: 6043166, roughness: 0.9 })
       );
       trunk.position.y = 1.3;
+      trunk.castShadow = true;
       group.add(trunk);
-      const foliageMat = new MeshStandardMaterial({ color: 1465907, roughness: 0.78 });
+      const foliageMat = new MeshStandardMaterial({ color: 1333808, roughness: 0.76 });
       const layers = [
-        { y: 3.4, r: 4, h: 3.6 },
-        { y: 5.8, r: 3.2, h: 3.2 },
-        { y: 8, r: 2.4, h: 2.8 },
-        { y: 9.8, r: 1.5, h: 2.2 }
+        { y: 3.3, r: 4.2, h: 3.6 },
+        { y: 5.5, r: 3.4, h: 3.2 },
+        { y: 7.5, r: 2.6, h: 2.8 },
+        { y: 9.3, r: 1.8, h: 2.4 },
+        { y: 10.7, r: 1, h: 1.8 }
       ];
       for (const l of layers) {
-        const cone = new Mesh(new ConeGeometry(l.r, l.h, 12), foliageMat);
+        const cone = new Mesh(new ConeGeometry(l.r, l.h, 14), foliageMat);
         cone.position.y = l.y;
+        cone.castShadow = true;
+        cone.receiveShadow = true;
         group.add(cone);
       }
+      const beadMat = new MeshStandardMaterial({
+        color: 16766826,
+        emissive: 12749332,
+        emissiveIntensity: 0.6,
+        metalness: 0.55,
+        roughness: 0.25
+      });
+      for (let i = 0; i < 64; i += 1) {
+        const t = i / 63;
+        const y = 2 + t * 8.6;
+        const r = (1 - t) * 3.7 + 0.55;
+        const a = t * Math.PI * 10;
+        const bead = new Mesh(new SphereGeometry(0.11, 6, 6), beadMat);
+        bead.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+        group.add(bead);
+      }
       const palette = [16730972, 16766826, 5227519, 5697682, 16747069];
-      for (let i = 0; i < 24; i += 1) {
+      for (let i = 0; i < 28; i += 1) {
         const l = layers[i % layers.length];
         const angle = i * 2.39996 % (Math.PI * 2);
         const radius = l.r * 0.78;
         const color = palette[i % palette.length];
         const bulb = new Mesh(
           new SphereGeometry(0.24, 10, 8),
-          new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.75 })
+          new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.85, roughness: 0.2 })
         );
-        bulb.position.set(Math.cos(angle) * radius, l.y - 0.55, Math.sin(angle) * radius);
+        const bx = Math.cos(angle) * radius;
+        const by = l.y - 0.55;
+        const bz = Math.sin(angle) * radius;
+        bulb.position.set(bx, by, bz);
         group.add(bulb);
         this.treeLights.push(bulb);
+        if (i % 2 === 0) {
+          this.addGlowHalo(group, color, 1.35, bx, by, bz, 0.52);
+        }
       }
       const spiritSpecs = [
-        ["ornament_bell", 16730972, -1.9, 5.2, 2.6],
-        ["ornament_ribbon", 16754237, 1.9, 5.2, 2.6],
-        ["ornament_star", 5428991, 0, 7.2, 2.3]
+        ["ornament_bell", 16730972, -1.9, 5.1, 2.75],
+        ["ornament_ribbon", 16754237, 1.9, 5.1, 2.75],
+        ["ornament_star", 5428991, 0, 7.2, 2.35],
+        ["ornament_crystal", 7137386, 0, 9.2, 1.65]
       ];
       for (const [id, color, ox, oy, oz] of spiritSpecs) {
         const mesh = new Mesh(
-          new OctahedronGeometry(0.68, 0),
-          new MeshStandardMaterial({
-            color,
-            emissive: color,
-            emissiveIntensity: 1.4,
-            roughness: 0.2
-          })
+          new OctahedronGeometry(0.66, 0),
+          new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.5, roughness: 0.15 })
         );
         mesh.position.set(ox, oy, oz);
         mesh.visible = false;
+        this.addGlowHalo(mesh, color, 2.6, 0, 0, 0, 0.7);
         group.add(mesh);
         this.treeOrnaments.set(id, mesh);
       }
-      const star = new Mesh(
-        new OctahedronGeometry(0.95, 0),
-        new MeshStandardMaterial({ color: 16769126, emissive: 16761641, emissiveIntensity: 1.1 })
-      );
-      star.position.y = 11.4;
-      group.add(star);
-      this.treeStar = star;
-      const warmLight = new PointLight(16765565, 18, 28);
-      warmLight.position.set(0, 6.5, 4);
+      const starGroup = new Group();
+      starGroup.position.y = 12.1;
+      const starMat = new MeshStandardMaterial({
+        color: 16770168,
+        emissive: 16760612,
+        emissiveIntensity: 1.35,
+        metalness: 0.4,
+        roughness: 0.2
+      });
+      const core = new Mesh(new OctahedronGeometry(0.85, 0), starMat);
+      starGroup.add(core);
+      const cross = new Mesh(new OctahedronGeometry(0.85, 0), starMat);
+      cross.rotation.z = Math.PI / 4;
+      cross.scale.set(0.6, 1.35, 0.6);
+      starGroup.add(cross);
+      this.addGlowHalo(starGroup, 16769149, 4.6, 0, 0, 0, 0.78);
+      group.add(starGroup);
+      this.treeStar = starGroup;
+      const warmLight = new PointLight(16765565, 22, 34);
+      warmLight.position.set(0, 6.5, 4.5);
       group.add(warmLight);
+      const giftColors = [14231096, 2853438, 2845872, 15244062, 10182117, 16735370];
+      const ribbonMat = new MeshStandardMaterial({ color: 16769126, metalness: 0.35, roughness: 0.3 });
+      for (let i = 0; i < 8; i += 1) {
+        const a = i / 8 * Math.PI * 2 + 0.2;
+        const dist = 2.15 + i % 2 * 0.55;
+        const gw = 0.65 + i % 3 * 0.18;
+        const gh = 0.55 + i % 2 * 0.28;
+        const gift = new Group();
+        const box = new Mesh(
+          new BoxGeometry(gw, gh, gw),
+          new MeshStandardMaterial({ color: giftColors[i % giftColors.length], roughness: 0.45 })
+        );
+        box.position.y = gh / 2;
+        box.castShadow = true;
+        gift.add(box);
+        const rib1 = new Mesh(new BoxGeometry(gw + 0.04, gh + 0.04, 0.12), ribbonMat);
+        rib1.position.y = gh / 2;
+        gift.add(rib1);
+        const rib2 = new Mesh(new BoxGeometry(0.12, gh + 0.04, gw + 0.04), ribbonMat);
+        rib2.position.y = gh / 2;
+        gift.add(rib2);
+        gift.position.set(Math.cos(a) * dist, 0.1, Math.sin(a) * dist);
+        gift.rotation.y = a;
+        group.add(gift);
+      }
+      const winTex = createWindowPaneTexture();
+      const winMat = new MeshBasicMaterial({ map: winTex });
       const cottageColors = [13187915, 3903141, 3048768, 13929269];
       for (let i = 0; i < 4; i += 1) {
         const a = i / 4 * Math.PI * 2 + Math.PI / 4;
         const house = new Group();
         const body = new Mesh(
-          new BoxGeometry(1.15, 0.9, 1),
+          new BoxGeometry(1.2, 0.95, 1.05),
           new MeshStandardMaterial({ color: cottageColors[i], roughness: 0.7 })
         );
-        body.position.y = 0.45;
+        body.position.y = 0.48;
+        body.castShadow = true;
         house.add(body);
+        const win = new Mesh(new PlaneGeometry(0.42, 0.42), winMat);
+        win.position.set(0, 0.5, 0.54);
+        house.add(win);
         const roof = new Mesh(
-          new ConeGeometry(0.92, 0.72, 4),
+          new ConeGeometry(0.98, 0.78, 4),
           new MeshStandardMaterial({ color: 16054527, roughness: 0.85 })
         );
-        roof.position.y = 1.2;
+        roof.position.y = 1.28;
         roof.rotation.y = Math.PI / 4;
         house.add(roof);
-        house.position.set(Math.cos(a) * 3.4, 0, Math.sin(a) * 3.4);
-        house.lookAt(0, 0, 0);
+        house.position.set(Math.cos(a) * 3.55, 0.1, Math.sin(a) * 3.55);
+        house.lookAt(Math.cos(a) * 10, 0.1, Math.sin(a) * 10);
         group.add(house);
       }
       const shrine = new Group();
       const frame = new Mesh(
-        new BoxGeometry(2.7, 3.5, 0.24),
-        new MeshStandardMaterial({ color: 15120460, metalness: 0.35, roughness: 0.35 })
+        new BoxGeometry(2.75, 3.55, 0.26),
+        new MeshStandardMaterial({ color: 15120460, metalness: 0.45, roughness: 0.3 })
       );
-      frame.position.y = 2;
+      frame.position.y = 2.05;
+      frame.castShadow = true;
       shrine.add(frame);
       const treePhotoTex = loadPhotoTexture("img/christmas_tree.jpg");
       const photo = new Mesh(
-        new PlaneGeometry(2.35, 3.12),
+        new PlaneGeometry(2.38, 3.16),
         new MeshBasicMaterial({ color: 16777215, map: treePhotoTex })
       );
-      photo.position.set(0, 2, 0.14);
+      photo.position.set(0, 2.05, 0.15);
       shrine.add(photo);
-      shrine.position.set(0, 0, 3.9);
+      shrine.position.set(0, 0.08, 4);
       group.add(shrine);
       this.scene.add(group);
+    }
+    buildLamppostsAndSnowmen() {
+      const ironMat = new MeshStandardMaterial({ color: 1976635, metalness: 0.6, roughness: 0.4 });
+      const glassMat = new MeshStandardMaterial({
+        color: 16774604,
+        emissive: 16762967,
+        emissiveIntensity: 1.8
+      });
+      const bowMat = new MeshStandardMaterial({ color: 14231096, roughness: 0.5 });
+      const lampPositions = [
+        [-11, 7],
+        [11, 7],
+        [-12, -5],
+        [12, -5],
+        [-21, -13],
+        [-27, -18],
+        [21, -3],
+        [29, -4],
+        [16, 18],
+        [21, 25],
+        [-6.5, -24],
+        [6.5, -24]
+      ];
+      for (const [lx, lz] of lampPositions) {
+        const lamp = new Group();
+        const base = new Mesh(new CylinderGeometry(0.22, 0.34, 0.6, 8), ironMat);
+        base.position.y = 0.3;
+        lamp.add(base);
+        const post = new Mesh(new CylinderGeometry(0.09, 0.12, 3.5, 8), ironMat);
+        post.position.y = 2.1;
+        post.castShadow = true;
+        lamp.add(post);
+        const lantern = new Mesh(new OctahedronGeometry(0.34, 0), glassMat);
+        lantern.position.y = 4;
+        lamp.add(lantern);
+        const cap = new Mesh(new ConeGeometry(0.42, 0.32, 6), ironMat);
+        cap.position.y = 4.35;
+        lamp.add(cap);
+        const bow = new Mesh(new TorusGeometry(0.18, 0.06, 6, 10), bowMat);
+        bow.position.y = 3.2;
+        lamp.add(bow);
+        this.addGlowHalo(lamp, 16765565, 3.4, 0, 4, 0, 0.65);
+        lamp.position.set(lx, 0, lz);
+        this.scene.add(lamp);
+        this.lamppostCount += 1;
+      }
+      const snowMat = new MeshStandardMaterial({ color: 16251903, roughness: 0.8 });
+      const hatMat = new MeshStandardMaterial({ color: 2042167, roughness: 0.7 });
+      const carrotMat = new MeshStandardMaterial({ color: 16743209, roughness: 0.5 });
+      const snowmenCoords = [
+        [-9, 10, 0.4],
+        [9.5, 9.5, -0.4],
+        [-26, -12, 0.8],
+        [27, -10, -0.7],
+        [14, 24, -1.2],
+        [-8, -33, 0.3]
+      ];
+      for (const [sx, sz, rot] of snowmenCoords) {
+        const sm = new Group();
+        const b1 = new Mesh(new SphereGeometry(0.72, 12, 10), snowMat);
+        b1.position.y = 0.65;
+        b1.castShadow = true;
+        sm.add(b1);
+        const b2 = new Mesh(new SphereGeometry(0.52, 12, 10), snowMat);
+        b2.position.y = 1.55;
+        b2.castShadow = true;
+        sm.add(b2);
+        const head = new Mesh(new SphereGeometry(0.36, 12, 10), snowMat);
+        head.position.y = 2.25;
+        sm.add(head);
+        const scarf = new Mesh(new TorusGeometry(0.34, 0.09, 6, 12), bowMat);
+        scarf.rotation.x = Math.PI / 2;
+        scarf.position.y = 1.92;
+        sm.add(scarf);
+        const nose = new Mesh(new ConeGeometry(0.08, 0.38, 6), carrotMat);
+        nose.rotation.x = Math.PI / 2;
+        nose.position.set(0, 2.25, 0.42);
+        sm.add(nose);
+        const brim = new Mesh(new CylinderGeometry(0.45, 0.45, 0.08, 12), hatMat);
+        brim.position.y = 2.58;
+        sm.add(brim);
+        const crown = new Mesh(new CylinderGeometry(0.28, 0.3, 0.45, 12), hatMat);
+        crown.position.y = 2.84;
+        sm.add(crown);
+        sm.position.set(sx, 0, sz);
+        sm.rotation.y = rot;
+        this.scene.add(sm);
+        this.snowmanCount += 1;
+      }
     }
     buildJingleBellSquare() {
       const group = new Group();
       group.position.set(-34, 0, -22);
       group.rotation.y = Math.PI * 0.25;
-      const pillarMat = new MeshStandardMaterial({ color: 13116728, roughness: 0.55 });
+      const pillarMat = new MeshStandardMaterial({ color: 13116728, roughness: 0.45 });
       for (const px of [-4.8, 4.8]) {
-        const pillar = new Mesh(new CylinderGeometry(0.45, 0.55, 6.2, 10), pillarMat);
+        const pillar = new Mesh(new CylinderGeometry(0.45, 0.58, 6.2, 12), pillarMat);
         pillar.position.set(px, 3.1, 0);
+        pillar.castShadow = true;
         group.add(pillar);
       }
       const beam = new Mesh(
-        new BoxGeometry(10.6, 0.75, 0.8),
-        new MeshStandardMaterial({ color: 16765276, metalness: 0.3, roughness: 0.35 })
+        new BoxGeometry(10.6, 0.78, 0.85),
+        new MeshStandardMaterial({ color: 16765276, metalness: 0.4, roughness: 0.3 })
       );
       beam.position.set(0, 6.2, 0);
+      beam.castShadow = true;
       group.add(beam);
       const rudolphTex = loadPhotoTexture("img/rudolph_jingle.jpg");
       const marquee = new Mesh(
@@ -30652,20 +32833,25 @@ void main() {
       );
       marquee.position.set(0, 8.7, 0);
       group.add(marquee);
+      this.addGlowHalo(group, 16730972, 5.2, 0, 8.5, 0.4, 0.45);
       const barn = new Group();
       barn.position.set(-7.2, 0, -2.5);
+      const greenWood = createWoodLogTexture("#2d7a47");
       const barnBody = new Mesh(
         new BoxGeometry(5.6, 4.2, 4.8),
-        new MeshStandardMaterial({ color: 2984526, roughness: 0.7 })
+        new MeshStandardMaterial({ color: 16777215, map: greenWood, roughness: 0.72 })
       );
       barnBody.position.y = 2.1;
+      barnBody.castShadow = true;
+      barnBody.receiveShadow = true;
       barn.add(barnBody);
       const barnRoof = new Mesh(
-        new ConeGeometry(4.4, 2.4, 4),
+        new ConeGeometry(4.5, 2.4, 4),
         new MeshStandardMaterial({ color: 16251903, roughness: 0.85 })
       );
       barnRoof.position.y = 5.3;
       barnRoof.rotation.y = Math.PI / 4;
+      barnRoof.castShadow = true;
       barn.add(barnRoof);
       const hippoTex = loadPhotoTexture("img/christmas_hippo.jpg");
       const hippoPoster = new Mesh(
@@ -30682,13 +32868,14 @@ void main() {
         [-5.2, 0.7, 1.5, 1.2],
         [-8.3, 0.8, 1.4, 1.3]
       ]) {
-        const mound = new Mesh(new SphereGeometry(r, 10, 8), snowMat);
+        const mound = new Mesh(new SphereGeometry(r, 12, 10), snowMat);
         mound.position.set(dx, dy, dz);
+        mound.castShadow = true;
         drift.add(mound);
       }
       group.add(drift);
       this.hippoSnowdrift = drift;
-      const glow = new PointLight(16726860, 12, 24);
+      const glow = new PointLight(16726860, 12, 26);
       glow.position.set(0, 5.5, 2.5);
       group.add(glow);
       this.rudolphNoseLight = glow;
@@ -30698,28 +32885,37 @@ void main() {
       const group = new Group();
       group.position.set(43.5, 0, -4);
       group.rotation.y = -Math.PI * 0.5;
+      const woodTex = createWoodLogTexture("#8f582a");
       const cabin = new Mesh(
         new BoxGeometry(6.8, 4.6, 5.6),
-        new MeshStandardMaterial({ color: 9262372, roughness: 0.85 })
+        new MeshStandardMaterial({ color: 16777215, map: woodTex, roughness: 0.82 })
       );
       cabin.position.y = 2.3;
+      cabin.castShadow = true;
+      cabin.receiveShadow = true;
       group.add(cabin);
-      const roof = new Mesh(
-        new ConeGeometry(5.5, 2.8, 4),
-        new MeshStandardMaterial({ color: 15923199, roughness: 0.9 })
+      const porch = new Mesh(
+        new BoxGeometry(7.2, 0.35, 2.4),
+        new MeshStandardMaterial({ color: 7028253, roughness: 0.85 })
       );
-      roof.position.y = 5.8;
+      porch.position.set(0, 0.18, 3.8);
+      porch.receiveShadow = true;
+      group.add(porch);
+      const roof = new Mesh(
+        new ConeGeometry(5.7, 2.9, 4),
+        new MeshStandardMaterial({ color: 16054783, roughness: 0.88 })
+      );
+      roof.position.y = 5.85;
       roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
       group.add(roof);
-      const winMat = new MeshStandardMaterial({
-        color: 16769674,
-        emissive: 16758579,
-        emissiveIntensity: 1
-      });
-      for (const wx of [-1.7, 1.7]) {
-        const win = new Mesh(new PlaneGeometry(1.3, 1.3), winMat);
+      const winTex = createWindowPaneTexture();
+      const winMat = new MeshBasicMaterial({ map: winTex });
+      for (const wx of [-1.75, 1.75]) {
+        const win = new Mesh(new PlaneGeometry(1.4, 1.4), winMat);
         win.position.set(wx, 2.5, 2.84);
         group.add(win);
+        this.addGlowHalo(group, 16762967, 2.6, wx, 2.5, 3, 0.42);
       }
       const chimney = new Mesh(
         new BoxGeometry(1, 2.8, 1),
@@ -30740,9 +32936,9 @@ void main() {
         new PlaneGeometry(4.6, 1.7),
         new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
       );
-      sign.position.set(0, 4.3, 3);
+      sign.position.set(0, 4.3, 3.05);
       group.add(sign);
-      const warm = new PointLight(16757836, 14, 22);
+      const warm = new PointLight(16757836, 16, 24);
       warm.position.set(0, 3.6, 5.2);
       group.add(warm);
       this.scene.add(group);
@@ -30752,24 +32948,25 @@ void main() {
       group.position.set(26.5, 0, 32);
       group.rotation.y = -Math.PI * 0.75;
       const crystalMat = new MeshStandardMaterial({
-        color: 6480639,
-        emissive: 1474744,
-        emissiveIntensity: 0.6,
-        roughness: 0.15,
-        metalness: 0.25,
+        color: 7137535,
+        emissive: 1211064,
+        emissiveIntensity: 0.65,
+        roughness: 0.12,
+        metalness: 0.35,
         transparent: true,
-        opacity: 0.86
+        opacity: 0.88
       });
       for (const [x, y, z, r, h] of [
-        [-4.6, 3.4, 0, 1.3, 6.8],
-        [-2.6, 4.7, -0.4, 1.1, 8.2],
-        [2.6, 4.7, -0.4, 1.1, 8.2],
-        [4.6, 3.4, 0, 1.3, 6.8],
-        [0, 6.5, -1.2, 1.5, 4.2]
+        [-4.6, 3.4, 0, 1.35, 7],
+        [-2.6, 4.7, -0.4, 1.15, 8.4],
+        [2.6, 4.7, -0.4, 1.15, 8.4],
+        [4.6, 3.4, 0, 1.35, 7],
+        [0, 6.6, -1.2, 1.6, 4.4]
       ]) {
         const crystal = new Mesh(new OctahedronGeometry(r, 0), crystalMat);
         crystal.scale.set(1, h / (r * 2), 1);
         crystal.position.set(x, y, z);
+        crystal.castShadow = true;
         group.add(crystal);
       }
       const iceWall = new Mesh(
@@ -30778,6 +32975,7 @@ void main() {
           color: 10875903,
           emissive: 3718648,
           emissiveIntensity: 0.55,
+          roughness: 0.15,
           transparent: true,
           opacity: 0.76
         })
@@ -30789,44 +32987,41 @@ void main() {
       const stoneMat = new MeshStandardMaterial({
         color: 12884991,
         emissive: 9067765,
-        emissiveIntensity: 1,
-        roughness: 0.2
+        emissiveIntensity: 1.05,
+        roughness: 0.18
       });
       for (let i = 0; i < 4; i += 1) {
-        const stone = new Mesh(new CylinderGeometry(1.15, 1, 0.28, 8), stoneMat);
+        const stone = new Mesh(new CylinderGeometry(1.15, 1, 0.3, 8), stoneMat);
         stone.position.set(26.2 + (i % 2 === 0 ? -0.4 : 0.4), 0.32, 35.6 + i * 1.45);
         bridge.add(stone);
       }
       bridge.visible = false;
       this.scene.add(bridge);
       this.psychicBridgeGroup = bridge;
-      const signTex = createSignTexture(
-        "CRYSTAL ICE CAVERN",
-        "Charmander, Jigglypuff & Mewtwo",
-        "#52d6ff"
-      );
+      const signTex = createSignTexture("CRYSTAL ICE CAVERN", "Charmander, Jigglypuff & Mewtwo", "#52d6ff");
       const sign = new Mesh(
         new PlaneGeometry(5, 1.8),
         new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
       );
       sign.position.set(0, 7.6, 0.4);
       group.add(sign);
-      const iceLight = new PointLight(5428991, 15, 24);
+      const iceLight = new PointLight(5428991, 16, 26);
       iceLight.position.set(0, 4.5, 2.5);
       group.add(iceLight);
       this.scene.add(group);
     }
-    buildSantasWorkshopAndGrinchPeak() {
+    buildSantasWorkshopAndSleigh() {
       const workshop = new Group();
       workshop.position.set(0, 0, -42);
       const candyTex = createCandyStripeTexture();
-      const candyMat = new MeshStandardMaterial({ color: 16777215, map: candyTex, roughness: 0.4 });
+      const candyMat = new MeshStandardMaterial({ color: 16777215, map: candyTex, roughness: 0.35 });
       for (const px of [-5.2, 5.2]) {
-        const pillar = new Mesh(new CylinderGeometry(0.65, 0.72, 6.8, 12), candyMat);
+        const pillar = new Mesh(new CylinderGeometry(0.65, 0.72, 6.8, 14), candyMat);
         pillar.position.set(px, 3.4, 0);
+        pillar.castShadow = true;
         workshop.add(pillar);
       }
-      const archSignTex = createSignTexture("SANTA'S WORKSHOP", "North Pole Sleigh Gate", "#ff6f91");
+      const archSignTex = createSignTexture("SANTA'S WORKSHOP", "Act 4: Sleigh Launchpad", "#ff6f91");
       const archSign = new Mesh(
         new PlaneGeometry(9.6, 2.4),
         new MeshBasicMaterial({ color: 16777215, map: archSignTex, side: DoubleSide })
@@ -30846,48 +33041,137 @@ void main() {
       gate.position.set(0, 2.6, 0);
       workshop.add(gate);
       this.santaBlizzardGate = gate;
+      const redWood = createWoodLogTexture("#a82032");
       const building = new Mesh(
-        new BoxGeometry(9.2, 5.4, 6.4),
-        new MeshStandardMaterial({ color: 12066866, roughness: 0.65 })
+        new BoxGeometry(10, 5.6, 6.6),
+        new MeshStandardMaterial({ color: 16777215, map: redWood, roughness: 0.7 })
       );
-      building.position.set(0, 2.7, -10);
+      building.position.set(0, 2.8, -13);
+      building.castShadow = true;
       workshop.add(building);
+      const winTex = createWindowPaneTexture();
+      const winMat = new MeshBasicMaterial({ map: winTex });
+      for (const wx of [-2.8, 0, 2.8]) {
+        const win = new Mesh(new PlaneGeometry(1.5, 1.5), winMat);
+        win.position.set(wx, 3, -9.66);
+        workshop.add(win);
+      }
       const roof = new Mesh(
-        new ConeGeometry(7.2, 3.2, 4),
+        new ConeGeometry(7.8, 3.4, 4),
         new MeshStandardMaterial({ color: 16186111, roughness: 0.85 })
       );
-      roof.position.set(0, 6.9, -10);
+      roof.position.set(0, 7.2, -13);
       roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
       workshop.add(roof);
-      const warm = new PointLight(16748451, 15, 26);
+      const warm = new PointLight(16748451, 18, 28);
       warm.position.set(0, 5.4, 2.5);
       workshop.add(warm);
       this.scene.add(workshop);
-      const peakGroup = new Group();
-      peakGroup.position.set(0, 0, -78);
-      const mountain = new Mesh(
-        new ConeGeometry(22, 34, 7),
-        new MeshStandardMaterial({ color: 3097443, roughness: 0.9 })
+      const sleigh = new Group();
+      const sleighRed = new MeshStandardMaterial({ color: 14229554, metalness: 0.25, roughness: 0.3 });
+      const sleighGold = new MeshStandardMaterial({
+        color: 16765276,
+        metalness: 0.65,
+        roughness: 0.25,
+        emissive: 9068032,
+        emissiveIntensity: 0.35
+      });
+      for (const rx of [-1.25, 1.25]) {
+        const runner = new Mesh(new BoxGeometry(0.16, 0.16, 4.4), sleighGold);
+        runner.position.set(rx, 0.25, 0);
+        runner.castShadow = true;
+        sleigh.add(runner);
+        const curl = new Mesh(new TorusGeometry(0.45, 0.08, 8, 12, Math.PI), sleighGold);
+        curl.rotation.y = Math.PI / 2;
+        curl.position.set(rx, 0.7, -2.1);
+        sleigh.add(curl);
+      }
+      const hull = new Mesh(new BoxGeometry(2.5, 1.1, 3.6), sleighRed);
+      hull.position.set(0, 1, 0.1);
+      hull.castShadow = true;
+      sleigh.add(hull);
+      const backrest = new Mesh(new BoxGeometry(2.5, 1.1, 0.32), sleighRed);
+      backrest.position.set(0, 1.85, 1.75);
+      backrest.rotation.x = 0.2;
+      sleigh.add(backrest);
+      const giftSack = new Mesh(
+        new SphereGeometry(0.95, 12, 10),
+        new MeshStandardMaterial({ color: 9190184, roughness: 0.85 })
       );
-      mountain.position.y = 17;
-      peakGroup.add(mountain);
+      giftSack.position.set(0, 1.8, 0.8);
+      sleigh.add(giftSack);
+      this.addGlowHalo(sleigh, 16766826, 4.2, 0, 1.6, 0, 0.48);
+      sleigh.position.set(0, 0, -46.5);
+      this.scene.add(sleigh);
+      this.santaSleighGroup = sleigh;
+    }
+    buildMtGrinchSummitArena() {
+      const arena = new Group();
+      const mountain = new Mesh(
+        new ConeGeometry(28, 40, 8),
+        new MeshStandardMaterial({ color: 2505564, roughness: 0.9 })
+      );
+      mountain.position.set(0, 18, -118);
+      arena.add(mountain);
       const snowCap = new Mesh(
-        new ConeGeometry(9.5, 13, 7),
+        new ConeGeometry(12, 16, 8),
         new MeshStandardMaterial({ color: 14677478, roughness: 0.8 })
       );
-      snowCap.position.y = 27.6;
-      peakGroup.add(snowCap);
-      const grinchLight = new PointLight(5435998, 32, 55);
-      grinchLight.position.set(0, 35, 6);
-      peakGroup.add(grinchLight);
-      const peakSignTex = createSignTexture("MT. GRINCH PEAK", "Act 5 Finale Summit", "#6ce86a");
+      snowCap.position.set(0, 31, -118);
+      arena.add(snowCap);
+      const pad = new Mesh(
+        new CylinderGeometry(16.5, 18.5, 0.4, 32),
+        new MeshStandardMaterial({ color: 15135999, roughness: 0.85 })
+      );
+      pad.position.set(0, 0.08, -94);
+      pad.receiveShadow = true;
+      arena.add(pad);
+      const fortMat = new MeshStandardMaterial({ color: 13363420, roughness: 0.72 });
+      const wall = new Mesh(new BoxGeometry(11.5, 2.8, 2), fortMat);
+      wall.position.set(0, 1.4, -104.5);
+      wall.castShadow = true;
+      arena.add(wall);
+      for (const bx of [-4.6, -2.3, 0, 2.3, 4.6]) {
+        const merlon = new Mesh(new BoxGeometry(1.3, 1, 2.1), fortMat);
+        merlon.position.set(bx, 3.2, -104.5);
+        arena.add(merlon);
+      }
+      const cannon = new Group();
+      cannon.position.set(3.6, 2.6, -103.5);
+      const barrel = new Mesh(
+        new CylinderGeometry(0.42, 0.58, 2.6, 12),
+        new MeshStandardMaterial({ color: 4170573, metalness: 0.3, roughness: 0.4 })
+      );
+      barrel.rotation.x = Math.PI / 2 - 0.18;
+      cannon.add(barrel);
+      arena.add(cannon);
+      this.grinchFortCannon = cannon;
+      const heart = new Mesh(
+        new OctahedronGeometry(1.85, 1),
+        new MeshStandardMaterial({
+          color: 16726891,
+          emissive: 16719706,
+          emissiveIntensity: 1.6,
+          roughness: 0.2
+        })
+      );
+      heart.position.set(0, 6.2, -104);
+      heart.visible = false;
+      this.addGlowHalo(heart, 16735370, 7.5, 0, 0, 0, 0.85);
+      arena.add(heart);
+      this.grinchHeartMesh = heart;
+      const grinchLight = new PointLight(5435998, 28, 52);
+      grinchLight.position.set(0, 10, -102);
+      arena.add(grinchLight);
+      const peakSignTex = createSignTexture("MT. GRINCH PEAK", "Grouch-O-Matic Snow Fort", "#6ce86a");
       const peakSign = new Mesh(
-        new PlaneGeometry(11, 3.6),
+        new PlaneGeometry(9.6, 3.2),
         new MeshBasicMaterial({ color: 16777215, map: peakSignTex, side: DoubleSide })
       );
-      peakSign.position.set(0, 26, 10.5);
-      peakGroup.add(peakSign);
-      this.scene.add(peakGroup);
+      peakSign.position.set(0, 8.6, -106.5);
+      arena.add(peakSign);
+      this.scene.add(arena);
     }
     buildCharacterCast() {
       const specs = [
@@ -30897,29 +33181,28 @@ void main() {
         ["jigglypuff", 23, 2.1, 31.8, 2.1],
         ["snow_golem", 26.2, 2.15, 34.4, 2.9],
         ["mewtwo", 28.8, 2.45, 36.2, 3],
-        ["santa", 0, 2.1, -46.2, 3],
-        ["grinch", 0, 29, -68, 4.8]
+        ["santa", 0, 2.1, -50.2, 3],
+        ["grinch", 0, 4.8, -104.2, 4.2]
       ];
       for (const [id, x, y, z, scale] of specs) {
         const tex = createCharacterBillboardTexture(id);
         const mesh = new Mesh(
           new PlaneGeometry(scale * 0.85, scale),
-          new MeshBasicMaterial({
-            color: 16777215,
-            map: tex,
-            transparent: true,
-            side: DoubleSide
-          })
+          new MeshBasicMaterial({ color: 16777215, map: tex, transparent: true, side: DoubleSide })
         );
         mesh.position.set(x, y, z);
         this.scene.add(mesh);
-        this.charBillboards.set(id, mesh);
+        const shadow = this.createContactShadow(scale * 0.45);
+        shadow.position.set(x, 0.05, z);
+        this.scene.add(shadow);
+        this.charBillboards.set(id, { mesh, shadow });
       }
     }
     animateCastBillboards(sim) {
       const camX = this.camera.position.x;
       const camZ = this.camera.position.z;
-      for (const [id, mesh] of this.charBillboards) {
+      for (const [id, entry] of this.charBillboards) {
+        const { mesh, shadow } = entry;
         if (id === "tom" || id === "jerry") {
           if (sim.questBStage === "scan_porch" || sim.questBStage === "pop_lever") {
             const angle = sim.elapsed * 1.9 + (id === "jerry" ? 0.9 : 0);
@@ -30940,7 +33223,12 @@ void main() {
           mesh.position.y = baseY + Math.sin(sim.elapsed * 2.6 + (id === "mewtwo" ? 1 : 0)) * 0.28;
         } else if (id === "charmander") {
           mesh.position.y = 1.65 + Math.abs(Math.sin(sim.elapsed * 4.2)) * 0.16;
+        } else if (id === "grinch") {
+          mesh.position.x = Math.sin(sim.elapsed * 1.4) * (sim.finaleUnlocked ? 0.4 : 2.6);
+          mesh.position.y = 4.7 + Math.abs(Math.sin(sim.elapsed * 3.8)) * 0.35;
         }
+        shadow.position.x = mesh.position.x;
+        shadow.position.z = mesh.position.z;
         if (id !== "snow_golem" || sim.questCStage !== "find_star" && sim.questCStage !== "complete") {
           mesh.lookAt(camX, mesh.position.y, camZ);
         }
@@ -30955,7 +33243,7 @@ void main() {
           new MeshBasicMaterial({
             color: lm.beaconColor,
             transparent: true,
-            opacity: 0.18,
+            opacity: 0.16,
             depthWrite: false
           })
         );
@@ -30964,61 +33252,246 @@ void main() {
       }
     }
     buildCompanions() {
+      const whiteTrim = new MeshStandardMaterial({ color: 16317439, roughness: 0.8 });
+      const bootMat = new MeshStandardMaterial({ color: 3876376, roughness: 0.85 });
+      const pantsMat = new MeshStandardMaterial({ color: 1976635, roughness: 0.8 });
+      const skinMat = new MeshStandardMaterial({ color: 16766392, roughness: 0.6 });
+      const packMat = new MeshStandardMaterial({ color: 9065256, roughness: 0.78 });
+      const legGeo = new CylinderGeometry(0.11, 0.1, 0.56, 8);
+      const bootGeo = new BoxGeometry(0.22, 0.18, 0.34);
+      this.heroLeftLeg.position.set(-0.18, 0.62, 0);
+      const lLegMesh = new Mesh(legGeo, pantsMat);
+      lLegMesh.position.y = -0.26;
+      lLegMesh.castShadow = true;
+      const lBoot = new Mesh(bootGeo, bootMat);
+      lBoot.position.set(0, -0.52, 0.05);
+      this.heroLeftLeg.add(lLegMesh, lBoot);
+      this.activeHeroGroup.add(this.heroLeftLeg);
+      this.heroRightLeg.position.set(0.18, 0.62, 0);
+      const rLegMesh = new Mesh(legGeo, pantsMat);
+      rLegMesh.position.y = -0.26;
+      rLegMesh.castShadow = true;
+      const rBoot = new Mesh(bootGeo, bootMat);
+      rBoot.position.set(0, -0.52, 0.05);
+      this.heroRightLeg.add(rLegMesh, rBoot);
+      this.activeHeroGroup.add(this.heroRightLeg);
+      const torso = new Mesh(new CylinderGeometry(0.32, 0.44, 0.86, 12), this.heroCoatMat);
+      torso.position.y = 1.02;
+      torso.castShadow = true;
+      this.activeHeroGroup.add(torso);
+      const hem = new Mesh(new TorusGeometry(0.42, 0.075, 8, 16), whiteTrim);
+      hem.rotation.x = Math.PI / 2;
+      hem.position.y = 0.62;
+      this.activeHeroGroup.add(hem);
+      const backpack = new Mesh(new BoxGeometry(0.46, 0.54, 0.24), packMat);
+      backpack.position.set(0, 1.06, -0.36);
+      backpack.castShadow = true;
+      this.activeHeroGroup.add(backpack);
+      const packBuckle = new Mesh(
+        new BoxGeometry(0.16, 0.1, 0.06),
+        new MeshStandardMaterial({ color: 16766826, metalness: 0.5, roughness: 0.3 })
+      );
+      packBuckle.position.set(0, 1.12, -0.49);
+      this.activeHeroGroup.add(packBuckle);
+      const scarfRing = new Mesh(new TorusGeometry(0.28, 0.09, 8, 16), this.heroScarfMat);
+      scarfRing.rotation.x = Math.PI / 2;
+      scarfRing.position.y = 1.44;
+      this.activeHeroGroup.add(scarfRing);
+      const scarfTail = new Mesh(new BoxGeometry(0.16, 0.44, 0.08), this.heroScarfMat);
+      scarfTail.position.set(0.14, 1.24, -0.48);
+      scarfTail.rotation.z = -0.18;
+      this.activeHeroGroup.add(scarfTail);
+      const heroHead = new Mesh(new SphereGeometry(0.29, 14, 12), skinMat);
+      heroHead.position.y = 1.72;
+      heroHead.castShadow = true;
+      this.activeHeroGroup.add(heroHead);
+      const beanieBrim = new Mesh(new TorusGeometry(0.28, 0.075, 8, 16), whiteTrim);
+      beanieBrim.rotation.x = Math.PI / 2;
+      beanieBrim.position.y = 1.88;
+      this.activeHeroGroup.add(beanieBrim);
+      const beanieTop = new Mesh(new ConeGeometry(0.3, 0.46, 12), this.heroCoatMat);
+      beanieTop.position.set(0, 2.12, -0.04);
+      beanieTop.rotation.x = -0.14;
+      beanieTop.castShadow = true;
+      this.activeHeroGroup.add(beanieTop);
+      const heroPom = new Mesh(new SphereGeometry(0.11, 10, 8), whiteTrim);
+      heroPom.position.set(0, 2.36, -0.09);
+      this.activeHeroGroup.add(heroPom);
+      const armGeo = new CylinderGeometry(0.09, 0.09, 0.56, 8);
+      const mittenGeo = new SphereGeometry(0.12, 8, 8);
+      this.heroLeftArm.position.set(-0.42, 1.32, 0);
+      const lArmMesh = new Mesh(armGeo, this.heroCoatMat);
+      lArmMesh.position.y = -0.24;
+      const lMitten = new Mesh(mittenGeo, this.heroScarfMat);
+      lMitten.position.y = -0.52;
+      this.heroLeftArm.add(lArmMesh, lMitten);
+      this.activeHeroGroup.add(this.heroLeftArm);
+      this.heroRightArm.position.set(0.42, 1.32, 0);
+      const rArmMesh = new Mesh(armGeo, this.heroCoatMat);
+      rArmMesh.position.y = -0.24;
+      const rMitten = new Mesh(mittenGeo, this.heroScarfMat);
+      rMitten.position.y = -0.52;
+      this.heroRightArm.add(rArmMesh, rMitten);
+      const brassMat = new MeshStandardMaterial({ color: 15120460, metalness: 0.55, roughness: 0.3 });
+      const lanternCore = new Mesh(
+        new OctahedronGeometry(0.22, 0),
+        new MeshStandardMaterial({ color: 16774064, emissive: 16762941, emissiveIntensity: 1.7 })
+      );
+      const lanternCap = new Mesh(new ConeGeometry(0.22, 0.16, 6), brassMat);
+      lanternCap.position.y = 0.24;
+      this.johnLanternTool.add(lanternCore, lanternCap);
+      this.addGlowHalo(this.johnLanternTool, 16769149, 1.8, 0, 0, 0, 0.72);
+      this.johnLanternTool.position.set(0.05, -0.54, 0.34);
+      this.heroRightArm.add(this.johnLanternTool);
+      const candyTex = createCandyStripeTexture();
+      const barrel = new Mesh(
+        new CylinderGeometry(0.11, 0.13, 0.68, 10),
+        new MeshStandardMaterial({ color: 16777215, map: candyTex, roughness: 0.35 })
+      );
+      barrel.rotation.x = Math.PI / 2;
+      const muzzleSnow = new Mesh(
+        new SphereGeometry(0.15, 10, 8),
+        new MeshStandardMaterial({ color: 16777215, emissive: 9167615, emissiveIntensity: 1.1 })
+      );
+      muzzleSnow.position.z = 0.38;
+      this.lukeLauncherTool.add(barrel, muzzleSnow);
+      this.addGlowHalo(this.lukeLauncherTool, 9167615, 1.4, 0, 0, 0.38, 0.6);
+      this.lukeLauncherTool.position.set(0.06, -0.48, 0.34);
+      this.lukeLauncherTool.visible = false;
+      this.heroRightArm.add(this.lukeLauncherTool);
+      this.activeHeroGroup.add(this.heroRightArm);
+      this.activeHeroGroup.add(this.createContactShadow(0.75));
+      this.scene.add(this.activeHeroGroup);
       const saberTex = loadPhotoTexture("img/saber_side.jpg");
       const frame = new Mesh(
-        new BoxGeometry(1.72, 1.32, 0.1),
-        new MeshStandardMaterial({ color: 16766826, emissive: 12091156, emissiveIntensity: 0.45 })
+        new BoxGeometry(1.72, 1.32, 0.12),
+        new MeshStandardMaterial({ color: 16766826, emissive: 12091156, emissiveIntensity: 0.5 })
       );
       this.saberGroup.add(frame);
       const photo = new Mesh(
         new PlaneGeometry(1.56, 1.16),
         new MeshBasicMaterial({ color: 16777215, map: saberTex, side: DoubleSide })
       );
-      photo.position.z = 0.06;
+      photo.position.z = 0.07;
       this.saberGroup.add(photo);
+      this.addGlowHalo(this.saberGroup, 16769149, 2.4, 0, 0, -0.1, 0.4);
       this.scene.add(this.saberGroup);
-      const coat = new Mesh(
-        new CylinderGeometry(0.32, 0.46, 0.95, 10),
-        new MeshStandardMaterial({ color: 2508397, roughness: 0.7 })
-      );
-      coat.position.y = 0.65;
+      const coat = new Mesh(new CylinderGeometry(0.3, 0.42, 0.92, 10), this.brotherCoatMat);
+      coat.position.y = 0.68;
+      coat.castShadow = true;
       this.brotherGroup.add(coat);
       const scarf = new Mesh(new TorusGeometry(0.28, 0.09, 8, 14), this.brotherScarfMat);
       scarf.rotation.x = Math.PI / 2;
-      scarf.position.y = 1.12;
+      scarf.position.y = 1.16;
       this.brotherGroup.add(scarf);
-      const head = new Mesh(
-        new SphereGeometry(0.28, 12, 10),
-        new MeshStandardMaterial({ color: 16766392, roughness: 0.6 })
-      );
-      head.position.y = 1.42;
+      const head = new Mesh(new SphereGeometry(0.28, 12, 10), skinMat);
+      head.position.y = 1.46;
       this.brotherGroup.add(head);
-      const hat = new Mesh(new ConeGeometry(0.3, 0.42, 10), this.brotherScarfMat);
-      hat.position.y = 1.78;
+      const hat = new Mesh(new ConeGeometry(0.3, 0.42, 10), this.brotherCoatMat);
+      hat.position.y = 1.82;
       this.brotherGroup.add(hat);
-      const pom = new Mesh(
-        new SphereGeometry(0.09, 8, 8),
-        new MeshStandardMaterial({ color: 16777215 })
-      );
-      pom.position.y = 2;
+      const pom = new Mesh(new SphereGeometry(0.09, 8, 8), whiteTrim);
+      pom.position.y = 2.04;
       this.brotherGroup.add(pom);
+      this.brotherGroup.add(this.createContactShadow(0.65));
       this.scene.add(this.brotherGroup);
     }
     buildFallingSnow() {
-      const count = 260;
+      const count = 420;
       const positions = new Float32Array(count * 3);
       for (let i = 0; i < count; i += 1) {
-        positions[i * 3] = i * 73 % 130 - 65;
-        positions[i * 3 + 1] = i * 29 % 28 + 1;
-        positions[i * 3 + 2] = i * 107 % 130 - 65;
+        positions[i * 3] = i * 73 % 150 - 75;
+        positions[i * 3 + 1] = i * 29 % 30 + 1;
+        positions[i * 3 + 2] = i * 107 % 190 - 125;
       }
       const geo = new BufferGeometry();
       geo.setAttribute("position", new BufferAttribute(positions, 3));
+      const flakeTex = createSnowflakeParticleTexture();
       this.snowParticles = new Points(
         geo,
-        new PointsMaterial({ color: 16777215, size: 0.36, transparent: true, opacity: 0.85 })
+        new PointsMaterial({
+          color: 16777215,
+          map: flakeTex,
+          size: 0.55,
+          transparent: true,
+          opacity: 0.88,
+          depthWrite: false
+        })
       );
       this.scene.add(this.snowParticles);
+    }
+    spawnVfx(ev) {
+      if (ev.kind === "shockwave" || ev.kind === "combo_beam" || ev.kind === "heart_bloom") {
+        const ring = new Mesh(
+          new RingGeometry(0.45, 0.85, 24),
+          new MeshBasicMaterial({
+            color: ev.color,
+            transparent: true,
+            opacity: 0.9,
+            side: DoubleSide,
+            blending: AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        ring.rotation.x = ev.kind === "combo_beam" ? 0 : -Math.PI / 2;
+        ring.position.set(ev.x, ev.y, ev.z);
+        this.scene.add(ring);
+        this.shockwaves.push({
+          mesh: ring,
+          life: 0,
+          maxLife: ev.kind === "heart_bloom" ? 1.4 : 0.75,
+          maxScale: ev.scale ?? 6
+        });
+      }
+      const count = ev.kind === "heart_bloom" ? 28 : ev.kind === "combo_beam" ? 22 : 12;
+      const mat = new MeshBasicMaterial({ color: ev.color });
+      const geo = new OctahedronGeometry(ev.kind === "combo_beam" ? 0.24 : 0.16, 0);
+      for (let i = 0; i < count; i += 1) {
+        const mesh = new Mesh(geo, mat);
+        mesh.position.set(ev.x, ev.y, ev.z);
+        const angle = i / count * Math.PI * 2;
+        const spd = 3.2 + i % 4 * 1.6;
+        this.scene.add(mesh);
+        this.burstParticles.push({
+          mesh,
+          vx: Math.cos(angle) * spd,
+          vy: 2.5 + i % 3 * 1.9,
+          vz: Math.sin(angle) * spd,
+          life: 0,
+          maxLife: 0.65 + i % 3 * 0.2
+        });
+      }
+    }
+    updateVfx(dt) {
+      const aliveP = [];
+      for (const p of this.burstParticles) {
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.scene.remove(p.mesh);
+          continue;
+        }
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.vy -= 7.5 * dt;
+        p.mesh.rotation.y += dt * 6;
+        p.mesh.scale.setScalar(Math.max(0.05, 1 - p.life / p.maxLife));
+        aliveP.push(p);
+      }
+      this.burstParticles = aliveP;
+      const aliveR = [];
+      for (const r of this.shockwaves) {
+        r.life += dt;
+        if (r.life >= r.maxLife) {
+          this.scene.remove(r.mesh);
+          continue;
+        }
+        const t = r.life / r.maxLife;
+        r.mesh.scale.setScalar(0.5 + t * r.maxScale);
+        r.mesh.material.opacity = (1 - t) * 0.85;
+        aliveR.push(r);
+      }
+      this.shockwaves = aliveR;
     }
     rebuildPawprints(sim) {
       while (this.pawGroup.children.length > 0) {
@@ -31038,7 +33511,7 @@ void main() {
         );
         mesh.rotation.x = -Math.PI / 2;
         mesh.rotation.z = -node.angle;
-        mesh.position.set(node.x, 0.06, node.z);
+        mesh.position.set(node.x, 0.12, node.z);
         this.pawGroup.add(mesh);
         this.pawMeshes.push(mesh);
       }
@@ -31050,18 +33523,14 @@ void main() {
           mesh = new Group();
           const star = new Mesh(
             new OctahedronGeometry(0.52, 0),
-            new MeshStandardMaterial({ color: 16770672, emissive: 16760614, emissiveIntensity: 0.9 })
+            new MeshStandardMaterial({ color: 16770672, emissive: 16760614, emissiveIntensity: 0.95 })
           );
           mesh.add(star);
-          const halo = new Mesh(
-            new TorusGeometry(0.7, 0.06, 8, 18),
-            new MeshBasicMaterial({ color: 16774064, transparent: true, opacity: 0.7 })
-          );
-          mesh.add(halo);
+          this.addGlowHalo(mesh, 16769149, 2.2, 0, 0, 0, 0.6);
           this.scene.add(mesh);
           this.snowflakeMeshes.set(sf.id, mesh);
         }
-        mesh.visible = sf.revealed && !sf.collected;
+        mesh.visible = sim.phase === "explore" && sf.revealed && !sf.collected;
         if (mesh.visible) {
           mesh.position.set(sf.x, sf.y + Math.sin(sim.elapsed * 3.2 + sf.x) * 0.22, sf.z);
           mesh.rotation.y = sim.elapsed * 1.8;
@@ -31077,22 +33546,22 @@ void main() {
         case "snow_mound":
           color = 15464191;
           emissive = 7055103;
-          geo = new SphereGeometry(0.95, 10, 8);
+          geo = new SphereGeometry(0.95, 12, 10);
           break;
         case "bell":
           color = 16765516;
           emissive = 12091136;
-          geo = new ConeGeometry(0.72, 1.2, 10);
+          geo = new ConeGeometry(0.72, 1.2, 12);
           break;
         case "porch_track":
           color = 16762967;
           emissive = 11889920;
-          geo = new CylinderGeometry(0.7, 0.7, 0.2, 12);
+          geo = new CylinderGeometry(0.7, 0.7, 0.22, 14);
           break;
         case "trap_lever":
           color = 16728151;
           emissive = 10031652;
-          geo = new CylinderGeometry(0.28, 0.28, 1.7, 10);
+          geo = new CylinderGeometry(0.28, 0.28, 1.75, 10);
           break;
         case "peace_table":
           color = 16769162;
@@ -31114,15 +33583,55 @@ void main() {
           emissive = 6333946;
           geo = new OctahedronGeometry(0.74, 0);
           break;
+        case "toy_gear":
+          color = 16766826;
+          emissive = 11037440;
+          geo = new TorusGeometry(0.74, 0.22, 8, 8);
+          break;
+        case "sleigh_latch":
+          color = 9167615;
+          emissive = 1804489;
+          geo = new OctahedronGeometry(0.58, 0);
+          break;
+        case "grinch_cloud":
+          color = 7793516;
+          emissive = 2918952;
+          geo = new SphereGeometry(0.82, 10, 8);
+          break;
+        case "grinch_cannon":
+          color = 16766826;
+          emissive = 11889408;
+          geo = new TorusGeometry(0.95, 0.18, 8, 16);
+          break;
       }
       const glowMat = new MeshStandardMaterial({
         color,
         emissive,
         emissiveIntensity: 0.65,
-        roughness: 0.25
+        roughness: 0.24,
+        metalness: t.kind === "bell" || t.kind === "toy_gear" ? 0.45 : 0.1
       });
       const body = new Mesh(geo, glowMat);
       group.add(body);
+      if (t.kind === "bell") {
+        const clapper = new Mesh(
+          new SphereGeometry(0.24, 8, 8),
+          new MeshStandardMaterial({ color: 16773017, metalness: 0.5 })
+        );
+        clapper.position.y = -0.62;
+        group.add(clapper);
+      } else if (t.kind === "grinch_cloud") {
+        for (const [px, py, pz, pr] of [
+          [-0.65, -0.1, 0.1, 0.58],
+          [0.65, -0.1, -0.1, 0.58],
+          [0, 0.35, 0, 0.55]
+        ]) {
+          const puff = new Mesh(new SphereGeometry(pr, 8, 8), glowMat);
+          puff.position.set(px, py, pz);
+          group.add(puff);
+        }
+      }
+      this.addGlowHalo(group, color, 2.2, 0, 0, 0, 0.45);
       group.position.set(t.x, t.y, t.z);
       this.scene.add(group);
       return { group, glowMat };
@@ -31134,37 +33643,32 @@ void main() {
           entry = this.createTargetMesh(t);
           this.targetMeshes.set(t.id, entry);
         }
-        entry.group.visible = t.visible;
-        if (!t.visible) continue;
+        const show = t.visible && !(t.kind === "grinch_cloud" && t.activated);
+        entry.group.visible = show;
+        if (!show) continue;
+        entry.group.position.set(t.x, t.y, t.z);
         const isLocked = sim.aimTargetId === t.id;
         const swing = t.pulseTimer > 0 ? Math.sin(sim.elapsed * 18) * 0.25 * Math.min(1, t.pulseTimer) : 0;
         entry.group.rotation.z = swing;
         if (t.kind !== "peace_table" && t.kind !== "snow_mound") {
-          entry.group.rotation.y = sim.elapsed * (t.activated ? 2.4 : 0.8);
+          entry.group.rotation.y = sim.elapsed * (t.activated ? 2.6 : 0.85);
         }
         if (t.kind === "bell" && sim.questAStage === "ring_bells" && t.orderIndex === sim.bellNextOrder) {
           entry.glowMat.color.setHex(16773258);
           entry.glowMat.emissive.setHex(16758528);
-          entry.glowMat.emissiveIntensity = 1.3 + Math.sin(sim.elapsed * 7) * 0.35;
+          entry.glowMat.emissiveIntensity = 1.35 + Math.sin(sim.elapsed * 7) * 0.35;
         } else if (t.kind === "frosted_lantern" && t.activated) {
           entry.glowMat.color.setHex(16749099);
           entry.glowMat.emissive.setHex(16733184);
           entry.glowMat.emissiveIntensity = 1.5;
         } else if (t.kind === "star_pedestal" && t.revealed) {
-          if (t.isRealStar) {
-            entry.glowMat.color.setHex(16769126);
-            entry.glowMat.emissive.setHex(16758528);
-            entry.glowMat.emissiveIntensity = 1.6;
-          } else {
-            entry.glowMat.color.setHex(5424205);
-            entry.glowMat.emissive.setHex(2059808);
-            entry.glowMat.emissiveIntensity = 0.4;
-          }
+          entry.glowMat.color.setHex(t.isRealStar ? 16769126 : 5424205);
+          entry.glowMat.emissive.setHex(t.isRealStar ? 16758528 : 2059808);
+          entry.glowMat.emissiveIntensity = t.isRealStar ? 1.6 : 0.4;
         } else {
-          entry.glowMat.emissiveIntensity = t.activated ? 1.45 : isLocked ? 1.15 : 0.55;
+          entry.glowMat.emissiveIntensity = t.activated ? 1.45 : isLocked ? 1.2 : 0.55;
         }
-        const scale = isLocked ? 1.18 : t.activated ? 1.08 : 1;
-        entry.group.scale.setScalar(scale);
+        entry.group.scale.setScalar(isLocked ? 1.18 : t.activated ? 1.08 : 1);
       }
     }
     syncSnowballs(sim) {
@@ -31174,8 +33678,12 @@ void main() {
         let mesh = this.snowballMeshes.get(ball.id);
         if (!mesh) {
           mesh = new Mesh(
-            new SphereGeometry(0.28, 10, 8),
-            new MeshStandardMaterial({ color: 16777215, emissive: 9167615, emissiveIntensity: 0.85 })
+            new SphereGeometry(ball.superCharged ? 0.36 : 0.28, 10, 8),
+            new MeshStandardMaterial({
+              color: ball.superCharged ? 16774056 : 16777215,
+              emissive: ball.superCharged ? 16760612 : 9167615,
+              emissiveIntensity: 1.05
+            })
           );
           this.scene.add(mesh);
           this.snowballMeshes.set(ball.id, mesh);
@@ -31189,12 +33697,40 @@ void main() {
         }
       }
     }
+    syncGrinchTosses(sim) {
+      const activeIds = /* @__PURE__ */ new Set();
+      for (const item of sim.grinchTosses) {
+        activeIds.add(item.id);
+        let mesh = this.grinchTossMeshes.get(item.id);
+        if (!mesh) {
+          mesh = new Mesh(
+            item.kind === "sock" ? new CylinderGeometry(0.22, 0.28, 0.65, 8) : new SphereGeometry(0.38, 10, 8),
+            new MeshStandardMaterial({
+              color: item.kind === "sock" ? 16730972 : 9434501,
+              emissive: item.kind === "sock" ? 8000032 : 2521122,
+              emissiveIntensity: 0.65
+            })
+          );
+          this.scene.add(mesh);
+          this.grinchTossMeshes.set(item.id, mesh);
+        }
+        mesh.position.set(item.x, item.y, item.z);
+        mesh.rotation.x = sim.elapsed * 6;
+        mesh.rotation.z = sim.elapsed * 4;
+      }
+      for (const [id, mesh] of this.grinchTossMeshes) {
+        if (!activeIds.has(id)) {
+          this.scene.remove(mesh);
+          this.grinchTossMeshes.delete(id);
+        }
+      }
+    }
     animateSnowAndChimney(elapsed) {
       if (this.snowParticles) {
         const attr = this.snowParticles.geometry.getAttribute("position");
         for (let i = 0; i < attr.count; i += 1) {
           let y = attr.getY(i) - 0.045;
-          if (y < 0.4) y = 26;
+          if (y < 0.4) y = 28;
           const x = attr.getX(i) + Math.sin(elapsed + i) * 0.012;
           attr.setXYZ(i, x, y, attr.getZ(i));
         }
@@ -31239,6 +33775,13 @@ void main() {
 
   // christmas_game/ts/storage.ts
   var STORAGE_KEY = "christmas-fps-2026-v1";
+  var VALID_ACT4 = [
+    "locked",
+    "align_gears",
+    "pop_latches",
+    "ready_takeoff",
+    "complete"
+  ];
   function serializeSaveData(data) {
     return JSON.stringify(data);
   }
@@ -31249,6 +33792,7 @@ void main() {
       if (!parsed || typeof parsed !== "object" || parsed.version !== 1) {
         return null;
       }
+      const act4Stage = typeof parsed.act4Stage === "string" && VALID_ACT4.includes(parsed.act4Stage) ? parsed.act4Stage : "locked";
       return {
         version: 1,
         activeHero: parsed.activeHero === "luke" ? "luke" : "john",
@@ -31258,6 +33802,8 @@ void main() {
         squadUnlocked: Array.isArray(parsed.squadUnlocked) ? parsed.squadUnlocked : [],
         collectedSnowflakes: Array.isArray(parsed.collectedSnowflakes) ? parsed.collectedSnowflakes : [],
         santaGateUnlocked: parsed.santaGateUnlocked === true,
+        act4Stage,
+        finaleUnlocked: parsed.finaleUnlocked === true,
         soundMuted: parsed.soundMuted === true,
         speechEnabled: parsed.speechEnabled !== false
       };
@@ -31301,6 +33847,7 @@ void main() {
       this.pulseSwap = false;
       this.pulseInteract = false;
       this.pulseSaber = false;
+      this.pulseCombo = 0;
       this.joyActive = false;
       this.joyOriginX = 0;
       this.joyOriginY = 0;
@@ -31310,6 +33857,7 @@ void main() {
       this.lookLastX = 0;
       this.lookLastY = 0;
       this.lastSpokenText = "";
+      this.lastMusicPhase = "";
       this.hasSavedRun = false;
       this.lastTime = 0;
       this.rafId = 0;
@@ -31324,6 +33872,13 @@ void main() {
         for (const cue of this.sim.drainSounds()) {
           this.audio.play(cue);
         }
+        if (this.sim.phase === "tree_finale" && this.lastMusicPhase !== "tree_finale") {
+          this.music.selectSong("we_wish");
+        } else if (this.sim.currentZone === "jingle_square" && this.lastMusicPhase !== "jingle_square") {
+          this.music.selectSong("rudolph");
+        }
+        this.lastMusicPhase = this.sim.phase === "tree_finale" ? "tree_finale" : this.sim.currentZone;
+        this.music.tick();
         this.renderer.render(this.sim);
         if (this.hudCanvas) {
           drawFpsHudOverlay(this.hudCanvas, this.sim);
@@ -31333,6 +33888,7 @@ void main() {
       };
       this.sim = new ChristmasFpsSimulation();
       this.audio = new HolidayAudio();
+      this.music = new HolidayMusic();
       this.speech = new HolidaySpeech();
       this.glCanvas = el("scene3d");
       this.hudCanvas = el("hud2d");
@@ -31353,7 +33909,14 @@ void main() {
     }
     destroy() {
       if (this.rafId) cancelAnimationFrame(this.rafId);
+      this.music.stop();
       this.speech.stop();
+    }
+    unlockAudioAndMusic() {
+      const ctx = this.audio.unlock();
+      this.music.unlock(ctx);
+      this.music.enabled = !this.audio.muted && this.music.enabled;
+      this.music.start();
     }
     persistNow() {
       saveProgress(this.sim.exportSave(this.audio.muted, this.speech.enabled));
@@ -31366,12 +33929,15 @@ void main() {
         if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(ev.code)) {
           ev.preventDefault();
         }
-        this.audio.unlock();
+        this.unlockAudioAndMusic();
         this.keys.add(ev.code);
         if (ev.code === "Tab" || ev.code === "KeyC") this.pulseSwap = true;
         if (ev.code === "Space") this.pulseAction = true;
         if (ev.code === "KeyE") this.pulseInteract = true;
         if (ev.code === "KeyH") this.pulseSaber = true;
+        if (ev.code === "Digit1") this.pulseCombo = 1;
+        if (ev.code === "Digit2") this.pulseCombo = 2;
+        if (ev.code === "Digit3") this.pulseCombo = 3;
         if (ev.code === "Escape") {
           this.sim.dismissDialogue();
           this.speech.stop();
@@ -31384,7 +33950,7 @@ void main() {
       if (stage) {
         stage.addEventListener("pointerdown", (ev) => {
           if (ev.target?.closest("button, .joystick-pad, .overlay-card, .dialogue-card")) return;
-          this.audio.unlock();
+          this.unlockAudioAndMusic();
           this.lookPointerId = ev.pointerId;
           this.lookLastX = ev.clientX;
           this.lookLastY = ev.clientY;
@@ -31451,21 +34017,21 @@ void main() {
         joyPad.addEventListener("pointercancel", resetJoy);
       }
       el("btnContinue")?.addEventListener("click", () => {
-        this.audio.unlock();
+        this.unlockAudioAndMusic();
         const saved = loadSavedProgress();
         if (saved) this.sim.applySave(saved);
         this.sim.enterVillage();
         this.syncDom();
       });
       el("btnStart")?.addEventListener("click", () => {
-        this.audio.unlock();
+        this.unlockAudioAndMusic();
         clearSavedProgress();
         this.sim.resetForNewGame();
         this.sim.startPrologue();
         this.syncDom();
       });
       el("btnEnterVillage")?.addEventListener("click", () => {
-        this.audio.unlock();
+        this.unlockAudioAndMusic();
         this.sim.enterVillage();
         this.persistNow();
         this.syncDom();
@@ -31486,6 +34052,11 @@ void main() {
         this.audio.unlock();
         this.pulseInteract = true;
       });
+      el("btnCombo")?.addEventListener("click", () => {
+        this.audio.unlock();
+        const ready = this.sim.comboReadyIndex;
+        if (ready !== 0) this.pulseCombo = ready;
+      });
       el("btnDialogueNext")?.addEventListener("click", () => {
         this.audio.unlock();
         this.sim.dismissDialogue();
@@ -31494,13 +34065,30 @@ void main() {
       });
       el("btnMute")?.addEventListener("click", () => {
         this.audio.muted = !this.audio.muted;
+        this.music.enabled = !this.audio.muted;
         this.persistNow();
+        this.syncDom();
+      });
+      el("btnSong")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.audio.muted = false;
+        this.music.enabled = true;
+        this.music.nextSong();
         this.syncDom();
       });
       el("btnVoice")?.addEventListener("click", () => {
         this.speech.enabled = !this.speech.enabled;
         if (!this.speech.enabled) this.speech.stop();
         this.persistNow();
+        this.syncDom();
+      });
+      el("btnSaveKeepsake")?.addEventListener("click", () => {
+        this.audio.unlock();
+        void exportKeepsakePng(this.sim.getSnapshot());
+      });
+      el("btnFreeRoam")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.sim.returnToPlazaCelebration();
         this.syncDom();
       });
     }
@@ -31535,26 +34123,37 @@ void main() {
         action: this.pulseAction,
         swapHero: this.pulseSwap,
         interact: this.pulseInteract,
-        askSaber: this.pulseSaber
+        askSaber: this.pulseSaber,
+        comboIndex: this.pulseCombo
       };
       this.pulseAction = false;
       this.pulseSwap = false;
       this.pulseInteract = false;
       this.pulseSaber = false;
+      this.pulseCombo = 0;
       return input;
     }
     syncDom() {
       const snap = this.sim.getSnapshot();
       const titleScreen = el("titleScreen");
       const prologueScreen = el("prologueScreen");
+      const finaleScreen = el("finaleScreen");
       const exploreHud = el("exploreHud");
       if (titleScreen) titleScreen.hidden = snap.phase !== "title";
       if (prologueScreen) prologueScreen.hidden = snap.phase !== "prologue";
-      if (exploreHud) exploreHud.hidden = snap.phase !== "explore";
+      if (finaleScreen) finaleScreen.hidden = snap.phase !== "tree_finale";
+      if (exploreHud) {
+        exploreHud.hidden = snap.phase !== "explore" && snap.phase !== "sleigh_flight" && snap.phase !== "grinch_showdown";
+      }
       const continueBtn = el("btnContinue");
       if (continueBtn) continueBtn.hidden = !this.hasSavedRun;
       const muteBtn = el("btnMute");
       if (muteBtn) muteBtn.textContent = this.audio.muted ? "Sound: OFF" : "Sound: ON";
+      const songBtn = el("btnSong");
+      if (songBtn) {
+        const shortTitle = this.music.currentSong.id === "rudolph" ? "Song: Rudolph" : this.music.currentSong.id === "jingle_bells" ? "Song: Jingle Bells" : "Song: Merry Xmas";
+        if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
+      }
       const voiceBtn = el("btnVoice");
       if (voiceBtn) voiceBtn.textContent = this.speech.enabled ? "Voice: ON" : "Voice: OFF";
       const zoneSpec = LANDMARK_BY_ID[snap.currentZone];
@@ -31566,6 +34165,21 @@ void main() {
       if (objectiveEl && objectiveEl.textContent !== snap.objectiveBanner) {
         objectiveEl.textContent = snap.objectiveBanner;
       }
+      const grinchHud = el("grinchMeterWrap");
+      if (grinchHud) {
+        grinchHud.hidden = snap.phase !== "grinch_showdown";
+        const fill = el("grinchMeterFill");
+        const label = el("grinchMeterLabel");
+        if (fill) fill.style.width = `${snap.grumpyMeter}%`;
+        if (label) label.textContent = `Grinch Grumpy Meter: ${snap.grumpyMeter}% (Round ${snap.grinchRound}/3)`;
+      }
+      const comboBtn = el("btnCombo");
+      if (comboBtn) {
+        comboBtn.hidden = snap.phase !== "grinch_showdown" || snap.comboReadyIndex === 0;
+        if (snap.comboReadyIndex !== 0) {
+          comboBtn.textContent = COMBO_LABELS[snap.comboReadyIndex];
+        }
+      }
       const heroBadge = el("heroBadge");
       if (heroBadge) {
         const label = snap.activeHero === "john" ? "JOHN - Star Scout" : "LUKE - Buddy Captain";
@@ -31574,26 +34188,30 @@ void main() {
       }
       const actionBtn = el("btnAction");
       if (actionBtn) {
-        const text = snap.activeHero === "john" ? "Scan Lantern" : "Throw Snowball";
+        const text = snap.activeHero === "john" ? "Scan Lantern" : snap.superLauncher ? "Super Snowball!" : "Throw Snowball";
         if (actionBtn.textContent !== text) actionBtn.textContent = text;
       }
       const statsEl = el("hudStats");
       if (statsEl) {
         const squadStr = snap.squadUnlocked.length > 0 ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ") : "Saber";
-        const text = `Ornaments ${snap.ornamentsCollected.length}/3 | Snowflakes ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Squad: ${squadStr}`;
+        const text = `Ornaments ${snap.ornamentsCollected.length}/4 | Snowflakes ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Squad: ${squadStr}`;
         if (statsEl.textContent !== text) statsEl.textContent = text;
+      }
+      const finaleStats = el("finaleStats");
+      if (finaleStats && snap.phase === "tree_finale") {
+        const spec = buildKeepsakeSpec(snap);
+        if (finaleStats.textContent !== spec.subtitle) finaleStats.textContent = spec.subtitle;
       }
       const interactBtn = el("btnInteract");
       if (interactBtn) {
         interactBtn.hidden = snap.interactPrompt === null;
-        if (snap.interactPrompt) {
-          interactBtn.textContent = snap.interactPrompt;
-        }
+        if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
       }
       const dlgWrap = el("dialogueCard");
       if (dlgWrap) {
-        dlgWrap.hidden = !snap.dialogue || snap.phase !== "explore";
-        if (snap.dialogue && snap.phase === "explore") {
+        const showDlg = Boolean(snap.dialogue) && (snap.phase === "explore" || snap.phase === "sleigh_flight" || snap.phase === "grinch_showdown");
+        dlgWrap.hidden = !showDlg;
+        if (snap.dialogue && showDlg) {
           const speaker = el("dialogueSpeaker");
           const body = el("dialogueBody");
           const portrait = el("dialoguePortrait");

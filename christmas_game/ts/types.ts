@@ -1,6 +1,12 @@
 export type HeroId = "john" | "luke";
 
-export type GamePhase = "title" | "prologue" | "explore";
+export type GamePhase =
+  | "title"
+  | "prologue"
+  | "explore"
+  | "sleigh_flight"
+  | "grinch_showdown"
+  | "tree_finale";
 
 export type ZoneId =
   | "plaza"
@@ -12,7 +18,11 @@ export type ZoneId =
 
 export type QuestId = "jingle_bells" | "tom_jerry" | "pokemon_cavern";
 
-export type OrnamentId = "ornament_bell" | "ornament_ribbon" | "ornament_star";
+export type OrnamentId =
+  | "ornament_bell"
+  | "ornament_ribbon"
+  | "ornament_star"
+  | "ornament_crystal";
 
 export type SquadMemberId =
   | "rudolph"
@@ -26,6 +36,7 @@ export type SquadMemberId =
 export type QuestAStage = "scan_mounds" | "ring_bells" | "complete";
 export type QuestBStage = "scan_porch" | "pop_lever" | "peace_table" | "complete";
 export type QuestCStage = "melt_lanterns" | "scan_runes" | "find_star" | "complete";
+export type Act4Stage = "locked" | "align_gears" | "pop_latches" | "ready_takeoff" | "complete";
 
 export type LandmarkAccent = "gold" | "red" | "amber" | "cyan" | "candy" | "green";
 
@@ -71,12 +82,16 @@ export type TargetKind =
   | "peace_table"
   | "frosted_lantern"
   | "music_rune"
-  | "star_pedestal";
+  | "star_pedestal"
+  | "toy_gear"
+  | "sleigh_latch"
+  | "grinch_cloud"
+  | "grinch_cannon";
 
 export interface InteractiveTarget {
   id: string;
   zone: ZoneId;
-  questId: QuestId;
+  questId: QuestId | "act4" | "act5";
   kind: TargetKind;
   label: string;
   orderIndex?: number;
@@ -84,6 +99,9 @@ export interface InteractiveTarget {
   x: number;
   y: number;
   z: number;
+  baseX?: number;
+  baseY?: number;
+  baseZ?: number;
   radius: number;
   visible: boolean;
   activated: boolean;
@@ -101,6 +119,28 @@ export interface SnowballProjectile {
   vz: number;
   life: number;
   maxLife: number;
+  superCharged: boolean;
+}
+
+export interface GrinchTossItem {
+  id: number;
+  kind: "snowball" | "sock";
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  life: number;
+}
+
+export interface VfxEvent {
+  kind: "burst" | "shockwave" | "combo_beam" | "heart_bloom";
+  x: number;
+  y: number;
+  z: number;
+  color: number;
+  scale?: number;
 }
 
 export interface PawprintNode {
@@ -119,6 +159,7 @@ export interface FpsInput {
   swapHero: boolean;
   interact: boolean;
   askSaber: boolean;
+  comboIndex: 0 | 1 | 2 | 3;
 }
 
 export interface DialogueCard {
@@ -141,7 +182,11 @@ export interface SoundCue {
     | "discover"
     | "lullaby"
     | "quest_complete"
-    | "fire_melt";
+    | "fire_melt"
+    | "sleigh_takeoff"
+    | "combo_blast"
+    | "grinch_giggle"
+    | "finale_fanfare";
 }
 
 export interface CompanionPose {
@@ -160,6 +205,8 @@ export interface SaveData {
   squadUnlocked: SquadMemberId[];
   collectedSnowflakes: string[];
   santaGateUnlocked: boolean;
+  act4Stage: Act4Stage;
+  finaleUnlocked: boolean;
   soundMuted: boolean;
   speechEnabled: boolean;
 }
@@ -181,6 +228,14 @@ export interface GameSnapshot {
   questAStage: QuestAStage;
   questBStage: QuestBStage;
   questCStage: QuestCStage;
+  act4Stage: Act4Stage;
+  sleighFlightProgress: number;
+  grinchRound: 1 | 2 | 3;
+  grumpyMeter: number;
+  comboReadyIndex: 0 | 1 | 2 | 3;
+  giggleWiggleTimer: number;
+  finaleUnlocked: boolean;
+  superLauncher: boolean;
   objectiveBanner: string;
   snowflakesCollected: number;
   snowflakesTotal: number;

@@ -11,8 +11,13 @@ export const VILLAGE_RADIUS = 66;
 export const EYE_HEIGHT = 1.65;
 export const PLAYER_RADIUS = 0.75;
 export const MIN_PITCH = -0.32;
-export const MAX_PITCH = 0.42;
-export const AIM_ASSIST_CONE = 0.28;
+export const MAX_PITCH = 0.44;
+export const AIM_ASSIST_CONE = 0.30;
+
+// Mt. Grinch Peak summit battle arena bounds
+export const GRINCH_ARENA_CENTER_X = 0;
+export const GRINCH_ARENA_CENTER_Z = -94;
+export const GRINCH_ARENA_RADIUS = 15;
 
 export const LANDMARKS: readonly LandmarkSpec[] = [
   {
@@ -77,32 +82,32 @@ export const LANDMARKS: readonly LandmarkSpec[] = [
   },
   {
     id: "santas_workshop",
-    name: "Santa's Workshop Gate",
-    subtitle: "Candy-Cane North Arch",
+    name: "Santa's Workshop",
+    subtitle: "Act 4: Toy Gears & Sleigh Launch",
     x: 0,
-    z: -44,
-    radius: 13,
+    z: -47,
+    radius: 14,
     beaconColor: 0xff6f91,
     beaconHex: "#ff6f91",
     accent: "candy",
-    hintText: "Head straight north to Santa's Workshop Gate! It opens as soon as all 3 village ornaments shine on our tree!",
+    hintText: "Head straight north to Santa's Workshop! Fix the 3 Toy Gears and 4 Sleigh Latches to fly to Mt. Grinch!",
     greetingSpeaker: "Santa",
-    greetingText: "Ho, ho, ho! Bring back all 3 village ornaments to melt the blizzard gate and start Act 4!",
+    greetingText: "Ho, ho, ho! Bring back all 3 village ornaments to melt the blizzard gate and launch my sleigh!",
     portraitImg: "img/saber_side.jpg"
   },
   {
     id: "mt_grinch",
     name: "Mt. Grinch Peak",
-    subtitle: "Distant Emerald Summit",
+    subtitle: "Act 5: Festive Cheer Showdown",
     x: 0,
-    z: -78,
-    radius: 10,
+    z: -102,
+    radius: 18,
     beaconColor: 0x6ce86a,
     beaconHex: "#6ce86a",
     accent: "green",
-    hintText: "Look high above Santa's Workshop—that green spotlight is Mt. Grinch Peak!",
-    greetingSpeaker: "Saber",
-    greetingText: "Once Santa's sleigh is ready, we will fly up to Mt. Grinch Peak and melt his grumpy heart!",
+    hintText: "Look high above Santa's Workshop - that green spotlight is Mt. Grinch Peak!",
+    greetingSpeaker: "The Grinch",
+    greetingText: "Pop my grumpy snow-clouds and unleash your Squad Combos to melt my grumpy snow fort!",
     portraitImg: "img/saber_closeup.jpg"
   }
 ];
@@ -125,7 +130,7 @@ export const COLLIDERS: readonly ColliderCircle[] = [
   { id: "cavern_crystal_r", x: 32.5, z: 27.5, radius: 2.0 },
   { id: "santa_pillar_l", x: -5.2, z: -42, radius: 1.3 },
   { id: "santa_pillar_r", x: 5.2, z: -42, radius: 1.3 },
-  { id: "santa_house", x: 0, z: -52, radius: 4.8 }
+  { id: "santa_house", x: 0, z: -55, radius: 4.8 }
 ];
 
 export function createInitialSnowflakes(): CollectibleSnowflake[] {
@@ -143,33 +148,47 @@ export function createInitialSnowflakes(): CollectibleSnowflake[] {
 
 export function createInitialTargets(): InteractiveTarget[] {
   return [
-    // Quest A: 3 buried snow mounds (John scans) -> 3 hanging golden bells (Luke rings 1->2->3)
+    // Quest A
     { id: "qa_mound_1", zone: "jingle_square", questId: "jingle_bells", kind: "snow_mound", label: "Snow Mound 1", x: -29.5, y: 0.9, z: -16.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
     { id: "qa_mound_2", zone: "jingle_square", questId: "jingle_bells", kind: "snow_mound", label: "Snow Mound 2", x: -34.0, y: 0.9, z: -15.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
     { id: "qa_mound_3", zone: "jingle_square", questId: "jingle_bells", kind: "snow_mound", label: "Snow Mound 3", x: -37.5, y: 0.9, z: -19.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
-
     { id: "qa_bell_1", zone: "jingle_square", questId: "jingle_bells", kind: "bell", label: "Bell 1", orderIndex: 1, x: -31.8, y: 3.2, z: -19.8, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "qa_bell_2", zone: "jingle_square", questId: "jingle_bells", kind: "bell", label: "Bell 2", orderIndex: 2, x: -34.0, y: 3.7, z: -22.0, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "qa_bell_3", zone: "jingle_square", questId: "jingle_bells", kind: "bell", label: "Bell 3", orderIndex: 3, x: -36.2, y: 3.2, z: -24.2, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
 
-    // Quest B: 2 porch tracks (John scans) -> candy-cane lever (Luke pops) -> Peace Table (Interact/Action)
+    // Quest B
     { id: "qb_track_1", zone: "cheese_cabin", questId: "tom_jerry", kind: "porch_track", label: "Jerry's Track 1", x: 33.5, y: 0.8, z: -7.5, radius: 1.5, visible: true, activated: false, revealed: true, pulseTimer: 0 },
     { id: "qb_track_2", zone: "cheese_cabin", questId: "tom_jerry", kind: "porch_track", label: "Jerry's Track 2", x: 34.5, y: 0.8, z: -0.5, radius: 1.5, visible: true, activated: false, revealed: true, pulseTimer: 0 },
     { id: "qb_lever", zone: "cheese_cabin", questId: "tom_jerry", kind: "trap_lever", label: "Candy-Cane Trap Lever", x: 38.2, y: 2.3, z: -8.2, radius: 1.45, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "qb_peace_table", zone: "cheese_cabin", questId: "tom_jerry", kind: "peace_table", label: "Milk & Cheese Peace Table", x: 36.8, y: 1.3, z: -3.5, radius: 1.7, visible: false, activated: false, revealed: false, pulseTimer: 0 },
 
-    // Quest C: 3 frosted lanterns (Luke/Charmander) -> 3 music runes (John/Jigglypuff) -> 3 Star Pedestals (John/Mewtwo)
+    // Quest C
     { id: "qc_lantern_1", zone: "ice_cavern", questId: "pokemon_cavern", kind: "frosted_lantern", label: "Frosted Lantern 1", x: 21.5, y: 2.3, z: 28.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
     { id: "qc_lantern_2", zone: "ice_cavern", questId: "pokemon_cavern", kind: "frosted_lantern", label: "Frosted Lantern 2", x: 25.5, y: 2.6, z: 26.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
     { id: "qc_lantern_3", zone: "ice_cavern", questId: "pokemon_cavern", kind: "frosted_lantern", label: "Frosted Lantern 3", x: 29.5, y: 2.3, z: 28.5, radius: 1.4, visible: true, activated: false, revealed: true, pulseTimer: 0 },
-
     { id: "qc_rune_1", zone: "ice_cavern", questId: "pokemon_cavern", kind: "music_rune", label: "Music Rune 1", x: 22.8, y: 2.0, z: 33.0, radius: 1.45, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "qc_rune_2", zone: "ice_cavern", questId: "pokemon_cavern", kind: "music_rune", label: "Music Rune 2", x: 26.0, y: 2.4, z: 34.5, radius: 1.45, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "qc_rune_3", zone: "ice_cavern", questId: "pokemon_cavern", kind: "music_rune", label: "Music Rune 3", x: 29.2, y: 2.0, z: 33.0, radius: 1.45, visible: false, activated: false, revealed: false, pulseTimer: 0 },
-
     { id: "qc_star_decoy_1", zone: "ice_cavern", questId: "pokemon_cavern", kind: "star_pedestal", label: "Left Star Pedestal", isRealStar: false, x: 23.0, y: 1.9, z: 40.5, radius: 1.5, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "qc_star_real", zone: "ice_cavern", questId: "pokemon_cavern", kind: "star_pedestal", label: "Center Star Pedestal", isRealStar: true, x: 26.5, y: 2.1, z: 42.0, radius: 1.5, visible: false, activated: false, revealed: false, pulseTimer: 0 },
-    { id: "qc_star_decoy_2", zone: "ice_cavern", questId: "pokemon_cavern", kind: "star_pedestal", label: "Right Star Pedestal", isRealStar: false, x: 30.0, y: 1.9, z: 40.5, radius: 1.5, visible: false, activated: false, revealed: false, pulseTimer: 0 }
+    { id: "qc_star_decoy_2", zone: "ice_cavern", questId: "pokemon_cavern", kind: "star_pedestal", label: "Right Star Pedestal", isRealStar: false, x: 30.0, y: 1.9, z: 40.5, radius: 1.5, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+
+    // Act 4: Santa's Workshop (3 Toy-Conveyor Gear Pillars -> 4 Frosted Sleigh Latches)
+    { id: "a4_gear_1", zone: "santas_workshop", questId: "act4", kind: "toy_gear", label: "Tree Gear", x: -4.2, y: 1.9, z: -46.5, radius: 1.4, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a4_gear_2", zone: "santas_workshop", questId: "act4", kind: "toy_gear", label: "Star Gear", x: 0.0, y: 1.9, z: -48.2, radius: 1.4, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a4_gear_3", zone: "santas_workshop", questId: "act4", kind: "toy_gear", label: "Bell Gear", x: 4.2, y: 1.9, z: -46.5, radius: 1.4, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+
+    { id: "a4_latch_1", zone: "santas_workshop", questId: "act4", kind: "sleigh_latch", label: "Sleigh Latch 1", x: -3.2, y: 2.2, z: -45.2, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a4_latch_2", zone: "santas_workshop", questId: "act4", kind: "sleigh_latch", label: "Sleigh Latch 2", x: -1.1, y: 2.6, z: -46.0, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a4_latch_3", zone: "santas_workshop", questId: "act4", kind: "sleigh_latch", label: "Sleigh Latch 3", x: 1.1, y: 2.6, z: -46.0, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a4_latch_4", zone: "santas_workshop", questId: "act4", kind: "sleigh_latch", label: "Sleigh Latch 4", x: 3.2, y: 2.2, z: -45.2, radius: 1.35, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+
+    // Act 5: Mt. Grinch Peak Festive Cheer Showdown targets
+    { id: "a5_cloud_1", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 1", x: -6.2, y: 3.3, z: -102.5, baseX: -6.2, baseY: 3.3, baseZ: -102.5, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a5_cloud_2", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 2", x: -2.2, y: 4.3, z: -103.6, baseX: -2.2, baseY: 4.3, baseZ: -103.6, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a5_cloud_3", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 3", x: 6.2, y: 3.3, z: -102.5, baseX: 6.2, baseY: 3.3, baseZ: -102.5, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a5_cloud_4", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 4", x: 2.2, y: 2.9, z: -101.8, baseX: 2.2, baseY: 2.9, baseZ: -101.8, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a5_cannon", zone: "mt_grinch", questId: "act5", kind: "grinch_cannon", label: "Sneaky Snow-Cannon", x: 3.6, y: 2.2, z: -101.2, radius: 1.85, visible: false, activated: false, revealed: false, pulseTimer: 0 }
   ];
 }
 

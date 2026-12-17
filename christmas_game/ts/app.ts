@@ -1,6 +1,8 @@
 import { HolidayAudio } from "./audio3d";
 import { ChristmasFpsSimulation, DEFAULT_YAW, STRAFE_SPEED, WALK_SPEED } from "./game";
 import { drawFpsHudOverlay } from "./hud";
+import { buildKeepsakeSpec, exportKeepsakePng } from "./keepsake";
+import { CHRISTMAS_SONGS, HolidayMusic } from "./music3d";
 import { ChristmasRenderer3D } from "./renderer3d";
 import { HolidaySpeech } from "./speech";
 import {
@@ -11,17 +13,20 @@ import {
   saveProgress,
   serializeSaveData
 } from "./storage";
-import { QUEST_META, SQUAD_LABELS, STORY_CARDS } from "./story";
+import { COMBO_LABELS, QUEST_META, SQUAD_LABELS, STORY_CARDS } from "./story";
 import type { FpsInput } from "./types";
 import { AIM_ASSIST_CONE, EYE_HEIGHT, LANDMARK_BY_ID, LANDMARKS, VILLAGE_RADIUS } from "./world";
 
 export {
   AIM_ASSIST_CONE,
+  CHRISTMAS_SONGS,
+  COMBO_LABELS,
   ChristmasFpsSimulation,
   ChristmasRenderer3D,
   DEFAULT_YAW,
   EYE_HEIGHT,
   HolidayAudio,
+  HolidayMusic,
   HolidaySpeech,
   LANDMARK_BY_ID,
   LANDMARKS,
@@ -32,6 +37,8 @@ export {
   STRAFE_SPEED,
   VILLAGE_RADIUS,
   WALK_SPEED,
+  buildKeepsakeSpec,
+  exportKeepsakePng,
   parseSaveData,
   serializeSaveData
 };
@@ -44,6 +51,7 @@ export class ChristmasFpsApp {
   readonly sim: ChristmasFpsSimulation;
   readonly renderer: ChristmasRenderer3D;
   readonly audio: HolidayAudio;
+  readonly music: HolidayMusic;
   readonly speech: HolidaySpeech;
 
   private glCanvas: HTMLCanvasElement | null;
@@ -55,6 +63,7 @@ export class ChristmasFpsApp {
   private pulseSwap = false;
   private pulseInteract = false;
   private pulseSaber = false;
+  private pulseCombo: 0 | 1 | 2 | 3 = 0;
 
   private joyActive = false;
   private joyOriginX = 0;
@@ -67,6 +76,7 @@ export class ChristmasFpsApp {
   private lookLastY = 0;
 
   private lastSpokenText = "";
+  private lastMusicPhase = "";
   private hasSavedRun = false;
   private lastTime = 0;
   private rafId = 0;
@@ -74,6 +84,7 @@ export class ChristmasFpsApp {
   constructor() {
     this.sim = new ChristmasFpsSimulation();
     this.audio = new HolidayAudio();
+    this.music = new HolidayMusic();
     this.speech = new HolidaySpeech();
     this.glCanvas = el<HTMLCanvasElement>("scene3d");
     this.hudCanvas = el<HTMLCanvasElement>("hud2d");
@@ -97,7 +108,15 @@ export class ChristmasFpsApp {
 
   destroy(): void {
     if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.music.stop();
     this.speech.stop();
+  }
+
+  private unlockAudioAndMusic(): void {
+    const ctx = this.audio.unlock();
+    this.music.unlock(ctx);
+    this.music.enabled = !this.audio.muted && this.music.enabled;
+    this.music.start();
   }
 
   private persistNow(): void {
@@ -113,13 +132,16 @@ export class ChristmasFpsApp {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(ev.code)) {
         ev.preventDefault();
       }
-      this.audio.unlock();
+      this.unlockAudioAndMusic();
       this.keys.add(ev.code);
 
       if (ev.code === "Tab" || ev.code === "KeyC") this.pulseSwap = true;
       if (ev.code === "Space") this.pulseAction = true;
       if (ev.code === "KeyE") this.pulseInteract = true;
       if (ev.code === "KeyH") this.pulseSaber = true;
+      if (ev.code === "Digit1") this.pulseCombo = 1;
+      if (ev.code === "Digit2") this.pulseCombo = 2;
+      if (ev.code === "Digit3") this.pulseCombo = 3;
       if (ev.code === "Escape") {
         this.sim.dismissDialogue();
         this.speech.stop();
@@ -134,7 +156,7 @@ export class ChristmasFpsApp {
     if (stage) {
       stage.addEventListener("pointerdown", (ev) => {
         if ((ev.target as HTMLElement)?.closest("button, .joystick-pad, .overlay-card, .dialogue-card")) return;
-        this.audio.unlock();
+        this.unlockAudioAndMusic();
         this.lookPointerId = ev.pointerId;
         this.lookLastX = ev.clientX;
         this.lookLastY = ev.clientY;
@@ -210,7 +232,7 @@ export class ChristmasFpsApp {
     }
 
     el<HTMLButtonElement>("btnContinue")?.addEventListener("click", () => {
-      this.audio.unlock();
+      this.unlockAudioAndMusic();
       const saved = loadSavedProgress();
       if (saved) this.sim.applySave(saved);
       this.sim.enterVillage();
@@ -218,7 +240,7 @@ export class ChristmasFpsApp {
     });
 
     el<HTMLButtonElement>("btnStart")?.addEventListener("click", () => {
-      this.audio.unlock();
+      this.unlockAudioAndMusic();
       clearSavedProgress();
       this.sim.resetForNewGame();
       this.sim.startPrologue();
@@ -226,7 +248,7 @@ export class ChristmasFpsApp {
     });
 
     el<HTMLButtonElement>("btnEnterVillage")?.addEventListener("click", () => {
-      this.audio.unlock();
+      this.unlockAudioAndMusic();
       this.sim.enterVillage();
       this.persistNow();
       this.syncDom();
@@ -252,6 +274,12 @@ export class ChristmasFpsApp {
       this.pulseInteract = true;
     });
 
+    el<HTMLButtonElement>("btnCombo")?.addEventListener("click", () => {
+      this.audio.unlock();
+      const ready = this.sim.comboReadyIndex;
+      if (ready !== 0) this.pulseCombo = ready;
+    });
+
     el<HTMLButtonElement>("btnDialogueNext")?.addEventListener("click", () => {
       this.audio.unlock();
       this.sim.dismissDialogue();
@@ -261,7 +289,16 @@ export class ChristmasFpsApp {
 
     el<HTMLButtonElement>("btnMute")?.addEventListener("click", () => {
       this.audio.muted = !this.audio.muted;
+      this.music.enabled = !this.audio.muted;
       this.persistNow();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnSong")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.audio.muted = false;
+      this.music.enabled = true;
+      this.music.nextSong();
       this.syncDom();
     });
 
@@ -269,6 +306,17 @@ export class ChristmasFpsApp {
       this.speech.enabled = !this.speech.enabled;
       if (!this.speech.enabled) this.speech.stop();
       this.persistNow();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnSaveKeepsake")?.addEventListener("click", () => {
+      this.audio.unlock();
+      void exportKeepsakePng(this.sim.getSnapshot());
+    });
+
+    el<HTMLButtonElement>("btnFreeRoam")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.returnToPlazaCelebration();
       this.syncDom();
     });
   }
@@ -308,13 +356,15 @@ export class ChristmasFpsApp {
       action: this.pulseAction,
       swapHero: this.pulseSwap,
       interact: this.pulseInteract,
-      askSaber: this.pulseSaber
+      askSaber: this.pulseSaber,
+      comboIndex: this.pulseCombo
     };
 
     this.pulseAction = false;
     this.pulseSwap = false;
     this.pulseInteract = false;
     this.pulseSaber = false;
+    this.pulseCombo = 0;
     return input;
   }
 
@@ -333,6 +383,17 @@ export class ChristmasFpsApp {
       this.audio.play(cue);
     }
 
+    if (this.sim.phase === "tree_finale" && this.lastMusicPhase !== "tree_finale") {
+      this.music.selectSong("we_wish");
+    } else if (
+      this.sim.currentZone === "jingle_square" &&
+      this.lastMusicPhase !== "jingle_square"
+    ) {
+      this.music.selectSong("rudolph");
+    }
+    this.lastMusicPhase = this.sim.phase === "tree_finale" ? "tree_finale" : this.sim.currentZone;
+    this.music.tick();
+
     this.renderer.render(this.sim);
     if (this.hudCanvas) {
       drawFpsHudOverlay(this.hudCanvas, this.sim);
@@ -347,17 +408,35 @@ export class ChristmasFpsApp {
 
     const titleScreen = el<HTMLElement>("titleScreen");
     const prologueScreen = el<HTMLElement>("prologueScreen");
+    const finaleScreen = el<HTMLElement>("finaleScreen");
     const exploreHud = el<HTMLElement>("exploreHud");
 
     if (titleScreen) titleScreen.hidden = snap.phase !== "title";
     if (prologueScreen) prologueScreen.hidden = snap.phase !== "prologue";
-    if (exploreHud) exploreHud.hidden = snap.phase !== "explore";
+    if (finaleScreen) finaleScreen.hidden = snap.phase !== "tree_finale";
+    if (exploreHud) {
+      exploreHud.hidden =
+        snap.phase !== "explore" &&
+        snap.phase !== "sleigh_flight" &&
+        snap.phase !== "grinch_showdown";
+    }
 
     const continueBtn = el<HTMLButtonElement>("btnContinue");
     if (continueBtn) continueBtn.hidden = !this.hasSavedRun;
 
     const muteBtn = el<HTMLButtonElement>("btnMute");
     if (muteBtn) muteBtn.textContent = this.audio.muted ? "Sound: OFF" : "Sound: ON";
+
+    const songBtn = el<HTMLButtonElement>("btnSong");
+    if (songBtn) {
+      const shortTitle =
+        this.music.currentSong.id === "rudolph"
+          ? "Song: Rudolph"
+          : this.music.currentSong.id === "jingle_bells"
+            ? "Song: Jingle Bells"
+            : "Song: Merry Xmas";
+      if (songBtn.textContent !== shortTitle) songBtn.textContent = shortTitle;
+    }
 
     const voiceBtn = el<HTMLButtonElement>("btnVoice");
     if (voiceBtn) voiceBtn.textContent = this.speech.enabled ? "Voice: ON" : "Voice: OFF";
@@ -373,6 +452,25 @@ export class ChristmasFpsApp {
       objectiveEl.textContent = snap.objectiveBanner;
     }
 
+    // Grinch Grumpy Meter bar during Act 5 Showdown
+    const grinchHud = el<HTMLElement>("grinchMeterWrap");
+    if (grinchHud) {
+      grinchHud.hidden = snap.phase !== "grinch_showdown";
+      const fill = el<HTMLElement>("grinchMeterFill");
+      const label = el<HTMLElement>("grinchMeterLabel");
+      if (fill) fill.style.width = `${snap.grumpyMeter}%`;
+      if (label) label.textContent = `Grinch Grumpy Meter: ${snap.grumpyMeter}% (Round ${snap.grinchRound}/3)`;
+    }
+
+    // Squad Combo button during Act 5 Showdown
+    const comboBtn = el<HTMLButtonElement>("btnCombo");
+    if (comboBtn) {
+      comboBtn.hidden = snap.phase !== "grinch_showdown" || snap.comboReadyIndex === 0;
+      if (snap.comboReadyIndex !== 0) {
+        comboBtn.textContent = COMBO_LABELS[snap.comboReadyIndex];
+      }
+    }
+
     const heroBadge = el<HTMLElement>("heroBadge");
     if (heroBadge) {
       const label = snap.activeHero === "john" ? "JOHN - Star Scout" : "LUKE - Buddy Captain";
@@ -382,7 +480,12 @@ export class ChristmasFpsApp {
 
     const actionBtn = el<HTMLButtonElement>("btnAction");
     if (actionBtn) {
-      const text = snap.activeHero === "john" ? "Scan Lantern" : "Throw Snowball";
+      const text =
+        snap.activeHero === "john"
+          ? "Scan Lantern"
+          : snap.superLauncher
+            ? "Super Snowball!"
+            : "Throw Snowball";
       if (actionBtn.textContent !== text) actionBtn.textContent = text;
     }
 
@@ -393,24 +496,33 @@ export class ChristmasFpsApp {
           ? snap.squadUnlocked.map((m) => SQUAD_LABELS[m]).join(", ")
           : "Saber";
       const text =
-        `Ornaments ${snap.ornamentsCollected.length}/3` +
+        `Ornaments ${snap.ornamentsCollected.length}/4` +
         ` | Snowflakes ${snap.snowflakesCollected}/${snap.snowflakesTotal}` +
         ` | Squad: ${squadStr}`;
       if (statsEl.textContent !== text) statsEl.textContent = text;
     }
 
+    const finaleStats = el<HTMLElement>("finaleStats");
+    if (finaleStats && snap.phase === "tree_finale") {
+      const spec = buildKeepsakeSpec(snap);
+      if (finaleStats.textContent !== spec.subtitle) finaleStats.textContent = spec.subtitle;
+    }
+
     const interactBtn = el<HTMLButtonElement>("btnInteract");
     if (interactBtn) {
       interactBtn.hidden = snap.interactPrompt === null;
-      if (snap.interactPrompt) {
-        interactBtn.textContent = snap.interactPrompt;
-      }
+      if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
     }
 
     const dlgWrap = el<HTMLElement>("dialogueCard");
     if (dlgWrap) {
-      dlgWrap.hidden = !snap.dialogue || snap.phase !== "explore";
-      if (snap.dialogue && snap.phase === "explore") {
+      const showDlg =
+        Boolean(snap.dialogue) &&
+        (snap.phase === "explore" ||
+          snap.phase === "sleigh_flight" ||
+          snap.phase === "grinch_showdown");
+      dlgWrap.hidden = !showDlg;
+      if (snap.dialogue && showDlg) {
         const speaker = el<HTMLElement>("dialogueSpeaker");
         const body = el<HTMLElement>("dialogueBody");
         const portrait = el<HTMLImageElement>("dialoguePortrait");
