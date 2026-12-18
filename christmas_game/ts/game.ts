@@ -91,6 +91,8 @@ import {
   MIN_PITCH,
   PLAYER_RADIUS,
   POLAR_TRAIN_RADIUS,
+  PUPPY_BOX_X,
+  PUPPY_BOX_Z,
   RUDOLPH_CARROT_X,
   RUDOLPH_CARROT_Z,
   SANTA_WRAPPER_X,
@@ -217,6 +219,13 @@ export class ChristmasFpsSimulation {
   paradeTimer = 0;
   paradeAngle = 0;
   paradesWatched = 0;
+  puppyUnlocked = false;
+  puppyBoxOpenAnim = 0;
+  puppyWiggles = 0;
+  puppyWiggleTimer = 0;
+  puppyCheerTimer = 0;
+  puppyBubbleText: string | null = null;
+  puppyBubbleTimer = 0;
   snowFortBlocks: SnowFortBlock[] = [];
   fortBlocksBuilt = 0;
   x = 0;
@@ -367,6 +376,7 @@ export class ChristmasFpsSimulation {
   pawprints: PawprintNode[] = buildPawprintTrail("jingle_square");
 
   saberPose: CompanionPose = { x: -2.0, z: 10.2, yaw: 0, bobPhase: 0 };
+  puppyPose: CompanionPose = { x: PUPPY_BOX_X, z: PUPPY_BOX_Z, yaw: 0, bobPhase: 0.6 };
   brotherPose: CompanionPose = { x: 2.2, z: 10.6, yaw: 0, bobPhase: 1.2 };
 
   scanPulse = 0;
@@ -1088,6 +1098,14 @@ export class ChristmasFpsSimulation {
     this.paradeTimer = 0;
     this.paradeAngle = 0;
     this.paradesWatched = 0;
+    this.puppyUnlocked = false;
+    this.puppyBoxOpenAnim = 0;
+    this.puppyWiggles = 0;
+    this.puppyWiggleTimer = 0;
+    this.puppyCheerTimer = 0;
+    this.puppyBubbleText = null;
+    this.puppyBubbleTimer = 0;
+    this.puppyPose = { x: PUPPY_BOX_X, z: PUPPY_BOX_Z, yaw: 0, bobPhase: 0.6 };
     this.snowFortBlocks = [];
     this.fortBlocksBuilt = 0;
     this.bridgeY = 0;
@@ -1240,6 +1258,9 @@ export class ChristmasFpsSimulation {
     this.saberHuntsWon = save.saberHuntsWon ?? 0;
     this.rhythmBestScore = save.rhythmBestScore ?? 0;
     this.paradesWatched = save.paradesWatched ?? 0;
+    this.puppyUnlocked = save.puppyUnlocked === true;
+    this.puppyBoxOpenAnim = this.puppyUnlocked ? 1 : 0;
+    this.puppyWiggles = save.puppyWiggles ?? 0;
     this.slidesRidden = save.slidesRidden ?? 0;
     this.fosterBridgeRung = save.fosterBridgeRung === true;
     this.boatRidden = save.boatRidden === true;
@@ -1311,6 +1332,8 @@ export class ChristmasFpsSimulation {
       saberHuntsWon: this.saberHuntsWon,
       rhythmBestScore: this.rhythmBestScore,
       paradesWatched: this.paradesWatched,
+      puppyUnlocked: this.puppyUnlocked,
+      puppyWiggles: this.puppyWiggles,
       slidesRidden: this.slidesRidden,
       fosterBridgeRung: this.fosterBridgeRung,
       boatRidden: this.boatRidden,
@@ -1426,6 +1449,10 @@ export class ChristmasFpsSimulation {
     this.saberFetchPhase = "chasing";
     this.saberRoarTimer = 0.7;
     this.setSaberBubble("I'll get it!!", 2.6);
+    if (this.puppyUnlocked) {
+      this.setPuppyBubble("Race you, Saber!", 2.4);
+      this.pushSound("puppy_yip");
+    }
     this.pushSound("bell");
     this.pushSound("saber_roar");
     this.pushVfx({
@@ -1500,6 +1527,10 @@ export class ChristmasFpsSimulation {
       this.saberRidePawTimer = 0.08;
       this.saveDirty = true;
       this.setSaberBubble(this.coopMode ? "BOTH BROTHERS ON!" : "GIANT SABER GO!!", 3.4);
+      if (this.puppyUnlocked) {
+        this.setPuppyBubble("Yippee! Riding too!", 3.0);
+        this.pushSound("puppy_yip");
+      }
       this.pushSound("saber_roar");
       this.pushSound("sleigh_takeoff");
       this.pushVfx({
@@ -1737,8 +1768,9 @@ export class ChristmasFpsSimulation {
       if (ck.collected) continue;
       const dP1 = Math.hypot(this.x - ck.x, this.z - ck.z);
       const dSaber = Math.hypot(this.saberPose.x - ck.x, this.saberPose.z - ck.z);
+      const dPuppy = this.puppyUnlocked ? Math.hypot(this.puppyPose.x - ck.x, this.puppyPose.z - ck.z) : Infinity;
       const dP2 = this.coopMode ? Math.hypot(this.brotherPose.x - ck.x, this.brotherPose.z - ck.z) : Infinity;
-      const dMin = Math.min(dP1, dSaber, dP2);
+      const dMin = Math.min(dP1, dSaber, dPuppy, dP2);
       if (dMin <= 2.75) {
         this.collectSaberCookie(ck);
         if (!this.saberHuntActive) return;
@@ -1785,6 +1817,70 @@ export class ChristmasFpsSimulation {
       this.snowballToast = `Time's up! Saber sniffed out ${found}/${this.saberCookies.length} Cookies! Press X to try again!`;
       this.snowballToastTimer = 3.6;
     }
+  }
+
+  setPuppyBubble(text: string, duration = 2.8): void {
+    this.puppyBubbleText = text;
+    this.puppyBubbleTimer = duration;
+  }
+
+  unlockJohnPuppy(): void {
+    if (this.puppyUnlocked) {
+      this.wigglePuppy();
+      return;
+    }
+    this.puppyUnlocked = true;
+    this.puppyWiggleTimer = 3.0;
+    this.puppyPose.x = PUPPY_BOX_X;
+    this.puppyPose.z = PUPPY_BOX_Z;
+    this.saveDirty = true;
+    this.setPuppyBubble("Hi John!! Woof-wiggle!", 3.8);
+    this.setSaberBubble("Yay! New bestie!", 3.2);
+    this.pushSound("puppy_yip");
+    this.pushSound("quest_complete");
+    this.pushSound("bell");
+    this.pushVfx({ kind: "shockwave", x: PUPPY_BOX_X, y: 0.9, z: PUPPY_BOX_Z, color: 0x38bdf8, scale: 6.5 });
+    this.pushVfx({ kind: "heart_bloom", x: PUPPY_BOX_X, y: 2.2, z: PUPPY_BOX_Z, color: 0xff9ed2, scale: 6.5 });
+    this.dialogue = {
+      speaker: "John's After-School Puppy",
+      text: "Woof-wiggle! Hi John and Luke! I'm John's black-and-white 3D flexi Puppy from after school! Press L or E near me anytime to rub my white belly!",
+      portrait: "img/puppy_belly.jpg",
+      accent: "#7dd3fc"
+    };
+    this.snowballToast = "SURPRISE!! John's After-School 3D Flexi Puppy joined Saber & the Squad!";
+    this.snowballToastTimer = 4.4;
+  }
+
+  wigglePuppy(): void {
+    if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+    if (!this.puppyUnlocked) {
+      this.unlockJohnPuppy();
+      return;
+    }
+    this.puppyWiggleTimer = 2.8;
+    this.puppyWiggles += 1;
+    this.saveDirty = true;
+    this.setPuppyBubble("Woof-wiggle! Belly rubs!", 2.8);
+    this.pushSound("puppy_yip");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: this.puppyPose.x,
+      y: 1.35,
+      z: this.puppyPose.z,
+      color: 0xff9ed2,
+      scale: 4.5
+    });
+    this.pushVfx({
+      kind: "burst",
+      x: this.puppyPose.x,
+      y: 0.9,
+      z: this.puppyPose.z,
+      color: 0x7dd3fc,
+      scale: 2.8
+    });
+    this.snowballToast = `WOOF-WIGGLE! Puppy rolls belly-up & wags his flexi tail! (Belly Rubs: ${this.puppyWiggles})`;
+    this.snowballToastTimer = 3.0;
   }
 
   openJukebox(): void {
@@ -1956,6 +2052,11 @@ export class ChristmasFpsSimulation {
       return;
     }
     this.emoteTimer = 2.4;
+    if (this.puppyUnlocked) {
+      this.puppyWiggleTimer = Math.max(this.puppyWiggleTimer, 2.4);
+      this.setPuppyBubble("Woof-dance!", 2.4);
+      this.pushSound("puppy_yip");
+    }
     this.pushSound("bell");
     this.pushSound("saber_roar");
     this.pushVfx({
@@ -2444,6 +2545,17 @@ export class ChristmasFpsSimulation {
       this.saberBubbleTimer = Math.max(0, this.saberBubbleTimer - dt);
       if (this.saberBubbleTimer <= 0) {
         this.saberBubbleText = null;
+      }
+    }
+    this.puppyWiggleTimer = Math.max(0, this.puppyWiggleTimer - dt);
+    this.puppyCheerTimer = Math.max(0, this.puppyCheerTimer - dt);
+    if (this.puppyUnlocked && this.puppyBoxOpenAnim < 1) {
+      this.puppyBoxOpenAnim = Math.min(1, this.puppyBoxOpenAnim + dt * 2.5);
+    }
+    if (this.puppyBubbleTimer > 0) {
+      this.puppyBubbleTimer = Math.max(0, this.puppyBubbleTimer - dt);
+      if (this.puppyBubbleTimer <= 0) {
+        this.puppyBubbleText = null;
       }
     }
     const targetSaberScale = this.saberRideActive ? 2.15 : 1.0;
@@ -3017,6 +3129,9 @@ export class ChristmasFpsSimulation {
       paradeTimer: this.paradeTimer,
       paradeAngle: this.paradeAngle,
       paradesWatched: this.paradesWatched,
+      puppyUnlocked: this.puppyUnlocked,
+      puppyWiggles: this.puppyWiggles,
+      puppyBubbleText: this.puppyBubbleText,
       fortBlocksBuilt: this.fortBlocksBuilt,
       x: this.x,
       z: this.z,
@@ -3803,6 +3918,10 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Sip Warm Milk & Cheese! (E)";
       return;
     }
+    if (!this.puppyUnlocked && Math.hypot(this.x - PUPPY_BOX_X, this.z - PUPPY_BOX_Z) <= 3.1) {
+      this.interactPrompt = "Open John's After-School Mystery Box! (E)";
+      return;
+    }
     if (Math.hypot(this.x - JUKEBOX_X, this.z - JUKEBOX_Z) <= 3.8) {
       this.interactPrompt = "Open Christmas Jukebox & Bell Rhythm! (E)";
       return;
@@ -3872,6 +3991,10 @@ export class ChristmasFpsSimulation {
     if (this.nearbyLandmarkId) {
       const spec = LANDMARK_BY_ID[this.nearbyLandmarkId];
       this.interactPrompt = "Talk to " + spec.greetingSpeaker + " (E)";
+      return;
+    }
+    if (this.puppyUnlocked && Math.hypot(this.x - this.puppyPose.x, this.z - this.puppyPose.z) <= 3.6) {
+      this.interactPrompt = "Rub Puppy's Belly! (E)";
       return;
     }
     if (Math.hypot(this.x - this.saberPose.x, this.z - this.saberPose.z) <= 3.6) {
@@ -4004,6 +4127,10 @@ export class ChristmasFpsSimulation {
       this.sipCabinWarmMilk();
       return;
     }
+    if (!this.puppyUnlocked && Math.hypot(this.x - PUPPY_BOX_X, this.z - PUPPY_BOX_Z) <= 3.3) {
+      this.unlockJohnPuppy();
+      return;
+    }
     if (Math.hypot(this.x - JUKEBOX_X, this.z - JUKEBOX_Z) <= 4.2) {
       this.openJukebox();
       return;
@@ -4112,6 +4239,10 @@ export class ChristmasFpsSimulation {
       this.pushSound("discover");
       return;
     }
+    if (this.puppyUnlocked && Math.hypot(this.x - this.puppyPose.x, this.z - this.puppyPose.z) <= 4.0) {
+      this.wigglePuppy();
+      return;
+    }
     if (Math.hypot(this.x - this.saberPose.x, this.z - this.saberPose.z) <= 4.0) {
       this.petSaber();
     }
@@ -4201,6 +4332,45 @@ export class ChristmasFpsSimulation {
       this.saberPose.z += (saberTargetZ - this.saberPose.z) * lerpRate;
       this.saberPose.yaw = this.yaw;
       this.saberPose.bobPhase += dt * 5.4;
+    }
+
+    if (this.puppyUnlocked) {
+      if (this.saberRideActive) {
+        // Puppy hops right onto Giant Magic Saber's front shoulder to ride with John & Luke!
+        this.puppyPose.x = this.x + fwdX * 0.92;
+        this.puppyPose.z = this.z + fwdZ * 0.92;
+        this.puppyPose.yaw = this.yaw;
+        this.puppyPose.bobPhase = this.walkBob * 1.15;
+      } else if (this.saberFetchPhase === "chasing") {
+        const pdx = this.saberBallX - this.puppyPose.x;
+        const pdz = this.saberBallZ - this.puppyPose.z;
+        const pdist = Math.hypot(pdx, pdz);
+        if (pdist > 1.35) {
+          const stepDist = Math.min(pdist, 13.6 * dt);
+          this.puppyPose.x += (pdx / pdist) * stepDist;
+          this.puppyPose.z += (pdz / pdist) * stepDist;
+          this.puppyPose.yaw = Math.atan2(pdx, -pdz);
+        }
+        this.puppyPose.bobPhase += dt * 13.5;
+      } else if (this.saberFetchPhase === "returning") {
+        const pdx = this.x + rightX * 1.4 - this.puppyPose.x;
+        const pdz = this.z + rightZ * 1.4 - this.puppyPose.z;
+        const pdist = Math.hypot(pdx, pdz);
+        if (pdist > 1.2) {
+          const stepDist = Math.min(pdist, 13.2 * dt);
+          this.puppyPose.x += (pdx / pdist) * stepDist;
+          this.puppyPose.z += (pdz / pdist) * stepDist;
+          this.puppyPose.yaw = Math.atan2(pdx, -pdz);
+        }
+        this.puppyPose.bobPhase += dt * 12.8;
+      } else {
+        const puppyTargetX = this.x + fwdX * 2.15 + rightX * 1.85;
+        const puppyTargetZ = this.z + fwdZ * 2.15 + rightZ * 1.85;
+        this.puppyPose.x += (puppyTargetX - this.puppyPose.x) * lerpRate;
+        this.puppyPose.z += (puppyTargetZ - this.puppyPose.z) * lerpRate;
+        this.puppyPose.yaw = this.yaw;
+        this.puppyPose.bobPhase += dt * 6.2;
+      }
     }
 
     if (!this.coopMode) {
@@ -4733,6 +4903,13 @@ export class ChristmasFpsSimulation {
           this.openGiftBox(box);
           break;
         }
+      }
+      // John's shovel dig also opens John's After-School Mystery Box or cheers Puppy on!
+      if (!this.puppyUnlocked && Math.hypot(this.x - PUPPY_BOX_X, this.z - PUPPY_BOX_Z) <= 4.5) {
+        this.unlockJohnPuppy();
+      } else if (this.puppyUnlocked) {
+        this.puppyCheerTimer = 1.6;
+        this.setPuppyBubble("Dig! Dig! Woof!", 1.8);
       }
       // John's shovel dig also builds snow blocks inside the Snow Fort Sandbox!
       if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) <= SNOW_FORT_RADIUS) {

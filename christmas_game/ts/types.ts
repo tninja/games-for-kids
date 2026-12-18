@@ -373,6 +373,7 @@ export interface SoundCue {
     | "collect"
     | "saber_hint"
     | "saber_roar"
+    | "puppy_yip"
     | "hippo_boing"
     | "cartoon_zip"
     | "psychic_hum"
@@ -450,6 +451,8 @@ export interface SaveData {
   saberHuntsWon?: number;
   rhythmBestScore?: number;
   paradesWatched?: number;
+  puppyUnlocked?: boolean;
+  puppyWiggles?: number;
   worldTourCompleted?: boolean;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
@@ -493,6 +496,9 @@ export interface GameSnapshot {
   paradeTimer: number;
   paradeAngle: number;
   paradesWatched: number;
+  puppyUnlocked: boolean;
+  puppyWiggles: number;
+  puppyBubbleText: string | null;
   fortBlocksBuilt: number;
   x: number;
   z: number;

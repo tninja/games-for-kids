@@ -13,7 +13,9 @@ const ASSETS = [
   { src: "SaberToothedCats.jpeg", out: "saber_side.jpg", maxEdge: 1024 },
   { src: "SaberToothedCats2.jpeg", out: "saber_closeup.jpg", maxEdge: 1024 },
   { src: "Rudolph_Rednose_Reindeer.jpg", out: "rudolph_jingle.jpg", maxEdge: 1024 },
-  { src: "Hippopotamus.jpg", out: "christmas_hippo.jpg", maxEdge: 1024 }
+  { src: "Hippopotamus.jpg", out: "christmas_hippo.jpg", maxEdge: 1024 },
+  { src: "Puppy1.jpeg", out: "puppy_side.jpg", maxEdge: 1024 },
+  { src: "Puppy2.jpeg", out: "puppy_belly.jpg", maxEdge: 1024 }
 ];
 
 fs.mkdirSync(outDir, { recursive: true });

@@ -174,13 +174,20 @@ for (const name of [
   "saber_side.jpg",
   "saber_closeup.jpg",
   "rudolph_jingle.jpg",
-  "christmas_hippo.jpg"
+  "christmas_hippo.jpg",
+  "puppy_side.jpg",
+  "puppy_belly.jpg"
 ]) {
   const info = inspectJpeg(path.join(imgDir, name));
   assert.ok(info.bytes < 350 * 1024);
   assert.ok(info.width > 0 && info.width <= 1024);
   assert.ok(info.height > 0 && info.height <= 1024);
-  if (name === "christmas_tree.jpg" || name === "saber_closeup.jpg") {
+  if (
+    name === "christmas_tree.jpg" ||
+    name === "saber_closeup.jpg" ||
+    name === "puppy_side.jpg" ||
+    name === "puppy_belly.jpg"
+  ) {
     assert.ok(info.height > info.width);
   }
 }
@@ -1415,10 +1422,10 @@ for (const name of [
     restored29.applySave(saved29);
     assert.equal(restored29.soccerBestMatchGoals, 2);
 
-    // Printable 2026 Adventure Certificate Spec & Shared 49-Sticker List
+    // Printable 2026 Adventure Certificate Spec & Shared 51-Sticker List
     const snap29 = funSim.getSnapshot();
     const stickers29 = collectAlbumStickers(snap29);
-    assert.equal(stickers29.length, 49, "Sticker Album & Certificate must track all 49 stickers");
+    assert.equal(stickers29.length, 51, "Sticker Album & Certificate must track all 51 stickers");
     assert.ok(
       stickers29.some((s) => s.name === "60s Soccer Match Finisher" && s.unlocked),
       "Finishing 60s Soccer Match must unlock its sticker"
@@ -1870,6 +1877,79 @@ for (const name of [
     restored36.applySave(saved36);
     assert.equal(restored36.rhythmBestScore, 16);
     assert.equal(restored36.paradesWatched, 1);
+
+    // 37. John's After-School 3D Flexi Puppy: Mystery Box Unlock, Belly-Up Wiggle & Dual-Pet Linkages!
+    const stats37 = funRenderer.getStats();
+    assert.equal(stats37.hasJohnPuppyMysteryBox, true, "John's After-School Mystery Box must be built in Plaza");
+    assert.equal(stats37.hasSculptedPuppy, true, "Sculpted 3D Flexi Puppy rig must be built");
+    assert.equal(stats37.puppyTailSegmentCount, 4, "Flexi Puppy must have all 4 articulated tail segments");
+
+    // Walk up to John's After-School Mystery Box at (3.8, 10.2) and unlock Puppy via E!
+    funSim.x = 3.8;
+    funSim.z = 10.2;
+    funSim.drainSounds();
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("After-School Mystery Box"),
+      `Expected After-School Mystery Box prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.puppyUnlocked, true, "Opening Mystery Box must permanently unlock John's Puppy");
+    assert.equal(
+      funSim.dialogue?.portrait,
+      "img/puppy_belly.jpg",
+      "Unlocking Puppy must display real puppy_belly.jpg portrait"
+    );
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "puppy_yip"), "Puppy must emit puppy_yip sound");
+    for (let i = 0; i < 6; i += 1) {
+      funSim.step(0.08, {});
+      funRenderer.render(funSim);
+    }
+
+    // Trigger photo-accurate Belly-Up Wiggle (KeyL / Puppy Wiggle)!
+    funSim.drainSounds();
+    funSim.wigglePuppy();
+    assert.equal(funSim.puppyWiggles, 1);
+    assert.ok(funSim.puppyWiggleTimer > 2.5);
+    assert.ok(funSim.puppyBubbleText && funSim.puppyBubbleText.includes("Woof-wiggle"));
+    assert.ok(funSim.drainSounds().some((c) => c.kind === "puppy_yip"));
+    funRenderer.render(funSim);
+
+    // Dual-Pet Linkages: Fetch race with Saber, Giant Saber Ride, Party Dance & Parade!
+    funSim.x = 0;
+    funSim.z = 11.5;
+    funSim.yaw = 0;
+    funSim.throwSaberFetchBall();
+    assert.ok(funSim.puppyBubbleText && funSim.puppyBubbleText.includes("Race you"));
+    for (let i = 0; i < 8; i += 1) {
+      funSim.step(0.05, {});
+      funRenderer.render(funSim);
+    }
+
+    funSim.toggleSaberRide();
+    funSim.step(0.05, { forward: 1 });
+    funRenderer.render(funSim);
+    assert.ok(
+      Math.hypot(funSim.puppyPose.x - funSim.x, funSim.puppyPose.z - funSim.z) < 1.3,
+      "Puppy must hop onto Giant Saber's front shoulder during Saber Ride"
+    );
+    funSim.toggleSaberRide();
+
+    funSim.startChristmasParade();
+    funSim.step(0.05, {});
+    funRenderer.render(funSim);
+    funSim.endChristmasParade();
+
+    const ks37 = buildKeepsakeSpec(funSim.getSnapshot(), "John's Puppy & Saber!", true);
+    assert.ok(ks37.squadLine.includes("Puppy"), "Keepsake squad line must include Puppy once unlocked");
+    assert.ok(ks37.highlightsLine.includes("John's Puppy"), "Keepsake highlights must include John's Puppy");
+
+    const saved37 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved37 && saved37.puppyUnlocked === true && saved37.puppyWiggles === 1);
+    const restored37 = new ChristmasFpsSimulation();
+    restored37.applySave(saved37);
+    assert.equal(restored37.puppyUnlocked, true);
+    assert.equal(restored37.puppyWiggles, 1);
   }
 }
 

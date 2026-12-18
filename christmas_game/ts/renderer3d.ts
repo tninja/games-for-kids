@@ -9,7 +9,9 @@ import {
 import { createMinecraftCharacter, type Minecraft3DRig } from "./minecraft3d";
 import {
   createSculptedCharacter,
+  createSculptedPuppy,
   createSculptedSaber,
+  type Puppy3DRig,
   type Saber3DRig,
   type SculptedCharacterId,
   type SculptedCharacterRig
@@ -80,6 +82,8 @@ import {
   LANDMARKS,
   LANTERN_STANDS,
   POLAR_TRAIN_RADIUS,
+  PUPPY_BOX_X,
+  PUPPY_BOX_Z,
   RUDOLPH_CARROT_X,
   RUDOLPH_CARROT_Z,
   SANTA_WRAPPER_X,
@@ -172,6 +176,9 @@ export interface Scene3DStats {
   hasCoopOverheadBadges: boolean;
   hasSculptedSaber: boolean;
   hasSaberExpressiveRig: boolean;
+  hasJohnPuppyMysteryBox: boolean;
+  hasSculptedPuppy: boolean;
+  puppyTailSegmentCount: number;
   saberCostumeCount: number;
   saberRideScale: number;
   saberTandemActive: boolean;
@@ -267,6 +274,15 @@ export class ChristmasRenderer3D {
   private lukeLauncherTool: THREE.Group;
   private saberRig: Saber3DRig | null = null;
   private saberGroup: THREE.Group;
+  private puppyRig: Puppy3DRig | null = null;
+  private puppyGroup: THREE.Group;
+  private puppyBoxGroup: THREE.Group | null = null;
+  private puppyBoxLid: THREE.Group | null = null;
+  private puppyBoxHalo: THREE.Sprite | null = null;
+  private puppyBubbleSprite: THREE.Sprite | null = null;
+  private puppyBubbleCanvas: HTMLCanvasElement | null = null;
+  private puppyBubbleTex: THREE.CanvasTexture | null = null;
+  private lastPuppyBubbleText = "";
   private brotherGroup: THREE.Group;
   private brotherCoatMat: THREE.MeshStandardMaterial;
   private brotherScarfMat: THREE.MeshStandardMaterial;
@@ -440,6 +456,7 @@ export class ChristmasRenderer3D {
     this.lukeLauncherTool = new THREE.Group();
 
     this.saberGroup = new THREE.Group();
+    this.puppyGroup = new THREE.Group();
     this.brotherGroup = new THREE.Group();
     this.brotherCoatMat = new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.62 });
     this.brotherScarfMat = new THREE.MeshStandardMaterial({ color: 0xffd76a, roughness: 0.55 });
@@ -503,6 +520,7 @@ export class ChristmasRenderer3D {
     this.buildCountdownClockTower();
     this.buildSnowFortSandbox();
     this.buildChristmasJukebox();
+    this.buildPuppyMysteryBox();
     this.buildLamppostsAndSnowmen();
     this.buildJingleBellSquare();
     this.buildCozyCheeseCabin();
@@ -1248,7 +1266,20 @@ export class ChristmasRenderer3D {
       sim.phase === "tree_finale" ||
       sim.phase === "parade";
     this.saberGroup.visible = showCompanions;
+    this.puppyGroup.visible = showCompanions && sim.puppyUnlocked;
     this.brotherGroup.visible = showCompanions;
+    if (this.puppyBoxLid && this.puppyBoxGroup) {
+      const t = sim.puppyBoxOpenAnim;
+      if (sim.puppyUnlocked) {
+        this.puppyBoxLid.position.set(0, 1.05 + Math.sin(t * Math.PI) * 1.15 + t * 0.18, -t * 0.55);
+        this.puppyBoxLid.rotation.x = -t * 1.45;
+        if (this.puppyBoxHalo) this.puppyBoxHalo.material.opacity = 0.15;
+      } else {
+        this.puppyBoxLid.position.set(0, 1.05 + Math.abs(Math.sin(sim.elapsed * 4.2)) * 0.08, 0);
+        this.puppyBoxLid.rotation.x = Math.sin(sim.elapsed * 5.0) * 0.06;
+        if (this.puppyBoxHalo) this.puppyBoxHalo.material.opacity = 0.55 + Math.sin(sim.elapsed * 4.5) * 0.2;
+      }
+    }
     if (showCompanions) {
       if (sim.phase === "parade") {
         // Giant Magic Saber leads the glowing Parade ring around the Plaza Tree while Luke cheers beside John!
@@ -1260,12 +1291,27 @@ export class ChristmasRenderer3D {
           Math.cos(sa) * 8.6
         );
         this.saberGroup.rotation.y = sa + Math.PI / 2;
+        if (sim.puppyUnlocked) {
+          const pa = sa - 0.34;
+          this.puppyGroup.scale.setScalar(1.3);
+          this.puppyGroup.position.set(
+            Math.sin(pa) * 8.6,
+            Math.abs(Math.sin(sim.elapsed * 8.4 + 0.8)) * 0.34,
+            Math.cos(pa) * 8.6
+          );
+          this.puppyGroup.rotation.y = pa + Math.PI / 2;
+        }
         this.brotherGroup.position.set(1.3, Math.abs(Math.sin(sim.elapsed * 7.0 + 1)) * 0.24, 6.8);
         this.brotherGroup.rotation.y = 0;
         this.brotherRightArm.rotation.x = -2.35 + Math.sin(sim.elapsed * 8) * 0.35;
       } else if (sim.phase === "tree_finale") {
         this.saberGroup.position.set(-2.2, Math.abs(Math.sin(sim.elapsed * 5.2)) * 0.25, 6.2);
         this.saberGroup.rotation.y = 0;
+        if (sim.puppyUnlocked) {
+          this.puppyGroup.scale.setScalar(1.1);
+          this.puppyGroup.position.set(0, Math.abs(Math.sin(sim.elapsed * 6.0 + 0.5)) * 0.25, 6.5);
+          this.puppyGroup.rotation.y = 0;
+        }
         this.brotherGroup.position.set(2.2, Math.abs(Math.sin(sim.elapsed * 4.5)) * 0.18, 6.2);
         this.brotherGroup.rotation.y = 0;
       } else {
@@ -1331,6 +1377,75 @@ export class ChristmasRenderer3D {
           ? -2.35 + Math.sin(compDanceElapsed * 14) * 0.4
           : -0.35 - p2Lift + broStride * 0.15;
         this.brotherLauncher.visible = sim.coopMode || sim.activeHero === "john";
+
+        if (sim.puppyUnlocked) {
+          const puppyBridgeY = getFosterCityBridgeY(sim.puppyPose.x, sim.puppyPose.z);
+          const ridingSaber = sim.saberRideActive;
+          const rideY = ridingSaber ? Math.max(0, (sim.saberRideScale - 1.0) * 1.48) + 0.35 + sim.jumpY : 0;
+          const cheerHop = sim.puppyCheerTimer > 0 ? Math.abs(Math.sin(sim.elapsed * 12)) * 0.35 : 0;
+          const pHop = ridingSaber ? Math.abs(Math.sin(sim.walkBob)) * 0.14 : Math.abs(Math.sin(sim.puppyPose.bobPhase)) * 0.16;
+          this.puppyGroup.scale.setScalar(1.0);
+          this.puppyGroup.position.set(
+            sim.puppyPose.x,
+            puppyBridgeY + rideY + pHop + cheerHop + (ridingSaber ? 0 : compHop),
+            sim.puppyPose.z
+          );
+          this.puppyGroup.rotation.y = Math.PI - sim.puppyPose.yaw + (ridingSaber ? 0 : compSpin);
+        }
+      }
+      if (this.puppyRig && sim.puppyUnlocked) {
+        const pRig = this.puppyRig;
+        const wiggling = sim.puppyWiggleTimer > 0 && !sim.saberRideActive;
+        const pHappy = wiggling || sim.puppyCheerTimer > 0 || sim.emoteTimer > 0;
+        pRig.happyEyesGroup.visible = pHappy;
+        pRig.eyeGroup.visible = !pHappy;
+        pRig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, 1.9);
+
+        // Photo-accurate Belly-Up Wiggle (Puppy1/Puppy2): flips upside-down waving all 4 striped white paws & 4-segment flexi tail!
+        if (wiggling) {
+          pRig.bodyGroup.position.set(0, 0.72, 0);
+          pRig.bodyGroup.rotation.set(0, 0, Math.PI + Math.sin(sim.elapsed * 12.5) * 0.22);
+          pRig.headGroup.rotation.set(0.18, Math.sin(sim.elapsed * 8.0) * 0.18, 0);
+          for (let i = 0; i < pRig.paws.length; i += 1) {
+            pRig.paws[i].rotation.x = -0.82 + Math.sin(sim.elapsed * 17.0 + i * 1.4) * 0.42;
+            pRig.paws[i].rotation.z = (i % 2 === 0 ? -1 : 1) * 0.18;
+          }
+        } else {
+          pRig.bodyGroup.position.set(0, 0, 0);
+          pRig.bodyGroup.rotation.set(0, 0, 0);
+          let pLookYaw = 0;
+          if (!sim.saberRideActive) {
+            const dx = sim.x - sim.puppyPose.x;
+            const dz = sim.z - sim.puppyPose.z;
+            if (Math.hypot(dx, dz) > 0.35) {
+              const worldLook = Math.atan2(dx, dz);
+              const rel = Math.atan2(
+                Math.sin(worldLook - this.puppyGroup.rotation.y),
+                Math.cos(worldLook - this.puppyGroup.rotation.y)
+              );
+              pLookYaw = Math.max(-0.58, Math.min(0.58, rel));
+            }
+          }
+          pRig.headGroup.rotation.set(0, pLookYaw, pHappy ? Math.sin(sim.elapsed * 7) * 0.16 : 0);
+          for (let i = 0; i < pRig.paws.length; i += 1) {
+            const sign = i % 2 === 0 ? 1 : -1;
+            pRig.paws[i].rotation.x = Math.sin(sim.puppyPose.bobPhase) * 0.46 * sign;
+            pRig.paws[i].rotation.z = 0;
+          }
+        }
+
+        // Signature progressive-phase articulated 4-segment flexi tail wave!
+        const tailSpd = wiggling || pHappy ? 15.5 : 8.5;
+        const tailAmp = wiggling ? 0.42 : 0.25;
+        for (let s = 0; s < pRig.tailSegments.length; s += 1) {
+          pRig.tailSegments[s].rotation.y = Math.sin(sim.elapsed * tailSpd - s * 0.75) * tailAmp;
+          pRig.tailSegments[s].rotation.x = wiggling ? Math.cos(sim.elapsed * 10 - s * 0.6) * 0.12 : 0.08;
+        }
+        for (let e = 0; e < pRig.earGroups.length; e += 1) {
+          const side = e === 0 ? -1 : 1;
+          pRig.earGroups[e].rotation.z = -side * 0.22 + Math.sin(sim.elapsed * (pHappy ? 13 : 3.2) + e) * 0.12;
+        }
+        this.updatePuppySpeechBubble(sim.puppyBubbleText);
       }
       if (this.saberRig) {
         const rig = this.saberRig;
@@ -1570,6 +1685,9 @@ export class ChristmasRenderer3D {
       hasCoopOverheadBadges: true,
       hasSculptedSaber: this.saberRig !== null,
       hasSaberExpressiveRig: Boolean(this.saberRig?.headGroup && this.saberRig?.jawGroup && this.saberRig?.happyEyesGroup),
+      hasJohnPuppyMysteryBox: this.puppyBoxGroup !== null,
+      hasSculptedPuppy: this.puppyRig !== null,
+      puppyTailSegmentCount: this.puppyRig?.tailSegments.length ?? 0,
       saberCostumeCount: 4,
       saberRideScale: this.lastSaberRideScale,
       saberTandemActive: this.lastSaberTandemActive,
@@ -5753,6 +5871,70 @@ export class ChristmasRenderer3D {
     this.hasChristmasJukebox = true;
   }
 
+  private buildPuppyMysteryBox(): void {
+    const group = new THREE.Group();
+    group.position.set(PUPPY_BOX_X, 0, PUPPY_BOX_Z);
+    group.rotation.y = -0.55;
+
+    const boxBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.42 });
+    const ribbonGold = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: 0xb8860b,
+      emissiveIntensity: 0.55,
+      metalness: 0.55,
+      roughness: 0.28
+    });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.05, 1.45), boxBlue);
+    base.position.y = 0.52;
+    base.castShadow = true;
+    const ribA = new THREE.Mesh(new THREE.BoxGeometry(1.49, 1.07, 0.18), ribbonGold);
+    ribA.position.y = 0.52;
+    const ribB = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.07, 1.49), ribbonGold);
+    ribB.position.y = 0.52;
+    group.add(base, ribA, ribB);
+
+    // Real photo sticker of John's Puppy on the front of the box!
+    const photoTex = loadPhotoTexture("img/puppy_side.jpg");
+    const sticker = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.72),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: photoTex })
+    );
+    sticker.position.set(0, 0.55, 0.75);
+    group.add(sticker);
+
+    const lid = new THREE.Group();
+    lid.position.set(0, 1.05, 0);
+    const lidBox = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.22, 1.56), boxBlue);
+    lidBox.position.y = 0.11;
+    lidBox.castShadow = true;
+    const bow1 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.065, 8, 14), ribbonGold);
+    bow1.position.set(-0.18, 0.34, 0);
+    bow1.rotation.y = Math.PI / 4;
+    const bow2 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.065, 8, 14), ribbonGold);
+    bow2.position.set(0.18, 0.34, 0);
+    bow2.rotation.y = -Math.PI / 4;
+    lid.add(lidBox, bow1, bow2);
+    group.add(lid);
+    this.puppyBoxLid = lid;
+
+    this.puppyBoxHalo = this.addGlowHalo(group, 0x7dd3fc, 3.6, 0, 1.25, 0, 0.65);
+
+    const signTex = createSignTexture(
+      "FOR JOHN - AFTER SCHOOL!",
+      "Press E or Dig to Meet Puppy!",
+      "#7dd3fc"
+    );
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 1.1),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: signTex, side: THREE.DoubleSide })
+    );
+    sign.position.set(0, 2.35, 0);
+    group.add(sign);
+
+    this.scene.add(group);
+    this.puppyBoxGroup = group;
+  }
+
   private syncSaberFetchAndFort(sim: ChristmasFpsSimulation): void {
     // 1. Gleaming 3D Golden Jingle Fetch Ball for Saber!
     if (!this.saberFetchBallMesh) {
@@ -7115,6 +7297,31 @@ export class ChristmasRenderer3D {
 
     this.scene.add(this.saberGroup);
 
+    // 2b. John's After-School 3D Articulated Flexi Puppy Companion + Speech Bubble!
+    const puppyPhotoTex = loadPhotoTexture("img/puppy_belly.jpg");
+    const puppyRig = createSculptedPuppy(this.glowTex, this.shadowTex, puppyPhotoTex);
+    this.puppyRig = puppyRig;
+    this.puppyGroup.add(puppyRig.group);
+    if (typeof document !== "undefined") {
+      const pc = document.createElement("canvas");
+      pc.width = 512;
+      pc.height = 144;
+      const pTex = new THREE.CanvasTexture(pc);
+      pTex.colorSpace = THREE.SRGBColorSpace;
+      this.puppyBubbleCanvas = pc;
+      this.puppyBubbleTex = pTex;
+      const pSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: pTex, transparent: true, depthWrite: false })
+      );
+      pSprite.scale.set(2.5, 0.72, 1);
+      pSprite.position.set(0, 1.98, 0.25);
+      pSprite.visible = false;
+      this.puppyGroup.add(pSprite);
+      this.puppyBubbleSprite = pSprite;
+    }
+    this.puppyGroup.visible = false;
+    this.scene.add(this.puppyGroup);
+
     // 3. Brother Companion / Player 2 Luke (animated legs, arm & Candy-Cane Launcher for 2P Co-op!)
     this.brotherLeftLeg.position.set(-0.16, 0.56, 0);
     const blLeg = new THREE.Mesh(legGeo, pantsMat);
@@ -8177,6 +8384,43 @@ export class ChristmasRenderer3D {
     ctx.textBaseline = "middle";
     ctx.fillText(text, 256, 62);
     this.saberBubbleTex.needsUpdate = true;
+  }
+
+  private updatePuppySpeechBubble(text: string | null): void {
+    if (!this.puppyBubbleSprite || !this.puppyBubbleCanvas || !this.puppyBubbleTex) return;
+    if (!text) {
+      this.puppyBubbleSprite.visible = false;
+      return;
+    }
+    this.puppyBubbleSprite.visible = true;
+    if (text === this.lastPuppyBubbleText) return;
+    this.lastPuppyBubbleText = text;
+
+    const ctx = this.puppyBubbleCanvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 512, 144);
+    ctx.fillStyle = "rgba(240, 249, 255, 0.96)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.roundRect(14, 12, 484, 96, 36);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(234, 106);
+    ctx.lineTo(256, 134);
+    ctx.lineTo(278, 106);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 34px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 256, 62);
+    this.puppyBubbleTex.needsUpdate = true;
   }
 
   private createOverheadBadge(label: string, accent: string): THREE.Sprite | null {

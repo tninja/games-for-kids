@@ -105,6 +105,8 @@ export function parseSaveData(raw: string | null): SaveData | null {
       saberHuntsWon: typeof parsed.saberHuntsWon === "number" ? parsed.saberHuntsWon : 0,
       rhythmBestScore: typeof parsed.rhythmBestScore === "number" ? parsed.rhythmBestScore : 0,
       paradesWatched: typeof parsed.paradesWatched === "number" ? parsed.paradesWatched : 0,
+      puppyUnlocked: parsed.puppyUnlocked === true,
+      puppyWiggles: typeof parsed.puppyWiggles === "number" ? parsed.puppyWiggles : 0,
       worldTourCompleted: parsed.worldTourCompleted === true,
       santaGateUnlocked: parsed.santaGateUnlocked === true,
       act4Stage,

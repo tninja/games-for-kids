@@ -44,7 +44,9 @@ const expectedImages = [
   "saber_side.jpg",
   "saber_closeup.jpg",
   "rudolph_jingle.jpg",
-  "christmas_hippo.jpg"
+  "christmas_hippo.jpg",
+  "puppy_side.jpg",
+  "puppy_belly.jpg"
 ];
 
 for (const imgName of expectedImages) {

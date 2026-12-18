@@ -172,6 +172,10 @@ var __ChristmasFpsGame = (() => {
           this.tone(240, 0.14, "triangle", 0.11, now, 420);
           this.tone(580, 0.18, "sine", 0.1, now + 0.13, 390);
           break;
+        case "puppy_yip":
+          this.tone(520, 0.09, "triangle", 0.11, now, 790);
+          this.tone(620, 0.11, "sine", 0.11, now + 0.11, 940);
+          break;
         case "hippo_boing":
           this.tone(135, 0.22, "sine", 0.14, now, 290);
           this.tone(220, 0.18, "triangle", 0.11, now + 0.16, 150);
@@ -36928,6 +36932,8 @@ void main() {
   var SNOW_FORT_RADIUS = 7.5;
   var JUKEBOX_X = -10.5;
   var JUKEBOX_Z = 10.5;
+  var PUPPY_BOX_X = 3.8;
+  var PUPPY_BOX_Z = 10.2;
   function getFosterCityBridgeY(x, z) {
     const dx = Math.abs(x - FOSTER_CITY_X);
     const dz = Math.abs(z - FOSTER_CITY_Z);
@@ -37606,6 +37612,13 @@ void main() {
       this.paradeTimer = 0;
       this.paradeAngle = 0;
       this.paradesWatched = 0;
+      this.puppyUnlocked = false;
+      this.puppyBoxOpenAnim = 0;
+      this.puppyWiggles = 0;
+      this.puppyWiggleTimer = 0;
+      this.puppyCheerTimer = 0;
+      this.puppyBubbleText = null;
+      this.puppyBubbleTimer = 0;
       this.snowFortBlocks = [];
       this.fortBlocksBuilt = 0;
       this.x = 0;
@@ -37749,6 +37762,7 @@ void main() {
       this.grinchTosses = [];
       this.pawprints = buildPawprintTrail("jingle_square");
       this.saberPose = { x: -2, z: 10.2, yaw: 0, bobPhase: 0 };
+      this.puppyPose = { x: PUPPY_BOX_X, z: PUPPY_BOX_Z, yaw: 0, bobPhase: 0.6 };
       this.brotherPose = { x: 2.2, z: 10.6, yaw: 0, bobPhase: 1.2 };
       this.scanPulse = 0;
       this.toolSwing = 0;
@@ -38424,6 +38438,14 @@ void main() {
       this.paradeTimer = 0;
       this.paradeAngle = 0;
       this.paradesWatched = 0;
+      this.puppyUnlocked = false;
+      this.puppyBoxOpenAnim = 0;
+      this.puppyWiggles = 0;
+      this.puppyWiggleTimer = 0;
+      this.puppyCheerTimer = 0;
+      this.puppyBubbleText = null;
+      this.puppyBubbleTimer = 0;
+      this.puppyPose = { x: PUPPY_BOX_X, z: PUPPY_BOX_Z, yaw: 0, bobPhase: 0.6 };
       this.snowFortBlocks = [];
       this.fortBlocksBuilt = 0;
       this.bridgeY = 0;
@@ -38575,6 +38597,9 @@ void main() {
       this.saberHuntsWon = save.saberHuntsWon ?? 0;
       this.rhythmBestScore = save.rhythmBestScore ?? 0;
       this.paradesWatched = save.paradesWatched ?? 0;
+      this.puppyUnlocked = save.puppyUnlocked === true;
+      this.puppyBoxOpenAnim = this.puppyUnlocked ? 1 : 0;
+      this.puppyWiggles = save.puppyWiggles ?? 0;
       this.slidesRidden = save.slidesRidden ?? 0;
       this.fosterBridgeRung = save.fosterBridgeRung === true;
       this.boatRidden = save.boatRidden === true;
@@ -38643,6 +38668,8 @@ void main() {
         saberHuntsWon: this.saberHuntsWon,
         rhythmBestScore: this.rhythmBestScore,
         paradesWatched: this.paradesWatched,
+        puppyUnlocked: this.puppyUnlocked,
+        puppyWiggles: this.puppyWiggles,
         slidesRidden: this.slidesRidden,
         fosterBridgeRung: this.fosterBridgeRung,
         boatRidden: this.boatRidden,
@@ -38750,6 +38777,10 @@ void main() {
       this.saberFetchPhase = "chasing";
       this.saberRoarTimer = 0.7;
       this.setSaberBubble("I'll get it!!", 2.6);
+      if (this.puppyUnlocked) {
+        this.setPuppyBubble("Race you, Saber!", 2.4);
+        this.pushSound("puppy_yip");
+      }
       this.pushSound("bell");
       this.pushSound("saber_roar");
       this.pushVfx({
@@ -38820,6 +38851,10 @@ void main() {
         this.saberRidePawTimer = 0.08;
         this.saveDirty = true;
         this.setSaberBubble(this.coopMode ? "BOTH BROTHERS ON!" : "GIANT SABER GO!!", 3.4);
+        if (this.puppyUnlocked) {
+          this.setPuppyBubble("Yippee! Riding too!", 3);
+          this.pushSound("puppy_yip");
+        }
         this.pushSound("saber_roar");
         this.pushSound("sleigh_takeoff");
         this.pushVfx({
@@ -39042,8 +39077,9 @@ void main() {
         if (ck.collected) continue;
         const dP1 = Math.hypot(this.x - ck.x, this.z - ck.z);
         const dSaber = Math.hypot(this.saberPose.x - ck.x, this.saberPose.z - ck.z);
+        const dPuppy = this.puppyUnlocked ? Math.hypot(this.puppyPose.x - ck.x, this.puppyPose.z - ck.z) : Infinity;
         const dP2 = this.coopMode ? Math.hypot(this.brotherPose.x - ck.x, this.brotherPose.z - ck.z) : Infinity;
-        const dMin = Math.min(dP1, dSaber, dP2);
+        const dMin = Math.min(dP1, dSaber, dPuppy, dP2);
         if (dMin <= 2.75) {
           this.collectSaberCookie(ck);
           if (!this.saberHuntActive) return;
@@ -39088,6 +39124,67 @@ void main() {
         this.snowballToast = `Time's up! Saber sniffed out ${found}/${this.saberCookies.length} Cookies! Press X to try again!`;
         this.snowballToastTimer = 3.6;
       }
+    }
+    setPuppyBubble(text, duration = 2.8) {
+      this.puppyBubbleText = text;
+      this.puppyBubbleTimer = duration;
+    }
+    unlockJohnPuppy() {
+      if (this.puppyUnlocked) {
+        this.wigglePuppy();
+        return;
+      }
+      this.puppyUnlocked = true;
+      this.puppyWiggleTimer = 3;
+      this.puppyPose.x = PUPPY_BOX_X;
+      this.puppyPose.z = PUPPY_BOX_Z;
+      this.saveDirty = true;
+      this.setPuppyBubble("Hi John!! Woof-wiggle!", 3.8);
+      this.setSaberBubble("Yay! New bestie!", 3.2);
+      this.pushSound("puppy_yip");
+      this.pushSound("quest_complete");
+      this.pushSound("bell");
+      this.pushVfx({ kind: "shockwave", x: PUPPY_BOX_X, y: 0.9, z: PUPPY_BOX_Z, color: 3718648, scale: 6.5 });
+      this.pushVfx({ kind: "heart_bloom", x: PUPPY_BOX_X, y: 2.2, z: PUPPY_BOX_Z, color: 16752338, scale: 6.5 });
+      this.dialogue = {
+        speaker: "John's After-School Puppy",
+        text: "Woof-wiggle! Hi John and Luke! I'm John's black-and-white 3D flexi Puppy from after school! Press L or E near me anytime to rub my white belly!",
+        portrait: "img/puppy_belly.jpg",
+        accent: "#7dd3fc"
+      };
+      this.snowballToast = "SURPRISE!! John's After-School 3D Flexi Puppy joined Saber & the Squad!";
+      this.snowballToastTimer = 4.4;
+    }
+    wigglePuppy() {
+      if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      if (!this.puppyUnlocked) {
+        this.unlockJohnPuppy();
+        return;
+      }
+      this.puppyWiggleTimer = 2.8;
+      this.puppyWiggles += 1;
+      this.saveDirty = true;
+      this.setPuppyBubble("Woof-wiggle! Belly rubs!", 2.8);
+      this.pushSound("puppy_yip");
+      this.pushSound("bell");
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: this.puppyPose.x,
+        y: 1.35,
+        z: this.puppyPose.z,
+        color: 16752338,
+        scale: 4.5
+      });
+      this.pushVfx({
+        kind: "burst",
+        x: this.puppyPose.x,
+        y: 0.9,
+        z: this.puppyPose.z,
+        color: 8246268,
+        scale: 2.8
+      });
+      this.snowballToast = `WOOF-WIGGLE! Puppy rolls belly-up & wags his flexi tail! (Belly Rubs: ${this.puppyWiggles})`;
+      this.snowballToastTimer = 3;
     }
     openJukebox() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
@@ -39241,6 +39338,11 @@ void main() {
         return;
       }
       this.emoteTimer = 2.4;
+      if (this.puppyUnlocked) {
+        this.puppyWiggleTimer = Math.max(this.puppyWiggleTimer, 2.4);
+        this.setPuppyBubble("Woof-dance!", 2.4);
+        this.pushSound("puppy_yip");
+      }
       this.pushSound("bell");
       this.pushSound("saber_roar");
       this.pushVfx({
@@ -39689,6 +39791,17 @@ void main() {
         this.saberBubbleTimer = Math.max(0, this.saberBubbleTimer - dt);
         if (this.saberBubbleTimer <= 0) {
           this.saberBubbleText = null;
+        }
+      }
+      this.puppyWiggleTimer = Math.max(0, this.puppyWiggleTimer - dt);
+      this.puppyCheerTimer = Math.max(0, this.puppyCheerTimer - dt);
+      if (this.puppyUnlocked && this.puppyBoxOpenAnim < 1) {
+        this.puppyBoxOpenAnim = Math.min(1, this.puppyBoxOpenAnim + dt * 2.5);
+      }
+      if (this.puppyBubbleTimer > 0) {
+        this.puppyBubbleTimer = Math.max(0, this.puppyBubbleTimer - dt);
+        if (this.puppyBubbleTimer <= 0) {
+          this.puppyBubbleText = null;
         }
       }
       const targetSaberScale = this.saberRideActive ? 2.15 : 1;
@@ -40214,6 +40327,9 @@ void main() {
         paradeTimer: this.paradeTimer,
         paradeAngle: this.paradeAngle,
         paradesWatched: this.paradesWatched,
+        puppyUnlocked: this.puppyUnlocked,
+        puppyWiggles: this.puppyWiggles,
+        puppyBubbleText: this.puppyBubbleText,
         fortBlocksBuilt: this.fortBlocksBuilt,
         x: this.x,
         z: this.z,
@@ -40927,6 +41043,10 @@ void main() {
         this.interactPrompt = "Sip Warm Milk & Cheese! (E)";
         return;
       }
+      if (!this.puppyUnlocked && Math.hypot(this.x - PUPPY_BOX_X, this.z - PUPPY_BOX_Z) <= 3.1) {
+        this.interactPrompt = "Open John's After-School Mystery Box! (E)";
+        return;
+      }
       if (Math.hypot(this.x - JUKEBOX_X, this.z - JUKEBOX_Z) <= 3.8) {
         this.interactPrompt = "Open Christmas Jukebox & Bell Rhythm! (E)";
         return;
@@ -40993,6 +41113,10 @@ void main() {
       if (this.nearbyLandmarkId) {
         const spec = LANDMARK_BY_ID[this.nearbyLandmarkId];
         this.interactPrompt = "Talk to " + spec.greetingSpeaker + " (E)";
+        return;
+      }
+      if (this.puppyUnlocked && Math.hypot(this.x - this.puppyPose.x, this.z - this.puppyPose.z) <= 3.6) {
+        this.interactPrompt = "Rub Puppy's Belly! (E)";
         return;
       }
       if (Math.hypot(this.x - this.saberPose.x, this.z - this.saberPose.z) <= 3.6) {
@@ -41112,6 +41236,10 @@ void main() {
         this.sipCabinWarmMilk();
         return;
       }
+      if (!this.puppyUnlocked && Math.hypot(this.x - PUPPY_BOX_X, this.z - PUPPY_BOX_Z) <= 3.3) {
+        this.unlockJohnPuppy();
+        return;
+      }
       if (Math.hypot(this.x - JUKEBOX_X, this.z - JUKEBOX_Z) <= 4.2) {
         this.openJukebox();
         return;
@@ -41209,6 +41337,10 @@ void main() {
         this.pushSound("discover");
         return;
       }
+      if (this.puppyUnlocked && Math.hypot(this.x - this.puppyPose.x, this.z - this.puppyPose.z) <= 4) {
+        this.wigglePuppy();
+        return;
+      }
       if (Math.hypot(this.x - this.saberPose.x, this.z - this.saberPose.z) <= 4) {
         this.petSaber();
       }
@@ -41289,6 +41421,43 @@ void main() {
         this.saberPose.z += (saberTargetZ - this.saberPose.z) * lerpRate;
         this.saberPose.yaw = this.yaw;
         this.saberPose.bobPhase += dt * 5.4;
+      }
+      if (this.puppyUnlocked) {
+        if (this.saberRideActive) {
+          this.puppyPose.x = this.x + fwdX * 0.92;
+          this.puppyPose.z = this.z + fwdZ * 0.92;
+          this.puppyPose.yaw = this.yaw;
+          this.puppyPose.bobPhase = this.walkBob * 1.15;
+        } else if (this.saberFetchPhase === "chasing") {
+          const pdx = this.saberBallX - this.puppyPose.x;
+          const pdz = this.saberBallZ - this.puppyPose.z;
+          const pdist = Math.hypot(pdx, pdz);
+          if (pdist > 1.35) {
+            const stepDist = Math.min(pdist, 13.6 * dt);
+            this.puppyPose.x += pdx / pdist * stepDist;
+            this.puppyPose.z += pdz / pdist * stepDist;
+            this.puppyPose.yaw = Math.atan2(pdx, -pdz);
+          }
+          this.puppyPose.bobPhase += dt * 13.5;
+        } else if (this.saberFetchPhase === "returning") {
+          const pdx = this.x + rightX * 1.4 - this.puppyPose.x;
+          const pdz = this.z + rightZ * 1.4 - this.puppyPose.z;
+          const pdist = Math.hypot(pdx, pdz);
+          if (pdist > 1.2) {
+            const stepDist = Math.min(pdist, 13.2 * dt);
+            this.puppyPose.x += pdx / pdist * stepDist;
+            this.puppyPose.z += pdz / pdist * stepDist;
+            this.puppyPose.yaw = Math.atan2(pdx, -pdz);
+          }
+          this.puppyPose.bobPhase += dt * 12.8;
+        } else {
+          const puppyTargetX = this.x + fwdX * 2.15 + rightX * 1.85;
+          const puppyTargetZ = this.z + fwdZ * 2.15 + rightZ * 1.85;
+          this.puppyPose.x += (puppyTargetX - this.puppyPose.x) * lerpRate;
+          this.puppyPose.z += (puppyTargetZ - this.puppyPose.z) * lerpRate;
+          this.puppyPose.yaw = this.yaw;
+          this.puppyPose.bobPhase += dt * 6.2;
+        }
       }
       if (!this.coopMode) {
         this.brotherPose.x += (broTargetX - this.brotherPose.x) * lerpRate;
@@ -41760,6 +41929,12 @@ void main() {
             this.openGiftBox(box);
             break;
           }
+        }
+        if (!this.puppyUnlocked && Math.hypot(this.x - PUPPY_BOX_X, this.z - PUPPY_BOX_Z) <= 4.5) {
+          this.unlockJohnPuppy();
+        } else if (this.puppyUnlocked) {
+          this.puppyCheerTimer = 1.6;
+          this.setPuppyBubble("Dig! Dig! Woof!", 1.8);
         }
         if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) <= SNOW_FORT_RADIUS) {
           this.placeSnowFortBlock();
@@ -45462,6 +45637,8 @@ void main() {
       ["Saber Treasure Sniffer", snap.saberHuntsWon > 0],
       ["Jukebox Rhythm Star", snap.rhythmBestScore > 0],
       ["Christmas Eve Parade VIP", snap.paradesWatched > 0],
+      ["John's After-School Puppy", snap.puppyUnlocked],
+      ["Puppy & Saber Besties", snap.puppyUnlocked && snap.puppyWiggles > 0],
       ["Snow Fort Architect", snap.fortBlocksBuilt >= 3],
       ["World Tour Explorer (9/9)", snap.worldTourCompleted],
       ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
@@ -45570,6 +45747,9 @@ void main() {
     if (snap.paradesWatched > 0) {
       highlights.push("Christmas Parade");
     }
+    if (snap.puppyUnlocked) {
+      highlights.push("John's Puppy");
+    }
     if (snap.fortBlocksBuilt >= 3) {
       highlights.push("Snow Fort");
     }
@@ -45605,7 +45785,7 @@ void main() {
       height: 1440,
       headline: bilingualCheer ? "Merry Christmas 2026 - Sheng Dan Kuai Le!" : "Merry Christmas 2026, John & Luke!",
       subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
-      squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`,
+      squadLine: snap.puppyUnlocked ? `Holiday Squad: John, Luke, Saber, Puppy & ${squadNames}` : `Holiday Squad: John, Luke, Saber & ${squadNames}`,
       highlightsLine: `2026 Highlights: ${highlights.join(" | ")}`,
       customNote: sanitizeKeepsakeNote(rawNote)
     };
@@ -45662,16 +45842,16 @@ void main() {
     ctx.fillStyle = "#fff9e6";
     ctx.font = "bold 50px sans-serif";
     ctx.fillText(spec.headline, 540, 198);
-    const [treeImg, saberImg, rudolphImg, hippoImg] = await Promise.all([
+    const [treeImg, saberImg, puppyImg, rudolphImg] = await Promise.all([
       loadImageSafe("img/christmas_tree.jpg"),
       loadImageSafe("img/saber_side.jpg"),
-      loadImageSafe("img/rudolph_jingle.jpg"),
-      loadImageSafe("img/christmas_hippo.jpg")
+      loadImageSafe("img/puppy_belly.jpg"),
+      loadImageSafe("img/rudolph_jingle.jpg")
     ]);
     drawFramedPhoto(ctx, treeImg, 130, 260, 480, 640);
-    drawFramedPhoto(ctx, saberImg, 645, 260, 305, 230);
-    drawFramedPhoto(ctx, rudolphImg, 645, 515, 305, 180);
-    drawFramedPhoto(ctx, hippoImg, 645, 720, 305, 180);
+    drawFramedPhoto(ctx, saberImg, 645, 260, 305, 210);
+    drawFramedPhoto(ctx, puppyImg, 645, 495, 305, 200);
+    drawFramedPhoto(ctx, rudolphImg, 645, 720, 305, 180);
     ctx.fillStyle = "rgba(18, 42, 84, 0.9)";
     ctx.strokeStyle = "#ff6f91";
     ctx.lineWidth = 6;
@@ -48600,6 +48780,197 @@ void main() {
       saddleGroup
     };
   }
+  function createSculptedPuppy(glowTex, shadowTex, photoTex = null) {
+    const group = new Group();
+    const bodyGroup = new Group();
+    group.add(bodyGroup);
+    const blackCoat = makeMat(2040877, { roughness: 0.56, metalness: 0.08 });
+    const whiteCoat = makeMat(16251388, { roughness: 0.62 });
+    const goldMat = makeMat(16766826, {
+      roughness: 0.28,
+      metalness: 0.65,
+      emissive: 16758531,
+      emissiveIntensity: 0.22
+    });
+    const collarBlue = makeMat(2450411, { roughness: 0.45 });
+    const noseMat = makeMat(1120295, { roughness: 0.25 });
+    const frontTorso = new Mesh(new SphereGeometry(0.28, 14, 12), blackCoat);
+    frontTorso.scale.set(1.06, 0.92, 1.15);
+    frontTorso.position.set(0, 0.46, 0.14);
+    frontTorso.castShadow = true;
+    bodyGroup.add(frontTorso);
+    const hipTorso = new Mesh(new SphereGeometry(0.26, 12, 10), blackCoat);
+    hipTorso.scale.set(1.05, 0.9, 1.05);
+    hipTorso.position.set(0, 0.45, -0.2);
+    hipTorso.castShadow = true;
+    bodyGroup.add(hipTorso);
+    const whiteBelly = new Mesh(new SphereGeometry(0.26, 14, 10), whiteCoat);
+    whiteBelly.scale.set(0.98, 0.68, 1.38);
+    whiteBelly.position.set(0, 0.34, 0.02);
+    bodyGroup.add(whiteBelly);
+    const collar = new Mesh(new TorusGeometry(0.23, 0.036, 8, 16), collarBlue);
+    collar.position.set(0, 0.59, 0.35);
+    bodyGroup.add(collar);
+    const medRing = new Mesh(new TorusGeometry(0.088, 0.018, 8, 14), goldMat);
+    medRing.position.set(0, 0.39, 0.46);
+    bodyGroup.add(medRing);
+    const medMat = photoTex ? new MeshStandardMaterial({
+      map: photoTex,
+      roughness: 0.3,
+      metalness: 0.15,
+      emissive: 12248829,
+      emissiveIntensity: 0.16
+    }) : goldMat;
+    const photoMedallion = new Mesh(new CylinderGeometry(0.08, 0.08, 0.024, 16), medMat);
+    photoMedallion.rotation.x = Math.PI / 2;
+    photoMedallion.position.set(0, 0.39, 0.46);
+    bodyGroup.add(photoMedallion);
+    const headGroup = new Group();
+    headGroup.position.set(0, 0.66, 0.38);
+    bodyGroup.add(headGroup);
+    const cranium = new Mesh(new SphereGeometry(0.28, 16, 14), blackCoat);
+    cranium.scale.set(1.06, 0.96, 1);
+    cranium.position.set(0, 0.06, 0.12);
+    cranium.castShadow = true;
+    headGroup.add(cranium);
+    const lowerFace = new Mesh(new SphereGeometry(0.22, 12, 10), whiteCoat);
+    lowerFace.scale.set(1.22, 0.72, 0.92);
+    lowerFace.position.set(0, -0.04, 0.21);
+    headGroup.add(lowerFace);
+    const blaze = new Mesh(new ConeGeometry(0.075, 0.2, 6), whiteCoat);
+    blaze.position.set(0, 0.1, 0.35);
+    blaze.rotation.x = -0.18;
+    headGroup.add(blaze);
+    const nose = new Mesh(new SphereGeometry(0.036, 8, 6), noseMat);
+    nose.scale.set(1.25, 0.85, 0.8);
+    nose.position.set(0, -0.02, 0.41);
+    headGroup.add(nose);
+    for (const side of [-1, 1]) {
+      const smileArc = new Mesh(new TorusGeometry(0.045, 0.011, 6, 10, Math.PI), noseMat);
+      smileArc.rotation.z = Math.PI;
+      smileArc.position.set(side * 0.044, -0.055, 0.39);
+      headGroup.add(smileArc);
+    }
+    const earGroups = [];
+    for (const side of [-1, 1]) {
+      const earG = new Group();
+      earG.position.set(side * 0.18, 0.27, 0.08);
+      earG.rotation.z = -side * 0.22;
+      const outer = new Mesh(new ConeGeometry(0.11, 0.26, 8), blackCoat);
+      outer.position.y = 0.08;
+      const inner = new Mesh(new ConeGeometry(0.068, 0.17, 6), whiteCoat);
+      inner.position.set(0, 0.06, 0.045);
+      earG.add(outer, inner);
+      headGroup.add(earG);
+      earGroups.push(earG);
+    }
+    const puppyEyes = addEyes(headGroup, 0.06, 0.33, 0.115, 13426722, 0.072);
+    const happyEyesGroup = new Group();
+    happyEyesGroup.position.set(0, 0.06, 0.36);
+    for (const side of [-1, 1]) {
+      const arc = new Mesh(new TorusGeometry(0.058, 0.015, 6, 12, Math.PI), noseMat);
+      arc.position.set(side * 0.115, -0.01, 0);
+      happyEyesGroup.add(arc);
+    }
+    happyEyesGroup.visible = false;
+    headGroup.add(happyEyesGroup);
+    const paws = [];
+    for (const [px2, pz2] of [
+      [-0.2, 0.24],
+      [0.2, 0.24],
+      [-0.2, -0.22],
+      [0.2, -0.22]
+    ]) {
+      const pawGroup = new Group();
+      pawGroup.position.set(px2, 0.33, pz2);
+      const leg = new Mesh(new CapsuleGeometry(0.078, 0.14, 4, 8), blackCoat);
+      leg.position.y = -0.11;
+      leg.castShadow = true;
+      const sock = new Mesh(new SphereGeometry(0.098, 10, 8), whiteCoat);
+      sock.scale.set(1, 0.78, 1.2);
+      sock.position.set(0, -0.25, 0.03);
+      pawGroup.add(leg, sock);
+      for (const sx of [-0.032, 0.032]) {
+        const stripe = new Mesh(new BoxGeometry(0.018, 0.055, 0.095), noseMat);
+        stripe.position.set(sx, -0.24, 0.085);
+        pawGroup.add(stripe);
+      }
+      bodyGroup.add(pawGroup);
+      paws.push(pawGroup);
+    }
+    const tailSegments = [];
+    let tailParent = bodyGroup;
+    for (let s = 0; s < 4; s += 1) {
+      const seg = new Group();
+      if (s === 0) {
+        seg.position.set(0, 0.45, -0.44);
+      } else {
+        seg.position.set(0, 0.03, -0.19);
+      }
+      const isWhiteTip = s === 3;
+      const radius = isWhiteTip ? 0.135 : 0.165 - s * 0.012;
+      const lobe = new Mesh(
+        isWhiteTip ? new SphereGeometry(radius, 12, 10) : new ConeGeometry(radius, 0.2, 10),
+        isWhiteTip ? whiteCoat : blackCoat
+      );
+      if (!isWhiteTip) {
+        lobe.rotation.x = Math.PI / 2;
+        lobe.scale.set(1.18, 1, 0.9);
+      } else {
+        lobe.scale.set(1.05, 0.92, 1.25);
+      }
+      lobe.position.set(0, 0.02, -0.09);
+      lobe.castShadow = true;
+      seg.add(lobe);
+      tailParent.add(seg);
+      tailSegments.push(seg);
+      tailParent = seg;
+    }
+    if (glowTex) {
+      const aura = new Sprite(
+        new SpriteMaterial({
+          map: glowTex,
+          color: 8246268,
+          transparent: true,
+          opacity: 0.38,
+          blending: AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      aura.scale.set(1.5, 1.5, 1);
+      aura.position.set(0, 0.55, 0.1);
+      bodyGroup.add(aura);
+    }
+    const tag = createNameTag("PUPPY", "#7dd3fc");
+    if (tag) {
+      tag.scale.set(1.35, 0.34, 1);
+      tag.position.set(0, 1.38, 0.28);
+      group.add(tag);
+    }
+    const shadow = new Mesh(
+      new PlaneGeometry(1.2, 1.2),
+      new MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.65,
+        depthWrite: false
+      })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.04;
+    group.add(shadow);
+    return {
+      group,
+      bodyGroup,
+      headGroup,
+      earGroups,
+      tailSegments,
+      paws,
+      eyeGroup: puppyEyes,
+      happyEyesGroup,
+      photoMedallion
+    };
+  }
 
   // christmas_game/ts/sonic3d.ts
   function makeMat2(color, opts = {}) {
@@ -48915,6 +49286,14 @@ void main() {
       this.p1OverheadBadge = null;
       this.p2OverheadBadge = null;
       this.saberRig = null;
+      this.puppyRig = null;
+      this.puppyBoxGroup = null;
+      this.puppyBoxLid = null;
+      this.puppyBoxHalo = null;
+      this.puppyBubbleSprite = null;
+      this.puppyBubbleCanvas = null;
+      this.puppyBubbleTex = null;
+      this.lastPuppyBubbleText = "";
       this.cameraPreset = "normal";
       this.lastCameraDistFromHero = 0;
       this.lastCameraClipClamped = false;
@@ -49063,6 +49442,7 @@ void main() {
       this.johnShovelTool = new Group();
       this.lukeLauncherTool = new Group();
       this.saberGroup = new Group();
+      this.puppyGroup = new Group();
       this.brotherGroup = new Group();
       this.brotherCoatMat = new MeshStandardMaterial({ color: 14231096, roughness: 0.62 });
       this.brotherScarfMat = new MeshStandardMaterial({ color: 16766826, roughness: 0.55 });
@@ -49123,6 +49503,7 @@ void main() {
       this.buildCountdownClockTower();
       this.buildSnowFortSandbox();
       this.buildChristmasJukebox();
+      this.buildPuppyMysteryBox();
       this.buildLamppostsAndSnowmen();
       this.buildJingleBellSquare();
       this.buildCozyCheeseCabin();
@@ -49795,7 +50176,20 @@ void main() {
       this.animateCastBillboards(sim);
       const showCompanions = sim.phase === "explore" || sim.phase === "grinch_showdown" || sim.phase === "tree_finale" || sim.phase === "parade";
       this.saberGroup.visible = showCompanions;
+      this.puppyGroup.visible = showCompanions && sim.puppyUnlocked;
       this.brotherGroup.visible = showCompanions;
+      if (this.puppyBoxLid && this.puppyBoxGroup) {
+        const t = sim.puppyBoxOpenAnim;
+        if (sim.puppyUnlocked) {
+          this.puppyBoxLid.position.set(0, 1.05 + Math.sin(t * Math.PI) * 1.15 + t * 0.18, -t * 0.55);
+          this.puppyBoxLid.rotation.x = -t * 1.45;
+          if (this.puppyBoxHalo) this.puppyBoxHalo.material.opacity = 0.15;
+        } else {
+          this.puppyBoxLid.position.set(0, 1.05 + Math.abs(Math.sin(sim.elapsed * 4.2)) * 0.08, 0);
+          this.puppyBoxLid.rotation.x = Math.sin(sim.elapsed * 5) * 0.06;
+          if (this.puppyBoxHalo) this.puppyBoxHalo.material.opacity = 0.55 + Math.sin(sim.elapsed * 4.5) * 0.2;
+        }
+      }
       if (showCompanions) {
         if (sim.phase === "parade") {
           const sa = sim.paradeAngle + Math.PI * 0.5;
@@ -49806,12 +50200,27 @@ void main() {
             Math.cos(sa) * 8.6
           );
           this.saberGroup.rotation.y = sa + Math.PI / 2;
+          if (sim.puppyUnlocked) {
+            const pa = sa - 0.34;
+            this.puppyGroup.scale.setScalar(1.3);
+            this.puppyGroup.position.set(
+              Math.sin(pa) * 8.6,
+              Math.abs(Math.sin(sim.elapsed * 8.4 + 0.8)) * 0.34,
+              Math.cos(pa) * 8.6
+            );
+            this.puppyGroup.rotation.y = pa + Math.PI / 2;
+          }
           this.brotherGroup.position.set(1.3, Math.abs(Math.sin(sim.elapsed * 7 + 1)) * 0.24, 6.8);
           this.brotherGroup.rotation.y = 0;
           this.brotherRightArm.rotation.x = -2.35 + Math.sin(sim.elapsed * 8) * 0.35;
         } else if (sim.phase === "tree_finale") {
           this.saberGroup.position.set(-2.2, Math.abs(Math.sin(sim.elapsed * 5.2)) * 0.25, 6.2);
           this.saberGroup.rotation.y = 0;
+          if (sim.puppyUnlocked) {
+            this.puppyGroup.scale.setScalar(1.1);
+            this.puppyGroup.position.set(0, Math.abs(Math.sin(sim.elapsed * 6 + 0.5)) * 0.25, 6.5);
+            this.puppyGroup.rotation.y = 0;
+          }
           this.brotherGroup.position.set(2.2, Math.abs(Math.sin(sim.elapsed * 4.5)) * 0.18, 6.2);
           this.brotherGroup.rotation.y = 0;
         } else {
@@ -49852,6 +50261,70 @@ void main() {
           const p2Lift = Math.sin(sim.p2ToolSwing * Math.PI) * 0.85;
           this.brotherRightArm.rotation.x = compDance ? -2.35 + Math.sin(compDanceElapsed * 14) * 0.4 : -0.35 - p2Lift + broStride * 0.15;
           this.brotherLauncher.visible = sim.coopMode || sim.activeHero === "john";
+          if (sim.puppyUnlocked) {
+            const puppyBridgeY = getFosterCityBridgeY(sim.puppyPose.x, sim.puppyPose.z);
+            const ridingSaber = sim.saberRideActive;
+            const rideY = ridingSaber ? Math.max(0, (sim.saberRideScale - 1) * 1.48) + 0.35 + sim.jumpY : 0;
+            const cheerHop = sim.puppyCheerTimer > 0 ? Math.abs(Math.sin(sim.elapsed * 12)) * 0.35 : 0;
+            const pHop = ridingSaber ? Math.abs(Math.sin(sim.walkBob)) * 0.14 : Math.abs(Math.sin(sim.puppyPose.bobPhase)) * 0.16;
+            this.puppyGroup.scale.setScalar(1);
+            this.puppyGroup.position.set(
+              sim.puppyPose.x,
+              puppyBridgeY + rideY + pHop + cheerHop + (ridingSaber ? 0 : compHop),
+              sim.puppyPose.z
+            );
+            this.puppyGroup.rotation.y = Math.PI - sim.puppyPose.yaw + (ridingSaber ? 0 : compSpin);
+          }
+        }
+        if (this.puppyRig && sim.puppyUnlocked) {
+          const pRig = this.puppyRig;
+          const wiggling = sim.puppyWiggleTimer > 0 && !sim.saberRideActive;
+          const pHappy = wiggling || sim.puppyCheerTimer > 0 || sim.emoteTimer > 0;
+          pRig.happyEyesGroup.visible = pHappy;
+          pRig.eyeGroup.visible = !pHappy;
+          pRig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, 1.9);
+          if (wiggling) {
+            pRig.bodyGroup.position.set(0, 0.72, 0);
+            pRig.bodyGroup.rotation.set(0, 0, Math.PI + Math.sin(sim.elapsed * 12.5) * 0.22);
+            pRig.headGroup.rotation.set(0.18, Math.sin(sim.elapsed * 8) * 0.18, 0);
+            for (let i = 0; i < pRig.paws.length; i += 1) {
+              pRig.paws[i].rotation.x = -0.82 + Math.sin(sim.elapsed * 17 + i * 1.4) * 0.42;
+              pRig.paws[i].rotation.z = (i % 2 === 0 ? -1 : 1) * 0.18;
+            }
+          } else {
+            pRig.bodyGroup.position.set(0, 0, 0);
+            pRig.bodyGroup.rotation.set(0, 0, 0);
+            let pLookYaw = 0;
+            if (!sim.saberRideActive) {
+              const dx = sim.x - sim.puppyPose.x;
+              const dz = sim.z - sim.puppyPose.z;
+              if (Math.hypot(dx, dz) > 0.35) {
+                const worldLook = Math.atan2(dx, dz);
+                const rel = Math.atan2(
+                  Math.sin(worldLook - this.puppyGroup.rotation.y),
+                  Math.cos(worldLook - this.puppyGroup.rotation.y)
+                );
+                pLookYaw = Math.max(-0.58, Math.min(0.58, rel));
+              }
+            }
+            pRig.headGroup.rotation.set(0, pLookYaw, pHappy ? Math.sin(sim.elapsed * 7) * 0.16 : 0);
+            for (let i = 0; i < pRig.paws.length; i += 1) {
+              const sign2 = i % 2 === 0 ? 1 : -1;
+              pRig.paws[i].rotation.x = Math.sin(sim.puppyPose.bobPhase) * 0.46 * sign2;
+              pRig.paws[i].rotation.z = 0;
+            }
+          }
+          const tailSpd = wiggling || pHappy ? 15.5 : 8.5;
+          const tailAmp = wiggling ? 0.42 : 0.25;
+          for (let s = 0; s < pRig.tailSegments.length; s += 1) {
+            pRig.tailSegments[s].rotation.y = Math.sin(sim.elapsed * tailSpd - s * 0.75) * tailAmp;
+            pRig.tailSegments[s].rotation.x = wiggling ? Math.cos(sim.elapsed * 10 - s * 0.6) * 0.12 : 0.08;
+          }
+          for (let e = 0; e < pRig.earGroups.length; e += 1) {
+            const side = e === 0 ? -1 : 1;
+            pRig.earGroups[e].rotation.z = -side * 0.22 + Math.sin(sim.elapsed * (pHappy ? 13 : 3.2) + e) * 0.12;
+          }
+          this.updatePuppySpeechBubble(sim.puppyBubbleText);
         }
         if (this.saberRig) {
           const rig = this.saberRig;
@@ -50064,6 +50537,9 @@ void main() {
         hasCoopOverheadBadges: true,
         hasSculptedSaber: this.saberRig !== null,
         hasSaberExpressiveRig: Boolean(this.saberRig?.headGroup && this.saberRig?.jawGroup && this.saberRig?.happyEyesGroup),
+        hasJohnPuppyMysteryBox: this.puppyBoxGroup !== null,
+        hasSculptedPuppy: this.puppyRig !== null,
+        puppyTailSegmentCount: this.puppyRig?.tailSegments.length ?? 0,
         saberCostumeCount: 4,
         saberRideScale: this.lastSaberRideScale,
         saberTandemActive: this.lastSaberTandemActive,
@@ -53747,6 +54223,62 @@ void main() {
       this.scene.add(jb);
       this.hasChristmasJukebox = true;
     }
+    buildPuppyMysteryBox() {
+      const group = new Group();
+      group.position.set(PUPPY_BOX_X, 0, PUPPY_BOX_Z);
+      group.rotation.y = -0.55;
+      const boxBlue = new MeshStandardMaterial({ color: 2450411, roughness: 0.42 });
+      const ribbonGold = new MeshStandardMaterial({
+        color: 16766826,
+        emissive: 12092939,
+        emissiveIntensity: 0.55,
+        metalness: 0.55,
+        roughness: 0.28
+      });
+      const base = new Mesh(new BoxGeometry(1.45, 1.05, 1.45), boxBlue);
+      base.position.y = 0.52;
+      base.castShadow = true;
+      const ribA = new Mesh(new BoxGeometry(1.49, 1.07, 0.18), ribbonGold);
+      ribA.position.y = 0.52;
+      const ribB = new Mesh(new BoxGeometry(0.18, 1.07, 1.49), ribbonGold);
+      ribB.position.y = 0.52;
+      group.add(base, ribA, ribB);
+      const photoTex = loadPhotoTexture("img/puppy_side.jpg");
+      const sticker = new Mesh(
+        new PlaneGeometry(0.68, 0.72),
+        new MeshBasicMaterial({ color: 16777215, map: photoTex })
+      );
+      sticker.position.set(0, 0.55, 0.75);
+      group.add(sticker);
+      const lid = new Group();
+      lid.position.set(0, 1.05, 0);
+      const lidBox = new Mesh(new BoxGeometry(1.56, 0.22, 1.56), boxBlue);
+      lidBox.position.y = 0.11;
+      lidBox.castShadow = true;
+      const bow1 = new Mesh(new TorusGeometry(0.24, 0.065, 8, 14), ribbonGold);
+      bow1.position.set(-0.18, 0.34, 0);
+      bow1.rotation.y = Math.PI / 4;
+      const bow2 = new Mesh(new TorusGeometry(0.24, 0.065, 8, 14), ribbonGold);
+      bow2.position.set(0.18, 0.34, 0);
+      bow2.rotation.y = -Math.PI / 4;
+      lid.add(lidBox, bow1, bow2);
+      group.add(lid);
+      this.puppyBoxLid = lid;
+      this.puppyBoxHalo = this.addGlowHalo(group, 8246268, 3.6, 0, 1.25, 0, 0.65);
+      const signTex = createSignTexture(
+        "FOR JOHN - AFTER SCHOOL!",
+        "Press E or Dig to Meet Puppy!",
+        "#7dd3fc"
+      );
+      const sign2 = new Mesh(
+        new PlaneGeometry(3.8, 1.1),
+        new MeshBasicMaterial({ color: 16777215, map: signTex, side: DoubleSide })
+      );
+      sign2.position.set(0, 2.35, 0);
+      group.add(sign2);
+      this.scene.add(group);
+      this.puppyBoxGroup = group;
+    }
     syncSaberFetchAndFort(sim) {
       if (!this.saberFetchBallMesh) {
         const bGroup = new Group();
@@ -54953,6 +55485,29 @@ void main() {
       this.saberGroup.add(fishGroup);
       this.saberTreatFishMesh = fishGroup;
       this.scene.add(this.saberGroup);
+      const puppyPhotoTex = loadPhotoTexture("img/puppy_belly.jpg");
+      const puppyRig = createSculptedPuppy(this.glowTex, this.shadowTex, puppyPhotoTex);
+      this.puppyRig = puppyRig;
+      this.puppyGroup.add(puppyRig.group);
+      if (typeof document !== "undefined") {
+        const pc = document.createElement("canvas");
+        pc.width = 512;
+        pc.height = 144;
+        const pTex = new CanvasTexture(pc);
+        pTex.colorSpace = SRGBColorSpace;
+        this.puppyBubbleCanvas = pc;
+        this.puppyBubbleTex = pTex;
+        const pSprite = new Sprite(
+          new SpriteMaterial({ map: pTex, transparent: true, depthWrite: false })
+        );
+        pSprite.scale.set(2.5, 0.72, 1);
+        pSprite.position.set(0, 1.98, 0.25);
+        pSprite.visible = false;
+        this.puppyGroup.add(pSprite);
+        this.puppyBubbleSprite = pSprite;
+      }
+      this.puppyGroup.visible = false;
+      this.scene.add(this.puppyGroup);
       this.brotherLeftLeg.position.set(-0.16, 0.56, 0);
       const blLeg = new Mesh(legGeo, pantsMat);
       blLeg.position.y = -0.24;
@@ -55899,6 +56454,39 @@ void main() {
       ctx.fillText(text, 256, 62);
       this.saberBubbleTex.needsUpdate = true;
     }
+    updatePuppySpeechBubble(text) {
+      if (!this.puppyBubbleSprite || !this.puppyBubbleCanvas || !this.puppyBubbleTex) return;
+      if (!text) {
+        this.puppyBubbleSprite.visible = false;
+        return;
+      }
+      this.puppyBubbleSprite.visible = true;
+      if (text === this.lastPuppyBubbleText) return;
+      this.lastPuppyBubbleText = text;
+      const ctx = this.puppyBubbleCanvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, 512, 144);
+      ctx.fillStyle = "rgba(240, 249, 255, 0.96)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(14, 12, 484, 96, 36);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(234, 106);
+      ctx.lineTo(256, 134);
+      ctx.lineTo(278, 106);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 34px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 256, 62);
+      this.puppyBubbleTex.needsUpdate = true;
+    }
     createOverheadBadge(label, accent) {
       if (typeof document === "undefined") return null;
       const canvas = document.createElement("canvas");
@@ -56144,6 +56732,8 @@ void main() {
         saberHuntsWon: typeof parsed.saberHuntsWon === "number" ? parsed.saberHuntsWon : 0,
         rhythmBestScore: typeof parsed.rhythmBestScore === "number" ? parsed.rhythmBestScore : 0,
         paradesWatched: typeof parsed.paradesWatched === "number" ? parsed.paradesWatched : 0,
+        puppyUnlocked: parsed.puppyUnlocked === true,
+        puppyWiggles: typeof parsed.puppyWiggles === "number" ? parsed.puppyWiggles : 0,
         worldTourCompleted: parsed.worldTourCompleted === true,
         santaGateUnlocked: parsed.santaGateUnlocked === true,
         act4Stage,
@@ -56361,6 +56951,10 @@ void main() {
         }
         if (ev.code === "KeyX") {
           this.sim.startSaberSniffHunt();
+          this.syncDom();
+        }
+        if (ev.code === "KeyL") {
+          this.sim.wigglePuppy();
           this.syncDom();
         }
         if (ev.code === "KeyO") {
@@ -56635,6 +57229,11 @@ void main() {
       el("btnSniffHunt")?.addEventListener("click", () => {
         this.unlockAudioAndMusic();
         this.sim.startSaberSniffHunt();
+        this.syncDom();
+      });
+      el("btnPuppyWiggle")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.wigglePuppy();
         this.syncDom();
       });
       el("btnHat")?.addEventListener("click", () => {
@@ -57340,7 +57939,7 @@ void main() {
       const summaryEl = el("albumSummary");
       if (summaryEl) {
         const lapStr = snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
-        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | World Tour: ${snap.villageZonesVisited}/${snap.villageZonesTotal} | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Ice Slides: ${snap.slidesRidden} | Soccer Goals: ${snap.soccerGoalsScored} | Sleigh Gifts Best: ${snap.sleighBestGifts} | Toys Wrapped: ${snap.toysWrapped} | Saber Fetches: ${snap.saberFetchesCompleted} | Saber Treats: ${snap.saberTreatsFed} | Saber Tricks: ${snap.saberTricksPerformed} | Sniff Hunt Wins: ${snap.saberHuntsWon} | Bell Rhythm Best: ${snap.rhythmBestScore} | Parades Watched: ${snap.paradesWatched} | Fort Blocks: ${snap.fortBlocksBuilt} | Sky Lanterns: ${snap.lanternsReleased} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
+        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | World Tour: ${snap.villageZonesVisited}/${snap.villageZonesTotal} | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Ice Slides: ${snap.slidesRidden} | Soccer Goals: ${snap.soccerGoalsScored} | Sleigh Gifts Best: ${snap.sleighBestGifts} | Toys Wrapped: ${snap.toysWrapped} | Saber Fetches: ${snap.saberFetchesCompleted} | Saber Treats: ${snap.saberTreatsFed} | Saber Tricks: ${snap.saberTricksPerformed} | Sniff Hunt Wins: ${snap.saberHuntsWon} | Bell Rhythm Best: ${snap.rhythmBestScore} | Parades Watched: ${snap.paradesWatched} | Puppy Belly Rubs: ${snap.puppyWiggles} | Fort Blocks: ${snap.fortBlocksBuilt} | Sky Lanterns: ${snap.lanternsReleased} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
       }
       const lettersEl = el("albumLetters");
       if (lettersEl) {

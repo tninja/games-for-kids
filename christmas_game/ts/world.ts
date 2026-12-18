@@ -67,6 +67,8 @@ export const SNOW_FORT_Z = -9.5;
 export const SNOW_FORT_RADIUS = 7.5;
 export const JUKEBOX_X = -10.5;
 export const JUKEBOX_Z = 10.5;
+export const PUPPY_BOX_X = 3.8;
+export const PUPPY_BOX_Z = 10.2;
 
 export function getFosterCityBridgeY(x: number, z: number): number {
   const dx = Math.abs(x - FOSTER_CITY_X);

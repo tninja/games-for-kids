@@ -118,6 +118,11 @@ export class HolidayAudio {
         this.tone(240, 0.14, "triangle", 0.11, now, 420);
         this.tone(580, 0.18, "sine", 0.1, now + 0.13, 390);
         break;
+      case "puppy_yip":
+        // Bouncy cute happy double-yip from John's 3D flexi Puppy!
+        this.tone(520, 0.09, "triangle", 0.11, now, 790);
+        this.tone(620, 0.11, "sine", 0.11, now + 0.11, 940);
+        break;
       case "hippo_boing":
         // Deep comical spring bounce!
         this.tone(135, 0.22, "sine", 0.14, now, 290);

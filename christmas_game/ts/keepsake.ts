@@ -66,6 +66,8 @@ export function collectAlbumStickers(snap: GameSnapshot): StickerEntry[] {
     ["Saber Treasure Sniffer", snap.saberHuntsWon > 0],
     ["Jukebox Rhythm Star", snap.rhythmBestScore > 0],
     ["Christmas Eve Parade VIP", snap.paradesWatched > 0],
+    ["John's After-School Puppy", snap.puppyUnlocked],
+    ["Puppy & Saber Besties", snap.puppyUnlocked && snap.puppyWiggles > 0],
     ["Snow Fort Architect", snap.fortBlocksBuilt >= 3],
     ["World Tour Explorer (9/9)", snap.worldTourCompleted],
     ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
@@ -194,6 +196,9 @@ export function buildKeepsakeSpec(
   if (snap.paradesWatched > 0) {
     highlights.push("Christmas Parade");
   }
+  if (snap.puppyUnlocked) {
+    highlights.push("John's Puppy");
+  }
   if (snap.fortBlocksBuilt >= 3) {
     highlights.push("Snow Fort");
   }
@@ -232,7 +237,9 @@ export function buildKeepsakeSpec(
       ? "Merry Christmas 2026 - Sheng Dan Kuai Le!"
       : "Merry Christmas 2026, John & Luke!",
     subtitle: `Christmas Saved! ${snap.ornamentsCollected.length}/4 Spirit Ornaments | ${snap.snowflakesCollected}/${snap.snowflakesTotal} Golden Snowflakes`,
-    squadLine: `Holiday Squad: John, Luke, Saber & ${squadNames}`,
+    squadLine: snap.puppyUnlocked
+      ? `Holiday Squad: John, Luke, Saber, Puppy & ${squadNames}`
+      : `Holiday Squad: John, Luke, Saber & ${squadNames}`,
     highlightsLine: `2026 Highlights: ${highlights.join(" | ")}`,
     customNote: sanitizeKeepsakeNote(rawNote)
   };
@@ -305,19 +312,19 @@ export async function renderKeepsakeCanvas(
   ctx.font = "bold 50px sans-serif";
   ctx.fillText(spec.headline, 540, 198);
 
-  const [treeImg, saberImg, rudolphImg, hippoImg] = await Promise.all([
+  const [treeImg, saberImg, puppyImg, rudolphImg] = await Promise.all([
     loadImageSafe("img/christmas_tree.jpg"),
     loadImageSafe("img/saber_side.jpg"),
-    loadImageSafe("img/rudolph_jingle.jpg"),
-    loadImageSafe("img/christmas_hippo.jpg")
+    loadImageSafe("img/puppy_belly.jpg"),
+    loadImageSafe("img/rudolph_jingle.jpg")
   ]);
 
   // Centerpiece upright family Christmas tree framed in gold
   drawFramedPhoto(ctx, treeImg, 130, 260, 480, 640);
-  // Companion photo stack on the right
-  drawFramedPhoto(ctx, saberImg, 645, 260, 305, 230);
-  drawFramedPhoto(ctx, rudolphImg, 645, 515, 305, 180);
-  drawFramedPhoto(ctx, hippoImg, 645, 720, 305, 180);
+  // Companion photo stack on the right (Saber + John's After-School Puppy + Rudolph!)
+  drawFramedPhoto(ctx, saberImg, 645, 260, 305, 210);
+  drawFramedPhoto(ctx, puppyImg, 645, 495, 305, 200);
+  drawFramedPhoto(ctx, rudolphImg, 645, 720, 305, 180);
 
   // Grinch Heart Redemption Banner
   ctx.fillStyle = "rgba(18, 42, 84, 0.9)";

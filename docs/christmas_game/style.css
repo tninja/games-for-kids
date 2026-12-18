@@ -83,8 +83,14 @@ body {
 }
 
 .saber-photo {
-  width: 165px;
+  width: 155px;
   height: 148px;
+}
+
+.puppy-photo {
+  width: 112px;
+  height: 148px;
+  border-color: #7dd3fc;
 }
 
 .prologue-saber {

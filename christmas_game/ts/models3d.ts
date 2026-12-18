@@ -1332,3 +1332,247 @@ export function createSculptedSaber(
   };
 }
 
+export interface Puppy3DRig {
+  group: THREE.Group;
+  bodyGroup: THREE.Group;
+  headGroup: THREE.Group;
+  earGroups: THREE.Group[];
+  tailSegments: THREE.Group[];
+  paws: THREE.Object3D[];
+  eyeGroup: THREE.Object3D;
+  happyEyesGroup: THREE.Group;
+  photoMedallion: THREE.Mesh;
+}
+
+export function createSculptedPuppy(
+  glowTex: THREE.Texture | null,
+  shadowTex: THREE.Texture | null,
+  photoTex: THREE.Texture | null = null
+): Puppy3DRig {
+  const group = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  group.add(bodyGroup);
+
+  // Faithful 3D-printed articulated flexi tuxedo look from John's after-school Puppy1/Puppy2 photos!
+  const blackCoat = makeMat(0x1f242d, { roughness: 0.56, metalness: 0.08 });
+  const whiteCoat = makeMat(0xf7f9fc, { roughness: 0.62 });
+  const goldMat = makeMat(0xffd76a, {
+    roughness: 0.28,
+    metalness: 0.65,
+    emissive: 0xffb703,
+    emissiveIntensity: 0.22
+  });
+  const collarBlue = makeMat(0x2563eb, { roughness: 0.45 });
+  const noseMat = makeMat(0x111827, { roughness: 0.25 });
+
+  // 2-segment articulated flexi torso (front chest + rounded white belly + black hip block)
+  const frontTorso = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), blackCoat);
+  frontTorso.scale.set(1.06, 0.92, 1.15);
+  frontTorso.position.set(0, 0.46, 0.14);
+  frontTorso.castShadow = true;
+  bodyGroup.add(frontTorso);
+
+  const hipTorso = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), blackCoat);
+  hipTorso.scale.set(1.05, 0.9, 1.05);
+  hipTorso.position.set(0, 0.45, -0.2);
+  hipTorso.castShadow = true;
+  bodyGroup.add(hipTorso);
+
+  // Iconic plump white belly & chest (front-and-center when Puppy flips belly-up!)
+  const whiteBelly = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10), whiteCoat);
+  whiteBelly.scale.set(0.98, 0.68, 1.38);
+  whiteBelly.position.set(0, 0.34, 0.02);
+  bodyGroup.add(whiteBelly);
+
+  // Festive Blue & Gold Collar + Real-Photo Medallion from John's Puppy!
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.036, 8, 16), collarBlue);
+  collar.position.set(0, 0.59, 0.35);
+  bodyGroup.add(collar);
+
+  const medRing = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.018, 8, 14), goldMat);
+  medRing.position.set(0, 0.39, 0.46);
+  bodyGroup.add(medRing);
+
+  const medMat = photoTex
+    ? new THREE.MeshStandardMaterial({
+        map: photoTex,
+        roughness: 0.3,
+        metalness: 0.15,
+        emissive: 0xbae6fd,
+        emissiveIntensity: 0.16
+      })
+    : goldMat;
+  const photoMedallion = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.024, 16), medMat);
+  photoMedallion.rotation.x = Math.PI / 2;
+  photoMedallion.position.set(0, 0.39, 0.46);
+  bodyGroup.add(photoMedallion);
+
+  // Articulated Head Group with black mask, white cheeks/muzzle, white forehead blaze & yellow-green eyes!
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.66, 0.38);
+  bodyGroup.add(headGroup);
+
+  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), blackCoat);
+  cranium.scale.set(1.06, 0.96, 1.0);
+  cranium.position.set(0, 0.06, 0.12);
+  cranium.castShadow = true;
+  headGroup.add(cranium);
+
+  // White lower face / puffy muzzle cheeks + white triangle blaze between the eyes
+  const lowerFace = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), whiteCoat);
+  lowerFace.scale.set(1.22, 0.72, 0.92);
+  lowerFace.position.set(0, -0.04, 0.21);
+  headGroup.add(lowerFace);
+
+  const blaze = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 6), whiteCoat);
+  blaze.position.set(0, 0.1, 0.35);
+  blaze.rotation.x = -0.18;
+  headGroup.add(blaze);
+
+  // Tiny black nose + cute happy ":3" upturned smile arcs
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), noseMat);
+  nose.scale.set(1.25, 0.85, 0.8);
+  nose.position.set(0, -0.02, 0.41);
+  headGroup.add(nose);
+
+  for (const side of [-1, 1]) {
+    const smileArc = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.011, 6, 10, Math.PI), noseMat);
+    smileArc.rotation.z = Math.PI;
+    smileArc.position.set(side * 0.044, -0.055, 0.39);
+    headGroup.add(smileArc);
+  }
+
+  // Pointed black ears with crisp white inner ears (matching Puppy1/Puppy2!)
+  const earGroups: THREE.Group[] = [];
+  for (const side of [-1, 1]) {
+    const earG = new THREE.Group();
+    earG.position.set(side * 0.18, 0.27, 0.08);
+    earG.rotation.z = -side * 0.22;
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 8), blackCoat);
+    outer.position.y = 0.08;
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.17, 6), whiteCoat);
+    inner.position.set(0, 0.06, 0.045);
+    earG.add(outer, inner);
+    headGroup.add(earG);
+    earGroups.push(earG);
+  }
+
+  // Signature bright yellow-green eyes + happy ^ ^ smile eyes toggle!
+  const puppyEyes = addEyes(headGroup, 0.06, 0.33, 0.115, 0xcce022, 0.072);
+
+  const happyEyesGroup = new THREE.Group();
+  happyEyesGroup.position.set(0, 0.06, 0.36);
+  for (const side of [-1, 1]) {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.015, 6, 12, Math.PI), noseMat);
+    arc.position.set(side * 0.115, -0.01, 0);
+    happyEyesGroup.add(arc);
+  }
+  happyEyesGroup.visible = false;
+  headGroup.add(happyEyesGroup);
+
+  // 4 animated black legs + plump white paws with twin black claw stripes!
+  const paws: THREE.Object3D[] = [];
+  for (const [px, pz] of [
+    [-0.2, 0.24],
+    [0.2, 0.24],
+    [-0.2, -0.22],
+    [0.2, -0.22]
+  ]) {
+    const pawGroup = new THREE.Group();
+    pawGroup.position.set(px, 0.33, pz);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.14, 4, 8), blackCoat);
+    leg.position.y = -0.11;
+    leg.castShadow = true;
+    const sock = new THREE.Mesh(new THREE.SphereGeometry(0.098, 10, 8), whiteCoat);
+    sock.scale.set(1.0, 0.78, 1.2);
+    sock.position.set(0, -0.25, 0.03);
+    pawGroup.add(leg, sock);
+    // Signature twin black stripes across each white paw!
+    for (const sx of [-0.032, 0.032]) {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.055, 0.095), noseMat);
+      stripe.position.set(sx, -0.24, 0.085);
+      pawGroup.add(stripe);
+    }
+    bodyGroup.add(pawGroup);
+    paws.push(pawGroup);
+  }
+
+  // Signature 4-Segment Articulated 3D-Printed Flexi Tail (3 scalloped black joints + puffy white tip)!
+  const tailSegments: THREE.Group[] = [];
+  let tailParent: THREE.Object3D = bodyGroup;
+  for (let s = 0; s < 4; s += 1) {
+    const seg = new THREE.Group();
+    if (s === 0) {
+      seg.position.set(0, 0.45, -0.44);
+    } else {
+      seg.position.set(0, 0.03, -0.19);
+    }
+    const isWhiteTip = s === 3;
+    const radius = isWhiteTip ? 0.135 : 0.165 - s * 0.012;
+    const lobe = new THREE.Mesh(
+      isWhiteTip ? new THREE.SphereGeometry(radius, 12, 10) : new THREE.ConeGeometry(radius, 0.2, 10),
+      isWhiteTip ? whiteCoat : blackCoat
+    );
+    if (!isWhiteTip) {
+      lobe.rotation.x = Math.PI / 2;
+      lobe.scale.set(1.18, 1.0, 0.9);
+    } else {
+      lobe.scale.set(1.05, 0.92, 1.25);
+    }
+    lobe.position.set(0, 0.02, -0.09);
+    lobe.castShadow = true;
+    seg.add(lobe);
+    tailParent.add(seg);
+    tailSegments.push(seg);
+    tailParent = seg;
+  }
+
+  if (glowTex) {
+    const aura = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.38,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    aura.scale.set(1.5, 1.5, 1);
+    aura.position.set(0, 0.55, 0.1);
+    bodyGroup.add(aura);
+  }
+
+  const tag = createNameTag("PUPPY", "#7dd3fc");
+  if (tag) {
+    tag.scale.set(1.35, 0.34, 1);
+    tag.position.set(0, 1.38, 0.28);
+    group.add(tag);
+  }
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.2, 1.2),
+    new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      opacity: 0.65,
+      depthWrite: false
+    })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.04;
+  group.add(shadow);
+
+  return {
+    group,
+    bodyGroup,
+    headGroup,
+    earGroups,
+    tailSegments,
+    paws,
+    eyeGroup: puppyEyes,
+    happyEyesGroup,
+    photoMedallion
+  };
+}
+

@@ -245,6 +245,10 @@ export class ChristmasFpsApp {
         this.sim.startSaberSniffHunt();
         this.syncDom();
       }
+      if (ev.code === "KeyL") {
+        this.sim.wigglePuppy();
+        this.syncDom();
+      }
       if (ev.code === "KeyO") {
         if (this.sim.phase === "parade") {
           this.sim.endChristmasParade();
@@ -552,6 +556,12 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnSniffHunt")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.sim.startSaberSniffHunt();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnPuppyWiggle")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.wigglePuppy();
       this.syncDom();
     });
 
@@ -1474,6 +1484,7 @@ export class ChristmasFpsApp {
         ` | Sniff Hunt Wins: ${snap.saberHuntsWon}` +
         ` | Bell Rhythm Best: ${snap.rhythmBestScore}` +
         ` | Parades Watched: ${snap.paradesWatched}` +
+        ` | Puppy Belly Rubs: ${snap.puppyWiggles}` +
         ` | Fort Blocks: ${snap.fortBlocksBuilt}` +
         ` | Sky Lanterns: ${snap.lanternsReleased}` +
         ` | Range Bullseyes: ${snap.rangeHits}` +
