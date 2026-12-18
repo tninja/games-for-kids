@@ -1,9 +1,15 @@
-import type { Act4Stage, HeroHatId, HeroTrailId, SaveData } from "./types";
+import type { Act4Stage, HeroHatId, HeroTrailId, SaberCostumeId, SaveData } from "./types";
 
 export const STORAGE_KEY = "christmas-fps-2026-v1";
 
 const VALID_HATS: readonly HeroHatId[] = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
 const VALID_TRAILS: readonly HeroTrailId[] = ["snow", "gold_stars", "rainbow", "sakura"];
+const VALID_SABER_COSTUMES: readonly SaberCostumeId[] = [
+  "collar",
+  "santa_hat",
+  "reindeer_antlers",
+  "hero_cape"
+];
 
 const VALID_ACT4: readonly Act4Stage[] = [
   "locked",
@@ -82,6 +88,15 @@ export function parseSaveData(raw: string | null): SaveData | null {
       saberFetchesCompleted:
         typeof parsed.saberFetchesCompleted === "number" ? parsed.saberFetchesCompleted : 0,
       fortBlocksBuilt: typeof parsed.fortBlocksBuilt === "number" ? parsed.fortBlocksBuilt : 0,
+      saberCostume:
+        typeof parsed.saberCostume === "string" &&
+        VALID_SABER_COSTUMES.includes(parsed.saberCostume as SaberCostumeId)
+          ? (parsed.saberCostume as SaberCostumeId)
+          : "collar",
+      saberRidden: parsed.saberRidden === true,
+      saberTreatsFed: typeof parsed.saberTreatsFed === "number" ? parsed.saberTreatsFed : 0,
+      saberTricksPerformed:
+        typeof parsed.saberTricksPerformed === "number" ? parsed.saberTricksPerformed : 0,
       worldTourCompleted: parsed.worldTourCompleted === true,
       santaGateUnlocked: parsed.santaGateUnlocked === true,
       act4Stage,

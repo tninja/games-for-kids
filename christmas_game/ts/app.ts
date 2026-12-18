@@ -5,6 +5,7 @@ import {
   DEFAULT_YAW,
   HERO_HATS,
   HERO_TRAILS,
+  SABER_COSTUMES,
   STRAFE_SPEED,
   WALK_SPEED
 } from "./game";
@@ -61,6 +62,7 @@ export {
   LANDMARK_BY_ID,
   LANDMARKS,
   QUEST_META,
+  SABER_COSTUMES,
   SKY_THEMES,
   SQUAD_LABELS,
   STORAGE_KEY,
@@ -206,6 +208,22 @@ export class ChristmasFpsApp {
       }
       if (ev.code === "KeyK") {
         this.sim.petSaber();
+        this.syncDom();
+      }
+      if (ev.code === "KeyR") {
+        this.sim.toggleSaberRide();
+        this.syncDom();
+      }
+      if (ev.code === "KeyU") {
+        this.sim.cycleSaberCostume();
+        this.syncDom();
+      }
+      if (ev.code === "KeyJ") {
+        this.sim.feedSaberTreat();
+        this.syncDom();
+      }
+      if (ev.code === "KeyN") {
+        this.sim.triggerSaberTrick();
         this.syncDom();
       }
       if (ev.code === "KeyH") this.pulseSaber = true;
@@ -471,6 +489,30 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnFetch")?.addEventListener("click", () => {
       this.audio.unlock();
       this.sim.throwSaberFetchBall();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnRideSaber")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.toggleSaberRide();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnSaberGear")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.cycleSaberCostume();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnSaberTreat")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.feedSaberTreat();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnSaberTrick")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.triggerSaberTrick();
       this.syncDom();
     });
 
@@ -1122,6 +1164,18 @@ export class ChristmasFpsApp {
       if (trailBtn.textContent !== label) trailBtn.textContent = label;
     }
 
+    const rideSaberBtn = el<HTMLButtonElement>("btnRideSaber");
+    if (rideSaberBtn) {
+      const label = snap.saberRideActive ? "Hop Off Saber (R)" : "Ride Saber (R)";
+      if (rideSaberBtn.textContent !== label) rideSaberBtn.textContent = label;
+    }
+
+    const saberGearBtn = el<HTMLButtonElement>("btnSaberGear");
+    if (saberGearBtn) {
+      const label = SABER_COSTUMES[snap.saberCostume].label;
+      if (saberGearBtn.textContent !== label) saberGearBtn.textContent = label;
+    }
+
     const skyBtn = el<HTMLButtonElement>("btnSky");
     if (skyBtn) {
       const label = SKY_THEMES[this.renderer.skyTheme].label;
@@ -1305,6 +1359,8 @@ export class ChristmasFpsApp {
         ` | Sleigh Gifts Best: ${snap.sleighBestGifts}` +
         ` | Toys Wrapped: ${snap.toysWrapped}` +
         ` | Saber Fetches: ${snap.saberFetchesCompleted}` +
+        ` | Saber Treats: ${snap.saberTreatsFed}` +
+        ` | Saber Tricks: ${snap.saberTricksPerformed}` +
         ` | Fort Blocks: ${snap.fortBlocksBuilt}` +
         ` | Sky Lanterns: ${snap.lanternsReleased}` +
         ` | Range Bullseyes: ${snap.rangeHits}` +

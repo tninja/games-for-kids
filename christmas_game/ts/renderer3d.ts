@@ -167,6 +167,9 @@ export interface Scene3DStats {
   sleighChimneyCount: number;
   hasCoopOverheadBadges: boolean;
   hasSculptedSaber: boolean;
+  hasSaberExpressiveRig: boolean;
+  saberCostumeCount: number;
+  saberRideScale: number;
   hasAuroraCurtain: boolean;
   fairytaleDetailCount: number;
   minecraftDetailCount: number;
@@ -360,6 +363,12 @@ export class ChristmasRenderer3D {
   private auroraMesh: THREE.Mesh | null = null;
   private auroraBaseZ: number[] = [];
   private footprints: FootprintDecal[] = [];
+  private saberBubbleSprite: THREE.Sprite | null = null;
+  private saberBubbleCanvas: HTMLCanvasElement | null = null;
+  private saberBubbleTex: THREE.CanvasTexture | null = null;
+  private lastSaberBubbleText = "";
+  private saberTreatFishMesh: THREE.Group | null = null;
+  private lastSaberRideScale = 1.0;
   private lastFootX = 0;
   private lastFootZ = 11.5;
   private footLeftToggle = false;
@@ -687,8 +696,9 @@ export class ChristmasRenderer3D {
       const danceElapsed = dancing ? 2.4 - sim.emoteTimer : 0;
       const danceHop = dancing ? Math.abs(Math.sin(danceElapsed * 11.5)) * 0.45 : 0;
       const walkStride = Math.sin(sim.walkBob);
-      const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * 0.08;
-      this.activeHeroGroup.position.set(sim.x, sim.bridgeY + bobY + danceHop, sim.z);
+      const rideSeatY = Math.max(0, (sim.saberRideScale - 1.0) * 1.48);
+      const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * (sim.saberRideActive ? 0.14 : 0.08);
+      this.activeHeroGroup.position.set(sim.x, sim.bridgeY + bobY + danceHop + rideSeatY, sim.z);
       // Model local +Z faces forward; yaw=0 looks toward -Z, so rotate by PI - yaw
       this.activeHeroGroup.rotation.y = Math.PI - sim.yaw + (dancing ? danceElapsed * Math.PI * 2.5 : 0);
       this.activeHeroGroup.rotation.z = dancing
@@ -708,6 +718,12 @@ export class ChristmasRenderer3D {
         this.heroRightLeg.rotation.x = 0;
         this.heroLeftArm.rotation.x = -2.35 + Math.sin(sim.elapsed * 5.2) * 0.25;
         this.heroRightArm.rotation.x = -2.2 + Math.cos(sim.elapsed * 5.2) * 0.25;
+      } else if (sim.saberRideActive) {
+        this.heroLeftLeg.rotation.x = -0.35;
+        this.heroRightLeg.rotation.x = -0.35;
+        this.heroLeftArm.rotation.x = -0.65 + Math.sin(sim.walkBob) * 0.12;
+        const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
+        this.heroRightArm.rotation.x = -0.55 - toolLift + Math.cos(sim.walkBob) * 0.12;
       } else {
         this.heroLeftLeg.rotation.x = walkStride * 0.45;
         this.heroRightLeg.rotation.x = -walkStride * 0.45;
@@ -766,8 +782,8 @@ export class ChristmasRenderer3D {
       }
       this.lukeLauncherTool.visible = !isJohn;
 
-      // Smooth dynamic FOV widening & 3D blue Sonic speed-trail sparks during Speed Boost!
-      const targetFov = sim.speedBoostTimer > 0 ? 76 : 68;
+      // Smooth dynamic FOV widening & 3D blue Sonic speed-trail sparks during Speed Boost or Giant Saber Ride!
+      const targetFov = sim.speedBoostTimer > 0 ? 76 : sim.saberRideActive ? 73 : 68;
       if (Math.abs(this.camera.fov - targetFov) > 0.08) {
         this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 7);
         this.camera.updateProjectionMatrix();
@@ -1143,16 +1159,25 @@ export class ChristmasRenderer3D {
         const tricking = sim.saberTrickTimer > 0;
         const petting = sim.saberPetTimer > 0;
         const trickArc = tricking ? Math.sin((sim.saberTrickTimer / 1.65) * Math.PI) * 1.45 : 0;
-        const petHop = petting ? Math.abs(Math.sin(sim.elapsed * 11)) * 0.28 : 0;
-        const hop = Math.abs(Math.sin(sim.saberPose.bobPhase)) * (sim.saberHintTimer > 0 ? 0.34 : 0.16);
+        const petHop = petting && !sim.saberRideActive && !sim.saberActiveTrick ? Math.abs(Math.sin(sim.elapsed * 11)) * 0.28 : 0;
+        const rideJumpY = sim.saberRideActive ? sim.jumpY : 0;
+        const hop =
+          sim.saberRideActive
+            ? Math.abs(Math.sin(sim.saberPose.bobPhase)) * 0.18
+            : Math.abs(Math.sin(sim.saberPose.bobPhase)) * (sim.saberHintTimer > 0 ? 0.34 : 0.16);
+        this.lastSaberRideScale = sim.saberRideScale;
+        this.saberGroup.scale.setScalar(sim.saberRideScale);
         this.saberGroup.position.set(
           sim.saberPose.x,
-          saberBridgeY + hop + compHop + trickArc + petHop,
+          saberBridgeY + rideJumpY + hop + compHop + trickArc + petHop,
           sim.saberPose.z
         );
         this.saberGroup.rotation.y =
-          Math.PI - sim.saberPose.yaw + compSpin + (tricking ? (1.65 - sim.saberTrickTimer) * Math.PI * 3.0 : 0);
-        this.saberGroup.rotation.x = tricking ? (1.65 - sim.saberTrickTimer) * Math.PI * 2.4 : 0;
+          Math.PI -
+          sim.saberPose.yaw +
+          (sim.saberRideActive ? 0 : compSpin) +
+          (tricking ? (1.65 - sim.saberTrickTimer) * Math.PI * 3.0 : 0);
+        this.saberGroup.rotation.x = 0;
 
         const broBridgeY = getFosterCityBridgeY(sim.brotherPose.x, sim.brotherPose.z);
         const broY =
@@ -1172,12 +1197,114 @@ export class ChristmasRenderer3D {
         this.brotherLauncher.visible = sim.coopMode || sim.activeHero === "john";
       }
       if (this.saberRig) {
-        const tailFreq = sim.saberPetTimer > 0 || sim.saberTrickTimer > 0 ? 18.0 : 7.5;
-        this.saberRig.tail.rotation.y = Math.sin(sim.elapsed * tailFreq) * 0.55;
-        this.saberRig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, 0.7);
-        for (let i = 0; i < this.saberRig.paws.length; i += 1) {
-          const sign = i % 2 === 0 ? 1 : -1;
-          this.saberRig.paws[i].rotation.x = Math.sin(sim.saberPose.bobPhase) * 0.42 * sign;
+        const rig = this.saberRig;
+        const isHappy =
+          sim.saberPetTimer > 0 ||
+          sim.saberTreatTimer > 0 ||
+          sim.emoteTimer > 0 ||
+          sim.saberActiveTrick === "wave" ||
+          sim.saberActiveTrick === "roll";
+        const isRoaring = sim.saberRoarTimer > 0 || sim.saberActiveTrick === "roar_magnet";
+
+        // Toggle Saber's festive costume pieces + Giant Ride velvet saddle!
+        rig.costumeSantaHat.visible = sim.saberCostume === "santa_hat";
+        rig.costumeAntlers.visible = sim.saberCostume === "reindeer_antlers";
+        rig.costumeCape.visible = sim.saberCostume === "hero_cape";
+        rig.saddleGroup.visible = sim.saberRideActive;
+
+        // Expressive eyes (happy ^ ^ smile vs glossy amber blinking eyes!)
+        rig.happyEyesGroup.visible = isHappy && !isRoaring;
+        rig.eyeGroup.visible = !rig.happyEyesGroup.visible;
+        rig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, 0.7);
+
+        // Articulated head turns smoothly toward John/Luke when standing nearby, tilts happily when petted/fed!
+        let desiredHeadYaw = 0;
+        if (!sim.saberRideActive && sim.saberFetchPhase === "idle") {
+          const toHeroX = sim.x - sim.saberPose.x;
+          const toHeroZ = sim.z - sim.saberPose.z;
+          if (Math.hypot(toHeroX, toHeroZ) > 0.35) {
+            const worldLook = Math.atan2(toHeroX, toHeroZ);
+            const rel = Math.atan2(
+              Math.sin(worldLook - this.saberGroup.rotation.y),
+              Math.cos(worldLook - this.saberGroup.rotation.y)
+            );
+            desiredHeadYaw = Math.max(-0.62, Math.min(0.62, rel));
+          }
+        }
+        rig.headGroup.rotation.y = desiredHeadYaw;
+        rig.headGroup.rotation.z = isHappy ? Math.sin(sim.elapsed * 6.5) * 0.2 : Math.sin(sim.elapsed * 1.9) * 0.05;
+        rig.headGroup.rotation.x = isRoaring ? -0.24 : sim.saberActiveTrick === "wave" ? 0.14 : 0;
+
+        // Articulated jaw opens wide + golden roar sparkle glows during Roar!
+        rig.jawGroup.rotation.x = isRoaring ? 0.46 + Math.sin(sim.elapsed * 22) * 0.14 : 0.02;
+        if (rig.roarGlow) {
+          (rig.roarGlow.material as THREE.SpriteMaterial).opacity = isRoaring
+            ? 0.75 + Math.sin(sim.elapsed * 18) * 0.2
+            : 0;
+          const rs = sim.saberActiveTrick === "roar_magnet" ? 2.3 : 1.35;
+          rig.roarGlow.scale.set(rs, rs, 1);
+        }
+
+        // Cute expressive twitching plush ears
+        for (let e = 0; e < rig.earGroups.length; e += 1) {
+          const side = e === 0 ? -1 : 1;
+          const twitch = isHappy || isRoaring ? Math.sin(sim.elapsed * 14 + e * 1.8) * 0.22 : Math.sin(sim.elapsed * 2.5 + e) * 0.06;
+          rig.earGroups[e].rotation.z = side * 0.08 + twitch;
+        }
+
+        // Body & paw animations for Fetch Flip, Sit & Wave, Belly Roll, Golden Roar, or Trotting!
+        rig.bodyGroup.position.set(0, 0, 0);
+        rig.bodyGroup.rotation.set(0, 0, 0);
+        for (const p of rig.paws) {
+          p.rotation.set(0, 0, 0);
+        }
+
+        if (sim.saberTrickTimer > 0) {
+          rig.bodyGroup.rotation.x = (1.65 - sim.saberTrickTimer) * Math.PI * 2.4;
+        } else if (sim.saberActiveTrick === "wave") {
+          rig.bodyGroup.rotation.x = -0.48;
+          rig.bodyGroup.position.y = 0.16;
+          rig.paws[1].rotation.x = -1.65;
+          rig.paws[1].rotation.z = 0.32 + Math.sin(sim.elapsed * 14) * 0.45;
+          rig.paws[0].rotation.x = -0.35;
+          rig.paws[2].rotation.x = 0.55;
+          rig.paws[3].rotation.x = 0.55;
+        } else if (sim.saberActiveTrick === "roll") {
+          const rollElapsed = 2.6 - sim.saberActiveTrickTimer;
+          rig.bodyGroup.position.y = 0.34;
+          rig.bodyGroup.rotation.z = rollElapsed * Math.PI * 3.0;
+          for (let i = 0; i < rig.paws.length; i += 1) {
+            rig.paws[i].rotation.x = -0.65 + Math.sin(sim.elapsed * 18 + i * 1.3) * 0.55;
+          }
+        } else if (sim.saberActiveTrick === "roar_magnet") {
+          rig.bodyGroup.rotation.x = -0.22;
+          rig.bodyGroup.position.y = 0.1;
+          rig.paws[0].rotation.x = -0.5;
+          rig.paws[1].rotation.x = -0.5;
+        } else {
+          const pawAmp = sim.saberRideActive ? 0.56 : 0.42;
+          for (let i = 0; i < rig.paws.length; i += 1) {
+            const sign = i % 2 === 0 ? 1 : -1;
+            rig.paws[i].rotation.x = Math.sin(sim.saberPose.bobPhase) * pawAmp * sign;
+          }
+        }
+
+        const tailFreq = isHappy || isRoaring || sim.saberTrickTimer > 0 ? 18.0 : sim.saberRideActive ? 11.5 : 7.5;
+        rig.tail.rotation.y = Math.sin(sim.elapsed * tailFreq) * 0.55;
+
+        // Floating 3D Speech Bubble above Saber + Golden Fish Treat pop animation!
+        this.updateSaberSpeechBubble(sim.saberBubbleText);
+        if (this.saberTreatFishMesh) {
+          this.saberTreatFishMesh.visible = sim.saberTreatTimer > 0;
+          if (sim.saberTreatTimer > 0) {
+            const tPhase = 3.0 - sim.saberTreatTimer;
+            this.saberTreatFishMesh.position.set(
+              0,
+              1.15 + Math.sin(tPhase * 5.0) * 0.26,
+              1.25 - Math.min(0.45, tPhase * 0.25)
+            );
+            this.saberTreatFishMesh.rotation.y = sim.elapsed * 5.5;
+          }
         }
       }
       const broSweater = sim.activeHero === "john" ? this.lukeSweaterTex : this.johnSweaterTex;
@@ -1304,6 +1431,9 @@ export class ChristmasRenderer3D {
       sleighChimneyCount: this.sleighChimneyBeacons.length,
       hasCoopOverheadBadges: true,
       hasSculptedSaber: this.saberRig !== null,
+      hasSaberExpressiveRig: Boolean(this.saberRig?.headGroup && this.saberRig?.jawGroup && this.saberRig?.happyEyesGroup),
+      saberCostumeCount: 4,
+      saberRideScale: this.lastSaberRideScale,
       hasAuroraCurtain: this.auroraMesh !== null,
       fairytaleDetailCount: this.fairytaleDetailCount,
       minecraftDetailCount: this.minecraftDetailCount,
@@ -6606,10 +6736,50 @@ export class ChristmasRenderer3D {
     }
     this.scene.add(this.activeHeroGroup);
 
-    // 2. Sculpted 3D Plush Saber-Toothed Cat Companion!
-    const saberRig = createSculptedSaber(this.glowTex, this.shadowTex);
+    // 2. Sculpted Expressive 3D Plush Saber-Toothed Cat Companion + Real Photo Medallion + Speech Bubble!
+    const saberPhotoTex = loadPhotoTexture("img/saber_closeup.jpg");
+    const saberRig = createSculptedSaber(this.glowTex, this.shadowTex, saberPhotoTex);
     this.saberRig = saberRig;
     this.saberGroup.add(saberRig.group);
+
+    // Dynamic 3D comic speech bubble floating above Saber
+    if (typeof document !== "undefined") {
+      const bc = document.createElement("canvas");
+      bc.width = 512;
+      bc.height = 144;
+      const bTex = new THREE.CanvasTexture(bc);
+      bTex.colorSpace = THREE.SRGBColorSpace;
+      this.saberBubbleCanvas = bc;
+      this.saberBubbleTex = bTex;
+      const bSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: bTex, transparent: true, depthWrite: false })
+      );
+      bSprite.scale.set(2.8, 0.78, 1);
+      bSprite.position.set(0, 2.35, 0.35);
+      bSprite.visible = false;
+      this.saberGroup.add(bSprite);
+      this.saberBubbleSprite = bSprite;
+    }
+
+    // 3D Golden Festive Fish Treat that hops in front of Saber when fed!
+    const fishGroup = new THREE.Group();
+    const fishGold = new THREE.MeshStandardMaterial({
+      color: 0xffc857,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.45,
+      roughness: 0.32
+    });
+    const fishBody = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), fishGold);
+    fishBody.scale.set(1.45, 0.82, 0.52);
+    const fishTail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 6), fishGold);
+    fishTail.rotation.z = -Math.PI / 2;
+    fishTail.position.set(-0.28, 0, 0);
+    fishGroup.add(fishBody, fishTail);
+    this.addGlowHalo(fishGroup, 0xffe066, 1.1, 0, 0, 0, 0.65);
+    fishGroup.visible = false;
+    this.saberGroup.add(fishGroup);
+    this.saberTreatFishMesh = fishGroup;
+
     this.scene.add(this.saberGroup);
 
     // 3. Brother Companion / Player 2 Luke (animated legs, arm & Candy-Cane Launcher for 2P Co-op!)
@@ -7636,6 +7806,44 @@ export class ChristmasRenderer3D {
         this.glbLoadedSlots = loaded;
       })
     );
+  }
+
+  private updateSaberSpeechBubble(text: string | null): void {
+    if (!this.saberBubbleSprite || !this.saberBubbleCanvas || !this.saberBubbleTex) return;
+    if (!text) {
+      this.saberBubbleSprite.visible = false;
+      return;
+    }
+    this.saberBubbleSprite.visible = true;
+    if (text === this.lastSaberBubbleText) return;
+    this.lastSaberBubbleText = text;
+
+    const ctx = this.saberBubbleCanvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 512, 144);
+    ctx.fillStyle = "rgba(255, 252, 240, 0.96)";
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.roundRect(14, 12, 484, 96, 36);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute speech bubble pointer triangle at bottom center
+    ctx.beginPath();
+    ctx.moveTo(234, 106);
+    ctx.lineTo(256, 134);
+    ctx.lineTo(278, 106);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 34px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 256, 62);
+    this.saberBubbleTex.needsUpdate = true;
   }
 
   private createOverheadBadge(label: string, accent: string): THREE.Sprite | null {

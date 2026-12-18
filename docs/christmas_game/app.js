@@ -41,6 +41,7 @@ var __ChristmasFpsGame = (() => {
     LANDMARKS: () => LANDMARKS,
     LANDMARK_BY_ID: () => LANDMARK_BY_ID,
     QUEST_META: () => QUEST_META,
+    SABER_COSTUMES: () => SABER_COSTUMES,
     SKY_THEMES: () => SKY_THEMES,
     SQUAD_LABELS: () => SQUAD_LABELS,
     STORAGE_KEY: () => STORAGE_KEY2,
@@ -37532,6 +37533,12 @@ void main() {
     rainbow: { label: "Trail: Rainbow", displayName: "Rainbow Snowflake Trail" },
     sakura: { label: "Trail: Sakura", displayName: "Pink Winter Sakura Petals" }
   };
+  var SABER_COSTUMES = {
+    collar: { label: "Saber: Collar", displayName: "Real-Photo Golden Collar" },
+    santa_hat: { label: "Saber: Santa", displayName: "Jolly Saber Santa Hat" },
+    reindeer_antlers: { label: "Saber: Antlers", displayName: "Festive Reindeer Antlers" },
+    hero_cape: { label: "Saber: Cape", displayName: "Christmas Hero Cape" }
+  };
   function normalizeAngle(angle) {
     let a = angle;
     while (a > Math.PI) a -= Math.PI * 2;
@@ -37557,6 +37564,19 @@ void main() {
       this.saberPetTimer = 0;
       this.saberFetchesCompleted = 0;
       this.saberPetsCount = 0;
+      this.saberCostume = "collar";
+      this.saberRideActive = false;
+      this.saberRidden = false;
+      this.saberRideScale = 1;
+      this.saberTreatsFed = 0;
+      this.saberTreatTimer = 0;
+      this.saberTricksPerformed = 0;
+      this.saberActiveTrick = null;
+      this.saberActiveTrickTimer = 0;
+      this.saberTrickCycleIdx = 0;
+      this.saberRoarTimer = 0;
+      this.saberBubbleText = null;
+      this.saberBubbleTimer = 0;
       this.snowFortBlocks = [];
       this.fortBlocksBuilt = 0;
       this.x = 0;
@@ -37724,6 +37744,7 @@ void main() {
       this.cocoaSteamVfxTimer = 0;
       this.partySnowTimer = 0;
       this.trailVfxTimer = 0;
+      this.saberRidePawTimer = 0;
       this.tourSparkleTimer = 0;
       this.skateSparkTimer = 0;
       this.slideSprayTimer = 0;
@@ -37867,6 +37888,7 @@ void main() {
     }
     openFoosballTable() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      this.saberRideActive = false;
       this.foosballOpen = true;
       this.foosballPlayed = true;
       this.photoMode = false;
@@ -38341,6 +38363,19 @@ void main() {
       this.saberPetTimer = 0;
       this.saberFetchesCompleted = 0;
       this.saberPetsCount = 0;
+      this.saberCostume = "collar";
+      this.saberRideActive = false;
+      this.saberRidden = false;
+      this.saberRideScale = 1;
+      this.saberTreatsFed = 0;
+      this.saberTreatTimer = 0;
+      this.saberTricksPerformed = 0;
+      this.saberActiveTrick = null;
+      this.saberActiveTrickTimer = 0;
+      this.saberTrickCycleIdx = 0;
+      this.saberRoarTimer = 0;
+      this.saberBubbleText = null;
+      this.saberBubbleTimer = 0;
       this.snowFortBlocks = [];
       this.fortBlocksBuilt = 0;
       this.bridgeY = 0;
@@ -38483,6 +38518,10 @@ void main() {
       this.heroTrail = save.heroTrail ?? "snow";
       this.saberFetchesCompleted = save.saberFetchesCompleted ?? 0;
       this.fortBlocksBuilt = save.fortBlocksBuilt ?? 0;
+      this.saberCostume = save.saberCostume ?? "collar";
+      this.saberRidden = save.saberRidden === true;
+      this.saberTreatsFed = save.saberTreatsFed ?? 0;
+      this.saberTricksPerformed = save.saberTricksPerformed ?? 0;
       this.slidesRidden = save.slidesRidden ?? 0;
       this.fosterBridgeRung = save.fosterBridgeRung === true;
       this.boatRidden = save.boatRidden === true;
@@ -38542,6 +38581,10 @@ void main() {
         heroTrail: this.heroTrail,
         saberFetchesCompleted: this.saberFetchesCompleted,
         fortBlocksBuilt: this.fortBlocksBuilt,
+        saberCostume: this.saberCostume,
+        saberRidden: this.saberRidden,
+        saberTreatsFed: this.saberTreatsFed,
+        saberTricksPerformed: this.saberTricksPerformed,
         slidesRidden: this.slidesRidden,
         fosterBridgeRung: this.fosterBridgeRung,
         boatRidden: this.boatRidden,
@@ -38630,6 +38673,7 @@ void main() {
     }
     throwSaberFetchBall() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      if (this.saberRideActive) this.saberRideActive = false;
       const fwdX = Math.sin(this.yaw);
       const fwdZ = -Math.cos(this.yaw);
       this.saberBallX = this.x + fwdX * 1.1;
@@ -38639,6 +38683,8 @@ void main() {
       this.saberBallVy = 5.8;
       this.saberBallVz = fwdZ * 13.5;
       this.saberFetchPhase = "chasing";
+      this.saberRoarTimer = 0.7;
+      this.setSaberBubble("I'll get it!!", 2.6);
       this.pushSound("bell");
       this.pushSound("saber_roar");
       this.pushVfx({
@@ -38654,8 +38700,9 @@ void main() {
     }
     petSaber() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
-      this.saberPetTimer = 2.2;
+      this.saberPetTimer = 2.4;
       this.saberPetsCount += 1;
+      this.setSaberBubble("Purr~ Love you!", 2.8);
       this.pushSound("saber_hint");
       this.pushSound("bell");
       this.pushVfx({
@@ -38668,6 +38715,189 @@ void main() {
       });
       this.snowballToast = "PURR-ROAR! Saber loves cozy ear scratches from John & Luke!";
       this.snowballToastTimer = 2.8;
+    }
+    setSaberBubble(text, duration = 3) {
+      this.saberBubbleText = text;
+      this.saberBubbleTimer = duration;
+    }
+    cycleSaberCostume() {
+      const order = ["collar", "santa_hat", "reindeer_antlers", "hero_cape"];
+      const next = order[(order.indexOf(this.saberCostume) + 1) % order.length];
+      this.saberCostume = next;
+      this.saveDirty = true;
+      this.setSaberBubble("Looking Festive!", 2.6);
+      this.pushSound("swap");
+      this.pushSound("bell");
+      this.pushVfx({
+        kind: "burst",
+        x: this.saberPose.x,
+        y: 1.35 * this.saberRideScale,
+        z: this.saberPose.z,
+        color: 16766826,
+        scale: 3
+      });
+      this.snowballToast = `Saber Wardrobe: ${SABER_COSTUMES[next].displayName}!`;
+      this.snowballToastTimer = 2.6;
+      return next;
+    }
+    toggleSaberRide() {
+      if (this.phase !== "explore" && this.phase !== "tree_finale") return false;
+      this.saberRideActive = !this.saberRideActive;
+      if (this.saberRideActive) {
+        this.saberRidden = true;
+        this.saberFetchPhase = "idle";
+        this.saberActiveTrick = null;
+        this.saberActiveTrickTimer = 0;
+        this.saberRoarTimer = 1.25;
+        this.saberRidePawTimer = 0.08;
+        this.saveDirty = true;
+        this.setSaberBubble("GIANT SABER GO!!", 3.4);
+        this.pushSound("saber_roar");
+        this.pushSound("sleigh_takeoff");
+        this.pushVfx({
+          kind: "shockwave",
+          x: this.x,
+          y: 0.9 + this.bridgeY,
+          z: this.z,
+          color: 16766826,
+          scale: 7.5
+        });
+        this.pushVfx({
+          kind: "heart_bloom",
+          x: this.x,
+          y: 2.2 + this.bridgeY,
+          z: this.z,
+          color: 16770206,
+          scale: 5.5
+        });
+        this.snowballToast = "GIANT MAGIC SABER RIDE! Sprint at Turbo Speed & Leap! (Press R anytime to dismount)";
+        this.snowballToastTimer = 3.8;
+      } else {
+        this.setSaberBubble("Awesome Ride!", 2.5);
+        this.pushSound("discover");
+        this.pushVfx({
+          kind: "burst",
+          x: this.x,
+          y: 1.2 + this.bridgeY,
+          z: this.z,
+          color: 16766826,
+          scale: 3.4
+        });
+        this.snowballToast = "Hopped off Giant Magic Saber! Plush Saber trots happily beside you!";
+        this.snowballToastTimer = 2.6;
+      }
+      return this.saberRideActive;
+    }
+    feedSaberTreat() {
+      if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      this.saberTreatsFed += 1;
+      this.saberTreatTimer = 3;
+      this.saberPetTimer = Math.max(this.saberPetTimer, 2.8);
+      this.saveDirty = true;
+      this.setSaberBubble("Yum! Fishy Treat!", 3.2);
+      this.pushSound("collect");
+      this.pushSound("bell");
+      this.pushSound("saber_hint");
+      this.pushVfx({
+        kind: "burst",
+        x: this.saberPose.x,
+        y: 1.25 * this.saberRideScale,
+        z: this.saberPose.z,
+        color: 16766826,
+        scale: 3.2
+      });
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: this.saberPose.x,
+        y: 1.8 * this.saberRideScale,
+        z: this.saberPose.z,
+        color: 16752338,
+        scale: 5
+      });
+      this.snowballToast = `YUM-PURR! Saber munched Festive Fish Treat #${this.saberTreatsFed}!`;
+      this.snowballToastTimer = 3;
+    }
+    triggerSaberTrick(trick) {
+      const order = ["wave", "roll", "roar_magnet"];
+      const chosen = trick ?? order[this.saberTrickCycleIdx % order.length];
+      this.saberTrickCycleIdx = (order.indexOf(chosen) + 1) % order.length;
+      if (this.phase !== "explore" && this.phase !== "tree_finale") return chosen;
+      if (this.saberRideActive && chosen !== "roar_magnet") {
+        this.saberRideActive = false;
+      }
+      this.saberActiveTrick = chosen;
+      this.saberActiveTrickTimer = 2.6;
+      this.saberTricksPerformed += 1;
+      this.saveDirty = true;
+      if (chosen === "wave") {
+        this.saberPetTimer = Math.max(this.saberPetTimer, 2.6);
+        this.setSaberBubble("Hi John & Luke!", 3);
+        this.pushSound("saber_hint");
+        this.pushSound("bell");
+        this.pushVfx({
+          kind: "burst",
+          x: this.saberPose.x,
+          y: 1.4,
+          z: this.saberPose.z,
+          color: 16752338,
+          scale: 3
+        });
+        this.snowballToast = "SABER TRICK: Sit & Paw Wave! What a sweet plush saber-toothed cat!";
+        this.snowballToastTimer = 3;
+      } else if (chosen === "roll") {
+        this.saberPetTimer = Math.max(this.saberPetTimer, 2.6);
+        this.setSaberBubble("Belly Rub Roll!", 3);
+        this.pushSound("hippo_boing");
+        this.pushSound("saber_hint");
+        this.pushVfx({
+          kind: "voxel_snow_burst",
+          x: this.saberPose.x,
+          y: 0.7,
+          z: this.saberPose.z,
+          color: 16777215,
+          scale: 3.6
+        });
+        this.snowballToast = "SABER TRICK: Playful Snow Belly Roll! Fluffy white paws in the air!";
+        this.snowballToastTimer = 3;
+      } else {
+        this.saberRoarTimer = 1.65;
+        this.setSaberBubble("SUPER ROAR-MEOW!!", 3.2);
+        this.pushSound("saber_roar");
+        this.pushSound("combo_blast");
+        this.pushVfx({
+          kind: "shockwave",
+          x: this.saberPose.x,
+          y: 1,
+          z: this.saberPose.z,
+          color: 16766826,
+          scale: 12
+        });
+        let pulled = 0;
+        for (const sf of this.snowflakes) {
+          if (sf.collected) continue;
+          if (Math.hypot(sf.x - this.saberPose.x, sf.z - this.saberPose.z) <= 18) {
+            sf.revealed = true;
+            sf.collected = true;
+            pulled += 1;
+            this.pushVfx({ kind: "burst", x: sf.x, y: sf.y, z: sf.z, color: 16769126, scale: 2.6 });
+          }
+        }
+        for (const ring of this.sonicRings) {
+          if (ring.collected) continue;
+          if (Math.hypot(ring.x - this.saberPose.x, ring.z - this.saberPose.z) <= 18) {
+            ring.collected = true;
+            ring.respawnTimer = 10;
+            this.sonicRingsCollected += 1;
+            this.speedBoostTimer = Math.max(this.speedBoostTimer, 3.5);
+            pulled += 1;
+            this.pushSound("sonic_ring");
+            this.pushVfx({ kind: "burst", x: ring.x, y: ring.y, z: ring.z, color: 16766826, scale: 3 });
+          }
+        }
+        this.snowballToast = pulled > 0 ? `GOLDEN SABER ROAR! Magnetically collected ${pulled} nearby holiday treasures!` : "GOLDEN SABER ROAR! Sparkly shockwave echoes across Snowflake Village!";
+        this.snowballToastTimer = 3.4;
+      }
+      return chosen;
     }
     placeSnowFortBlock() {
       if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) > SNOW_FORT_RADIUS + 1.2) {
@@ -38805,6 +39035,7 @@ void main() {
     }
     startIceSlide() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      this.saberRideActive = false;
       this.phase = "ice_slide";
       this.photoMode = false;
       this.iceSlideProgress = 0;
@@ -38850,6 +39081,7 @@ void main() {
     }
     startTrainRide() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      this.saberRideActive = false;
       const trainPos = this.getPolarTrainPos();
       this.trainWaved = true;
       this.saveDirty = true;
@@ -38883,6 +39115,7 @@ void main() {
     }
     startBoatRide() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      this.saberRideActive = false;
       this.phase = "boat_ride";
       this.boatAngle = 2.35;
       this.boatWakeTimer = 0.12;
@@ -38919,6 +39152,7 @@ void main() {
     }
     startSleighTour() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+      this.saberRideActive = false;
       this.phase = "sleigh_tour";
       this.sleighTourAngle = 0;
       this.sleighGiftsDelivered = 0;
@@ -38985,6 +39219,8 @@ void main() {
       this.setTrackedZone(nextZone);
       const spec = LANDMARK_BY_ID[nextZone];
       this.saberHintTimer = 7.5;
+      this.saberRoarTimer = 1;
+      this.setSaberBubble("Follow my pawprints!", 3.2);
       this.dialogue = {
         speaker: "Saber",
         text: this.getContextualHintText(nextZone, spec.hintText),
@@ -39146,6 +39382,22 @@ void main() {
       this.cheeseCatapultTimer = Math.max(0, this.cheeseCatapultTimer - dt);
       this.saberTrickTimer = Math.max(0, this.saberTrickTimer - dt);
       this.saberPetTimer = Math.max(0, this.saberPetTimer - dt);
+      this.saberTreatTimer = Math.max(0, this.saberTreatTimer - dt);
+      this.saberRoarTimer = Math.max(0, this.saberRoarTimer - dt);
+      if (this.saberActiveTrickTimer > 0) {
+        this.saberActiveTrickTimer = Math.max(0, this.saberActiveTrickTimer - dt);
+        if (this.saberActiveTrickTimer <= 0) {
+          this.saberActiveTrick = null;
+        }
+      }
+      if (this.saberBubbleTimer > 0) {
+        this.saberBubbleTimer = Math.max(0, this.saberBubbleTimer - dt);
+        if (this.saberBubbleTimer <= 0) {
+          this.saberBubbleText = null;
+        }
+      }
+      const targetSaberScale = this.saberRideActive ? 2.15 : 1;
+      this.saberRideScale += (targetSaberScale - this.saberRideScale) * Math.min(1, dt * 6.5);
       this.partyShowerTimer = Math.max(0, this.partyShowerTimer - dt);
       if (this.soccerMatchActive && this.phase === "explore") {
         this.soccerMatchTimer = Math.max(0, this.soccerMatchTimer - dt);
@@ -39503,15 +39755,30 @@ void main() {
         if (moveMag > 0.01) {
           const clampedFwd = Math.max(-1, Math.min(1, merged.forward));
           const clampedStrafe = Math.max(-1, Math.min(1, merged.strafe));
-          const boost = this.speedBoostTimer > 0 ? 1.55 : 1;
+          const rideMul = this.saberRideActive ? 1.75 : 1;
+          const boost = (this.speedBoostTimer > 0 ? 1.55 : 1) * rideMul;
           this.x += (fwdX * clampedFwd * WALK_SPEED * boost + rightX * clampedStrafe * STRAFE_SPEED * boost) * dt;
           this.z += (fwdZ * clampedFwd * WALK_SPEED * boost + rightZ * clampedStrafe * STRAFE_SPEED * boost) * dt;
           this.resolveCollisions();
-          this.walkBob += dt * 9.5 * Math.min(1, moveMag);
+          this.walkBob += dt * (this.saberRideActive ? 13.5 : 9.5) * Math.min(1, moveMag);
           this.stepTimer -= dt;
           if (this.stepTimer <= 0) {
-            this.stepTimer = 0.42;
+            this.stepTimer = this.saberRideActive ? 0.28 : 0.42;
             this.pushSound("step");
+          }
+          if (this.saberRideActive) {
+            this.saberRidePawTimer -= dt;
+            if (this.saberRidePawTimer <= 0) {
+              this.saberRidePawTimer = 0.14;
+              this.pushVfx({
+                kind: "burst",
+                x: this.x - fwdX * 0.9,
+                y: 0.28 + this.bridgeY + this.jumpY,
+                z: this.z - fwdZ * 0.9,
+                color: 16766826,
+                scale: 2
+              });
+            }
           }
         }
       }
@@ -39569,6 +39836,19 @@ void main() {
       this.updateProjectiles(dt);
       this.updateInteractPrompt();
       if (actionPressed && this.actionCooldown <= 0) {
+        if (this.saberRideActive && this.jumpY <= 0.05) {
+          this.jumpVy = 11.4;
+          this.saberRoarTimer = Math.max(this.saberRoarTimer, 0.55);
+          this.pushSound("hippo_boing");
+          this.pushVfx({
+            kind: "shockwave",
+            x: this.x,
+            y: 0.3 + this.bridgeY,
+            z: this.z,
+            color: 16766826,
+            scale: 4.2
+          });
+        }
         this.triggerPrimaryAction(fwdX, fwdZ);
       }
       if (interactPressed) {
@@ -39589,6 +39869,13 @@ void main() {
         heroTrail: this.heroTrail,
         saberFetchesCompleted: this.saberFetchesCompleted,
         saberFetchActive: this.saberFetchPhase !== "idle",
+        saberCostume: this.saberCostume,
+        saberRideActive: this.saberRideActive,
+        saberRidden: this.saberRidden,
+        saberTreatsFed: this.saberTreatsFed,
+        saberTricksPerformed: this.saberTricksPerformed,
+        saberActiveTrick: this.saberActiveTrick,
+        saberBubbleText: this.saberBubbleText,
         fortBlocksBuilt: this.fortBlocksBuilt,
         x: this.x,
         z: this.z,
@@ -40579,7 +40866,12 @@ void main() {
       const broTargetX = this.x - fwdX * 1.8 + rightX * 2.1;
       const broTargetZ = this.z - fwdZ * 1.8 + rightZ * 2.1;
       const lerpRate = Math.min(1, dt * 4.2);
-      if (this.saberFetchPhase === "chasing") {
+      if (this.saberRideActive) {
+        this.saberPose.x = this.x;
+        this.saberPose.z = this.z;
+        this.saberPose.yaw = this.yaw;
+        this.saberPose.bobPhase = this.walkBob;
+      } else if (this.saberFetchPhase === "chasing") {
         if (this.saberBallY > 0.28 || this.saberBallVy > 0) {
           this.saberBallX += this.saberBallVx * dt;
           this.saberBallZ += this.saberBallVz * dt;
@@ -40616,7 +40908,9 @@ void main() {
         if (dist <= 2.3) {
           this.saberFetchPhase = "idle";
           this.saberTrickTimer = 1.65;
+          this.saberRoarTimer = 0.85;
           this.saberFetchesCompleted += 1;
+          this.setSaberBubble("Yay! Flip Trick!", 2.8);
           this.saveDirty = true;
           this.pushSound("quest_complete");
           this.pushSound("saber_roar");
@@ -44787,6 +45081,9 @@ void main() {
       ["Cartoon Catapult Prankster", snap.cheeseCatapultLaunched],
       ["Warm Milk & Cheese Fan", snap.cabinMilkSipped],
       ["Saber Fetch Bestie", snap.saberFetchesCompleted > 0],
+      ["Giant Saber Rider", snap.saberRidden],
+      ["Saber Treat Chef", snap.saberTreatsFed > 0],
+      ["Saber Trick Master", snap.saberTricksPerformed > 0],
       ["Snow Fort Architect", snap.fortBlocksBuilt >= 3],
       ["World Tour Explorer (9/9)", snap.worldTourCompleted],
       ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
@@ -44873,6 +45170,15 @@ void main() {
     }
     if (snap.saberFetchesCompleted > 0) {
       highlights.push(`Saber Fetch ${snap.saberFetchesCompleted}`);
+    }
+    if (snap.saberRidden) {
+      highlights.push("Giant Saber Rider");
+    }
+    if (snap.saberTreatsFed > 0) {
+      highlights.push("Saber Treats");
+    }
+    if (snap.saberTricksPerformed > 0) {
+      highlights.push("Saber Tricks");
     }
     if (snap.fortBlocksBuilt >= 3) {
       highlights.push("Snow Fort");
@@ -47610,8 +47916,10 @@ void main() {
       baseY: id === "grinch" ? 2.8 : 0
     };
   }
-  function createSculptedSaber(glowTex, shadowTex) {
+  function createSculptedSaber(glowTex, shadowTex, photoTex = null) {
     const group = new Group();
+    const bodyGroup = new Group();
+    group.add(bodyGroup);
     const furTex = createPlushFurTexture();
     const fur = new MeshStandardMaterial({
       color: furTex ? 16777215 : 10251844,
@@ -47622,11 +47930,23 @@ void main() {
     const cream = makeMat(16117734, { roughness: 0.85 });
     const pinkNose = makeMat(16029609, { roughness: 0.4 });
     const fangMat = makeMat(16776952, { roughness: 0.3 });
-    const body = new Mesh(new CapsuleGeometry(0.38, 0.56, 8, 14), fur);
+    const goldMat = makeMat(16766826, {
+      roughness: 0.28,
+      metalness: 0.65,
+      emissive: 16758531,
+      emissiveIntensity: 0.22
+    });
+    const redVelvet = makeMat(14231096, { roughness: 0.55 });
+    const whiskerMat = makeMat(16775662, { roughness: 0.5 });
+    const body = new Mesh(new CapsuleGeometry(0.38, 0.58, 8, 14), fur);
     body.rotation.x = Math.PI / 2;
     body.position.set(0, 0.62, 0);
     body.castShadow = true;
-    group.add(body);
+    bodyGroup.add(body);
+    const belly = new Mesh(new SphereGeometry(0.32, 10, 8), cream);
+    belly.scale.set(0.95, 0.72, 1.38);
+    belly.position.set(0, 0.5, 0.02);
+    bodyGroup.add(belly);
     for (const [sx, sy, sz] of [
       [-0.32, 0.74, -0.1],
       [0.32, 0.72, 0.08],
@@ -47637,36 +47957,172 @@ void main() {
       const spot = new Mesh(new SphereGeometry(0.11, 8, 6), spotMat);
       spot.scale.set(1, 0.6, 1.2);
       spot.position.set(sx, sy, sz);
-      group.add(spot);
+      bodyGroup.add(spot);
     }
     const ruff = new Mesh(new TorusGeometry(0.32, 0.12, 8, 14), cream);
-    ruff.position.set(0, 0.84, 0.48);
-    group.add(ruff);
-    const head = new Mesh(new SphereGeometry(0.35, 14, 12), fur);
-    head.position.set(0, 0.94, 0.68);
+    ruff.position.set(0, 0.84, 0.46);
+    bodyGroup.add(ruff);
+    const collar = new Mesh(new TorusGeometry(0.31, 0.045, 8, 16), redVelvet);
+    collar.position.set(0, 0.84, 0.47);
+    bodyGroup.add(collar);
+    const medallionRing = new Mesh(new TorusGeometry(0.11, 0.022, 8, 16), goldMat);
+    medallionRing.position.set(0, 0.56, 0.62);
+    bodyGroup.add(medallionRing);
+    const medallionMat = photoTex ? new MeshStandardMaterial({
+      map: photoTex,
+      roughness: 0.3,
+      metalness: 0.15,
+      emissive: 16770206,
+      emissiveIntensity: 0.16
+    }) : goldMat;
+    const photoMedallion = new Mesh(new CylinderGeometry(0.1, 0.1, 0.028, 18), medallionMat);
+    photoMedallion.rotation.x = Math.PI / 2;
+    photoMedallion.position.set(0, 0.56, 0.62);
+    bodyGroup.add(photoMedallion);
+    const costumeCape = new Group();
+    const capeMesh = new Mesh(new BoxGeometry(0.76, 0.05, 0.84), redVelvet);
+    capeMesh.position.set(0, 0.95, -0.04);
+    capeMesh.rotation.x = -0.14;
+    const capeTrim = new Mesh(new BoxGeometry(0.8, 0.055, 0.11), goldMat);
+    capeTrim.position.set(0, 0.89, -0.44);
+    const capeClasp = new Mesh(new OctahedronGeometry(0.08, 0), goldMat);
+    capeClasp.position.set(0, 0.99, 0.36);
+    costumeCape.add(capeMesh, capeTrim, capeClasp);
+    costumeCape.visible = false;
+    bodyGroup.add(costumeCape);
+    const saddleGroup = new Group();
+    const saddleBase = new Mesh(new BoxGeometry(0.68, 0.12, 0.62), redVelvet);
+    saddleBase.position.set(0, 1, -0.04);
+    const saddleTrim = new Mesh(new BoxGeometry(0.74, 0.06, 0.68), goldMat);
+    saddleTrim.position.set(0, 0.97, -0.04);
+    const saddlePommel = new Mesh(new SphereGeometry(0.11, 10, 8), goldMat);
+    saddlePommel.position.set(0, 1.12, 0.22);
+    saddleGroup.add(saddleBase, saddleTrim, saddlePommel);
+    saddleGroup.visible = false;
+    bodyGroup.add(saddleGroup);
+    const headGroup = new Group();
+    headGroup.position.set(0, 0.88, 0.48);
+    bodyGroup.add(headGroup);
+    const head = new Mesh(new SphereGeometry(0.36, 16, 14), fur);
+    head.position.set(0, 0.08, 0.2);
     head.castShadow = true;
-    group.add(head);
-    const muzzle = new Mesh(new SphereGeometry(0.2, 10, 8), cream);
-    muzzle.scale.set(1.15, 0.82, 1);
-    muzzle.position.set(0, 0.84, 0.96);
-    group.add(muzzle);
-    const nose = new Mesh(new SphereGeometry(0.085, 10, 8), pinkNose);
-    nose.scale.set(1.2, 0.85, 0.85);
-    nose.position.set(0, 0.9, 1.13);
-    group.add(nose);
+    headGroup.add(head);
+    for (const cx of [-0.28, 0.28]) {
+      const cheek = new Mesh(new SphereGeometry(0.15, 10, 8), cream);
+      cheek.scale.set(1.15, 0.78, 0.85);
+      cheek.position.set(cx, -0.02, 0.24);
+      headGroup.add(cheek);
+    }
+    const muzzle = new Mesh(new SphereGeometry(0.21, 12, 10), cream);
+    muzzle.scale.set(1.18, 0.82, 1);
+    muzzle.position.set(0, -0.02, 0.48);
+    headGroup.add(muzzle);
+    const nose = new Mesh(new SphereGeometry(0.088, 10, 8), pinkNose);
+    nose.scale.set(1.22, 0.85, 0.85);
+    nose.position.set(0, 0.04, 0.66);
+    headGroup.add(nose);
     for (const fx of [-0.11, 0.11]) {
-      const fang = new Mesh(new ConeGeometry(0.055, 0.3, 8), fangMat);
-      fang.rotation.x = Math.PI + 0.15;
-      fang.position.set(fx, 0.68, 1.04);
-      group.add(fang);
+      const fang = new Mesh(new ConeGeometry(0.056, 0.31, 8), fangMat);
+      fang.rotation.x = Math.PI + 0.14;
+      fang.position.set(fx, -0.18, 0.56);
+      headGroup.add(fang);
     }
+    const jawGroup = new Group();
+    jawGroup.position.set(0, -0.1, 0.42);
+    const chin = new Mesh(new SphereGeometry(0.13, 10, 8), cream);
+    chin.scale.set(1.1, 0.65, 1);
+    chin.position.set(0, -0.04, 0.08);
+    const tongue = new Mesh(new SphereGeometry(0.07, 8, 6), pinkNose);
+    tongue.scale.set(1, 0.35, 1.25);
+    tongue.position.set(0, 0.01, 0.12);
+    jawGroup.add(chin, tongue);
+    headGroup.add(jawGroup);
+    for (const side of [-1, 1]) {
+      for (let w = -1; w <= 1; w += 1) {
+        const whisker = new Mesh(new CylinderGeometry(8e-3, 5e-3, 0.26, 5), whiskerMat);
+        whisker.rotation.z = Math.PI / 2 + side * (0.14 + w * 0.15);
+        whisker.rotation.y = side * -0.22;
+        whisker.position.set(side * 0.28, -0.02 + w * 0.045, 0.52);
+        headGroup.add(whisker);
+      }
+    }
+    for (const side of [-1, 1]) {
+      const brow = new Mesh(new CapsuleGeometry(0.026, 0.11, 4, 6), spotMat);
+      brow.rotation.z = Math.PI / 2 - side * 0.18;
+      brow.position.set(side * 0.15, 0.25, 0.48);
+      headGroup.add(brow);
+    }
+    const earGroups = [];
     for (const ex of [-0.24, 0.24]) {
-      const ear = new Mesh(new SphereGeometry(0.12, 8, 8), spotMat);
-      ear.scale.set(1, 1.15, 0.6);
-      ear.position.set(ex, 1.24, 0.62);
-      group.add(ear);
+      const earG = new Group();
+      earG.position.set(ex, 0.34, 0.14);
+      const earOuter = new Mesh(new SphereGeometry(0.13, 10, 8), spotMat);
+      earOuter.scale.set(1, 1.18, 0.62);
+      const earInner = new Mesh(new SphereGeometry(0.08, 8, 6), pinkNose);
+      earInner.scale.set(0.9, 1, 0.35);
+      earInner.position.set(0, -0.01, 0.06);
+      earG.add(earOuter, earInner);
+      headGroup.add(earG);
+      earGroups.push(earG);
     }
-    const saberEyes = addEyes(group, 1, 0.96, 0.15, 11817737, 0.085);
+    const saberEyes = addEyes(headGroup, 0.12, 0.49, 0.15, 11817737, 0.088);
+    const happyEyesGroup = new Group();
+    happyEyesGroup.position.set(0, 0.12, 0.52);
+    const smileMat = makeMat(2758669, { roughness: 0.4 });
+    for (const side of [-1, 1]) {
+      const arc = new Mesh(new TorusGeometry(0.072, 0.019, 6, 12, Math.PI), smileMat);
+      arc.position.set(side * 0.15, -0.02, 0);
+      happyEyesGroup.add(arc);
+    }
+    happyEyesGroup.visible = false;
+    headGroup.add(happyEyesGroup);
+    const costumeSantaHat = new Group();
+    costumeSantaHat.position.set(0, 0.38, 0.18);
+    const hatBrim = new Mesh(new TorusGeometry(0.26, 0.065, 8, 16), cream);
+    hatBrim.rotation.x = Math.PI / 2;
+    const hatCone = new Mesh(new ConeGeometry(0.24, 0.46, 12), redVelvet);
+    hatCone.position.set(0, 0.22, -0.02);
+    hatCone.rotation.x = -0.22;
+    const hatPom = new Mesh(new SphereGeometry(0.085, 8, 8), cream);
+    hatPom.position.set(0, 0.44, -0.12);
+    costumeSantaHat.add(hatBrim, hatCone, hatPom);
+    costumeSantaHat.visible = false;
+    headGroup.add(costumeSantaHat);
+    const costumeAntlers = new Group();
+    costumeAntlers.position.set(0, 0.36, 0.16);
+    const antlerMat = makeMat(9262372, { roughness: 0.65 });
+    const antlerBand = new Mesh(new TorusGeometry(0.24, 0.032, 6, 16, Math.PI), redVelvet);
+    antlerBand.rotation.z = 0;
+    costumeAntlers.add(antlerBand);
+    for (const side of [-1, 1]) {
+      const stem = new Mesh(new CylinderGeometry(0.026, 0.036, 0.42, 6), antlerMat);
+      stem.position.set(side * 0.18, 0.24, 0);
+      stem.rotation.z = -side * 0.34;
+      const fork = new Mesh(new CylinderGeometry(0.02, 0.026, 0.22, 6), antlerMat);
+      fork.position.set(side * 0.28, 0.32, 0.04);
+      fork.rotation.z = -side * 0.85;
+      const bellOrn = new Mesh(new SphereGeometry(0.045, 8, 6), goldMat);
+      bellOrn.position.set(side * 0.25, 0.42, 0);
+      costumeAntlers.add(stem, fork, bellOrn);
+    }
+    costumeAntlers.visible = false;
+    headGroup.add(costumeAntlers);
+    let roarGlow = null;
+    if (glowTex) {
+      roarGlow = new Sprite(
+        new SpriteMaterial({
+          map: glowTex,
+          color: 16769149,
+          transparent: true,
+          opacity: 0,
+          blending: AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      roarGlow.scale.set(1.4, 1.4, 1);
+      roarGlow.position.set(0, -0.06, 0.78);
+      headGroup.add(roarGlow);
+    }
     const paws = [];
     for (const [px2, pz2] of [
       [-0.24, 0.38],
@@ -47682,8 +48138,11 @@ void main() {
       const sock = new Mesh(new SphereGeometry(0.12, 8, 8), cream);
       sock.scale.set(1, 0.72, 1.25);
       sock.position.set(0, -0.34, 0.04);
-      pawGroup.add(leg, sock);
-      group.add(pawGroup);
+      const pad = new Mesh(new SphereGeometry(0.062, 6, 6), pinkNose);
+      pad.scale.set(1, 0.35, 1.15);
+      pad.position.set(0, -0.4, 0.07);
+      pawGroup.add(leg, sock, pad);
+      bodyGroup.add(pawGroup);
       paws.push(pawGroup);
     }
     const tail = new Group();
@@ -47699,7 +48158,7 @@ void main() {
     const tailTip = new Mesh(new SphereGeometry(0.085, 8, 8), spotMat);
     tailTip.position.set(0, 0.56, -0.28);
     tail.add(tailMesh, tailTip);
-    group.add(tail);
+    bodyGroup.add(tail);
     if (glowTex) {
       const aura = new Sprite(
         new SpriteMaterial({
@@ -47713,7 +48172,7 @@ void main() {
       );
       aura.scale.set(1.9, 1.9, 1);
       aura.position.set(0, 0.75, 0.2);
-      group.add(aura);
+      bodyGroup.add(aura);
     }
     const tag = createNameTag("SABER", "#ffd76a");
     if (tag) {
@@ -47733,7 +48192,23 @@ void main() {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.04;
     group.add(shadow);
-    return { group, tail, paws, eyeGroup: saberEyes };
+    return {
+      group,
+      bodyGroup,
+      headGroup,
+      jawGroup,
+      earGroups,
+      tail,
+      paws,
+      eyeGroup: saberEyes,
+      happyEyesGroup,
+      costumeSantaHat,
+      costumeAntlers,
+      costumeCape,
+      photoMedallion,
+      roarGlow,
+      saddleGroup
+    };
   }
 
   // christmas_game/ts/sonic3d.ts
@@ -48143,6 +48618,12 @@ void main() {
       this.auroraMesh = null;
       this.auroraBaseZ = [];
       this.footprints = [];
+      this.saberBubbleSprite = null;
+      this.saberBubbleCanvas = null;
+      this.saberBubbleTex = null;
+      this.lastSaberBubbleText = "";
+      this.saberTreatFishMesh = null;
+      this.lastSaberRideScale = 1;
       this.lastFootX = 0;
       this.lastFootZ = 11.5;
       this.footLeftToggle = false;
@@ -48428,8 +48909,9 @@ void main() {
         const danceElapsed = dancing ? 2.4 - sim.emoteTimer : 0;
         const danceHop = dancing ? Math.abs(Math.sin(danceElapsed * 11.5)) * 0.45 : 0;
         const walkStride = Math.sin(sim.walkBob);
-        const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * 0.08;
-        this.activeHeroGroup.position.set(sim.x, sim.bridgeY + bobY + danceHop, sim.z);
+        const rideSeatY = Math.max(0, (sim.saberRideScale - 1) * 1.48);
+        const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * (sim.saberRideActive ? 0.14 : 0.08);
+        this.activeHeroGroup.position.set(sim.x, sim.bridgeY + bobY + danceHop + rideSeatY, sim.z);
         this.activeHeroGroup.rotation.y = Math.PI - sim.yaw + (dancing ? danceElapsed * Math.PI * 2.5 : 0);
         this.activeHeroGroup.rotation.z = dancing ? Math.sin(danceElapsed * 11.5) * 0.16 : sim.isSkating ? Math.sin(sim.elapsed * 4.5) * 0.14 : 0;
         if (dancing) {
@@ -48442,6 +48924,12 @@ void main() {
           this.heroRightLeg.rotation.x = 0;
           this.heroLeftArm.rotation.x = -2.35 + Math.sin(sim.elapsed * 5.2) * 0.25;
           this.heroRightArm.rotation.x = -2.2 + Math.cos(sim.elapsed * 5.2) * 0.25;
+        } else if (sim.saberRideActive) {
+          this.heroLeftLeg.rotation.x = -0.35;
+          this.heroRightLeg.rotation.x = -0.35;
+          this.heroLeftArm.rotation.x = -0.65 + Math.sin(sim.walkBob) * 0.12;
+          const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
+          this.heroRightArm.rotation.x = -0.55 - toolLift + Math.cos(sim.walkBob) * 0.12;
         } else {
           this.heroLeftLeg.rotation.x = walkStride * 0.45;
           this.heroRightLeg.rotation.x = -walkStride * 0.45;
@@ -48498,7 +48986,7 @@ void main() {
           this.p2OverheadBadge.visible = sim.coopMode;
         }
         this.lukeLauncherTool.visible = !isJohn;
-        const targetFov = sim.speedBoostTimer > 0 ? 76 : 68;
+        const targetFov = sim.speedBoostTimer > 0 ? 76 : sim.saberRideActive ? 73 : 68;
         if (Math.abs(this.camera.fov - targetFov) > 0.08) {
           this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 7);
           this.camera.updateProjectionMatrix();
@@ -48836,15 +49324,18 @@ void main() {
           const tricking = sim.saberTrickTimer > 0;
           const petting = sim.saberPetTimer > 0;
           const trickArc = tricking ? Math.sin(sim.saberTrickTimer / 1.65 * Math.PI) * 1.45 : 0;
-          const petHop = petting ? Math.abs(Math.sin(sim.elapsed * 11)) * 0.28 : 0;
-          const hop = Math.abs(Math.sin(sim.saberPose.bobPhase)) * (sim.saberHintTimer > 0 ? 0.34 : 0.16);
+          const petHop = petting && !sim.saberRideActive && !sim.saberActiveTrick ? Math.abs(Math.sin(sim.elapsed * 11)) * 0.28 : 0;
+          const rideJumpY = sim.saberRideActive ? sim.jumpY : 0;
+          const hop = sim.saberRideActive ? Math.abs(Math.sin(sim.saberPose.bobPhase)) * 0.18 : Math.abs(Math.sin(sim.saberPose.bobPhase)) * (sim.saberHintTimer > 0 ? 0.34 : 0.16);
+          this.lastSaberRideScale = sim.saberRideScale;
+          this.saberGroup.scale.setScalar(sim.saberRideScale);
           this.saberGroup.position.set(
             sim.saberPose.x,
-            saberBridgeY + hop + compHop + trickArc + petHop,
+            saberBridgeY + rideJumpY + hop + compHop + trickArc + petHop,
             sim.saberPose.z
           );
-          this.saberGroup.rotation.y = Math.PI - sim.saberPose.yaw + compSpin + (tricking ? (1.65 - sim.saberTrickTimer) * Math.PI * 3 : 0);
-          this.saberGroup.rotation.x = tricking ? (1.65 - sim.saberTrickTimer) * Math.PI * 2.4 : 0;
+          this.saberGroup.rotation.y = Math.PI - sim.saberPose.yaw + (sim.saberRideActive ? 0 : compSpin) + (tricking ? (1.65 - sim.saberTrickTimer) * Math.PI * 3 : 0);
+          this.saberGroup.rotation.x = 0;
           const broBridgeY = getFosterCityBridgeY(sim.brotherPose.x, sim.brotherPose.z);
           const broY = sim.p2JumpY > 0.02 ? sim.p2JumpY : 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
           this.brotherGroup.position.set(sim.brotherPose.x, broBridgeY + broY + compHop, sim.brotherPose.z);
@@ -48857,12 +49348,91 @@ void main() {
           this.brotherLauncher.visible = sim.coopMode || sim.activeHero === "john";
         }
         if (this.saberRig) {
-          const tailFreq = sim.saberPetTimer > 0 || sim.saberTrickTimer > 0 ? 18 : 7.5;
-          this.saberRig.tail.rotation.y = Math.sin(sim.elapsed * tailFreq) * 0.55;
-          this.saberRig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, 0.7);
-          for (let i = 0; i < this.saberRig.paws.length; i += 1) {
-            const sign2 = i % 2 === 0 ? 1 : -1;
-            this.saberRig.paws[i].rotation.x = Math.sin(sim.saberPose.bobPhase) * 0.42 * sign2;
+          const rig = this.saberRig;
+          const isHappy = sim.saberPetTimer > 0 || sim.saberTreatTimer > 0 || sim.emoteTimer > 0 || sim.saberActiveTrick === "wave" || sim.saberActiveTrick === "roll";
+          const isRoaring = sim.saberRoarTimer > 0 || sim.saberActiveTrick === "roar_magnet";
+          rig.costumeSantaHat.visible = sim.saberCostume === "santa_hat";
+          rig.costumeAntlers.visible = sim.saberCostume === "reindeer_antlers";
+          rig.costumeCape.visible = sim.saberCostume === "hero_cape";
+          rig.saddleGroup.visible = sim.saberRideActive;
+          rig.happyEyesGroup.visible = isHappy && !isRoaring;
+          rig.eyeGroup.visible = !rig.happyEyesGroup.visible;
+          rig.eyeGroup.scale.y = this.computeBlinkScaleY(sim.elapsed, 0.7);
+          let desiredHeadYaw = 0;
+          if (!sim.saberRideActive && sim.saberFetchPhase === "idle") {
+            const toHeroX = sim.x - sim.saberPose.x;
+            const toHeroZ = sim.z - sim.saberPose.z;
+            if (Math.hypot(toHeroX, toHeroZ) > 0.35) {
+              const worldLook = Math.atan2(toHeroX, toHeroZ);
+              const rel = Math.atan2(
+                Math.sin(worldLook - this.saberGroup.rotation.y),
+                Math.cos(worldLook - this.saberGroup.rotation.y)
+              );
+              desiredHeadYaw = Math.max(-0.62, Math.min(0.62, rel));
+            }
+          }
+          rig.headGroup.rotation.y = desiredHeadYaw;
+          rig.headGroup.rotation.z = isHappy ? Math.sin(sim.elapsed * 6.5) * 0.2 : Math.sin(sim.elapsed * 1.9) * 0.05;
+          rig.headGroup.rotation.x = isRoaring ? -0.24 : sim.saberActiveTrick === "wave" ? 0.14 : 0;
+          rig.jawGroup.rotation.x = isRoaring ? 0.46 + Math.sin(sim.elapsed * 22) * 0.14 : 0.02;
+          if (rig.roarGlow) {
+            rig.roarGlow.material.opacity = isRoaring ? 0.75 + Math.sin(sim.elapsed * 18) * 0.2 : 0;
+            const rs = sim.saberActiveTrick === "roar_magnet" ? 2.3 : 1.35;
+            rig.roarGlow.scale.set(rs, rs, 1);
+          }
+          for (let e = 0; e < rig.earGroups.length; e += 1) {
+            const side = e === 0 ? -1 : 1;
+            const twitch = isHappy || isRoaring ? Math.sin(sim.elapsed * 14 + e * 1.8) * 0.22 : Math.sin(sim.elapsed * 2.5 + e) * 0.06;
+            rig.earGroups[e].rotation.z = side * 0.08 + twitch;
+          }
+          rig.bodyGroup.position.set(0, 0, 0);
+          rig.bodyGroup.rotation.set(0, 0, 0);
+          for (const p of rig.paws) {
+            p.rotation.set(0, 0, 0);
+          }
+          if (sim.saberTrickTimer > 0) {
+            rig.bodyGroup.rotation.x = (1.65 - sim.saberTrickTimer) * Math.PI * 2.4;
+          } else if (sim.saberActiveTrick === "wave") {
+            rig.bodyGroup.rotation.x = -0.48;
+            rig.bodyGroup.position.y = 0.16;
+            rig.paws[1].rotation.x = -1.65;
+            rig.paws[1].rotation.z = 0.32 + Math.sin(sim.elapsed * 14) * 0.45;
+            rig.paws[0].rotation.x = -0.35;
+            rig.paws[2].rotation.x = 0.55;
+            rig.paws[3].rotation.x = 0.55;
+          } else if (sim.saberActiveTrick === "roll") {
+            const rollElapsed = 2.6 - sim.saberActiveTrickTimer;
+            rig.bodyGroup.position.y = 0.34;
+            rig.bodyGroup.rotation.z = rollElapsed * Math.PI * 3;
+            for (let i = 0; i < rig.paws.length; i += 1) {
+              rig.paws[i].rotation.x = -0.65 + Math.sin(sim.elapsed * 18 + i * 1.3) * 0.55;
+            }
+          } else if (sim.saberActiveTrick === "roar_magnet") {
+            rig.bodyGroup.rotation.x = -0.22;
+            rig.bodyGroup.position.y = 0.1;
+            rig.paws[0].rotation.x = -0.5;
+            rig.paws[1].rotation.x = -0.5;
+          } else {
+            const pawAmp = sim.saberRideActive ? 0.56 : 0.42;
+            for (let i = 0; i < rig.paws.length; i += 1) {
+              const sign2 = i % 2 === 0 ? 1 : -1;
+              rig.paws[i].rotation.x = Math.sin(sim.saberPose.bobPhase) * pawAmp * sign2;
+            }
+          }
+          const tailFreq = isHappy || isRoaring || sim.saberTrickTimer > 0 ? 18 : sim.saberRideActive ? 11.5 : 7.5;
+          rig.tail.rotation.y = Math.sin(sim.elapsed * tailFreq) * 0.55;
+          this.updateSaberSpeechBubble(sim.saberBubbleText);
+          if (this.saberTreatFishMesh) {
+            this.saberTreatFishMesh.visible = sim.saberTreatTimer > 0;
+            if (sim.saberTreatTimer > 0) {
+              const tPhase = 3 - sim.saberTreatTimer;
+              this.saberTreatFishMesh.position.set(
+                0,
+                1.15 + Math.sin(tPhase * 5) * 0.26,
+                1.25 - Math.min(0.45, tPhase * 0.25)
+              );
+              this.saberTreatFishMesh.rotation.y = sim.elapsed * 5.5;
+            }
           }
         }
         const broSweater = sim.activeHero === "john" ? this.lukeSweaterTex : this.johnSweaterTex;
@@ -48985,6 +49555,9 @@ void main() {
         sleighChimneyCount: this.sleighChimneyBeacons.length,
         hasCoopOverheadBadges: true,
         hasSculptedSaber: this.saberRig !== null,
+        hasSaberExpressiveRig: Boolean(this.saberRig?.headGroup && this.saberRig?.jawGroup && this.saberRig?.happyEyesGroup),
+        saberCostumeCount: 4,
+        saberRideScale: this.lastSaberRideScale,
         hasAuroraCurtain: this.auroraMesh !== null,
         fairytaleDetailCount: this.fairytaleDetailCount,
         minecraftDetailCount: this.minecraftDetailCount,
@@ -53657,9 +54230,44 @@ void main() {
         this.p1OverheadBadge = p1Tag;
       }
       this.scene.add(this.activeHeroGroup);
-      const saberRig = createSculptedSaber(this.glowTex, this.shadowTex);
+      const saberPhotoTex = loadPhotoTexture("img/saber_closeup.jpg");
+      const saberRig = createSculptedSaber(this.glowTex, this.shadowTex, saberPhotoTex);
       this.saberRig = saberRig;
       this.saberGroup.add(saberRig.group);
+      if (typeof document !== "undefined") {
+        const bc = document.createElement("canvas");
+        bc.width = 512;
+        bc.height = 144;
+        const bTex = new CanvasTexture(bc);
+        bTex.colorSpace = SRGBColorSpace;
+        this.saberBubbleCanvas = bc;
+        this.saberBubbleTex = bTex;
+        const bSprite = new Sprite(
+          new SpriteMaterial({ map: bTex, transparent: true, depthWrite: false })
+        );
+        bSprite.scale.set(2.8, 0.78, 1);
+        bSprite.position.set(0, 2.35, 0.35);
+        bSprite.visible = false;
+        this.saberGroup.add(bSprite);
+        this.saberBubbleSprite = bSprite;
+      }
+      const fishGroup = new Group();
+      const fishGold = new MeshStandardMaterial({
+        color: 16762967,
+        emissive: 14251782,
+        emissiveIntensity: 0.45,
+        roughness: 0.32
+      });
+      const fishBody = new Mesh(new SphereGeometry(0.18, 10, 8), fishGold);
+      fishBody.scale.set(1.45, 0.82, 0.52);
+      const fishTail = new Mesh(new ConeGeometry(0.12, 0.2, 6), fishGold);
+      fishTail.rotation.z = -Math.PI / 2;
+      fishTail.position.set(-0.28, 0, 0);
+      fishGroup.add(fishBody, fishTail);
+      this.addGlowHalo(fishGroup, 16769126, 1.1, 0, 0, 0, 0.65);
+      fishGroup.visible = false;
+      this.saberGroup.add(fishGroup);
+      this.saberTreatFishMesh = fishGroup;
       this.scene.add(this.saberGroup);
       this.brotherLeftLeg.position.set(-0.16, 0.56, 0);
       const blLeg = new Mesh(legGeo, pantsMat);
@@ -54574,6 +55182,39 @@ void main() {
         })
       );
     }
+    updateSaberSpeechBubble(text) {
+      if (!this.saberBubbleSprite || !this.saberBubbleCanvas || !this.saberBubbleTex) return;
+      if (!text) {
+        this.saberBubbleSprite.visible = false;
+        return;
+      }
+      this.saberBubbleSprite.visible = true;
+      if (text === this.lastSaberBubbleText) return;
+      this.lastSaberBubbleText = text;
+      const ctx = this.saberBubbleCanvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, 512, 144);
+      ctx.fillStyle = "rgba(255, 252, 240, 0.96)";
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(14, 12, 484, 96, 36);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(234, 106);
+      ctx.lineTo(256, 134);
+      ctx.lineTo(278, 106);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "bold 34px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 256, 62);
+      this.saberBubbleTex.needsUpdate = true;
+    }
     createOverheadBadge(label, accent) {
       if (typeof document === "undefined") return null;
       const canvas = document.createElement("canvas");
@@ -54743,6 +55384,12 @@ void main() {
   var STORAGE_KEY2 = "christmas-fps-2026-v1";
   var VALID_HATS = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
   var VALID_TRAILS = ["snow", "gold_stars", "rainbow", "sakura"];
+  var VALID_SABER_COSTUMES = [
+    "collar",
+    "santa_hat",
+    "reindeer_antlers",
+    "hero_cape"
+  ];
   var VALID_ACT4 = [
     "locked",
     "align_gears",
@@ -54804,6 +55451,10 @@ void main() {
         heroTrail: typeof parsed.heroTrail === "string" && VALID_TRAILS.includes(parsed.heroTrail) ? parsed.heroTrail : "snow",
         saberFetchesCompleted: typeof parsed.saberFetchesCompleted === "number" ? parsed.saberFetchesCompleted : 0,
         fortBlocksBuilt: typeof parsed.fortBlocksBuilt === "number" ? parsed.fortBlocksBuilt : 0,
+        saberCostume: typeof parsed.saberCostume === "string" && VALID_SABER_COSTUMES.includes(parsed.saberCostume) ? parsed.saberCostume : "collar",
+        saberRidden: parsed.saberRidden === true,
+        saberTreatsFed: typeof parsed.saberTreatsFed === "number" ? parsed.saberTreatsFed : 0,
+        saberTricksPerformed: typeof parsed.saberTricksPerformed === "number" ? parsed.saberTricksPerformed : 0,
         worldTourCompleted: parsed.worldTourCompleted === true,
         santaGateUnlocked: parsed.santaGateUnlocked === true,
         act4Stage,
@@ -54986,6 +55637,22 @@ void main() {
         }
         if (ev.code === "KeyK") {
           this.sim.petSaber();
+          this.syncDom();
+        }
+        if (ev.code === "KeyR") {
+          this.sim.toggleSaberRide();
+          this.syncDom();
+        }
+        if (ev.code === "KeyU") {
+          this.sim.cycleSaberCostume();
+          this.syncDom();
+        }
+        if (ev.code === "KeyJ") {
+          this.sim.feedSaberTreat();
+          this.syncDom();
+        }
+        if (ev.code === "KeyN") {
+          this.sim.triggerSaberTrick();
           this.syncDom();
         }
         if (ev.code === "KeyH") this.pulseSaber = true;
@@ -55221,6 +55888,26 @@ void main() {
       el("btnFetch")?.addEventListener("click", () => {
         this.audio.unlock();
         this.sim.throwSaberFetchBall();
+        this.syncDom();
+      });
+      el("btnRideSaber")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.toggleSaberRide();
+        this.syncDom();
+      });
+      el("btnSaberGear")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.sim.cycleSaberCostume();
+        this.syncDom();
+      });
+      el("btnSaberTreat")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.sim.feedSaberTreat();
+        this.syncDom();
+      });
+      el("btnSaberTrick")?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.sim.triggerSaberTrick();
         this.syncDom();
       });
       el("btnHat")?.addEventListener("click", () => {
@@ -55742,6 +56429,16 @@ void main() {
         const label = HERO_TRAILS[snap.heroTrail].label;
         if (trailBtn.textContent !== label) trailBtn.textContent = label;
       }
+      const rideSaberBtn = el("btnRideSaber");
+      if (rideSaberBtn) {
+        const label = snap.saberRideActive ? "Hop Off Saber (R)" : "Ride Saber (R)";
+        if (rideSaberBtn.textContent !== label) rideSaberBtn.textContent = label;
+      }
+      const saberGearBtn = el("btnSaberGear");
+      if (saberGearBtn) {
+        const label = SABER_COSTUMES[snap.saberCostume].label;
+        if (saberGearBtn.textContent !== label) saberGearBtn.textContent = label;
+      }
       const skyBtn = el("btnSky");
       if (skyBtn) {
         const label = SKY_THEMES[this.renderer.skyTheme].label;
@@ -55862,7 +56559,7 @@ void main() {
       const summaryEl = el("albumSummary");
       if (summaryEl) {
         const lapStr = snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
-        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | World Tour: ${snap.villageZonesVisited}/${snap.villageZonesTotal} | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Ice Slides: ${snap.slidesRidden} | Soccer Goals: ${snap.soccerGoalsScored} | Sleigh Gifts Best: ${snap.sleighBestGifts} | Toys Wrapped: ${snap.toysWrapped} | Saber Fetches: ${snap.saberFetchesCompleted} | Fort Blocks: ${snap.fortBlocksBuilt} | Sky Lanterns: ${snap.lanternsReleased} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
+        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | World Tour: ${snap.villageZonesVisited}/${snap.villageZonesTotal} | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Ice Slides: ${snap.slidesRidden} | Soccer Goals: ${snap.soccerGoalsScored} | Sleigh Gifts Best: ${snap.sleighBestGifts} | Toys Wrapped: ${snap.toysWrapped} | Saber Fetches: ${snap.saberFetchesCompleted} | Saber Treats: ${snap.saberTreatsFed} | Saber Tricks: ${snap.saberTricksPerformed} | Fort Blocks: ${snap.fortBlocksBuilt} | Sky Lanterns: ${snap.lanternsReleased} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
       }
       const lettersEl = el("albumLetters");
       if (lettersEl) {

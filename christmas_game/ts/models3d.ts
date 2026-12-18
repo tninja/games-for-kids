@@ -964,16 +964,31 @@ export function createSculptedCharacter(
 
 export interface Saber3DRig {
   group: THREE.Group;
+  bodyGroup: THREE.Group;
+  headGroup: THREE.Group;
+  jawGroup: THREE.Group;
+  earGroups: THREE.Group[];
   tail: THREE.Object3D;
   paws: THREE.Object3D[];
   eyeGroup: THREE.Object3D;
+  happyEyesGroup: THREE.Group;
+  costumeSantaHat: THREE.Group;
+  costumeAntlers: THREE.Group;
+  costumeCape: THREE.Group;
+  photoMedallion: THREE.Mesh;
+  roarGlow: THREE.Sprite | null;
+  saddleGroup: THREE.Group;
 }
 
 export function createSculptedSaber(
   glowTex: THREE.Texture | null,
-  shadowTex: THREE.Texture | null
+  shadowTex: THREE.Texture | null,
+  photoTex: THREE.Texture | null = null
 ): Saber3DRig {
   const group = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  group.add(bodyGroup);
+
   const furTex = createPlushFurTexture();
   const fur = new THREE.MeshStandardMaterial({
     color: furTex ? 0xffffff : 0x9c6e44,
@@ -984,13 +999,26 @@ export function createSculptedSaber(
   const cream = makeMat(0xf5efe6, { roughness: 0.85 });
   const pinkNose = makeMat(0xf497a9, { roughness: 0.4 });
   const fangMat = makeMat(0xfffef8, { roughness: 0.3 });
+  const goldMat = makeMat(0xffd76a, {
+    roughness: 0.28,
+    metalness: 0.65,
+    emissive: 0xffb703,
+    emissiveIntensity: 0.22
+  });
+  const redVelvet = makeMat(0xd92638, { roughness: 0.55 });
+  const whiskerMat = makeMat(0xfff9ee, { roughness: 0.5 });
 
-  // Plush spotted cat torso with rounded CapsuleGeometry silhouette
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.56, 8, 14), fur);
+  // Plush spotted cat torso with rounded CapsuleGeometry silhouette + cozy cream belly
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.58, 8, 14), fur);
   body.rotation.x = Math.PI / 2;
   body.position.set(0, 0.62, 0);
   body.castShadow = true;
-  group.add(body);
+  bodyGroup.add(body);
+
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), cream);
+  belly.scale.set(0.95, 0.72, 1.38);
+  belly.position.set(0, 0.5, 0.02);
+  bodyGroup.add(belly);
 
   // Cute plush spots along back & sides
   for (const [sx, sy, sz] of [
@@ -1003,49 +1031,213 @@ export function createSculptedSaber(
     const spot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), spotMat);
     spot.scale.set(1, 0.6, 1.2);
     spot.position.set(sx, sy, sz);
-    group.add(spot);
+    bodyGroup.add(spot);
   }
 
   // Fluffy white mane ruff around neck (signature look of John & Luke's real plushie!)
   const ruff = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.12, 8, 14), cream);
-  ruff.position.set(0, 0.84, 0.48);
-  group.add(ruff);
+  ruff.position.set(0, 0.84, 0.46);
+  bodyGroup.add(ruff);
 
-  // Head + cream muzzle + cute pink plush nose
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 12), fur);
-  head.position.set(0, 0.94, 0.68);
+  // Festive Red & Gold Collar + Real Plush Photo Medallion!
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.045, 8, 16), redVelvet);
+  collar.position.set(0, 0.84, 0.47);
+  bodyGroup.add(collar);
+
+  const medallionRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 16), goldMat);
+  medallionRing.position.set(0, 0.56, 0.62);
+  bodyGroup.add(medallionRing);
+
+  const medallionMat = photoTex
+    ? new THREE.MeshStandardMaterial({
+        map: photoTex,
+        roughness: 0.3,
+        metalness: 0.15,
+        emissive: 0xffe49e,
+        emissiveIntensity: 0.16
+      })
+    : goldMat;
+  const photoMedallion = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.028, 18), medallionMat);
+  photoMedallion.rotation.x = Math.PI / 2;
+  photoMedallion.position.set(0, 0.56, 0.62);
+  bodyGroup.add(photoMedallion);
+
+  // Festive Christmas Hero Cape Costume (toggled on "hero_cape")
+  const costumeCape = new THREE.Group();
+  const capeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.84), redVelvet);
+  capeMesh.position.set(0, 0.95, -0.04);
+  capeMesh.rotation.x = -0.14;
+  const capeTrim = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.055, 0.11), goldMat);
+  capeTrim.position.set(0, 0.89, -0.44);
+  const capeClasp = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), goldMat);
+  capeClasp.position.set(0, 0.99, 0.36);
+  costumeCape.add(capeMesh, capeTrim, capeClasp);
+  costumeCape.visible = false;
+  bodyGroup.add(costumeCape);
+
+  // Cozy Festive Velvet Saddle (visible only during Giant Magic Saber Ride mode!)
+  const saddleGroup = new THREE.Group();
+  const saddleBase = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.12, 0.62), redVelvet);
+  saddleBase.position.set(0, 1.0, -0.04);
+  const saddleTrim = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.68), goldMat);
+  saddleTrim.position.set(0, 0.97, -0.04);
+  const saddlePommel = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), goldMat);
+  saddlePommel.position.set(0, 1.12, 0.22);
+  saddleGroup.add(saddleBase, saddleTrim, saddlePommel);
+  saddleGroup.visible = false;
+  bodyGroup.add(saddleGroup);
+
+  // Articulated Head Group pivoted at neck so Saber can turn, tilt & nod expressively!
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.88, 0.48);
+  bodyGroup.add(headGroup);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), fur);
+  head.position.set(0, 0.08, 0.2);
   head.castShadow = true;
-  group.add(head);
+  headGroup.add(head);
 
-  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), cream);
-  muzzle.scale.set(1.15, 0.82, 1.0);
-  muzzle.position.set(0, 0.84, 0.96);
-  group.add(muzzle);
+  // Fluffy plush cheek tufts
+  for (const cx of [-0.28, 0.28]) {
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), cream);
+    cheek.scale.set(1.15, 0.78, 0.85);
+    cheek.position.set(cx, -0.02, 0.24);
+    headGroup.add(cheek);
+  }
 
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), pinkNose);
-  nose.scale.set(1.2, 0.85, 0.85);
-  nose.position.set(0, 0.9, 1.13);
-  group.add(nose);
+  // Cream muzzle + cute pink plush nose
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), cream);
+  muzzle.scale.set(1.18, 0.82, 1.0);
+  muzzle.position.set(0, -0.02, 0.48);
+  headGroup.add(muzzle);
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), pinkNose);
+  nose.scale.set(1.22, 0.85, 0.85);
+  nose.position.set(0, 0.04, 0.66);
+  headGroup.add(nose);
 
   // Iconic twin white plush saber-tooth fangs!
   for (const fx of [-0.11, 0.11]) {
-    const fang = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.3, 8), fangMat);
-    fang.rotation.x = Math.PI + 0.15;
-    fang.position.set(fx, 0.68, 1.04);
-    group.add(fang);
+    const fang = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.31, 8), fangMat);
+    fang.rotation.x = Math.PI + 0.14;
+    fang.position.set(fx, -0.18, 0.56);
+    headGroup.add(fang);
   }
 
-  // Round plush ears
+  // Articulated lower jaw (opens wide with cute pink tongue during Roar!)
+  const jawGroup = new THREE.Group();
+  jawGroup.position.set(0, -0.1, 0.42);
+  const chin = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), cream);
+  chin.scale.set(1.1, 0.65, 1.0);
+  chin.position.set(0, -0.04, 0.08);
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), pinkNose);
+  tongue.scale.set(1.0, 0.35, 1.25);
+  tongue.position.set(0, 0.01, 0.12);
+  jawGroup.add(chin, tongue);
+  headGroup.add(jawGroup);
+
+  // Cute plush whiskers (3 on each cheek!)
+  for (const side of [-1, 1]) {
+    for (let w = -1; w <= 1; w += 1) {
+      const whisker = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.005, 0.26, 5), whiskerMat);
+      whisker.rotation.z = Math.PI / 2 + side * (0.14 + w * 0.15);
+      whisker.rotation.y = side * -0.22;
+      whisker.position.set(side * 0.28, -0.02 + w * 0.045, 0.52);
+      headGroup.add(whisker);
+    }
+  }
+
+  // Expressive plush eyebrows
+  for (const side of [-1, 1]) {
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.11, 4, 6), spotMat);
+    brow.rotation.z = Math.PI / 2 - side * 0.18;
+    brow.position.set(side * 0.15, 0.25, 0.48);
+    headGroup.add(brow);
+  }
+
+  // Articulated round plush ears with cute pink inner pads
+  const earGroups: THREE.Group[] = [];
   for (const ex of [-0.24, 0.24]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), spotMat);
-    ear.scale.set(1, 1.15, 0.6);
-    ear.position.set(ex, 1.24, 0.62);
-    group.add(ear);
+    const earG = new THREE.Group();
+    earG.position.set(ex, 0.34, 0.14);
+    const earOuter = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), spotMat);
+    earOuter.scale.set(1.0, 1.18, 0.62);
+    const earInner = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), pinkNose);
+    earInner.scale.set(0.9, 1.0, 0.35);
+    earInner.position.set(0, -0.01, 0.06);
+    earG.add(earOuter, earInner);
+    headGroup.add(earG);
+    earGroups.push(earG);
   }
 
-  const saberEyes = addEyes(group, 1.0, 0.96, 0.15, 0xb45309, 0.085);
+  // Glossy amber eyes + Happy smiling ^ ^ eyes toggle!
+  const saberEyes = addEyes(headGroup, 0.12, 0.49, 0.15, 0xb45309, 0.088);
 
-  // 4 animated plush paws with white socks
+  const happyEyesGroup = new THREE.Group();
+  happyEyesGroup.position.set(0, 0.12, 0.52);
+  const smileMat = makeMat(0x2a180d, { roughness: 0.4 });
+  for (const side of [-1, 1]) {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.019, 6, 12, Math.PI), smileMat);
+    arc.position.set(side * 0.15, -0.02, 0);
+    happyEyesGroup.add(arc);
+  }
+  happyEyesGroup.visible = false;
+  headGroup.add(happyEyesGroup);
+
+  // Costume 1: Saber's Plush Santa Hat
+  const costumeSantaHat = new THREE.Group();
+  costumeSantaHat.position.set(0, 0.38, 0.18);
+  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.065, 8, 16), cream);
+  hatBrim.rotation.x = Math.PI / 2;
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 12), redVelvet);
+  hatCone.position.set(0, 0.22, -0.02);
+  hatCone.rotation.x = -0.22;
+  const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), cream);
+  hatPom.position.set(0, 0.44, -0.12);
+  costumeSantaHat.add(hatBrim, hatCone, hatPom);
+  costumeSantaHat.visible = false;
+  headGroup.add(costumeSantaHat);
+
+  // Costume 2: Saber's Festive Reindeer Antlers + Glowing Star Headband
+  const costumeAntlers = new THREE.Group();
+  costumeAntlers.position.set(0, 0.36, 0.16);
+  const antlerMat = makeMat(0x8d5524, { roughness: 0.65 });
+  const antlerBand = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 6, 16, Math.PI), redVelvet);
+  antlerBand.rotation.z = 0;
+  costumeAntlers.add(antlerBand);
+  for (const side of [-1, 1]) {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.036, 0.42, 6), antlerMat);
+    stem.position.set(side * 0.18, 0.24, 0);
+    stem.rotation.z = -side * 0.34;
+    const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.22, 6), antlerMat);
+    fork.position.set(side * 0.28, 0.32, 0.04);
+    fork.rotation.z = -side * 0.85;
+    const bellOrn = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), goldMat);
+    bellOrn.position.set(side * 0.25, 0.42, 0);
+    costumeAntlers.add(stem, fork, bellOrn);
+  }
+  costumeAntlers.visible = false;
+  headGroup.add(costumeAntlers);
+
+  // Golden Roar Sparkle Sprite near mouth
+  let roarGlow: THREE.Sprite | null = null;
+  if (glowTex) {
+    roarGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffe07d,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    roarGlow.scale.set(1.4, 1.4, 1);
+    roarGlow.position.set(0, -0.06, 0.78);
+    headGroup.add(roarGlow);
+  }
+
+  // 4 animated plush paws with white socks + cute pink toe-bean paw pads!
   const paws: THREE.Object3D[] = [];
   for (const [px, pz] of [
     [-0.24, 0.38],
@@ -1061,8 +1253,11 @@ export function createSculptedSaber(
     const sock = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), cream);
     sock.scale.set(1, 0.72, 1.25);
     sock.position.set(0, -0.34, 0.04);
-    pawGroup.add(leg, sock);
-    group.add(pawGroup);
+    const pad = new THREE.Mesh(new THREE.SphereGeometry(0.062, 6, 6), pinkNose);
+    pad.scale.set(1.0, 0.35, 1.15);
+    pad.position.set(0, -0.4, 0.07);
+    pawGroup.add(leg, sock, pad);
+    bodyGroup.add(pawGroup);
     paws.push(pawGroup);
   }
 
@@ -1080,7 +1275,7 @@ export function createSculptedSaber(
   const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), spotMat);
   tailTip.position.set(0, 0.56, -0.28);
   tail.add(tailMesh, tailTip);
-  group.add(tail);
+  bodyGroup.add(tail);
 
   if (glowTex) {
     const aura = new THREE.Sprite(
@@ -1095,7 +1290,7 @@ export function createSculptedSaber(
     );
     aura.scale.set(1.9, 1.9, 1);
     aura.position.set(0, 0.75, 0.2);
-    group.add(aura);
+    bodyGroup.add(aura);
   }
 
   const tag = createNameTag("SABER", "#ffd76a");
@@ -1118,6 +1313,22 @@ export function createSculptedSaber(
   shadow.position.y = 0.04;
   group.add(shadow);
 
-  return { group, tail, paws, eyeGroup: saberEyes };
+  return {
+    group,
+    bodyGroup,
+    headGroup,
+    jawGroup,
+    earGroups,
+    tail,
+    paws,
+    eyeGroup: saberEyes,
+    happyEyesGroup,
+    costumeSantaHat,
+    costumeAntlers,
+    costumeCape,
+    photoMedallion,
+    roarGlow,
+    saddleGroup
+  };
 }
 

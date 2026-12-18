@@ -59,6 +59,9 @@ export function collectAlbumStickers(snap: GameSnapshot): StickerEntry[] {
     ["Cartoon Catapult Prankster", snap.cheeseCatapultLaunched],
     ["Warm Milk & Cheese Fan", snap.cabinMilkSipped],
     ["Saber Fetch Bestie", snap.saberFetchesCompleted > 0],
+    ["Giant Saber Rider", snap.saberRidden],
+    ["Saber Treat Chef", snap.saberTreatsFed > 0],
+    ["Saber Trick Master", snap.saberTricksPerformed > 0],
     ["Snow Fort Architect", snap.fortBlocksBuilt >= 3],
     ["World Tour Explorer (9/9)", snap.worldTourCompleted],
     ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
@@ -165,6 +168,15 @@ export function buildKeepsakeSpec(
   }
   if (snap.saberFetchesCompleted > 0) {
     highlights.push(`Saber Fetch ${snap.saberFetchesCompleted}`);
+  }
+  if (snap.saberRidden) {
+    highlights.push("Giant Saber Rider");
+  }
+  if (snap.saberTreatsFed > 0) {
+    highlights.push("Saber Treats");
+  }
+  if (snap.saberTricksPerformed > 0) {
+    highlights.push("Saber Tricks");
   }
   if (snap.fortBlocksBuilt >= 3) {
     highlights.push("Snow Fort");

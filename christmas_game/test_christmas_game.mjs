@@ -1415,10 +1415,10 @@ for (const name of [
     restored29.applySave(saved29);
     assert.equal(restored29.soccerBestMatchGoals, 2);
 
-    // Printable 2026 Adventure Certificate Spec & Shared 42-Sticker List
+    // Printable 2026 Adventure Certificate Spec & Shared 45-Sticker List
     const snap29 = funSim.getSnapshot();
     const stickers29 = collectAlbumStickers(snap29);
-    assert.equal(stickers29.length, 42, "Sticker Album & Certificate must track all 42 stickers");
+    assert.equal(stickers29.length, 45, "Sticker Album & Certificate must track all 45 stickers");
     assert.ok(
       stickers29.some((s) => s.name === "60s Soccer Match Finisher" && s.unlocked),
       "Finishing 60s Soccer Match must unlock its sticker"
@@ -1659,6 +1659,89 @@ for (const name of [
     assert.equal(restored33.heroTrail, "sakura");
     assert.equal(restored33.saberFetchesCompleted, 1);
     assert.equal(restored33.fortBlocksBuilt, 3);
+
+    // 34. Saber Deluxe Upgrade: Expressive Rig + Giant Rideable Saber + 4 Costumes + Treats & 3 Tricks!
+    const stats34a = funRenderer.getStats();
+    assert.equal(stats34a.hasSaberExpressiveRig, true, "Saber must have articulated head, jaw & happy eyes");
+    assert.equal(stats34a.saberCostumeCount, 4, "Saber must support all 4 festive wardrobe costumes");
+
+    // Cycle Saber's 4 Festive Costumes
+    assert.equal(funSim.saberCostume, "collar");
+    assert.equal(funSim.cycleSaberCostume(), "santa_hat");
+    assert.equal(funSim.cycleSaberCostume(), "reindeer_antlers");
+    assert.equal(funSim.cycleSaberCostume(), "hero_cape");
+    funRenderer.render(funSim);
+
+    // Ride Giant Magic Saber (KeyR): scales > 1.8x, sprints faster, and leaps on Space!
+    funSim.x = -12.0;
+    funSim.z = 12.0;
+    funSim.yaw = 0;
+    funSim.speedBoostTimer = 0;
+    assert.equal(funSim.toggleSaberRide(), true, "toggleSaberRide must mount Giant Magic Saber");
+    assert.equal(funSim.saberRidden, true);
+    const startRideZ = funSim.z;
+    for (let i = 0; i < 16; i += 1) {
+      funSim.step(0.05, { forward: 1 });
+      funRenderer.render(funSim);
+    }
+    const rideDist = startRideZ - funSim.z;
+    assert.ok(rideDist > 11.5, `Giant Magic Saber ride must sprint at turbo speed, moved ${rideDist}`);
+    assert.ok(
+      funRenderer.getStats().saberRideScale > 1.8,
+      `Giant Saber must scale up above 1.8x, got ${funRenderer.getStats().saberRideScale}`
+    );
+    funSim.actionCooldown = 0;
+    funSim.step(0.02, { action: false });
+    funSim.step(0.04, { action: true });
+    funSim.step(0.06, {});
+    assert.ok(funSim.jumpY > 0.3, `Pressing Space while riding Giant Saber must trigger a leap, jumpY=${funSim.jumpY}`);
+    assert.equal(funSim.toggleSaberRide(), false, "toggleSaberRide again must dismount cleanly");
+    funRenderer.render(funSim);
+
+    // Feed Saber a Festive Fish Treat!
+    funSim.feedSaberTreat();
+    assert.equal(funSim.saberTreatsFed, 1);
+    assert.ok(funSim.saberTreatTimer > 2.5);
+    assert.ok(funSim.saberBubbleText && funSim.saberBubbleText.includes("Fishy"));
+    funRenderer.render(funSim);
+
+    // Trigger all 3 Saber Tricks: Sit & Wave, Belly Roll, and Golden Roar Magnet!
+    assert.equal(funSim.triggerSaberTrick("wave"), "wave");
+    funRenderer.render(funSim);
+    assert.equal(funSim.triggerSaberTrick("roll"), "roll");
+    funRenderer.render(funSim);
+
+    // Place an uncollected snowflake 6m away from Saber and verify Golden Roar Magnet collects it!
+    const testFlake = funSim.snowflakes[0];
+    testFlake.collected = false;
+    testFlake.revealed = false;
+    testFlake.x = funSim.saberPose.x + 6.0;
+    testFlake.z = funSim.saberPose.z;
+    assert.equal(funSim.triggerSaberTrick("roar_magnet"), "roar_magnet");
+    assert.equal(testFlake.collected, true, "Saber Golden Roar Magnet must collect nearby snowflakes");
+    assert.equal(funSim.saberTricksPerformed, 3);
+    assert.ok(funSim.saberRoarTimer > 1.2);
+    funRenderer.render(funSim);
+
+    const ks34 = buildKeepsakeSpec(funSim.getSnapshot(), "Super Saber 2026!", true);
+    assert.ok(ks34.highlightsLine.includes("Giant Saber Rider"));
+    assert.ok(ks34.highlightsLine.includes("Saber Treats"));
+    assert.ok(ks34.highlightsLine.includes("Saber Tricks"));
+
+    const saved34 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(
+      saved34 &&
+        saved34.saberCostume === "hero_cape" &&
+        saved34.saberRidden === true &&
+        saved34.saberTreatsFed === 1 &&
+        saved34.saberTricksPerformed === 3
+    );
+    const restored34 = new ChristmasFpsSimulation();
+    restored34.applySave(saved34);
+    assert.equal(restored34.saberCostume, "hero_cape");
+    assert.equal(restored34.saberRidden, true);
+    assert.equal(restored34.saberTreatsFed, 1);
+    assert.equal(restored34.saberTricksPerformed, 3);
   }
 }
 

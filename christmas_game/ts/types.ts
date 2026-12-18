@@ -4,6 +4,10 @@ export type HeroHatId = "beanie" | "santa" | "pikachu_ears" | "diamond_helmet";
 
 export type HeroTrailId = "snow" | "gold_stars" | "rainbow" | "sakura";
 
+export type SaberCostumeId = "collar" | "santa_hat" | "reindeer_antlers" | "hero_cape";
+
+export type SaberTrickId = "wave" | "roll" | "roar_magnet";
+
 export type GamePhase =
   | "title"
   | "prologue"
@@ -428,6 +432,10 @@ export interface SaveData {
   heroTrail?: HeroTrailId;
   saberFetchesCompleted?: number;
   fortBlocksBuilt?: number;
+  saberCostume?: SaberCostumeId;
+  saberRidden?: boolean;
+  saberTreatsFed?: number;
+  saberTricksPerformed?: number;
   worldTourCompleted?: boolean;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
@@ -445,6 +453,13 @@ export interface GameSnapshot {
   heroTrail: HeroTrailId;
   saberFetchesCompleted: number;
   saberFetchActive: boolean;
+  saberCostume: SaberCostumeId;
+  saberRideActive: boolean;
+  saberRidden: boolean;
+  saberTreatsFed: number;
+  saberTricksPerformed: number;
+  saberActiveTrick: SaberTrickId | null;
+  saberBubbleText: string | null;
   fortBlocksBuilt: number;
   x: number;
   z: number;
