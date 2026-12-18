@@ -124,6 +124,7 @@ export class ChristmasFpsApp {
   private albumOpen = false;
   private mapOpen = false;
   private lastMapRenderKey = "";
+  private lastJukeboxSongId = "";
   private foosballWasOpen = false;
   private foosballWinRecordedThisMatch = false;
   private menuExpanded = false;
@@ -191,6 +192,20 @@ export class ChristmasFpsApp {
         this.foosball?.handleKeyDown(ev.key);
         return;
       }
+      if (this.sim.jukeboxOpen) {
+        if (ev.code === "Space" || ev.code === "Enter") {
+          ev.preventDefault();
+          this.unlockAudioAndMusic();
+          this.sim.tapRhythmBell();
+          this.syncDom();
+          return;
+        }
+        if (ev.code === "Escape") {
+          this.sim.closeJukebox();
+          this.syncDom();
+          return;
+        }
+      }
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(ev.code)) {
         ev.preventDefault();
       }
@@ -226,6 +241,18 @@ export class ChristmasFpsApp {
         this.sim.triggerSaberTrick();
         this.syncDom();
       }
+      if (ev.code === "KeyX") {
+        this.sim.startSaberSniffHunt();
+        this.syncDom();
+      }
+      if (ev.code === "KeyO") {
+        if (this.sim.phase === "parade") {
+          this.sim.endChristmasParade();
+        } else {
+          this.sim.startChristmasParade();
+        }
+        this.syncDom();
+      }
       if (ev.code === "KeyH") this.pulseSaber = true;
       if (ev.code === "KeyV") {
         this.renderer.cycleCameraPreset();
@@ -259,6 +286,12 @@ export class ChristmasFpsApp {
         }
         if (this.sim.photoMode) {
           this.sim.setPhotoMode(false);
+        }
+        if (this.sim.phase === "parade") {
+          this.sim.endChristmasParade();
+        }
+        if (this.sim.jukeboxOpen) {
+          this.sim.closeJukebox();
         }
         this.sim.dismissDialogue();
         this.speech.stop();
@@ -516,6 +549,12 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnSniffHunt")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.startSaberSniffHunt();
+      this.syncDom();
+    });
+
     el<HTMLButtonElement>("btnHat")?.addEventListener("click", () => {
       this.audio.unlock();
       this.sim.cycleHeroHat();
@@ -531,6 +570,46 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnSky")?.addEventListener("click", () => {
       this.audio.unlock();
       this.renderer.cycleSkyTheme();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnJukebox")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.openJukebox();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnJukeboxClose")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.closeJukebox();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnRhythmStart")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.startBellRhythmGame();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnRhythmTap")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.tapRhythmBell();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnJukeboxParade")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.startChristmasParade();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnParade")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      if (this.sim.phase === "parade") {
+        this.sim.endChristmasParade();
+      } else {
+        this.sim.startChristmasParade();
+      }
       this.syncDom();
     });
 
@@ -1045,13 +1124,23 @@ export class ChristmasFpsApp {
       exploreHud.hidden =
         snap.photoMode ||
         snap.foosballOpen ||
+        snap.jukeboxOpen ||
         (snap.phase !== "explore" &&
           snap.phase !== "sleigh_flight" &&
           snap.phase !== "sleigh_tour" &&
           snap.phase !== "train_ride" &&
           snap.phase !== "boat_ride" &&
           snap.phase !== "ice_slide" &&
+          snap.phase !== "parade" &&
           snap.phase !== "grinch_showdown");
+    }
+
+    const jukeboxScreen = el<HTMLElement>("jukeboxScreen");
+    if (jukeboxScreen) {
+      jukeboxScreen.hidden = !snap.jukeboxOpen;
+      if (snap.jukeboxOpen) {
+        this.renderJukeboxContent(snap);
+      }
     }
 
     const foosballScreen = el<HTMLElement>("foosballScreen");
@@ -1166,8 +1255,20 @@ export class ChristmasFpsApp {
 
     const rideSaberBtn = el<HTMLButtonElement>("btnRideSaber");
     if (rideSaberBtn) {
-      const label = snap.saberRideActive ? "Hop Off Saber (R)" : "Ride Saber (R)";
+      const label = snap.saberTandemRide
+        ? "Hop Off Tandem (R)"
+        : snap.saberRideActive
+          ? "Hop Off Saber (R)"
+          : "Ride Saber (R)";
       if (rideSaberBtn.textContent !== label) rideSaberBtn.textContent = label;
+    }
+
+    const sniffBtn = el<HTMLButtonElement>("btnSniffHunt");
+    if (sniffBtn) {
+      const label = snap.saberHuntActive
+        ? `Sniff: ${snap.saberHuntCookiesFound}/${snap.saberHuntCookiesTotal} (${Math.ceil(snap.saberHuntTimer)}s)`
+        : "Sniff Hunt (X)";
+      if (sniffBtn.textContent !== label) sniffBtn.textContent = label;
     }
 
     const saberGearBtn = el<HTMLButtonElement>("btnSaberGear");
@@ -1186,6 +1287,12 @@ export class ChristmasFpsApp {
     if (tourBtn) {
       const label = snap.phase === "sleigh_tour" ? "Land Sleigh" : "Sleigh Tour";
       if (tourBtn.textContent !== label) tourBtn.textContent = label;
+    }
+
+    const paradeBtn = el<HTMLButtonElement>("btnParade");
+    if (paradeBtn) {
+      const label = snap.phase === "parade" ? "Exit Parade (O)" : "Parade (O)";
+      if (paradeBtn.textContent !== label) paradeBtn.textContent = label;
     }
 
     const voiceBtn = el<HTMLButtonElement>("btnVoice");
@@ -1303,6 +1410,9 @@ export class ChristmasFpsApp {
       } else if (snap.phase === "boat_ride") {
         interactBtn.hidden = false;
         interactBtn.textContent = "Dock Sailboat (E)";
+      } else if (snap.phase === "parade") {
+        interactBtn.hidden = false;
+        interactBtn.textContent = "Exit Parade (E)";
       } else {
         interactBtn.hidden = snap.interactPrompt === null;
         if (snap.interactPrompt) interactBtn.textContent = snap.interactPrompt;
@@ -1361,6 +1471,9 @@ export class ChristmasFpsApp {
         ` | Saber Fetches: ${snap.saberFetchesCompleted}` +
         ` | Saber Treats: ${snap.saberTreatsFed}` +
         ` | Saber Tricks: ${snap.saberTricksPerformed}` +
+        ` | Sniff Hunt Wins: ${snap.saberHuntsWon}` +
+        ` | Bell Rhythm Best: ${snap.rhythmBestScore}` +
+        ` | Parades Watched: ${snap.paradesWatched}` +
         ` | Fort Blocks: ${snap.fortBlocksBuilt}` +
         ` | Sky Lanterns: ${snap.lanternsReleased}` +
         ` | Range Bullseyes: ${snap.rangeHits}` +
@@ -1393,6 +1506,45 @@ export class ChristmasFpsApp {
         )
         .join("");
       if (stickersEl.innerHTML !== html) stickersEl.innerHTML = html;
+    }
+  }
+
+  private renderJukeboxContent(snap: ReturnType<ChristmasFpsSimulation["getSnapshot"]>): void {
+    const grid = el<HTMLElement>("jukeboxSongGrid");
+    const activeId = this.music.currentSong.id;
+    if (grid && activeId !== this.lastJukeboxSongId) {
+      this.lastJukeboxSongId = activeId;
+      grid.innerHTML = CHRISTMAS_SONGS.map(
+        (song) =>
+          `<button class="song-chip ${song.id === activeId ? "active" : ""}" data-song="${song.id}" type="button">${song.title}</button>`
+      ).join("");
+      grid.querySelectorAll<HTMLButtonElement>(".song-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const songId = btn.dataset.song as (typeof CHRISTMAS_SONGS)[number]["id"] | undefined;
+          if (!songId) return;
+          this.unlockAudioAndMusic();
+          this.audio.muted = false;
+          this.music.enabled = true;
+          this.music.selectSong(songId);
+          this.lastJukeboxSongId = "";
+          this.syncDom();
+        });
+      });
+    }
+
+    const statusEl = el<HTMLElement>("rhythmStatus");
+    if (statusEl) {
+      const txt = snap.rhythmActive
+        ? `Beat ${snap.rhythmBeatIndex + 1}/${snap.rhythmTotalBeats} | Score: ${snap.rhythmScore} | ${snap.rhythmFeedback ?? "Ring in the Gold Zone!"}`
+        : snap.rhythmFeedback ??
+          `Tap Start Beat & hit RING BELL in the center! (Best Score: ${snap.rhythmBestScore}/16)`;
+      if (statusEl.textContent !== txt) statusEl.textContent = txt;
+    }
+
+    const cursorEl = el<HTMLElement>("rhythmCursor");
+    if (cursorEl) {
+      const pct = snap.rhythmActive ? Math.max(4, Math.min(96, snap.rhythmCursor * 100)) : 50;
+      cursorEl.style.left = `${pct.toFixed(1)}%`;
     }
   }
 

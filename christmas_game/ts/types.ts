@@ -17,6 +17,7 @@ export type GamePhase =
   | "train_ride"
   | "boat_ride"
   | "ice_slide"
+  | "parade"
   | "grinch_showdown"
   | "tree_finale";
 
@@ -285,6 +286,14 @@ export interface SnowFortBlock {
   color: number;
 }
 
+export interface SaberCookie {
+  id: string;
+  label: string;
+  x: number;
+  z: number;
+  collected: boolean;
+}
+
 export interface SnowballProjectile {
   id: number;
   kind: "snowball" | "shovel_snow";
@@ -434,8 +443,13 @@ export interface SaveData {
   fortBlocksBuilt?: number;
   saberCostume?: SaberCostumeId;
   saberRidden?: boolean;
+  saberTandemRidden?: boolean;
   saberTreatsFed?: number;
   saberTricksPerformed?: number;
+  saberHuntBestTime?: number | null;
+  saberHuntsWon?: number;
+  rhythmBestScore?: number;
+  paradesWatched?: number;
   worldTourCompleted?: boolean;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
@@ -456,10 +470,29 @@ export interface GameSnapshot {
   saberCostume: SaberCostumeId;
   saberRideActive: boolean;
   saberRidden: boolean;
+  saberTandemRide: boolean;
+  saberTandemRidden: boolean;
   saberTreatsFed: number;
   saberTricksPerformed: number;
   saberActiveTrick: SaberTrickId | null;
   saberBubbleText: string | null;
+  saberHuntActive: boolean;
+  saberHuntTimer: number;
+  saberHuntCookiesFound: number;
+  saberHuntCookiesTotal: number;
+  saberHuntBestTime: number | null;
+  saberHuntsWon: number;
+  jukeboxOpen: boolean;
+  rhythmActive: boolean;
+  rhythmBeatIndex: number;
+  rhythmTotalBeats: number;
+  rhythmCursor: number;
+  rhythmScore: number;
+  rhythmBestScore: number;
+  rhythmFeedback: string | null;
+  paradeTimer: number;
+  paradeAngle: number;
+  paradesWatched: number;
   fortBlocksBuilt: number;
   x: number;
   z: number;

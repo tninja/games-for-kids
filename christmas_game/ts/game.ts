@@ -25,6 +25,7 @@ import type {
   QuestCStage,
   QuestId,
   RangeTarget,
+  SaberCookie,
   SaberCostumeId,
   SaberTrickId,
   SaveData,
@@ -81,6 +82,8 @@ import {
   ICE_SLIDE_TOP_Y,
   ICE_SLIDE_TOP_Z,
   ICE_SLIDE_X,
+  JUKEBOX_X,
+  JUKEBOX_Z,
   LANDMARKS,
   LANDMARK_BY_ID,
   LANTERN_STANDS,
@@ -177,6 +180,7 @@ export class ChristmasFpsSimulation {
   saberCostume: SaberCostumeId = "collar";
   saberRideActive = false;
   saberRidden = false;
+  saberTandemRidden = false;
   saberRideScale = 1.0;
   saberTreatsFed = 0;
   saberTreatTimer = 0;
@@ -187,6 +191,32 @@ export class ChristmasFpsSimulation {
   saberRoarTimer = 0;
   saberBubbleText: string | null = null;
   saberBubbleTimer = 0;
+  saberCookies: SaberCookie[] = [
+    { id: "cookie_1", label: "West Plaza Star", x: -13.5, z: 7.5, collected: false },
+    { id: "cookie_2", label: "Snow Fort Ginger", x: -17.0, z: -6.5, collected: false },
+    { id: "cookie_3", label: "North Candy Arch", x: 0.5, z: -16.0, collected: false },
+    { id: "cookie_4", label: "Ice Rink Cocoa", x: 14.5, z: -8.5, collected: false },
+    { id: "cookie_5", label: "Clock Tower Gold", x: 12.5, z: 9.5, collected: false }
+  ];
+  saberHuntActive = false;
+  saberHuntTimer = 0;
+  saberHuntBestTime: number | null = null;
+  saberHuntsWon = 0;
+  saberHuntFireworksTimer = 0;
+  saberNearestCookieX = -13.5;
+  saberNearestCookieZ = 7.5;
+  jukeboxOpen = false;
+  rhythmActive = false;
+  rhythmBeatIndex = 0;
+  rhythmTotalBeats = 8;
+  rhythmCursor = 0;
+  rhythmScore = 0;
+  rhythmBestScore = 0;
+  rhythmFeedback: string | null = null;
+  rhythmFireworksTimer = 0;
+  paradeTimer = 0;
+  paradeAngle = 0;
+  paradesWatched = 0;
   snowFortBlocks: SnowFortBlock[] = [];
   fortBlocksBuilt = 0;
   x = 0;
@@ -365,6 +395,7 @@ export class ChristmasFpsSimulation {
   private partySnowTimer = 0;
   private trailVfxTimer = 0;
   private saberRidePawTimer = 0;
+  private saberScentPulseTimer = 0;
   private tourSparkleTimer = 0;
   private skateSparkTimer = 0;
   private slideSprayTimer = 0;
@@ -1029,6 +1060,7 @@ export class ChristmasFpsSimulation {
     this.saberCostume = "collar";
     this.saberRideActive = false;
     this.saberRidden = false;
+    this.saberTandemRidden = false;
     this.saberRideScale = 1.0;
     this.saberTreatsFed = 0;
     this.saberTreatTimer = 0;
@@ -1039,6 +1071,23 @@ export class ChristmasFpsSimulation {
     this.saberRoarTimer = 0;
     this.saberBubbleText = null;
     this.saberBubbleTimer = 0;
+    for (const ck of this.saberCookies) ck.collected = false;
+    this.saberHuntActive = false;
+    this.saberHuntTimer = 0;
+    this.saberHuntBestTime = null;
+    this.saberHuntsWon = 0;
+    this.saberHuntFireworksTimer = 0;
+    this.jukeboxOpen = false;
+    this.rhythmActive = false;
+    this.rhythmBeatIndex = 0;
+    this.rhythmCursor = 0;
+    this.rhythmScore = 0;
+    this.rhythmBestScore = 0;
+    this.rhythmFeedback = null;
+    this.rhythmFireworksTimer = 0;
+    this.paradeTimer = 0;
+    this.paradeAngle = 0;
+    this.paradesWatched = 0;
     this.snowFortBlocks = [];
     this.fortBlocksBuilt = 0;
     this.bridgeY = 0;
@@ -1184,8 +1233,13 @@ export class ChristmasFpsSimulation {
     this.fortBlocksBuilt = save.fortBlocksBuilt ?? 0;
     this.saberCostume = save.saberCostume ?? "collar";
     this.saberRidden = save.saberRidden === true;
+    this.saberTandemRidden = save.saberTandemRidden === true;
     this.saberTreatsFed = save.saberTreatsFed ?? 0;
     this.saberTricksPerformed = save.saberTricksPerformed ?? 0;
+    this.saberHuntBestTime = save.saberHuntBestTime ?? null;
+    this.saberHuntsWon = save.saberHuntsWon ?? 0;
+    this.rhythmBestScore = save.rhythmBestScore ?? 0;
+    this.paradesWatched = save.paradesWatched ?? 0;
     this.slidesRidden = save.slidesRidden ?? 0;
     this.fosterBridgeRung = save.fosterBridgeRung === true;
     this.boatRidden = save.boatRidden === true;
@@ -1250,8 +1304,13 @@ export class ChristmasFpsSimulation {
       fortBlocksBuilt: this.fortBlocksBuilt,
       saberCostume: this.saberCostume,
       saberRidden: this.saberRidden,
+      saberTandemRidden: this.saberTandemRidden,
       saberTreatsFed: this.saberTreatsFed,
       saberTricksPerformed: this.saberTricksPerformed,
+      saberHuntBestTime: this.saberHuntBestTime,
+      saberHuntsWon: this.saberHuntsWon,
+      rhythmBestScore: this.rhythmBestScore,
+      paradesWatched: this.paradesWatched,
       slidesRidden: this.slidesRidden,
       fosterBridgeRung: this.fosterBridgeRung,
       boatRidden: this.boatRidden,
@@ -1307,8 +1366,16 @@ export class ChristmasFpsSimulation {
       this.brotherPose.yaw = this.yaw;
       this.p2JumpY = 0;
       this.p2JumpVy = 0;
-      this.snowballToast = "2P CO-OP ON! John: WASD+Space | Luke: Arrows+Enter (or 2nd Gamepad)!";
-      this.snowballToastTimer = 4.0;
+      if (this.saberRideActive) {
+        this.saberTandemRidden = true;
+        this.setSaberBubble("BOTH BROTHERS ON!", 3.2);
+        this.snowballToast =
+          "TANDEM GIANT SABER RIDE!! John drives & Luke launches Cheer Snowballs from the back!";
+        this.snowballToastTimer = 4.0;
+      } else {
+        this.snowballToast = "2P CO-OP ON! John: WASD+Space | Luke: Arrows+Enter (or 2nd Gamepad)!";
+        this.snowballToastTimer = 4.0;
+      }
     } else {
       this.snowballToast = "1P Mode ON! Press Tab/C anytime to swap John & Luke!";
       this.snowballToastTimer = 2.6;
@@ -1423,13 +1490,16 @@ export class ChristmasFpsSimulation {
     this.saberRideActive = !this.saberRideActive;
     if (this.saberRideActive) {
       this.saberRidden = true;
+      if (this.coopMode) {
+        this.saberTandemRidden = true;
+      }
       this.saberFetchPhase = "idle";
       this.saberActiveTrick = null;
       this.saberActiveTrickTimer = 0;
       this.saberRoarTimer = 1.25;
       this.saberRidePawTimer = 0.08;
       this.saveDirty = true;
-      this.setSaberBubble("GIANT SABER GO!!", 3.4);
+      this.setSaberBubble(this.coopMode ? "BOTH BROTHERS ON!" : "GIANT SABER GO!!", 3.4);
       this.pushSound("saber_roar");
       this.pushSound("sleigh_takeoff");
       this.pushVfx({
@@ -1448,8 +1518,9 @@ export class ChristmasFpsSimulation {
         color: 0xffe49e,
         scale: 5.5
       });
-      this.snowballToast =
-        "GIANT MAGIC SABER RIDE! Sprint at Turbo Speed & Leap! (Press R anytime to dismount)";
+      this.snowballToast = this.coopMode
+        ? "TANDEM GIANT SABER RIDE!! John drives & Luke launches Cheer Snowballs from the back! (R to dismount)"
+        : "GIANT MAGIC SABER RIDE! Sprint at Turbo Speed & Leap! (Press R anytime to dismount)";
       this.snowballToastTimer = 3.8;
     } else {
       this.setSaberBubble("Awesome Ride!", 2.5);
@@ -1577,6 +1648,15 @@ export class ChristmasFpsSimulation {
           this.pushVfx({ kind: "burst", x: ring.x, y: ring.y, z: ring.z, color: 0xffd76a, scale: 3.0 });
         }
       }
+      if (this.saberHuntActive) {
+        for (const ck of this.saberCookies) {
+          if (ck.collected) continue;
+          if (Math.hypot(ck.x - this.saberPose.x, ck.z - this.saberPose.z) <= 18.0) {
+            this.collectSaberCookie(ck);
+            pulled += 1;
+          }
+        }
+      }
       this.snowballToast =
         pulled > 0
           ? `GOLDEN SABER ROAR! Magnetically collected ${pulled} nearby holiday treasures!`
@@ -1584,6 +1664,240 @@ export class ChristmasFpsSimulation {
       this.snowballToastTimer = 3.4;
     }
     return chosen;
+  }
+
+  startSaberSniffHunt(): void {
+    if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+    this.phase = "explore";
+    for (const ck of this.saberCookies) {
+      ck.collected = false;
+    }
+    this.saberHuntActive = true;
+    this.saberHuntTimer = 45.0;
+    this.saberScentPulseTimer = 0.25;
+    this.saberNearestCookieX = this.saberCookies[0].x;
+    this.saberNearestCookieZ = this.saberCookies[0].z;
+    this.saberRoarTimer = 0.85;
+    this.setSaberBubble("SNIFF HUNT! Find 5 Cookies!", 3.2);
+    this.pushSound("discover");
+    this.pushSound("saber_roar");
+    this.pushVfx({
+      kind: "shockwave",
+      x: this.saberPose.x,
+      y: 0.9,
+      z: this.saberPose.z,
+      color: 0xffd76a,
+      scale: 7.5
+    });
+    this.snowballToast =
+      "45s SABER SNIFF HUNT! Follow Saber's nose & golden scent pulses to find all 5 Golden Cookies!";
+    this.snowballToastTimer = 4.2;
+  }
+
+  private collectSaberCookie(ck: SaberCookie): void {
+    if (ck.collected) return;
+    ck.collected = true;
+    const found = this.saberCookies.filter((c) => c.collected).length;
+    this.pushSound("collect");
+    this.pushSound("bell");
+    this.pushVfx({ kind: "burst", x: ck.x, y: 1.3, z: ck.z, color: 0xffd76a, scale: 3.6 });
+    this.pushVfx({ kind: "shockwave", x: ck.x, y: 0.5, z: ck.z, color: 0xffe49e, scale: 5.0 });
+
+    if (found >= this.saberCookies.length) {
+      const elapsedSec = Number(Math.max(0.1, 45.0 - this.saberHuntTimer).toFixed(1));
+      this.saberHuntActive = false;
+      this.saberHuntsWon += 1;
+      if (this.saberHuntBestTime === null || elapsedSec < this.saberHuntBestTime) {
+        this.saberHuntBestTime = elapsedSec;
+      }
+      this.saberHuntFireworksTimer = 5.0;
+      this.saberRoarTimer = 1.4;
+      this.saveDirty = true;
+      this.setSaberBubble("TREASURE CHAMPIONS!!", 4.0);
+      this.pushSound("finale_fanfare");
+      this.pushSound("quest_complete");
+      this.pushSound("saber_roar");
+      this.pushVfx({ kind: "heart_bloom", x: this.x, y: 12.0, z: this.z, color: 0xffd76a, scale: 9.5 });
+      this.snowballToast = `SABER SNIFF CHAMPIONS!! All 5 Golden Cookies found in ${elapsedSec.toFixed(1)}s!`;
+      this.snowballToastTimer = 4.8;
+    } else {
+      this.setSaberBubble(`YUM! Cookie ${found}/5!`, 2.2);
+      this.snowballToast = `SNIFF-CRUNCH! Found ${ck.label} (${found}/${this.saberCookies.length})!`;
+      this.snowballToastTimer = 2.6;
+    }
+  }
+
+  private updateSaberSniffHunt(dt: number): void {
+    if (!this.saberHuntActive) return;
+    this.saberHuntTimer = Math.max(0, this.saberHuntTimer - dt);
+
+    let nearest: SaberCookie | null = null;
+    let bestDist = Infinity;
+    for (const ck of this.saberCookies) {
+      if (ck.collected) continue;
+      const dP1 = Math.hypot(this.x - ck.x, this.z - ck.z);
+      const dSaber = Math.hypot(this.saberPose.x - ck.x, this.saberPose.z - ck.z);
+      const dP2 = this.coopMode ? Math.hypot(this.brotherPose.x - ck.x, this.brotherPose.z - ck.z) : Infinity;
+      const dMin = Math.min(dP1, dSaber, dP2);
+      if (dMin <= 2.75) {
+        this.collectSaberCookie(ck);
+        if (!this.saberHuntActive) return;
+        continue;
+      }
+      if (dMin < bestDist) {
+        bestDist = dMin;
+        nearest = ck;
+      }
+    }
+
+    if (nearest) {
+      this.saberNearestCookieX = nearest.x;
+      this.saberNearestCookieZ = nearest.z;
+      this.saberScentPulseTimer -= dt;
+      if (this.saberScentPulseTimer <= 0) {
+        this.saberScentPulseTimer = bestDist <= 7.0 ? 0.65 : 1.15;
+        const dx = nearest.x - this.saberPose.x;
+        const dz = nearest.z - this.saberPose.z;
+        const len = Math.hypot(dx, dz) || 1;
+        const step = Math.min(len * 0.45, 4.2);
+        this.pushVfx({
+          kind: "burst",
+          x: this.saberPose.x + (dx / len) * step,
+          y: 1.25,
+          z: this.saberPose.z + (dz / len) * step,
+          color: bestDist <= 7.0 ? 0xff4b77 : 0xffd76a,
+          scale: 2.2
+        });
+        if (bestDist <= 7.0) {
+          this.setSaberBubble("SUPER WARM!! Sniff!", 1.5);
+        } else if (bestDist <= 16.0) {
+          this.setSaberBubble("Getting Warmer! Sniff~", 1.5);
+        } else {
+          this.setSaberBubble("Sniff... Follow Scent!", 1.5);
+        }
+      }
+    }
+
+    if (this.saberHuntTimer <= 0 && this.saberHuntActive) {
+      this.saberHuntActive = false;
+      const found = this.saberCookies.filter((c) => c.collected).length;
+      this.setSaberBubble("Good Try! Sniff Again!", 3.0);
+      this.snowballToast = `Time's up! Saber sniffed out ${found}/${this.saberCookies.length} Cookies! Press X to try again!`;
+      this.snowballToastTimer = 3.6;
+    }
+  }
+
+  openJukebox(): void {
+    if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+    this.jukeboxOpen = true;
+    this.foosballOpen = false;
+    this.photoMode = false;
+    this.dialogue = null;
+    this.pushSound("bell");
+    this.pushVfx({ kind: "shockwave", x: JUKEBOX_X, y: 1.0, z: JUKEBOX_Z, color: 0xffd76a, scale: 5.5 });
+  }
+
+  closeJukebox(): void {
+    this.jukeboxOpen = false;
+    this.rhythmActive = false;
+  }
+
+  startBellRhythmGame(): void {
+    this.jukeboxOpen = true;
+    this.rhythmActive = true;
+    this.rhythmBeatIndex = 0;
+    this.rhythmTotalBeats = 8;
+    this.rhythmCursor = 0;
+    this.rhythmScore = 0;
+    this.rhythmFeedback = "Tap RING BELL when the Golden Star enters the center!";
+    this.pushSound("bell");
+    this.pushSound("discover");
+  }
+
+  tapRhythmBell(): "perfect" | "good" | "miss" {
+    if (!this.rhythmActive) {
+      this.startBellRhythmGame();
+      return "good";
+    }
+    const dist = Math.abs(this.rhythmCursor - 0.5);
+    let result: "perfect" | "good" | "miss" = "miss";
+    if (dist <= 0.14) {
+      result = "perfect";
+      this.rhythmScore += 2;
+      this.rhythmFeedback = `PERFECT JINGLE! +2 (Score: ${this.rhythmScore})`;
+      this.pushSound("bell");
+      this.pushSound("collect");
+    } else if (dist <= 0.28) {
+      result = "good";
+      this.rhythmScore += 1;
+      this.rhythmFeedback = `NICE CHIME! +1 (Score: ${this.rhythmScore})`;
+      this.pushSound("bell");
+    } else {
+      result = "miss";
+      this.rhythmFeedback = `Keep the Christmas beat! (Score: ${this.rhythmScore})`;
+      this.pushSound("bell_oops");
+    }
+    this.advanceRhythmBeat();
+    return result;
+  }
+
+  private advanceRhythmBeat(): void {
+    this.rhythmBeatIndex += 1;
+    this.rhythmCursor = 0;
+    if (this.rhythmBeatIndex >= this.rhythmTotalBeats) {
+      this.rhythmActive = false;
+      if (this.rhythmScore > this.rhythmBestScore) {
+        this.rhythmBestScore = this.rhythmScore;
+      }
+      this.rhythmFireworksTimer = 4.6;
+      this.saveDirty = true;
+      this.pushSound("finale_fanfare");
+      this.pushSound("quest_complete");
+      this.pushVfx({ kind: "heart_bloom", x: JUKEBOX_X, y: 12.0, z: JUKEBOX_Z, color: 0xffd76a, scale: 9.0 });
+      this.rhythmFeedback = `ENCORE!! Final Score: ${this.rhythmScore}/${this.rhythmTotalBeats * 2} (Best: ${this.rhythmBestScore})!`;
+      this.snowballToast = `JUKEBOX RHYTHM STAR!! Scored ${this.rhythmScore} points! Plaza Fireworks!`;
+      this.snowballToastTimer = 4.2;
+    }
+  }
+
+  startChristmasParade(): void {
+    if (this.phase !== "explore" && this.phase !== "tree_finale") return;
+    this.phase = "parade";
+    this.jukeboxOpen = false;
+    this.foosballOpen = false;
+    this.saberRideActive = false;
+    this.paradeTimer = 30.0;
+    this.paradeAngle = 0;
+    this.paradesWatched += 1;
+    this.saveDirty = true;
+    this.currentZone = "plaza";
+    this.dialogue = null;
+    this.setSaberBubble("CHRISTMAS PARADE!!", 4.0);
+    this.pushSound("finale_fanfare");
+    this.pushSound("sleigh_takeoff");
+    this.pushSound("train_whistle");
+    this.pushVfx({ kind: "shockwave", x: 0, y: 1.2, z: 0, color: 0xffd76a, scale: 12.0 });
+    this.pushVfx({ kind: "heart_bloom", x: 0, y: 16.0, z: 0, color: 0xff4b77, scale: 10.5 });
+    this.snowballToast =
+      "CHRISTMAS EVE GRAND FIREWORKS PARADE!! Santa, Rudolph, Pokemon, Sonic & Giant Saber march! (E to exit)";
+    this.snowballToastTimer = 4.8;
+  }
+
+  endChristmasParade(): void {
+    if (this.phase !== "parade") return;
+    this.phase = "explore";
+    this.photoMode = false;
+    this.x = 0;
+    this.z = 12.5;
+    this.jumpY = 0;
+    this.jumpVy = 0;
+    this.bridgeY = 0;
+    this.yaw = DEFAULT_YAW;
+    this.pitch = 0.04;
+    this.currentZone = "plaza";
+    this.pushSound("discover");
+    this.snowballToast = "What a magical 2026 Christmas Eve Parade! Back to Snowflake Village Plaza!";
+    this.snowballToastTimer = 3.0;
   }
 
   placeSnowFortBlock(): boolean {
@@ -1771,7 +2085,8 @@ export class ChristmasFpsSimulation {
       this.phase !== "grinch_showdown" &&
       this.phase !== "sleigh_tour" &&
       this.phase !== "train_ride" &&
-      this.phase !== "boat_ride"
+      this.phase !== "boat_ride" &&
+      this.phase !== "parade"
     ) {
       return;
     }
@@ -2133,6 +2448,15 @@ export class ChristmasFpsSimulation {
     }
     const targetSaberScale = this.saberRideActive ? 2.15 : 1.0;
     this.saberRideScale += (targetSaberScale - this.saberRideScale) * Math.min(1, dt * 6.5);
+    this.saberHuntFireworksTimer = Math.max(0, this.saberHuntFireworksTimer - dt);
+    this.rhythmFireworksTimer = Math.max(0, this.rhythmFireworksTimer - dt);
+    if (this.rhythmActive) {
+      this.rhythmCursor += dt * 0.78;
+      if (this.rhythmCursor >= 1.0) {
+        this.rhythmFeedback = `Missed a beat! Keep ringing! (Score: ${this.rhythmScore})`;
+        this.advanceRhythmBeat();
+      }
+    }
     this.partyShowerTimer = Math.max(0, this.partyShowerTimer - dt);
     if (this.soccerMatchActive && this.phase === "explore") {
       this.soccerMatchTimer = Math.max(0, this.soccerMatchTimer - dt);
@@ -2426,10 +2750,25 @@ export class ChristmasFpsSimulation {
       return;
     }
 
+    if (this.phase === "parade") {
+      this.paradeTimer = Math.max(0, this.paradeTimer - dt);
+      this.paradeAngle = normalizeAngle(this.paradeAngle + dt * 0.44);
+      if (merged.turnDelta !== 0) {
+        this.yaw = normalizeAngle(this.yaw + merged.turnDelta);
+      }
+      if (merged.pitchDelta !== 0) {
+        this.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, this.pitch + merged.pitchDelta));
+      }
+      if (interactPressed || this.paradeTimer <= 0) {
+        this.endChristmasParade();
+      }
+      return;
+    }
+
     if (this.phase !== "explore" && this.phase !== "grinch_showdown") return;
 
-    // Pause village movement while John & Luke play the embedded 3D Foosball Table at Church!
-    if (this.foosballOpen) return;
+    // Pause village movement while John & Luke play the embedded 3D Foosball Table or Christmas Jukebox!
+    if (this.foosballOpen || this.jukeboxOpen) return;
 
     if (emotePressed) {
       this.triggerEmote();
@@ -2579,6 +2918,7 @@ export class ChristmasFpsSimulation {
       this.updateZoneAndDiscovery();
       this.updateSnowflakes();
       this.updateGingerbreadMen();
+      this.updateSaberSniffHunt(dt);
       this.updateDugSnowPiles(dt);
       this.updateSonicRings(dt);
       this.updateJumpSprings(dt);
@@ -2654,10 +2994,29 @@ export class ChristmasFpsSimulation {
       saberCostume: this.saberCostume,
       saberRideActive: this.saberRideActive,
       saberRidden: this.saberRidden,
+      saberTandemRide: this.saberRideActive && this.coopMode,
+      saberTandemRidden: this.saberTandemRidden,
       saberTreatsFed: this.saberTreatsFed,
       saberTricksPerformed: this.saberTricksPerformed,
       saberActiveTrick: this.saberActiveTrick,
       saberBubbleText: this.saberBubbleText,
+      saberHuntActive: this.saberHuntActive,
+      saberHuntTimer: this.saberHuntTimer,
+      saberHuntCookiesFound: this.saberCookies.filter((c) => c.collected).length,
+      saberHuntCookiesTotal: this.saberCookies.length,
+      saberHuntBestTime: this.saberHuntBestTime,
+      saberHuntsWon: this.saberHuntsWon,
+      jukeboxOpen: this.jukeboxOpen,
+      rhythmActive: this.rhythmActive,
+      rhythmBeatIndex: this.rhythmBeatIndex,
+      rhythmTotalBeats: this.rhythmTotalBeats,
+      rhythmCursor: this.rhythmCursor,
+      rhythmScore: this.rhythmScore,
+      rhythmBestScore: this.rhythmBestScore,
+      rhythmFeedback: this.rhythmFeedback,
+      paradeTimer: this.paradeTimer,
+      paradeAngle: this.paradeAngle,
+      paradesWatched: this.paradesWatched,
       fortBlocksBuilt: this.fortBlocksBuilt,
       x: this.x,
       z: this.z,
@@ -3122,6 +3481,9 @@ export class ChristmasFpsSimulation {
     if (this.phase === "sleigh_tour") {
       return `SLEIGH GIFT DROP! Press Space over Glowing Chimneys! (Delivered: ${this.sleighGiftsDelivered} | Best: ${this.sleighBestGifts})`;
     }
+    if (this.phase === "parade") {
+      return `CHRISTMAS EVE GRAND FIREWORKS PARADE!! (${Math.ceil(this.paradeTimer)}s left - Press P for Photo, E to Exit)`;
+    }
     if (this.phase === "grinch_showdown") {
       if (this.comboReadyIndex !== 0) {
         return `READY! Tap ${COMBO_LABELS[this.comboReadyIndex]}`;
@@ -3137,6 +3499,11 @@ export class ChristmasFpsSimulation {
     }
     if (this.phase === "tree_finale") {
       return "Merry Christmas 2026! All 4 Spirit Ornaments Saved!";
+    }
+
+    if (this.saberHuntActive) {
+      const found = this.saberCookies.filter((c) => c.collected).length;
+      return `45s SABER SNIFF HUNT: ${found}/${this.saberCookies.length} Golden Cookies (${Math.ceil(this.saberHuntTimer)}s left!)`;
     }
 
     if (this.soccerMatchActive) {
@@ -3436,6 +3803,10 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Sip Warm Milk & Cheese! (E)";
       return;
     }
+    if (Math.hypot(this.x - JUKEBOX_X, this.z - JUKEBOX_Z) <= 3.8) {
+      this.interactPrompt = "Open Christmas Jukebox & Bell Rhythm! (E)";
+      return;
+    }
     if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) <= SNOW_FORT_RADIUS) {
       this.interactPrompt = "Build Snow Fort Block! (E)";
       return;
@@ -3631,6 +4002,10 @@ export class ChristmasFpsSimulation {
     }
     if (Math.hypot(this.x - CABIN_MILK_X, this.z - CABIN_MILK_Z) <= 3.8) {
       this.sipCabinWarmMilk();
+      return;
+    }
+    if (Math.hypot(this.x - JUKEBOX_X, this.z - JUKEBOX_Z) <= 4.2) {
+      this.openJukebox();
       return;
     }
     if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) <= SNOW_FORT_RADIUS) {
@@ -3838,6 +4213,29 @@ export class ChristmasFpsSimulation {
   }
 
   private stepPlayer2Coop(dt: number, input: FpsInput, p2ActionPressed: boolean): void {
+    if (this.saberRideActive) {
+      // Tandem Giant Magic Saber Ride: P2 Luke rides behind P1 John and blasts Cheer Snowballs!
+      if (!this.saberTandemRidden) {
+        this.saberTandemRidden = true;
+        this.saveDirty = true;
+      }
+      const p1FwdX = Math.sin(this.yaw);
+      const p1FwdZ = -Math.cos(this.yaw);
+      this.brotherPose.x = this.x - p1FwdX * 0.68;
+      this.brotherPose.z = this.z - p1FwdZ * 0.68;
+      this.brotherPose.yaw = this.yaw;
+      this.p2JumpY = this.jumpY;
+      this.p2Moving = false;
+      this.p2AimTargetId = this.findLukeCoopAimTarget(p1FwdX, p1FwdZ);
+      if (p2ActionPressed && this.p2ActionCooldown <= 0) {
+        this.p2ToolSwing = 1;
+        this.p2ActionCooldown = this.superLauncher ? 0.24 : 0.32;
+        this.pushSound("snowball");
+        this.launchPlayer2Snowball(p1FwdX, p1FwdZ);
+      }
+      return;
+    }
+
     const p2Turn = input.p2TurnDelta ?? 0;
     if (p2Turn !== 0) {
       this.brotherPose.yaw = normalizeAngle(this.brotherPose.yaw + p2Turn);

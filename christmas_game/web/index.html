@@ -133,6 +133,32 @@
       </div>
     </section>
 
+    <!-- Snowflake Village Christmas Jukebox & Golden Bell Rhythm Mini-Game Modal -->
+    <section id="jukeboxScreen" class="overlay-screen" hidden>
+      <div class="overlay-card jukebox-card">
+        <div class="pill">SNOWFLAKE VILLAGE CHRISTMAS JUKEBOX</div>
+        <h2>10 Holiday Songs &amp; Golden Bell Rhythm!</h2>
+        <div class="album-section-title">Pick Any Christmas Song to Play Immediately</div>
+        <div id="jukeboxSongGrid" class="jukebox-song-grid"></div>
+        <div class="album-section-title">Golden Bell Rhythm Beat Challenge (8 Beats!)</div>
+        <div class="rhythm-box">
+          <div id="rhythmStatus" class="controls-tip">Tap Start Beat and hit RING BELL when the Golden Star enters the target zone!</div>
+          <div id="rhythmTrack" class="rhythm-track">
+            <div class="rhythm-zone"></div>
+            <div id="rhythmCursor" class="rhythm-cursor" style="left: 50%">*</div>
+          </div>
+          <div class="title-actions">
+            <button id="btnRhythmStart" class="mini-btn" type="button">Start 8-Beat Rhythm</button>
+            <button id="btnRhythmTap" class="primary-btn continue-btn" type="button">RING BELL! (Space)</button>
+          </div>
+        </div>
+        <div class="title-actions">
+          <button id="btnJukeboxParade" class="primary-btn" type="button">Watch Christmas Eve Parade!</button>
+          <button id="btnJukeboxClose" class="mini-btn" type="button">Back to Plaza (Esc)</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Home of Christ Cupertino - Natively Embedded 3D Foosball Table (Reuses Repo Foosball 3D Engine) -->
     <section id="foosballScreen" class="overlay-screen foosball-overlay" hidden>
       <div class="foosball-modal">
@@ -230,10 +256,13 @@
             <button id="btnSaberGear" class="mini-btn" type="button">Saber: Collar</button>
             <button id="btnSaberTreat" class="mini-btn" type="button">Feed Saber (J)</button>
             <button id="btnSaberTrick" class="mini-btn" type="button">Saber Trick (N)</button>
+            <button id="btnSniffHunt" class="mini-btn" type="button">Sniff Hunt (X)</button>
             <button id="btnFetch" class="mini-btn" type="button">Fetch (B)</button>
             <button id="btnHat" class="mini-btn" type="button">Hat: Beanie</button>
             <button id="btnTrail" class="mini-btn" type="button">Trail: Snow</button>
             <button id="btnSky" class="mini-btn" type="button">Sky: Starlight</button>
+            <button id="btnJukebox" class="mini-btn" type="button">Jukebox</button>
+            <button id="btnParade" class="mini-btn" type="button">Parade (O)</button>
             <button id="btnTour" class="mini-btn" type="button">Sleigh Tour</button>
             <button id="btnPhoto" class="mini-btn" type="button">Photo</button>
             <button id="btnAlbum" class="mini-btn" type="button">Album</button>

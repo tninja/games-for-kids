@@ -94,9 +94,17 @@ export function parseSaveData(raw: string | null): SaveData | null {
           ? (parsed.saberCostume as SaberCostumeId)
           : "collar",
       saberRidden: parsed.saberRidden === true,
+      saberTandemRidden: parsed.saberTandemRidden === true,
       saberTreatsFed: typeof parsed.saberTreatsFed === "number" ? parsed.saberTreatsFed : 0,
       saberTricksPerformed:
         typeof parsed.saberTricksPerformed === "number" ? parsed.saberTricksPerformed : 0,
+      saberHuntBestTime:
+        typeof parsed.saberHuntBestTime === "number" && Number.isFinite(parsed.saberHuntBestTime)
+          ? parsed.saberHuntBestTime
+          : null,
+      saberHuntsWon: typeof parsed.saberHuntsWon === "number" ? parsed.saberHuntsWon : 0,
+      rhythmBestScore: typeof parsed.rhythmBestScore === "number" ? parsed.rhythmBestScore : 0,
+      paradesWatched: typeof parsed.paradesWatched === "number" ? parsed.paradesWatched : 0,
       worldTourCompleted: parsed.worldTourCompleted === true,
       santaGateUnlocked: parsed.santaGateUnlocked === true,
       act4Stage,

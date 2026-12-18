@@ -75,6 +75,8 @@ import {
   ICE_SLIDE_TOP_Y,
   ICE_SLIDE_TOP_Z,
   ICE_SLIDE_X,
+  JUKEBOX_X,
+  JUKEBOX_Z,
   LANDMARKS,
   LANTERN_STANDS,
   POLAR_TRAIN_RADIUS,
@@ -158,6 +160,8 @@ export interface Scene3DStats {
   hasCheeseCatapult: boolean;
   hasCountdownClockTower: boolean;
   hasSnowFortSandbox: boolean;
+  hasChristmasJukebox: boolean;
+  paradeActive: boolean;
   snowFortBlockCount: number;
   activeHat: HeroHatId;
   gingerbreadCount: number;
@@ -170,6 +174,8 @@ export interface Scene3DStats {
   hasSaberExpressiveRig: boolean;
   saberCostumeCount: number;
   saberRideScale: number;
+  saberTandemActive: boolean;
+  activeSaberCookieCount: number;
   hasAuroraCurtain: boolean;
   fairytaleDetailCount: number;
   minecraftDetailCount: number;
@@ -369,6 +375,16 @@ export class ChristmasRenderer3D {
   private lastSaberBubbleText = "";
   private saberTreatFishMesh: THREE.Group | null = null;
   private lastSaberRideScale = 1.0;
+  private lastSaberTandemActive = false;
+  private saberCookieMeshes = new Map<string, THREE.Group>();
+  private saberScentArrow: THREE.Group | null = null;
+  private saberHuntFwTimer = 0.2;
+  private hasChristmasJukebox = false;
+  private jukeboxVinyl: THREE.Mesh | null = null;
+  private jukeboxEqBars: THREE.Mesh[] = [];
+  private rhythmFwTimer = 0.2;
+  private paradeFwTimer = 0.2;
+  private lastParadeActive = false;
   private lastFootX = 0;
   private lastFootZ = 11.5;
   private footLeftToggle = false;
@@ -486,6 +502,7 @@ export class ChristmasRenderer3D {
     this.buildSleighChimneys();
     this.buildCountdownClockTower();
     this.buildSnowFortSandbox();
+    this.buildChristmasJukebox();
     this.buildLamppostsAndSnowmen();
     this.buildJingleBellSquare();
     this.buildCozyCheeseCabin();
@@ -697,8 +714,13 @@ export class ChristmasRenderer3D {
       const danceHop = dancing ? Math.abs(Math.sin(danceElapsed * 11.5)) * 0.45 : 0;
       const walkStride = Math.sin(sim.walkBob);
       const rideSeatY = Math.max(0, (sim.saberRideScale - 1.0) * 1.48);
+      const tandemFwdShift = sim.saberRideActive && sim.coopMode ? 0.28 : 0;
       const bobY = sim.jumpY > 0.02 ? sim.jumpY : Math.abs(Math.sin(sim.walkBob)) * (sim.saberRideActive ? 0.14 : 0.08);
-      this.activeHeroGroup.position.set(sim.x, sim.bridgeY + bobY + danceHop + rideSeatY, sim.z);
+      this.activeHeroGroup.position.set(
+        sim.x + fwdX * tandemFwdShift,
+        sim.bridgeY + bobY + danceHop + rideSeatY,
+        sim.z + fwdZ * tandemFwdShift
+      );
       // Model local +Z faces forward; yaw=0 looks toward -Z, so rotate by PI - yaw
       this.activeHeroGroup.rotation.y = Math.PI - sim.yaw + (dancing ? danceElapsed * Math.PI * 2.5 : 0);
       this.activeHeroGroup.rotation.z = dancing
@@ -849,6 +871,16 @@ export class ChristmasRenderer3D {
         this.camera.lookAt(lookX, lookY, lookZ);
         this.lastCameraDistFromHero = Math.hypot(safe.x - sim.x, safe.z - sim.z);
       }
+    } else if (sim.phase === "parade") {
+      const a = sim.paradeAngle * 0.55 + sim.yaw;
+      this.camera.position.set(Math.sin(a) * 18.2, 6.2 + Math.sin(sim.pitch) * 4.0, Math.cos(a) * 18.2);
+      this.camera.lookAt(0, 4.0, 0);
+      this.lastCameraDistFromHero = 18.2;
+      this.activeHeroGroup.visible = true;
+      this.activeHeroGroup.position.set(-1.3, Math.abs(Math.sin(sim.elapsed * 7.5)) * 0.24, 6.8);
+      this.activeHeroGroup.rotation.y = 0;
+      this.heroLeftArm.rotation.x = -2.35 + Math.sin(sim.elapsed * 8) * 0.3;
+      this.heroRightArm.rotation.x = -2.35 + Math.cos(sim.elapsed * 8) * 0.3;
     } else if (sim.phase === "tree_finale") {
       const a = sim.elapsed * 0.25;
       this.camera.position.set(Math.sin(a) * 13.5, 4.2, Math.cos(a) * 13.5);
@@ -865,9 +897,10 @@ export class ChristmasRenderer3D {
     // Progressive Plaza Tree lighting (0->4 ornaments, PLUS Super Rainbow Light Show when all 5 Gingerbread Men found!)
     const ornCount = sim.ornamentsCollected.size;
     const baseEmissive = 0.55 + ornCount * 0.42;
+    const rainbowMode = sim.rainbowTreeShow || sim.phase === "parade";
     for (let i = 0; i < this.treeLights.length; i += 1) {
       const mat = this.treeLights[i].material as THREE.MeshStandardMaterial;
-      if (sim.rainbowTreeShow) {
+      if (rainbowMode) {
         const hue = (sim.elapsed * 0.38 + i / this.treeLights.length) % 1;
         mat.color.setHSL(hue, 0.95, 0.62);
         mat.emissive.setHSL(hue, 0.98, 0.54);
@@ -877,7 +910,7 @@ export class ChristmasRenderer3D {
       }
     }
     if (this.treeStar) {
-      this.treeStar.rotation.y = sim.elapsed * (sim.rainbowTreeShow ? 2.8 : 0.9 + ornCount * 0.45);
+      this.treeStar.rotation.y = sim.elapsed * (rainbowMode ? 2.8 : 0.9 + ornCount * 0.45);
     }
     for (const [id, mesh] of this.treeOrnaments) {
       mesh.visible = sim.ornamentsCollected.has(id);
@@ -907,6 +940,15 @@ export class ChristmasRenderer3D {
         const tourY = 12.2 + Math.sin(sim.sleighTourAngle * 2) * 2.4;
         this.santaSleighGroup.position.set(sim.x, tourY, sim.z);
         this.santaSleighGroup.rotation.y = -sim.yaw;
+      } else if (sim.phase === "parade") {
+        const pa = sim.paradeAngle * 1.1;
+        const sr = 12.2;
+        this.santaSleighGroup.position.set(
+          Math.sin(pa) * sr,
+          6.2 + Math.sin(sim.elapsed * 3.2) * 0.85,
+          Math.cos(pa) * sr
+        );
+        this.santaSleighGroup.rotation.y = pa + Math.PI / 2;
       } else {
         const hover =
           sim.act4Stage === "ready_takeoff" || sim.finaleUnlocked
@@ -1123,6 +1165,67 @@ export class ChristmasRenderer3D {
         });
       }
     }
+    if (sim.saberHuntFireworksTimer > 0) {
+      this.saberHuntFwTimer -= dt;
+      if (this.saberHuntFwTimer <= 0) {
+        this.saberHuntFwTimer = 0.46;
+        const shCols = [0xffd76a, 0xff9ed2, 0x38bdf8, 0x4ade80, 0xff4b77];
+        const idx = Math.floor(sim.elapsed * 10) % shCols.length;
+        const a = sim.elapsed * 3.2;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: sim.x + Math.cos(a) * 6.5,
+          y: 13.5 + (idx % 3) * 2.8,
+          z: sim.z + Math.sin(a) * 6.5,
+          color: shCols[idx],
+          scale: 8.5
+        });
+      }
+    }
+    if (sim.rhythmFireworksTimer > 0) {
+      this.rhythmFwTimer -= dt;
+      if (this.rhythmFwTimer <= 0) {
+        this.rhythmFwTimer = 0.48;
+        const rCols = [0xffd76a, 0x38bdf8, 0xff4b77, 0x4ade80, 0xc084fc];
+        const idx = Math.floor(sim.elapsed * 9) % rCols.length;
+        const a = sim.elapsed * 3.0;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: JUKEBOX_X + Math.cos(a) * 5.0,
+          y: 12.5 + (idx % 3) * 2.5,
+          z: JUKEBOX_Z + Math.sin(a) * 5.0,
+          color: rCols[idx],
+          scale: 8.0
+        });
+      }
+    }
+    this.lastParadeActive = sim.phase === "parade";
+    if (sim.phase === "parade") {
+      this.paradeFwTimer -= dt;
+      if (this.paradeFwTimer <= 0) {
+        this.paradeFwTimer = 0.42;
+        const pCols = [0xff4b77, 0xffd76a, 0x38bdf8, 0x4ade80, 0xc084fc, 0xff9ed2];
+        const idx = Math.floor(sim.elapsed * 11) % pCols.length;
+        const a = sim.elapsed * 2.5;
+        this.spawnVfx({
+          kind: "heart_bloom",
+          x: Math.cos(a) * 11.5,
+          y: 14.5 + (idx % 3) * 3.2,
+          z: Math.sin(a) * 11.5,
+          color: pCols[idx],
+          scale: 9.2
+        });
+      }
+    }
+    if (this.jukeboxVinyl) {
+      this.jukeboxVinyl.rotation.y = sim.elapsed * (sim.rhythmActive ? 6.5 : 2.2);
+    }
+    for (let i = 0; i < this.jukeboxEqBars.length; i += 1) {
+      const bar = this.jukeboxEqBars[i];
+      const beatMul = sim.rhythmActive || sim.phase === "parade" ? 1.55 : 0.9;
+      const h = 0.35 + Math.abs(Math.sin(sim.elapsed * (5.2 + i * 1.1) + i)) * 0.95 * beatMul;
+      bar.scale.y = h;
+    }
     this.syncChurchCupertinoProps(sim);
     this.syncRudolphAndSantaProps(sim);
     this.syncSkyLanterns(sim);
@@ -1138,13 +1241,29 @@ export class ChristmasRenderer3D {
 
     this.animateCastBillboards(sim);
 
-    // Companions follow smoothly (and join the Plaza Tree circle in Grand Finale!)
+    // Companions follow smoothly (and join the Plaza Tree circle in Grand Finale or Christmas Eve Parade!)
     const showCompanions =
-      sim.phase === "explore" || sim.phase === "grinch_showdown" || sim.phase === "tree_finale";
+      sim.phase === "explore" ||
+      sim.phase === "grinch_showdown" ||
+      sim.phase === "tree_finale" ||
+      sim.phase === "parade";
     this.saberGroup.visible = showCompanions;
     this.brotherGroup.visible = showCompanions;
     if (showCompanions) {
-      if (sim.phase === "tree_finale") {
+      if (sim.phase === "parade") {
+        // Giant Magic Saber leads the glowing Parade ring around the Plaza Tree while Luke cheers beside John!
+        const sa = sim.paradeAngle + Math.PI * 0.5;
+        this.saberGroup.scale.setScalar(1.95);
+        this.saberGroup.position.set(
+          Math.sin(sa) * 8.6,
+          Math.abs(Math.sin(sim.elapsed * 7.2)) * 0.34,
+          Math.cos(sa) * 8.6
+        );
+        this.saberGroup.rotation.y = sa + Math.PI / 2;
+        this.brotherGroup.position.set(1.3, Math.abs(Math.sin(sim.elapsed * 7.0 + 1)) * 0.24, 6.8);
+        this.brotherGroup.rotation.y = 0;
+        this.brotherRightArm.rotation.x = -2.35 + Math.sin(sim.elapsed * 8) * 0.35;
+      } else if (sim.phase === "tree_finale") {
         this.saberGroup.position.set(-2.2, Math.abs(Math.sin(sim.elapsed * 5.2)) * 0.25, 6.2);
         this.saberGroup.rotation.y = 0;
         this.brotherGroup.position.set(2.2, Math.abs(Math.sin(sim.elapsed * 4.5)) * 0.18, 6.2);
@@ -1180,16 +1299,33 @@ export class ChristmasRenderer3D {
         this.saberGroup.rotation.x = 0;
 
         const broBridgeY = getFosterCityBridgeY(sim.brotherPose.x, sim.brotherPose.z);
+        const tandemRiding = sim.saberRideActive && sim.coopMode;
+        this.lastSaberTandemActive = tandemRiding;
+        const tandemSeatY = tandemRiding ? Math.max(0, (sim.saberRideScale - 1.0) * 1.48) : 0;
         const broY =
           sim.p2JumpY > 0.02
             ? sim.p2JumpY
-            : 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
-        this.brotherGroup.position.set(sim.brotherPose.x, broBridgeY + broY + compHop, sim.brotherPose.z);
-        this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw + compSpin;
+            : tandemRiding
+              ? Math.abs(Math.sin(sim.walkBob)) * 0.14
+              : 0.05 + Math.abs(Math.sin(sim.brotherPose.bobPhase)) * 0.08;
+        this.brotherGroup.position.set(
+          sim.brotherPose.x,
+          broBridgeY + broY + tandemSeatY + (tandemRiding ? 0 : compHop),
+          sim.brotherPose.z
+        );
+        this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw + (tandemRiding ? 0 : compSpin);
 
         const broStride = sim.coopMode && !sim.p2Moving ? 0 : Math.sin(sim.brotherPose.bobPhase);
-        this.brotherLeftLeg.rotation.x = compDance ? Math.sin(compDanceElapsed * 14) * 0.45 : broStride * 0.45;
-        this.brotherRightLeg.rotation.x = compDance ? -Math.sin(compDanceElapsed * 14) * 0.45 : -broStride * 0.45;
+        this.brotherLeftLeg.rotation.x = tandemRiding
+          ? -0.35
+          : compDance
+            ? Math.sin(compDanceElapsed * 14) * 0.45
+            : broStride * 0.45;
+        this.brotherRightLeg.rotation.x = tandemRiding
+          ? -0.35
+          : compDance
+            ? -Math.sin(compDanceElapsed * 14) * 0.45
+            : -broStride * 0.45;
         const p2Lift = Math.sin(sim.p2ToolSwing * Math.PI) * 0.85;
         this.brotherRightArm.rotation.x = compDance
           ? -2.35 + Math.sin(compDanceElapsed * 14) * 0.4
@@ -1422,6 +1558,8 @@ export class ChristmasRenderer3D {
       hasCheeseCatapult: this.hasCheeseCatapult,
       hasCountdownClockTower: this.hasCountdownClockTower,
       hasSnowFortSandbox: this.hasSnowFortSandbox,
+      hasChristmasJukebox: this.hasChristmasJukebox,
+      paradeActive: this.lastParadeActive,
       snowFortBlockCount: this.snowFortMeshes.size,
       activeHat: this.lastActiveHat,
       gingerbreadCount: this.gingerbreadMeshes.size,
@@ -1434,6 +1572,8 @@ export class ChristmasRenderer3D {
       hasSaberExpressiveRig: Boolean(this.saberRig?.headGroup && this.saberRig?.jawGroup && this.saberRig?.happyEyesGroup),
       saberCostumeCount: 4,
       saberRideScale: this.lastSaberRideScale,
+      saberTandemActive: this.lastSaberTandemActive,
+      activeSaberCookieCount: [...this.saberCookieMeshes.values()].filter((g) => g.visible).length,
       hasAuroraCurtain: this.auroraMesh !== null,
       fairytaleDetailCount: this.fairytaleDetailCount,
       minecraftDetailCount: this.minecraftDetailCount,
@@ -5523,6 +5663,96 @@ export class ChristmasRenderer3D {
     this.hasSnowFortSandbox = true;
   }
 
+  private buildChristmasJukebox(): void {
+    const jb = new THREE.Group();
+    jb.position.set(JUKEBOX_X, 0, JUKEBOX_Z);
+    jb.rotation.y = 0.45;
+
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b241c, roughness: 0.55, metalness: 0.12 });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: 0xb8860b,
+      emissiveIntensity: 0.72,
+      metalness: 0.65,
+      roughness: 0.25
+    });
+    const neonPink = new THREE.MeshStandardMaterial({
+      color: 0xff6f91,
+      emissive: 0xff4b77,
+      emissiveIntensity: 1.35
+    });
+    const neonCyan = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 1.35
+    });
+
+    // Classic arched jukebox cabinet + golden neon arch trim
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.5, 1.35), woodMat);
+    base.position.y = 1.25;
+    base.castShadow = true;
+    const topArch = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 1.35, 18, 1, false, 0, Math.PI), woodMat);
+    topArch.rotation.z = Math.PI / 2;
+    topArch.rotation.y = Math.PI / 2;
+    topArch.position.y = 2.5;
+    const neonArch = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.08, 8, 20, Math.PI), neonPink);
+    neonArch.position.set(0, 2.5, 0.68);
+    const speakerGrille = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.9, 0.14), goldMat);
+    speakerGrille.position.set(0, 0.95, 0.68);
+    jb.add(base, topArch, neonArch, speakerGrille);
+
+    // Spinning vinyl record on top platter + gleaming brass gramophone horn!
+    const vinyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.54, 0.54, 0.06, 18),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.4 })
+    );
+    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.075, 12), goldMat);
+    vinyl.add(label);
+    vinyl.position.set(0, 2.15, 0.62);
+    vinyl.rotation.x = Math.PI / 2;
+    jb.add(vinyl);
+    this.jukeboxVinyl = vinyl;
+
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.15, 14, 1, true), goldMat);
+    horn.position.set(0.15, 3.85, 0.15);
+    horn.rotation.x = -Math.PI / 2 - 0.35;
+    jb.add(horn);
+
+    // 5 dancing rainbow neon equalizer bars
+    const eqColors = [0xff4b77, 0xffd76a, 0x4ade80, 0x38bdf8, 0xc084fc];
+    for (let i = 0; i < eqColors.length; i += 1) {
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.72, 0.12),
+        new THREE.MeshStandardMaterial({ color: eqColors[i], emissive: eqColors[i], emissiveIntensity: 1.3 })
+      );
+      bar.position.set(-0.6 + i * 0.3, 1.75, 0.72);
+      jb.add(bar);
+      this.jukeboxEqBars.push(bar);
+    }
+
+    const trimL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 8), neonCyan);
+    trimL.position.set(-1.06, 1.25, 0.68);
+    const trimR = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 8), neonCyan);
+    trimR.position.set(1.06, 1.25, 0.68);
+    jb.add(trimL, trimR);
+    this.addGlowHalo(jb, 0xffd76a, 4.2, 0, 3.4, 0.4, 0.65);
+
+    const signTex = createSignTexture(
+      "CHRISTMAS JUKEBOX",
+      "Press E for 10 Songs & Bell Rhythm!",
+      "#ffd76a"
+    );
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 1.25),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: signTex, side: THREE.DoubleSide })
+    );
+    sign.position.set(0, 4.95, 0);
+    jb.add(sign);
+
+    this.scene.add(jb);
+    this.hasChristmasJukebox = true;
+  }
+
   private syncSaberFetchAndFort(sim: ChristmasFpsSimulation): void {
     // 1. Gleaming 3D Golden Jingle Fetch Ball for Saber!
     if (!this.saberFetchBallMesh) {
@@ -5582,6 +5812,76 @@ export class ChristmasRenderer3D {
         this.scene.remove(mesh);
         this.snowFortMeshes.delete(id);
       }
+    }
+
+    // 3. 45s Saber Sniff-Out Treasure Hunt: 5 Spinning 3D Golden Star Cookies + Scent Compass Arrow!
+    const cookieGold = new THREE.MeshStandardMaterial({
+      color: 0xffc857,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.72,
+      roughness: 0.35
+    });
+    const icingWhite = new THREE.MeshStandardMaterial({
+      color: 0xfffbeb,
+      emissive: 0xfef3c7,
+      emissiveIntensity: 0.35,
+      roughness: 0.4
+    });
+    const sprinkleRed = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.4 });
+    const sprinkleGreen = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x166534, emissiveIntensity: 0.4 });
+
+    for (const ck of sim.saberCookies) {
+      let group = this.saberCookieMeshes.get(ck.id);
+      if (!group) {
+        group = new THREE.Group();
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.16, 10), cookieGold);
+        disc.rotation.x = Math.PI / 2;
+        const icing = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), icingWhite);
+        icing.scale.set(1.0, 1.0, 0.34);
+        const sp1 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), sprinkleRed);
+        sp1.position.set(0.18, 0.16, 0.12);
+        const sp2 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), sprinkleGreen);
+        sp2.position.set(-0.18, -0.14, 0.12);
+        const sp3 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), sprinkleRed);
+        sp3.position.set(-0.14, 0.2, 0.12);
+        group.add(disc, icing, sp1, sp2, sp3);
+        this.addGlowHalo(group, 0xffd76a, 2.8, 0, 0, 0, 0.75);
+        this.scene.add(group);
+        this.saberCookieMeshes.set(ck.id, group);
+      }
+      group.visible = sim.phase === "explore" && sim.saberHuntActive && !ck.collected;
+      if (group.visible) {
+        group.position.set(ck.x, 1.15 + Math.sin(sim.elapsed * 3.8 + ck.x) * 0.26, ck.z);
+        group.rotation.y = sim.elapsed * 2.4;
+      }
+    }
+
+    if (!this.saberScentArrow) {
+      const arrow = new THREE.Group();
+      const arrowMat = new THREE.MeshStandardMaterial({
+        color: 0xffd76a,
+        emissive: 0xffb703,
+        emissiveIntensity: 1.25,
+        roughness: 0.25
+      });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.75, 8), arrowMat);
+      shaft.rotation.x = Math.PI / 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.45, 8), arrowMat);
+      tip.rotation.x = Math.PI / 2;
+      tip.position.z = 0.56;
+      arrow.add(shaft, tip);
+      this.addGlowHalo(arrow, 0xffd76a, 2.2, 0, 0, 0.25, 0.72);
+      arrow.visible = false;
+      this.scene.add(arrow);
+      this.saberScentArrow = arrow;
+    }
+    this.saberScentArrow.visible = sim.phase === "explore" && sim.saberHuntActive;
+    if (this.saberScentArrow.visible) {
+      const dx = sim.saberNearestCookieX - sim.saberPose.x;
+      const dz = sim.saberNearestCookieZ - sim.saberPose.z;
+      const hoverY = (sim.saberRideActive ? 3.55 : 2.15) + Math.sin(sim.elapsed * 6.0) * 0.14;
+      this.saberScentArrow.position.set(sim.saberPose.x, hoverY, sim.saberPose.z);
+      this.saberScentArrow.rotation.y = Math.atan2(dx, dz);
     }
   }
 
@@ -6146,12 +6446,27 @@ export class ChristmasRenderer3D {
   }
 
   private syncSonicCastAndRings(sim: ChristmasFpsSimulation): void {
-    const visible = sim.phase === "explore";
-    const cheering = sim.seattleFireworksTimer > 0 || sim.partyShowerTimer > 0;
+    const inParade = sim.phase === "parade";
+    const visible = sim.phase === "explore" || inParade;
+    const cheering = sim.seattleFireworksTimer > 0 || sim.partyShowerTimer > 0 || inParade;
+    const sonicIds: SonicCharId[] = ["sonic", "tails", "knuckles", "amy"];
     for (const [id, rig] of this.sonicRigs) {
       rig.group.visible = visible;
       rig.shadow.visible = visible;
       if (!visible) continue;
+
+      if (inParade) {
+        const idx = sonicIds.indexOf(id);
+        const pa = sim.paradeAngle * 1.15 + (idx / sonicIds.length) * Math.PI * 2;
+        const pr = 13.8;
+        const px = Math.sin(pa) * pr;
+        const pz = Math.cos(pa) * pr;
+        rig.group.position.set(px, Math.abs(Math.sin(sim.elapsed * 8.5 + idx)) * 0.42 + (id === "tails" ? 0.75 : 0), pz);
+        rig.group.rotation.y = pa + Math.PI / 2;
+        if (rig.spinPart) rig.spinPart.rotation.z = sim.elapsed * 22.0;
+        rig.shadow.position.set(px, 0.05, pz);
+        continue;
+      }
 
       const cheerHop = cheering ? Math.abs(Math.sin(sim.elapsed * 9.5)) * 0.95 : 0;
 
@@ -6353,6 +6668,24 @@ export class ChristmasRenderer3D {
     for (const [id, rig] of this.sculptedCharacters) {
       const { group, shadow } = rig;
       let faceHero = true;
+
+      if (sim.phase === "parade") {
+        // Christmas Eve Grand Fireworks Parade: all 12 friends march & dance around the Plaza Tree!
+        const idx = castOrder.indexOf(id);
+        const angle = sim.paradeAngle + (idx / castOrder.length) * Math.PI * 2;
+        const r = 10.6;
+        group.position.set(
+          Math.sin(angle) * r,
+          Math.abs(Math.sin(sim.elapsed * 6.2 + idx)) * 0.42,
+          Math.cos(angle) * r
+        );
+        group.rotation.z = 0;
+        group.rotation.y = angle + Math.PI / 2;
+        if (rig.spinPart) rig.spinPart.rotation.y = sim.elapsed * 3.0;
+        if (rig.armPart) rig.armPart.rotation.z = -0.3 + Math.sin(sim.elapsed * 8 + idx) * 0.45;
+        shadow.position.set(group.position.x, 0.05, group.position.z);
+        continue;
+      }
 
       if (finaleCircle) {
         // Grand Finale 3D Full-Cast Gathering around the 100%-lit Giant Plaza Tree!

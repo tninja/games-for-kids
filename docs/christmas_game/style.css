@@ -1142,3 +1142,81 @@ h2 {
     max-height: 48dvh;
   }
 }
+
+.jukebox-card {
+  width: min(640px, calc(100% - 28px));
+  max-height: 88dvh;
+  overflow-y: auto;
+}
+
+.jukebox-song-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.song-chip {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 215, 106, 0.45);
+  background: rgba(18, 42, 84, 0.85);
+  color: #f8fbff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.song-chip.active {
+  border-color: #ffd76a;
+  background: linear-gradient(135deg, rgba(217, 38, 56, 0.85), rgba(245, 158, 11, 0.85));
+  color: #fffef5;
+  box-shadow: 0 0 14px rgba(255, 215, 106, 0.45);
+}
+
+.rhythm-box {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(8, 20, 44, 0.82);
+  border: 1px solid rgba(255, 215, 106, 0.45);
+  margin-bottom: 12px;
+}
+
+.rhythm-track {
+  position: relative;
+  height: 44px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(125, 211, 252, 0.5);
+  margin: 10px 0 12px;
+  overflow: hidden;
+}
+
+.rhythm-zone {
+  position: absolute;
+  left: 36%;
+  width: 28%;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 215, 106, 0.32);
+  border-left: 2px solid #ffd76a;
+  border-right: 2px solid #ffd76a;
+}
+
+.rhythm-cursor {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #fff8dc, #f59e0b);
+  color: #162544;
+  font-size: 20px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 14px rgba(255, 215, 106, 0.9);
+}

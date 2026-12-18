@@ -1415,10 +1415,10 @@ for (const name of [
     restored29.applySave(saved29);
     assert.equal(restored29.soccerBestMatchGoals, 2);
 
-    // Printable 2026 Adventure Certificate Spec & Shared 45-Sticker List
+    // Printable 2026 Adventure Certificate Spec & Shared 49-Sticker List
     const snap29 = funSim.getSnapshot();
     const stickers29 = collectAlbumStickers(snap29);
-    assert.equal(stickers29.length, 45, "Sticker Album & Certificate must track all 45 stickers");
+    assert.equal(stickers29.length, 49, "Sticker Album & Certificate must track all 49 stickers");
     assert.ok(
       stickers29.some((s) => s.name === "60s Soccer Match Finisher" && s.unlocked),
       "Finishing 60s Soccer Match must unlock its sticker"
@@ -1742,6 +1742,134 @@ for (const name of [
     assert.equal(restored34.saberRidden, true);
     assert.equal(restored34.saberTreatsFed, 1);
     assert.equal(restored34.saberTricksPerformed, 3);
+
+    // 35. 2P Co-op Tandem Giant Saber Ride + 45s Saber Sniff-Out Treasure Hunt!
+    funSim.x = -12.0;
+    funSim.z = 12.0;
+    funSim.yaw = 0;
+    funSim.setCoopMode(true);
+    assert.equal(funSim.toggleSaberRide(), true, "Mounting Giant Saber in 2P Co-op must activate Tandem Ride");
+    assert.equal(funSim.saberTandemRidden, true);
+    assert.equal(funSim.getSnapshot().saberTandemRide, true);
+    funSim.snowballs = [];
+    funSim.p2ActionCooldown = 0;
+    funSim.step(0.05, { forward: 1, p2Action: false });
+    funSim.step(0.05, { forward: 1, p2Action: true });
+    funRenderer.render(funSim);
+    assert.equal(funRenderer.getStats().saberTandemActive, true, "3D renderer must report active Tandem Saber Ride");
+    const tandemSep = Math.hypot(funSim.brotherPose.x - funSim.x, funSim.brotherPose.z - funSim.z);
+    assert.ok(tandemSep < 1.0, `P2 Luke must sit snugly behind P1 John on Giant Saber, sep=${tandemSep}`);
+    assert.ok(funSim.snowballs.length >= 1, "P2 Luke must be able to fire Cheer Snowballs from the back of Giant Saber");
+
+    // 45s Saber Sniff-Out Treasure Hunt (5 Golden Cookies + Scent Radar Bubble + Victory Fireworks!)
+    funSim.startSaberSniffHunt();
+    assert.equal(funSim.saberHuntActive, true);
+    assert.equal(funSim.saberHuntTimer, 45.0);
+    funRenderer.render(funSim);
+    assert.equal(funRenderer.getStats().activeSaberCookieCount, 5, "All 5 3D Golden Star Cookies must appear during Hunt");
+
+    // Stand 4.5m from Cookie #1 and wait for Saber's scent radar bubble -> "SUPER WARM!! Sniff!"
+    funSim.x = funSim.saberCookies[0].x + 4.5;
+    funSim.z = funSim.saberCookies[0].z;
+    for (let i = 0; i < 8; i += 1) {
+      funSim.step(0.05, {});
+      funRenderer.render(funSim);
+    }
+    assert.ok(
+      funSim.saberBubbleText && funSim.saberBubbleText.includes("SUPER WARM"),
+      `Expected SUPER WARM scent bubble near cookie, got ${funSim.saberBubbleText}`
+    );
+
+    // Collect all 5 Golden Cookies -> finishes hunt with victory fireworks & best time!
+    for (const ck of funSim.saberCookies) {
+      funSim.x = ck.x;
+      funSim.z = ck.z;
+      funSim.step(0.04, {});
+      funRenderer.render(funSim);
+    }
+    assert.equal(funSim.saberHuntActive, false, "Finding all 5 Golden Cookies must finish the Sniff Hunt");
+    assert.equal(funSim.saberHuntsWon, 1);
+    assert.ok(funSim.saberHuntBestTime !== null && funSim.saberHuntBestTime > 0);
+    assert.ok(funSim.saberHuntFireworksTimer > 4.0);
+    assert.equal(funRenderer.getStats().activeSaberCookieCount, 0, "All 3D cookies must hide once collected");
+    funSim.toggleSaberRide();
+    funSim.setCoopMode(false);
+
+    const ks35 = buildKeepsakeSpec(funSim.getSnapshot(), "Tandem Sniff Champs!", true);
+    assert.ok(ks35.highlightsLine.includes("Tandem Saber"));
+    assert.ok(ks35.highlightsLine.includes("Sniff Hunt "));
+
+    const saved35 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(
+      saved35 &&
+        saved35.saberTandemRidden === true &&
+        saved35.saberHuntsWon === 1 &&
+        saved35.saberHuntBestTime === funSim.saberHuntBestTime
+    );
+    const restored35 = new ChristmasFpsSimulation();
+    restored35.applySave(saved35);
+    assert.equal(restored35.saberTandemRidden, true);
+    assert.equal(restored35.saberHuntsWon, 1);
+    assert.equal(restored35.saberHuntBestTime, funSim.saberHuntBestTime);
+
+    // 36. Plaza Christmas Jukebox + 8-Beat Golden Bell Rhythm Mini-Game + 30s Grand Fireworks Parade!
+    assert.equal(
+      funRenderer.getStats().hasChristmasJukebox,
+      true,
+      "3D Glowing Christmas Jukebox must be built in Plaza"
+    );
+
+    // Walk up to Christmas Jukebox at (-10.5, 10.5) and open it via E!
+    funSim.x = -10.5;
+    funSim.z = 10.5;
+    funSim.step(0.02, { interact: false });
+    assert.ok(
+      funSim.interactPrompt && funSim.interactPrompt.includes("Christmas Jukebox"),
+      `Expected Christmas Jukebox prompt, got ${funSim.interactPrompt}`
+    );
+    funSim.step(0.02, { interact: true });
+    assert.equal(funSim.jukeboxOpen, true, "Interacting at Jukebox must open Jukebox modal");
+
+    // Play 8-Beat Golden Bell Rhythm Beat Challenge -> score 16/16 Perfect + Fireworks!
+    funSim.startBellRhythmGame();
+    assert.equal(funSim.rhythmActive, true);
+    for (let b = 0; b < 8; b += 1) {
+      funSim.rhythmCursor = 0.5; // Right in center golden target zone!
+      assert.equal(funSim.tapRhythmBell(), "perfect");
+      funRenderer.render(funSim);
+    }
+    assert.equal(funSim.rhythmActive, false, "Rhythm game must finish cleanly after 8 beats");
+    assert.equal(funSim.rhythmScore, 16);
+    assert.equal(funSim.rhythmBestScore, 16);
+    assert.ok(funSim.rhythmFireworksTimer > 4.0);
+    funSim.closeJukebox();
+    assert.equal(funSim.jukeboxOpen, false);
+
+    // Launch 30s Christmas Eve Grand Fireworks Parade Mode!
+    funSim.startChristmasParade();
+    assert.equal(funSim.phase, "parade");
+    assert.equal(funSim.paradesWatched, 1);
+    for (let i = 0; i < 6; i += 1) {
+      funSim.step(0.08, {});
+      funRenderer.render(funSim);
+    }
+    assert.equal(funRenderer.getStats().paradeActive, true, "3D renderer must choreograph active Parade mode");
+    funSim.setPhotoMode(true);
+    assert.equal(funSim.photoMode, true, "Photo Mode must work during Christmas Eve Parade");
+    funSim.setPhotoMode(false);
+    funSim.endChristmasParade();
+    assert.equal(funSim.phase, "explore");
+
+    const ks36 = buildKeepsakeSpec(funSim.getSnapshot(), "Parade & Jukebox!", true);
+    assert.ok(ks36.highlightsLine.includes("Bell Rhythm 16"));
+    assert.ok(ks36.highlightsLine.includes("Christmas Parade"));
+
+    const saved36 = parseSaveData(serializeSaveData(funSim.exportSave(false, true)));
+    assert.ok(saved36 && saved36.rhythmBestScore === 16 && saved36.paradesWatched === 1);
+    const restored36 = new ChristmasFpsSimulation();
+    restored36.applySave(saved36);
+    assert.equal(restored36.rhythmBestScore, 16);
+    assert.equal(restored36.paradesWatched, 1);
   }
 }
 

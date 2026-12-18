@@ -60,8 +60,12 @@ export function collectAlbumStickers(snap: GameSnapshot): StickerEntry[] {
     ["Warm Milk & Cheese Fan", snap.cabinMilkSipped],
     ["Saber Fetch Bestie", snap.saberFetchesCompleted > 0],
     ["Giant Saber Rider", snap.saberRidden],
+    ["Brothers Tandem Saber Ride", snap.saberTandemRidden],
     ["Saber Treat Chef", snap.saberTreatsFed > 0],
     ["Saber Trick Master", snap.saberTricksPerformed > 0],
+    ["Saber Treasure Sniffer", snap.saberHuntsWon > 0],
+    ["Jukebox Rhythm Star", snap.rhythmBestScore > 0],
+    ["Christmas Eve Parade VIP", snap.paradesWatched > 0],
     ["Snow Fort Architect", snap.fortBlocksBuilt >= 3],
     ["World Tour Explorer (9/9)", snap.worldTourCompleted],
     ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
@@ -172,11 +176,23 @@ export function buildKeepsakeSpec(
   if (snap.saberRidden) {
     highlights.push("Giant Saber Rider");
   }
+  if (snap.saberTandemRidden) {
+    highlights.push("Tandem Saber");
+  }
   if (snap.saberTreatsFed > 0) {
     highlights.push("Saber Treats");
   }
   if (snap.saberTricksPerformed > 0) {
     highlights.push("Saber Tricks");
+  }
+  if (snap.saberHuntBestTime !== null) {
+    highlights.push(`Sniff Hunt ${snap.saberHuntBestTime.toFixed(1)}s`);
+  }
+  if (snap.rhythmBestScore > 0) {
+    highlights.push(`Bell Rhythm ${snap.rhythmBestScore}`);
+  }
+  if (snap.paradesWatched > 0) {
+    highlights.push("Christmas Parade");
   }
   if (snap.fortBlocksBuilt >= 3) {
     highlights.push("Snow Fort");
