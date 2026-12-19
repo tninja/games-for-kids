@@ -188,7 +188,7 @@ export function createSkyDomeTexture(): THREE.CanvasTexture | null {
   if (!ctx) return null;
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, "#050d21");
+  grad.addColorStop(0, "#101936");
   grad.addColorStop(0.32, "#0d224a");
   grad.addColorStop(0.62, "#20447c");
   grad.addColorStop(0.82, "#4f7eb3");
@@ -429,17 +429,26 @@ export function createSweaterTexture(
   ctx.fillRect(0, 82, 256, 8);
   ctx.fillRect(0, 146, 256, 8);
 
-  // Repeating crisp snowflakes along the knit band
+  // Branches and pearl stitches follow the same repeat on the hat and sleeves.
   ctx.strokeStyle = stripeHex;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = "round";
   for (let cx = 32; cx < 256; cx += 64) {
-    for (let i = 0; i < 6; i += 1) {
-      const a = (i * Math.PI) / 3;
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI/6 + i*Math.PI/3;
+      const dx = Math.cos(a), dy = Math.sin(a);
       ctx.beginPath();
-      ctx.moveTo(cx, 118);
-      ctx.lineTo(cx + Math.cos(a) * 18, 118 + Math.sin(a) * 18);
+      ctx.moveTo(cx,118);
+      ctx.lineTo(cx+dx*20,118+dy*20);
       ctx.stroke();
+      for (const side of [-1,1]) {
+        ctx.beginPath();
+        ctx.moveTo(cx+dx*11,118+dy*11);
+        ctx.lineTo(cx+dx*15+side*dy*5,118+dy*15-side*dx*5);
+        ctx.stroke();
+      }
     }
+    ctx.fillRect(cx-32,116,4,4);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -449,7 +458,7 @@ export function createSweaterTexture(
   return tex;
 }
 
-export function createPlushFurTexture(): THREE.CanvasTexture | null {
+export function createPlushFurTexture(spotted = true): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -457,23 +466,11 @@ export function createPlushFurTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  ctx.fillStyle = "#a6784c";
+  ctx.fillStyle = spotted ? "#a6784c" : "#fafafa";
   ctx.fillRect(0, 0, 256, 256);
 
-  // Soft plush fur fibers
-  for (let i = 0; i < 380; i += 1) {
-    const x = (i * 73) % 256;
-    const y = (i * 109) % 256;
-    ctx.strokeStyle = i % 2 === 0 ? "rgba(245, 232, 212, 0.22)" : "rgba(75, 45, 22, 0.2)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 3, y + 9);
-    ctx.stroke();
-  }
-
   // Warm dark leopard rosettes inspired by John & Luke's real Saber plushie!
-  for (let i = 0; i < 28; i += 1) {
+  for (let i = 0; spotted && i < 28; i += 1) {
     const x = (i * 89 + 22) % 236 + 10;
     const y = (i * 61 + 18) % 236 + 10;
     const r = 10 + (i % 6);
@@ -487,6 +484,24 @@ export function createPlushFurTexture(): THREE.CanvasTexture | null {
     ctx.fill();
   }
 
+  // Follow the nap around each patch, including across the texture seam.
+  let seed = 193;
+  const random = () => ((seed = Math.imul(1664525,seed) + 1013904223 >>> 0) / 4294967296);
+  for (let i = 0; i < 4200; i++) {
+    const x = random()*256, y = random()*256;
+    const dx = Math.sin(x*Math.PI/32 + Math.cos(y*Math.PI/64))*3 + random()*2-1;
+    const dy = 3 + random()*6;
+    ctx.strokeStyle = i%2 ? "rgba(255,248,234,0.18)" : "rgba(50,28,18,0.12)";
+    ctx.lineWidth = 0.65 + random();
+    ctx.beginPath();
+    for (let px = x; px >= -4; px -= 256) {
+      for (let py = y; py >= -9; py -= 256) {
+        ctx.moveTo(px,py);
+        ctx.lineTo(px+dx,py+dy);
+      }
+    }
+    ctx.stroke();
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;

@@ -337,7 +337,7 @@ export async function renderKeepsakeCanvas(
 
   ctx.fillStyle = "#ffe585";
   ctx.font = "bold 34px sans-serif";
-  ctx.fillText("The Grinch's Heart Grew THREE Sizes!", 540, 1005);
+  ctx.fillText("You brought the magic of Christmas back together!", 540, 1005, 820);
   ctx.fillStyle = "#e6f2ff";
   ctx.font = "bold 26px sans-serif";
   ctx.fillText(spec.subtitle, 540, 1058);

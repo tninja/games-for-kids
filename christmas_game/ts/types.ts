@@ -105,6 +105,8 @@ export type TargetKind =
   | "toy_gear"
   | "sleigh_latch"
   | "grinch_cloud"
+  | "invitation"
+  | "welcome_bell"
   | "grinch_cannon";
 
 export interface InteractiveTarget {
@@ -362,6 +364,10 @@ export interface DialogueCard {
 }
 
 export interface SoundCue {
+  position?: { x: number; y: number; z: number; range: number; important?: boolean; local?: boolean;
+    track?: "puppy" | "train" | "sleigh" };
+  surface?: "ice" | "wood" | "snow";
+  theme?: "john" | "luke" | "brothers";
   kind:
     | "step"
     | "swap"
@@ -369,6 +375,9 @@ export interface SoundCue {
     | "shovel_dig"
     | "snowball"
     | "bell"
+    | "relay_low"
+    | "relay_high"
+    | "relay_last"
     | "bell_oops"
     | "collect"
     | "saber_hint"

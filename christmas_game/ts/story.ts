@@ -73,19 +73,19 @@ export const STORY_CARDS: Record<string, DialogueCard> = {
   // Quest A
   qa_intro: {
     speaker: "Rudolph",
-    text: "Uh-oh, John and Luke! The Grinch buried my 3 jingle bells in the snow mounds! John, dig them up with your Snow Shovel!",
+    text: "John, dig one mound at a time. Luke, ring each golden bell!",
     portrait: "img/rudolph_jingle.jpg",
     accent: "#ff4b5c"
   },
   qa_bells_found: {
     speaker: "Christmas Hippo",
-    text: "Ho-ho-hippo! You found all 3 bells! Now Luke, toss Cheer Snowballs at Bells 1, 2, and 3 in order!",
+    text: "All three bells are up! Luke, aim for the glowing one!",
     portrait: "img/christmas_hippo.jpg",
     accent: "#ff4b5c"
   },
   qa_bell_wrong: {
     speaker: "Rudolph",
-    text: "Close one! Try ringing Golden Bell 1 first, then Bell 2, then Bell 3 for our Jingle Bells song!",
+    text: "So close! Your rings still count. Try the glowing bell!",
     portrait: "img/rudolph_jingle.jpg",
     accent: "#ff4b5c"
   },
@@ -96,6 +96,23 @@ export const STORY_CARDS: Record<string, DialogueCard> = {
     accent: "#ffd76a"
   },
 
+  milk_ready: {
+    speaker: "John", text: "Milk is ready! Luke, hit the red lever to open the cheese chute!",
+    portrait: "img/saber_side.jpg", accent: "#ffa63d"
+  },
+  cheese_ready: {
+    speaker: "Luke", text: "Cheese delivered! John, bring the milk to the table!",
+    portrait: "img/saber_side.jpg", accent: "#ffa63d"
+  },
+  invite_found: {
+    speaker: "Saber", text: "The missing invitation! John, dig it out of the snow!",
+    portrait: "img/saber_closeup.jpg", accent: "#ffd76a"
+  },
+  invite_sent: {
+    speaker: "John", text: "We saved you a seat! Luke, ring the welcome bell!",
+    portrait: "img/saber_side.jpg", accent: "#ffd76a"
+  },
+
   // Quest B
   qb_intro: {
     speaker: "Saber",
@@ -104,34 +121,34 @@ export const STORY_CARDS: Record<string, DialogueCard> = {
     accent: "#ffa63d"
   },
   qb_tracks_found: {
-    speaker: "John",
-    text: "Found Jerry's tiny golden tracks and the candy-cane trap lever! Luke, pop that red lever with a Cheer Snowball!",
+    speaker: "Saber",
+    text: "I found milk! John, serve it at the table. Luke, hit the red lever!",
     portrait: "img/saber_side.jpg",
     accent: "#ffa63d"
   },
   qb_lever_popped: {
-    speaker: "Luke",
-    text: "Nice shot! Tom is staring at the flying plush fish! Now let us share warm milk and cheese at the Peace Table!",
+    speaker: "Saber",
+    text: "The cheese chute is open! Luke, hit the table with a snowball!",
     portrait: "img/saber_side.jpg",
     accent: "#ffa63d"
   },
   qb_complete: {
-    speaker: "Tom & Jerry",
-    text: "Friends share on Christmas! Jerry unlocked the chest and Tom grabbed the Cozy Friendship Ribbon. Count us in!",
+    speaker: "Saber",
+    text: "Friends again! But who left an invitation on that empty chair?",
     portrait: "img/saber_closeup.jpg",
     accent: "#ffd76a"
   },
 
   // Quest C
   qc_intro: {
-    speaker: "Charmander",
-    text: "Char-char! The Grinch froze the cavern! Luke, hit the 3 frosted lanterns so my tail flame can melt the ice wall!",
+    speaker: "Saber",
+    text: "Luke, thaw a lantern. John, light its matching rune to build the bridge!",
     portrait: "img/saber_side.jpg",
     accent: "#52d6ff"
   },
   qc_ice_melted: {
-    speaker: "Jigglypuff",
-    text: "Jiggly-puff! The noisy Wind-Up Snow-Golem is blocking Mewtwo! John, scan the 3 music runes so I can sing it to sleep!",
+    speaker: "Saber",
+    text: "All three lanterns are warm! John, light the remaining rings!",
     portrait: "img/saber_side.jpg",
     accent: "#ff99cc"
   },
@@ -149,7 +166,7 @@ export const STORY_CARDS: Record<string, DialogueCard> = {
   },
   qc_real_star_revealed: {
     speaker: "Mewtwo",
-    text: "That warm golden light is the true Star of Cheer! Step up and claim it - Charmander, Jigglypuff, and I stand with you!",
+    text: "The real star! Luke can light it with a snowball, or walk up and claim it!",
     portrait: "img/saber_closeup.jpg",
     accent: "#ffd76a"
   },
@@ -181,7 +198,7 @@ export const STORY_CARDS: Record<string, DialogueCard> = {
   },
   act4_gears_done: {
     speaker: "Santa",
-    text: "Splendid engineering, John! Now Luke, pop the 4 frosted sleigh latches with Cheer Snowballs while Rudolph hitches up!",
+    text: "All gears are turning! Luke, free the last sleigh locks!",
     portrait: "img/rudolph_jingle.jpg",
     accent: "#ff6f91"
   },
@@ -195,7 +212,7 @@ export const STORY_CARDS: Record<string, DialogueCard> = {
   // Act 5: Mt. Grinch Peak Festive Cheer Showdown
   act5_intro: {
     speaker: "The Grinch",
-    text: "Bah humbug! Nobody invited ME to Christmas, so I am keeping this Sleigh Spark Crystal in my Grouch-O-Matic Snow Fort!",
+    text: "Nobody invited me! John, mark the clouds. Luke, pop the golden ones!",
     portrait: "img/saber_closeup.jpg",
     accent: "#6ce86a"
   },
@@ -219,13 +236,13 @@ export const STORY_CARDS: Record<string, DialogueCard> = {
   },
   act5_round3_start: {
     speaker: "The Grinch",
-    text: "Hey - this lollipop actually tastes great... WAIT NO! I am supposed to be grumpy! Pop my last 4 mega snow-clouds!",
+    text: "Wait... you saved me a seat? Clear the last four clouds!",
     portrait: "img/saber_side.jpg",
     accent: "#6ce86a"
   },
   act5_combo3_ready: {
-    speaker: "Mewtwo & Saber",
-    text: "Now, John and Luke! Press Combo 3 (key 3) to unleash Mewtwo's Psychic Starlight and our Golden Friendship Beam!",
+    speaker: "John & Luke",
+    text: "We saved a place for you! Tap Combo 3 to light our tree!",
     portrait: "img/saber_closeup.jpg",
     accent: "#ffd76a"
   },

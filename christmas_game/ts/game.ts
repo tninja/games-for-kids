@@ -1,3 +1,4 @@
+import { CUE_LEAD, FINALE_LENGTH } from "./symphony";
 import { COMBO_LABELS, QUEST_META, STORY_CARDS } from "./story";
 import type {
   Act4Stage,
@@ -329,9 +330,47 @@ export class ChristmasFpsSimulation {
   act4Stage: Act4Stage = "locked";
 
   bellNextOrder = 1;
+  milkServed = false;
+  cheeseServed = false;
+  celebrationTime = 0;
+  assistLuke = false;
+
+  countDone(kind: InteractiveTarget["kind"]): number {
+    let count = 0;
+    for (const t of this.targets) if (t.kind === kind && t.activated) count++;
+    return count;
+  }
+
+  private revealTarget(id: string): void {
+    const t = this.targets.find(item => item.id === id);
+    if (!t || t.visible) return;
+    t.visible = t.revealed = true;
+    t.pulseTimer = 2;
+    this.pushVfx({ kind: "burst", x: t.x, y: t.y, z: t.z, color: 0xffdc65, scale: 2 });
+  }
+
+  get invitationStage(): "clouds" | "letter" | "bell" | "done" {
+    if (this.grinchRound !== 3 || this.countDone("grinch_cloud") !== 4) return "clouds";
+    if (!this.countDone("invitation")) return "letter";
+    return this.countDone("welcome_bell") ? "done" : "bell";
+  }
   realStarRevealed = false;
   superLauncher = false;
   finaleUnlocked = false;
+  finaleSeconds = -CUE_LEAD;
+
+  get showingKeepsake(): boolean {
+    return this.phase === "tree_finale" && this.finaleSeconds >= FINALE_LENGTH;
+  }
+
+  replayFinale(): void {
+    if (!this.showingKeepsake) return;
+    this.finaleSeconds = 0;
+  }
+
+  skipFinale(): void {
+    if (this.phase === "tree_finale") this.finaleSeconds = FINALE_LENGTH;
+  }
 
   // Sleigh flight & Act 5 Grinch Cheer Showdown state
   sleighFlightProgress = 0;
@@ -423,6 +462,8 @@ export class ChristmasFpsSimulation {
     this.z = 11.5;
     this.yaw = DEFAULT_YAW;
     this.pitch = 0.04;
+    this.currentZone = "plaza";
+    if (this.coopMode) this.placeLukeBesideJohn();
     this.setTrackedZone(this.pickRecommendedZone());
     this.dialogue = STORY_CARDS.village_welcome;
     this.saberHintTimer = 6;
@@ -438,7 +479,7 @@ export class ChristmasFpsSimulation {
     this.currentZone = "minecraft_park";
     this.discoveredZones.add("minecraft_park");
     this.checkWorldTourCompletion();
-    if (this.activeHero !== "luke") {
+    if (!this.coopMode && this.activeHero !== "luke") {
       this.activeHero = "luke";
     }
     const spec = LANDMARK_BY_ID.minecraft_park;
@@ -777,7 +818,7 @@ export class ChristmasFpsSimulation {
     this.churchChimesRung = true;
     this.churchChimesTimer = 4.2;
     this.saveDirty = true;
-    this.pushSound("bell");
+    this.soundQueue.push({kind:"bell",position:{x:CHURCH_BELL_X,y:3,z:CHURCH_BELL_Z,range:65}});
     this.pushSound("finale_fanfare");
     this.pushVfx({
       kind: "shockwave",
@@ -997,6 +1038,7 @@ export class ChristmasFpsSimulation {
     this.yaw = DEFAULT_YAW;
     this.pitch = 0.06;
     this.currentZone = "plaza";
+    if (this.coopMode) this.placeLukeBesideJohn();
     this.setTrackedZone("plaza");
     this.dialogue = {
       speaker: "Saber",
@@ -1008,6 +1050,7 @@ export class ChristmasFpsSimulation {
 
   resetForNewGame(): void {
     this.phase = "title";
+    this.finaleSeconds = -CUE_LEAD;
     this.activeHero = "john";
     this.x = 0;
     this.z = 11.5;
@@ -1023,6 +1066,11 @@ export class ChristmasFpsSimulation {
     this.questCStage = "melt_lanterns";
     this.act4Stage = "locked";
     this.bellNextOrder = 1;
+    this.milkServed = this.cheeseServed = false;
+    this.celebrationTime = 0;
+    this.assistLuke = false;
+    this.coopMode = false;
+    this.p2AimTargetId = null;
     this.realStarRevealed = false;
     this.superLauncher = false;
     this.finaleUnlocked = false;
@@ -1378,17 +1426,13 @@ export class ChristmasFpsSimulation {
 
   setCoopMode(enabled: boolean): void {
     this.coopMode = enabled;
+    this.assistLuke = false;
+    this.p2AimTargetId = null;
     if (enabled) {
       this.coopPlayed = true;
       this.saveDirty = true;
       this.activeHero = "john";
-      const rightX = Math.cos(this.yaw);
-      const rightZ = Math.sin(this.yaw);
-      this.brotherPose.x = this.x + rightX * 2.4;
-      this.brotherPose.z = this.z + rightZ * 2.4;
-      this.brotherPose.yaw = this.yaw;
-      this.p2JumpY = 0;
-      this.p2JumpVy = 0;
+      this.placeLukeBesideJohn();
       if (this.saberRideActive) {
         this.saberTandemRidden = true;
         this.setSaberBubble("BOTH BROTHERS ON!", 3.2);
@@ -1404,6 +1448,14 @@ export class ChristmasFpsSimulation {
       this.snowballToastTimer = 2.6;
     }
     this.pushSound("swap");
+  }
+
+  private placeLukeBesideJohn(): void {
+    this.brotherPose.x = this.x + Math.cos(this.yaw) * 2.4;
+    this.brotherPose.z = this.z + Math.sin(this.yaw) * 2.4;
+    this.brotherPose.yaw = this.yaw;
+    this.p2JumpY = this.p2JumpVy = 0;
+    this.p2AimTargetId = null;
   }
 
   toggleCoopMode(): boolean {
@@ -2403,6 +2455,9 @@ export class ChristmasFpsSimulation {
     this.cannonWrapped = false;
     this.grinchTosses = [];
     this.grinchTossTimer = 2.6;
+    this.saberRideActive = false;
+    this.saberRideScale = 1;
+    if (this.coopMode) this.placeLukeBesideJohn();
     this.setupGrinchRoundTargets(1);
     this.dialogue = STORY_CARDS.act5_intro;
     this.pushSound("discover");
@@ -2414,7 +2469,7 @@ export class ChristmasFpsSimulation {
     this.comboReadyIndex = 0;
     this.activeComboShow = index;
     this.comboShowTimer = 3.5;
-    this.pushSound("combo_blast");
+    if (index !== 3) this.pushSound("combo_blast");
 
     if (index === 1) {
       this.grumpyMeter = 66;
@@ -2440,10 +2495,14 @@ export class ChristmasFpsSimulation {
       this.finaleUnlocked = true;
       this.updateGoldenCrownFlag();
       this.phase = "tree_finale";
+      this.activeComboShow = 0;
+      this.comboShowTimer = 0;
+      this.finaleSeconds = -CUE_LEAD;
+      this.snowballs = [];
+      this.photoMode = false;
       this.grinchTosses = [];
       this.hideAct5Targets();
       this.dialogue = STORY_CARDS.act5_victory;
-      this.pushSound("psychic_hum");
       this.pushSound("finale_fanfare");
       this.pushVfx({ kind: "heart_bloom", x: 0, y: 4.5, z: -104, color: 0xff4b77, scale: 12 });
       this.saveDirty = true;
@@ -2468,6 +2527,11 @@ export class ChristmasFpsSimulation {
   step(dtRaw: number, input: Partial<FpsInput> = EMPTY_INPUT): void {
     const dt = Math.min(0.05, Math.max(0, dtRaw));
     this.elapsed += dt;
+    if (this.phase === "tree_finale") {
+      this.finaleSeconds = Math.min(FINALE_LENGTH, this.finaleSeconds + Math.max(0, dtRaw));
+      return;
+    }
+    this.celebrationTime = Math.max(0, this.celebrationTime - dt);
 
     const merged: FpsInput = {
       forward: input.forward ?? 0,
@@ -2601,7 +2665,7 @@ export class ChristmasFpsSimulation {
         this.snowballToastTimer = 5.0;
       }
     }
-    if (this.partyShowerTimer > 0 && (this.phase === "explore" || this.phase === "tree_finale")) {
+    if (this.partyShowerTimer > 0 && this.phase === "explore") {
       this.partySnowTimer -= dt;
       if (this.partySnowTimer <= 0) {
         this.partySnowTimer = 0.32;
@@ -2900,7 +2964,7 @@ export class ChristmasFpsSimulation {
     if (swapPressed) this.swapHero();
     if (saberPressed) this.askSaberForHint();
     if (merged.comboIndex !== 0) {
-      this.triggerSquadCombo(merged.comboIndex);
+      if (this.triggerSquadCombo(merged.comboIndex) && merged.comboIndex === 3) return;
     }
 
     if (merged.turnDelta !== 0) {
@@ -3251,8 +3315,24 @@ export class ChristmasFpsSimulation {
     }
   }
 
-  private pushSound(kind: SoundCue["kind"]): void {
-    this.soundQueue.push({ kind });
+  private pushSound(kind: SoundCue["kind"], point?: {x:number; y?:number; z:number}, theme?: SoundCue["theme"]): void {
+    const cue: SoundCue = { kind };
+    if (theme) cue.theme = theme;
+    if (kind === "step") cue.surface = this.isSkating || this.currentZone === "ice_cavern" ? "ice" :
+      this.bridgeY > 0 || this.currentZone === "santas_workshop" ? "wood" : "snow";
+    if (point) {
+      const important = kind.startsWith("relay_");
+      cue.position = {x:point.x,y:point.y ?? 1.25,z:point.z,range:28,important};
+    } else if (kind === "puppy_yip") {
+      cue.position = {x:this.puppyPose.x,y:0.8,z:this.puppyPose.z,range:15,track:"puppy"};
+    } else if (kind === "train_whistle") {
+      cue.position = {...this.getPolarTrainPos(),y:2.5,range:40,track:"train"};
+    } else if (kind === "sleigh_takeoff") {
+      cue.position = {x:this.x,y:4,z:this.z,range:50,track:"sleigh"};
+    } else if (kind === "step" || kind === "shovel_dig" || kind === "snowball") {
+      cue.position = {x:this.x,y:this.bridgeY + 0.5,z:this.z,local:true,range:kind==="step" ? 6 : 16};
+    }
+    this.soundQueue.push(cue);
   }
 
   private pushVfx(ev: VfxEvent): void {
@@ -3267,7 +3347,7 @@ export class ChristmasFpsSimulation {
       if (c) {
         c.visible = true;
         c.activated = false;
-        c.revealed = true;
+        c.revealed = round !== 1;
         c.x = c.baseX ?? c.x;
         c.y = c.baseY ?? c.y;
         c.z = c.baseZ ?? c.z;
@@ -3350,6 +3430,16 @@ export class ChristmasFpsSimulation {
     const cannon = this.targets.find((t) => t.id === "a5_cannon");
     const cannonDone = this.grinchRound !== 2 || (cannon !== undefined && cannon.activated);
 
+    if (cloudsDone && this.grinchRound === 3 && this.invitationStage !== "done") {
+      if (this.invitationStage === "letter") {
+        this.revealTarget("a5_invite");
+        this.dialogue = STORY_CARDS.invite_found;
+      } else {
+        this.revealTarget("a5_welcome");
+        this.dialogue = STORY_CARDS.invite_sent;
+      }
+      return;
+    }
     if (cloudsDone && cannonDone && this.comboReadyIndex === 0) {
       this.comboReadyIndex = this.grinchRound;
       if (this.grinchRound === 1) {
@@ -3376,6 +3466,7 @@ export class ChristmasFpsSimulation {
     }
     if (this.completedQuests.has("tom_jerry")) {
       this.questBStage = "complete";
+      this.cheeseServed = this.milkServed = true;
       for (const t of this.targets) {
         if (t.questId === "tom_jerry") {
           t.visible = t.kind === "peace_table";
@@ -3553,12 +3644,17 @@ export class ChristmasFpsSimulation {
   }
 
   private getPassAndPlayTurnPrompt(): string | null {
+    if (this.coopMode) return null;
     if (this.phase !== "explore" && this.phase !== "grinch_showdown") return null;
     let needed: HeroId | null = null;
 
     if (this.phase === "grinch_showdown") {
       if (this.comboReadyIndex !== 0) return null;
-      if (this.grinchRound === 2) {
+      if (this.grinchRound === 1 && this.targets.some(t => t.kind === "grinch_cloud" && t.visible && !t.revealed)) {
+        needed = "john";
+      } else if (this.invitationStage === "letter") {
+        needed = "john";
+      } else if (this.grinchRound === 2) {
         const cannon = this.targets.find((t) => t.id === "a5_cannon");
         if (cannon && !cannon.activated) {
           needed = "john";
@@ -3572,7 +3668,8 @@ export class ChristmasFpsSimulation {
       needed = this.questAStage === "scan_mounds" ? "john" : "luke";
     } else if (this.currentZone === "cheese_cabin" && this.questBStage !== "complete") {
       if (this.questBStage === "scan_porch") needed = "john";
-      else if (this.questBStage === "pop_lever") needed = "luke";
+      else if (!this.milkServed) needed = "john";
+      else needed = "luke";
     } else if (this.currentZone === "ice_cavern" && this.questCStage !== "complete") {
       if (this.questCStage === "melt_lanterns") needed = "luke";
       else if (this.questCStage === "scan_runes" || (this.questCStage === "find_star" && !this.realStarRevealed)) {
@@ -3603,6 +3700,12 @@ export class ChristmasFpsSimulation {
       if (this.comboReadyIndex !== 0) {
         return `READY! Tap ${COMBO_LABELS[this.comboReadyIndex]}`;
       }
+      if (this.invitationStage === "letter") return "John: dig up the lost invitation!";
+      if (this.invitationStage === "bell") return "Luke: ring the welcome bell!";
+      if (this.grinchRound === 1) {
+        const marked = this.targets.filter(t => t.kind === "grinch_cloud" && t.visible && t.revealed).length;
+        if (marked < 3) return "John: mark clouds " + marked + "/3  |  Luke: hit gold clouds!";
+      }
       const rem = this.targets.filter((t) => t.kind === "grinch_cloud" && t.visible && !t.activated).length;
       if (this.grinchRound === 2) {
         const cannon = this.targets.find((t) => t.id === "a5_cannon");
@@ -3610,6 +3713,7 @@ export class ChristmasFpsSimulation {
           return `Round 2: John scan Snow-Cannon & Luke pop ${rem} Grumpy Clouds!`;
         }
       }
+      if (this.grinchRound === 1) return "Luke: pop the gold clouds!";
       return `Mt. Grinch Round ${this.grinchRound}/3: Luke pop ${rem} Grumpy Snow-Clouds!`;
     }
     if (this.phase === "tree_finale") {
@@ -3646,8 +3750,8 @@ export class ChristmasFpsSimulation {
     }
     if (this.currentZone === "jingle_square" && this.questAStage !== "complete") {
       if (this.questAStage === "scan_mounds") {
-        const done = this.targets.filter((t) => t.kind === "snow_mound" && t.activated).length;
-        return `Jingle Bell Square: John scan snow mounds (${done}/3)`;
+        const done = this.countDone("snow_mound");
+        return `John: dig ${done}/3` + (done >= this.bellNextOrder ? `  |  Luke: ring Bell ${this.bellNextOrder}!` : "");
       }
       return `Jingle Bell Square: Luke ring Bell ${this.bellNextOrder} of 3!`;
     }
@@ -3656,15 +3760,14 @@ export class ChristmasFpsSimulation {
         const done = this.targets.filter((t) => t.kind === "porch_track" && t.activated).length;
         return `Cozy Cheese Cabin: John scan Jerry's tracks (${done}/2)`;
       }
-      if (this.questBStage === "pop_lever") {
-        return "Cozy Cheese Cabin: Luke pop the Candy-Cane Trap Lever!";
-      }
-      return "Cozy Cheese Cabin: Share Milk & Cheese at the Peace Table (E)!";
+      const food = this.milkServed ? "Milk ready" : "John: bring milk to table (E)";
+      return food + (this.questBStage === "pop_lever" ? "  |  Luke: hit lever!" :
+        this.cheeseServed ? "  |  Cheese ready" : "  |  Luke: hit table for cheese!");
     }
     if (this.currentZone === "ice_cavern" && this.questCStage !== "complete") {
       if (this.questCStage === "melt_lanterns") {
         const done = this.targets.filter((t) => t.kind === "frosted_lantern" && t.activated).length;
-        return `Crystal Ice Cavern: Luke thaw Frosted Lanterns (${done}/3)`;
+        return `Luke: thaw lanterns ${done}/3  |  John: light runes ${this.countDone("music_rune")}/3`;
       }
       if (this.questCStage === "scan_runes") {
         const done = this.targets.filter((t) => t.kind === "music_rune" && t.activated).length;
@@ -3673,12 +3776,12 @@ export class ChristmasFpsSimulation {
       if (!this.realStarRevealed) {
         return "Crystal Ice Cavern: John scan the 3 Stars to find the real one!";
       }
-      return "Crystal Ice Cavern: Claim the Golden Star of Cheer (E)!";
+      return this.coopMode ? "Luke: light the golden star!" : "Claim the Golden Star of Cheer (E)!";
     }
     if (this.santaGateUnlocked && !this.finaleUnlocked) {
       if (this.act4Stage === "align_gears") {
         const done = this.targets.filter((t) => t.kind === "toy_gear" && t.activated).length;
-        return `Act 4 Santa's Workshop: John align Toy Gears (${done}/3)`;
+        return `John: fix gears ${done}/3  |  Luke: free locks ${this.countDone("sleigh_latch")}/4`;
       }
       if (this.act4Stage === "pop_latches") {
         const done = this.targets.filter((t) => t.kind === "sleigh_latch" && t.activated).length;
@@ -3695,9 +3798,13 @@ export class ChristmasFpsSimulation {
   }
 
   private getContextualHintText(nextZone: ZoneId, fallback: string): string {
+    if (this.coopMode || this.phase === "grinch_showdown" ||
+        (this.currentZone === "cheese_cabin" && this.questBStage !== "scan_porch" && this.questBStage !== "complete")) {
+      return this.getObjectiveBanner();
+    }
     if (this.currentZone === "santas_workshop" && this.santaGateUnlocked) {
       if (this.act4Stage === "align_gears") {
-        return "Switch to John and scan the 3 glowing Toy-Conveyor Gears inside Santa's Workshop!";
+        return "John, dig at the three gears. Each one reveals a sleigh lock!";
       }
       if (this.act4Stage === "pop_latches") {
         return "Switch to Luke and toss Cheer Snowballs at the 4 frosted Sleigh Latches!";
@@ -3714,12 +3821,6 @@ export class ChristmasFpsSimulation {
     }
     if (this.currentZone === "cheese_cabin" && this.questBStage === "scan_porch") {
       return "Switch to John and scan the glowing porch tracks around Tom and Jerry's cabin!";
-    }
-    if (this.currentZone === "cheese_cabin" && this.questBStage === "pop_lever") {
-      return "Switch to Luke and hit the red Candy-Cane Trap Lever with a Cheer Snowball!";
-    }
-    if (this.currentZone === "cheese_cabin" && this.questBStage === "peace_table") {
-      return "Walk up to the Milk & Cheese Peace Table and tap Interact (E) to make Tom & Jerry friends!";
     }
     if (this.currentZone === "ice_cavern" && this.questCStage === "melt_lanterns") {
       return "Switch to Luke and shoot the 3 Frosted Lanterns so Charmander can thaw the ice wall!";
@@ -3738,28 +3839,32 @@ export class ChristmasFpsSimulation {
     return fallback;
   }
 
-  private isTargetActionableForActiveHero(target: InteractiveTarget): boolean {
-    if (!target.visible) return false;
-    if (this.activeHero === "john") {
-      if (target.activated) return false;
-      return (
-        target.kind === "snow_mound" ||
-        target.kind === "porch_track" ||
-        target.kind === "music_rune" ||
-        target.kind === "toy_gear" ||
-        target.kind === "grinch_cannon" ||
-        (target.kind === "star_pedestal" && !target.revealed)
-      );
+  private canHitWithSnowball(t: InteractiveTarget): boolean {
+    if (!t.visible || t.activated) return false;
+    switch (t.kind) {
+      case "peace_table": return this.questBStage === "peace_table" && !this.cheeseServed;
+      case "grinch_cloud": return t.revealed;
+      case "star_pedestal": return t.isRealStar === true && t.revealed;
+      case "bell":
+      case "welcome_bell":
+      case "trap_lever":
+      case "frosted_lantern":
+      case "sleigh_latch": return true;
+      default: return false;
     }
-    if (target.activated && target.kind !== "bell") return false;
-    return (
-      target.kind === "bell" ||
-      target.kind === "trap_lever" ||
-      target.kind === "frosted_lantern" ||
-      target.kind === "peace_table" ||
-      target.kind === "sleigh_latch" ||
-      target.kind === "grinch_cloud"
-    );
+  }
+
+  private isTargetActionableForActiveHero(target: InteractiveTarget): boolean {
+    if (!target.visible || target.activated) return false;
+    if (this.activeHero === "luke") return this.canHitWithSnowball(target);
+    return target.kind === "snow_mound" || target.kind === "porch_track" ||
+      target.kind === "music_rune" || target.kind === "toy_gear" ||
+      target.kind === "invitation" || target.kind === "grinch_cannon" ||
+      ((target.kind === "star_pedestal" || target.kind === "grinch_cloud") && !target.revealed);
+  }
+
+  private bellPriority(t: InteractiveTarget): number {
+    return t.kind === "bell" && t.orderIndex === this.bellNextOrder ? 0.85 : 0;
   }
 
   private updateAimTarget(fwdX: number, fwdZ: number): void {
@@ -3775,7 +3880,7 @@ export class ChristmasFpsSimulation {
       const dot = (dx * fwdX + dz * fwdZ) / horizDist;
       const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
       if (angle <= AIM_ASSIST_CONE) {
-        const score = angle * 10 + horizDist * 0.12;
+        const score = angle * 10 + horizDist * 0.12 - this.bellPriority(target);
         if (score < bestScore) {
           bestScore = score;
           bestId = target.id;
@@ -3834,16 +3939,21 @@ export class ChristmasFpsSimulation {
     this.aimTargetId = bestId;
   }
 
+  private canServeMilk(): boolean {
+    return (this.questBStage === "pop_lever" || this.questBStage === "peace_table") &&
+      this.activeHero === "john" && !this.milkServed;
+  }
+
   private updateInteractPrompt(): void {
     if (this.phase !== "explore") {
       this.interactPrompt = null;
       return;
     }
 
-    if (this.questBStage === "peace_table") {
+    if (this.canServeMilk()) {
       const table = this.targets.find((t) => t.id === "qb_peace_table");
       if (table && Math.hypot(this.x - table.x, this.z - table.z) <= 5.5) {
-        this.interactPrompt = "Share Milk & Cheese (E)";
+        this.interactPrompt = "Serve warm milk (E)";
         return;
       }
     }
@@ -4007,11 +4117,11 @@ export class ChristmasFpsSimulation {
   private triggerInteract(): void {
     if (this.phase !== "explore") return;
 
-    if (this.questBStage === "peace_table") {
+    if (this.canServeMilk()) {
       const table = this.targets.find((t) => t.id === "qb_peace_table");
       if (table && Math.hypot(this.x - table.x, this.z - table.z) <= 6.5) {
-        table.activated = true;
-        this.completeQuest("tom_jerry");
+        this.milkServed = true;
+        this.checkPlaceSettings(table);
         return;
       }
     }
@@ -4400,12 +4510,23 @@ export class ChristmasFpsSimulation {
       if (p2ActionPressed && this.p2ActionCooldown <= 0) {
         this.p2ToolSwing = 1;
         this.p2ActionCooldown = this.superLauncher ? 0.24 : 0.32;
-        this.pushSound("snowball");
+        this.pushSound("snowball", this.brotherPose);
         this.launchPlayer2Snowball(p1FwdX, p1FwdZ);
       }
       return;
     }
 
+    if (input.p2Forward || input.p2TurnDelta || input.p2Strafe) this.assistLuke = false;
+    if (this.assistLuke) {
+      const follow = 1 - Math.exp(-dt * 9);
+      this.brotherPose.x += (this.x + Math.cos(this.yaw) * 1.55 - this.brotherPose.x) * follow;
+      this.brotherPose.z += (this.z + Math.sin(this.yaw) * 1.55 - this.brotherPose.z) * follow;
+      this.brotherPose.yaw = this.yaw;
+    }
+    // Regroup after map jumps instead of leaving Luke behind the camera.
+    if (Math.hypot(this.brotherPose.x - this.x, this.brotherPose.z - this.z) > 23) {
+      this.placeLukeBesideJohn();
+    }
     const p2Turn = input.p2TurnDelta ?? 0;
     if (p2Turn !== 0) {
       this.brotherPose.yaw = normalizeAngle(this.brotherPose.yaw + p2Turn);
@@ -4467,7 +4588,7 @@ export class ChristmasFpsSimulation {
     if (p2ActionPressed && this.p2ActionCooldown <= 0) {
       this.p2ToolSwing = 1;
       this.p2ActionCooldown = this.superLauncher ? 0.24 : 0.32;
-      this.pushSound("snowball");
+      this.pushSound("snowball", this.brotherPose);
       this.launchPlayer2Snowball(fwdX, fwdZ);
     }
   }
@@ -4514,25 +4635,15 @@ export class ChristmasFpsSimulation {
     const lz = this.brotherPose.z;
 
     for (const target of this.targets) {
-      if (!target.visible) continue;
-      if (target.activated && target.kind !== "bell") continue;
-      if (
-        target.kind !== "bell" &&
-        target.kind !== "trap_lever" &&
-        target.kind !== "frosted_lantern" &&
-        target.kind !== "peace_table" &&
-        target.kind !== "sleigh_latch" &&
-        target.kind !== "grinch_cloud"
-      ) {
-        continue;
-      }
+      if (!this.canHitWithSnowball(target)) continue;
       const dx = target.x - lx;
       const dz = target.z - lz;
       const d = Math.hypot(dx, dz);
       if (d < 0.8 || d > 34) continue;
       const angle = Math.acos(Math.max(-1, Math.min(1, (dx * fwdX + dz * fwdZ) / d)));
-      if (angle <= AIM_ASSIST_CONE) {
-        const score = angle * 10 + d * 0.12;
+      if (angle <= (this.assistLuke ? 0.85 : AIM_ASSIST_CONE)) {
+        const priority = this.assistLuke ? 10 : 1;
+        const score = angle * 10 + d * 0.12 - this.bellPriority(target) * priority;
         if (score < bestScore) {
           bestScore = score;
           bestId = target.id;
@@ -5001,21 +5112,40 @@ export class ChristmasFpsSimulation {
       }
     }
 
+    // Choose just one shovel target per swing, including at the map spawn.
+    let chosen: InteractiveTarget | undefined;
+    let best = Infinity;
     for (const target of this.targets) {
-      if (!target.visible || target.activated) continue;
-      if (target.kind === "star_pedestal") continue;
+      if (!this.isTargetActionableForActiveHero(target) || target.kind === "star_pedestal") continue;
       const dx = target.x - this.x;
       const dz = target.z - this.z;
       const dist = Math.hypot(dx, dz);
-      const maxRange = target.kind === "grinch_cannon" ? 26 : 16;
+      const maxRange = target.questId === "act5" ? 30 : 16;
       if (dist > maxRange) continue;
       const dot = dist > 0.01 ? (dx * fwdX + dz * fwdZ) / dist : 1;
       if (dot < 0.55 && dist > 6.5) continue;
 
-      if (target.kind === "snow_mound" && this.questAStage === "scan_mounds") {
+      const score = target.id === this.aimTargetId ? -1 : dist + (1 - dot) * 4;
+      if (score < best) {
+        chosen = target;
+        best = score;
+      }
+    }
+    if (chosen) {
+      const target = chosen;
+      if (target.kind === "grinch_cloud") {
+        target.revealed = true;
+        target.pulseTimer = 2;
+        this.pushSound("discover");
+        this.setSaberBubble("Luke, pop the gold cloud!");
+      } else if (target.kind === "invitation") {
+        target.activated = true;
+        this.pushSound("discover");
+        this.checkGrinchRoundReady();
+      } else if (target.kind === "snow_mound" && this.questAStage === "scan_mounds") {
         target.activated = true;
         target.pulseTimer = 2.0;
-        this.pushSound("discover");
+        this.pushSound("discover", target, this.countDone("snow_mound") === 1 ? "john" : undefined);
         this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 0xffd76a, scale: 2.5 });
         this.checkQuestAMoundsComplete();
       } else if (target.kind === "porch_track" && this.questBStage === "scan_porch") {
@@ -5024,17 +5154,20 @@ export class ChristmasFpsSimulation {
         this.pushSound("discover");
         this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 0xffa63d, scale: 2.5 });
         this.checkQuestBTracksComplete();
-      } else if (target.kind === "music_rune" && this.questCStage === "scan_runes") {
+      } else if (target.kind === "music_rune" && this.questCStage !== "complete") {
         target.activated = true;
         target.pulseTimer = 2.0;
-        this.pushSound("bell");
+        this.pushSound("bell",target);
         this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 0xff9ed2, scale: 2.8 });
         this.checkQuestCRunesComplete();
       } else if (target.kind === "toy_gear" && this.act4Stage === "align_gears") {
         target.activated = true;
         target.pulseTimer = 2.0;
-        this.pushSound("bell");
+        this.pushSound("bell",target);
         this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 0xffd76a, scale: 2.8 });
+        const gear = this.countDone("toy_gear");
+        this.revealTarget("a4_latch_" + gear);
+        if (gear === 3) this.revealTarget("a4_latch_4");
         this.checkAct4GearsComplete();
       } else if (target.kind === "grinch_cannon" && this.phase === "grinch_showdown" && this.grinchRound === 2) {
         target.activated = true;
@@ -5145,18 +5278,7 @@ export class ChristmasFpsSimulation {
       let hit = false;
       if (ball.kind === "snowball") {
         for (const target of this.targets) {
-          if (!target.visible) continue;
-          if (target.activated && target.kind !== "bell") continue;
-          if (
-            target.kind !== "bell" &&
-            target.kind !== "trap_lever" &&
-            target.kind !== "frosted_lantern" &&
-            target.kind !== "peace_table" &&
-            target.kind !== "sleigh_latch" &&
-            target.kind !== "grinch_cloud"
-          ) {
-            continue;
-          }
+          if (!this.canHitWithSnowball(target)) continue;
           const dist = Math.hypot(ball.x - target.x, ball.y - target.y, ball.z - target.z);
           if (dist <= target.radius + 0.55) {
             hit = true;
@@ -5495,18 +5617,28 @@ export class ChristmasFpsSimulation {
   private handleSnowballHit(target: InteractiveTarget): void {
     target.pulseTimer = 2.2;
 
-    if (target.kind === "bell" && this.questAStage === "ring_bells") {
+    if (target.kind === "star_pedestal" && target.isRealStar && this.realStarRevealed) {
+      target.activated = true;
+      this.completeQuest("pokemon_cavern");
+      return;
+    }
+    if (target.kind === "welcome_bell") {
+      target.activated = true;
+      this.pushSound("relay_last",target);
+      this.checkGrinchRoundReady();
+      return;
+    }
+    if (target.kind === "bell" && this.questAStage !== "complete") {
       if (target.orderIndex === this.bellNextOrder) {
         target.activated = true;
+        this.pushSound(this.bellNextOrder === 1 ? "relay_low" : this.bellNextOrder === 2 ? "relay_high" : "relay_last", target,
+          this.bellNextOrder === 1 ? "luke" : this.bellNextOrder === 3 ? "brothers" : undefined);
         this.bellNextOrder += 1;
-        this.pushSound("bell");
         this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 0xffe066, scale: 3 });
         if (this.bellNextOrder > 3) this.completeQuest("jingle_bells");
       } else if (!target.activated) {
-        this.bellNextOrder = 1;
-        for (const t of this.targets) {
-          if (t.kind === "bell") t.activated = false;
-        }
+        const next = this.targets.find(t => t.kind === "bell" && t.orderIndex === this.bellNextOrder);
+        if (next) next.pulseTimer = 2;
         this.dialogue = STORY_CARDS.qa_bell_wrong;
         this.pushSound("bell_oops");
       }
@@ -5516,11 +5648,7 @@ export class ChristmasFpsSimulation {
     if (target.kind === "trap_lever" && this.questBStage === "pop_lever" && !target.activated) {
       target.activated = true;
       this.questBStage = "peace_table";
-      const table = this.targets.find((t) => t.id === "qb_peace_table");
-      if (table) {
-        table.visible = true;
-        table.revealed = true;
-      }
+      this.revealTarget("qb_peace_table");
       this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 0xffa63d, scale: 3 });
       this.dialogue = STORY_CARDS.qb_lever_popped;
       this.pushSound("cartoon_zip");
@@ -5529,21 +5657,22 @@ export class ChristmasFpsSimulation {
 
     if (target.kind === "frosted_lantern" && this.questCStage === "melt_lanterns" && !target.activated) {
       target.activated = true;
-      this.pushSound("fire_melt");
+      this.pushSound("fire_melt",target);
       this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 0xff8c2b, scale: 3 });
+      this.revealTarget(target.id.replace("lantern", "rune"));
       this.checkQuestCLanternsComplete();
       return;
     }
 
     if (target.kind === "peace_table" && this.questBStage === "peace_table" && !target.activated) {
-      target.activated = true;
-      this.completeQuest("tom_jerry");
+      this.cheeseServed = true;
+      this.checkPlaceSettings(target);
       return;
     }
 
-    if (target.kind === "sleigh_latch" && this.act4Stage === "pop_latches" && !target.activated) {
+    if (target.kind === "sleigh_latch" && this.santaGateUnlocked && !target.activated) {
       target.activated = true;
-      this.pushSound("fire_melt");
+      this.pushSound("fire_melt",target);
       this.pushVfx({ kind: "burst", x: target.x, y: target.y, z: target.z, color: 0x8be2ff, scale: 2.8 });
       this.checkAct4LatchesComplete();
       return;
@@ -5557,17 +5686,25 @@ export class ChristmasFpsSimulation {
     }
   }
 
+  private checkPlaceSettings(table: InteractiveTarget): void {
+    this.pushSound("collect");
+    this.pushVfx({ kind: "burst", x: table.x, y: 2, z: table.z, color: 0xffd966, scale: 2 });
+    if (this.milkServed && this.cheeseServed) {
+      table.activated = true;
+      this.completeQuest("tom_jerry");
+    } else {
+      this.dialogue = !this.milkServed ? STORY_CARDS.cheese_ready :
+        this.questBStage === "pop_lever" ? STORY_CARDS.milk_ready : STORY_CARDS.qb_lever_popped;
+    }
+  }
+
   private checkQuestAMoundsComplete(): void {
-    const mounds = this.targets.filter((t) => t.kind === "snow_mound");
-    if (mounds.every((m) => m.activated)) {
+    const number = this.countDone("snow_mound");
+    this.revealTarget("qa_bell_" + number);
+    this.setSaberBubble("Bell " + number + " found!");
+    if (this.puppyUnlocked) this.setPuppyBubble("Luke! Ring " + this.bellNextOrder + "!");
+    if (number === 3) {
       this.questAStage = "ring_bells";
-      this.bellNextOrder = 1;
-      for (const t of this.targets) {
-        if (t.kind === "bell") {
-          t.visible = true;
-          t.revealed = true;
-        }
-      }
       this.dialogue = STORY_CARDS.qa_bells_found;
     }
   }
@@ -5576,6 +5713,7 @@ export class ChristmasFpsSimulation {
     const tracks = this.targets.filter((t) => t.kind === "porch_track");
     if (tracks.every((t) => t.activated)) {
       this.questBStage = "pop_lever";
+      this.revealTarget("qb_peace_table");
       const lever = this.targets.find((t) => t.id === "qb_lever");
       if (lever) {
         lever.visible = true;
@@ -5641,6 +5779,9 @@ export class ChristmasFpsSimulation {
   private completeQuest(questId: QuestId): void {
     if (this.completedQuests.has(questId)) return;
     this.completedQuests.add(questId);
+    this.celebrationTime = 1.65;
+    this.setSaberBubble("High five, team!", 1.8);
+    if (this.puppyUnlocked) this.puppyCheerTimer = 1.8;
     const meta = QUEST_META[questId];
     this.ornamentsCollected.add(meta.ornamentId);
     for (const member of meta.squadUnlocked) {
@@ -5661,14 +5802,15 @@ export class ChristmasFpsSimulation {
       this.pushSound("psychic_hum");
     }
 
-    this.pushSound("quest_complete");
+    if (questId !== "jingle_bells") this.pushSound("quest_complete",undefined,"brothers");
     this.pushVfx({ kind: "shockwave", x: this.x, y: 1.0, z: this.z, color: 0xffd76a, scale: 6 });
 
     if (this.ornamentsCollected.size >= 3 && !this.santaGateUnlocked) {
       this.santaGateUnlocked = true;
       this.act4Stage = "align_gears";
       this.syncAct4WorldFlags();
-      this.dialogue = STORY_CARDS.santa_gate_unlocked;
+      this.snowballToast = "All three ornaments! Santa's workshop is open!";
+      this.snowballToastTimer = 4;
     }
 
     this.setTrackedZone(this.pickRecommendedZone());

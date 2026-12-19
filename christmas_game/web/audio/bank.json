@@ -1,0 +1,61 @@
+{
+  "source": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854",
+  "instruments": {
+    "celesta": {
+      "label": "Celesta C5",
+      "sample": 386,
+      "hz": 1576.3,
+      "rate": 44100,
+      "loopStart": 8892,
+      "loopEnd": 9564
+    },
+    "glock": {
+      "label": "Glockenspiel D5",
+      "sample": 384,
+      "hz": 1856.2,
+      "rate": 44100,
+      "loopStart": 8309,
+      "loopEnd": 8760
+    },
+    "pizz": {
+      "label": "Pizz Violin E3",
+      "sample": 238,
+      "hz": 621.8,
+      "rate": 44100,
+      "loopStart": 5608,
+      "loopEnd": 5679
+    },
+    "strings": {
+      "label": "ensstringsc4",
+      "sample": 506,
+      "hz": 262.6,
+      "rate": 12000,
+      "loopStart": 6072,
+      "loopEnd": 20744
+    },
+    "horn": {
+      "label": "FRHORN00",
+      "sample": 470,
+      "hz": 230.3,
+      "rate": 22050,
+      "loopStart": 9224,
+      "loopEnd": 14582
+    },
+    "choir": {
+      "label": "Choir-F#41",
+      "sample": 497,
+      "hz": 365.8,
+      "rate": 12000,
+      "loopStart": 4,
+      "loopEnd": 19936
+    },
+    "sleigh": {
+      "label": "Sleigh Bells",
+      "sample": 61,
+      "hz": 1,
+      "rate": 44100,
+      "loopStart": 4569,
+      "loopEnd": 6714
+    }
+  }
+}

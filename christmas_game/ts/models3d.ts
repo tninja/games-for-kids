@@ -1,3 +1,4 @@
+import { Pieces } from "./pieces3d";
 import * as THREE from "three";
 import { createPlushFurTexture, createSmilingFaceTexture } from "./textures3d";
 
@@ -22,9 +23,35 @@ export interface SculptedCharacterRig {
   spinPart?: THREE.Object3D;
   flamePart?: THREE.Object3D;
   noseGlow?: THREE.Sprite;
+  deer?: { head: THREE.Group; ears: THREE.Mesh[]; tail: THREE.Mesh; smile: THREE.Mesh };
   armPart?: THREE.Object3D;
   eyeGroup?: THREE.Object3D;
   baseY: number;
+}
+
+function brushCoat(...materials: THREE.MeshStandardMaterial[]): void {
+  const fibers = createPlushFurTexture(false);
+  for (const mat of materials) {
+    mat.map = mat.bumpMap = fibers;
+    mat.bumpScale = 0.007;
+    mat.roughness = 0.87;
+    mat.metalness = 0;
+  }
+}
+
+function cheekFur(head: THREE.Group, saber: boolean): void {
+  const locks = new Pieces();
+  for (const side of [-1,1]) {
+    for (let i=0;i<3;i++) {
+      const size = saber ? 1 : 0.74;
+      const x = side*(0.37-i*0.017)*size;
+      const y = (0.032-i*0.065)*size;
+      locks.add(new THREE.ConeGeometry(0.073*size,0.218*size,7),
+        i===0 ? (saber ? 0xc28a58 : 0x343b49) : 0xfff6e9, x,y,saber ? 0.26 : 0.19,
+        -side*(1.42+i*0.35));
+    }
+  }
+  head.add(locks.mesh("Cheek fur",new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9})));
 }
 
 function makeMat(
@@ -114,6 +141,7 @@ export function createSculptedCharacter(
   let noseGlow: THREE.Sprite | undefined;
   let armPart: THREE.Object3D | undefined;
   let eyeGroup: THREE.Object3D | undefined;
+  let deer: SculptedCharacterRig["deer"];
   let tagY = 2.6;
   let tagLabel = "";
   let tagColor = "#ffd76a";
@@ -127,6 +155,7 @@ export function createSculptedCharacter(
       shadowR = 1.15;
       const fur = makeMat(0x8d5524);
       const belly = makeMat(0xc68642);
+      brushCoat(fur,belly);
       const antlerMat = makeMat(0x5c361e);
       const redScarf = makeMat(0xd92638);
 
@@ -136,6 +165,7 @@ export function createSculptedCharacter(
       body.castShadow = true;
       group.add(body);
 
+      const markings = new Pieces();
       for (const [lx, lz] of [
         [-0.3, 0.52],
         [0.3, 0.52],
@@ -146,7 +176,20 @@ export function createSculptedCharacter(
         leg.position.set(lx, 0.44, lz);
         leg.castShadow = true;
         group.add(leg);
+        markings.oval(0x442b32,lx,0.10,lz+0.03,0.128,0.105,0.16)
+          .add(new THREE.CylinderGeometry(0.107,0.11,0.08,10),0xffdfb1,lx,0.212,lz);
       }
+      markings.oval(0xf3d0a3,0,1.145,0.766,0.24,0.321,0.108)
+        .oval(0xffc338,0,1.534,0.921,0.10,0.092,0.091)
+        .oval(0x64372b,0,1.494,1,0.019,0.024,0.01);
+      for (const side of [-1,1]) {
+        for (let i=0;i<5;i++) {
+          const y = 0.12+0.095*(i%2);
+          const x = Math.sqrt(0.43**2-y**2);
+          markings.oval(0xf9cc95,side*x,1.15+y,-0.35+0.17*i,0.022,0.044,0.049);
+        }
+      }
+      group.add(markings.mesh("Hooves, spots and bell",new THREE.MeshStandardMaterial({vertexColors:true})));
 
       const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.42, 4, 10), fur);
       neck.position.set(0, 1.72, 0.58);
@@ -158,15 +201,21 @@ export function createSculptedCharacter(
       scarf.position.set(0, 1.65, 0.58);
       group.add(scarf);
 
+      const pivot = new THREE.Group();
+      pivot.position.set(0,2.08,0.78);
+      const features = new THREE.Group();
+      features.position.copy(pivot.position).negate();
+      pivot.add(features);
+      group.add(pivot);
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), fur);
       head.position.set(0, 2.08, 0.78);
       head.castShadow = true;
-      group.add(head);
+      features.add(head);
 
       const snout = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), belly);
       snout.scale.set(0.95, 0.8, 1.25);
       snout.position.set(0, 1.98, 1.12);
-      group.add(snout);
+      features.add(snout);
 
       // Famous glowing red nose!
       const nose = new THREE.Mesh(
@@ -174,7 +223,7 @@ export function createSculptedCharacter(
         makeMat(0xff1f34, { emissive: 0xff1122, emissiveIntensity: 1.8, roughness: 0.15 })
       );
       nose.position.set(0, 2.0, 1.44);
-      group.add(nose);
+      features.add(nose);
 
       if (glowTex) {
         const flare = new THREE.Sprite(
@@ -189,11 +238,11 @@ export function createSculptedCharacter(
         );
         flare.scale.set(1.5, 1.5, 1);
         flare.position.set(0, 2.0, 1.5);
-        group.add(flare);
+        features.add(flare);
         noseGlow = flare;
       }
 
-      eyeGroup = addEyes(group, 2.18, 1.08, 0.16, 0x3b82f6, 0.075);
+      eyeGroup = addEyes(features, 2.18, 1.08, 0.16, 0x3b82f6, 0.075);
 
       // Graceful curved branching antlers built with TubeGeometry
       for (const side of [-1, 1]) {
@@ -204,13 +253,42 @@ export function createSculptedCharacter(
         ]);
         const main = new THREE.Mesh(new THREE.TubeGeometry(antlerCurve, 10, 0.042, 6, false), antlerMat);
         main.castShadow = true;
-        group.add(main);
+        features.add(main);
         const tineCurve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(side * 0.32, 2.62, 0.72),
           new THREE.Vector3(side * 0.24, 2.86, 0.9)
         ]);
-        group.add(new THREE.Mesh(new THREE.TubeGeometry(tineCurve, 6, 0.03, 6, false), antlerMat));
+        features.add(new THREE.Mesh(new THREE.TubeGeometry(tineCurve, 6, 0.03, 6, false), antlerMat));
       }
+
+      const soft = new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.88});
+      const ears: THREE.Mesh[] = [];
+      const fringe = new Pieces();
+      for (const side of [-1,1]) {
+        const ear = new Pieces().oval(0x9e613c,0,0.13,0,0.105,0.20,0.066)
+          .oval(0xffb9a4,0,0.145,0.045,0.066,0.14,0.031).mesh("Deer ear",soft);
+        ear.position.set(side*0.30,0.12,-0.035);
+        pivot.add(ear);
+        ears.push(ear);
+        fringe.oval(0xfac99b,side*0.157,0.215,0.275,0.083,0.021,0.026,-side*0.21);
+        for (let i=0;i<3;i++) {
+          fringe.oval(0xffdfb1,side*(0.25+i*0.03),0.016-(i%2)*0.04,0.29-i*0.032,0.016,0.015,0.016);
+        }
+      }
+      for (let i=-1;i<=1;i++) {
+        fringe.oval(0xc88045,0.073*i,0.31,0.175,0.066,0.124,0.074,0.45-i*0.26);
+      }
+      pivot.add(fringe.mesh("Forelock and freckles",soft));
+      const smile = new Pieces();
+      for (const side of [-1,1]) {
+        smile.add(new THREE.TorusGeometry(0.065,0.014,6,12,Math.PI),0x492a1f,side*0.16,0.085,0.343);
+      }
+      const pleased = smile.mesh("Happy eyes",soft);
+      pivot.add(pleased);
+      const tail = new Pieces().oval(0xffedd7,0,0.08,-0.065,0.11,0.19,0.12).mesh("Deer tail",soft);
+      tail.position.set(0,1.34,-0.77);
+      group.add(tail);
+      deer = {head:pivot, ears, tail, smile:pleased};
       break;
     }
 
@@ -956,6 +1034,7 @@ export function createSculptedCharacter(
     spinPart,
     flamePart,
     noseGlow,
+    deer,
     armPart,
     eyeGroup,
     baseY: id === "grinch" ? 2.8 : 0
@@ -967,6 +1046,8 @@ export interface Saber3DRig {
   bodyGroup: THREE.Group;
   headGroup: THREE.Group;
   jawGroup: THREE.Group;
+  brows: THREE.Mesh[];
+  whiskers: THREE.Mesh[];
   earGroups: THREE.Group[];
   tail: THREE.Object3D;
   paws: THREE.Object3D[];
@@ -993,6 +1074,8 @@ export function createSculptedSaber(
   const fur = new THREE.MeshStandardMaterial({
     color: furTex ? 0xffffff : 0x9c6e44,
     map: furTex,
+    bumpMap: furTex,
+    bumpScale: 0.004,
     roughness: 0.84
   });
   const spotMat = makeMat(0x4b2e19, { roughness: 0.82 });
@@ -1097,6 +1180,7 @@ export function createSculptedSaber(
   head.castShadow = true;
   headGroup.add(head);
 
+  cheekFur(headGroup,true);
   // Fluffy plush cheek tufts
   for (const cx of [-0.28, 0.28]) {
     const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), cream);
@@ -1136,6 +1220,7 @@ export function createSculptedSaber(
   jawGroup.add(chin, tongue);
   headGroup.add(jawGroup);
 
+  const whiskers: THREE.Mesh[] = [];
   // Cute plush whiskers (3 on each cheek!)
   for (const side of [-1, 1]) {
     for (let w = -1; w <= 1; w += 1) {
@@ -1143,15 +1228,18 @@ export function createSculptedSaber(
       whisker.rotation.z = Math.PI / 2 + side * (0.14 + w * 0.15);
       whisker.rotation.y = side * -0.22;
       whisker.position.set(side * 0.28, -0.02 + w * 0.045, 0.52);
+      whiskers.push(whisker);
       headGroup.add(whisker);
     }
   }
 
+  const brows: THREE.Mesh[] = [];
   // Expressive plush eyebrows
   for (const side of [-1, 1]) {
     const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.11, 4, 6), spotMat);
     brow.rotation.z = Math.PI / 2 - side * 0.18;
     brow.position.set(side * 0.15, 0.25, 0.48);
+    brows.push(brow);
     headGroup.add(brow);
   }
 
@@ -1318,6 +1406,8 @@ export function createSculptedSaber(
     bodyGroup,
     headGroup,
     jawGroup,
+    brows,
+    whiskers,
     earGroups,
     tail,
     paws,
@@ -1338,6 +1428,7 @@ export interface Puppy3DRig {
   headGroup: THREE.Group;
   earGroups: THREE.Group[];
   tailSegments: THREE.Group[];
+  tongue: THREE.Mesh;
   paws: THREE.Object3D[];
   eyeGroup: THREE.Object3D;
   happyEyesGroup: THREE.Group;
@@ -1356,6 +1447,7 @@ export function createSculptedPuppy(
   // Faithful 3D-printed articulated flexi tuxedo look from John's after-school Puppy1/Puppy2 photos!
   const blackCoat = makeMat(0x1f242d, { roughness: 0.56, metalness: 0.08 });
   const whiteCoat = makeMat(0xf7f9fc, { roughness: 0.62 });
+  brushCoat(blackCoat,whiteCoat);
   const goldMat = makeMat(0xffd76a, {
     roughness: 0.28,
     metalness: 0.65,
@@ -1442,6 +1534,13 @@ export function createSculptedPuppy(
     headGroup.add(smileArc);
   }
 
+  cheekFur(headGroup,false);
+  const tongue = new Pieces().oval(0xf8768b,0,-0.03,0,0.045,0.059,0.026)
+    .oval(0xc84c65,0,-0.021,0.024,0.004,0.023,0.003).mesh("Tongue",
+      new THREE.MeshStandardMaterial({vertexColors:true}));
+  tongue.position.set(0,-0.082,0.397);
+  headGroup.add(tongue);
+
   // Pointed black ears with crisp white inner ears (matching Puppy1/Puppy2!)
   const earGroups: THREE.Group[] = [];
   for (const side of [-1, 1]) {
@@ -1461,9 +1560,10 @@ export function createSculptedPuppy(
   const puppyEyes = addEyes(headGroup, 0.06, 0.33, 0.115, 0xcce022, 0.072);
 
   const happyEyesGroup = new THREE.Group();
-  happyEyesGroup.position.set(0, 0.06, 0.36);
+  happyEyesGroup.position.set(0, 0.06, 0.405);
+  const eyeShine = makeMat(0xffe6b4);
   for (const side of [-1, 1]) {
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.015, 6, 12, Math.PI), noseMat);
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.012, 6, 12, Math.PI), eyeShine);
     arc.position.set(side * 0.115, -0.01, 0);
     happyEyesGroup.add(arc);
   }
@@ -1569,6 +1669,7 @@ export function createSculptedPuppy(
     headGroup,
     earGroups,
     tailSegments,
+    tongue,
     paws,
     eyeGroup: puppyEyes,
     happyEyesGroup,

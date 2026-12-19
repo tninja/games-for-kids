@@ -1,0 +1,15 @@
+Christmas Village instrument samples (GPL-2.0-only)
+
+TimGM6mb.sf2, copyright 2004 Tim Brechbill and 2010 David Bolton.
+Source: Debian timgm6mb-soundfont, /usr/share/sounds/sf2/TimGM6mb.sf2
+https://github.com/musescore/musescore-old/commit/90c33ef9d87b3f5ff92efd3b07d89eb455fb1fef
+
+On 2026-12-18 seven mono regions were extracted without changing their
+16-bit PCM data. The editable sources are the WAV files in this directory
+and bank.json (sample indices, original loop points and playback tuning).
+The optional bank.js transport embeds those same WAV files for local pages.
+The audio data is distributed under the GNU General Public License version 2,
+without warranty. See COPYING.txt. The project's code license is separate.
+To reproduce the selection from the original SoundFont, run
+python3 christmas_game/scripts/prepare_instruments.py /path/to/TimGM6mb.sf2
+then npm run build:christmas_game.

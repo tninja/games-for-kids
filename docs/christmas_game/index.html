@@ -19,7 +19,7 @@
           <img src="img/saber_side.jpg" alt="Saber the Plush Saber-Toothed Cat" class="hero-photo saber-photo" />
           <img src="img/puppy_belly.jpg" alt="John's After-School 3D Flexi Puppy" class="hero-photo puppy-photo" />
         </div>
-        <div class="pill">2026 CHRISTMAS 3D FPS RPG</div>
+        <div class="pill">2026 &bull; THE CHRISTMAS SYMPHONY</div>
         <h1>Operation Save Christmas</h1>
         <p class="lead">
           John, Luke, and Saber enter 3D Snowflake Village to rescue 4 Spirit Ornaments with Rudolph,
@@ -29,11 +29,12 @@
         <div class="controls-tip">
           Desktop (1P Default): <b>WASD / Arrows</b> move, <b>Drag or Q/R</b> look, <b>Space</b> tool, <b>Tab / C</b> swap John &amp; Luke, <b>E</b> interact, <b>F</b> dance, <b>V</b> camera, <b>T</b> sky weather, <b>M</b> toggle <b>2P Co-op</b> (P1 John: WASD+Space, P2 Luke: Arrows+Enter, or 2 Gamepads!).
           <br />
-          iPhone / iPad: Left joystick moves, drag sky to look, tap big festive buttons!
+          Touch: Move with the joystick and drag to look. In 2P, Luke follows your aim when you tap Luke: Throw.
         </div>
         <div class="title-actions">
           <button id="btnContinue" class="primary-btn continue-btn" type="button" hidden>Continue Saved Adventure</button>
-          <button id="btnStart" class="primary-btn" type="button">Start New Christmas Portal</button>
+          <button id="btnStart" class="primary-btn" type="button">New Game Solo</button>
+          <button id="btnStartCoop" class="primary-btn continue-btn" type="button">New Game Together (2P)</button>
         </div>
         <div class="quick-jump-row">
           <span class="quick-jump-label">Quick Jump:</span>
@@ -62,6 +63,11 @@
       </div>
     </section>
 
+    <div id="lightShow" class="light-show" hidden>
+      <span>John &amp; Luke's Christmas Symphony</span>
+      <button id="btnSkipShow" type="button" class="mini-btn">Skip</button>
+    </div>
+
     <!-- Grand Finale Celebration & Keepsake Card Overlay -->
     <section id="finaleScreen" class="overlay-screen" hidden>
       <div class="overlay-card finale-card">
@@ -73,9 +79,8 @@
         <div class="pill">MERRY CHRISTMAS 2026, JOHN &amp; LUKE!</div>
         <h2>The Grinch's Heart Grew THREE Sizes!</h2>
         <p class="lead">
-          Wearing a tiny Santa hat, the Grinch rode Santa's sleigh down to Snowflake Village Plaza!
-          John, Luke, Saber, Santa, Rudolph, Hippo, Tom &amp; Jerry, Charmander, Jigglypuff, Mewtwo,
-          and the Grinch lit up the family Christmas tree together!
+          John dug up the bells. Luke rang them. When those three notes played again,
+          the whole village lit up. You brought the magic of Christmas back together!
         </p>
         <div id="finaleStats" class="controls-tip">Christmas Saved! 4/4 Spirit Ornaments</div>
         <div class="note-row">
@@ -90,6 +95,7 @@
         <div class="title-actions">
           <button id="btnSaveKeepsake" class="primary-btn continue-btn" type="button">Save Keepsake Card PNG</button>
           <button id="btnFinaleCertificate" class="primary-btn" type="button">Save Certificate PNG</button>
+          <button id="btnReplayShow" class="primary-btn" type="button">Watch Again</button>
           <button id="btnFreeRoam" class="primary-btn" type="button">Explore Lit-Up Village</button>
         </div>
       </div>
@@ -141,6 +147,7 @@
         <div class="pill">SNOWFLAKE VILLAGE CHRISTMAS JUKEBOX</div>
         <h2>10 Holiday Songs &amp; Golden Bell Rhythm!</h2>
         <div class="album-section-title">Pick Any Christmas Song to Play Immediately</div>
+        <button type="button" class="mini-btn" id="btnAutoMusic">Follow the village music</button>
         <div id="jukeboxSongGrid" class="jukebox-song-grid"></div>
         <div class="album-section-title">Golden Bell Rhythm Beat Challenge (8 Beats!)</div>
         <div class="rhythm-box">
@@ -274,6 +281,8 @@
             <button id="btnChurch" class="mini-btn" type="button">Church</button>
             <button id="btnSeattle" class="mini-btn" type="button">Seattle</button>
             <button id="btnMcPark" class="mini-btn" type="button">MC Park</button>
+            <button id="btnQuality" class="mini-btn" type="button">Quality: Auto</button>
+            <button id="btnMotion" class="mini-btn" type="button">Motion: Full</button>
             <button id="btnCam" class="mini-btn" type="button">Cam: Normal</button>
             <button id="btnSong" class="mini-btn" type="button">Song: Rudolph</button>
             <button id="btnCheer" class="mini-btn" type="button">Cheer: EN</button>
@@ -301,6 +310,7 @@
           <button id="btnCombo" class="action-btn combo-btn" type="button" hidden>Squad Combo!</button>
           <button id="btnInteract" class="action-btn interact-btn" type="button" hidden>Interact (E)</button>
           <button id="btnSaber" class="action-btn saber-btn" type="button">Ask Saber (H)</button>
+          <button id="btnLuke" class="action-btn interact-btn" type="button" hidden>Luke: Throw</button>
           <button id="btnSwap" class="action-btn swap-btn" type="button">Swap Hero (C)</button>
           <button id="btnAction" class="action-btn primary-action-btn" type="button">Dig &amp; Toss Snow</button>
         </div>
@@ -312,6 +322,7 @@
       <div class="photo-bar">
         <div id="photoStatus" class="photo-status">2026 Christmas Photo Mode - Drag to frame, F dance, V zoom!</div>
         <div class="photo-actions">
+          <button id="btnPose" type="button" class="mini-btn" title="Switch pose">Pose: Wave</button>
           <button id="btnTakePhoto" class="primary-btn" type="button">Save Framed Photo PNG</button>
           <button id="btnExitPhoto" class="mini-btn" type="button">Exit Photo (P)</button>
         </div>
@@ -319,6 +330,7 @@
     </div>
   </div>
 
+  <script async src="audio/bank.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

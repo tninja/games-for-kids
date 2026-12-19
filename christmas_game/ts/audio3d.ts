@@ -1,7 +1,51 @@
+import { SoundStage, type ListenerPose } from "./spatialAudio";
+import { THEMES } from "./themes";
+import { Instruments } from "./instruments";
+import type { ChristmasFpsSimulation } from "./game";
+import { CHURCH_CHOIR_X, CHURCH_CHOIR_Z } from "./world";
+import { BEAT } from "./symphony";
 import type { SoundCue } from "./types";
 
 export class HolidayAudio {
   muted = false;
+  readonly instruments = new Instruments();
+  private stage?: SoundStage;
+  private output?: AudioNode;
+  private nextAmbience = 0;
+  private phrase?: GainNode;
+  private lastPhase = "";
+
+  update(sim: ChristmasFpsSimulation, ear: ListenerPose, limit: number): void {
+    if (!this.ctx || !this.stage) return;
+    this.stage.update(sim,ear,limit);
+    const t = this.ctx.currentTime;
+    if (sim.phase !== this.lastPhase) {
+      this.lastPhase = sim.phase;
+      this.phrase?.gain.setTargetAtTime(0,t,0.012);
+      this.nextAmbience = t;
+    }
+    if (this.muted || sim.phase !== "explore" || t<this.nextAmbience) return;
+    this.nextAmbience = t+0.4;
+    if (Math.hypot(ear.x-41,ear.z+3)<8) {
+      this.output = this.stage.route({x:41,y:1,z:-3,range:8});
+      this.tone(130+Math.random()*110,0.056,"triangle",0.036,t,65);
+      this.tone(580,0.037,"triangle",0.019,t+0.14,270);
+    } else if (sim.currentZone === "church_cupertino" && Math.hypot(ear.x-CHURCH_CHOIR_X,ear.z-CHURCH_CHOIR_Z)<14) {
+      this.nextAmbience = t+2.4;
+      this.output = this.stage.route({x:CHURCH_CHOIR_X,y:2,z:CHURCH_CHOIR_Z,range:14,important:true});
+      this.instruments.play(this.ctx,this.output,"choir",392,t,2.2,0.027);
+    } else if (sim.currentZone === "plaza" && Math.hypot(ear.x-sim.getPolarTrainPos().x,ear.z-sim.getPolarTrainPos().z)<12) {
+      this.output = this.stage.route({...sim.getPolarTrainPos(),y:2,range:12,track:"train"});
+      this.tone(94,0.1,"triangle",0.032,t,60);
+    }
+  }
+
+  dispose(): void {
+    this.stage?.dispose();
+    this.instruments.clear();
+    void this.ctx?.close?.().catch(()=>undefined);
+    this.ctx = null;
+  }
   private ctx: AudioContext | null = null;
   private bellStep = 0;
   private ambientGain: GainNode | null = null;
@@ -24,12 +68,14 @@ export class HolidayAudio {
     if (this.ctx && this.ctx.state === "suspended") {
       void this.ctx.resume().catch(() => undefined);
     }
+    if (this.ctx && !this.stage) this.stage = new SoundStage(this.ctx);
     this.ensureAmbientWind();
     this.syncMute();
     return this.ctx;
   }
 
   syncMute(): void {
+    this.stage?.mute(this.muted);
     if (this.ambientGain && this.ctx) {
       this.ambientGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.018, this.ctx.currentTime, 0.15);
     }
@@ -60,7 +106,7 @@ export class HolidayAudio {
 
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.stage?.master ?? this.ctx.destination);
       src.start();
       this.ambientGain = gain;
       this.ambientStarted = true;
@@ -72,9 +118,31 @@ export class HolidayAudio {
   play(cue: SoundCue): void {
     if (this.muted || !this.ctx) return;
     const now = this.ctx.currentTime;
+    this.output = this.stage?.route(cue.position) ?? this.ctx.destination;
+    if (cue.theme) {
+      this.phrase?.gain.setTargetAtTime(0,now,0.018);
+      const bus = this.ctx.createGain();
+      bus.connect(this.stage?.master ?? this.ctx.destination);
+      this.phrase = bus;
+      const voice = cue.theme==="john" ? "horn" : cue.theme==="luke" ? "pizz" : "celesta";
+      const start = now+(cue.kind==="relay_last" ? 0.55 : cue.kind==="relay_low" ? 0.25 : 0);
+      const output = this.output;
+      this.output = bus;
+      THEMES[cue.theme].forEach((midi,i)=>{
+        const hz = 440*2**((midi-69)/12);
+        const at = start+i*BEAT*0.5;
+        if (!this.instruments.play(this.ctx!,bus,voice,hz,at,0.34,0.1)) {
+          this.tone(hz,0.29,voice==="horn" ? "triangle" : "sine",0.062,at);
+        }
+      });
+      this.output = output;
+      if (cue.kind==="discover" || cue.kind==="quest_complete") return;
+    }
     switch (cue.kind) {
       case "step":
-        this.tone(180 + Math.random() * 40, 0.05, "triangle", 0.032, now);
+        if (cue.surface==="ice") this.tone(820,0.09,"sine",0.045,now,1210);
+        else if (cue.surface==="wood") this.tone(310,0.105,"triangle",0.07,now,125);
+        else this.tone(180 + Math.random() * 40, 0.07, "triangle", 0.075, now);
         break;
       case "swap":
         this.tone(440, 0.08, "sine", 0.09, now);
@@ -98,6 +166,17 @@ export class HolidayAudio {
         this.bellStep += 1;
         this.tone(freq, 0.34, "sine", 0.14, now);
         this.tone(freq * 2, 0.24, "triangle", 0.05, now);
+        break;
+      }
+      case "relay_low":
+      case "relay_high":
+      case "relay_last": {
+        const freq = cue.kind === "relay_low" ? 293.665 : 391.995;
+        const last = cue.kind === "relay_last";
+        if (!this.instruments.play(this.ctx,this.output,last ? "celesta" : "glock",freq,now,0.65,0.23)) {
+          this.tone(freq,0.46,"sine",0.16,now);
+          this.tone(freq*(last ? 3 : 2),0.23,"triangle",0.05,now);
+        }
         break;
       }
       case "bell_oops":
@@ -233,7 +312,7 @@ export class HolidayAudio {
       gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.output ?? this.ctx.destination);
       osc.start(startTime);
       osc.stop(startTime + duration + 0.02);
     } catch {

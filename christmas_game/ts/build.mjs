@@ -39,6 +39,22 @@ const outputs = new Map([
   ["style.css", fs.readFileSync(path.join(webDir, "style.css"))]
 ]);
 
+// Package PCM separately so opening index.html directly also works offline.
+const sounds = path.join(webDir, "audio");
+const bank = JSON.parse(fs.readFileSync(path.join(sounds,"bank.json"),"utf8")).instruments;
+for (const file of ["bank.json","NOTICE.txt","COPYING.txt"]) {
+  outputs.set("audio/"+file, fs.readFileSync(path.join(sounds,file)));
+}
+for (const name of ["celesta","glock","pizz","strings","horn","choir","sleigh"]) {
+  const wav = fs.readFileSync(path.join(sounds,name+".wav"));
+  outputs.set("audio/"+name+".wav",wav);
+  bank[name].data = wav.toString("base64");
+}
+outputs.set("audio/bank.js", Buffer.from("// TimGM6mb extracts - GPL-2.0-only. See NOTICE.txt and COPYING.txt.\n" +
+  "window.villageInstruments = " + JSON.stringify(bank) + ";\n"));
+const bytes = [...outputs].reduce((sum,[key,value])=>sum+(key.startsWith("audio/") ? value.length : 0),0);
+if (bytes > 1.5*1024*1024) throw new Error("Instrument bank exceeds 1.5 MiB");
+
 const expectedImages = [
   "christmas_tree.jpg",
   "saber_side.jpg",
@@ -80,6 +96,6 @@ for (const [name, content] of outputs) {
 
 console.log(
   check
-    ? "Christmas FPS 3D bundle, page, styles, and sanitized images are in sync."
+    ? "Christmas FPS 3D bundle, page, styles, local instruments, and sanitized images are in sync."
     : "Built docs/christmas_game (" + bundle.length + " bytes + " + expectedImages.length + " images)."
 );

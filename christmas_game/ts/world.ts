@@ -349,6 +349,8 @@ export function createInitialTargets(): InteractiveTarget[] {
     { id: "a5_cloud_2", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 2", x: -2.2, y: 4.3, z: -103.6, baseX: -2.2, baseY: 4.3, baseZ: -103.6, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "a5_cloud_3", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 3", x: 6.2, y: 3.3, z: -102.5, baseX: 6.2, baseY: 3.3, baseZ: -102.5, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "a5_cloud_4", zone: "mt_grinch", questId: "act5", kind: "grinch_cloud", label: "Grumpy Cloud 4", x: 2.2, y: 2.9, z: -101.8, baseX: 2.2, baseY: 2.9, baseZ: -101.8, radius: 1.65, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a5_invite", zone: "mt_grinch", questId: "act5", kind: "invitation", label: "Lost invitation", x: -1.8, y: 1.8, z: -100, radius: 1.6, visible: false, activated: false, revealed: false, pulseTimer: 0 },
+    { id: "a5_welcome", zone: "mt_grinch", questId: "act5", kind: "welcome_bell", label: "Welcome bell", x: 1.8, y: 3, z: -100, radius: 1.7, visible: false, activated: false, revealed: false, pulseTimer: 0 },
     { id: "a5_cannon", zone: "mt_grinch", questId: "act5", kind: "grinch_cannon", label: "Sneaky Snow-Cannon", x: 3.6, y: 2.2, z: -101.2, radius: 1.85, visible: false, activated: false, revealed: false, pulseTimer: 0 }
   ];
 }

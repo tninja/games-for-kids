@@ -22,6 +22,7 @@ import {
 } from "./keepsake";
 import { CHRISTMAS_SONGS, HolidayMusic } from "./music3d";
 import { CAMERA_PRESETS, ChristmasRenderer3D, SKY_THEMES } from "./renderer3d";
+import { canPose } from "./brotherPoses3d";
 import { HolidaySpeech, formatSpokenLine, getVoiceProfile } from "./speech";
 import {
   STORAGE_KEY,
@@ -33,7 +34,7 @@ import {
 } from "./storage";
 import { COMBO_LABELS, QUEST_META, SQUAD_LABELS, STORY_CARDS } from "./story";
 import type { PlayerSlot } from "../../foosball/ts/types";
-import type { FpsInput, ZoneId } from "./types";
+import type { FpsInput } from "./types";
 import {
   AIM_ASSIST_CONE,
   EXPLORABLE_VILLAGE_ZONES,
@@ -42,6 +43,11 @@ import {
   LANDMARKS,
   VILLAGE_RADIUS
 } from "./world";
+
+export { actionPose } from "./animation3d";
+export { THEMES, ANSWERS } from "./themes";
+export { locate } from "./spatialAudio";
+export { BEAT, FINALE_LENGTH, regionalScore } from "./symphony";
 
 export {
   AIM_ASSIST_CONE,
@@ -85,7 +91,7 @@ export {
 };
 
 function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
+  return typeof document === "undefined" ? null : document.getElementById(id) as T | null;
 }
 
 export class ChristmasFpsApp {
@@ -120,7 +126,6 @@ export class ChristmasFpsApp {
   private lookLastY = 0;
 
   private lastSpokenText = "";
-  private lastMusicPhase = "";
   private albumOpen = false;
   private mapOpen = false;
   private lastMapRenderKey = "";
@@ -135,7 +140,7 @@ export class ChristmasFpsApp {
   constructor() {
     this.sim = new ChristmasFpsSimulation();
     this.audio = new HolidayAudio();
-    this.music = new HolidayMusic();
+    this.music = new HolidayMusic(this.audio.instruments);
     this.speech = new HolidaySpeech();
     this.glCanvas = el<HTMLCanvasElement>("scene3d");
     this.hudCanvas = el<HTMLCanvasElement>("hud2d");
@@ -160,13 +165,15 @@ export class ChristmasFpsApp {
   destroy(): void {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     this.music.stop();
+    this.audio.dispose();
+    this.renderer.dispose();
     this.speech.stop();
   }
 
   private unlockAudioAndMusic(): void {
     const ctx = this.audio.unlock();
     this.music.unlock(ctx);
-    this.music.enabled = !this.audio.muted && this.music.enabled;
+    this.music.enabled = !this.audio.muted;
     this.music.start();
   }
 
@@ -180,6 +187,10 @@ export class ChristmasFpsApp {
     window.addEventListener("resize", () => this.handleResize());
 
     window.addEventListener("keydown", (ev) => {
+      if (this.sim.phase === "tree_finale") {
+        if (!this.sim.showingKeepsake && ev.code === "Escape") this.skipShow();
+        return;
+      }
       if (this.sim.foosballOpen) {
         if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(ev.code)) {
           ev.preventDefault();
@@ -214,7 +225,11 @@ export class ChristmasFpsApp {
 
       if (ev.code === "Tab" || ev.code === "KeyC") this.pulseSwap = true;
       if (ev.code === "Space") this.pulseAction = true;
-      if (ev.code === "Enter" || ev.code === "ShiftRight") this.pulseP2Action = true;
+      if (this.sim.coopMode && (this.sim.phase === "explore" || this.sim.phase === "grinch_showdown") &&
+          (ev.code === "Enter" || ev.code === "ShiftRight")) {
+        ev.preventDefault();
+        this.pulseP2Action = true;
+      }
       if (ev.code === "KeyE") this.pulseInteract = true;
       if (ev.code === "KeyF") this.pulseEmote = true;
       if (ev.code === "KeyB") {
@@ -225,7 +240,7 @@ export class ChristmasFpsApp {
         this.sim.petSaber();
         this.syncDom();
       }
-      if (ev.code === "KeyR") {
+      if (ev.code === "KeyR" && !ev.repeat && (!this.sim.coopMode || ev.shiftKey)) {
         this.sim.toggleSaberRide();
         this.syncDom();
       }
@@ -397,23 +412,26 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
-    el<HTMLButtonElement>("btnStart")?.addEventListener("click", () => {
+    const startAdventure = (together: boolean) => {
       this.unlockAudioAndMusic();
       clearSavedProgress();
       this.sim.resetForNewGame();
+      this.music.followVillage();
+      if (together) {
+        this.sim.setCoopMode(true);
+        this.sim.assistLuke = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+      }
       this.sim.startPrologue();
       this.syncDom();
-    });
+    };
+    el<HTMLButtonElement>("btnStart")?.addEventListener("click", () => startAdventure(false));
+    el<HTMLButtonElement>("btnStartCoop")?.addEventListener("click", () => startAdventure(true));
 
-    const launchQuickZone = (
-      jumpFn: () => void,
-      songId: "sonic_dash" | "sakura_bells" | "voxel_snow" | "jingle_bells" | "silent_night"
-    ) => {
+    const launchQuickZone = (jumpFn: () => void) => {
       this.unlockAudioAndMusic();
       const saved = loadSavedProgress();
       if (saved) this.sim.applySave(saved);
       jumpFn();
-      this.music.selectSong(songId);
       this.syncDom();
     };
     el<HTMLButtonElement>("btnTitleMap")?.addEventListener("click", () => {
@@ -427,22 +445,22 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
     el<HTMLButtonElement>("btnQuickSeattle")?.addEventListener("click", () => {
-      launchQuickZone(() => this.sim.visitSeattleSonic(), "sonic_dash");
+      launchQuickZone(() => this.sim.visitSeattleSonic());
     });
     el<HTMLButtonElement>("btnQuickFoster")?.addEventListener("click", () => {
-      launchQuickZone(() => this.sim.visitFosterCity(), "jingle_bells");
+      launchQuickZone(() => this.sim.visitFosterCity());
     });
     el<HTMLButtonElement>("btnQuickChurch")?.addEventListener("click", () => {
-      launchQuickZone(() => this.sim.visitChurchCupertino(), "silent_night");
+      launchQuickZone(() => this.sim.visitChurchCupertino());
     });
     el<HTMLButtonElement>("btnQuickJapan")?.addEventListener("click", () => {
-      launchQuickZone(() => this.sim.visitPokemonJapan(), "sakura_bells");
+      launchQuickZone(() => this.sim.visitPokemonJapan());
     });
     el<HTMLButtonElement>("btnQuickMc")?.addEventListener("click", () => {
-      launchQuickZone(() => this.sim.visitMinecraftPark(), "voxel_snow");
+      launchQuickZone(() => this.sim.visitMinecraftPark());
     });
     el<HTMLButtonElement>("btnQuickRink")?.addEventListener("click", () => {
-      launchQuickZone(() => this.sim.visitIceRink(), "jingle_bells");
+      launchQuickZone(() => this.sim.visitIceRink());
     });
 
     el<HTMLButtonElement>("btnEnterVillage")?.addEventListener("click", () => {
@@ -450,6 +468,12 @@ export class ChristmasFpsApp {
       this.sim.enterVillage();
       this.persistNow();
       this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnLuke")?.addEventListener("click", () => {
+      this.audio.unlock();
+      this.sim.assistLuke = true;
+      this.pulseP2Action = true;
     });
 
     el<HTMLButtonElement>("btnAction")?.addEventListener("click", () => {
@@ -501,8 +525,19 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnSong")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.audio.muted = false;
+      this.audio.syncMute();
       this.music.enabled = true;
       this.music.nextSong();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnQuality")?.addEventListener("click", () => {
+      const modes = ["auto","high","medium","low"] as const;
+      this.renderer.setQuality(modes[(modes.indexOf(this.renderer.quality.preference)+1)%modes.length]);
+      this.syncDom();
+    });
+    el<HTMLButtonElement>("btnMotion")?.addEventListener("click", () => {
+      this.renderer.reducedMotion = !this.renderer.reducedMotion;
       this.syncDom();
     });
 
@@ -645,6 +680,11 @@ export class ChristmasFpsApp {
       this.syncDom();
     });
 
+    el<HTMLButtonElement>("btnPose")?.addEventListener("click", () => {
+      this.renderer.poses.cycle(this.sim);
+      this.syncDom();
+    });
+
     el<HTMLButtonElement>("btnTakePhoto")?.addEventListener("click", () => {
       this.audio.unlock();
       this.renderer.render(this.sim);
@@ -674,7 +714,6 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnJapan")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.sim.visitPokemonJapan();
-      this.music.selectSong("sakura_bells");
       this.syncDom();
     });
 
@@ -687,7 +726,6 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnChurch")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.sim.visitChurchCupertino();
-      this.music.selectSong("silent_night");
       this.syncDom();
     });
 
@@ -744,6 +782,7 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnMapSong")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.audio.muted = false;
+      this.audio.syncMute();
       this.music.enabled = true;
       this.music.nextSong();
       this.syncDom();
@@ -811,11 +850,29 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnAlbumCertificate")?.addEventListener("click", exportCertHandler);
     el<HTMLButtonElement>("btnFinaleCertificate")?.addEventListener("click", exportCertHandler);
 
+    el<HTMLButtonElement>("btnAutoMusic")?.addEventListener("click", () => {
+      this.music.followVillage();
+      this.syncDom();
+    });
+    el<HTMLButtonElement>("btnSkipShow")?.addEventListener("click", () => this.skipShow());
+    el<HTMLButtonElement>("btnReplayShow")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.replayFinale();
+      this.music.update(this.sim);
+      this.syncDom();
+    });
     el<HTMLButtonElement>("btnFreeRoam")?.addEventListener("click", () => {
       this.audio.unlock();
       this.sim.returnToPlazaCelebration();
+      this.music.update(this.sim);
       this.syncDom();
     });
+  }
+
+  private skipShow(): void {
+    this.sim.skipFinale();
+    this.music.update(this.sim);
+    this.syncDom();
   }
 
   private handleResize(): void {
@@ -1002,7 +1059,7 @@ export class ChristmasFpsApp {
       if (this.keys.has("KeyD")) strafe += 1;
       if (this.keys.has("KeyA")) strafe -= 1;
       if (this.keys.has("KeyQ")) turnDelta -= turnRate;
-      if (this.keys.has("KeyR")) turnDelta += turnRate;
+      if (this.keys.has("KeyR") && !this.keys.has("ShiftLeft") && !this.keys.has("ShiftRight")) turnDelta += turnRate;
 
       if (this.keys.has("ArrowUp")) p2Forward += 1;
       if (this.keys.has("ArrowDown")) p2Forward -= 1;
@@ -1069,42 +1126,34 @@ export class ChristmasFpsApp {
   }
 
   private loop = (now: number): void => {
-    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+    const elapsed = Math.max(0.001, (now - this.lastTime) / 1000);
+    this.renderer.recordFrame(elapsed);
+    const dt = Math.min(0.05, elapsed);
     this.lastTime = now;
 
     const input = this.sampleInput(dt);
-    this.sim.step(dt, input);
+    const inFinale = this.sim.phase === "tree_finale";
+    this.sim.step(inFinale ? elapsed : dt, input);
+    if (!inFinale && this.sim.phase === "tree_finale") {
+      this.speech.stop();
+      this.keys.clear();
+      this.albumOpen = this.mapOpen = false;
+    }
 
     if (this.sim.saveDirty) {
       this.persistNow();
     }
 
+    const budget = this.renderer.quality.budget;
+    this.audio.instruments.limit = budget.voices;
+    this.audio.update(this.sim,this.renderer.listener,budget.sources);
     for (const cue of this.sim.drainSounds()) {
       this.audio.play(cue);
-    }
-
-    this.music.setBossTempo(this.sim.phase === "grinch_showdown");
-    const phaseKey = this.sim.phase === "tree_finale" ? "tree_finale" : this.sim.currentZone;
-    if (phaseKey !== this.lastMusicPhase) {
-      if (phaseKey === "tree_finale") {
-        this.music.selectSong("we_wish");
-      } else if (phaseKey === "jingle_square") {
-        this.music.selectSong(this.sim.questAStage === "complete" ? "hippo_song" : "rudolph");
-      } else if (phaseKey === "ice_cavern") {
-        this.music.selectSong("sakura_bells");
-      } else if (phaseKey === "santas_workshop") {
-        this.music.selectSong("santa_claus");
-      } else if (phaseKey === "seattle_sonic") {
-        this.music.selectSong("sonic_dash");
-      } else if (phaseKey === "minecraft_park") {
-        this.music.selectSong("voxel_snow");
-      } else if (phaseKey === "church_cupertino") {
-        this.music.selectSong("silent_night");
+      if (cue.kind.startsWith("relay_") || cue.kind === "quest_complete" || cue.kind === "discover") {
+        this.music.duck(cue.kind === "relay_last" ? 2.1 : cue.theme ? 1.45 : 0.72);
       }
-      this.lastMusicPhase = phaseKey;
     }
-    this.music.tick();
-
+    this.music.update(this.sim, window.speechSynthesis?.speaking);
     if (this.sim.foosballOpen && this.foosball) {
       this.foosball.stepAndRender(dt);
       this.syncFoosballDom();
@@ -1129,7 +1178,9 @@ export class ChristmasFpsApp {
 
     if (titleScreen) titleScreen.hidden = snap.phase !== "title";
     if (prologueScreen) prologueScreen.hidden = snap.phase !== "prologue";
-    if (finaleScreen) finaleScreen.hidden = snap.phase !== "tree_finale";
+    if (finaleScreen) finaleScreen.hidden = !this.sim.showingKeepsake;
+    const show = el<HTMLElement>("lightShow");
+    if (show) show.hidden = snap.phase !== "tree_finale" || this.sim.showingKeepsake;
     if (exploreHud) {
       exploreHud.hidden =
         snap.photoMode ||
@@ -1177,6 +1228,13 @@ export class ChristmasFpsApp {
     const photoOverlay = el<HTMLElement>("photoOverlay");
     if (photoOverlay) {
       photoOverlay.hidden = !snap.photoMode;
+      const pose = el<HTMLButtonElement>("btnPose");
+      if (pose && snap.photoMode) {
+        pose.hidden = !canPose(this.sim);
+        pose.disabled = this.sim.emoteTimer>0;
+        const label = "Pose: " + this.renderer.poses.label;
+        if (pose.textContent!==label) pose.textContent = label;
+      }
     }
 
     const continueBtn = el<HTMLButtonElement>("btnContinue");
@@ -1239,6 +1297,15 @@ export class ChristmasFpsApp {
       }
     }
 
+    const quality = el<HTMLButtonElement>("btnQuality");
+    const motion = el<HTMLButtonElement>("btnMotion");
+    if (quality) {
+      const q = this.renderer.quality;
+      const label = "Quality: " + (q.preference === "auto" ? "Auto / " : "") + q.level;
+      if (quality.textContent !== label) quality.textContent = label;
+    }
+    const motionLabel = this.renderer.reducedMotion ? "Motion: Gentle" : "Motion: Full";
+    if (motion && motion.textContent !== motionLabel) motion.textContent = motionLabel;
     const camBtn = el<HTMLButtonElement>("btnCam");
     if (camBtn) {
       const camLabel = CAMERA_PRESETS[this.renderer.cameraPreset].label;
@@ -1266,10 +1333,10 @@ export class ChristmasFpsApp {
     const rideSaberBtn = el<HTMLButtonElement>("btnRideSaber");
     if (rideSaberBtn) {
       const label = snap.saberTandemRide
-        ? "Hop Off Tandem (R)"
+        ? "Hop Off Tandem (Shift+R)"
         : snap.saberRideActive
           ? "Hop Off Saber (R)"
-          : "Ride Saber (R)";
+          : snap.coopMode ? "Ride Saber (Shift+R)" : "Ride Saber (R)";
       if (rideSaberBtn.textContent !== label) rideSaberBtn.textContent = label;
     }
 
@@ -1346,7 +1413,7 @@ export class ChristmasFpsApp {
     const heroBadge = el<HTMLElement>("heroBadge");
     if (heroBadge) {
       const label = snap.coopMode
-        ? "2P CO-OP: JOHN (WASD+Space) + LUKE (Arrows+Enter)"
+        ? (this.sim.assistLuke ? "2P: John digs + Luke throws" : "2P: John (WASD+Space) + Luke (Arrows+Enter)")
         : snap.activeHero === "john"
           ? "JOHN - Star Scout"
           : "LUKE - Buddy Captain";
@@ -1354,6 +1421,8 @@ export class ChristmasFpsApp {
       heroBadge.dataset.hero = snap.activeHero;
     }
 
+    const luke = el<HTMLButtonElement>("btnLuke");
+    if (luke) luke.hidden = !snap.coopMode || (snap.phase !== "explore" && snap.phase !== "grinch_showdown");
     const swapBtn = el<HTMLButtonElement>("btnSwap");
     if (swapBtn) {
       swapBtn.hidden =
@@ -1521,6 +1590,12 @@ export class ChristmasFpsApp {
   }
 
   private renderJukeboxContent(snap: ReturnType<ChristmasFpsSimulation["getSnapshot"]>): void {
+    const auto = el<HTMLButtonElement>("btnAutoMusic");
+    if (auto) {
+      if (auto.disabled !== this.music.automatic) auto.disabled = this.music.automatic;
+      const text = auto.disabled ? "Following village music" : "Follow village music";
+      if (auto.textContent !== text) auto.textContent = text;
+    }
     const grid = el<HTMLElement>("jukeboxSongGrid");
     const activeId = this.music.currentSong.id;
     if (grid && activeId !== this.lastJukeboxSongId) {
@@ -1535,6 +1610,7 @@ export class ChristmasFpsApp {
           if (!songId) return;
           this.unlockAudioAndMusic();
           this.audio.muted = false;
+          this.audio.syncMute();
           this.music.enabled = true;
           this.music.selectSong(songId);
           this.lastJukeboxSongId = "";
@@ -1601,18 +1677,6 @@ export class ChristmasFpsApp {
     this.lastMapRenderKey = renderKey;
     grid.innerHTML = "";
 
-    const zoneSongMap: Partial<
-      Record<ZoneId, "sonic_dash" | "sakura_bells" | "voxel_snow" | "silent_night" | "jingle_bells" | "rudolph" | "santa_claus">
-    > = {
-      seattle_sonic: "sonic_dash",
-      ice_cavern: "sakura_bells",
-      minecraft_park: "voxel_snow",
-      church_cupertino: "silent_night",
-      jingle_square: "rudolph",
-      santas_workshop: "santa_claus",
-      foster_city: "jingle_bells"
-    };
-
     for (const zId of EXPLORABLE_VILLAGE_ZONES) {
       const spec = LANDMARK_BY_ID[zId];
       const visited = snap.discoveredZones.includes(zId);
@@ -1626,8 +1690,6 @@ export class ChristmasFpsApp {
       btn.addEventListener("click", () => {
         this.unlockAudioAndMusic();
         this.sim.visitZone(zId);
-        const song = zoneSongMap[zId];
-        if (song) this.music.selectSong(song);
         this.mapOpen = false;
         this.persistNow();
         this.syncDom();
@@ -1646,7 +1708,6 @@ export class ChristmasFpsApp {
     rinkBtn.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.sim.visitIceRink();
-      this.music.selectSong("jingle_bells");
       this.mapOpen = false;
       this.syncDom();
     });

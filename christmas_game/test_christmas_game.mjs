@@ -119,6 +119,9 @@ function completeQuestB(sim) {
   aimAndShootTarget(sim, "qb_lever");
   assert.equal(sim.questBStage, "peace_table");
 
+  aimAndShootTarget(sim, "qb_peace_table");
+  assert.ok(sim.cheeseServed && !sim.milkServed);
+  sim.swapHero();
   const table = sim.targets.find((t) => t.id === "qb_peace_table");
   sim.x = table.x;
   sim.z = table.z + 2.5;
@@ -160,7 +163,7 @@ function completeQuestC(sim, testDecoy = false) {
 }
 
 // 1. Build sync, ASCII check, and docs/index.html launch link
-execFileSync(process.execPath, ["christmas_game/ts/build.mjs", "--check"], { stdio: "pipe" });
+execFileSync(process.execPath, ["christmas_game/ts/build.mjs", "--check"], { stdio: "inherit" });
 const appJs = fs.readFileSync("docs/christmas_game/app.js", "utf8");
 for (let i = 0; i < appJs.length; i += 1) {
   assert.ok(appJs.charCodeAt(i) <= 127, `Non-ASCII byte in app.js at ${i}`);
@@ -253,6 +256,7 @@ for (const name of [
   assert.equal(sim.grinchRound, 1);
   assert.equal(sim.grumpyMeter, 100);
 
+  for (let i = 1; i <= 3; ++i) walkAndScanTarget(sim, "a5_cloud_" + i);
   // Act 5 Round 1: pop 3 clouds -> Combo 1 -> Grumpy Meter 66
   aimAndShootTarget(sim, "a5_cloud_1");
   aimAndShootTarget(sim, "a5_cloud_2");
@@ -283,7 +287,12 @@ for (const name of [
   aimAndShootTarget(sim, "a5_cloud_2");
   aimAndShootTarget(sim, "a5_cloud_3");
   aimAndShootTarget(sim, "a5_cloud_4");
-  assert.equal(sim.comboReadyIndex, 3, "Round 3 clouds cleared should ready Combo 3");
+  assert.equal(sim.comboReadyIndex, 0);
+  assert.equal(sim.invitationStage, "letter");
+  walkAndScanTarget(sim, "a5_invite");
+  assert.equal(sim.invitationStage, "bell");
+  aimAndShootTarget(sim, "a5_welcome");
+  assert.equal(sim.comboReadyIndex, 3, "The invitation and welcome bell ready Combo 3");
   sim.step(0.02, { comboIndex: 3 });
 
   assert.equal(sim.grumpyMeter, 0);
@@ -1953,4 +1962,865 @@ for (const name of [
   }
 }
 
-console.log("All Christmas 3D FPS Milestone 3 (Full 5-Act + 3D Upgrade) headless tests passed!");
+// 38. One swing, one bell. Exercise independent P2 aim and real projectile travel.
+{
+  const sim = new ChristmasFpsSimulation();
+  const renderer = new ChristmasRenderer3D(null);
+  const target = id => sim.targets.find(t => t.id === id);
+  const wait = (n = 16) => { for (let i = 0; i < n; ++i) sim.step(0.04, {}); };
+  const luke = (id, wrong = false) => {
+    const t = target(id);
+    assert.ok(t.visible && !t.activated, id);
+    wait();
+    Object.assign(sim.brotherPose, { x: t.x, z: t.z + 6, yaw: 0 });
+    sim.step(0.01, {});
+    assert.equal(sim.p2AimTargetId, id, "Luke should lock " + id);
+    sim.step(0.02, { p2Action: true });
+    wait();
+    assert.equal(t.activated, !wrong, id);
+    assert.equal(sim.activeHero, "john");
+    assert.equal(sim.getSnapshot().turnPrompt, null);
+  };
+  sim.enterVillage();
+  sim.setCoopMode(true);
+  sim.visitZone("jingle_square");
+  wait();
+  sim.step(0.02, { action: true });
+  assert.equal(sim.countDone("snow_mound"), 1);
+  assert.ok(target("qa_bell_1").visible && !target("qa_bell_2").visible);
+  wait();
+  sim.brotherPose.x = target("qa_bell_1").x;
+  sim.brotherPose.z = target("qa_bell_1").z + 6;
+  sim.brotherPose.yaw = 0;
+  sim.step(0.02, {});
+  renderer.render(sim);
+  assert.equal(sim.p2AimTargetId, "qa_bell_1");
+  assert.ok(renderer.festival.luke.visible);
+  luke("qa_bell_1");
+  for (const t of sim.targets.filter(t => t.kind === "snow_mound" && !t.activated)) walkAndScanTarget(sim, t.id);
+  sim.askSaberForHint();
+  assert.doesNotMatch(sim.dialogue.text, /swap|switch/i);
+  luke("qa_bell_3", true);
+  assert.equal(sim.bellNextOrder, 2);
+  assert.ok(target("qa_bell_1").activated);
+  luke("qa_bell_2");
+  luke("qa_bell_3");
+  assert.equal(sim.questAStage, "complete");
+  assert.deepEqual(sim.drainSounds().filter(c => c.kind.startsWith("relay_")).map(c => c.kind),
+    ["relay_low", "relay_high", "relay_last"]);
+
+  // 39. Milk first, then cheese. Alternate partners at every lantern and gear.
+  walkAndScanTarget(sim, "qb_track_1");
+  walkAndScanTarget(sim, "qb_track_2");
+  sim.step(0.02, { interact: true });
+  assert.ok(sim.milkServed && !sim.cheeseServed);
+  luke("qb_lever");
+  luke("qb_peace_table");
+  assert.equal(sim.questBStage, "complete");
+  sim.visitZone("ice_cavern");
+  for (const n of [2, 3, 1]) {
+    luke("qc_lantern_" + n);
+    walkAndScanTarget(sim, "qc_rune_" + n);
+    renderer.render(sim);
+    assert.equal(renderer.psychicBridgeGroup.children.filter(c => c.visible).length, n === 1 ? 4 : n - 1);
+  }
+  walkAndScanTarget(sim, "qc_star_real");
+  sim.step(0.02, { interact: true });
+  assert.ok(sim.santaGateUnlocked);
+  for (const n of [1, 2, 3]) {
+    walkAndScanTarget(sim, "a4_gear_" + n);
+    luke("a4_latch_" + n);
+  }
+  luke("a4_latch_4");
+  assert.equal(sim.act4Stage, "ready_takeoff");
+  sim.step(0.02, { interact: true });
+  wait(70);
+  assert.equal(sim.phase, "grinch_showdown");
+  assert.equal(sim.p2AimTargetId, null, "Unmarked clouds cannot be locked");
+  for (const n of [1, 2, 3]) {
+    walkAndScanTarget(sim, "a5_cloud_" + n);
+    luke("a5_cloud_" + n);
+  }
+  sim.step(0.02, { comboIndex: 1 });
+  for (const n of [1, 2, 3]) luke("a5_cloud_" + n);
+  assert.equal(sim.comboReadyIndex, 0);
+  walkAndScanTarget(sim, "a5_cannon");
+  sim.step(0.02, { comboIndex: 2 });
+  for (const n of [1, 2, 3, 4]) luke("a5_cloud_" + n);
+  assert.equal(sim.triggerSquadCombo(3), false);
+  walkAndScanTarget(sim, "a5_invite");
+  luke("a5_welcome");
+  sim.step(0.02, { comboIndex: 3 });
+  assert.equal(sim.phase, "tree_finale");
+  assert.equal(sim.exportSave(true, false).finaleUnlocked, true);
+  assert.equal(sim.showingKeepsake, false);
+
+  // 40. Muted playback, framing in both orientations, skip, replay and reward idempotence.
+  const { BEAT, FINALE_LENGTH } = ChristmasGame;
+  sim.step(1.1);
+  assert.equal(sim.finaleSeconds, 0);
+  for (const [width, height] of [[375, 812], [812, 375]]) {
+    renderer.resize(width, height);
+    for (const beat of [0, 2, 6, 12, 18, 22, 24]) {
+      sim.finaleSeconds = beat * BEAT;
+      renderer.render(sim);
+      renderer.camera.updateMatrixWorld();
+      for (const actor of [renderer.activeHeroGroup, renderer.brotherGroup]) {
+        assert.ok(actor.visible);
+        const face = actor.position.clone();
+        face.y += 1.72;
+        face.project(renderer.camera);
+        assert.ok(Math.abs(face.x) < 0.94 && Math.abs(face.y) < 0.88 && face.z < 1, "Faces must stay on screen");
+      }
+      if (beat >= 22) {
+        const star = renderer.treeStar.position.clone().project(renderer.camera);
+        assert.ok(Math.abs(star.x) < 0.9 && Math.abs(star.y) < 0.92);
+      }
+    }
+  }
+  sim.step(BEAT + 0.01);
+  assert.equal(sim.showingKeepsake, true);
+  sim.replayFinale();
+  assert.equal(sim.finaleSeconds, 0);
+  sim.step(2);
+  sim.skipFinale();
+  assert.equal(sim.finaleSeconds, FINALE_LENGTH);
+  assert.equal(sim.ornamentsCollected.size, 4);
+  sim.returnToPlazaCelebration();
+  assert.equal(sim.showingKeepsake, false);
+  assert.equal(sim.phase, "explore");
+  sim.resetForNewGame();
+  assert.ok(!sim.coopMode && !sim.milkServed && !sim.cheeseServed);
+}
+
+// 41. Exercise the actual music scheduler against a deterministic Web Audio clock.
+{
+  const sim = new ChristmasFpsSimulation();
+  sim.enterVillage();
+  const { regionalScore, BEAT, FINALE_LENGTH } = ChristmasGame;
+  assert.equal(regionalScore(sim).parts, 0);
+  sim.ornamentsCollected.add("ornament_star");
+  assert.equal(regionalScore(sim).parts, 2);
+  sim.ornamentsCollected.add("ornament_bell");
+  assert.equal(regionalScore(sim).parts, 6);
+  sim.ornamentsCollected.add("ornament_ribbon");
+  assert.equal(regionalScore(sim).parts, 7);
+  const clock = {
+    currentTime: 0, state: "running", destination: {}, notes: [],
+    createGain() {
+      return { connect() {}, gain: {
+        setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {},
+        exponentialRampToValueAtTime() {}, cancelScheduledValues() {}
+      } };
+    },
+    createOscillator() {
+      return { connect() {}, stop() {}, frequency: { setValueAtTime(hz) { this.hz = hz; } },
+        start(at) { clock.notes.push({ hz: this.frequency.hz, at }); } };
+    }
+  };
+  const music = new HolidayMusic();
+  music.unlock(clock);
+  music.start();
+  function play(seconds) {
+    const n = Math.round(seconds * 50);
+    for (let i = 0; i < n; ++i) {
+      clock.currentTime += 0.02;
+      sim.step(0.02, {});
+      music.update(sim);
+    }
+  }
+  play(4);
+  assert.equal(music.currentSong.id, "we_wish");
+  sim.visitZone("foster_city");
+  play(4);
+  assert.equal(music.currentSong.id, "jingle_bells");
+  music.selectSong("silent_night");
+  sim.visitZone("cheese_cabin");
+  play(4);
+  assert.equal(music.currentSong.id, "silent_night");
+  music.followVillage();
+  play(4);
+  assert.equal(music.currentSong.id, "frosty");
+  music.update(sim, true);
+  assert.ok(music.volume < 0.4);
+  music.selectSong("we_wish");
+  play(1);
+  sim.phase = "tree_finale";
+  const start = clock.currentTime - sim.finaleSeconds;
+  clock.notes.length = 0;
+  music.update(sim);
+  play(1.1 + 10.8);
+  assert.ok(!sim.showingKeepsake);
+  const opening = clock.notes.slice(0, 6).filter((_, i) => i % 2 === 0);
+  assert.deepEqual(opening.map(n => Math.round(n.hz)), [294, 392, 392]);
+  assert.ok(Math.abs(opening[2].at - start - BEAT * 2) < 0.0001);
+  assert.ok(clock.notes.some(n => Math.abs(n.at - start - BEAT * 22) < 0.0001 && Math.round(n.hz) === 392));
+  assert.ok(clock.notes.every(n => n.at < start + FINALE_LENGTH));
+  play(0.1);
+  assert.ok(sim.showingKeepsake);
+  sim.replayFinale();
+  music.update(sim);
+  assert.equal(sim.finaleSeconds, 0);
+  sim.skipFinale();
+  music.update(sim);
+  assert.equal(music.mode, "card");
+  sim.returnToPlazaCelebration();
+  play(3);
+  assert.ok(!music.automatic);
+  assert.equal(music.currentSong.id, "we_wish");
+  music.enabled = false;
+  clock.notes.length = 0;
+  play(1);
+  assert.equal(clock.notes.length, 0);
+}
+
+// 42. Luke's touch assist follows the shared camera until independent controls resume.
+{
+  const sim = new ChristmasFpsSimulation();
+  sim.enterVillage();
+  sim.setCoopMode(true);
+  sim.assistLuke = true;
+  sim.visitZone("jingle_square");
+  sim.step(0.04, { action: true });
+  for (let i = 0; i < 20; ++i) sim.step(0.04, {});
+  assert.equal(sim.p2AimTargetId, "qa_bell_1");
+  sim.step(0.04, { p2Action: true });
+  for (let i = 0; i < 20; ++i) sim.step(0.04, {});
+  assert.equal(sim.bellNextOrder, 2);
+  sim.step(0.02, { p2TurnDelta: 0.1 });
+  assert.equal(sim.assistLuke, false);
+  const html = fs.readFileSync("docs/christmas_game/index.html", "utf8");
+  for (const id of ["btnStartCoop", "btnLuke", "btnSkipShow", "btnReplayShow", "btnAutoMusic"]) {
+    assert.ok(html.includes('id="' + id + '"') && appJs.includes('"' + id + '"'));
+  }
+}
+
+// 43. Wire the real UI event handlers to minimal button doubles without creating a WebGL context.
+{
+  const app = new ChristmasGame.ChristmasFpsApp();
+  const buttons = {};
+  for (const id of ["btnStartCoop", "btnEnterVillage", "btnLuke", "btnQuality", "btnMotion", "btnSkipShow", "btnReplayShow",
+    "btnFreeRoam", "btnAutoMusic", "lightShow", "finaleScreen", "btnSwap", "btnTurnSwap"]) {
+    buttons[id] = { addEventListener(name, fn) { this[name] = fn; } };
+  }
+  globalThis.document = { getElementById: id => buttons[id] ?? null };
+  globalThis.window = { addEventListener() {}, matchMedia: () => ({ matches: true }), devicePixelRatio: 2 };
+  try {
+    app.bindEvents();
+    buttons.btnStartCoop.click();
+    buttons.btnEnterVillage.click();
+    assert.equal(app.sim.phase, "explore");
+    assert.ok(app.sim.coopMode && app.sim.assistLuke && buttons.btnSwap.hidden && buttons.btnTurnSwap.hidden);
+    assert.equal(buttons.btnLuke.hidden, false);
+    for (const expected of ["high","medium","low","auto"]) {
+      buttons.btnQuality.click();
+      assert.equal(app.renderer.quality.preference,expected);
+    }
+    const originalMotion = app.renderer.reducedMotion;
+    buttons.btnMotion.click();
+    assert.equal(app.renderer.reducedMotion,!originalMotion);
+    buttons.btnLuke.click();
+    assert.ok(app.sampleInput(0.02).p2Action);
+    app.music.selectSong("frosty");
+    buttons.btnAutoMusic.click();
+    assert.ok(app.music.automatic);
+    app.sim.phase = "tree_finale";
+    app.syncDom();
+    assert.ok(!buttons.lightShow.hidden && buttons.finaleScreen.hidden);
+    buttons.btnSkipShow.click();
+    assert.ok(buttons.lightShow.hidden && !buttons.finaleScreen.hidden);
+    buttons.btnReplayShow.click();
+    assert.ok(!buttons.lightShow.hidden && buttons.finaleScreen.hidden);
+    buttons.btnSkipShow.click();
+    buttons.btnFreeRoam.click();
+    assert.equal(app.sim.phase, "explore");
+    assert.ok(buttons.lightShow.hidden && buttons.finaleScreen.hidden);
+    const mock = { shadowMap: { enabled: true }, setPixelRatio(v) { this.ratio = v; } };
+    app.renderer.renderer = mock;
+    for (let frame = 0; frame < 90; ++frame) app.renderer.recordFrame(0.045);
+    assert.ok(!mock.shadowMap.enabled && mock.ratio === 1.25);
+  } finally {
+    app.destroy();
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+}
+
+// 44. Weather presets preserve distinct night, daylight and storm lighting.
+{
+  const sim = new ChristmasFpsSimulation();
+  const view = new ChristmasRenderer3D(null);
+  sim.enterVillage();
+  const colors = new Set();
+  for (const sky of ["sunny_day","rainbow_blizzard","starlight"]) {
+    view.setSkyTheme(sky);
+    colors.add(view.moonLight.color.getHex());
+  }
+  assert.equal(colors.size,3);
+  assert.equal(view.moonLight.color.getHex(),0xbad8ff);
+
+  // 45. Per-window glow follows the score. Aiming icons are excluded from bloom.
+  sim.phase = "tree_finale";
+  sim.finaleSeconds = 14*ChristmasGame.BEAT;
+  view.render(sim);
+  assert.ok(view.windowGlows[0].material.opacity > view.windowGlows[3].material.opacity);
+  assert.ok(view.windowPools[0].opacity > view.windowPools[3].opacity);
+  assert.ok(view.windowGlows.every(w=>view.emitters.includes(w)));
+  assert.ok(!view.emitters.includes(view.festival.john));
+
+  // 46. Automatic quality drops progressively, ignores pauses and honors overrides.
+  const frames = (n,seconds) => { for (let i=0;i<n;i++) view.recordFrame(seconds); };
+  frames(300,1);
+  assert.equal(view.quality.level,"high");
+  frames(45,0.045);
+  assert.equal(view.quality.level,"medium");
+  frames(75,0.045);
+  assert.equal(view.quality.level,"low");
+  frames(900,0.016);
+  assert.equal(view.quality.level,"medium");
+  view.setQuality("high");
+  frames(150,0.05);
+  assert.equal(view.quality.level,"high");
+
+  // 47. Reflective materials share one sky. Only near-camera high ice transmits.
+  view.materials.update("high",true);
+  assert.ok(view.materials.crystal.transmission>0);
+  assert.equal(view.materials.gold.envMap,view.materials.crystal.envMap);
+  view.materials.update("medium",true);
+  assert.equal(view.materials.crystal.transmission,0);
+  view.materials.update("low",false);
+  assert.equal(view.materials.gold.envMap,null);
+
+  // 48. Only thawed, unfinished runes have an active trail.
+  sim.phase = "explore";
+  sim.visitZone("ice_cavern");
+  const lantern = sim.targets.find(t=>t.id==="qc_lantern_2");
+  sim.handleSnowballHit(lantern);
+  view.render(sim);
+  assert.deepEqual(view.atmosphere.routes.map(p=>p.visible),[false,true,false]);
+  sim.targets.find(t=>t.id==="qc_rune_2").activated=true;
+  view.render(sim);
+  assert.ok(view.atmosphere.routes.every(p=>!p.visible));
+
+  // 49. Dynamic meshes reuse the shared metal and release reflection resources.
+  const bell = view.targetMeshes.get("qa_bell_1").group;
+  assert.equal(bell.getObjectByName("clapper").material,view.materials.gold);
+  let released = 0;
+  view.materials.sky.addEventListener("dispose",()=>released++);
+
+  // 50. Dig and throw return to rest with distinct follow-through.
+  const { actionPose } = ChristmasGame;
+  assert.equal(actionPose(0,true).lean,0);
+  assert.ok(actionPose(0.74,true).lean>0);
+  assert.ok(actionPose(0.74,false).lean<0);
+  assert.ok(actionPose(0.4,false).hop>0);
+
+  // 51. Both actions animate independently without stepping the game.
+  sim.setCoopMode(true);
+  sim.toolSwing=0.74;
+  sim.p2ToolSwing=0.4;
+  view.render(sim);
+  assert.ok(view.activeHeroGroup.rotation.x>0 && view.brotherGroup.rotation.x>0);
+  assert.equal(sim.p2ToolSwing,0.4);
+  assert.equal(sim.toolSwing,0.74);
+
+  // 52. Gentle motion holds the finale camera and keeps both brothers on screen.
+  sim.phase = "tree_finale";
+  view.reducedMotion=true;
+  view.resize(375,667);
+  sim.finaleSeconds=0;
+  view.render(sim);
+  const start = view.camera.position.clone();
+  sim.finaleSeconds=18*ChristmasGame.BEAT;
+  view.render(sim);
+  assert.ok(start.distanceTo(view.camera.position)<1e-6);
+  view.camera.updateMatrixWorld();
+  for (const actor of [view.activeHeroGroup,view.brotherGroup]) {
+    const face=actor.position.clone();
+    face.y+=1.72;
+    face.project(view.camera);
+    assert.ok(Math.abs(face.x)<1 && Math.abs(face.y)<1);
+  }
+  view.dispose();
+  assert.equal(released,1);
+}
+
+// A deterministic audio graph records sample scheduling, positions and gains.
+{
+  const { HolidayAudio, THEMES, BEAT, FINALE_LENGTH, locate } = ChristmasGame;
+  const param = () => ({
+    value:0, setValueAtTime(v){this.value=v;}, setTargetAtTime(v){this.value=v;},
+    linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){}, cancelScheduledValues(){}
+  });
+  const node = () => ({connect(dest){this.out=dest;},disconnect(){this.out=null;}});
+  const starts = [];
+  const clock = {
+    currentTime:0,state:"running",sampleRate:44100,destination:{},
+    createGain(){return {...node(),gain:param()};},
+    createStereoPanner(){return {...node(),pan:param()};},
+    createDelay(){return {...node(),delayTime:param()};},
+    createBiquadFilter(){return {...node(),frequency:param()};},
+    createBuffer(_,size,rate){
+      const data=new Float32Array(size);
+      return {duration:size/rate,getChannelData(){return data;}};
+    },
+    createBufferSource(){return {...node(),playbackRate:param(),
+      start(at){starts.push({at,rate:this.playbackRate.value,buffer:this.buffer});}, stop(){}};},
+    createOscillator(){return {...node(),frequency:param(),start(at){starts.push({at,osc:true});},stop(){}};}
+  };
+  const dir="docs/christmas_game/audio/";
+  globalThis.window={AudioContext: function(){return clock;}};
+  const audio = new HolidayAudio();
+  const music = new HolidayMusic(audio.instruments);
+  const sim = new ChristmasFpsSimulation();
+  sim.enterVillage();
+  const ear={x:0,y:1,z:0,forwardX:0,forwardZ:-1};
+  try {
+    audio.unlock();
+    music.unlock(clock);
+    // 53. Missing and malformed data both use oscillator fallback.
+    const bank=audio.instruments;
+    assert.equal(bank.play(clock,{},'horn',220,0,1,0.1),false);
+    window.villageInstruments={horn:{data:"invalid"}};
+    assert.equal(bank.play(clock,{},'horn',220,0,1,0.1),false);
+    bank.clear();
+    require("../docs/christmas_game/audio/bank.js");
+    const samples=window.villageInstruments;
+    assert.equal(Object.keys(samples).length,7);
+
+    // 54. Decode every deployed PCM region and verify its tuning and loop bounds.
+    for(const [name,entry] of Object.entries(samples)) {
+      const bytes=fs.readFileSync(dir+name+".wav");
+      assert.equal(bytes.toString("base64"),entry.data);
+      assert.equal(bytes.readUInt32LE(24),entry.rate);
+      assert.ok(entry.loopStart<entry.loopEnd && entry.loopEnd<=(bytes.length-44)/2);
+      assert.ok(bank.play(clock,{},name,entry.hz,0,0.5,0.1));
+      const note=starts.at(-1);
+      assert.ok(note.buffer.getChannelData(0).some(x=>Math.abs(x)>0.05));
+      if(name!=="sleigh") assert.equal(note.rate,1);
+    }
+    // 55. Preserve a fixed polyphony ceiling. Expired voices free their slots.
+    bank.limit=7;
+    const before=starts.length;
+    bank.play(clock,{},"horn",330,0,1,0.1);
+    assert.equal(starts.length,before);
+    clock.currentTime=2;
+    bank.play(clock,{},"horn",330,2,1,0.1);
+    assert.equal(starts.length,before+1);
+    bank.limit=32;
+
+    // 56. Turning reverses stereo position. Distant feedback remains accessible.
+    const source={x:4,y:1,z:0,range:12};
+    assert.ok(locate(ear,source).pan>0);
+    assert.ok(locate({...ear,forwardZ:1},source).pan<0);
+    assert.equal(locate(ear,{...source,x:13}).gain,0);
+    assert.ok(locate(ear,{...source,x:13,important:true}).gain>0);
+
+    // 57. The train follows its world position and uses a shared reflection bus.
+    audio.update(sim,ear,6);
+    sim.trainAngle=0;
+    audio.play({kind:"train_whistle",position:{...source,range:40,track:"train"}});
+    const train=audio.stage.voices.at(-1);
+    assert.ok(train.pan.pan.value>0);
+    sim.trainAngle=Math.PI;
+    audio.update(sim,ear,6);
+    assert.ok(train.pan.pan.value<0);
+    sim.visitZone("ice_cavern");
+    audio.update(sim,ear,6);
+    assert.equal(train.volume.out,null);
+    assert.equal(audio.stage.reflections.length,4);
+    assert.ok(audio.stage.wet.gain.value>0.5);
+
+    // 58. Mute applies to existing world sounds and future cues.
+    audio.muted=true;
+    audio.syncMute();
+    assert.equal(audio.stage.master.gain.value,0);
+    const count=starts.length;
+    audio.play({kind:"relay_low"});
+    assert.equal(starts.length,count);
+    audio.muted=false;
+    audio.syncMute();
+
+    // 59. The first mound and bell introduce two different character phrases.
+    sim.visitZone("jingle_square");
+    sim.drainSounds();
+    walkAndScanTarget(sim,"qa_mound_1");
+    assert.ok(sim.drainSounds().some(c=>c.theme==="john"));
+    sim.handleSnowballHit(sim.targets.find(t=>t.id==="qa_bell_1"));
+    const cue=sim.drainSounds().find(c=>c.theme==="luke");
+    assert.ok(cue.position.important);
+    audio.play(cue);
+    assert.deepEqual(THEMES.brothers.slice(0,3),[62,67,67]);
+
+    // 60. Sampled finale starts on the same three notes as the fallback score.
+    starts.length=0;
+    clock.currentTime=6;
+    sim.phase="tree_finale";
+    sim.finaleSeconds=0;
+    music.start();
+    for(let i=0;i<=543;i++) {
+      clock.currentTime=6+i*0.02;
+      music.update(sim);
+    }
+    const hz=starts.slice(0,3).map((n,i)=>Math.round(n.rate*samples[i===2?"celesta":"glock"].hz));
+    assert.deepEqual(hz,[294,392,392]);
+    assert.ok(starts.every(n=>!n.osc && n.at<6+FINALE_LENGTH));
+    assert.ok(starts.some(n=>Math.abs(n.at-6-22*BEAT)<1e-6));
+    for(const a of ChristmasGame.ANSWERS) {
+      assert.ok(starts.some(n=>n.buffer===bank.cache.get(a.voice) && Math.abs(n.at-6-a.beat*BEAT)<1e-6));
+    }
+
+    // 61. Skip silences the playing mix. Replay starts with a new mix.
+    const oldMix=music.mix;
+    sim.skipFinale();
+    music.update(sim);
+    assert.equal(oldMix.gain.value,0);
+    assert.equal(music.mode,"card");
+    sim.replayFinale();
+    music.update(sim);
+    assert.notEqual(music.mix,oldMix);
+    assert.equal(music.mode,"show");
+  } finally {
+    audio.dispose();
+    delete globalThis.window;
+  }
+}
+
+// 62. Each tier bounds the active snow vertex count.
+{
+  const view=new ChristmasRenderer3D(null);
+  const sim=new ChristmasFpsSimulation();
+  for (const [level,total] of [["high",420],["medium",280],["low",140]]) {
+    view.setQuality(level);
+    view.render(sim);
+    assert.equal(view.snowLayers.reduce((sum,l)=>sum+l.geometry.drawRange.count,0),total);
+  }
+  view.dispose();
+}
+
+// 63. Keep both the offline transport and editable samples within budget.
+{
+  const bytes=dir=>fs.readdirSync(dir,{withFileTypes:true}).reduce((sum,f)=>{
+    const name=path.join(dir,f.name);
+    return sum+(f.isDirectory()?bytes(name):fs.statSync(name).size);
+  },0);
+  assert.ok(bytes("docs/christmas_game/audio")<=1.5*1024**2);
+  assert.ok(bytes("docs/christmas_game")<=5*1024**2);
+  assert.match(fs.readFileSync("docs/christmas_game/index.html","utf8"),/audio\/bank\.js/);
+}
+
+// 64. Audiovisual preferences do not change the gameplay save schema.
+{
+  const sim=new ChristmasFpsSimulation();
+  sim.enterVillage();
+  sim.ornamentsCollected.add("ornament_bell");
+  const old=sim.exportSave(true,false);
+  const saved=parseSaveData(serializeSaveData(old));
+  assert.equal(saved.version,1);
+  assert.equal(saved.soundMuted,true);
+  const restored=new ChristmasFpsSimulation();
+  restored.applySave(saved);
+  assert.deepEqual(restored.exportSave(true,false).ornamentsCollected,old.ornamentsCollected);
+}
+
+// 65. Both complete outfits and hairstyles follow the child through a solo swap.
+{
+  const sim = new ChristmasFpsSimulation();
+  const view = new ChristmasRenderer3D(null);
+  sim.enterVillage();
+  sim.dismissDialogue();
+  const hero = view.activeHeroGroup;
+  const partner = view.brotherGroup;
+  const checkIdentity = (actor, id) => {
+    for (const role of ["john", "luke"]) {
+      for (const part of ["hair", "insignia"]) {
+        assert.equal(actor.getObjectByName(role+" "+part).visible, id === role);
+      }
+    }
+    for (const part of ["Cuff and thumb", "Fleece boot"]) {
+      assert.equal(actor.getObjectsByProperty("name", part).length, 2);
+    }
+  };
+  view.render(sim);
+  checkIdentity(hero,"john");
+  checkIdentity(partner,"luke");
+  sim.swapHero();
+  view.render(sim);
+  checkIdentity(hero,"luke");
+  checkIdentity(partner,"john");
+  assert.equal(view.heroCoatMat.color.getHex(),0xd92638);
+  assert.equal(view.brotherCoatMat.color.getHex(),0x2563eb);
+  sim.setCoopMode(true);
+  view.render(sim);
+  checkIdentity(hero,"john");
+
+  // 66. Blinks are staggered. Actions, dialogue, celebrations and the star cue
+  // use different face poses. Nothing blinks during a photo or gentle motion.
+  const eyes = hero.getObjectByName("Eyes");
+  const otherEyes = partner.getObjectByName("Eyes");
+  const mouth = hero.getObjectByName("Open smile");
+  sim.toolSwing = 0;
+  sim.elapsed = 4.15 - 0.32 + 0.0725;
+  view.render(sim);
+  assert.ok(eyes.scale.y < 0.1 && otherEyes.scale.y > 0.7);
+  view.reducedMotion = true;
+  view.render(sim);
+  assert.ok(eyes.scale.y > 0.7);
+  view.reducedMotion = false;
+  sim.elapsed = 5;
+  sim.toolSwing = 0.45;
+  view.render(sim);
+  assert.ok(eyes.scale.y < 0.9 && !mouth.visible);
+  sim.toolSwing = 0;
+  sim.dialogue = { speaker:"John", text:"Milk is ready!" };
+  view.render(sim);
+  assert.ok(mouth.visible && !partner.getObjectByName("Open smile").visible);
+  sim.dismissDialogue();
+  sim.celebrationTime = 1.2;
+  view.render(sim);
+  assert.ok(mouth.visible && partner.getObjectByName("Open smile").visible);
+  sim.celebrationTime = 0;
+  sim.phase = "tree_finale";
+  sim.finaleSeconds = 8*ChristmasGame.BEAT;
+  view.render(sim);
+  assert.ok(mouth.visible && eyes.scale.y > 1 && view.heroPortrait.head.rotation.x < 0);
+  sim.phase = "explore";
+
+  // 67. Cast through the visible meshes, not just the projected head centers.
+  // An eyebrow, hat rim or raised mitten must never hide an eye in the portrait.
+  const { Raycaster, Vector3 } = await import("three");
+  sim.setPhotoMode(true);
+  const worldPose = [sim.x,sim.z,sim.brotherPose.x,sim.brotherPose.z];
+  for (const hat of ["beanie","santa","pikachu_ears","diamond_helmet"]) {
+    sim.heroHat = hat;
+    for (const [w,h] of [[375,667],[844,390],[1280,800]]) {
+      view.resize(w,h);
+      view.render(sim);
+      view.camera.updateMatrixWorld();
+      view.scene.updateMatrixWorld();
+      const solids = [];
+      for (const actor of [hero,partner]) {
+        actor.traverseVisible(obj => { if (obj.isMesh && !obj.material.transparent) solids.push(obj); });
+      }
+      for (const actor of [hero,partner]) {
+        const head = actor.getObjectByName("Head");
+        for (const side of [-1,1]) {
+          const eye = head.localToWorld(new Vector3(side*0.113,0,0.30));
+          const ndc = eye.clone().project(view.camera);
+          assert.ok(Math.abs(ndc.x)<0.9 && Math.abs(ndc.y)<0.8 && Math.abs(ndc.z)<1);
+          const ray = new Raycaster();
+          ray.setFromCamera(ndc,view.camera);
+          assert.equal(ray.intersectObjects(solids,false)[0]?.object,head.getObjectByName("Eyes"),
+            hat+" must leave the eye visible at "+w+"x"+h);
+        }
+      }
+    }
+  }
+  assert.deepEqual([sim.x,sim.z,sim.brotherPose.x,sim.brotherPose.z],worldPose);
+
+  // 68. Photo orbit and zoom preserve the pose, then restore gameplay tools.
+  assert.ok(!view.johnShovelTool.visible && !view.brotherLauncher.visible);
+  const last = view.camera.position.clone();
+  sim.step(0.016,{turnDelta:0.47});
+  view.render(sim);
+  assert.ok(last.distanceTo(view.camera.position)>0.2);
+  const normal = view.getStats().cameraDistanceFromHero;
+  view.cycleCameraPreset();
+  view.render(sim);
+  assert.ok(view.getStats().cameraDistanceFromHero>normal);
+  sim.setPhotoMode(false);
+  view.render(sim);
+  assert.ok(view.johnShovelTool.visible && view.brotherLauncher.visible);
+  assert.equal(view.heroLeftArm.rotation.z,0);
+  assert.equal(view.brotherRightArm.rotation.z,0);
+  view.dispose();
+}
+
+// 69. Each companion responds to its own interaction and returns to idle.
+{
+  const sim = new ChristmasFpsSimulation();
+  const view = new ChristmasRenderer3D(null);
+  sim.enterVillage();
+  sim.puppyUnlocked = true;
+  view.render(sim);
+  const puppy = view.puppyRig, saber = view.saberRig;
+  const deer = view.sculptedCharacters.get("rudolph");
+  assert.ok(!puppy.tongue.visible && !deer.deer.smile.visible && deer.eyeGroup.visible);
+  assert.ok([puppy,saber].every(rig=>rig.headGroup.getObjectByName("Cheek fur")));
+  const brow = saber.brows[0].rotation.z;
+  const whisker = saber.whiskers[0].rotation.z;
+  const ear = deer.deer.ears[0].rotation.z;
+  sim.puppyCheerTimer = 1;
+  sim.saberPetTimer = 1;
+  sim.rudolphCarrotCheerTimer = 4;
+  sim.elapsed = 0.5;
+  view.render(sim);
+  assert.ok(puppy.tongue.visible && puppy.happyEyesGroup.visible);
+  assert.ok(saber.brows[0].rotation.z!==brow && saber.whiskers[0].rotation.z!==whisker);
+  assert.ok(deer.deer.head.rotation.x>0.6 && deer.deer.ears[0].rotation.z!==ear);
+  assert.ok(deer.deer.smile.visible && !deer.eyeGroup.visible);
+  sim.saberRoarTimer = 1;
+  view.render(sim);
+  assert.ok(saber.brows[0].rotation.z<brow && saber.eyeGroup.visible);
+  sim.puppyCheerTimer = sim.rudolphCarrotCheerTimer = sim.saberPetTimer = sim.saberRoarTimer = 0;
+  view.render(sim);
+  assert.ok(!puppy.tongue.visible && !deer.deer.smile.visible && deer.eyeGroup.visible);
+  assert.equal(saber.brows[0].rotation.z,brow);
+
+  // 70. Curtain edges fade away. Gentle motion freezes the folds and weather still changes.
+  const lights = view.lights.mesh;
+  const {position,color} = lights.geometry.attributes;
+  assert.equal(color.itemSize,4);
+  const middle = position.count/4-3;
+  assert.equal(color.getW(middle),0);
+  assert.ok(color.getW(middle+2)>0.5);
+  assert.equal(color.getW(middle+5),0);
+  const height = position.getY(middle);
+  sim.elapsed += 1;
+  view.render(sim);
+  assert.notEqual(position.getY(middle),height);
+  view.reducedMotion = true;
+  view.render(sim);
+  const frozen = position.getY(middle);
+  const green = color.getY(middle+2);
+  sim.elapsed += 1;
+  view.setSkyTheme("rainbow_blizzard");
+  view.render(sim);
+  assert.notEqual(color.getY(middle+2),green);
+  assert.equal(position.getY(middle),frozen);
+  view.setSkyTheme("sunny_day");
+  assert.ok(!lights.visible);
+  view.setSkyTheme("starlight");
+  view.render(sim);
+  assert.ok(lights.visible);
+  assert.equal(color.getY(middle+2),green);
+
+  // 71. Low quality drops the distant ridge and second curtain. Keep the arena route clear.
+  const highCount = lights.geometry.drawRange.count;
+  const { Matrix4 } = await import("three");
+  const m = new Matrix4();
+  let treeCount = 0;
+  for (const batch of view.ridge.children) {
+    for (let i=0;i<batch.count;i++) {
+      batch.getMatrixAt(i,m);
+      const [x,y,z] = m.elements.slice(12,15);
+      assert.ok(Number.isFinite(y) && Math.hypot(x,z)>VILLAGE_RADIUS);
+      assert.ok(z>=0 || Math.abs(x)>=21);
+      treeCount++;
+    }
+  }
+  assert.ok(treeCount>=80);
+  assert.ok(view.atmosphere.pines.every(tree=>tree.children.length===1));
+  assert.ok(view.cottages.every((c,i)=>c.getObjectByName("Snowy eaves and shutters") &&
+    c.children.filter(child=>child.material===view.cottageWindows[i]).length===3));
+  view.setQuality("low");
+  view.render(sim);
+  assert.ok(!view.ridge.visible);
+  assert.equal(lights.geometry.drawRange.count,highCount/2);
+  view.setQuality("high");
+  view.render(sim);
+  assert.ok(view.ridge.visible);
+  assert.equal(lights.geometry.drawRange.count,highCount);
+  view.dispose();
+}
+
+// 72. Both mittens touch at the same point in the gesture at every camera azimuth.
+{
+  const { Vector3 } = await import("three");
+  const sim = new ChristmasFpsSimulation();
+  const view = new ChristmasRenderer3D(null);
+  sim.enterVillage();
+  sim.setCoopMode(true);
+  sim.setPhotoMode(true);
+  const a = view.activeHeroGroup, b = view.brotherGroup;
+  const players = () => [sim.x,sim.z,sim.brotherPose.x,sim.brotherPose.z,sim.snowballs.length];
+  const before = players();
+  const gap = () => {
+    const mitten = arm => arm.children.find(c=>c.geometry?.type==="SphereGeometry")
+      .getWorldPosition(new Vector3());
+    return mitten(view.heroLeftArm).distanceTo(mitten(view.brotherRightArm));
+  };
+  view.poses.cycle(sim);
+  assert.equal(view.poses.label,"High five");
+  sim.elapsed += 0.8;
+  for (const yaw of [-2.4,0,1.2,2.74]) {
+    sim.yaw = yaw;
+    view.render(sim);
+    assert.ok(gap()>0.18 && gap()<0.23,"Mitten separation "+gap());
+  }
+
+  // 73. A hug closes the gap, then the finale returns to the star on beat 22.
+  view.poses.cycle(sim);
+  assert.equal(view.poses.label,"Hug");
+  sim.elapsed += 1;
+  view.render(sim);
+  assert.ok(a.position.distanceTo(b.position)<0.8);
+  assert.ok(view.heroRightArm.position.z<0 && view.brotherLeftArm.position.z>0);
+  sim.setPhotoMode(false);
+  sim.phase = "tree_finale";
+  sim.finaleSeconds = ChristmasGame.BEAT*19;
+  view.render(sim);
+  assert.ok(a.position.distanceTo(b.position)<0.8);
+  sim.finaleSeconds = ChristmasGame.BEAT*22;
+  view.render(sim);
+  assert.equal(a.position.distanceTo(b.position),1.9);
+  assert.equal(view.brotherLeftArm.position.z,0);
+
+  // 74. A single reusable ball travels both directions, fits the portrait and never enters gameplay.
+  sim.phase = "explore";
+  sim.setPhotoMode(true);
+  sim.yaw = 0;
+  for (let i=0;i<3;i++) view.poses.cycle(sim);
+  assert.equal(view.poses.label,"Snowball");
+  const start = sim.elapsed;
+  const ball = view.poses.ball;
+  const at = t => {
+    sim.elapsed = start+t;
+    view.render(sim);
+    view.camera.updateMatrixWorld();
+    const ndc = ball.position.clone().project(view.camera);
+    assert.ok(ball.visible && Math.abs(ndc.x)<1 && Math.abs(ndc.y)<1);
+    return ball.position.clone();
+  };
+  for (const [w,h] of [[375,667],[1280,720],[844,390]]) {
+    view.resize(w,h);
+    const left = at(0), peak = at(0.9), right = at(1.56);
+    assert.ok(peak.y>left.y+0.6 && peak.x>left.x && peak.x<right.x);
+    assert.ok(at(3.12).distanceTo(left)<1e-6);
+    for (let i=0;i<60;i++) at(i*3.12/60);
+  }
+  assert.deepEqual(players(),before);
+
+  // 75. Dance temporarily overrides the pose, gentle motion holds it, exit restores tools.
+  sim.emoteTimer = 1;
+  view.poses.cycle(sim);
+  view.render(sim);
+  assert.equal(view.poses.label,"Snowball");
+  assert.ok(!ball.visible);
+  sim.emoteTimer = 0;
+  view.reducedMotion = true;
+  assert.ok(at(0).distanceTo(at(0.9))<1e-6);
+  sim.setPhotoMode(false);
+  view.render(sim);
+  assert.ok(view.johnShovelTool.visible && view.brotherLauncher.visible && !ball.visible);
+  assert.equal(view.poses.label,"Wave");
+  assert.deepEqual(players(),before);
+
+  // 76. A quest clap never pulls a distant partner across the map or interrupts a tool swing.
+  view.reducedMotion = false;
+  sim.celebrationTime = 1;
+  sim.brotherPose.z = sim.z;
+  sim.brotherPose.x = sim.x+8;
+  view.render(sim);
+  assert.ok(a.position.distanceTo(b.position)>=8 && view.johnShovelTool.visible);
+  sim.brotherPose.x = sim.x+2;
+  view.render(sim);
+  assert.ok(gap()<0.23 && !view.johnShovelTool.visible);
+  assert.equal(sim.brotherPose.x,sim.x+2);
+  sim.toolSwing = 0.4;
+  view.render(sim);
+  assert.ok(a.position.distanceTo(b.position)>=2 && view.johnShovelTool.visible);
+  view.dispose();
+}
+
+console.log("All Christmas Symphony tests passed (Milestones 1-25, suites 1-76).");
