@@ -1,6 +1,6 @@
 export type HeroId = "john" | "luke";
 
-export type HeroHatId = "beanie" | "santa" | "pikachu_ears" | "diamond_helmet";
+export type HeroHatId = "beanie" | "santa" | "pikachu_ears" | "diamond_helmet" | "penguin_scarf";
 
 export type HeroTrailId = "snow" | "gold_stars" | "rainbow" | "sakura";
 
@@ -32,6 +32,7 @@ export type ZoneId =
   | "seattle_sonic"
   | "foster_city"
   | "church_cupertino"
+  | "john_painting_house"
   | "santas_workshop"
   | "mt_grinch";
 
@@ -383,6 +384,7 @@ export interface SoundCue {
     | "saber_hint"
     | "saber_roar"
     | "puppy_yip"
+    | "penguin_honk"
     | "hippo_boing"
     | "cartoon_zip"
     | "psychic_hum"
@@ -399,6 +401,16 @@ export interface SoundCue {
     | "train_whistle"
     | "goose_honk"
     | "finale_fanfare";
+}
+
+// A frame-local contact from an animated foot, separate from story cues.
+export interface MovementCue {
+  kind: "step" | "land" | "brake" | "skate" | "slide";
+  surface: "snow" | "wood" | "ice" | "stone";
+  actor: 0 | 1;
+  foot: "left" | "right" | "both";
+  strength: number;
+  position: NonNullable<SoundCue["position"]>;
 }
 
 export interface CompanionPose {
@@ -462,6 +474,18 @@ export interface SaveData {
   paradesWatched?: number;
   puppyUnlocked?: boolean;
   puppyWiggles?: number;
+  johnHouseOpened?: boolean;
+  johnHouseClockRung?: boolean;
+  johnHouseBakeryOpen?: boolean;
+  johnHouseBreadBaked?: number;
+  johnHouseMailboxChecked?: boolean;
+  johnHouseTrashBounced?: boolean;
+  johnHouseRoofClimbed?: boolean;
+  johnHouseSnowballsThrown?: number;
+  penguinZooVisited?: boolean;
+  penguinFishFed?: number;
+  penguinSlides?: number;
+  penguinTargetsHit?: number;
   worldTourCompleted?: boolean;
   santaGateUnlocked: boolean;
   act4Stage: Act4Stage;
@@ -508,6 +532,20 @@ export interface GameSnapshot {
   puppyUnlocked: boolean;
   puppyWiggles: number;
   puppyBubbleText: string | null;
+  johnHouseOpened: boolean;
+  johnHouseClockRung: boolean;
+  johnHouseBakeryOpen: boolean;
+  johnHouseBreadBaked: number;
+  johnHouseMailboxChecked: boolean;
+  johnHouseTrashBounced: boolean;
+  johnHouseRoofClimbed: boolean;
+  johnHouseSnowballsThrown: number;
+  johnOnHouseRoof: boolean;
+  penguinZooVisited: boolean;
+  penguinFishFed: number;
+  penguinSlides: number;
+  penguinTargetsHit: number;
+  penguinBubbleText: string | null;
   fortBlocksBuilt: number;
   x: number;
   z: number;

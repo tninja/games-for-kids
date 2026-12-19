@@ -1,4 +1,6 @@
 import * as T from "three";
+import { createSnowBumpTexture, snowSky } from "./textures3d";
+import type { SkyTheme } from "./types";
 import type { Quality } from "./quality3d";
 
 // A small, shared reflection map keeps the warm horizon on the brass even
@@ -48,6 +50,42 @@ function fractures(): T.Texture | null {
 export class WinterMaterials {
   readonly sky = winterSky();
   readonly cracks = fractures();
+  private readonly grain = createSnowBumpTexture();
+  readonly snow = new T.MeshStandardMaterial({color:0xf0f7ff,bumpScale:0.032,roughness:0.93});
+  readonly plaza = new T.MeshStandardMaterial({color:0xffffff,bumpScale:0.022,roughness:0.55});
+  private readonly skies = new Map<T.Texture,T.Texture>();
+  private dome: T.Texture | null = null;
+  private theme: SkyTheme = "starlight";
+
+  setSky(dome: T.Texture | null, theme: SkyTheme, yaw: number): void {
+    this.dome = dome;
+    this.theme = theme;
+    this.snow.envMapRotation.y = this.plaza.envMapRotation.y = yaw;
+    this.updateSnow();
+  }
+
+  private updateSnow(): void {
+    const low = this.quality==="low";
+    const high = (this.quality ?? "high")==="high";
+    let sky: T.Texture = this.sky;
+    if (high && this.dome) {
+      const cached = this.skies.get(this.dome);
+      sky = cached ?? snowSky(this.dome) ?? this.sky;
+      if (!cached && sky!==this.sky) this.skies.set(this.dome,sky);
+    }
+    const exposure = this.theme==="sunny_day" ? 0.36 : this.theme==="starlight" ? 0.94 : 1.14;
+    this.snow.envMapIntensity = high ? exposure : 0.24;
+    this.plaza.envMapIntensity = this.snow.envMapIntensity*0.78;
+    this.snow.roughnessMap = low ? null : this.grain;
+    this.snow.bumpMap = high ? this.grain : null;
+    this.plaza.bumpMap = high ? this.plaza.map : null;
+    this.plaza.roughness = low ? 0.85 : 0.55;
+    for (const mat of [this.snow,this.plaza]) {
+      mat.envMap = low ? null : sky;
+      mat.needsUpdate = true;
+    }
+  }
+
   readonly crystal = new T.MeshPhysicalMaterial({
     color: 0x88eaff, map: this.cracks, bumpMap: this.cracks, bumpScale: 0.035,
     emissive: 0x106794, emissiveIntensity: 0.55, roughness: 0.16,
@@ -68,6 +106,7 @@ export class WinterMaterials {
         mat.needsUpdate = true;
       }
       this.quality = level;
+      this.updateSnow();
     }
     const transmission = level === "high" && nearIce ? 0.38 : 0;
     if (this.crystal.transmission !== transmission) {
@@ -78,6 +117,8 @@ export class WinterMaterials {
   collect(assets: Set<T.Material | T.BufferGeometry | T.Texture>): void {
     if (this.cracks) assets.add(this.cracks);
     assets.add(this.sky);
+    assets.add(this.grain);
+    for (const sky of this.skies.values()) assets.add(sky);
     for (const mat of this.reflective) assets.add(mat);
   }
 }

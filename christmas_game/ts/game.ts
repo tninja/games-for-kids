@@ -83,6 +83,19 @@ import {
   ICE_SLIDE_TOP_Y,
   ICE_SLIDE_TOP_Z,
   ICE_SLIDE_X,
+  JOHN_HOUSE_BAKERY_X,
+  JOHN_HOUSE_BAKERY_Z,
+  JOHN_HOUSE_CLOCK_X,
+  JOHN_HOUSE_CLOCK_Z,
+  JOHN_HOUSE_LADDER_X,
+  JOHN_HOUSE_LADDER_Z,
+  JOHN_HOUSE_MAILBOX_X,
+  JOHN_HOUSE_MAILBOX_Z,
+  JOHN_HOUSE_ROOF_Y,
+  JOHN_HOUSE_TRASH_X,
+  JOHN_HOUSE_TRASH_Z,
+  JOHN_HOUSE_X,
+  JOHN_HOUSE_Z,
   JUKEBOX_X,
   JUKEBOX_Z,
   LANDMARKS,
@@ -90,6 +103,13 @@ import {
   LANTERN_STANDS,
   MAX_PITCH,
   MIN_PITCH,
+  PENGUIN_FISH_X,
+  PENGUIN_FISH_Z,
+  PENGUIN_SLIDE_X,
+  PENGUIN_SLIDE_Z,
+  PENGUIN_ZOO_TARGETS,
+  PENGUIN_ZOO_X,
+  PENGUIN_ZOO_Z,
   PLAYER_RADIUS,
   POLAR_TRAIN_RADIUS,
   PUPPY_BOX_X,
@@ -114,7 +134,8 @@ import {
   createInitialSnowmanPads,
   createInitialSonicRings,
   createInitialTargets,
-  getFosterCityBridgeY
+  getFosterCityBridgeY,
+  getJohnHouseRoofY
 } from "./world";
 
 export const EMPTY_INPUT: FpsInput = {
@@ -138,7 +159,8 @@ export const HERO_HATS: Record<HeroHatId, { label: string; displayName: string }
   beanie: { label: "Hat: Beanie", displayName: "Cozy Winter Beanie" },
   santa: { label: "Hat: Santa", displayName: "Jolly Santa Hat" },
   pikachu_ears: { label: "Hat: Pikachu", displayName: "Pikachu Ears Hood" },
-  diamond_helmet: { label: "Hat: Diamond", displayName: "Enchanted Minecraft Diamond Helmet" }
+  diamond_helmet: { label: "Hat: Diamond", displayName: "Enchanted Minecraft Diamond Helmet" },
+  penguin_scarf: { label: "Hat: Penguin", displayName: "Luke's Pink-Scarf Penguin Earmuffs" }
 };
 
 export const HERO_TRAILS: Record<HeroTrailId, { label: string; displayName: string }> = {
@@ -227,6 +249,29 @@ export class ChristmasFpsSimulation {
   puppyCheerTimer = 0;
   puppyBubbleText: string | null = null;
   puppyBubbleTimer = 0;
+  johnHouseOpened = false;
+  johnHouseFlapAngle = 0;
+  johnHouseClockRung = false;
+  johnHouseClockTimer = 0;
+  johnHouseBakeryOpen = false;
+  johnHouseBreadBaked = 0;
+  johnHouseOvenSteamTimer = 0;
+  johnHouseMailboxChecked = false;
+  johnHouseMailboxTimer = 0;
+  johnHouseTrashBounced = false;
+  johnHouseTrashTimer = 0;
+  johnHouseRoofClimbed = false;
+  johnHouseSnowballsThrown = 0;
+  johnOnHouseRoof = false;
+  penguinZooVisited = false;
+  penguinFishFed = 0;
+  penguinSlides = 0;
+  penguinSlideTimer = 0;
+  penguinCheerTimer = 0;
+  penguinTargetsHit = 0;
+  penguinTargetSpinTimers: number[] = [0, 0, 0];
+  penguinBubbleText: string | null = null;
+  penguinBubbleTimer = 0;
   snowFortBlocks: SnowFortBlock[] = [];
   fortBlocksBuilt = 0;
   x = 0;
@@ -422,7 +467,7 @@ export class ChristmasFpsSimulation {
   toolSwing = 0;
   actionCooldown = 0;
   saberHintTimer = 0;
-  stepTimer = 0;
+  private pawStepTimer = 0;
 
   aimTargetId: string | null = null;
   nearbyLandmarkId: ZoneId | null = null;
@@ -536,20 +581,113 @@ export class ChristmasFpsSimulation {
 
   visitIceRink(): void {
     this.phase = "explore";
+    this.johnOnHouseRoof = false;
+    this.penguinZooVisited = true;
+    this.saveDirty = true;
     this.x = ICE_RINK_X;
     this.z = ICE_RINK_Z - 4.8;
     this.jumpY = 0;
     this.jumpVy = 0;
-    this.yaw = Math.PI; // Facing South right across the gleaming Starlight Ice Rink!
+    this.bridgeY = 0;
+    this.yaw = Math.PI; // Facing South right across the gleaming Starlight Ice Rink & Luke's Penguin Zoo!
     this.pitch = 0.04;
     this.currentZone = "plaza";
+    this.setPenguinBubble("Noot-noot! Hi Luke!", 3.2);
     this.dialogue = {
-      speaker: "Saber",
-      text: "ROAR-meow! Step onto the glowing blue Starlight Ice Rink to glide, twirl, and leave icy star trails!",
-      portrait: "img/saber_side.jpg",
-      accent: "#7dd3fc"
+      speaker: "Luke's Pink-Scarf Penguin",
+      text: "Noot-noot! Welcome to Luke's Penguin Zoo & Starlight Ice Rink! Feed all 7 penguins frosty fish, belly-slide on the ice, or cheer with John's snowballs!",
+      portrait: "img/luke_penguin.jpg",
+      accent: "#f472b6"
     };
+    this.pushSound("penguin_honk");
+  }
+
+  visitPenguinZoo(): void {
+    this.visitIceRink();
+  }
+
+  setPenguinBubble(text: string, duration = 2.8): void {
+    this.penguinBubbleText = text;
+    this.penguinBubbleTimer = duration;
+  }
+
+  feedLukePenguins(): boolean {
+    this.penguinZooVisited = true;
+    this.penguinCheerTimer = 3.6;
+    this.pushSound("penguin_honk");
+    this.pushSound("collect");
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: PENGUIN_ZOO_X,
+      y: 2.2,
+      z: PENGUIN_ZOO_Z,
+      color: 0xf472b6,
+      scale: 6.5
+    });
+    if (this.activeHero !== "luke" && !this.coopMode) {
+      this.saveDirty = true;
+      this.setPenguinBubble("Yum! Swap to Luke!", 2.8);
+      this.snowballToast =
+        "Fish tossed to the 7 penguins! Swap to Luke (C) for a synchronized Penguin Ice-Spin!";
+      this.snowballToastTimer = 3.2;
+      return false;
+    }
+    this.penguinFishFed += 1;
+    this.emoteTimer = Math.max(this.emoteTimer, 2.4);
+    this.speedBoostTimer = Math.max(this.speedBoostTimer, 6.0);
+    this.saveDirty = true;
+    this.setPenguinBubble("Noot-noot! Hi Luke!", 3.5);
     this.pushSound("bell");
+    this.pushVfx({
+      kind: "shockwave",
+      x: PENGUIN_ZOO_X,
+      y: 0.4,
+      z: PENGUIN_ZOO_Z,
+      color: 0x2dd4bf,
+      scale: 8.5
+    });
+    this.snowballToast = `NOOT-NOOT! Luke fed all 7 Zoo Penguins (Treat #${this.penguinFishFed})! Synchronized Ice Spin!`;
+    this.snowballToastTimer = 3.8;
+    return true;
+  }
+
+  triggerPenguinBellySlide(): void {
+    this.penguinZooVisited = true;
+    this.penguinSlides += 1;
+    this.penguinSlideTimer = 3.2;
+    this.penguinCheerTimer = Math.max(this.penguinCheerTimer, 2.8);
+    this.speedBoostTimer = Math.max(this.speedBoostTimer, 4.0);
+    this.saveDirty = true;
+    this.setPenguinBubble("WHOOSH! Belly-slide!", 3.0);
+    this.pushSound("penguin_honk");
+    this.pushSound("cartoon_zip");
+    this.pushVfx({
+      kind: "voxel_snow_burst",
+      x: PENGUIN_ZOO_X,
+      y: 0.9,
+      z: PENGUIN_ZOO_Z,
+      color: 0x2dd4bf,
+      scale: 4.0
+    });
+    this.snowballToast = `WHEEE! Penguin Belly-Slide Dash #${this.penguinSlides} across Starlight Ice Rink!`;
+    this.snowballToastTimer = 3.2;
+  }
+
+  hitPenguinZooTarget(idx: number): void {
+    if (idx < 0 || idx >= this.penguinTargetSpinTimers.length) return;
+    this.penguinZooVisited = true;
+    this.penguinTargetSpinTimers[idx] = 1.6;
+    this.penguinTargetsHit += 1;
+    this.penguinCheerTimer = Math.max(this.penguinCheerTimer, 3.5);
+    this.saveDirty = true;
+    this.setPenguinBubble("All 7 Penguins Cheer!", 3.0);
+    this.pushSound("penguin_honk");
+    this.pushSound("bell");
+    const tgt = PENGUIN_ZOO_TARGETS[idx];
+    this.pushVfx({ kind: "burst", x: tgt.x, y: tgt.y, z: tgt.z, color: 0xf472b6, scale: 3.8 });
+    this.pushVfx({ kind: "shockwave", x: PENGUIN_ZOO_X, y: 0.5, z: PENGUIN_ZOO_Z, color: 0x2dd4bf, scale: 7.5 });
+    this.snowballToast = `CHEER POP #${this.penguinTargetsHit}! All 7 Penguins hop & flap for John & Luke!`;
+    this.snowballToastTimer = 3.0;
   }
 
   visitFosterCity(): void {
@@ -578,6 +716,7 @@ export class ChristmasFpsSimulation {
   visitChurchCupertino(): void {
     this.phase = "explore";
     this.foosballOpen = false;
+    this.johnOnHouseRoof = false;
     // Stand in the welcoming northeast courtyard facing Southwest toward the Church Sanctuary & Fellowship Foosball Table!
     this.x = -30.5;
     this.z = 26.8;
@@ -597,6 +736,220 @@ export class ChristmasFpsSimulation {
       accent: spec.beaconHex
     };
     this.pushSound("bell");
+  }
+
+  visitJohnPaintingHouse(): void {
+    this.phase = "explore";
+    this.foosballOpen = false;
+    this.jukeboxOpen = false;
+    this.johnOnHouseRoof = false;
+    this.x = JOHN_HOUSE_X;
+    this.z = JOHN_HOUSE_Z + 8.8;
+    this.jumpY = 0;
+    this.jumpVy = 0;
+    this.bridgeY = 0;
+    this.yaw = 0; // Facing North straight at John's Painted Pop-Up House #2026!
+    this.pitch = 0.06;
+    this.currentZone = "john_painting_house";
+    this.discoveredZones.add("john_painting_house");
+    this.saveDirty = true;
+    this.checkWorldTourCompletion();
+    const spec = LANDMARK_BY_ID.john_painting_house;
+    this.dialogue = {
+      speaker: spec.greetingSpeaker,
+      text: spec.greetingText,
+      portrait: spec.portraitImg ?? "img/john_house_front.jpg",
+      accent: spec.beaconHex
+    };
+    this.pushSound("bell");
+  }
+
+  toggleJohnHouseFlap(): boolean {
+    this.johnHouseOpened = !this.johnHouseOpened;
+    this.discoveredZones.add("john_painting_house");
+    this.saveDirty = true;
+    this.checkWorldTourCompletion();
+    if (this.johnHouseOpened) {
+      this.johnHouseClockRung = true;
+      this.johnHouseClockTimer = 3.2;
+      this.pushSound("discover");
+      this.pushSound("bell");
+      this.pushVfx({
+        kind: "shockwave",
+        x: JOHN_HOUSE_X,
+        y: 1.2,
+        z: JOHN_HOUSE_Z + 2.0,
+        color: 0xfb923c,
+        scale: 6.5
+      });
+      this.snowballToast =
+        "POP-UP HOUSE OPENED!! Secret sunset alley, snowman & bakery revealed inside John's painting!";
+      this.snowballToastTimer = 3.8;
+      if (this.puppyUnlocked) this.setPuppyBubble("Ooh! Secret yard!", 2.8);
+    } else {
+      this.pushSound("swap");
+      this.snowballToast = "Closed the front flap of John's Painted Pop-Up House #2026!";
+      this.snowballToastTimer = 2.4;
+    }
+    return this.johnHouseOpened;
+  }
+
+  ringJohnHouseClock(): void {
+    this.johnHouseClockRung = true;
+    this.johnHouseClockTimer = 3.2;
+    this.discoveredZones.add("john_painting_house");
+    this.saveDirty = true;
+    this.pushSound("bell");
+    this.pushSound("collect");
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: JOHN_HOUSE_X,
+      y: 7.4,
+      z: JOHN_HOUSE_Z + 2.6,
+      color: 0xffd76a,
+      scale: 5.5
+    });
+    this.snowballToast = "DING-DONG! The red Clock Tower atop John's Painting House chimes joyfully!";
+    this.snowballToastTimer = 3.0;
+  }
+
+  checkJohnHouseMailbox(): void {
+    this.johnHouseMailboxChecked = true;
+    this.johnHouseMailboxTimer = 2.2;
+    this.discoveredZones.add("john_painting_house");
+    this.saveDirty = true;
+    this.pushSound("collect");
+    this.pushSound("bell");
+    this.pushVfx({
+      kind: "burst",
+      x: JOHN_HOUSE_MAILBOX_X,
+      y: 1.4,
+      z: JOHN_HOUSE_MAILBOX_Z,
+      color: 0xfbbf24,
+      scale: 3.0
+    });
+    this.dialogue = {
+      speaker: "Mailbox #2026 Postcard",
+      text: "From John's Painted House: Merry Christmas 2026! John can jump on the roof to toss snowballs, and Luke can open the secret bakery to bake warm bread!",
+      portrait: "img/john_house_hinge.jpg",
+      accent: "#f97316"
+    };
+  }
+
+  bounceJohnHouseTrash(): void {
+    this.johnHouseTrashBounced = true;
+    this.johnHouseTrashTimer = 1.6;
+    this.discoveredZones.add("john_painting_house");
+    this.saveDirty = true;
+    this.pushSound("hippo_boing");
+    this.pushVfx({
+      kind: "voxel_snow_burst",
+      x: JOHN_HOUSE_TRASH_X,
+      y: 1.2,
+      z: JOHN_HOUSE_TRASH_Z,
+      color: 0xe2e8f0,
+      scale: 3.4
+    });
+    this.snowballToast = "BOING! Fluffy snow puffs pop out of the gray trash can lid!";
+    this.snowballToastTimer = 2.6;
+  }
+
+  jumpOnJohnHouseRoof(): boolean {
+    if (this.activeHero !== "john" && !this.coopMode) {
+      this.snowballToast = "John's Turn! Swap to John (C) to jump onto the rooftop and throw snowballs!";
+      this.snowballToastTimer = 3.0;
+      return false;
+    }
+    this.johnOnHouseRoof = true;
+    this.johnHouseRoofClimbed = true;
+    this.x = JOHN_HOUSE_X - 1.2;
+    this.z = JOHN_HOUSE_Z + 0.6;
+    this.jumpY = 1.1;
+    this.jumpVy = 5.5;
+    this.bridgeY = JOHN_HOUSE_ROOF_Y;
+    this.yaw = 0;
+    this.discoveredZones.add("john_painting_house");
+    this.saveDirty = true;
+    this.checkWorldTourCompletion();
+    this.pushSound("hippo_boing");
+    this.pushSound("discover");
+    this.pushVfx({
+      kind: "shockwave",
+      x: this.x,
+      y: JOHN_HOUSE_ROOF_Y + 0.3,
+      z: this.z,
+      color: 0x38bdf8,
+      scale: 5.5
+    });
+    this.snowballToast =
+      "WHOA! John jumped onto the roof of his Painted House! Press Space to throw Rooftop Snowballs! (E to hop down)";
+    this.snowballToastTimer = 3.8;
+    if (this.puppyUnlocked) this.setPuppyBubble("Whoa! So high!", 2.6);
+    return true;
+  }
+
+  hopOffJohnHouseRoof(): void {
+    if (!this.johnOnHouseRoof) return;
+    this.johnOnHouseRoof = false;
+    this.x = JOHN_HOUSE_LADDER_X - 0.6;
+    this.z = JOHN_HOUSE_LADDER_Z + 1.4;
+    this.jumpY = 2.4;
+    this.jumpVy = 2.0;
+    this.bridgeY = 0;
+    this.pushSound("hippo_boing");
+    this.snowballToast = "John hopped safely down from the Painted House roof!";
+    this.snowballToastTimer = 2.2;
+  }
+
+  enterAndBakeBreadAtJohnHouse(): boolean {
+    this.discoveredZones.add("john_painting_house");
+    if (!this.johnHouseOpened) {
+      this.johnHouseOpened = true;
+    }
+    this.johnHouseBakeryOpen = true;
+    if (this.activeHero !== "luke" && !this.coopMode) {
+      this.saveDirty = true;
+      this.pushSound("bell");
+      this.snowballToast =
+        "Bakery sign flipped to OPEN! Swap to Luke (C) to step inside & bake fresh Holiday Bread!";
+      this.snowballToastTimer = 3.2;
+      return false;
+    }
+    this.johnHouseBreadBaked += 1;
+    this.johnHouseOvenSteamTimer = 8.0;
+    this.cocoaSteamTimer = Math.max(this.cocoaSteamTimer, 8.0);
+    this.speedBoostTimer = Math.max(this.speedBoostTimer, 8.0);
+    this.saveDirty = true;
+    this.checkWorldTourCompletion();
+    this.pushSound("collect");
+    this.pushSound("bell");
+    this.pushSound("quest_complete");
+    this.pushVfx({
+      kind: "shockwave",
+      x: JOHN_HOUSE_BAKERY_X,
+      y: 1.1,
+      z: JOHN_HOUSE_BAKERY_Z,
+      color: 0xffc857,
+      scale: 5.5
+    });
+    this.pushVfx({
+      kind: "heart_bloom",
+      x: JOHN_HOUSE_BAKERY_X,
+      y: 2.8,
+      z: JOHN_HOUSE_BAKERY_Z,
+      color: 0xffb703,
+      scale: 6.0
+    });
+    this.dialogue = {
+      speaker: "Luke's Secret Bakery",
+      text: `Warm Golden Holiday Bread #${this.johnHouseBreadBaked} is fresh out of the oven! The "Closed" sign flipped to OPEN — enjoy 8s Cozy Turbo Speed!`,
+      portrait: "img/john_house_inside.jpg",
+      accent: "#f59e0b"
+    };
+    this.snowballToast = `YUM! Luke baked Holiday Bread #${this.johnHouseBreadBaked} in John's Secret Bakery! OPEN!`;
+    this.snowballToastTimer = 4.0;
+    if (this.saberHintTimer >= 0) this.setSaberBubble("Smells delicious!", 2.8);
+    return true;
   }
 
   openFoosballTable(): void {
@@ -917,6 +1270,10 @@ export class ChristmasFpsSimulation {
       this.visitChurchCupertino();
       return;
     }
+    if (zoneId === "john_painting_house") {
+      this.visitJohnPaintingHouse();
+      return;
+    }
 
     this.phase = "explore";
     this.jumpY = 0;
@@ -978,8 +1335,9 @@ export class ChristmasFpsSimulation {
       this.pushVfx({ kind: "shockwave", x: this.x, y: 1.0, z: this.z, color: 0xffd76a, scale: 8.5 });
       this.pushVfx({ kind: "heart_bloom", x: this.x, y: 14.0, z: this.z, color: 0xff4b77, scale: 10.0 });
       this.pushVfx({ kind: "heart_bloom", x: 0, y: 16.0, z: 0, color: 0x38bdf8, scale: 10.0 });
+      const totalZones = EXPLORABLE_VILLAGE_ZONES.length;
       this.snowballToast =
-        "WORLD TOUR CHAMPION! All 9/9 Christmas Landmarks Visited! Village-Wide Grand Fireworks!";
+        `WORLD TOUR CHAMPION! All ${totalZones}/${totalZones} Christmas Landmarks Visited! Village-Wide Grand Fireworks!`;
       this.snowballToastTimer = 5.0;
     }
   }
@@ -1100,6 +1458,7 @@ export class ChristmasFpsSimulation {
     this.sharpshooterUnlocked = false;
     this.rangeFireworksTimer = 0;
     this.isSkating = false;
+    this.pawStepTimer = 0;
     this.skatedOnRink = false;
     this.skateVx = 0;
     this.skateVz = 0;
@@ -1154,6 +1513,29 @@ export class ChristmasFpsSimulation {
     this.puppyBubbleText = null;
     this.puppyBubbleTimer = 0;
     this.puppyPose = { x: PUPPY_BOX_X, z: PUPPY_BOX_Z, yaw: 0, bobPhase: 0.6 };
+    this.johnHouseOpened = false;
+    this.johnHouseFlapAngle = 0;
+    this.johnHouseClockRung = false;
+    this.johnHouseClockTimer = 0;
+    this.johnHouseBakeryOpen = false;
+    this.johnHouseBreadBaked = 0;
+    this.johnHouseOvenSteamTimer = 0;
+    this.johnHouseMailboxChecked = false;
+    this.johnHouseMailboxTimer = 0;
+    this.johnHouseTrashBounced = false;
+    this.johnHouseTrashTimer = 0;
+    this.johnHouseRoofClimbed = false;
+    this.johnHouseSnowballsThrown = 0;
+    this.johnOnHouseRoof = false;
+    this.penguinZooVisited = false;
+    this.penguinFishFed = 0;
+    this.penguinSlides = 0;
+    this.penguinSlideTimer = 0;
+    this.penguinCheerTimer = 0;
+    this.penguinTargetsHit = 0;
+    this.penguinTargetSpinTimers = [0, 0, 0];
+    this.penguinBubbleText = null;
+    this.penguinBubbleTimer = 0;
     this.snowFortBlocks = [];
     this.fortBlocksBuilt = 0;
     this.bridgeY = 0;
@@ -1309,6 +1691,19 @@ export class ChristmasFpsSimulation {
     this.puppyUnlocked = save.puppyUnlocked === true;
     this.puppyBoxOpenAnim = this.puppyUnlocked ? 1 : 0;
     this.puppyWiggles = save.puppyWiggles ?? 0;
+    this.johnHouseOpened = save.johnHouseOpened === true;
+    this.johnHouseFlapAngle = this.johnHouseOpened ? 1 : 0;
+    this.johnHouseClockRung = save.johnHouseClockRung === true;
+    this.johnHouseBakeryOpen = save.johnHouseBakeryOpen === true;
+    this.johnHouseBreadBaked = save.johnHouseBreadBaked ?? 0;
+    this.johnHouseMailboxChecked = save.johnHouseMailboxChecked === true;
+    this.johnHouseTrashBounced = save.johnHouseTrashBounced === true;
+    this.johnHouseRoofClimbed = save.johnHouseRoofClimbed === true;
+    this.johnHouseSnowballsThrown = save.johnHouseSnowballsThrown ?? 0;
+    this.penguinZooVisited = save.penguinZooVisited === true;
+    this.penguinFishFed = save.penguinFishFed ?? 0;
+    this.penguinSlides = save.penguinSlides ?? 0;
+    this.penguinTargetsHit = save.penguinTargetsHit ?? 0;
     this.slidesRidden = save.slidesRidden ?? 0;
     this.fosterBridgeRung = save.fosterBridgeRung === true;
     this.boatRidden = save.boatRidden === true;
@@ -1382,6 +1777,18 @@ export class ChristmasFpsSimulation {
       paradesWatched: this.paradesWatched,
       puppyUnlocked: this.puppyUnlocked,
       puppyWiggles: this.puppyWiggles,
+      johnHouseOpened: this.johnHouseOpened,
+      johnHouseClockRung: this.johnHouseClockRung,
+      johnHouseBakeryOpen: this.johnHouseBakeryOpen,
+      johnHouseBreadBaked: this.johnHouseBreadBaked,
+      johnHouseMailboxChecked: this.johnHouseMailboxChecked,
+      johnHouseTrashBounced: this.johnHouseTrashBounced,
+      johnHouseRoofClimbed: this.johnHouseRoofClimbed,
+      johnHouseSnowballsThrown: this.johnHouseSnowballsThrown,
+      penguinZooVisited: this.penguinZooVisited,
+      penguinFishFed: this.penguinFishFed,
+      penguinSlides: this.penguinSlides,
+      penguinTargetsHit: this.penguinTargetsHit,
       slidesRidden: this.slidesRidden,
       fosterBridgeRung: this.fosterBridgeRung,
       boatRidden: this.boatRidden,
@@ -1464,7 +1871,7 @@ export class ChristmasFpsSimulation {
   }
 
   cycleHeroHat(): HeroHatId {
-    const order: HeroHatId[] = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+    const order: HeroHatId[] = ["beanie", "santa", "pikachu_ears", "diamond_helmet", "penguin_scarf"];
     const next = order[(order.indexOf(this.heroHat) + 1) % order.length];
     this.heroHat = next;
     this.saveDirty = true;
@@ -2622,6 +3029,23 @@ export class ChristmasFpsSimulation {
         this.puppyBubbleText = null;
       }
     }
+    const targetFlap = this.johnHouseOpened ? 1 : 0;
+    this.johnHouseFlapAngle += (targetFlap - this.johnHouseFlapAngle) * Math.min(1, dt * 5.2);
+    this.johnHouseClockTimer = Math.max(0, this.johnHouseClockTimer - dt);
+    this.johnHouseOvenSteamTimer = Math.max(0, this.johnHouseOvenSteamTimer - dt);
+    this.johnHouseMailboxTimer = Math.max(0, this.johnHouseMailboxTimer - dt);
+    this.johnHouseTrashTimer = Math.max(0, this.johnHouseTrashTimer - dt);
+    this.penguinSlideTimer = Math.max(0, this.penguinSlideTimer - dt);
+    this.penguinCheerTimer = Math.max(0, this.penguinCheerTimer - dt);
+    for (let i = 0; i < this.penguinTargetSpinTimers.length; i += 1) {
+      this.penguinTargetSpinTimers[i] = Math.max(0, this.penguinTargetSpinTimers[i] - dt);
+    }
+    if (this.penguinBubbleTimer > 0) {
+      this.penguinBubbleTimer = Math.max(0, this.penguinBubbleTimer - dt);
+      if (this.penguinBubbleTimer <= 0) {
+        this.penguinBubbleText = null;
+      }
+    }
     const targetSaberScale = this.saberRideActive ? 2.15 : 1.0;
     this.saberRideScale += (targetSaberScale - this.saberRideScale) * Math.min(1, dt * 6.5);
     this.saberHuntFireworksTimer = Math.max(0, this.saberHuntFireworksTimer - dt);
@@ -3044,10 +3468,14 @@ export class ChristmasFpsSimulation {
         this.z += (fwdZ * clampedFwd * WALK_SPEED * boost + rightZ * clampedStrafe * STRAFE_SPEED * boost) * dt;
         this.resolveCollisions();
         this.walkBob += dt * (this.saberRideActive ? 13.5 : 9.5) * Math.min(1, moveMag);
-        this.stepTimer -= dt;
-        if (this.stepTimer <= 0) {
-          this.stepTimer = this.saberRideActive ? 0.28 : 0.42;
-          this.pushSound("step");
+        // Walking contacts come from each boot's actual animation phase.
+        // The mounted pair shares one set of paws.
+        if (this.saberRideActive && this.jumpY<=0 && this.jumpVy<=0) {
+          this.pawStepTimer -= dt;
+          if (this.pawStepTimer<=0) {
+            this.pawStepTimer = 0.28;
+            this.pushSound("step");
+          }
         }
         if (this.saberRideActive) {
           this.saberRidePawTimer -= dt;
@@ -3090,7 +3518,19 @@ export class ChristmasFpsSimulation {
     }
 
     if (this.phase === "explore") {
-      this.bridgeY = getFosterCityBridgeY(this.x, this.z);
+      if (this.johnOnHouseRoof) {
+        const roofY = getJohnHouseRoofY(this.x, this.z, true);
+        if (roofY > 0) {
+          this.bridgeY = roofY;
+        } else {
+          this.johnOnHouseRoof = false;
+          this.bridgeY = getFosterCityBridgeY(this.x, this.z);
+          this.jumpY = Math.max(this.jumpY, 3.2);
+          this.jumpVy = 0;
+        }
+      } else {
+        this.bridgeY = getFosterCityBridgeY(this.x, this.z);
+      }
       this.updateZoneAndDiscovery();
       this.updateSnowflakes();
       this.updateGingerbreadMen();
@@ -3196,6 +3636,20 @@ export class ChristmasFpsSimulation {
       puppyUnlocked: this.puppyUnlocked,
       puppyWiggles: this.puppyWiggles,
       puppyBubbleText: this.puppyBubbleText,
+      johnHouseOpened: this.johnHouseOpened,
+      johnHouseClockRung: this.johnHouseClockRung,
+      johnHouseBakeryOpen: this.johnHouseBakeryOpen,
+      johnHouseBreadBaked: this.johnHouseBreadBaked,
+      johnHouseMailboxChecked: this.johnHouseMailboxChecked,
+      johnHouseTrashBounced: this.johnHouseTrashBounced,
+      johnHouseRoofClimbed: this.johnHouseRoofClimbed,
+      johnHouseSnowballsThrown: this.johnHouseSnowballsThrown,
+      johnOnHouseRoof: this.johnOnHouseRoof,
+      penguinZooVisited: this.penguinZooVisited,
+      penguinFishFed: this.penguinFishFed,
+      penguinSlides: this.penguinSlides,
+      penguinTargetsHit: this.penguinTargetsHit,
+      penguinBubbleText: this.penguinBubbleText,
       fortBlocksBuilt: this.fortBlocksBuilt,
       x: this.x,
       z: this.z,
@@ -4024,6 +4478,49 @@ export class ChristmasFpsSimulation {
       this.interactPrompt = "Launch Cartoon Snowball Catapult! (E)";
       return;
     }
+    if (this.johnOnHouseRoof) {
+      this.interactPrompt = "Hop Down from Roof (E)";
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_LADDER_X, this.z - JOHN_HOUSE_LADDER_Z) <= 3.6) {
+      this.interactPrompt =
+        this.activeHero === "john" || this.coopMode
+          ? "Jump onto John's House Roof! (E)"
+          : "Roof Ladder (Swap to John!)";
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_BAKERY_X, this.z - JOHN_HOUSE_BAKERY_Z) <= 3.8) {
+      this.interactPrompt =
+        this.activeHero === "luke" || this.coopMode
+          ? "Enter & Bake Holiday Bread! (E)"
+          : "Open Bakery Sign (Luke Bakes!)";
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_MAILBOX_X, this.z - JOHN_HOUSE_MAILBOX_Z) <= 2.9) {
+      this.interactPrompt = "Open Mailbox #2026! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_TRASH_X, this.z - JOHN_HOUSE_TRASH_Z) <= 2.9) {
+      this.interactPrompt = "Tap Trash Can Surprise! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_CLOCK_X, this.z - JOHN_HOUSE_CLOCK_Z) <= 3.4) {
+      this.interactPrompt = this.johnHouseOpened
+        ? "Close John's House Flap (E)"
+        : "Open John's Pop-Up House! (E)";
+      return;
+    }
+    if (Math.hypot(this.x - PENGUIN_FISH_X, this.z - PENGUIN_FISH_Z) <= 3.8) {
+      this.interactPrompt =
+        this.activeHero === "luke" || this.coopMode
+          ? "Feed 7 Zoo Penguins & Spin! (E)"
+          : "Toss Fish to Penguins (Luke Spins!)";
+      return;
+    }
+    if (Math.hypot(this.x - PENGUIN_SLIDE_X, this.z - PENGUIN_SLIDE_Z) <= 3.8) {
+      this.interactPrompt = "Penguin Belly-Slide Dash! (E)";
+      return;
+    }
     if (Math.hypot(this.x - CABIN_MILK_X, this.z - CABIN_MILK_Z) <= 3.4) {
       this.interactPrompt = "Sip Warm Milk & Cheese! (E)";
       return;
@@ -4231,6 +4728,38 @@ export class ChristmasFpsSimulation {
     }
     if (Math.hypot(this.x - CABIN_CATAPULT_X, this.z - CABIN_CATAPULT_Z) <= 3.9) {
       this.launchCheeseCatapult();
+      return;
+    }
+    if (this.johnOnHouseRoof) {
+      this.hopOffJohnHouseRoof();
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_LADDER_X, this.z - JOHN_HOUSE_LADDER_Z) <= 4.0) {
+      this.jumpOnJohnHouseRoof();
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_BAKERY_X, this.z - JOHN_HOUSE_BAKERY_Z) <= 4.2) {
+      this.enterAndBakeBreadAtJohnHouse();
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_MAILBOX_X, this.z - JOHN_HOUSE_MAILBOX_Z) <= 3.2) {
+      this.checkJohnHouseMailbox();
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_TRASH_X, this.z - JOHN_HOUSE_TRASH_Z) <= 3.2) {
+      this.bounceJohnHouseTrash();
+      return;
+    }
+    if (Math.hypot(this.x - JOHN_HOUSE_CLOCK_X, this.z - JOHN_HOUSE_CLOCK_Z) <= 3.8) {
+      this.toggleJohnHouseFlap();
+      return;
+    }
+    if (Math.hypot(this.x - PENGUIN_FISH_X, this.z - PENGUIN_FISH_Z) <= 4.2) {
+      this.feedLukePenguins();
+      return;
+    }
+    if (Math.hypot(this.x - PENGUIN_SLIDE_X, this.z - PENGUIN_SLIDE_Z) <= 4.2) {
+      this.triggerPenguinBellySlide();
       return;
     }
     if (Math.hypot(this.x - CABIN_MILK_X, this.z - CABIN_MILK_Z) <= 3.8) {
@@ -5026,7 +5555,17 @@ export class ChristmasFpsSimulation {
       if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) <= SNOW_FORT_RADIUS) {
         this.placeSnowFortBlock();
       }
-      this.launchSnowProjectile(fwdX, fwdZ, "shovel_snow");
+      if (this.johnOnHouseRoof) {
+        this.johnHouseSnowballsThrown += 1;
+        this.saveDirty = true;
+        this.pushSound("snowball");
+        this.launchSnowProjectile(fwdX, fwdZ, "snowball");
+        this.snowballToast =
+          `ROOFTOP SNOWBALL #${this.johnHouseSnowballsThrown}! John blasts snow from his Painted House roof!`;
+        this.snowballToastTimer = 2.8;
+      } else {
+        this.launchSnowProjectile(fwdX, fwdZ, "shovel_snow");
+      }
     } else {
       this.actionCooldown = this.superLauncher ? 0.24 : 0.32;
       this.pushSound("snowball");
@@ -5255,7 +5794,7 @@ export class ChristmasFpsSimulation {
       id: this.nextProjectileId++,
       kind,
       x: this.x + fwdX * 0.9,
-      y: kind === "shovel_snow" ? EYE_HEIGHT - 0.35 : EYE_HEIGHT - 0.15,
+      y: this.bridgeY + this.jumpY + (kind === "shovel_snow" ? EYE_HEIGHT - 0.35 : EYE_HEIGHT - 0.15),
       z: this.z + fwdZ * 0.9,
       vx: (dirX / len) * speed,
       vy: (dirY / len) * speed,
@@ -5321,6 +5860,18 @@ export class ChristmasFpsSimulation {
           if (dist <= rt.radius + pad) {
             hit = true;
             this.handleRangeTargetHit(rt);
+            break;
+          }
+        }
+      }
+
+      // Snowball / Shovel hits on Luke's Penguin Zoo Floating Cheer Snow-Targets!
+      if (!hit && this.phase === "explore") {
+        for (let i = 0; i < PENGUIN_ZOO_TARGETS.length; i += 1) {
+          const tgt = PENGUIN_ZOO_TARGETS[i];
+          if (Math.hypot(ball.x - tgt.x, ball.y - tgt.y, ball.z - tgt.z) <= 1.45) {
+            hit = true;
+            this.hitPenguinZooTarget(i);
             break;
           }
         }

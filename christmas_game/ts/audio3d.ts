@@ -4,20 +4,25 @@ import { Instruments } from "./instruments";
 import type { ChristmasFpsSimulation } from "./game";
 import { CHURCH_CHOIR_X, CHURCH_CHOIR_Z } from "./world";
 import { BEAT } from "./symphony";
-import type { SoundCue } from "./types";
+import type { MovementCue, SoundCue } from "./types";
+import { MovementAudio } from "./movementAudio";
 
 export class HolidayAudio {
   muted = false;
   readonly instruments = new Instruments();
   private stage?: SoundStage;
+  private readonly movement = new MovementAudio();
   private output?: AudioNode;
   private nextAmbience = 0;
   private phrase?: GainNode;
   private lastPhase = "";
 
-  update(sim: ChristmasFpsSimulation, ear: ListenerPose, limit: number): void {
+  update(sim: ChristmasFpsSimulation, ear: ListenerPose, limit: number,
+         cues: readonly MovementCue[] = []): void {
     if (!this.ctx || !this.stage) return;
     this.stage.update(sim,ear,limit);
+    const quiet = this.muted || sim.photoMode || sim.foosballOpen || sim.jukeboxOpen;
+    this.movement.update(this.ctx,this.stage,quiet ? [] : cues);
     const t = this.ctx.currentTime;
     if (sim.phase !== this.lastPhase) {
       this.lastPhase = sim.phase;
@@ -43,6 +48,7 @@ export class HolidayAudio {
   dispose(): void {
     this.stage?.dispose();
     this.instruments.clear();
+    this.movement.clear();
     void this.ctx?.close?.().catch(()=>undefined);
     this.ctx = null;
   }
@@ -201,6 +207,11 @@ export class HolidayAudio {
         // Bouncy cute happy double-yip from John's 3D flexi Puppy!
         this.tone(520, 0.09, "triangle", 0.11, now, 790);
         this.tone(620, 0.11, "sine", 0.11, now + 0.11, 940);
+        break;
+      case "penguin_honk":
+        // Playful waddling double-noot from Luke's Pink-Scarf Penguin & Zoo!
+        this.tone(410, 0.1, "triangle", 0.11, now, 560);
+        this.tone(470, 0.14, "sine", 0.11, now + 0.12, 690);
         break;
       case "hippo_boing":
         // Deep comical spring bounce!

@@ -93,7 +93,7 @@ export class BrotherPortrait {
   private readonly mouth: T.Mesh;
   private readonly styles: Record<HeroId, { hair: T.Mesh; badge: T.Mesh }>;
 
-  constructor(actor: T.Group, partner: boolean, arms: T.Group[], legs: T.Group[]) {
+  constructor(actor: T.Group, partner: boolean, arms: T.Group[], ankles: T.Group[]) {
     const fabric = new T.MeshStandardMaterial({vertexColors:true,roughness:0.79});
     const faceMat = new T.MeshStandardMaterial({vertexColors:true,roughness:0.71});
     const bright = new T.MeshBasicMaterial({vertexColors:true});
@@ -168,8 +168,8 @@ export class BrotherPortrait {
         .oval(0x241827,0,-0.072,0,0.117,0.041,0.19)
         .box(0xeeb779,0,0.067,0.147,0.124,0.022,0.026);
       const sole = shoe.mesh("Fleece boot",fabric);
-      sole.position.set(0,partner ? -0.46 : -0.52,0.05);
-      legs[i].add(sole);
+      sole.position.z = 0.05;
+      ankles[i].add(sole);
     }
     for (let i=0;i<9;i++) trim.box(0xffd19b,(i-4)*0.043,0.193,-0.508,0.024,0.009,0.01);
     const winterKit = trim.mesh("Satchel and jacket",fabric);

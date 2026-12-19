@@ -68,8 +68,13 @@ export function collectAlbumStickers(snap: GameSnapshot): StickerEntry[] {
     ["Christmas Eve Parade VIP", snap.paradesWatched > 0],
     ["John's After-School Puppy", snap.puppyUnlocked],
     ["Puppy & Saber Besties", snap.puppyUnlocked && snap.puppyWiggles > 0],
+    ["John's Painting House (2026)", snap.discoveredZones.includes("john_painting_house") || snap.johnHouseOpened],
+    ["Rooftop Snowball Scout (John)", snap.johnHouseRoofClimbed && snap.johnHouseSnowballsThrown > 0],
+    ["Secret Bakery Chef (Luke)", snap.johnHouseBreadBaked > 0],
+    ["Luke's Pink-Scarf Penguin", snap.penguinZooVisited || snap.penguinSlides > 0],
+    ["Penguin Zoo Keeper (7 Penguins)", snap.penguinFishFed > 0 || snap.penguinTargetsHit > 0],
     ["Snow Fort Architect", snap.fortBlocksBuilt >= 3],
-    ["World Tour Explorer (9/9)", snap.worldTourCompleted],
+    [`World Tour Explorer (${snap.villageZonesTotal}/${snap.villageZonesTotal})`, snap.worldTourCompleted],
     ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
     ["Pikachu & Eevee", snap.pikachuEeveeMet],
     ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
@@ -199,11 +204,26 @@ export function buildKeepsakeSpec(
   if (snap.puppyUnlocked) {
     highlights.push("John's Puppy");
   }
+  if (snap.johnHouseOpened || snap.discoveredZones.includes("john_painting_house")) {
+    highlights.push("John's House");
+  }
+  if (snap.johnHouseBreadBaked > 0) {
+    highlights.push(`Baked Bread (${snap.johnHouseBreadBaked})`);
+  }
+  if (snap.johnHouseSnowballsThrown > 0) {
+    highlights.push(`Roof Snowballs (${snap.johnHouseSnowballsThrown})`);
+  }
+  if (snap.penguinZooVisited || snap.penguinFishFed > 0 || snap.penguinSlides > 0) {
+    highlights.push("Penguin Zoo (7)");
+  }
+  if (snap.penguinSlides > 0) {
+    highlights.push(`Belly Slides (${snap.penguinSlides})`);
+  }
   if (snap.fortBlocksBuilt >= 3) {
     highlights.push("Snow Fort");
   }
   if (snap.worldTourCompleted) {
-    highlights.push("World Tour 9/9");
+    highlights.push(`World Tour ${snap.villageZonesTotal}/${snap.villageZonesTotal}`);
   }
   if (snap.coopPlayed) {
     highlights.push("2P Co-op Badge");

@@ -16,7 +16,8 @@ const region: Record<ZoneId, SongId> = {
   plaza: "we_wish", jingle_square: "rudolph", cheese_cabin: "frosty",
   ice_cavern: "sakura_bells", santas_workshop: "santa_claus",
   minecraft_park: "voxel_snow", seattle_sonic: "sonic_dash",
-  foster_city: "jingle_bells", church_cupertino: "silent_night", mt_grinch: "we_wish"
+  foster_city: "jingle_bells", church_cupertino: "silent_night",
+  john_painting_house: "frosty", mt_grinch: "we_wish"
 };
 
 export const CHORDS = 1;

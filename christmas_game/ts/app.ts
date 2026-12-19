@@ -453,6 +453,9 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnQuickChurch")?.addEventListener("click", () => {
       launchQuickZone(() => this.sim.visitChurchCupertino());
     });
+    el<HTMLButtonElement>("btnQuickJohnHouse")?.addEventListener("click", () => {
+      launchQuickZone(() => this.sim.visitJohnPaintingHouse());
+    });
     el<HTMLButtonElement>("btnQuickJapan")?.addEventListener("click", () => {
       launchQuickZone(() => this.sim.visitPokemonJapan());
     });
@@ -461,6 +464,9 @@ export class ChristmasFpsApp {
     });
     el<HTMLButtonElement>("btnQuickRink")?.addEventListener("click", () => {
       launchQuickZone(() => this.sim.visitIceRink());
+    });
+    el<HTMLButtonElement>("btnQuickPenguin")?.addEventListener("click", () => {
+      launchQuickZone(() => this.sim.visitPenguinZoo());
     });
 
     el<HTMLButtonElement>("btnEnterVillage")?.addEventListener("click", () => {
@@ -726,6 +732,18 @@ export class ChristmasFpsApp {
     el<HTMLButtonElement>("btnChurch")?.addEventListener("click", () => {
       this.unlockAudioAndMusic();
       this.sim.visitChurchCupertino();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnJohnHouse")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.visitJohnPaintingHouse();
+      this.syncDom();
+    });
+
+    el<HTMLButtonElement>("btnPenguinZoo")?.addEventListener("click", () => {
+      this.unlockAudioAndMusic();
+      this.sim.visitPenguinZoo();
       this.syncDom();
     });
 
@@ -1144,9 +1162,12 @@ export class ChristmasFpsApp {
       this.persistNow();
     }
 
+    const playingTable = this.sim.foosballOpen && this.foosball;
+    if (!playingTable) this.renderer.render(this.sim);
     const budget = this.renderer.quality.budget;
     this.audio.instruments.limit = budget.voices;
-    this.audio.update(this.sim,this.renderer.listener,budget.sources);
+    this.audio.update(this.sim,this.renderer.listener,budget.sources,
+      playingTable ? [] : this.renderer.movementSounds);
     for (const cue of this.sim.drainSounds()) {
       this.audio.play(cue);
       if (cue.kind.startsWith("relay_") || cue.kind === "quest_complete" || cue.kind === "discover") {
@@ -1154,14 +1175,11 @@ export class ChristmasFpsApp {
       }
     }
     this.music.update(this.sim, window.speechSynthesis?.speaking);
-    if (this.sim.foosballOpen && this.foosball) {
-      this.foosball.stepAndRender(dt);
+    if (playingTable) {
+      playingTable.stepAndRender(dt);
       this.syncFoosballDom();
-    } else {
-      this.renderer.render(this.sim);
-      if (this.hudCanvas) {
-        drawFpsHudOverlay(this.hudCanvas, this.sim);
-      }
+    } else if (this.hudCanvas) {
+      drawFpsHudOverlay(this.hudCanvas, this.sim);
     }
     this.syncDom();
 
@@ -1554,6 +1572,10 @@ export class ChristmasFpsApp {
         ` | Bell Rhythm Best: ${snap.rhythmBestScore}` +
         ` | Parades Watched: ${snap.paradesWatched}` +
         ` | Puppy Belly Rubs: ${snap.puppyWiggles}` +
+        ` | Bread Baked: ${snap.johnHouseBreadBaked}` +
+        ` | Roof Snowballs: ${snap.johnHouseSnowballsThrown}` +
+        ` | Penguin Fish: ${snap.penguinFishFed}` +
+        ` | Belly Slides: ${snap.penguinSlides}` +
         ` | Fort Blocks: ${snap.fortBlocksBuilt}` +
         ` | Sky Lanterns: ${snap.lanternsReleased}` +
         ` | Range Bullseyes: ${snap.rangeHits}` +

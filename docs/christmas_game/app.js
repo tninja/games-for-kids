@@ -143,10 +143,24 @@ var __ChristmasFpsGame = (() => {
         return true;
       });
     }
+    // Contacts and overlapping skate grains share at most one channel per
+    // brother. They yield to story cues even under the smallest audio budget.
+    movement(source, actor) {
+      const voice = this.voices.find((v) => v.actor === actor);
+      if (voice) {
+        voice.source = source;
+        voice.end = this.ctx.currentTime + 0.4;
+        this.position(voice, false);
+        return voice.volume;
+      }
+      if (this.voices.length >= this.limit) return;
+      return this.open(source, actor);
+    }
     route(source) {
       if (!source) return this.master;
       if (this.voices.length >= this.limit) {
-        const index = this.voices.findIndex((v) => !v.source.important);
+        let index = this.voices.findIndex((v) => v.actor !== void 0);
+        if (index === -1) index = this.voices.findIndex((v) => !v.source.important);
         if (index === -1) {
           if (source.important) return this.master;
           return this.ctx.createGain();
@@ -155,12 +169,16 @@ var __ChristmasFpsGame = (() => {
         old.volume.disconnect();
         old.pan?.disconnect();
       }
+      return this.open(source);
+    }
+    open(source, actor) {
       const volume = this.ctx.createGain();
       const pan = this.ctx.createStereoPanner?.();
       if (pan) volume.connect(pan);
       (pan ?? volume).connect(this.master);
       (pan ?? volume).connect(this.room);
-      const voice = { volume, pan, source, end: this.ctx.currentTime + (source.important ? 2.5 : 0.85) };
+      const duration = actor !== void 0 ? 0.4 : source.important ? 2.5 : 0.85;
+      const voice = { volume, pan, source, actor, end: this.ctx.currentTime + duration };
       this.voices.push(voice);
       this.position(voice, true);
       return volume;
@@ -212,13 +230,13 @@ var __ChristmasFpsGame = (() => {
       this.ends = [];
       this.limit = 32;
     }
-    buffer(ctx, name, sample) {
+    buffer(ctx, name, sample2) {
       if (this.cache.has(name)) return this.cache.get(name) ?? null;
       try {
-        const raw = atob(sample.data);
-        if (raw.slice(0, 4) !== "RIFF" || raw.slice(36, 40) !== "data" || raw.length <= 44 || raw.length % 2 || !(sample.hz > 0)) throw new Error("Invalid PCM sample");
+        const raw = atob(sample2.data);
+        if (raw.slice(0, 4) !== "RIFF" || raw.slice(36, 40) !== "data" || raw.length <= 44 || raw.length % 2 || !(sample2.hz > 0)) throw new Error("Invalid PCM sample");
         const size = (raw.length - 44) / 2;
-        const buf = ctx.createBuffer(1, size, sample.rate);
+        const buf = ctx.createBuffer(1, size, sample2.rate);
         const floats = buf.getChannelData(0);
         for (let i = 0; i < size; i++) {
           const x = raw.charCodeAt(44 + 2 * i) | raw.charCodeAt(45 + 2 * i) << 8;
@@ -234,21 +252,21 @@ var __ChristmasFpsGame = (() => {
     // False requests the oscillator fallback. Budgeted-out ornament voices
     // must stay silent rather than spawning extra oscillators.
     play(ctx, out, name, hz, when, length, volume) {
-      const sample = typeof window !== "undefined" && window.villageInstruments?.[name];
-      if (!sample || !ctx.createBufferSource) return false;
-      const buf = this.buffer(ctx, name, sample);
+      const sample2 = typeof window !== "undefined" && window.villageInstruments?.[name];
+      if (!sample2 || !ctx.createBufferSource) return false;
+      const buf = this.buffer(ctx, name, sample2);
       if (!buf) return false;
       this.ends = this.ends.filter((end) => end > ctx.currentTime);
       if (this.ends.length >= this.limit) return true;
       try {
         const src = ctx.createBufferSource();
         src.buffer = buf;
-        const rate = name === "sleigh" ? 0.36 : hz / sample.hz;
+        const rate = name === "sleigh" ? 0.36 : hz / sample2.hz;
         src.playbackRate.setValueAtTime(rate, when);
         const sustained = name === "strings" || name === "horn" || name === "choir";
         src.loop = name !== "sleigh" && name !== "pizz";
-        src.loopStart = sample.loopStart / sample.rate;
-        src.loopEnd = sample.loopEnd / sample.rate;
+        src.loopStart = sample2.loopStart / sample2.rate;
+        src.loopEnd = sample2.loopEnd / sample2.rate;
         const gain = ctx.createGain();
         const end = when + (src.loop ? length : Math.min(length, buf.duration / rate));
         const attack = Math.min((end - when) * 0.25, sustained ? 0.085 : 6e-3);
@@ -324,6 +342,41 @@ var __ChristmasFpsGame = (() => {
   var JUKEBOX_Z = 10.5;
   var PUPPY_BOX_X = 3.8;
   var PUPPY_BOX_Z = 10.2;
+  var JOHN_HOUSE_X = 20;
+  var JOHN_HOUSE_Z = 13;
+  var JOHN_HOUSE_ROOF_Y = 5.4;
+  var JOHN_HOUSE_HALF_W = 4.6;
+  var JOHN_HOUSE_HALF_D = 3.1;
+  var JOHN_HOUSE_MAILBOX_X = 16.5;
+  var JOHN_HOUSE_MAILBOX_Z = 17.6;
+  var JOHN_HOUSE_TRASH_X = 23.6;
+  var JOHN_HOUSE_TRASH_Z = 17.6;
+  var JOHN_HOUSE_BAKERY_X = 22.1;
+  var JOHN_HOUSE_BAKERY_Z = 12.2;
+  var JOHN_HOUSE_CLOCK_X = 20;
+  var JOHN_HOUSE_CLOCK_Z = 16.4;
+  var JOHN_HOUSE_LADDER_X = 14.5;
+  var JOHN_HOUSE_LADDER_Z = 13.8;
+  var PENGUIN_ZOO_X = -14.5;
+  var PENGUIN_ZOO_Z = 26.5;
+  var PENGUIN_FISH_X = -20.2;
+  var PENGUIN_FISH_Z = 27.6;
+  var PENGUIN_SLIDE_X = -14.5;
+  var PENGUIN_SLIDE_Z = 19.6;
+  var PENGUIN_EASEL_X = -22.2;
+  var PENGUIN_EASEL_Z = 23.6;
+  var PENGUIN_ZOO_TARGETS = [
+    { id: "pz_target_1", x: -18.5, y: 2.3, z: 32.5 },
+    { id: "pz_target_2", x: -14.5, y: 2.8, z: 34 },
+    { id: "pz_target_3", x: -10.5, y: 2.3, z: 32.5 }
+  ];
+  function getJohnHouseRoofY(x, z, onRoof) {
+    if (!onRoof) return 0;
+    if (Math.abs(x - JOHN_HOUSE_X) <= JOHN_HOUSE_HALF_W + 0.45 && Math.abs(z - JOHN_HOUSE_Z) <= JOHN_HOUSE_HALF_D + 0.45) {
+      return JOHN_HOUSE_ROOF_Y;
+    }
+    return 0;
+  }
   function getFosterCityBridgeY(x, z) {
     const dx = Math.abs(x - FOSTER_CITY_X);
     const dz = Math.abs(z - FOSTER_CITY_Z);
@@ -476,6 +529,21 @@ var __ChristmasFpsGame = (() => {
       greetingSpeaker: "Church Friends",
       greetingText: "Merry Christmas! Welcome to Home of Christ Cupertino! Walk to our Fellowship Foosball Table (press E) to play 3D Foosball or ring the Christmas chimes!",
       portraitImg: "img/christmas_tree.jpg"
+    },
+    {
+      id: "john_painting_house",
+      name: "John's Painting House",
+      subtitle: "Pop-Up Art House, Rooftop & Secret Bakery",
+      x: JOHN_HOUSE_X,
+      z: JOHN_HOUSE_Z,
+      radius: 12,
+      beaconColor: 16347926,
+      beaconHex: "#f97316",
+      accent: "amber",
+      hintText: "Head east-southeast to John's Painted Pop-Up House! Open the front flap, let John jump on the roof to throw snowballs, and let Luke bake bread inside!",
+      greetingSpeaker: "John's Art House",
+      greetingText: "Welcome to John's Painted House #2026! Open the hinged front wall to find the secret sunset snowman & bakery courtyard!",
+      portraitImg: "img/john_house_front.jpg"
     },
     {
       id: "santas_workshop",
@@ -924,6 +992,7 @@ var __ChristmasFpsGame = (() => {
     seattle_sonic: "sonic_dash",
     foster_city: "jingle_bells",
     church_cupertino: "silent_night",
+    john_painting_house: "frosty",
     mt_grinch: "we_wish"
   };
   var CHORDS = 1;
@@ -952,11 +1021,124 @@ var __ChristmasFpsGame = (() => {
     return { song: region[zone], parts: ALL_PARTS };
   }
 
+  // christmas_game/ts/movementAudio.ts
+  var RATE = 24e3;
+  var TAU = 2 * Math.PI;
+  function sample(ctx, cue, variant) {
+    const { kind, surface } = cue;
+    const sliding = kind === "slide" || kind === "skate";
+    const landing = kind === "land", braking = kind === "brake";
+    const duration = sliding ? 0.24 : landing ? 0.29 : braking ? 0.21 : 0.145;
+    const buffer = ctx.createBuffer(1, Math.round(RATE * duration), RATE);
+    const data = buffer.getChannelData(0);
+    let seed = 173 + variant * 817;
+    const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
+    let bass = 0, mid = 0, high = 0, crunch = 0, peak = 0;
+    for (let i = 0; i < data.length; i++) {
+      const t = i / RATE, progress = i / (data.length - 1);
+      const white = 2 * random() - 1;
+      bass += (white - bass) * 0.054;
+      mid += (white - mid) * 0.29;
+      high += (white - high) * 0.72;
+      crunch = random() < 5e-3 ? random() : crunch * 0.988;
+      let sound;
+      if (sliding) {
+        const edge = kind === "skate" ? 0.55 : 0.16;
+        sound = (mid - bass + edge * (high - mid) + (kind === "slide" ? 1.7 : 0.3) * bass) * Math.sin(Math.PI * progress);
+      } else {
+        const strike = Math.sin(TAU * t * ((landing ? 133 : 179) - 195 * t)) * Math.exp(-t * (landing ? 23 : 42));
+        const knock = (hz, damping) => Math.sin(TAU * hz * t) * Math.exp(-damping * t);
+        let texture;
+        switch (surface) {
+          case "wood":
+            texture = knock(278, 31) + 0.45 * knock(528, 49) + mid * Math.exp(-64 * t);
+            break;
+          case "stone":
+            texture = (mid + high) * Math.exp(-71 * t) + 0.58 * knock(625, 47) + 0.26 * knock(1040, 60);
+            break;
+          case "ice":
+            texture = (high - mid) * Math.exp(-19 * t) + 0.34 * knock(1340, 24) + 0.18 * knock(2125, 36);
+            break;
+          case "snow":
+            texture = (mid - bass) * (0.8 + crunch * 3.4) * Math.exp(-13 * t) + bass * Math.exp(-21 * t);
+            break;
+        }
+        const scrape = (mid - bass) * Math.exp(-11 * t) * (1 + crunch);
+        sound = braking ? scrape + 0.28 * texture : texture + (landing ? 1.4 : 0.53) * strike;
+        sound *= Math.min(1, t / 3e-3, (duration - t) / 0.014);
+      }
+      data[i] = sound;
+      peak = Math.max(peak, Math.abs(sound));
+    }
+    for (let i = 0; i < data.length; i++) data[i] /= peak;
+    return buffer;
+  }
+  var MovementAudio = class {
+    constructor() {
+      this.cache = /* @__PURE__ */ new Map();
+      this.next = [0, 0];
+      this.sequence = [0, 1];
+      this.glide = ["", ""];
+      this.grains = [/* @__PURE__ */ new Set(), /* @__PURE__ */ new Set()];
+    }
+    clear() {
+      this.cache.clear();
+      this.next.fill(0);
+      this.glide.fill("");
+      for (const grains of this.grains) grains.clear();
+    }
+    update(ctx, stage, cues) {
+      const now = ctx.currentTime;
+      for (const actor of [0, 1]) {
+        const cue = cues.find((c) => c.actor === actor);
+        const gliding = cue?.kind === "skate" || cue?.kind === "slide";
+        const mode = gliding ? cue.kind : "";
+        const grains = this.grains[actor];
+        if (mode !== this.glide[actor]) {
+          for (const gain of grains) gain.gain.setTargetAtTime(0, now, 8e-3);
+          grains.clear();
+          this.next[actor] = now;
+          this.glide[actor] = mode;
+        }
+        if (!cue || gliding && now < this.next[actor]) continue;
+        const strength = cue.strength;
+        const variant = gliding ? this.sequence[actor]++ % 3 : Number(cue.foot === "right");
+        const rate = gliding ? 0.8 + 0.44 * strength : (actor ? 1.055 : 0.975) * (variant ? 1.04 : 0.97) * (0.95 + strength * 0.08);
+        const peak = cue.kind === "land" ? 0.21 : gliding ? 0.095 : 0.14;
+        const output = stage.movement(cue.position, actor);
+        if (!output) continue;
+        try {
+          const key = cue.kind + "-" + cue.surface + "-" + variant;
+          let buffer = this.cache.get(key);
+          if (!buffer) {
+            buffer = sample(ctx, cue, variant);
+            this.cache.set(key, buffer);
+          }
+          const src = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          gain.gain.value = peak * (gliding ? strength : 0.43 + 0.57 * strength) * (actor ? 0.78 : 1);
+          src.buffer = buffer;
+          src.playbackRate.value = rate;
+          src.connect(gain);
+          gain.connect(output);
+          src.start(now);
+          if (gliding) {
+            grains.add(gain);
+            src.onended = () => grains.delete(gain);
+            this.next[actor] = Math.max(now - 0.035, this.next[actor]) + buffer.duration / (2 * rate);
+          }
+        } catch {
+        }
+      }
+    }
+  };
+
   // christmas_game/ts/audio3d.ts
   var HolidayAudio = class {
     constructor() {
       this.muted = false;
       this.instruments = new Instruments();
+      this.movement = new MovementAudio();
       this.nextAmbience = 0;
       this.lastPhase = "";
       this.ctx = null;
@@ -964,9 +1146,11 @@ var __ChristmasFpsGame = (() => {
       this.ambientGain = null;
       this.ambientStarted = false;
     }
-    update(sim, ear, limit) {
+    update(sim, ear, limit, cues = []) {
       if (!this.ctx || !this.stage) return;
       this.stage.update(sim, ear, limit);
+      const quiet = this.muted || sim.photoMode || sim.foosballOpen || sim.jukeboxOpen;
+      this.movement.update(this.ctx, this.stage, quiet ? [] : cues);
       const t = this.ctx.currentTime;
       if (sim.phase !== this.lastPhase) {
         this.lastPhase = sim.phase;
@@ -991,6 +1175,7 @@ var __ChristmasFpsGame = (() => {
     dispose() {
       this.stage?.dispose();
       this.instruments.clear();
+      this.movement.clear();
       void this.ctx?.close?.().catch(() => void 0);
       this.ctx = null;
     }
@@ -1132,6 +1317,10 @@ var __ChristmasFpsGame = (() => {
         case "puppy_yip":
           this.tone(520, 0.09, "triangle", 0.11, now, 790);
           this.tone(620, 0.11, "sine", 0.11, now + 0.11, 940);
+          break;
+        case "penguin_honk":
+          this.tone(410, 0.1, "triangle", 0.11, now, 560);
+          this.tone(470, 0.14, "sine", 0.11, now + 0.12, 690);
           break;
         case "hippo_boing":
           this.tone(135, 0.22, "sine", 0.14, now, 290);
@@ -37992,7 +38181,8 @@ void main() {
     beanie: { label: "Hat: Beanie", displayName: "Cozy Winter Beanie" },
     santa: { label: "Hat: Santa", displayName: "Jolly Santa Hat" },
     pikachu_ears: { label: "Hat: Pikachu", displayName: "Pikachu Ears Hood" },
-    diamond_helmet: { label: "Hat: Diamond", displayName: "Enchanted Minecraft Diamond Helmet" }
+    diamond_helmet: { label: "Hat: Diamond", displayName: "Enchanted Minecraft Diamond Helmet" },
+    penguin_scarf: { label: "Hat: Penguin", displayName: "Luke's Pink-Scarf Penguin Earmuffs" }
   };
   var HERO_TRAILS = {
     snow: { label: "Trail: Snow", displayName: "Classic Snowy Boots" },
@@ -38078,6 +38268,29 @@ void main() {
       this.puppyCheerTimer = 0;
       this.puppyBubbleText = null;
       this.puppyBubbleTimer = 0;
+      this.johnHouseOpened = false;
+      this.johnHouseFlapAngle = 0;
+      this.johnHouseClockRung = false;
+      this.johnHouseClockTimer = 0;
+      this.johnHouseBakeryOpen = false;
+      this.johnHouseBreadBaked = 0;
+      this.johnHouseOvenSteamTimer = 0;
+      this.johnHouseMailboxChecked = false;
+      this.johnHouseMailboxTimer = 0;
+      this.johnHouseTrashBounced = false;
+      this.johnHouseTrashTimer = 0;
+      this.johnHouseRoofClimbed = false;
+      this.johnHouseSnowballsThrown = 0;
+      this.johnOnHouseRoof = false;
+      this.penguinZooVisited = false;
+      this.penguinFishFed = 0;
+      this.penguinSlides = 0;
+      this.penguinSlideTimer = 0;
+      this.penguinCheerTimer = 0;
+      this.penguinTargetsHit = 0;
+      this.penguinTargetSpinTimers = [0, 0, 0];
+      this.penguinBubbleText = null;
+      this.penguinBubbleTimer = 0;
       this.snowFortBlocks = [];
       this.fortBlocksBuilt = 0;
       this.x = 0;
@@ -38232,7 +38445,7 @@ void main() {
       this.toolSwing = 0;
       this.actionCooldown = 0;
       this.saberHintTimer = 0;
-      this.stepTimer = 0;
+      this.pawStepTimer = 0;
       this.aimTargetId = null;
       this.nearbyLandmarkId = null;
       this.interactPrompt = null;
@@ -38365,20 +38578,107 @@ void main() {
     }
     visitIceRink() {
       this.phase = "explore";
+      this.johnOnHouseRoof = false;
+      this.penguinZooVisited = true;
+      this.saveDirty = true;
       this.x = ICE_RINK_X;
       this.z = ICE_RINK_Z - 4.8;
       this.jumpY = 0;
       this.jumpVy = 0;
+      this.bridgeY = 0;
       this.yaw = Math.PI;
       this.pitch = 0.04;
       this.currentZone = "plaza";
+      this.setPenguinBubble("Noot-noot! Hi Luke!", 3.2);
       this.dialogue = {
-        speaker: "Saber",
-        text: "ROAR-meow! Step onto the glowing blue Starlight Ice Rink to glide, twirl, and leave icy star trails!",
-        portrait: "img/saber_side.jpg",
-        accent: "#7dd3fc"
+        speaker: "Luke's Pink-Scarf Penguin",
+        text: "Noot-noot! Welcome to Luke's Penguin Zoo & Starlight Ice Rink! Feed all 7 penguins frosty fish, belly-slide on the ice, or cheer with John's snowballs!",
+        portrait: "img/luke_penguin.jpg",
+        accent: "#f472b6"
       };
+      this.pushSound("penguin_honk");
+    }
+    visitPenguinZoo() {
+      this.visitIceRink();
+    }
+    setPenguinBubble(text, duration = 2.8) {
+      this.penguinBubbleText = text;
+      this.penguinBubbleTimer = duration;
+    }
+    feedLukePenguins() {
+      this.penguinZooVisited = true;
+      this.penguinCheerTimer = 3.6;
+      this.pushSound("penguin_honk");
+      this.pushSound("collect");
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: PENGUIN_ZOO_X,
+        y: 2.2,
+        z: PENGUIN_ZOO_Z,
+        color: 16020150,
+        scale: 6.5
+      });
+      if (this.activeHero !== "luke" && !this.coopMode) {
+        this.saveDirty = true;
+        this.setPenguinBubble("Yum! Swap to Luke!", 2.8);
+        this.snowballToast = "Fish tossed to the 7 penguins! Swap to Luke (C) for a synchronized Penguin Ice-Spin!";
+        this.snowballToastTimer = 3.2;
+        return false;
+      }
+      this.penguinFishFed += 1;
+      this.emoteTimer = Math.max(this.emoteTimer, 2.4);
+      this.speedBoostTimer = Math.max(this.speedBoostTimer, 6);
+      this.saveDirty = true;
+      this.setPenguinBubble("Noot-noot! Hi Luke!", 3.5);
       this.pushSound("bell");
+      this.pushVfx({
+        kind: "shockwave",
+        x: PENGUIN_ZOO_X,
+        y: 0.4,
+        z: PENGUIN_ZOO_Z,
+        color: 3003583,
+        scale: 8.5
+      });
+      this.snowballToast = `NOOT-NOOT! Luke fed all 7 Zoo Penguins (Treat #${this.penguinFishFed})! Synchronized Ice Spin!`;
+      this.snowballToastTimer = 3.8;
+      return true;
+    }
+    triggerPenguinBellySlide() {
+      this.penguinZooVisited = true;
+      this.penguinSlides += 1;
+      this.penguinSlideTimer = 3.2;
+      this.penguinCheerTimer = Math.max(this.penguinCheerTimer, 2.8);
+      this.speedBoostTimer = Math.max(this.speedBoostTimer, 4);
+      this.saveDirty = true;
+      this.setPenguinBubble("WHOOSH! Belly-slide!", 3);
+      this.pushSound("penguin_honk");
+      this.pushSound("cartoon_zip");
+      this.pushVfx({
+        kind: "voxel_snow_burst",
+        x: PENGUIN_ZOO_X,
+        y: 0.9,
+        z: PENGUIN_ZOO_Z,
+        color: 3003583,
+        scale: 4
+      });
+      this.snowballToast = `WHEEE! Penguin Belly-Slide Dash #${this.penguinSlides} across Starlight Ice Rink!`;
+      this.snowballToastTimer = 3.2;
+    }
+    hitPenguinZooTarget(idx) {
+      if (idx < 0 || idx >= this.penguinTargetSpinTimers.length) return;
+      this.penguinZooVisited = true;
+      this.penguinTargetSpinTimers[idx] = 1.6;
+      this.penguinTargetsHit += 1;
+      this.penguinCheerTimer = Math.max(this.penguinCheerTimer, 3.5);
+      this.saveDirty = true;
+      this.setPenguinBubble("All 7 Penguins Cheer!", 3);
+      this.pushSound("penguin_honk");
+      this.pushSound("bell");
+      const tgt = PENGUIN_ZOO_TARGETS[idx];
+      this.pushVfx({ kind: "burst", x: tgt.x, y: tgt.y, z: tgt.z, color: 16020150, scale: 3.8 });
+      this.pushVfx({ kind: "shockwave", x: PENGUIN_ZOO_X, y: 0.5, z: PENGUIN_ZOO_Z, color: 3003583, scale: 7.5 });
+      this.snowballToast = `CHEER POP #${this.penguinTargetsHit}! All 7 Penguins hop & flap for John & Luke!`;
+      this.snowballToastTimer = 3;
     }
     visitFosterCity() {
       this.phase = "explore";
@@ -38404,6 +38704,7 @@ void main() {
     visitChurchCupertino() {
       this.phase = "explore";
       this.foosballOpen = false;
+      this.johnOnHouseRoof = false;
       this.x = -30.5;
       this.z = 26.8;
       this.jumpY = 0;
@@ -38422,6 +38723,209 @@ void main() {
         accent: spec.beaconHex
       };
       this.pushSound("bell");
+    }
+    visitJohnPaintingHouse() {
+      this.phase = "explore";
+      this.foosballOpen = false;
+      this.jukeboxOpen = false;
+      this.johnOnHouseRoof = false;
+      this.x = JOHN_HOUSE_X;
+      this.z = JOHN_HOUSE_Z + 8.8;
+      this.jumpY = 0;
+      this.jumpVy = 0;
+      this.bridgeY = 0;
+      this.yaw = 0;
+      this.pitch = 0.06;
+      this.currentZone = "john_painting_house";
+      this.discoveredZones.add("john_painting_house");
+      this.saveDirty = true;
+      this.checkWorldTourCompletion();
+      const spec = LANDMARK_BY_ID.john_painting_house;
+      this.dialogue = {
+        speaker: spec.greetingSpeaker,
+        text: spec.greetingText,
+        portrait: spec.portraitImg ?? "img/john_house_front.jpg",
+        accent: spec.beaconHex
+      };
+      this.pushSound("bell");
+    }
+    toggleJohnHouseFlap() {
+      this.johnHouseOpened = !this.johnHouseOpened;
+      this.discoveredZones.add("john_painting_house");
+      this.saveDirty = true;
+      this.checkWorldTourCompletion();
+      if (this.johnHouseOpened) {
+        this.johnHouseClockRung = true;
+        this.johnHouseClockTimer = 3.2;
+        this.pushSound("discover");
+        this.pushSound("bell");
+        this.pushVfx({
+          kind: "shockwave",
+          x: JOHN_HOUSE_X,
+          y: 1.2,
+          z: JOHN_HOUSE_Z + 2,
+          color: 16486972,
+          scale: 6.5
+        });
+        this.snowballToast = "POP-UP HOUSE OPENED!! Secret sunset alley, snowman & bakery revealed inside John's painting!";
+        this.snowballToastTimer = 3.8;
+        if (this.puppyUnlocked) this.setPuppyBubble("Ooh! Secret yard!", 2.8);
+      } else {
+        this.pushSound("swap");
+        this.snowballToast = "Closed the front flap of John's Painted Pop-Up House #2026!";
+        this.snowballToastTimer = 2.4;
+      }
+      return this.johnHouseOpened;
+    }
+    ringJohnHouseClock() {
+      this.johnHouseClockRung = true;
+      this.johnHouseClockTimer = 3.2;
+      this.discoveredZones.add("john_painting_house");
+      this.saveDirty = true;
+      this.pushSound("bell");
+      this.pushSound("collect");
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: JOHN_HOUSE_X,
+        y: 7.4,
+        z: JOHN_HOUSE_Z + 2.6,
+        color: 16766826,
+        scale: 5.5
+      });
+      this.snowballToast = "DING-DONG! The red Clock Tower atop John's Painting House chimes joyfully!";
+      this.snowballToastTimer = 3;
+    }
+    checkJohnHouseMailbox() {
+      this.johnHouseMailboxChecked = true;
+      this.johnHouseMailboxTimer = 2.2;
+      this.discoveredZones.add("john_painting_house");
+      this.saveDirty = true;
+      this.pushSound("collect");
+      this.pushSound("bell");
+      this.pushVfx({
+        kind: "burst",
+        x: JOHN_HOUSE_MAILBOX_X,
+        y: 1.4,
+        z: JOHN_HOUSE_MAILBOX_Z,
+        color: 16498468,
+        scale: 3
+      });
+      this.dialogue = {
+        speaker: "Mailbox #2026 Postcard",
+        text: "From John's Painted House: Merry Christmas 2026! John can jump on the roof to toss snowballs, and Luke can open the secret bakery to bake warm bread!",
+        portrait: "img/john_house_hinge.jpg",
+        accent: "#f97316"
+      };
+    }
+    bounceJohnHouseTrash() {
+      this.johnHouseTrashBounced = true;
+      this.johnHouseTrashTimer = 1.6;
+      this.discoveredZones.add("john_painting_house");
+      this.saveDirty = true;
+      this.pushSound("hippo_boing");
+      this.pushVfx({
+        kind: "voxel_snow_burst",
+        x: JOHN_HOUSE_TRASH_X,
+        y: 1.2,
+        z: JOHN_HOUSE_TRASH_Z,
+        color: 14870768,
+        scale: 3.4
+      });
+      this.snowballToast = "BOING! Fluffy snow puffs pop out of the gray trash can lid!";
+      this.snowballToastTimer = 2.6;
+    }
+    jumpOnJohnHouseRoof() {
+      if (this.activeHero !== "john" && !this.coopMode) {
+        this.snowballToast = "John's Turn! Swap to John (C) to jump onto the rooftop and throw snowballs!";
+        this.snowballToastTimer = 3;
+        return false;
+      }
+      this.johnOnHouseRoof = true;
+      this.johnHouseRoofClimbed = true;
+      this.x = JOHN_HOUSE_X - 1.2;
+      this.z = JOHN_HOUSE_Z + 0.6;
+      this.jumpY = 1.1;
+      this.jumpVy = 5.5;
+      this.bridgeY = JOHN_HOUSE_ROOF_Y;
+      this.yaw = 0;
+      this.discoveredZones.add("john_painting_house");
+      this.saveDirty = true;
+      this.checkWorldTourCompletion();
+      this.pushSound("hippo_boing");
+      this.pushSound("discover");
+      this.pushVfx({
+        kind: "shockwave",
+        x: this.x,
+        y: JOHN_HOUSE_ROOF_Y + 0.3,
+        z: this.z,
+        color: 3718648,
+        scale: 5.5
+      });
+      this.snowballToast = "WHOA! John jumped onto the roof of his Painted House! Press Space to throw Rooftop Snowballs! (E to hop down)";
+      this.snowballToastTimer = 3.8;
+      if (this.puppyUnlocked) this.setPuppyBubble("Whoa! So high!", 2.6);
+      return true;
+    }
+    hopOffJohnHouseRoof() {
+      if (!this.johnOnHouseRoof) return;
+      this.johnOnHouseRoof = false;
+      this.x = JOHN_HOUSE_LADDER_X - 0.6;
+      this.z = JOHN_HOUSE_LADDER_Z + 1.4;
+      this.jumpY = 2.4;
+      this.jumpVy = 2;
+      this.bridgeY = 0;
+      this.pushSound("hippo_boing");
+      this.snowballToast = "John hopped safely down from the Painted House roof!";
+      this.snowballToastTimer = 2.2;
+    }
+    enterAndBakeBreadAtJohnHouse() {
+      this.discoveredZones.add("john_painting_house");
+      if (!this.johnHouseOpened) {
+        this.johnHouseOpened = true;
+      }
+      this.johnHouseBakeryOpen = true;
+      if (this.activeHero !== "luke" && !this.coopMode) {
+        this.saveDirty = true;
+        this.pushSound("bell");
+        this.snowballToast = "Bakery sign flipped to OPEN! Swap to Luke (C) to step inside & bake fresh Holiday Bread!";
+        this.snowballToastTimer = 3.2;
+        return false;
+      }
+      this.johnHouseBreadBaked += 1;
+      this.johnHouseOvenSteamTimer = 8;
+      this.cocoaSteamTimer = Math.max(this.cocoaSteamTimer, 8);
+      this.speedBoostTimer = Math.max(this.speedBoostTimer, 8);
+      this.saveDirty = true;
+      this.checkWorldTourCompletion();
+      this.pushSound("collect");
+      this.pushSound("bell");
+      this.pushSound("quest_complete");
+      this.pushVfx({
+        kind: "shockwave",
+        x: JOHN_HOUSE_BAKERY_X,
+        y: 1.1,
+        z: JOHN_HOUSE_BAKERY_Z,
+        color: 16762967,
+        scale: 5.5
+      });
+      this.pushVfx({
+        kind: "heart_bloom",
+        x: JOHN_HOUSE_BAKERY_X,
+        y: 2.8,
+        z: JOHN_HOUSE_BAKERY_Z,
+        color: 16758531,
+        scale: 6
+      });
+      this.dialogue = {
+        speaker: "Luke's Secret Bakery",
+        text: `Warm Golden Holiday Bread #${this.johnHouseBreadBaked} is fresh out of the oven! The "Closed" sign flipped to OPEN \u2014 enjoy 8s Cozy Turbo Speed!`,
+        portrait: "img/john_house_inside.jpg",
+        accent: "#f59e0b"
+      };
+      this.snowballToast = `YUM! Luke baked Holiday Bread #${this.johnHouseBreadBaked} in John's Secret Bakery! OPEN!`;
+      this.snowballToastTimer = 4;
+      if (this.saberHintTimer >= 0) this.setSaberBubble("Smells delicious!", 2.8);
+      return true;
     }
     openFoosballTable() {
       if (this.phase !== "explore" && this.phase !== "tree_finale") return;
@@ -38721,6 +39225,10 @@ void main() {
         this.visitChurchCupertino();
         return;
       }
+      if (zoneId === "john_painting_house") {
+        this.visitJohnPaintingHouse();
+        return;
+      }
       this.phase = "explore";
       this.jumpY = 0;
       this.jumpVy = 0;
@@ -38777,7 +39285,8 @@ void main() {
         this.pushVfx({ kind: "shockwave", x: this.x, y: 1, z: this.z, color: 16766826, scale: 8.5 });
         this.pushVfx({ kind: "heart_bloom", x: this.x, y: 14, z: this.z, color: 16730999, scale: 10 });
         this.pushVfx({ kind: "heart_bloom", x: 0, y: 16, z: 0, color: 3718648, scale: 10 });
-        this.snowballToast = "WORLD TOUR CHAMPION! All 9/9 Christmas Landmarks Visited! Village-Wide Grand Fireworks!";
+        const totalZones = EXPLORABLE_VILLAGE_ZONES.length;
+        this.snowballToast = `WORLD TOUR CHAMPION! All ${totalZones}/${totalZones} Christmas Landmarks Visited! Village-Wide Grand Fireworks!`;
         this.snowballToastTimer = 5;
       }
     }
@@ -38892,6 +39401,7 @@ void main() {
       this.sharpshooterUnlocked = false;
       this.rangeFireworksTimer = 0;
       this.isSkating = false;
+      this.pawStepTimer = 0;
       this.skatedOnRink = false;
       this.skateVx = 0;
       this.skateVz = 0;
@@ -38946,6 +39456,29 @@ void main() {
       this.puppyBubbleText = null;
       this.puppyBubbleTimer = 0;
       this.puppyPose = { x: PUPPY_BOX_X, z: PUPPY_BOX_Z, yaw: 0, bobPhase: 0.6 };
+      this.johnHouseOpened = false;
+      this.johnHouseFlapAngle = 0;
+      this.johnHouseClockRung = false;
+      this.johnHouseClockTimer = 0;
+      this.johnHouseBakeryOpen = false;
+      this.johnHouseBreadBaked = 0;
+      this.johnHouseOvenSteamTimer = 0;
+      this.johnHouseMailboxChecked = false;
+      this.johnHouseMailboxTimer = 0;
+      this.johnHouseTrashBounced = false;
+      this.johnHouseTrashTimer = 0;
+      this.johnHouseRoofClimbed = false;
+      this.johnHouseSnowballsThrown = 0;
+      this.johnOnHouseRoof = false;
+      this.penguinZooVisited = false;
+      this.penguinFishFed = 0;
+      this.penguinSlides = 0;
+      this.penguinSlideTimer = 0;
+      this.penguinCheerTimer = 0;
+      this.penguinTargetsHit = 0;
+      this.penguinTargetSpinTimers = [0, 0, 0];
+      this.penguinBubbleText = null;
+      this.penguinBubbleTimer = 0;
       this.snowFortBlocks = [];
       this.fortBlocksBuilt = 0;
       this.bridgeY = 0;
@@ -39100,6 +39633,19 @@ void main() {
       this.puppyUnlocked = save.puppyUnlocked === true;
       this.puppyBoxOpenAnim = this.puppyUnlocked ? 1 : 0;
       this.puppyWiggles = save.puppyWiggles ?? 0;
+      this.johnHouseOpened = save.johnHouseOpened === true;
+      this.johnHouseFlapAngle = this.johnHouseOpened ? 1 : 0;
+      this.johnHouseClockRung = save.johnHouseClockRung === true;
+      this.johnHouseBakeryOpen = save.johnHouseBakeryOpen === true;
+      this.johnHouseBreadBaked = save.johnHouseBreadBaked ?? 0;
+      this.johnHouseMailboxChecked = save.johnHouseMailboxChecked === true;
+      this.johnHouseTrashBounced = save.johnHouseTrashBounced === true;
+      this.johnHouseRoofClimbed = save.johnHouseRoofClimbed === true;
+      this.johnHouseSnowballsThrown = save.johnHouseSnowballsThrown ?? 0;
+      this.penguinZooVisited = save.penguinZooVisited === true;
+      this.penguinFishFed = save.penguinFishFed ?? 0;
+      this.penguinSlides = save.penguinSlides ?? 0;
+      this.penguinTargetsHit = save.penguinTargetsHit ?? 0;
       this.slidesRidden = save.slidesRidden ?? 0;
       this.fosterBridgeRung = save.fosterBridgeRung === true;
       this.boatRidden = save.boatRidden === true;
@@ -39170,6 +39716,18 @@ void main() {
         paradesWatched: this.paradesWatched,
         puppyUnlocked: this.puppyUnlocked,
         puppyWiggles: this.puppyWiggles,
+        johnHouseOpened: this.johnHouseOpened,
+        johnHouseClockRung: this.johnHouseClockRung,
+        johnHouseBakeryOpen: this.johnHouseBakeryOpen,
+        johnHouseBreadBaked: this.johnHouseBreadBaked,
+        johnHouseMailboxChecked: this.johnHouseMailboxChecked,
+        johnHouseTrashBounced: this.johnHouseTrashBounced,
+        johnHouseRoofClimbed: this.johnHouseRoofClimbed,
+        johnHouseSnowballsThrown: this.johnHouseSnowballsThrown,
+        penguinZooVisited: this.penguinZooVisited,
+        penguinFishFed: this.penguinFishFed,
+        penguinSlides: this.penguinSlides,
+        penguinTargetsHit: this.penguinTargetsHit,
         slidesRidden: this.slidesRidden,
         fosterBridgeRung: this.fosterBridgeRung,
         boatRidden: this.boatRidden,
@@ -39245,7 +39803,7 @@ void main() {
       return this.coopMode;
     }
     cycleHeroHat() {
-      const order = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+      const order = ["beanie", "santa", "pikachu_ears", "diamond_helmet", "penguin_scarf"];
       const next = order[(order.indexOf(this.heroHat) + 1) % order.length];
       this.heroHat = next;
       this.saveDirty = true;
@@ -40319,6 +40877,23 @@ void main() {
           this.puppyBubbleText = null;
         }
       }
+      const targetFlap = this.johnHouseOpened ? 1 : 0;
+      this.johnHouseFlapAngle += (targetFlap - this.johnHouseFlapAngle) * Math.min(1, dt * 5.2);
+      this.johnHouseClockTimer = Math.max(0, this.johnHouseClockTimer - dt);
+      this.johnHouseOvenSteamTimer = Math.max(0, this.johnHouseOvenSteamTimer - dt);
+      this.johnHouseMailboxTimer = Math.max(0, this.johnHouseMailboxTimer - dt);
+      this.johnHouseTrashTimer = Math.max(0, this.johnHouseTrashTimer - dt);
+      this.penguinSlideTimer = Math.max(0, this.penguinSlideTimer - dt);
+      this.penguinCheerTimer = Math.max(0, this.penguinCheerTimer - dt);
+      for (let i = 0; i < this.penguinTargetSpinTimers.length; i += 1) {
+        this.penguinTargetSpinTimers[i] = Math.max(0, this.penguinTargetSpinTimers[i] - dt);
+      }
+      if (this.penguinBubbleTimer > 0) {
+        this.penguinBubbleTimer = Math.max(0, this.penguinBubbleTimer - dt);
+        if (this.penguinBubbleTimer <= 0) {
+          this.penguinBubbleText = null;
+        }
+      }
       const targetSaberScale = this.saberRideActive ? 2.15 : 1;
       this.saberRideScale += (targetSaberScale - this.saberRideScale) * Math.min(1, dt * 6.5);
       this.saberHuntFireworksTimer = Math.max(0, this.saberHuntFireworksTimer - dt);
@@ -40707,10 +41282,12 @@ void main() {
           this.z += (fwdZ * clampedFwd * WALK_SPEED * boost + rightZ * clampedStrafe * STRAFE_SPEED * boost) * dt;
           this.resolveCollisions();
           this.walkBob += dt * (this.saberRideActive ? 13.5 : 9.5) * Math.min(1, moveMag);
-          this.stepTimer -= dt;
-          if (this.stepTimer <= 0) {
-            this.stepTimer = this.saberRideActive ? 0.28 : 0.42;
-            this.pushSound("step");
+          if (this.saberRideActive && this.jumpY <= 0 && this.jumpVy <= 0) {
+            this.pawStepTimer -= dt;
+            if (this.pawStepTimer <= 0) {
+              this.pawStepTimer = 0.28;
+              this.pushSound("step");
+            }
           }
           if (this.saberRideActive) {
             this.saberRidePawTimer -= dt;
@@ -40745,7 +41322,19 @@ void main() {
         }
       }
       if (this.phase === "explore") {
-        this.bridgeY = getFosterCityBridgeY(this.x, this.z);
+        if (this.johnOnHouseRoof) {
+          const roofY = getJohnHouseRoofY(this.x, this.z, true);
+          if (roofY > 0) {
+            this.bridgeY = roofY;
+          } else {
+            this.johnOnHouseRoof = false;
+            this.bridgeY = getFosterCityBridgeY(this.x, this.z);
+            this.jumpY = Math.max(this.jumpY, 3.2);
+            this.jumpVy = 0;
+          }
+        } else {
+          this.bridgeY = getFosterCityBridgeY(this.x, this.z);
+        }
         this.updateZoneAndDiscovery();
         this.updateSnowflakes();
         this.updateGingerbreadMen();
@@ -40845,6 +41434,20 @@ void main() {
         puppyUnlocked: this.puppyUnlocked,
         puppyWiggles: this.puppyWiggles,
         puppyBubbleText: this.puppyBubbleText,
+        johnHouseOpened: this.johnHouseOpened,
+        johnHouseClockRung: this.johnHouseClockRung,
+        johnHouseBakeryOpen: this.johnHouseBakeryOpen,
+        johnHouseBreadBaked: this.johnHouseBreadBaked,
+        johnHouseMailboxChecked: this.johnHouseMailboxChecked,
+        johnHouseTrashBounced: this.johnHouseTrashBounced,
+        johnHouseRoofClimbed: this.johnHouseRoofClimbed,
+        johnHouseSnowballsThrown: this.johnHouseSnowballsThrown,
+        johnOnHouseRoof: this.johnOnHouseRoof,
+        penguinZooVisited: this.penguinZooVisited,
+        penguinFishFed: this.penguinFishFed,
+        penguinSlides: this.penguinSlides,
+        penguinTargetsHit: this.penguinTargetsHit,
+        penguinBubbleText: this.penguinBubbleText,
         fortBlocksBuilt: this.fortBlocksBuilt,
         x: this.x,
         z: this.z,
@@ -41609,6 +42212,38 @@ void main() {
         this.interactPrompt = "Launch Cartoon Snowball Catapult! (E)";
         return;
       }
+      if (this.johnOnHouseRoof) {
+        this.interactPrompt = "Hop Down from Roof (E)";
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_LADDER_X, this.z - JOHN_HOUSE_LADDER_Z) <= 3.6) {
+        this.interactPrompt = this.activeHero === "john" || this.coopMode ? "Jump onto John's House Roof! (E)" : "Roof Ladder (Swap to John!)";
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_BAKERY_X, this.z - JOHN_HOUSE_BAKERY_Z) <= 3.8) {
+        this.interactPrompt = this.activeHero === "luke" || this.coopMode ? "Enter & Bake Holiday Bread! (E)" : "Open Bakery Sign (Luke Bakes!)";
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_MAILBOX_X, this.z - JOHN_HOUSE_MAILBOX_Z) <= 2.9) {
+        this.interactPrompt = "Open Mailbox #2026! (E)";
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_TRASH_X, this.z - JOHN_HOUSE_TRASH_Z) <= 2.9) {
+        this.interactPrompt = "Tap Trash Can Surprise! (E)";
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_CLOCK_X, this.z - JOHN_HOUSE_CLOCK_Z) <= 3.4) {
+        this.interactPrompt = this.johnHouseOpened ? "Close John's House Flap (E)" : "Open John's Pop-Up House! (E)";
+        return;
+      }
+      if (Math.hypot(this.x - PENGUIN_FISH_X, this.z - PENGUIN_FISH_Z) <= 3.8) {
+        this.interactPrompt = this.activeHero === "luke" || this.coopMode ? "Feed 7 Zoo Penguins & Spin! (E)" : "Toss Fish to Penguins (Luke Spins!)";
+        return;
+      }
+      if (Math.hypot(this.x - PENGUIN_SLIDE_X, this.z - PENGUIN_SLIDE_Z) <= 3.8) {
+        this.interactPrompt = "Penguin Belly-Slide Dash! (E)";
+        return;
+      }
       if (Math.hypot(this.x - CABIN_MILK_X, this.z - CABIN_MILK_Z) <= 3.4) {
         this.interactPrompt = "Sip Warm Milk & Cheese! (E)";
         return;
@@ -41800,6 +42435,38 @@ void main() {
       }
       if (Math.hypot(this.x - CABIN_CATAPULT_X, this.z - CABIN_CATAPULT_Z) <= 3.9) {
         this.launchCheeseCatapult();
+        return;
+      }
+      if (this.johnOnHouseRoof) {
+        this.hopOffJohnHouseRoof();
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_LADDER_X, this.z - JOHN_HOUSE_LADDER_Z) <= 4) {
+        this.jumpOnJohnHouseRoof();
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_BAKERY_X, this.z - JOHN_HOUSE_BAKERY_Z) <= 4.2) {
+        this.enterAndBakeBreadAtJohnHouse();
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_MAILBOX_X, this.z - JOHN_HOUSE_MAILBOX_Z) <= 3.2) {
+        this.checkJohnHouseMailbox();
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_TRASH_X, this.z - JOHN_HOUSE_TRASH_Z) <= 3.2) {
+        this.bounceJohnHouseTrash();
+        return;
+      }
+      if (Math.hypot(this.x - JOHN_HOUSE_CLOCK_X, this.z - JOHN_HOUSE_CLOCK_Z) <= 3.8) {
+        this.toggleJohnHouseFlap();
+        return;
+      }
+      if (Math.hypot(this.x - PENGUIN_FISH_X, this.z - PENGUIN_FISH_Z) <= 4.2) {
+        this.feedLukePenguins();
+        return;
+      }
+      if (Math.hypot(this.x - PENGUIN_SLIDE_X, this.z - PENGUIN_SLIDE_Z) <= 4.2) {
+        this.triggerPenguinBellySlide();
         return;
       }
       if (Math.hypot(this.x - CABIN_MILK_X, this.z - CABIN_MILK_Z) <= 3.8) {
@@ -42516,7 +43183,16 @@ void main() {
         if (Math.hypot(this.x - SNOW_FORT_X, this.z - SNOW_FORT_Z) <= SNOW_FORT_RADIUS) {
           this.placeSnowFortBlock();
         }
-        this.launchSnowProjectile(fwdX, fwdZ, "shovel_snow");
+        if (this.johnOnHouseRoof) {
+          this.johnHouseSnowballsThrown += 1;
+          this.saveDirty = true;
+          this.pushSound("snowball");
+          this.launchSnowProjectile(fwdX, fwdZ, "snowball");
+          this.snowballToast = `ROOFTOP SNOWBALL #${this.johnHouseSnowballsThrown}! John blasts snow from his Painted House roof!`;
+          this.snowballToastTimer = 2.8;
+        } else {
+          this.launchSnowProjectile(fwdX, fwdZ, "shovel_snow");
+        }
       } else {
         this.actionCooldown = this.superLauncher ? 0.24 : 0.32;
         this.pushSound("snowball");
@@ -42726,7 +43402,7 @@ void main() {
         id: this.nextProjectileId++,
         kind,
         x: this.x + fwdX * 0.9,
-        y: kind === "shovel_snow" ? EYE_HEIGHT - 0.35 : EYE_HEIGHT - 0.15,
+        y: this.bridgeY + this.jumpY + (kind === "shovel_snow" ? EYE_HEIGHT - 0.35 : EYE_HEIGHT - 0.15),
         z: this.z + fwdZ * 0.9,
         vx: dirX / len * speed,
         vy: dirY / len * speed,
@@ -42784,6 +43460,16 @@ void main() {
             if (dist <= rt.radius + pad) {
               hit = true;
               this.handleRangeTargetHit(rt);
+              break;
+            }
+          }
+        }
+        if (!hit && this.phase === "explore") {
+          for (let i = 0; i < PENGUIN_ZOO_TARGETS.length; i += 1) {
+            const tgt = PENGUIN_ZOO_TARGETS[i];
+            if (Math.hypot(ball.x - tgt.x, ball.y - tgt.y, ball.z - tgt.z) <= 1.45) {
+              hit = true;
+              this.hitPenguinZooTarget(i);
               break;
             }
           }
@@ -46413,8 +47099,13 @@ void main() {
       ["Christmas Eve Parade VIP", snap.paradesWatched > 0],
       ["John's After-School Puppy", snap.puppyUnlocked],
       ["Puppy & Saber Besties", snap.puppyUnlocked && snap.puppyWiggles > 0],
+      ["John's Painting House (2026)", snap.discoveredZones.includes("john_painting_house") || snap.johnHouseOpened],
+      ["Rooftop Snowball Scout (John)", snap.johnHouseRoofClimbed && snap.johnHouseSnowballsThrown > 0],
+      ["Secret Bakery Chef (Luke)", snap.johnHouseBreadBaked > 0],
+      ["Luke's Pink-Scarf Penguin", snap.penguinZooVisited || snap.penguinSlides > 0],
+      ["Penguin Zoo Keeper (7 Penguins)", snap.penguinFishFed > 0 || snap.penguinTargetsHit > 0],
       ["Snow Fort Architect", snap.fortBlocksBuilt >= 3],
-      ["World Tour Explorer (9/9)", snap.worldTourCompleted],
+      [`World Tour Explorer (${snap.villageZonesTotal}/${snap.villageZonesTotal})`, snap.worldTourCompleted],
       ["Mt. Fuji & Japan Sanctuary", snap.discoveredZones.includes("ice_cavern")],
       ["Pikachu & Eevee", snap.pikachuEeveeMet],
       ["Master Snowman Builder", snap.snowmenBuilt >= snap.snowmenTotal],
@@ -46524,11 +47215,26 @@ void main() {
     if (snap.puppyUnlocked) {
       highlights.push("John's Puppy");
     }
+    if (snap.johnHouseOpened || snap.discoveredZones.includes("john_painting_house")) {
+      highlights.push("John's House");
+    }
+    if (snap.johnHouseBreadBaked > 0) {
+      highlights.push(`Baked Bread (${snap.johnHouseBreadBaked})`);
+    }
+    if (snap.johnHouseSnowballsThrown > 0) {
+      highlights.push(`Roof Snowballs (${snap.johnHouseSnowballsThrown})`);
+    }
+    if (snap.penguinZooVisited || snap.penguinFishFed > 0 || snap.penguinSlides > 0) {
+      highlights.push("Penguin Zoo (7)");
+    }
+    if (snap.penguinSlides > 0) {
+      highlights.push(`Belly Slides (${snap.penguinSlides})`);
+    }
     if (snap.fortBlocksBuilt >= 3) {
       highlights.push("Snow Fort");
     }
     if (snap.worldTourCompleted) {
-      highlights.push("World Tour 9/9");
+      highlights.push(`World Tour ${snap.villageZonesTotal}/${snap.villageZonesTotal}`);
     }
     if (snap.coopPlayed) {
       highlights.push("2P Co-op Badge");
@@ -48047,7 +48753,7 @@ void main() {
     return pieces.mesh(id + " insignia", mat);
   }
   var BrotherPortrait = class {
-    constructor(actor, partner, arms, legs) {
+    constructor(actor, partner, arms, ankles) {
       this.head = new Group();
       const fabric = new MeshStandardMaterial({ vertexColors: true, roughness: 0.79 });
       const faceMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.71 });
@@ -48111,8 +48817,8 @@ void main() {
         arms[i].add(sleeve.mesh("Cuff and thumb", fabric));
         const shoe = new Pieces().add(new CylinderGeometry(0.121, 0.124, 0.069, 12), cream, 0, 0.135, -0.044).oval(2365479, 0, -0.072, 0, 0.117, 0.041, 0.19).box(15644537, 0, 0.067, 0.147, 0.124, 0.022, 0.026);
         const sole = shoe.mesh("Fleece boot", fabric);
-        sole.position.set(0, partner ? -0.46 : -0.52, 0.05);
-        legs[i].add(sole);
+        sole.position.z = 0.05;
+        ankles[i].add(sole);
       }
       for (let i = 0; i < 9; i++) trim.box(16765339, (i - 4) * 0.043, 0.193, -0.508, 0.024, 9e-3, 0.01);
       const winterKit = trim.mesh("Satchel and jacket", fabric);
@@ -48138,6 +48844,107 @@ void main() {
       this.mouth.visible = !this.smile.visible;
       this.mouth.scale.x = wonder ? 0.5 : 1;
       this.head.rotation.set(tilt, look, still ? 0 : (john ? -1 : 1) * (portrait ? 0.08 : 0.027 * Math.sin(time * 1.6)), "YXZ");
+    }
+  };
+
+  // christmas_game/ts/villageLighting3d.ts
+  var SKY_YAW = 0.62;
+  var VillageLighting = class {
+    constructor(scene) {
+      this.key = new DirectionalLight(12245247, 1.25);
+      this.lamps = [];
+      this.local = [new PointLight(16758108, 0, 10), new PointLight(16758108, 0, 10)];
+      this.focus = new Vector3();
+      this.direction = new Vector3();
+      this.across = new Vector3();
+      this.up = new Vector3();
+      this.forward = new Vector3();
+      this.daylight = false;
+      this.key.castShadow = true;
+      const shadow = this.key.shadow;
+      shadow.bias = -16e-5;
+      shadow.normalBias = 0.027;
+      shadow.camera.near = 1;
+      shadow.camera.far = 142;
+      scene.add(this.key, this.key.target, ...this.local);
+    }
+    setSky(theme) {
+      this.daylight = theme === "sunny_day";
+      const phi = Math.PI * 2 * (this.daylight ? 380 / 512 : 240 / 1024);
+      const theta = Math.PI * (this.daylight ? 74 / 256 : 128 / 512);
+      this.direction.set(-Math.cos(phi) * Math.sin(theta), Math.cos(theta), Math.sin(phi) * Math.sin(theta)).applyAxisAngle(Object3D.DEFAULT_UP, SKY_YAW);
+      this.across.crossVectors(Object3D.DEFAULT_UP, this.direction).normalize();
+      this.up.crossVectors(this.direction, this.across);
+      this.key.shadow.intensity = this.daylight ? 0.86 : theme === "starlight" ? 0.71 : 0.53;
+      this.key.position.copy(this.key.target.position).addScaledVector(this.direction, 72);
+    }
+    setQuality(resolution) {
+      const shadow = this.key.shadow;
+      this.key.castShadow = resolution > 0;
+      if (shadow.map && (!resolution || shadow.mapSize.x !== resolution)) {
+        shadow.dispose();
+        shadow.map = null;
+      }
+      if (!resolution) return;
+      shadow.mapSize.set(resolution, resolution);
+      shadow.radius = resolution >= 2048 ? 2.1 : 1.3;
+      const radius = resolution >= 2048 ? 34 : 28;
+      const camera = shadow.camera;
+      camera.left = camera.bottom = -radius;
+      camera.right = camera.top = radius;
+      camera.updateProjectionMatrix();
+    }
+    trackShadows() {
+      const { camera, mapSize } = this.key.shadow;
+      const step = (camera.right - camera.left) / mapSize.x;
+      const target = this.key.target.position.copy(this.focus);
+      for (const axis of [this.across, this.up]) {
+        const component = target.dot(axis);
+        target.addScaledVector(axis, Math.round(component / step) * step - component);
+      }
+      this.key.position.copy(target).addScaledVector(this.direction, 72);
+    }
+    register(lantern, halo, pool) {
+      this.lamps.push({ position: lantern.getWorldPosition(new Vector3()), halo, pool, distance: 0 });
+    }
+    update(camera, hero, partner, together, portrait, power, quality) {
+      const focus = this.focus;
+      if (hero.visible) {
+        focus.copy(hero.position);
+        if (together && partner.visible) focus.lerp(partner.position, 0.5);
+      } else {
+        focus.copy(camera.position).addScaledVector(camera.getWorldDirection(this.forward), 13);
+        focus.y = 0;
+      }
+      if (this.key.castShadow) this.trackShadows();
+      const weight = (this.daylight ? 0.26 : 1) * (0.24 + 0.76 * power);
+      for (const lamp of this.lamps) {
+        lamp.halo.material.opacity = 0.78 * weight;
+        lamp.pool.opacity = (quality === "low" ? 0.62 : 0.32) * weight;
+        lamp.distance = Math.hypot(focus.x - lamp.position.x, focus.z - lamp.position.z);
+      }
+      for (const light of this.local) {
+        light.visible = quality !== "low";
+        light.intensity = 0;
+      }
+      if (quality === "low") return;
+      this.lamps.sort((a, b) => a.distance - b.distance);
+      const slots = portrait ? 1 : 2;
+      const cutoff = Math.min(16, this.lamps[slots]?.distance ?? 16);
+      for (let i = 0; i < slots && i < this.lamps.length; i++) {
+        const lamp = this.lamps[i];
+        const light = this.local[i];
+        light.position.copy(lamp.position);
+        light.color.setHex(16758108);
+        light.intensity = 16 * weight * fade(cutoff - lamp.distance, 0, 3.5);
+      }
+      if (portrait) {
+        const fill = this.local[1];
+        fill.color.setHex(16768952);
+        fill.position.copy(camera.position).sub(focus).normalize().multiplyScalar(3.2).add(focus);
+        fill.position.y = focus.y + 3.05;
+        fill.intensity = this.daylight ? 3 : 7.5;
+      }
     }
   };
 
@@ -48246,93 +49053,6 @@ void main() {
       this.quad.material.dispose();
       this.mask.dispose();
       this.lights.material.dispose();
-    }
-  };
-
-  // christmas_game/ts/materials3d.ts
-  function winterSky() {
-    const bytes = new Uint8Array(128 * 64 * 4);
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
-      const lit = y > 27 && y < 35 && x % 17 < 4;
-      const rgb = lit ? [255, 186, 73] : y < 29 ? [159, 194, 236] : [34, 58, 107];
-      bytes.set([...rgb, 255], (y * 128 + x) * 4);
-    }
-    const map = new DataTexture(bytes, 128, 64);
-    map.mapping = EquirectangularReflectionMapping;
-    map.needsUpdate = true;
-    return map;
-  }
-  function fractures() {
-    if (typeof document === "undefined") return null;
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const ctx = c.getContext("2d");
-    if (!ctx) return null;
-    const wash = ctx.createLinearGradient(0, 0, 60, 256);
-    wash.addColorStop(0, "#fcffff");
-    wash.addColorStop(1, "#599dda");
-    ctx.fillStyle = wash;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = "rgba(235,255,255,.65)";
-    for (let i = 0; i < 8; i++) {
-      let x = i * 73 % 256;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      for (let j = 1; j < 7; j++) {
-        x += Math.sin(j * 14 + i * 7) * 26;
-        ctx.lineTo(x, j * 29);
-        if (j === 3) {
-          ctx.lineTo(x - 17, 118);
-          ctx.moveTo(x, 87);
-        }
-      }
-      ctx.stroke();
-    }
-    return new CanvasTexture(c);
-  }
-  var WinterMaterials = class {
-    constructor() {
-      this.sky = winterSky();
-      this.cracks = fractures();
-      this.crystal = new MeshPhysicalMaterial({
-        color: 8973055,
-        map: this.cracks,
-        bumpMap: this.cracks,
-        bumpScale: 0.035,
-        emissive: 1075092,
-        emissiveIntensity: 0.55,
-        roughness: 0.16,
-        flatShading: true,
-        thickness: 0.4,
-        ior: 1.31
-      });
-      this.ribbons = new MeshStandardMaterial({ color: 16761417, roughness: 0.25, metalness: 0.46 });
-      this.gold = new MeshStandardMaterial({ color: 16765559, roughness: 0.2, metalness: 0.7 });
-      this.reflective = [this.gold, this.ribbons, this.crystal];
-      this.quality = null;
-    }
-    reflect(mat) {
-      this.reflective.push(mat);
-      mat.envMap = this.quality === "low" ? null : this.sky;
-    }
-    update(level, nearIce) {
-      if (this.quality !== level) {
-        for (const mat of this.reflective) {
-          mat.envMap = level === "low" ? null : this.sky;
-          mat.needsUpdate = true;
-        }
-        this.quality = level;
-      }
-      const transmission = level === "high" && nearIce ? 0.38 : 0;
-      if (this.crystal.transmission !== transmission) {
-        this.crystal.transmission = transmission;
-        this.crystal.needsUpdate = true;
-      }
-    }
-    collect(assets) {
-      if (this.cracks) assets.add(this.cracks);
-      assets.add(this.sky);
-      for (const mat of this.reflective) assets.add(mat);
     }
   };
 
@@ -48456,6 +49176,252 @@ void main() {
     return dig ? { lean: 0.24 * press - 0.055 * release, arm: 0.42 * press - 1.08 * release, hop: 0 } : { lean: -0.09 * press + 0.14 * release, arm: -1.38 * press - 0.52 * release, hop: 0.09 * release };
   }
 
+  // christmas_game/ts/locomotion3d.ts
+  function onRink(x, z) {
+    return Math.hypot(x - ICE_RINK_X, z - ICE_RINK_Z) <= ICE_RINK_RADIUS;
+  }
+  function bootFloor(x, z) {
+    if (onRink(x, z)) return 0.15;
+    if (Math.hypot(x, z) < 13.5) return 0.13;
+    return getFosterCityBridgeY(x, z) || valleyHeight(x, z);
+  }
+  function surfaceAt(x, z) {
+    const cave = LANDMARK_BY_ID.ice_cavern, shop = LANDMARK_BY_ID.santas_workshop;
+    if (onRink(x, z) || Math.hypot(x - cave.x, z - cave.z) < cave.radius) return "ice";
+    if (getFosterCityBridgeY(x, z) > 0 || Math.hypot(x - shop.x, z - shop.z) < shop.radius) return "wood";
+    return Math.hypot(x, z) < 13.5 ? "stone" : "snow";
+  }
+  var SnowLeg = class extends Group {
+    constructor(side, partner, pants, leather) {
+      super();
+      this.knee = new Group();
+      this.ankle = new Group();
+      this.position.set(side * (partner ? 0.16 : 0.18), partner ? 0.56 : 0.62, 0);
+      this.length = partner ? 0.23 : 0.26;
+      const section = new CapsuleGeometry(0.109, this.length - 0.047, 4, 10);
+      const thigh = new Mesh(section, pants);
+      const shin = new Mesh(section, pants);
+      thigh.position.y = shin.position.y = -this.length / 2;
+      this.knee.name = "Knee";
+      this.ankle.name = "Ankle";
+      this.knee.position.y = this.ankle.position.y = -this.length;
+      const boot = new Mesh(new CapsuleGeometry(0.11, 0.14, 4, 8), leather);
+      boot.rotation.x = Math.PI / 2;
+      boot.position.z = 0.05;
+      thigh.castShadow = shin.castShadow = boot.castShadow = true;
+      this.ankle.add(boot);
+      this.knee.add(shin, this.ankle);
+      this.add(thigh, this.knee);
+    }
+    reset() {
+      this.rotation.set(0, 0, 0);
+      this.knee.rotation.x = 0;
+      this.ankle.rotation.set(0, 0, 0);
+    }
+    // Two equal links reach a boot target in the player's facing frame.
+    place(x, down, z, toe, undoLean) {
+      const spread = Math.atan2(x, down);
+      const pitch = -Math.atan2(z, Math.hypot(x, down));
+      const bend = Math.acos(Math.min(1, Math.hypot(x, down, z) / (2 * this.length)));
+      this.rotation.set(pitch - bend, 0, spread, "ZXY");
+      this.knee.rotation.x = 2 * bend;
+      this.ankle.rotation.set(-pitch - bend, 0, -spread, "XYZ");
+      this.ankle.rotateX(toe);
+      this.quaternion.premultiply(undoLean);
+    }
+  };
+  var WinterStride = class {
+    constructor(rig, partner) {
+      this.rig = rig;
+      this.partner = partner;
+      this.last = -1;
+      this.x = 0;
+      this.z = 0;
+      this.speed = 0;
+      this.along = 0;
+      this.across = 0;
+      this.phase = 0;
+      this.inAir = false;
+      this.fallSpeed = 0;
+      this.landedAt = -1;
+      this.brakedAt = -1;
+      this.lean = new Euler();
+      this.undo = new Quaternion();
+      this.offset = new Vector3();
+    }
+    reset() {
+      const { body, left, right } = this.rig;
+      body.rotation.set(0, 0, 0, "YXZ");
+      left.reset();
+      right.reset();
+    }
+    // Measure actual displacement after collision resolution, including the
+    // computer-controlled brother. Ignore warps, pauses and repeated photo draws.
+    sample(time, x, z, yaw, ice, air, vy, slide, height) {
+      const dt = time - this.last;
+      const dx = x - this.x, dz = z - this.z;
+      const distance = Math.hypot(dx, dz);
+      if (dt === 0 && distance === 0) return false;
+      const restart = this.last < 0 || dt <= 0 || dt > 0.2 || distance > dt * 35 + 0.25;
+      const speed = restart ? 0 : distance / dt;
+      const landed = !restart && this.inAir && !air;
+      const brake = !slide && !restart && !ice && !air && !this.inAir && this.brakedAt < 0 && time - this.landedAt > 0.23 && this.speed > 9 && speed < 1;
+      if (restart) this.phase = 0;
+      if (restart || air) this.landedAt = this.brakedAt = -1;
+      if (landed) this.landedAt = time;
+      if (brake) this.brakedAt = time;
+      if (ice || speed > 3) this.brakedAt = -1;
+      const blend = restart ? 1 : 1 - Math.exp(-dt * 20);
+      this.speed += (speed - this.speed) * blend;
+      if (this.speed < 0.025) this.speed = 0;
+      const previous = this.phase;
+      if (speed > 0.05) {
+        this.along = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / distance;
+        this.across = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / distance;
+        if (!air) this.phase += distance * (ice ? 0.4 : 1.07);
+      }
+      if (!restart && !air) {
+        const contact = Math.floor(this.phase / Math.PI + 0.5);
+        const step = contact !== Math.floor(previous / Math.PI + 0.5);
+        const kind = landed ? "land" : brake ? "brake" : slide && speed > 0.2 ? "slide" : ice && speed > 0.35 ? "skate" : !ice && !slide && step && speed > 0.25 ? "step" : null;
+        if (kind) {
+          const foot = kind !== "step" ? "both" : contact % 2 ? "left" : "right";
+          const side = foot === "both" ? 0 : foot === "left" ? -0.17 : 0.17;
+          const force = landed ? this.fallSpeed / 14 : brake ? this.speed / 16 : speed / (slide ? 13 : 18);
+          const strength = Math.min(1, Math.max(0, force));
+          this.sound = {
+            kind,
+            foot,
+            strength,
+            actor: this.partner ? 1 : 0,
+            surface: slide ? "ice" : surfaceAt(x, z),
+            position: {
+              x: x + side * Math.cos(yaw),
+              y: (slide ? height : bootFloor(x, z)) + 0.12,
+              z: z - side * Math.sin(yaw),
+              range: 14,
+              local: true
+            }
+          };
+        }
+      }
+      this.fallSpeed = air ? Math.max(0, -vy) : 0;
+      this.last = time;
+      this.x = x;
+      this.z = z;
+      this.inAir = air;
+      return landed || brake;
+    }
+    // Return true once on touchdown or a fast snow stop, for the pooled powder effect.
+    update(sim, staged, gentle) {
+      this.sound = void 0;
+      const { body, left, right, freeArm, toolArm, shadow } = this.rig;
+      const slide = !this.partner && sim.phase === "ice_slide";
+      const normal = sim.phase === "explore" || sim.phase === "grinch_showdown";
+      const point = this.partner ? sim.brotherPose : sim;
+      const ice = normal && onRink(point.x, point.z);
+      const height = this.partner ? sim.p2JumpY : sim.jumpY;
+      const vy = this.partner ? sim.p2JumpVy : sim.jumpVy;
+      const air = !slide && height > 0;
+      const floor = bootFloor(body.position.x, body.position.z);
+      shadow.visible = body.visible && !sim.saberRideActive && (normal || sim.phase === "tree_finale" || sim.phase === "parade");
+      shadow.position.set(body.position.x, floor + 0.014, body.position.z);
+      const lift = sim.photoMode ? 0 : height;
+      shadow.material.opacity = 0.65 / (1 + lift * 0.85);
+      shadow.scale.setScalar(1 + Math.min(0.6, lift * 0.16));
+      if (!slide && (!normal || staged || sim.saberRideActive || sim.photoMode || sim.emoteTimer > 0)) {
+        this.last = -1;
+        return false;
+      }
+      const t = sim.elapsed;
+      const puff = this.sample(t, point.x, point.z, body.rotation.y, ice, air, vy, slide, height);
+      const amount = gentle ? 0.42 : 1;
+      const moving = fade(this.speed, 0.08, 5);
+      const run = fade(this.speed, 3, 16);
+      const wave = Math.sin(this.phase), swing = Math.cos(this.phase);
+      const crouch = gentle ? 0 : 1 - fade(t - this.landedAt, 0, 0.23);
+      const brake = gentle ? 0 : 1 - fade(t - this.brakedAt, 0, 0.32);
+      const tool = slide ? 0 : this.partner ? sim.coopMode ? sim.p2ToolSwing : 0 : sim.toolSwing;
+      const action = actionPose(tool, !this.partner && sim.activeHero === "john");
+      const hip = left.position.y;
+      const legLength = 2 * left.length;
+      const stride = wave * moving * (0.115 + 0.144 * run) * amount;
+      let side = stride * this.across * 0.49;
+      let front = stride * this.along;
+      let riseL = Math.max(0, swing) * moving * (0.08 + 0.145 * run) * amount;
+      let riseR = Math.max(0, -swing) * moving * (0.08 + 0.145 * run) * amount;
+      let compress = 0.13 * crouch + 0.09 * brake;
+      let pitch = 0.16 * run * this.along - 0.18 * brake + 0.2 * crouch;
+      let roll = -0.13 * this.across * run + wave * moving * 0.026;
+      let arms = 0.1 * moving;
+      let sweep = front * 2.35;
+      let raise = 0;
+      let toe = 0;
+      if (slide) {
+        const lip = fade(sim.iceSlideProgress, 0.8, 1);
+        const tuck = fade(sim.iceSlideProgress, 0, 0.33) * (1 - lip);
+        front = (0.06 + 0.07 * tuck) * amount;
+        riseL = riseR = side = 0;
+        compress = (0.07 + 0.115 * tuck) * (1 - lip) * amount;
+        pitch = 0.19 + 0.29 * tuck - 0.32 * lip;
+        roll = 0.11 * Math.sin(sim.iceSlideProgress * Math.PI * 3) * (1 - lip);
+        arms = 0.91 + 0.48 * lip;
+        sweep = 0.2;
+        raise = 0.48 * tuck - 1.64 * lip;
+      } else if (air) {
+        const ascent = fade(vy, -3, 8);
+        const tuck = fade(height, 0, 0.9);
+        front = (0.11 + 0.09 * ascent) * amount;
+        side = 0;
+        riseL = (0.05 + 0.17 * ascent) * tuck * amount;
+        riseR = (0.065 + 0.09 * (1 - ascent)) * tuck * amount;
+        compress = 0;
+        pitch = 0.2 - 0.32 * ascent;
+        roll = 0;
+        arms = 0.85 + 0.32 * (1 - ascent);
+        sweep = -0.42;
+        raise = -0.65 - 1.02 * ascent;
+        toe = 0.27 * tuck * amount;
+      } else if (ice) {
+        side = 0;
+        front = 0.17 * wave * moving * amount;
+        riseL *= 0.46;
+        riseR *= 0.46;
+        compress += 0.08 * moving * amount;
+        pitch = 0.26 * moving;
+        roll = (0.17 * wave - 0.17 * this.across) * moving;
+        arms = 1.12 * moving;
+        sweep = 0.3 * wave * moving;
+      } else if (brake > 0) {
+        front = 0.19 * brake;
+        side = 0;
+        riseL = riseR = 0;
+        arms = 0.67 * brake;
+        sweep = 0.33 * brake;
+      }
+      pitch = pitch * amount + action.lean;
+      roll *= amount;
+      this.lean.set(pitch, 0, roll, "YXZ");
+      this.undo.setFromEuler(this.lean);
+      this.offset.set(0, hip, 0).applyQuaternion(this.undo).negate();
+      this.offset.y += hip;
+      this.offset.applyAxisAngle(Object3D.DEFAULT_UP, body.rotation.y);
+      this.undo.invert();
+      const bank = right.position.x * Math.sin(roll) * Math.cos(pitch);
+      const down = Math.sqrt(legLength ** 2 - front ** 2 - side ** 2) - compress - Math.abs(bank);
+      body.position.y = (slide ? height : floor + height) + 0.114 + down - hip + action.hop;
+      body.position.add(this.offset);
+      body.rotation.x = pitch;
+      body.rotation.z = roll;
+      left.place(side, down - bank - riseL, front, toe + riseL * 0.8, this.undo);
+      right.place(-side, down + bank - riseR, -front, toe + riseR * 0.8, this.undo);
+      freeArm.rotation.set((raise + sweep) * amount, 0, arms ? -arms * amount : 0);
+      const carry = slide ? raise - sweep : 0.52 * raise - 0.46 * sweep;
+      toolArm.rotation.set(-0.35 + (tool ? action.arm : carry * amount), 0, tool ? 0 : arms * amount);
+      return puff && !gentle;
+    }
+  };
+
   // christmas_game/ts/quality3d.ts
   var LEVELS = {
     high: { ratio: 1.5, shadow: 2048, snow: [250, 136, 34], sources: 16, voices: 32 },
@@ -48469,22 +49435,26 @@ void main() {
       this.slow = 0;
       this.heavy = 0;
       this.stable = 0;
+      this.pausedShadows = false;
     }
     get budget() {
       return LEVELS[this.level];
     }
     get dropShadows() {
-      return this.preference === "auto" && this.slow >= 90;
+      return this.preference === "auto" && this.pausedShadows;
     }
     select(mode) {
       this.preference = mode;
       this.level = mode === "auto" ? "high" : mode;
       this.slow = this.heavy = this.stable = 0;
+      this.pausedShadows = false;
     }
     // Ignore pauses. Ease one tier at a time and require long headroom before recovery.
     frame(dt) {
       if (this.preference !== "auto" || dt > 0.3 || dt <= 0) return false;
       this.slow = Math.max(0, this.slow + (dt > 0.036 ? 1 : -1));
+      if (this.slow >= 90) this.pausedShadows = true;
+      else if (this.slow <= 45) this.pausedShadows = false;
       this.heavy = Math.max(0, this.heavy + (dt > 0.023 ? 1 : -1));
       this.stable = dt < 0.019 ? this.stable + 1 : 0;
       if (this.level === "high" && this.heavy >= 45) {
@@ -49111,29 +50081,45 @@ void main() {
     return tex;
   }
   function createSnowBumpTexture() {
-    if (typeof document === "undefined") return null;
-    const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 256;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.fillStyle = "#808080";
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 320; i += 1) {
-      const x = i * 73 % 256;
-      const y = i * 113 % 256;
-      const r = 6 + i % 16;
-      const v = i % 2 === 0 ? 175 : 95;
-      ctx.fillStyle = `rgba(${v},${v},${v},0.32)`;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+    const size = 256;
+    const pixels = new Uint8Array(size * size * 4);
+    let seed = 7919;
+    const noise = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
+    for (let y = 0; y < size; y++) {
+      const v = y * 2 * Math.PI / size;
+      for (let x = 0; x < size; x++) {
+        const u = x * 2 * Math.PI / size;
+        const drift = 0.56 * Math.sin(u * 2 + Math.sin(v * 3)) + 0.44 * Math.cos(v * 5 + u * 2);
+        const grain = noise() - 0.5;
+        const offset = (y * size + x) * 4;
+        pixels[offset] = 128 + 57 * drift + 39 * grain;
+        pixels[offset + 1] = noise() < 0.023 ? 74 : 182 + 40 * drift + 38 * grain;
+        pixels[offset + 3] = 255;
+      }
     }
-    const tex = new CanvasTexture(canvas);
-    tex.wrapS = RepeatWrapping;
-    tex.wrapT = RepeatWrapping;
-    tex.repeat.set(22, 22);
-    return tex;
+    const map = new DataTexture(pixels, size, size);
+    map.wrapS = map.wrapT = RepeatWrapping;
+    map.repeat.set(64, 66);
+    map.magFilter = LinearFilter;
+    map.minFilter = LinearMipmapLinearFilter;
+    map.generateMipmaps = true;
+    map.needsUpdate = true;
+    return map;
+  }
+  function snowSky(dome) {
+    if (typeof document === "undefined" || !(dome instanceof CanvasTexture)) return null;
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    ctx.translate(c.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(dome.image, 0, 0, c.width, c.height);
+    const sky = new CanvasTexture(c);
+    sky.colorSpace = SRGBColorSpace;
+    sky.mapping = EquirectangularReflectionMapping;
+    return sky;
   }
   function createCobblePlazaTexture() {
     if (typeof document === "undefined") return null;
@@ -51041,6 +52027,148 @@ void main() {
       photoMedallion
     };
   }
+  function createSculptedPenguin(shadowTex, style = {}) {
+    const scale = style.scale ?? 1;
+    const scarfHex = style.scarfColor ?? 16020150;
+    const isHero = style.hasLukeCrest === true;
+    const group = new Group();
+    const bodyGroup = new Group();
+    group.add(bodyGroup);
+    const blackMat = makeMat(1317155, { roughness: 0.52, metalness: 0.06 });
+    const whiteMat = makeMat(16317439, { roughness: 0.65 });
+    const beakYellow = makeMat(16436245, { roughness: 0.35 });
+    const footGreenRim = makeMat(889992, { roughness: 0.45 });
+    const scarfMat = makeMat(scarfHex, { roughness: 0.62 });
+    const crestOrange = makeMat(16347926, { roughness: 0.65 });
+    const crestRed = makeMat(14427686, { roughness: 0.65 });
+    const earmuffGray = makeMat(6583435, { roughness: 0.55 });
+    const body = new Mesh(new CapsuleGeometry(0.46, 0.56, 10, 16), blackMat);
+    body.position.set(0, 0.86, 0);
+    body.castShadow = true;
+    bodyGroup.add(body);
+    const belly = new Mesh(new SphereGeometry(0.42, 14, 12), whiteMat);
+    belly.scale.set(0.9, 1.18, 0.68);
+    belly.position.set(0, 0.84, 0.24);
+    bodyGroup.add(belly);
+    const head = new Mesh(new SphereGeometry(0.36, 14, 12), blackMat);
+    head.position.set(0, 1.48, 0.02);
+    head.castShadow = true;
+    bodyGroup.add(head);
+    const facePatch = new Mesh(new SphereGeometry(0.31, 12, 10), whiteMat);
+    facePatch.scale.set(0.94, 0.88, 0.65);
+    facePatch.position.set(0, 1.46, 0.19);
+    bodyGroup.add(facePatch);
+    const eyeColor = style.eyeColor ?? (isHero ? 1920728 : 988970);
+    const eyeGroup = addEyes(bodyGroup, 1.52, 0.36, 0.14, eyeColor, isHero ? 0.078 : 0.062);
+    const happyEyesGroup = new Group();
+    happyEyesGroup.position.set(0, 1.52, 0.39);
+    const smileMat = makeMat(1120295, { roughness: 0.4 });
+    for (const side of [-1, 1]) {
+      const arc = new Mesh(new TorusGeometry(0.062, 0.015, 6, 12, Math.PI), smileMat);
+      arc.position.set(side * 0.14, -0.01, 0);
+      happyEyesGroup.add(arc);
+    }
+    happyEyesGroup.visible = false;
+    bodyGroup.add(happyEyesGroup);
+    const beak = new Mesh(new ConeGeometry(0.11, 0.3, 4), beakYellow);
+    beak.rotation.x = Math.PI / 2;
+    beak.rotation.y = Math.PI / 4;
+    beak.position.set(0, 1.38, 0.44);
+    bodyGroup.add(beak);
+    const scarfRing = new Mesh(new TorusGeometry(0.36, 0.095, 8, 18), scarfMat);
+    scarfRing.rotation.x = Math.PI / 2;
+    scarfRing.position.set(0, 1.18, 0.04);
+    bodyGroup.add(scarfRing);
+    const scarfTail = new Group();
+    scarfTail.position.set(0.22, 1.16, 0.36);
+    const tailStrip = new Mesh(new BoxGeometry(0.16, 0.48, 0.06), scarfMat);
+    tailStrip.position.set(0, -0.22, 0.02);
+    scarfTail.add(tailStrip);
+    bodyGroup.add(scarfTail);
+    if (isHero) {
+      for (let c = -2; c <= 2; c += 1) {
+        const tuft = new Mesh(
+          new CapsuleGeometry(0.065, 0.24, 4, 8),
+          Math.abs(c) % 2 === 0 ? crestOrange : crestRed
+        );
+        tuft.position.set(c * 0.085, 1.92, 0.02);
+        tuft.rotation.z = -c * 0.14;
+        bodyGroup.add(tuft);
+      }
+      const band = new Mesh(new TorusGeometry(0.38, 0.045, 6, 16, Math.PI), earmuffGray);
+      band.position.set(0, 1.56, 0);
+      bodyGroup.add(band);
+      for (const side of [-1, 1]) {
+        const muff = new Mesh(new SphereGeometry(0.11, 8, 8), earmuffGray);
+        muff.position.set(side * 0.38, 1.52, 0);
+        const muffPad = new Mesh(new SphereGeometry(0.075, 8, 8), scarfMat);
+        muffPad.position.set(side * 0.36, 1.52, 0.05);
+        bodyGroup.add(muff, muffPad);
+      }
+    } else if (style.hatColor !== void 0 && style.hatColor !== null) {
+      const hatMat = makeMat(style.hatColor, { roughness: 0.55 });
+      const brim = new Mesh(new TorusGeometry(0.28, 0.055, 6, 14), whiteMat);
+      brim.rotation.x = Math.PI / 2;
+      brim.position.set(0, 1.72, 0);
+      const cone = new Mesh(new ConeGeometry(0.26, 0.42, 10), hatMat);
+      cone.position.set(0, 1.92, 0);
+      const pom = new Mesh(new SphereGeometry(0.075, 6, 6), whiteMat);
+      pom.position.set(0, 2.13, 0);
+      bodyGroup.add(brim, cone, pom);
+    }
+    const flippers = [];
+    for (const side of [-1, 1]) {
+      const fg = new Group();
+      fg.position.set(side * 0.44, 1.04, 0.04);
+      const wing = new Mesh(new CapsuleGeometry(0.1, 0.46, 4, 8), blackMat);
+      wing.scale.set(0.62, 1, 1.15);
+      wing.position.set(side * 0.06, -0.22, 0);
+      wing.rotation.z = side * 0.25;
+      wing.castShadow = true;
+      fg.add(wing);
+      bodyGroup.add(fg);
+      flippers.push(fg);
+    }
+    const feet = [];
+    for (const side of [-1, 1]) {
+      const footG = new Group();
+      footG.position.set(side * 0.2, 0.14, 0.12);
+      const sole = new Mesh(new BoxGeometry(0.28, 0.1, 0.34), footGreenRim);
+      const pad = new Mesh(new BoxGeometry(0.24, 0.11, 0.3), beakYellow);
+      pad.position.y = 0.015;
+      footG.add(sole, pad);
+      for (const tx of [-0.08, 0, 0.08]) {
+        const toe = new Mesh(new ConeGeometry(0.045, 0.14, 6), beakYellow);
+        toe.rotation.x = Math.PI / 2;
+        toe.position.set(tx, 0.02, 0.2);
+        footG.add(toe);
+      }
+      bodyGroup.add(footG);
+      feet.push(footG);
+    }
+    if (style.name) {
+      const tag = createNameTag(style.name, isHero ? "#f472b6" : "#7dd3fc");
+      if (tag) {
+        tag.scale.set(isHero ? 1.6 : 1.25, isHero ? 0.38 : 0.3, 1);
+        tag.position.set(0, isHero ? 2.48 : 2.35, 0);
+        group.add(tag);
+      }
+    }
+    const shadow = new Mesh(
+      new PlaneGeometry(1.15, 1.15),
+      new MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false
+      })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.04;
+    group.add(shadow);
+    group.scale.setScalar(scale);
+    return { group, bodyGroup, flippers, feet, scarfTail, eyeGroup, happyEyesGroup };
+  }
 
   // christmas_game/ts/sonic3d.ts
   function makeMat2(color, opts = {}) {
@@ -51308,6 +52436,129 @@ void main() {
     group.add(muzzle);
   }
 
+  // christmas_game/ts/materials3d.ts
+  function winterSky() {
+    const bytes = new Uint8Array(128 * 64 * 4);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
+      const lit = y > 27 && y < 35 && x % 17 < 4;
+      const rgb = lit ? [255, 186, 73] : y < 29 ? [159, 194, 236] : [34, 58, 107];
+      bytes.set([...rgb, 255], (y * 128 + x) * 4);
+    }
+    const map = new DataTexture(bytes, 128, 64);
+    map.mapping = EquirectangularReflectionMapping;
+    map.needsUpdate = true;
+    return map;
+  }
+  function fractures() {
+    if (typeof document === "undefined") return null;
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    const wash = ctx.createLinearGradient(0, 0, 60, 256);
+    wash.addColorStop(0, "#fcffff");
+    wash.addColorStop(1, "#599dda");
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = "rgba(235,255,255,.65)";
+    for (let i = 0; i < 8; i++) {
+      let x = i * 73 % 256;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      for (let j = 1; j < 7; j++) {
+        x += Math.sin(j * 14 + i * 7) * 26;
+        ctx.lineTo(x, j * 29);
+        if (j === 3) {
+          ctx.lineTo(x - 17, 118);
+          ctx.moveTo(x, 87);
+        }
+      }
+      ctx.stroke();
+    }
+    return new CanvasTexture(c);
+  }
+  var WinterMaterials = class {
+    constructor() {
+      this.sky = winterSky();
+      this.cracks = fractures();
+      this.grain = createSnowBumpTexture();
+      this.snow = new MeshStandardMaterial({ color: 15792127, bumpScale: 0.032, roughness: 0.93 });
+      this.plaza = new MeshStandardMaterial({ color: 16777215, bumpScale: 0.022, roughness: 0.55 });
+      this.skies = /* @__PURE__ */ new Map();
+      this.dome = null;
+      this.theme = "starlight";
+      this.crystal = new MeshPhysicalMaterial({
+        color: 8973055,
+        map: this.cracks,
+        bumpMap: this.cracks,
+        bumpScale: 0.035,
+        emissive: 1075092,
+        emissiveIntensity: 0.55,
+        roughness: 0.16,
+        flatShading: true,
+        thickness: 0.4,
+        ior: 1.31
+      });
+      this.ribbons = new MeshStandardMaterial({ color: 16761417, roughness: 0.25, metalness: 0.46 });
+      this.gold = new MeshStandardMaterial({ color: 16765559, roughness: 0.2, metalness: 0.7 });
+      this.reflective = [this.gold, this.ribbons, this.crystal];
+      this.quality = null;
+    }
+    setSky(dome, theme, yaw) {
+      this.dome = dome;
+      this.theme = theme;
+      this.snow.envMapRotation.y = this.plaza.envMapRotation.y = yaw;
+      this.updateSnow();
+    }
+    updateSnow() {
+      const low = this.quality === "low";
+      const high = (this.quality ?? "high") === "high";
+      let sky = this.sky;
+      if (high && this.dome) {
+        const cached = this.skies.get(this.dome);
+        sky = cached ?? snowSky(this.dome) ?? this.sky;
+        if (!cached && sky !== this.sky) this.skies.set(this.dome, sky);
+      }
+      const exposure = this.theme === "sunny_day" ? 0.36 : this.theme === "starlight" ? 0.94 : 1.14;
+      this.snow.envMapIntensity = high ? exposure : 0.24;
+      this.plaza.envMapIntensity = this.snow.envMapIntensity * 0.78;
+      this.snow.roughnessMap = low ? null : this.grain;
+      this.snow.bumpMap = high ? this.grain : null;
+      this.plaza.bumpMap = high ? this.plaza.map : null;
+      this.plaza.roughness = low ? 0.85 : 0.55;
+      for (const mat of [this.snow, this.plaza]) {
+        mat.envMap = low ? null : sky;
+        mat.needsUpdate = true;
+      }
+    }
+    reflect(mat) {
+      this.reflective.push(mat);
+      mat.envMap = this.quality === "low" ? null : this.sky;
+    }
+    update(level, nearIce) {
+      if (this.quality !== level) {
+        for (const mat of this.reflective) {
+          mat.envMap = level === "low" ? null : this.sky;
+          mat.needsUpdate = true;
+        }
+        this.quality = level;
+        this.updateSnow();
+      }
+      const transmission = level === "high" && nearIce ? 0.38 : 0;
+      if (this.crystal.transmission !== transmission) {
+        this.crystal.transmission = transmission;
+        this.crystal.needsUpdate = true;
+      }
+    }
+    collect(assets) {
+      if (this.cracks) assets.add(this.cracks);
+      assets.add(this.sky);
+      assets.add(this.grain);
+      for (const sky of this.skies.values()) assets.add(sky);
+      for (const mat of this.reflective) assets.add(mat);
+    }
+  };
+
   // christmas_game/ts/renderer3d.ts
   var CAMERA_PRESETS = {
     close: { followDist: 4, height: 2.65, shoulderRight: 0.65, label: "Cam: Close" },
@@ -51328,7 +52579,6 @@ void main() {
       this.sunnySkyTex = null;
       this.blizzardSkyTex = null;
       this.hemiLight = null;
-      this.moonLight = null;
       this.rimLight = null;
       this.skyTheme = "starlight";
       this.lamppostCount = 0;
@@ -51468,6 +52718,29 @@ void main() {
       this.saberScentArrow = null;
       this.saberHuntFwTimer = 0.2;
       this.hasChristmasJukebox = false;
+      this.hasJohnPaintingHouse = false;
+      this.johnHouseFlapGroup = null;
+      this.johnHouseMailboxFlag = null;
+      this.johnHouseTrashLid = null;
+      this.johnHouseClockMinHand = null;
+      this.johnHouseClockHourHand = null;
+      this.johnHouseClockHalo = null;
+      this.johnHouseBakeryCanvas = null;
+      this.johnHouseBakeryTex = null;
+      this.johnHouseBakeryWindowMat = null;
+      this.johnHouseLastBakeryOpen = null;
+      this.johnHouseWindowPets = [];
+      this.johnHouseGalleryCount = 0;
+      this.hasLukePenguinZoo = false;
+      this.hasLukePenguinEasel = false;
+      this.hasPenguinIgloo = false;
+      this.heroPenguinRig = null;
+      this.zooPenguins = [];
+      this.penguinTargetMeshes = [];
+      this.penguinBubbleSprite = null;
+      this.penguinBubbleCanvas = null;
+      this.penguinBubbleTex = null;
+      this.lastPenguinBubbleText = "";
       this.jukeboxVinyl = null;
       this.jukeboxEqBars = [];
       this.rhythmFwTimer = 0.2;
@@ -51491,13 +52764,12 @@ void main() {
       this.nearCave = false;
       this.listenerForward = new Vector3();
       this.reducedEffects = false;
-      this.airborne = false;
+      this.movementSounds = [];
       this.finaleBurst = false;
       this.windows = [];
       this.cottageWindows = [];
       this.cottages = [];
       this.stagedCottages = false;
-      this.lampPools = [];
       this.runnerMaterials = [];
       this.bulbHalos = /* @__PURE__ */ new Map();
       this.treeLight = new PointLight(16765565, 22, 34);
@@ -51529,8 +52801,10 @@ void main() {
       this.activeHeroGroup = new Group();
       this.heroCoatMat = new MeshStandardMaterial({ color: 2450411, roughness: 0.62 });
       this.heroScarfMat = new MeshStandardMaterial({ color: 16766826, roughness: 0.55 });
-      this.heroLeftLeg = new Group();
-      this.heroRightLeg = new Group();
+      const pants = new MeshStandardMaterial({ color: 1976635, roughness: 0.8 });
+      const leather = new MeshStandardMaterial({ color: 3876376, roughness: 0.85 });
+      this.heroLeftLeg = new SnowLeg(-1, false, pants, leather);
+      this.heroRightLeg = new SnowLeg(1, false, pants, leather);
       this.heroLeftArm = new Group();
       this.heroRightArm = new Group();
       this.johnShovelTool = new Group();
@@ -51540,8 +52814,8 @@ void main() {
       this.brotherGroup = new Group();
       this.brotherCoatMat = new MeshStandardMaterial({ color: 14231096, roughness: 0.62 });
       this.brotherScarfMat = new MeshStandardMaterial({ color: 16766826, roughness: 0.55 });
-      this.brotherLeftLeg = new Group();
-      this.brotherRightLeg = new Group();
+      this.brotherLeftLeg = new SnowLeg(-1, true, pants, leather);
+      this.brotherRightLeg = new SnowLeg(1, true, pants, leather);
       this.brotherRightArm = new Group();
       this.brotherLauncher = new Group();
       this.pawGroup = new Group();
@@ -51566,7 +52840,7 @@ void main() {
           this.renderer.toneMapping = ACESFilmicToneMapping;
           this.renderer.toneMappingExposure = 1.15;
           this.renderer.shadowMap.enabled = true;
-          this.renderer.shadowMap.type = PCFSoftShadowMap;
+          this.renderer.shadowMap.type = PCFShadowMap;
           ok = true;
         } catch {
           this.renderer = null;
@@ -51574,7 +52848,6 @@ void main() {
         }
       }
       this.webglAvailable = ok;
-      this.shadowsEnabled = ok;
       this.toneMappingFilmic = ok;
       this.glowTex = createGlowSpriteTexture();
       this.shadowTex = createShadowDiscTexture();
@@ -51593,6 +52866,9 @@ void main() {
       }
       this.atmosphere = new Atmosphere(this.scene, this.glowTex);
       this.festival = new FestivalStage(this.scene);
+      this.village = new VillageLighting(this.scene);
+      this.moonLight = this.village.key;
+      this.village.setQuality(this.quality.budget.shadow);
       this.buildEnvironment();
       this.setSkyTheme("starlight");
       this.buildCentralTree();
@@ -51607,6 +52883,8 @@ void main() {
       this.buildSnowFortSandbox();
       this.buildChristmasJukebox();
       this.buildPuppyMysteryBox();
+      this.buildJohnPaintingHouse();
+      this.buildLukePenguinZoo();
       this.buildLamppostsAndSnowmen();
       this.buildJingleBellSquare();
       this.buildCozyCheeseCabin();
@@ -51622,6 +52900,26 @@ void main() {
       this.buildSonicCast();
       this.buildBeacons();
       this.buildCompanions();
+      const heroShadow = this.createContactShadow(0.75), partnerShadow = this.createContactShadow(0.65);
+      this.scene.add(heroShadow, partnerShadow);
+      this.strides = [
+        new WinterStride({
+          body: this.activeHeroGroup,
+          left: this.heroLeftLeg,
+          right: this.heroRightLeg,
+          freeArm: this.heroLeftArm,
+          toolArm: this.heroRightArm,
+          shadow: heroShadow
+        }, false),
+        new WinterStride({
+          body: this.brotherGroup,
+          left: this.brotherLeftLeg,
+          right: this.brotherRightLeg,
+          freeArm: this.brotherLeftArm,
+          toolArm: this.brotherRightArm,
+          shadow: partnerShadow
+        }, true)
+      ];
       this.poses = new BrotherPoses(
         { body: this.activeHeroGroup, head: this.heroPortrait.head, inside: this.heroRightArm, outside: this.heroLeftArm },
         { body: this.brotherGroup, head: this.partnerPortrait.head, inside: this.brotherLeftArm, outside: this.brotherRightArm },
@@ -51629,6 +52927,9 @@ void main() {
       );
       this.buildFallingSnow();
       this.initGlbOverrides();
+    }
+    get shadowsEnabled() {
+      return this.renderer?.shadowMap.enabled ?? false;
     }
     cycleCameraPreset() {
       const order = ["close", "normal", "wide"];
@@ -51658,10 +52959,8 @@ void main() {
           this.hemiLight.groundColor.setHex(9087176);
           this.hemiLight.intensity = 1.42;
         }
-        if (this.moonLight) {
-          this.moonLight.color.setHex(16774348);
-          this.moonLight.intensity = 1.72;
-        }
+        this.moonLight.color.setHex(16774348);
+        this.moonLight.intensity = 1.72;
         if (this.rimLight) this.rimLight.intensity = 0.28;
         this.lights.mesh.visible = false;
       } else if (theme === "rainbow_blizzard") {
@@ -51676,10 +52975,8 @@ void main() {
           this.hemiLight.groundColor.setHex(2435676);
           this.hemiLight.intensity = 1.15;
         }
-        if (this.moonLight) {
-          this.moonLight.color.setHex(16771010);
-          this.moonLight.intensity = 1.1;
-        }
+        this.moonLight.color.setHex(16771010);
+        this.moonLight.intensity = 1.1;
         if (this.rimLight) this.rimLight.intensity = 0.62;
         this.lights.mesh.visible = true;
       } else {
@@ -51694,12 +52991,17 @@ void main() {
           this.hemiLight.groundColor.setHex(4413829);
           this.hemiLight.intensity = 1.08;
         }
-        if (this.moonLight) {
-          this.moonLight.color.setHex(12245247);
-          this.moonLight.intensity = 1.25;
-        }
+        this.moonLight.color.setHex(12245247);
+        this.moonLight.intensity = 1.25;
         if (this.rimLight) this.rimLight.intensity = 0.42;
         this.lights.mesh.visible = true;
+      }
+      this.village.setSky(theme);
+      this.materials.setSky(skyMat?.map ?? null, theme, SKY_YAW);
+      if (this.rimLight) {
+        this.rimLight.position.copy(this.moonLight.target.position).sub(this.moonLight.position);
+        this.rimLight.position.y = 22;
+        this.rimLight.color.setHex(theme === "sunny_day" ? 16769960 : theme === "starlight" ? 8176895 : 13867007);
       }
     }
     resize(width, height) {
@@ -51732,23 +53034,18 @@ void main() {
         this.bloom?.dispose();
         this.bloom = void 0;
       }
+      this.village.setQuality(shadow);
       if (!this.renderer) return;
-      this.renderer.setPixelRatio(Math.min(ratio, window.devicePixelRatio || 1));
-      this.renderer.shadowMap.enabled = shadow > 0;
-      if (this.moonLight && this.moonLight.shadow.mapSize.x !== shadow) {
-        const map = this.moonLight.shadow;
-        map.dispose();
-        map.map = null;
-        map.mapSize.set(shadow, shadow);
-      }
+      this.renderer.setPixelRatio(Math.min(ratio, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1));
+      this.renderer.shadowMap.enabled = shadow > 0 && !this.quality.dropShadows;
     }
     recordFrame(seconds) {
       if (this.quality.frame(seconds)) this.applyQuality();
-      if (this.renderer && this.quality.dropShadows) this.renderer.shadowMap.enabled = false;
+      if (this.renderer) this.renderer.shadowMap.enabled = this.moonLight.castShadow && !this.quality.dropShadows;
     }
     dispose() {
       this.bloom?.dispose();
-      this.moonLight?.shadow.dispose();
+      this.moonLight.shadow.dispose();
       const assets = /* @__PURE__ */ new Set();
       this.materials.collect(assets);
       for (const mesh of [...this.idleSparks, ...this.idleRings, ...this.idlePrints.map((p) => p.mesh)]) {
@@ -51790,7 +53087,7 @@ void main() {
       const finale = sim.phase === "tree_finale";
       const beat = sim.finaleSeconds / BEAT;
       this.poses.resetArms();
-      this.activeHeroGroup.rotation.x = this.brotherGroup.rotation.x = 0;
+      for (const stride of this.strides) stride.reset();
       if ((finale || !sim.photoMode && this.camera.fov > 76) && this.camera.fov !== 68) {
         this.camera.fov = 68;
         this.camera.updateProjectionMatrix();
@@ -51803,7 +53100,7 @@ void main() {
       this.dressBrother(this.heroCoatMat, this.heroScarfMat, sim.activeHero === "john");
       this.dressBrother(this.brotherCoatMat, this.brotherScarfMat, sim.activeHero !== "john");
       this.lastActiveHat = sim.heroHat;
-      const hatIds = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+      const hatIds = ["beanie", "santa", "pikachu_ears", "diamond_helmet", "penguin_scarf"];
       for (const hId of hatIds) {
         if (this.heroHats[hId]) this.heroHats[hId].visible = hId === sim.heroHat;
         if (this.brotherHats[hId]) this.brotherHats[hId].visible = hId === sim.heroHat;
@@ -51861,9 +53158,7 @@ void main() {
       } else if (sim.phase === "ice_slide") {
         this.activeHeroGroup.position.set(sim.x, sim.jumpY, sim.z);
         this.activeHeroGroup.rotation.y = 0;
-        this.activeHeroGroup.rotation.z = Math.sin(sim.elapsed * 8) * 0.1;
-        this.heroLeftArm.rotation.x = -2.45 + Math.sin(sim.elapsed * 9) * 0.2;
-        this.heroRightArm.rotation.x = -2.45 + Math.cos(sim.elapsed * 9) * 0.2;
+        this.johnShovelTool.visible = this.lukeLauncherTool.visible = false;
         const camX = sim.x + 1.1;
         const camY = sim.jumpY + 2.85;
         const camZ = sim.z - 5.2;
@@ -51884,7 +53179,7 @@ void main() {
           sim.z + fwdZ * tandemFwdShift
         );
         this.activeHeroGroup.rotation.y = Math.PI - sim.yaw + (dancing ? danceElapsed * Math.PI * 2.5 : 0);
-        this.activeHeroGroup.rotation.z = dancing ? Math.sin(danceElapsed * 11.5) * 0.16 : sim.isSkating ? Math.sin(sim.elapsed * 4.5) * 0.14 : 0;
+        this.activeHeroGroup.rotation.z = dancing ? Math.sin(danceElapsed * 11.5) * 0.16 : 0;
         if (dancing) {
           this.heroLeftLeg.rotation.x = Math.sin(danceElapsed * 14) * 0.55;
           this.heroRightLeg.rotation.x = -Math.sin(danceElapsed * 14) * 0.55;
@@ -51902,15 +53197,11 @@ void main() {
           const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
           this.heroRightArm.rotation.x = -0.55 - toolLift + Math.cos(sim.walkBob) * 0.12;
         } else {
-          this.heroLeftLeg.rotation.x = walkStride * 0.45;
-          this.heroRightLeg.rotation.x = -walkStride * 0.45;
-          this.heroLeftArm.rotation.x = -walkStride * 0.35;
-          const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
-          this.heroRightArm.rotation.x = -0.35 - toolLift + walkStride * 0.15;
+          this.heroRightArm.rotation.x = -0.35;
         }
         const isJohn = sim.activeHero === "john";
         if (this.heroScarfTail) {
-          const boostFactor = sim.speedBoostTimer > 0 ? 1.85 : 1;
+          const boostFactor = this.reducedMotion ? 0 : sim.speedBoostTimer > 0 ? 1.85 : 1;
           this.heroScarfTail.rotation.x = 0.89 + Math.abs(walkStride) * 0.24 * boostFactor;
           this.heroScarfTail.rotation.z = 0.4 + Math.sin(sim.elapsed * 5.2) * 0.1 * boostFactor;
         }
@@ -52023,8 +53314,8 @@ void main() {
         const rise = this.reducedMotion ? 1 : fade(beat, 5, 12);
         const wide = this.reducedMotion ? 1 : fade(beat, 10, 18);
         const guest = this.reducedMotion ? 0 : fade(beat, 16, 18.5) * (1 - fade(beat, 19, 22));
-        const portrait = Math.max(0, 1 / this.camera.aspect - 1);
-        const distance = 13.4 + rise * 3.9 + wide * 3.1 + portrait * 4.7;
+        const portrait2 = Math.max(0, 1 / this.camera.aspect - 1);
+        const distance = 13.4 + rise * 3.9 + wide * 3.1 + portrait2 * 4.7;
         this.camera.position.set(1.45 * Math.sin(Math.PI * rise) - guest * 1.6, 2.4 + rise * 3.4, distance);
         this.camera.lookAt(-guest * 1.8, 2.4 + rise * 3.3 - guest * 1.4, 3);
         this.lastCameraDistFromHero = distance;
@@ -52049,8 +53340,8 @@ void main() {
       const pulse = 0.5 + 0.5 * Math.cos((finale ? beat : sim.elapsed / BEAT) * Math.PI * 2);
       const lightLevel = finale ? fade(beat, 5, 13) : Math.min(1, ornCount / 3);
       this.treeLight.intensity = 5 + lightLevel * 17 + (ornCount === 4 ? pulse * 4 : 0);
-      if (this.lampGlass) this.lampGlass.emissiveIntensity = ornCount > 0 ? 1.85 : 0.42;
-      for (const pool of this.lampPools) pool.opacity = ornCount ? 0.62 : 0.12;
+      const lanternPower = finale ? fade(beat, 3, 8) : Number(ornCount > 0);
+      if (this.lampGlass) this.lampGlass.emissiveIntensity = 0.42 + 1.43 * lanternPower;
       for (const win of this.windows) win.color.setScalar(ornCount >= 2 ? 1 : 0.42);
       if (this.stagedCottages !== finale) {
         this.stagedCottages = finale;
@@ -52380,6 +53671,8 @@ void main() {
       this.syncSkyLanterns(sim);
       this.syncSleighGiftDrop(sim);
       this.syncSaberFetchAndFort(sim);
+      this.syncJohnPaintingHouse(sim);
+      this.syncLukePenguinZoo(sim);
       this.updateCountdownClockTexture();
       this.updateFootprints(sim, dt);
       if (this.lights.mesh.visible) {
@@ -52482,11 +53775,10 @@ void main() {
             sim.brotherPose.z
           );
           this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw + (tandemRiding ? 0 : compSpin);
-          const broStride = sim.coopMode && !sim.p2Moving ? 0 : Math.sin(sim.brotherPose.bobPhase);
-          this.brotherLeftLeg.rotation.x = tandemRiding ? -0.35 : compDance ? Math.sin(compDanceElapsed * 14) * 0.45 : broStride * 0.45;
-          this.brotherRightLeg.rotation.x = tandemRiding ? -0.35 : compDance ? -Math.sin(compDanceElapsed * 14) * 0.45 : -broStride * 0.45;
+          this.brotherLeftLeg.rotation.x = tandemRiding ? -0.35 : compDance ? Math.sin(compDanceElapsed * 14) * 0.45 : 0;
+          this.brotherRightLeg.rotation.x = tandemRiding ? -0.35 : compDance ? -Math.sin(compDanceElapsed * 14) * 0.45 : 0;
           const p2Lift = Math.sin(sim.p2ToolSwing * Math.PI) * 0.85;
-          this.brotherRightArm.rotation.x = compDance ? -2.35 + Math.sin(compDanceElapsed * 14) * 0.4 : -0.35 - p2Lift + broStride * 0.15;
+          this.brotherRightArm.rotation.x = compDance ? -2.35 + Math.sin(compDanceElapsed * 14) * 0.4 : -0.35 - p2Lift;
           this.brotherLauncher.visible = sim.coopMode || sim.activeHero === "john";
           if (sim.puppyUnlocked) {
             const puppyBridgeY = getFosterCityBridgeY(sim.puppyPose.x, sim.puppyPose.z);
@@ -52670,18 +53962,6 @@ void main() {
       this.syncSnowflakes(sim);
       this.syncTargets(sim);
       this.festival.update(sim, this.camera);
-      if (showHero && !sim.saberRideActive && !sim.photoMode && !sim.emoteTimer && !sim.celebrationTime) {
-        const pose = actionPose(sim.toolSwing, sim.activeHero === "john");
-        this.activeHeroGroup.rotation.x = pose.lean;
-        this.activeHeroGroup.position.y += pose.hop;
-        if (sim.toolSwing > 0) this.heroRightArm.rotation.x = -0.35 + pose.arm;
-        if (sim.coopMode && sim.p2ToolSwing > 0) {
-          const p2 = actionPose(sim.p2ToolSwing, false);
-          this.brotherGroup.rotation.x = p2.lean;
-          this.brotherRightArm.rotation.x = -0.35 + p2.arm;
-          this.brotherGroup.position.y += p2.hop;
-        }
-      }
       this.syncMinecraftMobs(sim);
       this.syncSonicCastAndRings(sim);
       this.syncJumpSprings(sim);
@@ -52719,9 +53999,29 @@ void main() {
         this.brotherGroup.rotation.y = -0.1 - glance * 0.78;
       }
       this.poseBrothers(sim, beat);
-      if (this.poses.update(sim, beat, this.reducedMotion)) {
+      const staged = this.poses.update(sim, beat, this.reducedMotion);
+      if (staged) {
         this.johnShovelTool.visible = this.lukeLauncherTool.visible = this.brotherLauncher.visible = false;
       }
+      this.movementSounds.length = 0;
+      this.strides.forEach((stride, i) => {
+        const landing = stride.update(sim, staged, this.reducedMotion);
+        if (stride.sound && !sim.jukeboxOpen && !sim.foosballOpen) this.movementSounds.push(stride.sound);
+        if (!landing || this.reducedEffects) return;
+        const { x, z } = i === 0 ? sim : sim.brotherPose;
+        this.spawnVfx({ kind: "snow_dig", x, y: bootFloor(x, z) + 0.1, z, color: 15398911, scale: 1.1 });
+      });
+      if (this.skyMesh) this.skyMesh.position.copy(this.camera.position);
+      const portrait = canPose(sim) || finale;
+      this.village.update(
+        this.camera,
+        this.activeHeroGroup,
+        this.brotherGroup,
+        sim.coopMode || portrait,
+        portrait,
+        lanternPower,
+        this.quality.level
+      );
       this.materials.update(this.quality.level, atCave && this.allowBloom);
       this.atmosphere.update(sim, this.camera, this.activeHeroGroup, this.brotherGroup, this.quality.level, this.reducedMotion);
       if (this.renderer) {
@@ -52742,7 +54042,7 @@ void main() {
     getStats() {
       return {
         webglAvailable: this.webglAvailable,
-        shadowsEnabled: this.renderer?.shadowMap.enabled ?? false,
+        shadowsEnabled: this.shadowsEnabled,
         toneMappingFilmic: this.toneMappingFilmic,
         cameraMode: "back_follow",
         cameraPreset: this.cameraPreset,
@@ -52792,6 +54092,14 @@ void main() {
         hasCountdownClockTower: this.hasCountdownClockTower,
         hasSnowFortSandbox: this.hasSnowFortSandbox,
         hasChristmasJukebox: this.hasChristmasJukebox,
+        hasJohnPaintingHouse: this.hasJohnPaintingHouse,
+        johnHouseFlapOpen: (this.johnHouseFlapGroup?.rotation.y ?? 0) > 0.35,
+        johnHouseBakeryOpen: this.johnHouseLastBakeryOpen === true,
+        johnHouseGalleryCount: this.johnHouseGalleryCount,
+        hasLukePenguinZoo: this.hasLukePenguinZoo,
+        penguinZooCount: (this.heroPenguinRig ? 1 : 0) + this.zooPenguins.length,
+        hasLukePenguinEasel: this.hasLukePenguinEasel,
+        hasPenguinIgloo: this.hasPenguinIgloo,
         paradeActive: this.lastParadeActive,
         snowFortBlockCount: this.snowFortMeshes.size,
         activeHat: this.lastActiveHat,
@@ -52857,20 +54165,6 @@ void main() {
       const hemi = new HemisphereLight(14281983, 4413829, 1.08);
       this.scene.add(hemi);
       this.hemiLight = hemi;
-      const moon = new DirectionalLight(12245247, 1.25);
-      moon.position.set(36, 54, 28);
-      moon.castShadow = true;
-      moon.shadow.mapSize.width = 2048;
-      moon.shadow.mapSize.height = 2048;
-      moon.shadow.camera.near = 10;
-      moon.shadow.camera.far = 180;
-      moon.shadow.camera.left = -78;
-      moon.shadow.camera.right = 78;
-      moon.shadow.camera.top = 78;
-      moon.shadow.camera.bottom = -115;
-      moon.shadow.bias = -6e-4;
-      this.scene.add(moon);
-      this.moonLight = moon;
       const rim = new DirectionalLight(8176895, 0.42);
       rim.position.set(-40, 22, -45);
       this.scene.add(rim);
@@ -52887,12 +54181,12 @@ void main() {
           fog: false
         })
       );
+      sky.rotation.y = SKY_YAW;
       this.scene.add(sky);
       this.skyMesh = sky;
       this.hasSkyDome = true;
       this.scene.add(this.lights.mesh);
       const snowTex = createSnowGroundTexture();
-      const snowBump = createSnowBumpTexture();
       const groundGeo = new PlaneGeometry(250, 260, 52, 52);
       groundGeo.rotateX(-Math.PI / 2);
       const pos = groundGeo.attributes.position;
@@ -52902,29 +54196,12 @@ void main() {
         pos.setY(i, valleyHeight(gx, gz));
       }
       groundGeo.computeVertexNormals();
-      const ground = new Mesh(
-        groundGeo,
-        new MeshStandardMaterial({
-          color: 15792127,
-          map: snowTex,
-          bumpMap: snowBump,
-          bumpScale: 0.18,
-          roughnessMap: snowBump,
-          roughness: 0.95,
-          metalness: 0.02
-        })
-      );
+      this.materials.snow.map = snowTex;
+      const ground = new Mesh(groundGeo, this.materials.snow);
       ground.receiveShadow = true;
       this.scene.add(ground);
-      const cobbleTex = createCobblePlazaTexture();
-      const plaza = new Mesh(
-        new CylinderGeometry(13.5, 14.2, 0.18, 36),
-        new MeshStandardMaterial({
-          color: 16777215,
-          map: cobbleTex,
-          roughness: 0.85
-        })
-      );
+      this.materials.plaza.map = createCobblePlazaTexture();
+      const plaza = new Mesh(new CylinderGeometry(13.5, 14.2, 0.18, 36), this.materials.plaza);
       plaza.position.y = 0.04;
       plaza.receiveShadow = true;
       this.scene.add(plaza);
@@ -53101,6 +54378,7 @@ void main() {
           new ConeGeometry(0.98, 0.78, 4),
           new MeshStandardMaterial({ color: 16054527, roughness: 0.85 })
         );
+        roof.castShadow = roof.receiveShadow = true;
         roof.position.y = 1.28;
         roof.rotation.y = Math.PI / 4;
         house.add(roof);
@@ -53698,7 +54976,7 @@ void main() {
         const bow = new Mesh(new TorusGeometry(0.18, 0.06, 6, 10), bowMat);
         bow.position.y = 3.15;
         lamp.add(bow);
-        this.addGlowHalo(lamp, 16765565, 3.5, 0.76, 3.74, 0, 0.65);
+        const halo = this.addGlowHalo(lamp, 16765565, 3.5, 0.76, 3.74, 0, 0.65);
         const pool = new MeshBasicMaterial({
           color: 16759378,
           map: this.glowTex,
@@ -53706,13 +54984,13 @@ void main() {
           blending: AdditiveBlending,
           depthWrite: false
         });
-        this.lampPools.push(pool);
         const poolMesh = new Mesh(new PlaneGeometry(6, 6), pool);
         poolMesh.position.set(0.76, 0.16, 0);
         poolMesh.rotation.x = -Math.PI / 2;
         lamp.add(poolMesh);
         lamp.position.set(lx, 0, lz);
         this.scene.add(lamp);
+        this.village.register(lantern, halo, pool);
         this.lamppostCount += 1;
       }
       const snowMat = new MeshStandardMaterial({ color: 16251903, roughness: 0.8 });
@@ -56530,6 +57808,642 @@ void main() {
       this.scene.add(group);
       this.puppyBoxGroup = group;
     }
+    drawJohnHouseBakerySign(open) {
+      if (this.johnHouseLastBakeryOpen === open) return;
+      this.johnHouseLastBakeryOpen = open;
+      if (!this.johnHouseBakeryCanvas || !this.johnHouseBakeryTex) return;
+      const ctx = this.johnHouseBakeryCanvas.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = open ? "#15803d" : "#fef08a";
+      ctx.fillRect(0, 0, 256, 112);
+      ctx.strokeStyle = open ? "#fde047" : "#92400e";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(6, 6, 244, 100);
+      ctx.fillStyle = open ? "#fef9c3" : "#1e293b";
+      ctx.font = "bold 54px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(open ? "OPEN!" : "Closed", 128, 58);
+      this.johnHouseBakeryTex.needsUpdate = true;
+    }
+    buildJohnPaintingHouse() {
+      const root = new Group();
+      root.position.set(JOHN_HOUSE_X, 0, JOHN_HOUSE_Z);
+      const orangeUpper = new MeshStandardMaterial({ color: 15105570, roughness: 0.72 });
+      const brickLower = new MeshStandardMaterial({ color: 11025436, roughness: 0.76 });
+      const darkBrown = new MeshStandardMaterial({ color: 5123352, roughness: 0.82 });
+      const innerBrown = new MeshStandardMaterial({ color: 7291684, roughness: 0.78 });
+      const blueGlass = new MeshStandardMaterial({
+        color: 6333946,
+        emissive: 1920728,
+        emissiveIntensity: 0.25,
+        roughness: 0.22
+      });
+      const royalBlue = new MeshStandardMaterial({ color: 1981066, roughness: 0.45 });
+      const yellowGlow = new MeshStandardMaterial({
+        color: 16707722,
+        emissive: 16096779,
+        emissiveIntensity: 0.95
+      });
+      const tealMat = new MeshStandardMaterial({ color: 3715756, roughness: 0.6 });
+      const redRoof = new MeshStandardMaterial({ color: 14427686, roughness: 0.55 });
+      const snowMat = new MeshStandardMaterial({ color: 16054783, roughness: 0.72 });
+      const grayStone = new MeshStandardMaterial({ color: 9741240, roughness: 0.75 });
+      const leafGreen = new MeshStandardMaterial({ color: 1409085, roughness: 0.65 });
+      const petOrange = new MeshStandardMaterial({ color: 16096779, roughness: 0.5 });
+      const yard = new Mesh(new BoxGeometry(14.5, 0.14, 12.6), snowMat);
+      yard.position.set(0, 0.07, 1.4);
+      yard.receiveShadow = true;
+      root.add(yard);
+      const walkway = new Mesh(new BoxGeometry(2.6, 0.18, 5.2), grayStone);
+      walkway.position.set(0, 0.09, 5.2);
+      walkway.receiveShadow = true;
+      root.add(walkway);
+      const backWall = new Mesh(new BoxGeometry(9.2, JOHN_HOUSE_ROOF_Y, 0.45), innerBrown);
+      backWall.position.set(0, JOHN_HOUSE_ROOF_Y / 2, -2.9);
+      backWall.castShadow = true;
+      root.add(backWall);
+      if (typeof document !== "undefined") {
+        const sc = document.createElement("canvas");
+        sc.width = 128;
+        sc.height = 256;
+        const sctx = sc.getContext("2d");
+        if (sctx) {
+          const g = sctx.createLinearGradient(0, 0, 0, 256);
+          g.addColorStop(0, "#fde047");
+          g.addColorStop(0.45, "#fb923c");
+          g.addColorStop(0.8, "#9333ea");
+          g.addColorStop(1, "#3b2316");
+          sctx.fillStyle = g;
+          sctx.fillRect(0, 0, 128, 256);
+          const sTex = new CanvasTexture(sc);
+          sTex.colorSpace = SRGBColorSpace;
+          const sunsetStrip = new Mesh(
+            new PlaneGeometry(1.6, JOHN_HOUSE_ROOF_Y - 0.4),
+            new MeshBasicMaterial({ map: sTex })
+          );
+          sunsetStrip.position.set(-0.5, JOHN_HOUSE_ROOF_Y / 2 + 0.1, -2.62);
+          root.add(sunsetStrip);
+        }
+      }
+      for (const sx of [-4.45, 4.45]) {
+        const side = new Mesh(new BoxGeometry(0.36, JOHN_HOUSE_ROOF_Y, 6), darkBrown);
+        side.position.set(sx, JOHN_HOUSE_ROOF_Y / 2, 0.1);
+        side.castShadow = true;
+        root.add(side);
+      }
+      const roofDeck = new Mesh(new BoxGeometry(9.6, 0.34, 6.5), snowMat);
+      roofDeck.position.set(0, JOHN_HOUSE_ROOF_Y - 0.14, 0.1);
+      roofDeck.receiveShadow = true;
+      roofDeck.castShadow = true;
+      root.add(roofDeck);
+      const archGlow = new Mesh(new CircleGeometry(0.95, 16, 0, Math.PI), yellowGlow);
+      archGlow.position.set(-2.5, 3.85, -2.6);
+      const archRect = new Mesh(new PlaneGeometry(1.9, 1), yellowGlow);
+      archRect.position.set(-2.5, 3.35, -2.6);
+      const archCrossV = new Mesh(new BoxGeometry(0.14, 1.9, 0.08), royalBlue);
+      archCrossV.position.set(-2.5, 3.8, -2.56);
+      const archCrossH = new Mesh(new BoxGeometry(1.95, 0.14, 0.08), royalBlue);
+      archCrossH.position.set(-2.5, 3.85, -2.56);
+      const redAwning = new Mesh(new BoxGeometry(2.4, 0.45, 1), redRoof);
+      redAwning.position.set(-2.5, 2.25, -2.18);
+      redAwning.rotation.x = 0.28;
+      const awningSnow = new Mesh(new BoxGeometry(2.35, 0.18, 0.85), snowMat);
+      awningSnow.position.set(-2.5, 2.5, -2.15);
+      const frenchDoors = new Mesh(new BoxGeometry(1.9, 1.9, 0.12), blueGlass);
+      frenchDoors.position.set(-2.5, 0.98, -2.6);
+      root.add(archGlow, archRect, archCrossV, archCrossH, redAwning, awningSnow, frenchDoors);
+      const smGroup = new Group();
+      smGroup.position.set(-2.4, 0.14, -0.5);
+      const smBot = new Mesh(new SphereGeometry(0.82, 12, 10), snowMat);
+      smBot.position.y = 0.68;
+      const smMid = new Mesh(new SphereGeometry(0.58, 12, 10), snowMat);
+      smMid.position.y = 1.68;
+      const smTop = new Mesh(new SphereGeometry(0.4, 12, 10), snowMat);
+      smTop.position.y = 2.48;
+      const carrot = new Mesh(
+        new ConeGeometry(0.08, 0.42, 8),
+        new MeshStandardMaterial({ color: 16347926, roughness: 0.5 })
+      );
+      carrot.rotation.x = Math.PI / 2;
+      carrot.position.set(0, 2.48, 0.42);
+      for (const ex of [-0.12, 0.12]) {
+        const eye = new Mesh(new SphereGeometry(0.045, 6, 6), darkBrown);
+        eye.position.set(ex, 2.6, 0.35);
+        smGroup.add(eye);
+      }
+      for (const side of [-1, 1]) {
+        const arm = new Mesh(new CylinderGeometry(0.04, 0.05, 1, 6), darkBrown);
+        arm.position.set(side * 0.85, 1.85, 0);
+        arm.rotation.z = -side * 1.1;
+        smGroup.add(arm);
+      }
+      smGroup.add(smBot, smMid, smTop, carrot);
+      root.add(smGroup);
+      const plantWin = new Mesh(new PlaneGeometry(1.15, 1.15), yellowGlow);
+      plantWin.position.set(1.2, 3.7, -2.6);
+      const pottedPlant = new Mesh(new ConeGeometry(0.24, 0.68, 7), leafGreen);
+      pottedPlant.position.set(1.2, 3.45, -2.5);
+      const curtainWin = new Mesh(new PlaneGeometry(1.25, 1.15), yellowGlow);
+      curtainWin.position.set(2.95, 3.7, -2.6);
+      for (const cx of [-0.36, 0.36]) {
+        const curtain = new Mesh(new PlaneGeometry(0.42, 1.15), redRoof);
+        curtain.position.set(2.95 + cx, 3.7, -2.55);
+        root.add(curtain);
+      }
+      const bakeryAwning = new Mesh(new BoxGeometry(3.2, 0.42, 1.05), orangeUpper);
+      bakeryAwning.position.set(2.1, 2.38, -2.15);
+      bakeryAwning.rotation.x = 0.28;
+      const bakeryWinMat = new MeshStandardMaterial({
+        color: 16707722,
+        emissive: 16096779,
+        emissiveIntensity: 0.42,
+        roughness: 0.35
+      });
+      this.johnHouseBakeryWindowMat = bakeryWinMat;
+      const bakeryWin = new Mesh(new BoxGeometry(2.65, 1.55, 0.14), bakeryWinMat);
+      bakeryWin.position.set(2.1, 1.15, -2.58);
+      const loafMat = new MeshStandardMaterial({ color: 11817737, roughness: 0.72 });
+      for (let i = 0; i < 3; i += 1) {
+        const loaf = new Mesh(new CapsuleGeometry(0.14, 0.26, 4, 8), loafMat);
+        loaf.rotation.z = Math.PI / 2;
+        loaf.position.set(1.45 + i * 0.55, 0.72, -2.35);
+        root.add(loaf);
+      }
+      if (typeof document !== "undefined") {
+        const bc = document.createElement("canvas");
+        bc.width = 256;
+        bc.height = 112;
+        const bTex = new CanvasTexture(bc);
+        bTex.colorSpace = SRGBColorSpace;
+        this.johnHouseBakeryCanvas = bc;
+        this.johnHouseBakeryTex = bTex;
+        this.drawJohnHouseBakerySign(false);
+      }
+      const signMesh = new Mesh(
+        new PlaneGeometry(1.45, 0.64),
+        new MeshBasicMaterial({ color: 16777215, map: this.johnHouseBakeryTex, side: DoubleSide })
+      );
+      signMesh.position.set(2.1, 1.48, -2.38);
+      root.add(plantWin, pottedPlant, curtainWin, bakeryAwning, bakeryWin, signMesh);
+      const flapPivot = new Group();
+      flapPivot.position.set(4.6, 0, 3.1);
+      const flap = new Group();
+      flap.position.set(-4.6, 0, 0);
+      flapPivot.add(flap);
+      const lowerWall = new Mesh(new BoxGeometry(9.2, 2.55, 0.34), brickLower);
+      lowerWall.position.set(0, 1.28, 0);
+      lowerWall.castShadow = true;
+      const upperWall = new Mesh(new BoxGeometry(9.2, 2.85, 0.34), orangeUpper);
+      upperWall.position.set(0, 3.98, 0);
+      upperWall.castShadow = true;
+      const beltTrim = new Mesh(new BoxGeometry(9.45, 0.24, 0.44), darkBrown);
+      beltTrim.position.set(0, 2.58, 0);
+      flap.add(lowerWall, upperWall, beltTrim);
+      const frontDoor = new Mesh(new BoxGeometry(1.85, 2.25, 0.4), innerBrown);
+      frontDoor.position.set(0, 1.15, 0.04);
+      const knob = new Mesh(new SphereGeometry(0.11, 8, 8), tealMat);
+      knob.position.set(0.62, 1.08, 0.28);
+      const bellBox = new Mesh(new BoxGeometry(0.45, 0.45, 0.26), redRoof);
+      bellBox.position.set(3.2, 2.38, 0.22);
+      flap.add(frontDoor, knob, bellBox);
+      for (const wx of [-2.8, 2.8]) {
+        const frame = new Mesh(new BoxGeometry(2.15, 1.4, 0.4), darkBrown);
+        frame.position.set(wx, 1.45, 0.03);
+        const pane = new Mesh(new BoxGeometry(1.85, 1.1, 0.44), blueGlass);
+        pane.position.set(wx, 1.45, 0.04);
+        flap.add(frame, pane);
+      }
+      const centerBay = new Mesh(new BoxGeometry(1.65, 1.75, 0.44), royalBlue);
+      centerBay.position.set(0, 4.1, 0.08);
+      const centerWin = new Mesh(new BoxGeometry(1.35, 0.72, 0.48), blueGlass);
+      centerWin.position.set(0, 4.45, 0.1);
+      flap.add(centerBay, centerWin);
+      for (const bx of [-0.45, 0, 0.45]) {
+        const btn = new Mesh(new SphereGeometry(0.11, 8, 8), yellowGlow);
+        btn.scale.set(1.4, 0.7, 0.6);
+        btn.position.set(bx, 3.68, 0.34);
+        flap.add(btn);
+      }
+      const eyeWin = new Mesh(new BoxGeometry(0.95, 0.36, 0.42), redRoof);
+      eyeWin.position.set(0, 2.95, 0.06);
+      const eyeOrb = new Mesh(new SphereGeometry(0.14, 8, 8), yellowGlow);
+      eyeOrb.position.set(0, 2.95, 0.28);
+      flap.add(eyeWin, eyeOrb);
+      const dormerSpecs = [
+        [-2.8, 3.9, leafGreen],
+        [2.8, 3.9, petOrange]
+      ];
+      for (const [dx, dy, petMat] of dormerSpecs) {
+        const roof = new Mesh(new ConeGeometry(1.38, 0.9, 4), blueGlass);
+        roof.position.set(dx, dy + 0.9, 0.22);
+        roof.rotation.y = Math.PI / 4;
+        const box = new Mesh(new BoxGeometry(1.75, 0.44, 0.48), orangeUpper);
+        box.position.set(dx, dy - 0.18, 0.24);
+        const win = new Mesh(new BoxGeometry(1.4, 0.68, 0.38), blueGlass);
+        win.position.set(dx, dy + 0.32, 0.08);
+        const pet = new Mesh(new SphereGeometry(0.24, 10, 8), petMat);
+        pet.position.set(dx, dy + 0.22, 0.26);
+        flap.add(roof, box, win, pet);
+        this.johnHouseWindowPets.push(pet);
+      }
+      const turretXs = [-2.5, 0, 2.5];
+      for (let i = 0; i < turretXs.length; i += 1) {
+        const tx = turretXs[i];
+        const isCenter = i === 1;
+        const tBody = new Mesh(new BoxGeometry(1.25, 1.35, 1.1), isCenter ? redRoof : tealMat);
+        tBody.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.68, 0);
+        tBody.castShadow = true;
+        const tRoof = new Mesh(new ConeGeometry(1.05, 0.9, 4), redRoof);
+        tRoof.position.set(tx, JOHN_HOUSE_ROOF_Y + 1.75, 0);
+        tRoof.rotation.y = Math.PI / 4;
+        flap.add(tBody, tRoof);
+        if (isCenter) {
+          const dial = new Mesh(
+            new CircleGeometry(0.45, 16),
+            new MeshBasicMaterial({ color: 16777215 })
+          );
+          dial.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.85, 0.58);
+          const handPivotMin = new Group();
+          handPivotMin.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.85, 0.6);
+          const minBar = new Mesh(new BoxGeometry(0.06, 0.36, 0.04), darkBrown);
+          minBar.position.y = 0.14;
+          handPivotMin.add(minBar);
+          const handPivotHour = new Group();
+          handPivotHour.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.85, 0.61);
+          const hrBar = new Mesh(new BoxGeometry(0.075, 0.24, 0.04), darkBrown);
+          hrBar.position.y = 0.09;
+          handPivotHour.add(hrBar);
+          this.johnHouseClockMinHand = handPivotMin;
+          this.johnHouseClockHourHand = handPivotHour;
+          this.johnHouseClockHalo = this.addGlowHalo(flap, 16766826, 2.8, tx, JOHN_HOUSE_ROOF_Y + 0.95, 0.65, 0.3);
+          flap.add(dial, handPivotMin, handPivotHour);
+        } else {
+          const tw = new Mesh(new PlaneGeometry(0.68, 0.68), blueGlass);
+          tw.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.72, 0.58);
+          flap.add(tw);
+          if (i === 0) {
+            const tPet = new Mesh(new SphereGeometry(0.22, 8, 8), petOrange);
+            tPet.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.72, 0.68);
+            flap.add(tPet);
+            this.johnHouseWindowPets.push(tPet);
+          }
+        }
+      }
+      root.add(flapPivot);
+      this.johnHouseFlapGroup = flapPivot;
+      const mbPost = new Mesh(new BoxGeometry(0.2, 1.5, 0.2), orangeUpper);
+      mbPost.position.set(-3.5, 0.75, 4.6);
+      const mbBox = new Mesh(new BoxGeometry(0.68, 0.55, 0.92), grayStone);
+      mbBox.position.set(-3.5, 1.62, 4.6);
+      const mbLabelTex = createSignTexture("#2026", "JOHN'S HOUSE", "#fb923c");
+      const mbSign = new Mesh(
+        new PlaneGeometry(0.76, 0.36),
+        new MeshBasicMaterial({ map: mbLabelTex, side: DoubleSide })
+      );
+      mbSign.position.set(-3.5, 1.62, 5.08);
+      const mbFlag = new Mesh(new BoxGeometry(0.08, 0.42, 0.24), redRoof);
+      mbFlag.position.set(-3.12, 1.72, 4.72);
+      this.johnHouseMailboxFlag = mbFlag;
+      root.add(mbPost, mbBox, mbSign, mbFlag);
+      const canBody = new Mesh(new CylinderGeometry(0.56, 0.46, 1.25, 12), grayStone);
+      canBody.position.set(3.6, 0.65, 4.6);
+      canBody.castShadow = true;
+      const canLid = new Mesh(new CylinderGeometry(0.6, 0.6, 0.16, 12), grayStone);
+      canLid.position.set(3.6, 1.32, 4.6);
+      this.johnHouseTrashLid = canLid;
+      root.add(canBody, canLid);
+      for (const lz of [0.35, 1.25]) {
+        const rail = new Mesh(new CylinderGeometry(0.07, 0.07, JOHN_HOUSE_ROOF_Y + 0.4, 8), orangeUpper);
+        rail.position.set(-5.05, JOHN_HOUSE_ROOF_Y / 2, lz);
+        rail.rotation.z = -0.14;
+        root.add(rail);
+      }
+      for (let r = 0; r < 6; r += 1) {
+        const rung = new Mesh(new BoxGeometry(0.12, 0.1, 0.96), yellowGlow);
+        rung.position.set(-5.05 - (5 - r) * 0.06, 0.75 + r * 0.8, 0.8);
+        root.add(rung);
+      }
+      const ladderSignTex = createSignTexture("ROOF CLIMB", "John Jumps Up (E)!", "#38bdf8");
+      const ladderSign = new Mesh(
+        new PlaneGeometry(2.8, 0.85),
+        new MeshBasicMaterial({ map: ladderSignTex, side: DoubleSide })
+      );
+      ladderSign.position.set(-5.6, 2.3, 2);
+      root.add(ladderSign);
+      const galleryImgs = ["img/john_house_front.jpg", "img/john_house_inside.jpg", "img/john_house_hinge.jpg"];
+      this.johnHouseGalleryCount = 0;
+      for (let i = 0; i < galleryImgs.length; i += 1) {
+        const tex = loadPhotoTexture(galleryImgs[i]);
+        const frame = new Group();
+        frame.position.set(5.9 + i * 1.9, 1.85, 2.2 - i * 0.7);
+        frame.rotation.y = -0.35;
+        const backing = new Mesh(new BoxGeometry(1.55, 2.05, 0.1), darkBrown);
+        const art = new Mesh(
+          new PlaneGeometry(1.36, 1.82),
+          new MeshBasicMaterial({ color: tex ? 16777215 : 16775388, map: tex })
+        );
+        art.position.z = 0.06;
+        const leg = new Mesh(new CylinderGeometry(0.06, 0.08, 1.4, 6), darkBrown);
+        leg.position.set(0, -1.25, 0);
+        frame.add(backing, art, leg);
+        root.add(frame);
+        this.johnHouseGalleryCount += 1;
+      }
+      const titleTex = createSignTexture(
+        "JOHN'S PAINTING HOUSE #2026",
+        "John: Roof Snowballs | Luke: Bake Bread!",
+        "#fb923c"
+      );
+      const titleBoard = new Mesh(
+        new PlaneGeometry(6.8, 1.5),
+        new MeshBasicMaterial({ map: titleTex, side: DoubleSide })
+      );
+      titleBoard.position.set(0, JOHN_HOUSE_ROOF_Y + 3.6, 0.4);
+      root.add(titleBoard);
+      this.scene.add(root);
+      this.hasJohnPaintingHouse = true;
+    }
+    syncJohnPaintingHouse(sim) {
+      if (!this.hasJohnPaintingHouse) return;
+      if (this.johnHouseFlapGroup) {
+        this.johnHouseFlapGroup.rotation.y = sim.johnHouseFlapAngle * Math.PI * 0.62;
+      }
+      this.drawJohnHouseBakerySign(sim.johnHouseBakeryOpen);
+      if (this.johnHouseBakeryWindowMat) {
+        this.johnHouseBakeryWindowMat.emissiveIntensity = sim.johnHouseBakeryOpen ? 1.45 + Math.sin(sim.elapsed * 4.5) * 0.2 : 0.42;
+      }
+      if (this.johnHouseClockMinHand && this.johnHouseClockHourHand) {
+        const spinBoost = sim.johnHouseClockTimer > 0 ? sim.elapsed * 7.5 : sim.elapsed * 0.25;
+        this.johnHouseClockMinHand.rotation.z = -spinBoost;
+        this.johnHouseClockHourHand.rotation.z = -spinBoost * 0.08;
+      }
+      if (this.johnHouseClockHalo) {
+        this.johnHouseClockHalo.material.opacity = sim.johnHouseClockTimer > 0 ? 0.85 + Math.sin(sim.elapsed * 12) * 0.15 : 0.28;
+      }
+      if (this.johnHouseMailboxFlag) {
+        this.johnHouseMailboxFlag.rotation.x = sim.johnHouseMailboxTimer > 0 ? Math.sin(sim.elapsed * 14) * 0.45 : sim.johnHouseMailboxChecked ? -0.95 : 0;
+      }
+      if (this.johnHouseTrashLid) {
+        this.johnHouseTrashLid.position.y = sim.johnHouseTrashTimer > 0 ? 1.32 + Math.abs(Math.sin(sim.elapsed * 16)) * 0.68 : 1.32;
+      }
+      for (let i = 0; i < this.johnHouseWindowPets.length; i += 1) {
+        const pet = this.johnHouseWindowPets[i];
+        pet.rotation.z = Math.sin(sim.elapsed * (3.6 + i * 0.9) + i * 1.4) * 0.18;
+        pet.scale.y = 1 + Math.abs(Math.sin(sim.elapsed * (2.8 + i * 0.6) + i)) * 0.14;
+      }
+    }
+    buildLukePenguinZoo() {
+      const zoo = new Group();
+      const tealMat = new MeshStandardMaterial({
+        color: 1357990,
+        emissive: 1013358,
+        emissiveIntensity: 0.25,
+        roughness: 0.45
+      });
+      const iceMat = new MeshStandardMaterial({
+        color: 12248829,
+        emissive: 3718648,
+        emissiveIntensity: 0.22,
+        roughness: 0.22,
+        metalness: 0.15
+      });
+      const snowMat = new MeshStandardMaterial({ color: 16054783, roughness: 0.72 });
+      const woodMat = new MeshStandardMaterial({ color: 6043165, roughness: 0.8 });
+      const pinkMat = new MeshStandardMaterial({ color: 16020150, roughness: 0.5 });
+      for (const px2 of [-2.8, 2.8]) {
+        const post = new Mesh(new CylinderGeometry(0.18, 0.22, 4.2, 8), tealMat);
+        post.position.set(PENGUIN_ZOO_X + px2, 2.1, PENGUIN_SLIDE_Z - 1);
+        post.castShadow = true;
+        zoo.add(post);
+      }
+      const archTex = createSignTexture(
+        "LUKE'S PENGUIN ZOO",
+        "7 Penguins | Feed Fish & Belly-Slide!",
+        "#f472b6"
+      );
+      const archBoard = new Mesh(
+        new PlaneGeometry(6.4, 1.45),
+        new MeshBasicMaterial({ map: archTex, side: DoubleSide })
+      );
+      archBoard.position.set(PENGUIN_ZOO_X, 4.15, PENGUIN_SLIDE_Z - 1);
+      zoo.add(archBoard);
+      for (let i = 0; i < 12; i += 1) {
+        const a = 0.35 + i / 11 * (Math.PI * 1.45);
+        const fx = PENGUIN_ZOO_X + Math.cos(a) * 8.4;
+        const fz = PENGUIN_ZOO_Z + Math.sin(a) * 8.4;
+        const post = new Mesh(new CylinderGeometry(0.12, 0.14, 1.15, 6), i % 2 === 0 ? tealMat : pinkMat);
+        post.position.set(fx, 0.58, fz);
+        zoo.add(post);
+      }
+      const igloo = new Group();
+      igloo.position.set(PENGUIN_ZOO_X + 8.6, 0, PENGUIN_ZOO_Z + 1.2);
+      igloo.rotation.y = -Math.PI / 2;
+      const dome = new Mesh(
+        new SphereGeometry(2.3, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        snowMat
+      );
+      dome.castShadow = true;
+      const tunnel = new Mesh(new CylinderGeometry(0.95, 1, 1.5, 10, 1, false, 0, Math.PI), iceMat);
+      tunnel.rotation.z = Math.PI / 2;
+      tunnel.rotation.y = Math.PI / 2;
+      tunnel.position.set(0, 0.02, 2);
+      this.addGlowHalo(igloo, 3003583, 4, 0, 1.2, 2.2, 0.48);
+      igloo.add(dome, tunnel);
+      zoo.add(igloo);
+      this.hasPenguinIgloo = true;
+      const pTex = loadPhotoTexture("img/luke_penguin.jpg");
+      const easel = new Group();
+      easel.position.set(PENGUIN_EASEL_X, 2, PENGUIN_EASEL_Z);
+      easel.rotation.y = 0.65;
+      const backing = new Mesh(new BoxGeometry(2.15, 2.8, 0.14), tealMat);
+      const canvasMesh = new Mesh(
+        new PlaneGeometry(1.9, 2.52),
+        new MeshBasicMaterial({ color: pTex ? 16777215 : 12248829, map: pTex })
+      );
+      canvasMesh.position.z = 0.08;
+      const legL = new Mesh(new CylinderGeometry(0.08, 0.1, 2, 6), woodMat);
+      legL.position.set(-0.7, -1.5, -0.2);
+      legL.rotation.x = 0.15;
+      const legR = new Mesh(new CylinderGeometry(0.08, 0.1, 2, 6), woodMat);
+      legR.position.set(0.7, -1.5, -0.2);
+      legR.rotation.x = 0.15;
+      easel.add(backing, canvasMesh, legL, legR);
+      zoo.add(easel);
+      this.hasLukePenguinEasel = true;
+      const bucket = new Group();
+      bucket.position.set(PENGUIN_FISH_X, 0, PENGUIN_FISH_Z);
+      const tub = new Mesh(new CylinderGeometry(0.55, 0.44, 0.72, 10), tealMat);
+      tub.position.y = 0.36;
+      const fishMat = new MeshStandardMaterial({ color: 3718648, emissive: 165063, emissiveIntensity: 0.45 });
+      for (let f = 0; f < 3; f += 1) {
+        const fish = new Mesh(new ConeGeometry(0.11, 0.38, 6), fishMat);
+        fish.position.set(-0.18 + f * 0.18, 0.85, f % 2 * 0.12);
+        fish.rotation.z = -0.35 + f * 0.35;
+        bucket.add(fish);
+      }
+      const fishSignTex = createSignTexture("FISH BUCKET", "Press E to Feed 7 Penguins!", "#7dd3fc");
+      const fishSign = new Mesh(
+        new PlaneGeometry(2.6, 0.72),
+        new MeshBasicMaterial({ map: fishSignTex, side: DoubleSide })
+      );
+      fishSign.position.set(0, 1.75, 0);
+      bucket.add(tub, fishSign);
+      zoo.add(bucket);
+      const slidePad = new Mesh(new BoxGeometry(2.6, 0.22, 1.8), pinkMat);
+      slidePad.position.set(PENGUIN_SLIDE_X, 0.11, PENGUIN_SLIDE_Z);
+      slidePad.rotation.x = 0.12;
+      this.addGlowHalo(zoo, 16020150, 2.8, PENGUIN_SLIDE_X, 0.65, PENGUIN_SLIDE_Z, 0.45);
+      zoo.add(slidePad);
+      this.penguinTargetMeshes = [];
+      for (const tgt of PENGUIN_ZOO_TARGETS) {
+        const tg = new Group();
+        tg.position.set(tgt.x, tgt.y, tgt.z);
+        const disc = new Mesh(
+          new CylinderGeometry(0.72, 0.72, 0.18, 16),
+          new MeshStandardMaterial({ color: 16020150, emissive: 14362487, emissiveIntensity: 0.45 })
+        );
+        disc.rotation.x = Math.PI / 2;
+        const bull = new Mesh(
+          new CylinderGeometry(0.36, 0.36, 0.22, 12),
+          new MeshStandardMaterial({ color: 16777215, emissive: 3718648, emissiveIntensity: 0.35 })
+        );
+        bull.rotation.x = Math.PI / 2;
+        tg.add(disc, bull);
+        zoo.add(tg);
+        this.penguinTargetMeshes.push(tg);
+      }
+      const heroPenguin = createSculptedPenguin(this.shadowTex, {
+        name: "LUKE'S PENGUIN",
+        scale: 1.18,
+        scarfColor: 16020150,
+        hasLukeCrest: true,
+        eyeColor: 1920728
+      });
+      this.heroPenguinRig = heroPenguin;
+      if (typeof document !== "undefined") {
+        const pc = document.createElement("canvas");
+        pc.width = 512;
+        pc.height = 144;
+        const pTex2 = new CanvasTexture(pc);
+        pTex2.colorSpace = SRGBColorSpace;
+        this.penguinBubbleCanvas = pc;
+        this.penguinBubbleTex = pTex2;
+        const sp = new Sprite(
+          new SpriteMaterial({ map: pTex2, transparent: true, depthWrite: false })
+        );
+        sp.scale.set(2.5, 0.7, 1);
+        sp.position.set(0, 2.95, 0);
+        sp.visible = false;
+        heroPenguin.group.add(sp);
+        this.penguinBubbleSprite = sp;
+      }
+      zoo.add(heroPenguin.group);
+      const zooSpecs = [
+        ["PIP", 1357990, 3718648, 0.88, PENGUIN_ZOO_X - 4.2, PENGUIN_ZOO_Z - 1.5, 1.8, 0],
+        ["PEBBLE", 15680580, 14427686, 0.86, PENGUIN_ZOO_X + 4.4, PENGUIN_ZOO_Z - 2, 2, 1.1],
+        ["SPLASH", 16436245, null, 0.82, PENGUIN_ZOO_X - 3.6, PENGUIN_ZOO_Z + 4.2, 1.6, 2.2],
+        ["CHILLY", 3900150, 2450411, 0.84, PENGUIN_ZOO_X + 3.8, PENGUIN_ZOO_Z + 4, 1.7, 3.3],
+        ["FLURRY", 11032055, 9647082, 0.85, PENGUIN_ZOO_X + 6.4, PENGUIN_ZOO_Z + 2.8, 1.2, 4.4],
+        ["BABY WADDLES", 16361684, null, 0.56, PENGUIN_ZOO_X - 1.2, PENGUIN_ZOO_Z + 5.6, 1.3, 5.2]
+      ];
+      this.zooPenguins = [];
+      for (const [name, scarfColor, hatColor, scale, baseX, baseZ, radius, phase] of zooSpecs) {
+        const rig = createSculptedPenguin(this.shadowTex, { name, scarfColor, hatColor, scale });
+        rig.group.position.set(baseX, 0, baseZ);
+        zoo.add(rig.group);
+        this.zooPenguins.push({ rig, baseX, baseZ, radius, speed: 0.7 + phase % 0.5, phase });
+      }
+      this.scene.add(zoo);
+      this.hasLukePenguinZoo = true;
+    }
+    updatePenguinSpeechBubble(text) {
+      if (!this.penguinBubbleSprite || !this.penguinBubbleCanvas || !this.penguinBubbleTex) return;
+      if (!text) {
+        this.penguinBubbleSprite.visible = false;
+        return;
+      }
+      this.penguinBubbleSprite.visible = true;
+      if (text === this.lastPenguinBubbleText) return;
+      this.lastPenguinBubbleText = text;
+      const ctx = this.penguinBubbleCanvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, 512, 144);
+      ctx.fillStyle = "rgba(255, 241, 248, 0.96)";
+      ctx.strokeStyle = "#ec4899";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(14, 12, 484, 96, 36);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "bold 32px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 256, 62);
+      this.penguinBubbleTex.needsUpdate = true;
+    }
+    syncLukePenguinZoo(sim) {
+      if (!this.hasLukePenguinZoo || !this.heroPenguinRig) return;
+      const cheering = sim.penguinCheerTimer > 0;
+      const sliding = sim.penguinSlideTimer > 0;
+      const inParade = sim.phase === "parade";
+      const hp = this.heroPenguinRig;
+      if (inParade) {
+        const pa = sim.paradeAngle - 0.85;
+        hp.group.position.set(
+          Math.sin(pa) * 9.2,
+          Math.abs(Math.sin(sim.elapsed * 8)) * 0.34,
+          Math.cos(pa) * 9.2
+        );
+        hp.group.rotation.y = pa + Math.PI / 2;
+        hp.bodyGroup.rotation.x = 0;
+      } else {
+        const t = sim.elapsed * (sliding ? 2.4 : 0.9);
+        const px2 = PENGUIN_ZOO_X + Math.sin(t) * 4.2;
+        const pz2 = PENGUIN_ZOO_Z + Math.sin(t * 2) * 2.3;
+        const hop = cheering ? Math.abs(Math.sin(sim.elapsed * 11)) * 0.55 : Math.abs(Math.sin(sim.elapsed * 5.2)) * 0.08;
+        hp.group.position.set(px2, sliding ? 0.14 : hop, pz2);
+        const dx = Math.cos(t) * 4.2;
+        const dz = Math.cos(t * 2) * 4.6;
+        hp.group.rotation.y = Math.atan2(dx, dz);
+        hp.bodyGroup.rotation.x = sliding ? Math.PI * 0.44 : 0;
+        hp.bodyGroup.rotation.z = sliding ? Math.sin(sim.elapsed * 12) * 0.16 : Math.sin(sim.elapsed * 5.2) * 0.09;
+      }
+      hp.happyEyesGroup.visible = cheering || sliding || inParade;
+      hp.eyeGroup.visible = !hp.happyEyesGroup.visible;
+      hp.scarfTail.rotation.x = 0.25 + (sliding ? 0.8 : Math.abs(Math.sin(sim.elapsed * 7)) * 0.25);
+      for (let i = 0; i < hp.flippers.length; i += 1) {
+        const side = i === 0 ? -1 : 1;
+        hp.flippers[i].rotation.z = side * (0.28 + Math.sin(sim.elapsed * (cheering ? 18 : 7)) * 0.45);
+      }
+      for (let i = 0; i < hp.feet.length; i += 1) {
+        const sign2 = i === 0 ? 1 : -1;
+        hp.feet[i].rotation.x = Math.sin(sim.elapsed * (cheering ? 16 : 6)) * 0.35 * sign2;
+      }
+      this.updatePenguinSpeechBubble(sim.penguinBubbleText);
+      for (const entry of this.zooPenguins) {
+        const a = sim.elapsed * entry.speed + entry.phase;
+        const x = entry.baseX + Math.cos(a) * entry.radius;
+        const z = entry.baseZ + Math.sin(a * 0.9) * entry.radius;
+        const hop = cheering ? Math.abs(Math.sin(sim.elapsed * 10 + entry.phase)) * 0.5 : Math.abs(Math.sin(a * 4)) * 0.08;
+        entry.rig.group.position.set(x, hop, z);
+        entry.rig.group.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a * 0.9));
+        entry.rig.bodyGroup.rotation.z = Math.sin(sim.elapsed * 6.5 + entry.phase) * 0.14;
+        entry.rig.happyEyesGroup.visible = cheering;
+        entry.rig.eyeGroup.visible = !cheering;
+        for (let i = 0; i < entry.rig.flippers.length; i += 1) {
+          const side = i === 0 ? -1 : 1;
+          entry.rig.flippers[i].rotation.z = side * (0.24 + Math.sin(sim.elapsed * (cheering ? 16 : 6) + entry.phase) * 0.4);
+        }
+      }
+      for (let i = 0; i < this.penguinTargetMeshes.length; i += 1) {
+        const tg = this.penguinTargetMeshes[i];
+        const spinT = sim.penguinTargetSpinTimers[i] ?? 0;
+        tg.rotation.y = spinT > 0 ? spinT * Math.PI * 5 : Math.sin(sim.elapsed * 1.5 + i) * 0.25;
+        tg.position.y = PENGUIN_ZOO_TARGETS[i].y + Math.sin(sim.elapsed * 2.5 + i * 1.3) * 0.18;
+      }
+    }
     syncSaberFetchAndFort(sim) {
       if (!this.saberFetchBallMesh) {
         const bGroup = new Group();
@@ -57630,28 +59544,7 @@ void main() {
     }
     buildCompanions() {
       const whiteTrim = new MeshStandardMaterial({ color: 16317439, roughness: 0.8 });
-      const bootMat = new MeshStandardMaterial({ color: 3876376, roughness: 0.85 });
-      const pantsMat = new MeshStandardMaterial({ color: 1976635, roughness: 0.8 });
-      const legGeo = new CapsuleGeometry(0.109, 0.42, 5, 10);
-      const bootGeo = new CapsuleGeometry(0.11, 0.14, 4, 8);
-      this.heroLeftLeg.position.set(-0.18, 0.62, 0);
-      const lLegMesh = new Mesh(legGeo, pantsMat);
-      lLegMesh.position.y = -0.26;
-      lLegMesh.castShadow = true;
-      const lBoot = new Mesh(bootGeo, bootMat);
-      lBoot.rotation.x = Math.PI / 2;
-      lBoot.position.set(0, -0.52, 0.05);
-      this.heroLeftLeg.add(lLegMesh, lBoot);
-      this.activeHeroGroup.add(this.heroLeftLeg);
-      this.heroRightLeg.position.set(0.18, 0.62, 0);
-      const rLegMesh = new Mesh(legGeo, pantsMat);
-      rLegMesh.position.y = -0.26;
-      rLegMesh.castShadow = true;
-      const rBoot = new Mesh(bootGeo, bootMat);
-      rBoot.rotation.x = Math.PI / 2;
-      rBoot.position.set(0, -0.52, 0.05);
-      this.heroRightLeg.add(rLegMesh, rBoot);
-      this.activeHeroGroup.add(this.heroRightLeg);
+      this.activeHeroGroup.add(this.heroLeftLeg, this.heroRightLeg);
       const torso = new Mesh(parka(0.36), this.heroCoatMat);
       torso.position.y = 1.02;
       torso.castShadow = true;
@@ -57679,7 +59572,7 @@ void main() {
         this.activeHeroGroup,
         false,
         [this.heroLeftArm, this.heroRightArm],
-        [this.heroLeftLeg, this.heroRightLeg]
+        [this.heroLeftLeg.ankle, this.heroRightLeg.ankle]
       );
       this.heroHats = this.buildHatWardrobe(this.heroCoatMat, whiteTrim, 1.92);
       for (const h of Object.values(this.heroHats)) {
@@ -57735,7 +59628,7 @@ void main() {
         roughness: 0.25
       });
       const shaft = new Mesh(new CylinderGeometry(0.045, 0.05, 1.12, 8), shaftMat);
-      shaft.rotation.x = Math.PI / 2 - 0.32;
+      shaft.rotation.x = Math.PI / 2 + 0.32;
       shaft.position.set(0, -0.05, 0.34);
       shaft.castShadow = true;
       const tGrip = new Mesh(new CylinderGeometry(0.045, 0.045, 0.28, 8), gripMat);
@@ -57769,7 +59662,7 @@ void main() {
       const diamondHalo = this.addGlowHalo(this.johnShovelTool, 3729663, 1.85, 0, -0.22, 0.94, 0.78);
       diamondHalo.visible = false;
       this.shovelDiamondHalo = diamondHalo;
-      this.johnShovelTool.position.set(0.06, -0.42, 0.12);
+      this.johnShovelTool.position.set(0.03, -0.64, 0.17);
       this.heroRightArm.add(this.johnShovelTool);
       const candyTex = createCandyStripeTexture();
       const barrel = new Mesh(
@@ -57788,7 +59681,6 @@ void main() {
       this.lukeLauncherTool.visible = false;
       this.heroRightArm.add(this.lukeLauncherTool);
       this.activeHeroGroup.add(this.heroRightArm);
-      this.activeHeroGroup.add(this.createContactShadow(0.75));
       const p1Tag = this.createOverheadBadge("P1 JOHN", "#38bdf8");
       if (p1Tag) {
         p1Tag.position.set(0, 2.95, 0);
@@ -57859,22 +59751,7 @@ void main() {
       }
       this.puppyGroup.visible = false;
       this.scene.add(this.puppyGroup);
-      this.brotherLeftLeg.position.set(-0.16, 0.56, 0);
-      const blLeg = new Mesh(legGeo, pantsMat);
-      blLeg.position.y = -0.24;
-      const blBoot = new Mesh(bootGeo, bootMat);
-      blBoot.rotation.x = Math.PI / 2;
-      blBoot.position.set(0, -0.46, 0.05);
-      this.brotherLeftLeg.add(blLeg, blBoot);
-      this.brotherGroup.add(this.brotherLeftLeg);
-      this.brotherRightLeg.position.set(0.16, 0.56, 0);
-      const brLeg = new Mesh(legGeo, pantsMat);
-      brLeg.position.y = -0.24;
-      const brBoot = new Mesh(bootGeo, bootMat);
-      brBoot.rotation.x = Math.PI / 2;
-      brBoot.position.set(0, -0.46, 0.05);
-      this.brotherRightLeg.add(brLeg, brBoot);
-      this.brotherGroup.add(this.brotherRightLeg);
+      this.brotherGroup.add(this.brotherLeftLeg, this.brotherRightLeg);
       const coat = new Mesh(parka(0.34), this.brotherCoatMat);
       coat.position.y = 0.96;
       coat.castShadow = true;
@@ -57891,7 +59768,7 @@ void main() {
         this.brotherGroup,
         true,
         [this.brotherLeftArm, this.brotherRightArm],
-        [this.brotherLeftLeg, this.brotherRightLeg]
+        [this.brotherLeftLeg.ankle, this.brotherRightLeg.ankle]
       );
       this.brotherHats = this.buildHatWardrobe(this.brotherCoatMat, whiteTrim, 1.86);
       for (const h of Object.values(this.brotherHats)) {
@@ -57923,7 +59800,6 @@ void main() {
       this.brotherLauncher.position.set(0.05, -0.44, 0.32);
       this.brotherRightArm.add(broArmMesh, broMitten, this.brotherLauncher);
       this.brotherGroup.add(this.brotherRightArm);
-      this.brotherGroup.add(this.createContactShadow(0.65));
       const p2Tag = this.createOverheadBadge("P2 LUKE", "#ff6b6b");
       if (p2Tag) {
         p2Tag.position.set(0, 2.82, 0);
@@ -57931,6 +59807,17 @@ void main() {
         this.brotherGroup.add(p2Tag);
         this.p2OverheadBadge = p2Tag;
       }
+      for (const part of [
+        lArmMesh,
+        rArmMesh,
+        lMitten,
+        rMitten,
+        leftSleeve,
+        broArmMesh,
+        leftMitten,
+        broMitten
+      ]) part.castShadow = true;
+      torso.receiveShadow = coat.receiveShadow = true;
       this.scene.add(this.brotherGroup);
     }
     buildFallingSnow() {
@@ -58630,15 +60517,19 @@ void main() {
     }
     updateFootprints(sim, dt) {
       if (sim.phase === "explore" || sim.phase === "grinch_showdown") {
-        if (this.airborne && sim.jumpY <= 0 && !this.reducedEffects) {
-          this.spawnVfx({ kind: "snow_dig", x: sim.x, y: sim.bridgeY + 0.1, z: sim.z, color: 15398911, scale: 1.1 });
-        }
-        this.airborne = sim.jumpY > 0;
         const actors = [sim, sim.brotherPose, sim.saberPose, sim.puppyPose];
         actors.forEach((pose, i) => {
-          if (i === 3 && !sim.puppyUnlocked || i > 0 && this.reducedEffects || sim.saberRideActive || i === 0 && this.airborne || i === 1 && sim.p2JumpY > 0) return;
+          if (i === 3 && !sim.puppyUnlocked || i > 0 && this.reducedEffects || sim.saberRideActive || sim.photoMode) return;
           const previous = this.tracks[i];
-          const moved = Math.hypot(pose.x - previous.x, pose.z - previous.z);
+          if (i === 0 && sim.jumpY > 0 || i === 1 && sim.p2JumpY > 0) {
+            previous.x = pose.x;
+            previous.z = pose.z;
+            return;
+          }
+          const ice = i < 2 && onRink(pose.x, pose.z);
+          const dx = pose.x - previous.x, dz = pose.z - previous.z;
+          const moved = Math.hypot(dx, dz);
+          const heading = ice ? Math.atan2(dx, -dz) : pose.yaw;
           if (moved < (i < 2 ? 1.35 : 1.1)) return;
           previous.x = pose.x;
           previous.z = pose.z;
@@ -58661,9 +60552,14 @@ void main() {
             mat.needsUpdate = true;
           }
           fp.life = 0;
-          fp.mesh.scale.set(i < 2 ? 0.28 : i === 2 ? 0.47 : 0.32, i === 3 ? 0.32 : 0.48, 1);
-          fp.mesh.rotation.set(-Math.PI / 2, 0, -pose.yaw);
-          fp.mesh.position.set(pose.x + Math.cos(pose.yaw) * side, 0.14, pose.z + Math.sin(pose.yaw) * side);
+          if (ice) fp.mesh.scale.set(0.044, 1.33, 1);
+          else fp.mesh.scale.set(i < 2 ? 0.28 : i === 2 ? 0.47 : 0.32, i === 3 ? 0.32 : 0.48, 1);
+          fp.mesh.rotation.set(-Math.PI / 2, 0, -heading);
+          fp.mesh.position.set(
+            pose.x + Math.cos(heading) * side,
+            bootFloor(pose.x, pose.z) + 0.018,
+            pose.z + Math.sin(heading) * side
+          );
           this.scene.add(fp.mesh);
           this.footprints.push(fp);
           if (this.footprints.length > 44) {
@@ -58997,11 +60893,37 @@ void main() {
       backGuard.position.set(0, baseY - 0.08, -0.3);
       diamond.add(topBox, noseBridge, sideL, sideR, backGuard);
       diamond.visible = false;
+      const penguin = new Group();
+      const pPink = new MeshStandardMaterial({ color: 16020150, roughness: 0.48 });
+      const pOrange = new MeshStandardMaterial({ color: 16347926, roughness: 0.55 });
+      const pRed = new MeshStandardMaterial({ color: 14427686, roughness: 0.55 });
+      const pGray = new MeshStandardMaterial({ color: 6583435, roughness: 0.52 });
+      const pBand = new Mesh(new TorusGeometry(0.31, 0.048, 8, 16, Math.PI), pGray);
+      pBand.position.y = baseY;
+      penguin.add(pBand);
+      for (const side of [-1, 1]) {
+        const muff = new Mesh(new SphereGeometry(0.11, 8, 8), pGray);
+        muff.position.set(side * 0.31, baseY - 0.04, 0);
+        const pad = new Mesh(new SphereGeometry(0.08, 8, 8), pPink);
+        pad.position.set(side * 0.29, baseY - 0.04, 0.04);
+        penguin.add(muff, pad);
+      }
+      for (let c = -2; c <= 2; c += 1) {
+        const tuft = new Mesh(
+          new CapsuleGeometry(0.055, 0.22, 4, 8),
+          Math.abs(c) % 2 === 0 ? pOrange : pRed
+        );
+        tuft.position.set(c * 0.08, baseY + 0.34, 0);
+        tuft.rotation.z = -c * 0.15;
+        penguin.add(tuft);
+      }
+      penguin.visible = false;
       return {
         beanie,
         santa,
         pikachu_ears: pikachu,
-        diamond_helmet: diamond
+        diamond_helmet: diamond,
+        penguin_scarf: penguin
       };
     }
   };
@@ -59065,7 +60987,13 @@ void main() {
 
   // christmas_game/ts/storage.ts
   var STORAGE_KEY2 = "christmas-fps-2026-v1";
-  var VALID_HATS = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+  var VALID_HATS = [
+    "beanie",
+    "santa",
+    "pikachu_ears",
+    "diamond_helmet",
+    "penguin_scarf"
+  ];
   var VALID_TRAILS = ["snow", "gold_stars", "rainbow", "sakura"];
   var VALID_SABER_COSTUMES = [
     "collar",
@@ -59145,6 +61073,18 @@ void main() {
         paradesWatched: typeof parsed.paradesWatched === "number" ? parsed.paradesWatched : 0,
         puppyUnlocked: parsed.puppyUnlocked === true,
         puppyWiggles: typeof parsed.puppyWiggles === "number" ? parsed.puppyWiggles : 0,
+        johnHouseOpened: parsed.johnHouseOpened === true,
+        johnHouseClockRung: parsed.johnHouseClockRung === true,
+        johnHouseBakeryOpen: parsed.johnHouseBakeryOpen === true,
+        johnHouseBreadBaked: typeof parsed.johnHouseBreadBaked === "number" ? parsed.johnHouseBreadBaked : 0,
+        johnHouseMailboxChecked: parsed.johnHouseMailboxChecked === true,
+        johnHouseTrashBounced: parsed.johnHouseTrashBounced === true,
+        johnHouseRoofClimbed: parsed.johnHouseRoofClimbed === true,
+        johnHouseSnowballsThrown: typeof parsed.johnHouseSnowballsThrown === "number" ? parsed.johnHouseSnowballsThrown : 0,
+        penguinZooVisited: parsed.penguinZooVisited === true,
+        penguinFishFed: typeof parsed.penguinFishFed === "number" ? parsed.penguinFishFed : 0,
+        penguinSlides: typeof parsed.penguinSlides === "number" ? parsed.penguinSlides : 0,
+        penguinTargetsHit: typeof parsed.penguinTargetsHit === "number" ? parsed.penguinTargetsHit : 0,
         worldTourCompleted: parsed.worldTourCompleted === true,
         santaGateUnlocked: parsed.santaGateUnlocked === true,
         act4Stage,
@@ -59231,9 +61171,16 @@ void main() {
         if (this.sim.saveDirty) {
           this.persistNow();
         }
+        const playingTable = this.sim.foosballOpen && this.foosball;
+        if (!playingTable) this.renderer.render(this.sim);
         const budget = this.renderer.quality.budget;
         this.audio.instruments.limit = budget.voices;
-        this.audio.update(this.sim, this.renderer.listener, budget.sources);
+        this.audio.update(
+          this.sim,
+          this.renderer.listener,
+          budget.sources,
+          playingTable ? [] : this.renderer.movementSounds
+        );
         for (const cue of this.sim.drainSounds()) {
           this.audio.play(cue);
           if (cue.kind.startsWith("relay_") || cue.kind === "quest_complete" || cue.kind === "discover") {
@@ -59241,14 +61188,11 @@ void main() {
           }
         }
         this.music.update(this.sim, window.speechSynthesis?.speaking);
-        if (this.sim.foosballOpen && this.foosball) {
-          this.foosball.stepAndRender(dt);
+        if (playingTable) {
+          playingTable.stepAndRender(dt);
           this.syncFoosballDom();
-        } else {
-          this.renderer.render(this.sim);
-          if (this.hudCanvas) {
-            drawFpsHudOverlay(this.hudCanvas, this.sim);
-          }
+        } else if (this.hudCanvas) {
+          drawFpsHudOverlay(this.hudCanvas, this.sim);
         }
         this.syncDom();
         this.rafId = requestAnimationFrame(this.loop);
@@ -59546,6 +61490,9 @@ void main() {
       el("btnQuickChurch")?.addEventListener("click", () => {
         launchQuickZone(() => this.sim.visitChurchCupertino());
       });
+      el("btnQuickJohnHouse")?.addEventListener("click", () => {
+        launchQuickZone(() => this.sim.visitJohnPaintingHouse());
+      });
       el("btnQuickJapan")?.addEventListener("click", () => {
         launchQuickZone(() => this.sim.visitPokemonJapan());
       });
@@ -59554,6 +61501,9 @@ void main() {
       });
       el("btnQuickRink")?.addEventListener("click", () => {
         launchQuickZone(() => this.sim.visitIceRink());
+      });
+      el("btnQuickPenguin")?.addEventListener("click", () => {
+        launchQuickZone(() => this.sim.visitPenguinZoo());
       });
       el("btnEnterVillage")?.addEventListener("click", () => {
         this.unlockAudioAndMusic();
@@ -59776,6 +61726,16 @@ void main() {
       el("btnChurch")?.addEventListener("click", () => {
         this.unlockAudioAndMusic();
         this.sim.visitChurchCupertino();
+        this.syncDom();
+      });
+      el("btnJohnHouse")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.visitJohnPaintingHouse();
+        this.syncDom();
+      });
+      el("btnPenguinZoo")?.addEventListener("click", () => {
+        this.unlockAudioAndMusic();
+        this.sim.visitPenguinZoo();
         this.syncDom();
       });
       el("btnFoosballClose")?.addEventListener("click", () => {
@@ -60413,7 +62373,7 @@ void main() {
       const summaryEl = el("albumSummary");
       if (summaryEl) {
         const lapStr = snap.seattleBestLapTime !== null ? `${snap.seattleBestLapTime.toFixed(1)}s` : "Not raced yet";
-        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | World Tour: ${snap.villageZonesVisited}/${snap.villageZonesTotal} | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Ice Slides: ${snap.slidesRidden} | Soccer Goals: ${snap.soccerGoalsScored} | Sleigh Gifts Best: ${snap.sleighBestGifts} | Toys Wrapped: ${snap.toysWrapped} | Saber Fetches: ${snap.saberFetchesCompleted} | Saber Treats: ${snap.saberTreatsFed} | Saber Tricks: ${snap.saberTricksPerformed} | Sniff Hunt Wins: ${snap.saberHuntsWon} | Bell Rhythm Best: ${snap.rhythmBestScore} | Parades Watched: ${snap.paradesWatched} | Puppy Belly Rubs: ${snap.puppyWiggles} | Fort Blocks: ${snap.fortBlocksBuilt} | Sky Lanterns: ${snap.lanternsReleased} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
+        summaryEl.textContent = `Ornaments: ${snap.ornamentsCollected.length}/4 | World Tour: ${snap.villageZonesVisited}/${snap.villageZonesTotal} | Secret Letters: ${snap.secretLettersFound}/${snap.secretLettersTotal} | Snowflakes: ${snap.snowflakesCollected}/${snap.snowflakesTotal} | Snowmen: ${snap.snowmenBuilt}/${snap.snowmenTotal} | Gifts: ${snap.giftsOpened}/${snap.giftsTotal} | Gingerbread: ${snap.gingerbreadFound}/${snap.gingerbreadTotal} | Ice Slides: ${snap.slidesRidden} | Soccer Goals: ${snap.soccerGoalsScored} | Sleigh Gifts Best: ${snap.sleighBestGifts} | Toys Wrapped: ${snap.toysWrapped} | Saber Fetches: ${snap.saberFetchesCompleted} | Saber Treats: ${snap.saberTreatsFed} | Saber Tricks: ${snap.saberTricksPerformed} | Sniff Hunt Wins: ${snap.saberHuntsWon} | Bell Rhythm Best: ${snap.rhythmBestScore} | Parades Watched: ${snap.paradesWatched} | Puppy Belly Rubs: ${snap.puppyWiggles} | Bread Baked: ${snap.johnHouseBreadBaked} | Roof Snowballs: ${snap.johnHouseSnowballsThrown} | Penguin Fish: ${snap.penguinFishFed} | Belly Slides: ${snap.penguinSlides} | Fort Blocks: ${snap.fortBlocksBuilt} | Sky Lanterns: ${snap.lanternsReleased} | Range Bullseyes: ${snap.rangeHits} | Springs: ${snap.springBounces} | MC Trophy: ${snap.mcTrophyUnlocked ? "UNLOCKED" : "Locked"} | Seattle Best Lap: ${lapStr} | Diamond Shovel: ${snap.diamondShovel ? "YES" : "No"} | Golden Crown: ${snap.goldenCrownUnlocked ? "YES" : "No"}`;
       }
       const lettersEl = el("albumLetters");
       if (lettersEl) {

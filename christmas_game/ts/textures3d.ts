@@ -38,32 +38,51 @@ export function createSnowGroundTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-export function createSnowBumpTexture(): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  ctx.fillStyle = "#808080";
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 320; i += 1) {
-    const x = (i * 73) % 256;
-    const y = (i * 113) % 256;
-    const r = 6 + (i % 16);
-    const v = i % 2 === 0 ? 175 : 95;
-    ctx.fillStyle = `rgba(${v},${v},${v},0.32)`;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
+// Red stores fine relief, green stores roughness. Both channels are linear.
+// Periodic drifts tile across the valley and mipmaps suppress distant shimmer.
+export function createSnowBumpTexture(): THREE.DataTexture {
+  const size = 256;
+  const pixels = new Uint8Array(size*size*4);
+  let seed = 7919;
+  const noise = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for (let y=0;y<size;y++) {
+    const v = y*2*Math.PI/size;
+    for (let x=0;x<size;x++) {
+      const u = x*2*Math.PI/size;
+      const drift = 0.56*Math.sin(u*2+Math.sin(v*3)) + 0.44*Math.cos(v*5+u*2);
+      const grain = noise()-0.5;
+      const offset = (y*size+x)*4;
+      pixels[offset] = 128 + 57*drift + 39*grain;
+      pixels[offset+1] = noise()<0.023 ? 74 : 182 + 40*drift + 38*grain;
+      pixels[offset+3] = 255;
+    }
   }
+  const map = new THREE.DataTexture(pixels,size,size);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(64,66);
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(22, 22);
-  return tex;
+// The dome is viewed from inside. Mirror its longitude for the reflection
+// lookup and prefilter a small copy instead of rendering a second camera.
+export function snowSky(dome: THREE.Texture): THREE.CanvasTexture | null {
+  if (typeof document==="undefined" || !(dome instanceof THREE.CanvasTexture)) return null;
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.translate(c.width,0);
+  ctx.scale(-1,1);
+  ctx.drawImage(dome.image,0,0,c.width,c.height);
+  const sky = new THREE.CanvasTexture(c);
+  sky.colorSpace = THREE.SRGBColorSpace;
+  sky.mapping = THREE.EquirectangularReflectionMapping;
+  return sky;
 }
 
 export function createCobblePlazaTexture(): THREE.CanvasTexture | null {

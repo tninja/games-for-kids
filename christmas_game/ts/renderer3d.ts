@@ -1,10 +1,10 @@
 import { BrotherPoses, canPose } from "./brotherPoses3d";
 import { decorateHouse, forestRidge, NorthernLights, valleyHeight, winterPine } from "./winterVillage3d";
 import { BrotherPortrait, parka } from "./brothers3d";
+import { VillageLighting, SKY_YAW } from "./villageLighting3d";
 import { FestivalBloom } from "./lighting3d";
-import { WinterMaterials } from "./materials3d";
 import { Atmosphere } from "./atmosphere3d";
-import { actionPose } from "./animation3d";
+import { bootFloor, onRink, SnowLeg, WinterStride } from "./locomotion3d";
 import { QualityControl, type Preference } from "./quality3d";
 import * as THREE from "three";
 import { FestivalStage, sealEnvelope } from "./festival3d";
@@ -19,8 +19,10 @@ import {
 import { createMinecraftCharacter, type Minecraft3DRig } from "./minecraft3d";
 import {
   createSculptedCharacter,
+  createSculptedPenguin,
   createSculptedPuppy,
   createSculptedSaber,
+  type Penguin3DRig,
   type Puppy3DRig,
   type Saber3DRig,
   type SculptedCharacterId,
@@ -38,7 +40,6 @@ import {
   createShadowDiscTexture,
   createSignTexture,
   createSkyDomeTexture,
-  createSnowBumpTexture,
   createSnowGroundTexture,
   createSnowflakeParticleTexture,
   createSunnySkyDomeTexture,
@@ -47,7 +48,8 @@ import {
   createWoodLogTexture,
   loadPhotoTexture
 } from "./textures3d";
-import type { HeroHatId, InteractiveTarget, OrnamentId, SkyTheme, VfxEvent } from "./types";
+import { WinterMaterials } from "./materials3d";
+import type { HeroHatId, InteractiveTarget, MovementCue, OrnamentId, SkyTheme, VfxEvent } from "./types";
 import {
   CABIN_CATAPULT_X,
   CABIN_CATAPULT_Z,
@@ -86,10 +88,22 @@ import {
   ICE_SLIDE_TOP_Y,
   ICE_SLIDE_TOP_Z,
   ICE_SLIDE_X,
+  JOHN_HOUSE_ROOF_Y,
+  JOHN_HOUSE_X,
+  JOHN_HOUSE_Z,
   JUKEBOX_X,
   JUKEBOX_Z,
   LANDMARKS,
   LANTERN_STANDS,
+  PENGUIN_EASEL_X,
+  PENGUIN_EASEL_Z,
+  PENGUIN_FISH_X,
+  PENGUIN_FISH_Z,
+  PENGUIN_SLIDE_X,
+  PENGUIN_SLIDE_Z,
+  PENGUIN_ZOO_TARGETS,
+  PENGUIN_ZOO_X,
+  PENGUIN_ZOO_Z,
   POLAR_TRAIN_RADIUS,
   PUPPY_BOX_X,
   PUPPY_BOX_Z,
@@ -174,6 +188,14 @@ export interface Scene3DStats {
   hasCountdownClockTower: boolean;
   hasSnowFortSandbox: boolean;
   hasChristmasJukebox: boolean;
+  hasJohnPaintingHouse: boolean;
+  johnHouseFlapOpen: boolean;
+  johnHouseBakeryOpen: boolean;
+  johnHouseGalleryCount: number;
+  hasLukePenguinZoo: boolean;
+  penguinZooCount: number;
+  hasLukePenguinEasel: boolean;
+  hasPenguinIgloo: boolean;
   paradeActive: boolean;
   snowFortBlockCount: number;
   activeHat: HeroHatId;
@@ -230,7 +252,7 @@ interface FootprintDecal {
 
 export class ChristmasRenderer3D {
   readonly webglAvailable: boolean;
-  readonly shadowsEnabled: boolean;
+  get shadowsEnabled(): boolean { return this.renderer?.shadowMap.enabled ?? false; }
   readonly toneMappingFilmic: boolean;
 
   private renderer: THREE.WebGLRenderer | null = null;
@@ -242,7 +264,8 @@ export class ChristmasRenderer3D {
   private sunnySkyTex: THREE.Texture | null = null;
   private blizzardSkyTex: THREE.Texture | null = null;
   private hemiLight: THREE.HemisphereLight | null = null;
-  private moonLight: THREE.DirectionalLight | null = null;
+  private readonly village: VillageLighting;
+  private readonly moonLight: THREE.DirectionalLight;
   private rimLight: THREE.DirectionalLight | null = null;
   skyTheme: SkyTheme = "starlight";
   private lamppostCount = 0;
@@ -266,8 +289,8 @@ export class ChristmasRenderer3D {
   private heroCoatMat: THREE.MeshStandardMaterial;
   private heroScarfMat: THREE.MeshStandardMaterial;
   private heroScarfTail: THREE.Group | null = null;
-  private heroLeftLeg: THREE.Group;
-  private heroRightLeg: THREE.Group;
+  private heroLeftLeg: SnowLeg;
+  private heroRightLeg: SnowLeg;
   private heroLeftArm: THREE.Group;
   private heroRightArm: THREE.Group;
   private johnShovelTool: THREE.Group;
@@ -295,8 +318,8 @@ export class ChristmasRenderer3D {
   private brotherGroup: THREE.Group;
   private brotherCoatMat: THREE.MeshStandardMaterial;
   private brotherScarfMat: THREE.MeshStandardMaterial;
-  private brotherLeftLeg: THREE.Group;
-  private brotherRightLeg: THREE.Group;
+  private brotherLeftLeg: SnowLeg;
+  private brotherRightLeg: SnowLeg;
   private brotherRightArm: THREE.Group;
   private readonly brotherLeftArm = new THREE.Group();
   private heroPortrait!: BrotherPortrait;
@@ -408,6 +431,29 @@ export class ChristmasRenderer3D {
   private saberScentArrow: THREE.Group | null = null;
   private saberHuntFwTimer = 0.2;
   private hasChristmasJukebox = false;
+  private hasJohnPaintingHouse = false;
+  private johnHouseFlapGroup: THREE.Group | null = null;
+  private johnHouseMailboxFlag: THREE.Mesh | null = null;
+  private johnHouseTrashLid: THREE.Mesh | null = null;
+  private johnHouseClockMinHand: THREE.Object3D | null = null;
+  private johnHouseClockHourHand: THREE.Object3D | null = null;
+  private johnHouseClockHalo: THREE.Sprite | null = null;
+  private johnHouseBakeryCanvas: HTMLCanvasElement | null = null;
+  private johnHouseBakeryTex: THREE.CanvasTexture | null = null;
+  private johnHouseBakeryWindowMat: THREE.MeshStandardMaterial | null = null;
+  private johnHouseLastBakeryOpen: boolean | null = null;
+  private johnHouseWindowPets: THREE.Object3D[] = [];
+  private johnHouseGalleryCount = 0;
+  private hasLukePenguinZoo = false;
+  private hasLukePenguinEasel = false;
+  private hasPenguinIgloo = false;
+  private heroPenguinRig: Penguin3DRig | null = null;
+  private zooPenguins: { rig: Penguin3DRig; baseX: number; baseZ: number; radius: number; speed: number; phase: number }[] = [];
+  private penguinTargetMeshes: THREE.Group[] = [];
+  private penguinBubbleSprite: THREE.Sprite | null = null;
+  private penguinBubbleCanvas: HTMLCanvasElement | null = null;
+  private penguinBubbleTex: THREE.CanvasTexture | null = null;
+  private lastPenguinBubbleText = "";
   private jukeboxVinyl: THREE.Mesh | null = null;
   private jukeboxEqBars: THREE.Mesh[] = [];
   private rhythmFwTimer = 0.2;
@@ -433,7 +479,8 @@ export class ChristmasRenderer3D {
   private nearCave = false;
   private readonly listenerForward = new THREE.Vector3();
   private reducedEffects = false;
-  private airborne = false;
+  private readonly strides: WinterStride[];
+  readonly movementSounds: MovementCue[] = [];
   private readonly festival: FestivalStage;
   readonly poses: BrotherPoses;
   private finaleBurst = false;
@@ -441,7 +488,6 @@ export class ChristmasRenderer3D {
   private readonly cottageWindows: THREE.MeshBasicMaterial[] = [];
   private readonly cottages: THREE.Group[] = [];
   private stagedCottages = false;
-  private readonly lampPools: THREE.MeshBasicMaterial[] = [];
   private readonly runnerMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly bulbHalos = new Map<THREE.Mesh, THREE.Sprite>();
   private readonly treeLight = new THREE.PointLight(0xffd27d, 22, 34);
@@ -489,8 +535,10 @@ export class ChristmasRenderer3D {
     this.activeHeroGroup = new THREE.Group();
     this.heroCoatMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.62 });
     this.heroScarfMat = new THREE.MeshStandardMaterial({ color: 0xffd76a, roughness: 0.55 });
-    this.heroLeftLeg = new THREE.Group();
-    this.heroRightLeg = new THREE.Group();
+    const pants = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+    const leather = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.85 });
+    this.heroLeftLeg = new SnowLeg(-1,false,pants,leather);
+    this.heroRightLeg = new SnowLeg(1,false,pants,leather);
     this.heroLeftArm = new THREE.Group();
     this.heroRightArm = new THREE.Group();
     this.johnShovelTool = new THREE.Group();
@@ -501,8 +549,8 @@ export class ChristmasRenderer3D {
     this.brotherGroup = new THREE.Group();
     this.brotherCoatMat = new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.62 });
     this.brotherScarfMat = new THREE.MeshStandardMaterial({ color: 0xffd76a, roughness: 0.55 });
-    this.brotherLeftLeg = new THREE.Group();
-    this.brotherRightLeg = new THREE.Group();
+    this.brotherLeftLeg = new SnowLeg(-1,true,pants,leather);
+    this.brotherRightLeg = new SnowLeg(1,true,pants,leather);
     this.brotherRightArm = new THREE.Group();
     this.brotherLauncher = new THREE.Group();
     this.pawGroup = new THREE.Group();
@@ -529,7 +577,7 @@ export class ChristmasRenderer3D {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.15;
         this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.shadowMap.type = THREE.PCFShadowMap;
         ok = true;
       } catch {
         this.renderer = null;
@@ -537,7 +585,6 @@ export class ChristmasRenderer3D {
       }
     }
     this.webglAvailable = ok;
-    this.shadowsEnabled = ok;
     this.toneMappingFilmic = ok;
 
     this.glowTex = createGlowSpriteTexture();
@@ -558,6 +605,9 @@ export class ChristmasRenderer3D {
 
     this.atmosphere = new Atmosphere(this.scene, this.glowTex);
     this.festival = new FestivalStage(this.scene);
+    this.village = new VillageLighting(this.scene);
+    this.moonLight = this.village.key;
+    this.village.setQuality(this.quality.budget.shadow);
     this.buildEnvironment();
     this.setSkyTheme("starlight");
     this.buildCentralTree();
@@ -572,6 +622,8 @@ export class ChristmasRenderer3D {
     this.buildSnowFortSandbox();
     this.buildChristmasJukebox();
     this.buildPuppyMysteryBox();
+    this.buildJohnPaintingHouse();
+    this.buildLukePenguinZoo();
     this.buildLamppostsAndSnowmen();
     this.buildJingleBellSquare();
     this.buildCozyCheeseCabin();
@@ -587,6 +639,14 @@ export class ChristmasRenderer3D {
     this.buildSonicCast();
     this.buildBeacons();
     this.buildCompanions();
+    const heroShadow = this.createContactShadow(0.75), partnerShadow = this.createContactShadow(0.65);
+    this.scene.add(heroShadow,partnerShadow);
+    this.strides = [
+      new WinterStride({body:this.activeHeroGroup,left:this.heroLeftLeg,right:this.heroRightLeg,
+        freeArm:this.heroLeftArm,toolArm:this.heroRightArm,shadow:heroShadow},false),
+      new WinterStride({body:this.brotherGroup,left:this.brotherLeftLeg,right:this.brotherRightLeg,
+        freeArm:this.brotherLeftArm,toolArm:this.brotherRightArm,shadow:partnerShadow},true)
+    ];
     this.poses = new BrotherPoses(
       {body:this.activeHeroGroup,head:this.heroPortrait.head,inside:this.heroRightArm,outside:this.heroLeftArm},
       {body:this.brotherGroup,head:this.partnerPortrait.head,inside:this.brotherLeftArm,outside:this.brotherRightArm},
@@ -626,10 +686,8 @@ export class ChristmasRenderer3D {
         this.hemiLight.groundColor.setHex(0x8aa8c8);
         this.hemiLight.intensity = 1.42;
       }
-      if (this.moonLight) {
-        this.moonLight.color.setHex(0xfff4cc);
-        this.moonLight.intensity = 1.72;
-      }
+      this.moonLight.color.setHex(0xfff4cc);
+      this.moonLight.intensity = 1.72;
       if (this.rimLight) this.rimLight.intensity = 0.28;
       this.lights.mesh.visible = false;
     } else if (theme === "rainbow_blizzard") {
@@ -644,10 +702,8 @@ export class ChristmasRenderer3D {
         this.hemiLight.groundColor.setHex(0x252a5c);
         this.hemiLight.intensity = 1.15;
       }
-      if (this.moonLight) {
-        this.moonLight.color.setHex(0xffe7c2);
-        this.moonLight.intensity = 1.1;
-      }
+      this.moonLight.color.setHex(0xffe7c2);
+      this.moonLight.intensity = 1.1;
       if (this.rimLight) this.rimLight.intensity = 0.62;
       this.lights.mesh.visible = true;
     } else {
@@ -662,12 +718,17 @@ export class ChristmasRenderer3D {
         this.hemiLight.groundColor.setHex(0x435985);
         this.hemiLight.intensity = 1.08;
       }
-      if (this.moonLight) {
-        this.moonLight.color.setHex(0xbad8ff);
-        this.moonLight.intensity = 1.25;
-      }
+      this.moonLight.color.setHex(0xbad8ff);
+      this.moonLight.intensity = 1.25;
       if (this.rimLight) this.rimLight.intensity = 0.42;
       this.lights.mesh.visible = true;
+    }
+    this.village.setSky(theme);
+    this.materials.setSky(skyMat?.map ?? null,theme,SKY_YAW);
+    if (this.rimLight) {
+      this.rimLight.position.copy(this.moonLight.target.position).sub(this.moonLight.position);
+      this.rimLight.position.y = 22;
+      this.rimLight.color.setHex(theme==="sunny_day" ? 0xffe3a8 : theme==="starlight" ? 0x7cc4ff : 0xd397ff);
     }
   }
 
@@ -699,25 +760,20 @@ export class ChristmasRenderer3D {
       this.bloom?.dispose();
       this.bloom = undefined;
     }
+    this.village.setQuality(shadow);
     if (!this.renderer) return;
-    this.renderer.setPixelRatio(Math.min(ratio, window.devicePixelRatio || 1));
-    this.renderer.shadowMap.enabled = shadow > 0;
-    if (this.moonLight && this.moonLight.shadow.mapSize.x !== shadow) {
-      const map = this.moonLight.shadow;
-      map.dispose();
-      map.map = null;
-      map.mapSize.set(shadow,shadow);
-    }
+    this.renderer.setPixelRatio(Math.min(ratio, typeof window==="undefined" ? 1 : window.devicePixelRatio || 1));
+    this.renderer.shadowMap.enabled = shadow>0 && !this.quality.dropShadows;
   }
 
   recordFrame(seconds: number): void {
     if (this.quality.frame(seconds)) this.applyQuality();
-    if (this.renderer && this.quality.dropShadows) this.renderer.shadowMap.enabled = false;
+    if (this.renderer) this.renderer.shadowMap.enabled = this.moonLight.castShadow && !this.quality.dropShadows;
   }
 
   dispose(): void {
     this.bloom?.dispose();
-    this.moonLight?.shadow.dispose();
+    this.moonLight.shadow.dispose();
     const assets = new Set<THREE.Material | THREE.BufferGeometry | THREE.Texture>();
     this.materials.collect(assets);
     for (const mesh of [...this.idleSparks,...this.idleRings,...this.idlePrints.map(p=>p.mesh)]) {
@@ -759,7 +815,7 @@ export class ChristmasRenderer3D {
     const finale = sim.phase === "tree_finale";
     const beat = sim.finaleSeconds / BEAT;
     this.poses.resetArms();
-    this.activeHeroGroup.rotation.x = this.brotherGroup.rotation.x = 0;
+    for (const stride of this.strides) stride.reset();
     if ((finale || !sim.photoMode && this.camera.fov>76) && this.camera.fov !== 68) {
       this.camera.fov = 68;
       this.camera.updateProjectionMatrix();
@@ -779,7 +835,7 @@ export class ChristmasRenderer3D {
     this.dressBrother(this.heroCoatMat,this.heroScarfMat,sim.activeHero==="john");
     this.dressBrother(this.brotherCoatMat,this.brotherScarfMat,sim.activeHero!=="john");
     this.lastActiveHat = sim.heroHat;
-    const hatIds: HeroHatId[] = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+    const hatIds: HeroHatId[] = ["beanie", "santa", "pikachu_ears", "diamond_helmet", "penguin_scarf"];
     for (const hId of hatIds) {
       if (this.heroHats[hId]) this.heroHats[hId]!.visible = hId === sim.heroHat;
       if (this.brotherHats[hId]) this.brotherHats[hId]!.visible = hId === sim.heroHat;
@@ -842,9 +898,7 @@ export class ChristmasRenderer3D {
     } else if (sim.phase === "ice_slide") {
       this.activeHeroGroup.position.set(sim.x, sim.jumpY, sim.z);
       this.activeHeroGroup.rotation.y = 0; // Facing South (+Z) down the Candy Cane Ice Slide!
-      this.activeHeroGroup.rotation.z = Math.sin(sim.elapsed * 8) * 0.1;
-      this.heroLeftArm.rotation.x = -2.45 + Math.sin(sim.elapsed * 9) * 0.2;
-      this.heroRightArm.rotation.x = -2.45 + Math.cos(sim.elapsed * 9) * 0.2;
+      this.johnShovelTool.visible = this.lukeLauncherTool.visible = false;
       const camX = sim.x + 1.1;
       const camY = sim.jumpY + 2.85;
       const camZ = sim.z - 5.2;
@@ -867,11 +921,7 @@ export class ChristmasRenderer3D {
       );
       // Model local +Z faces forward; yaw=0 looks toward -Z, so rotate by PI - yaw
       this.activeHeroGroup.rotation.y = Math.PI - sim.yaw + (dancing ? danceElapsed * Math.PI * 2.5 : 0);
-      this.activeHeroGroup.rotation.z = dancing
-        ? Math.sin(danceElapsed * 11.5) * 0.16
-        : sim.isSkating
-          ? Math.sin(sim.elapsed * 4.5) * 0.14
-          : 0;
+      this.activeHeroGroup.rotation.z = dancing ? Math.sin(danceElapsed * 11.5) * 0.16 : 0;
 
       // Animate legs, arms, colors, and active 3D handheld tool (happy dance or cheering wave in Photo Mode!)
       if (dancing) {
@@ -891,16 +941,12 @@ export class ChristmasRenderer3D {
         const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
         this.heroRightArm.rotation.x = -0.55 - toolLift + Math.cos(sim.walkBob) * 0.12;
       } else {
-        this.heroLeftLeg.rotation.x = walkStride * 0.45;
-        this.heroRightLeg.rotation.x = -walkStride * 0.45;
-        this.heroLeftArm.rotation.x = -walkStride * 0.35;
-        const toolLift = Math.sin(sim.toolSwing * Math.PI) * 0.85;
-        this.heroRightArm.rotation.x = -0.35 - toolLift + walkStride * 0.15;
+        this.heroRightArm.rotation.x = -0.35;
       }
 
       const isJohn = sim.activeHero === "john";
       if (this.heroScarfTail) {
-        const boostFactor = sim.speedBoostTimer > 0 ? 1.85 : 1.0;
+        const boostFactor = this.reducedMotion ? 0 : sim.speedBoostTimer > 0 ? 1.85 : 1.0;
         this.heroScarfTail.rotation.x = 0.89 + Math.abs(walkStride) * 0.24 * boostFactor;
         this.heroScarfTail.rotation.z = 0.4 + Math.sin(sim.elapsed * 5.2) * 0.1 * boostFactor;
       }
@@ -1049,8 +1095,8 @@ export class ChristmasRenderer3D {
     const pulse = 0.5 + 0.5 * Math.cos((finale ? beat : sim.elapsed / BEAT) * Math.PI * 2);
     const lightLevel = finale ? fade(beat, 5, 13) : Math.min(1, ornCount / 3);
     this.treeLight.intensity = 5 + lightLevel * 17 + (ornCount === 4 ? pulse * 4 : 0);
-    if (this.lampGlass) this.lampGlass.emissiveIntensity = ornCount > 0 ? 1.85 : 0.42;
-    for (const pool of this.lampPools) pool.opacity = ornCount ? 0.62 : 0.12;
+    const lanternPower = finale ? fade(beat,3,8) : Number(ornCount>0);
+    if (this.lampGlass) this.lampGlass.emissiveIntensity = 0.42+1.43*lanternPower;
     for (const win of this.windows) win.color.setScalar(ornCount >= 2 ? 1.0 : 0.42);
     if (this.stagedCottages !== finale) {
       this.stagedCottages = finale;
@@ -1401,6 +1447,8 @@ export class ChristmasRenderer3D {
     this.syncSkyLanterns(sim);
     this.syncSleighGiftDrop(sim);
     this.syncSaberFetchAndFort(sim);
+    this.syncJohnPaintingHouse(sim);
+    this.syncLukePenguinZoo(sim);
     this.updateCountdownClockTexture();
 
     // Stamp & fade snowy boot footprints behind walking hero
@@ -1525,21 +1573,20 @@ export class ChristmasRenderer3D {
         );
         this.brotherGroup.rotation.y = Math.PI - sim.brotherPose.yaw + (tandemRiding ? 0 : compSpin);
 
-        const broStride = sim.coopMode && !sim.p2Moving ? 0 : Math.sin(sim.brotherPose.bobPhase);
         this.brotherLeftLeg.rotation.x = tandemRiding
           ? -0.35
           : compDance
             ? Math.sin(compDanceElapsed * 14) * 0.45
-            : broStride * 0.45;
+            : 0;
         this.brotherRightLeg.rotation.x = tandemRiding
           ? -0.35
           : compDance
             ? -Math.sin(compDanceElapsed * 14) * 0.45
-            : -broStride * 0.45;
+            : 0;
         const p2Lift = Math.sin(sim.p2ToolSwing * Math.PI) * 0.85;
         this.brotherRightArm.rotation.x = compDance
           ? -2.35 + Math.sin(compDanceElapsed * 14) * 0.4
-          : -0.35 - p2Lift + broStride * 0.15;
+          : -0.35 - p2Lift;
         this.brotherLauncher.visible = sim.coopMode || sim.activeHero === "john";
 
         if (sim.puppyUnlocked) {
@@ -1754,18 +1801,6 @@ export class ChristmasRenderer3D {
     this.syncSnowflakes(sim);
     this.syncTargets(sim);
     this.festival.update(sim, this.camera);
-    if (showHero && !sim.saberRideActive && !sim.photoMode && !sim.emoteTimer && !sim.celebrationTime) {
-      const pose = actionPose(sim.toolSwing, sim.activeHero === "john");
-      this.activeHeroGroup.rotation.x = pose.lean;
-      this.activeHeroGroup.position.y += pose.hop;
-      if (sim.toolSwing > 0) this.heroRightArm.rotation.x = -0.35 + pose.arm;
-      if (sim.coopMode && sim.p2ToolSwing > 0) {
-        const p2 = actionPose(sim.p2ToolSwing, false);
-        this.brotherGroup.rotation.x = p2.lean;
-        this.brotherRightArm.rotation.x = -0.35 + p2.arm;
-        this.brotherGroup.position.y += p2.hop;
-      }
-    }
     this.syncMinecraftMobs(sim);
     this.syncSonicCastAndRings(sim);
     this.syncJumpSprings(sim);
@@ -1804,9 +1839,22 @@ export class ChristmasRenderer3D {
     }
 
     this.poseBrothers(sim,beat);
-    if (this.poses.update(sim,beat,this.reducedMotion)) {
+    const staged = this.poses.update(sim,beat,this.reducedMotion);
+    if (staged) {
       this.johnShovelTool.visible = this.lukeLauncherTool.visible = this.brotherLauncher.visible = false;
     }
+    this.movementSounds.length = 0;
+    this.strides.forEach((stride,i) => {
+      const landing = stride.update(sim,staged,this.reducedMotion);
+      if (stride.sound && !sim.jukeboxOpen && !sim.foosballOpen) this.movementSounds.push(stride.sound);
+      if (!landing || this.reducedEffects) return;
+      const {x,z} = i===0 ? sim : sim.brotherPose;
+      this.spawnVfx({kind:"snow_dig",x,y:bootFloor(x,z)+0.1,z,color:0xeaf7ff,scale:1.1});
+    });
+    if (this.skyMesh) this.skyMesh.position.copy(this.camera.position);
+    const portrait = canPose(sim) || finale;
+    this.village.update(this.camera,this.activeHeroGroup,this.brotherGroup,sim.coopMode || portrait,
+      portrait,lanternPower,this.quality.level);
     this.materials.update(this.quality.level, atCave && this.allowBloom);
     this.atmosphere.update(sim, this.camera, this.activeHeroGroup, this.brotherGroup, this.quality.level, this.reducedMotion);
     if (this.renderer) {
@@ -1828,7 +1876,7 @@ export class ChristmasRenderer3D {
   getStats(): Scene3DStats {
     return {
       webglAvailable: this.webglAvailable,
-      shadowsEnabled: this.renderer?.shadowMap.enabled ?? false,
+      shadowsEnabled: this.shadowsEnabled,
       toneMappingFilmic: this.toneMappingFilmic,
       cameraMode: "back_follow",
       cameraPreset: this.cameraPreset,
@@ -1878,6 +1926,14 @@ export class ChristmasRenderer3D {
       hasCountdownClockTower: this.hasCountdownClockTower,
       hasSnowFortSandbox: this.hasSnowFortSandbox,
       hasChristmasJukebox: this.hasChristmasJukebox,
+      hasJohnPaintingHouse: this.hasJohnPaintingHouse,
+      johnHouseFlapOpen: (this.johnHouseFlapGroup?.rotation.y ?? 0) > 0.35,
+      johnHouseBakeryOpen: this.johnHouseLastBakeryOpen === true,
+      johnHouseGalleryCount: this.johnHouseGalleryCount,
+      hasLukePenguinZoo: this.hasLukePenguinZoo,
+      penguinZooCount: (this.heroPenguinRig ? 1 : 0) + this.zooPenguins.length,
+      hasLukePenguinEasel: this.hasLukePenguinEasel,
+      hasPenguinIgloo: this.hasPenguinIgloo,
       paradeActive: this.lastParadeActive,
       snowFortBlockCount: this.snowFortMeshes.size,
       activeHat: this.lastActiveHat,
@@ -1935,7 +1991,7 @@ export class ChristmasRenderer3D {
     return sprite;
   }
 
-  private createContactShadow(radius: number): THREE.Mesh {
+  private createContactShadow(radius: number) {
     const mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(radius * 2, radius * 2),
       new THREE.MeshBasicMaterial({
@@ -1955,21 +2011,6 @@ export class ChristmasRenderer3D {
     this.scene.add(hemi);
     this.hemiLight = hemi;
 
-    const moon = new THREE.DirectionalLight(0xbad8ff, 1.25);
-    moon.position.set(36, 54, 28);
-    moon.castShadow = true;
-    moon.shadow.mapSize.width = 2048;
-    moon.shadow.mapSize.height = 2048;
-    moon.shadow.camera.near = 10;
-    moon.shadow.camera.far = 180;
-    moon.shadow.camera.left = -78;
-    moon.shadow.camera.right = 78;
-    moon.shadow.camera.top = 78;
-    moon.shadow.camera.bottom = -115;
-    moon.shadow.bias = -0.0006;
-    this.scene.add(moon);
-    this.moonLight = moon;
-
     // Subtle cool blue rim fill from opposite side for rich 3D form separation
     const rim = new THREE.DirectionalLight(0x7cc4ff, 0.42);
     rim.position.set(-40, 22, -45);
@@ -1988,6 +2029,7 @@ export class ChristmasRenderer3D {
         fog: false
       })
     );
+    sky.rotation.y = SKY_YAW;
     this.scene.add(sky);
     this.skyMesh = sky;
     this.hasSkyDome = true;
@@ -1996,7 +2038,6 @@ export class ChristmasRenderer3D {
 
     // Undulating snowy valley floor with PBR bump map & shadow receiving
     const snowTex = createSnowGroundTexture();
-    const snowBump = createSnowBumpTexture();
     const groundGeo = new THREE.PlaneGeometry(250, 260, 52, 52);
     groundGeo.rotateX(-Math.PI / 2);
     const pos = groundGeo.attributes.position as THREE.BufferAttribute;
@@ -2007,31 +2048,14 @@ export class ChristmasRenderer3D {
     }
     groundGeo.computeVertexNormals();
 
-    const ground = new THREE.Mesh(
-      groundGeo,
-      new THREE.MeshStandardMaterial({
-        color: 0xf0f7ff,
-        map: snowTex,
-        bumpMap: snowBump,
-        bumpScale: 0.18,
-        roughnessMap: snowBump,
-        roughness: 0.95,
-        metalness: 0.02
-      })
-    );
+    this.materials.snow.map = snowTex;
+    const ground = new THREE.Mesh(groundGeo,this.materials.snow);
     ground.receiveShadow = true;
     this.scene.add(ground);
 
     // Raised snow-dusted cobblestone circle at Snowflake Village Plaza
-    const cobbleTex = createCobblePlazaTexture();
-    const plaza = new THREE.Mesh(
-      new THREE.CylinderGeometry(13.5, 14.2, 0.18, 36),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        map: cobbleTex,
-        roughness: 0.85
-      })
-    );
+    this.materials.plaza.map = createCobblePlazaTexture();
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(13.5,14.2,0.18,36),this.materials.plaza);
     plaza.position.y = 0.04;
     plaza.receiveShadow = true;
     this.scene.add(plaza);
@@ -2216,6 +2240,7 @@ export class ChristmasRenderer3D {
         new THREE.ConeGeometry(0.98, 0.78, 4),
         new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.85 })
       );
+      roof.castShadow = roof.receiveShadow = true;
       roof.position.y = 1.28;
       roof.rotation.y = Math.PI / 4;
       house.add(roof);
@@ -2889,17 +2914,17 @@ export class ChristmasRenderer3D {
       const bow = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.06, 6, 10), bowMat);
       bow.position.y = 3.15;
       lamp.add(bow);
-      this.addGlowHalo(lamp, 0xffd27d, 3.5, 0.76, 3.74, 0, 0.65);
+      const halo = this.addGlowHalo(lamp, 0xffd27d, 3.5, 0.76, 3.74, 0, 0.65);
 
       const pool = new THREE.MeshBasicMaterial({ color: 0xffba52, map: this.glowTex, transparent: true,
         blending: THREE.AdditiveBlending, depthWrite: false });
-      this.lampPools.push(pool);
       const poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), pool);
       poolMesh.position.set(0.76, 0.16, 0);
       poolMesh.rotation.x = -Math.PI / 2;
       lamp.add(poolMesh);
       lamp.position.set(lx, 0, lz);
       this.scene.add(lamp);
+      this.village.register(lantern,halo,pool);
       this.lamppostCount += 1;
     }
 
@@ -6101,6 +6126,722 @@ export class ChristmasRenderer3D {
     this.puppyBoxGroup = group;
   }
 
+  private drawJohnHouseBakerySign(open: boolean): void {
+    if (this.johnHouseLastBakeryOpen === open) return;
+    this.johnHouseLastBakeryOpen = open;
+    if (!this.johnHouseBakeryCanvas || !this.johnHouseBakeryTex) return;
+    const ctx = this.johnHouseBakeryCanvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = open ? "#15803d" : "#fef08a";
+    ctx.fillRect(0, 0, 256, 112);
+    ctx.strokeStyle = open ? "#fde047" : "#92400e";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(6, 6, 244, 100);
+    ctx.fillStyle = open ? "#fef9c3" : "#1e293b";
+    ctx.font = "bold 54px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(open ? "OPEN!" : "Closed", 128, 58);
+    this.johnHouseBakeryTex.needsUpdate = true;
+  }
+
+  private buildJohnPaintingHouse(): void {
+    const root = new THREE.Group();
+    root.position.set(JOHN_HOUSE_X, 0, JOHN_HOUSE_Z);
+
+    const orangeUpper = new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.72 });
+    const brickLower = new THREE.MeshStandardMaterial({ color: 0xa83c1c, roughness: 0.76 });
+    const darkBrown = new THREE.MeshStandardMaterial({ color: 0x4e2d18, roughness: 0.82 });
+    const innerBrown = new THREE.MeshStandardMaterial({ color: 0x6f4324, roughness: 0.78 });
+    const blueGlass = new THREE.MeshStandardMaterial({
+      color: 0x60a5fa,
+      emissive: 0x1d4ed8,
+      emissiveIntensity: 0.25,
+      roughness: 0.22
+    });
+    const royalBlue = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45 });
+    const yellowGlow = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.95
+    });
+    const tealMat = new THREE.MeshStandardMaterial({ color: 0x38b2ac, roughness: 0.6 });
+    const redRoof = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.72 });
+    const grayStone = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 });
+    const leafGreen = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.65 });
+    const petOrange = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
+
+    // Snowy yard base + gray stone front walkway
+    const yard = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.14, 12.6), snowMat);
+    yard.position.set(0, 0.07, 1.4);
+    yard.receiveShadow = true;
+    root.add(yard);
+
+    const walkway = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 5.2), grayStone);
+    walkway.position.set(0, 0.09, 5.2);
+    walkway.receiveShadow = true;
+    root.add(walkway);
+
+    // Solid side walls, back sunset wall & walkable flat rooftop deck (y = JOHN_HOUSE_ROOF_Y)!
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(9.2, JOHN_HOUSE_ROOF_Y, 0.45), innerBrown);
+    backWall.position.set(0, JOHN_HOUSE_ROOF_Y / 2, -2.9);
+    backWall.castShadow = true;
+    root.add(backWall);
+
+    // Sunset sky gradient backdrop painted right down the middle gap (matching John_house_painting2!)
+    if (typeof document !== "undefined") {
+      const sc = document.createElement("canvas");
+      sc.width = 128;
+      sc.height = 256;
+      const sctx = sc.getContext("2d");
+      if (sctx) {
+        const g = sctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, "#fde047");
+        g.addColorStop(0.45, "#fb923c");
+        g.addColorStop(0.8, "#9333ea");
+        g.addColorStop(1, "#3b2316");
+        sctx.fillStyle = g;
+        sctx.fillRect(0, 0, 128, 256);
+        const sTex = new THREE.CanvasTexture(sc);
+        sTex.colorSpace = THREE.SRGBColorSpace;
+        const sunsetStrip = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.6, JOHN_HOUSE_ROOF_Y - 0.4),
+          new THREE.MeshBasicMaterial({ map: sTex })
+        );
+        sunsetStrip.position.set(-0.5, JOHN_HOUSE_ROOF_Y / 2 + 0.1, -2.62);
+        root.add(sunsetStrip);
+      }
+    }
+
+    for (const sx of [-4.45, 4.45]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.36, JOHN_HOUSE_ROOF_Y, 6.0), darkBrown);
+      side.position.set(sx, JOHN_HOUSE_ROOF_Y / 2, 0.1);
+      side.castShadow = true;
+      root.add(side);
+    }
+
+    const roofDeck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.34, 6.5), snowMat);
+    roofDeck.position.set(0, JOHN_HOUSE_ROOF_Y - 0.14, 0.1);
+    roofDeck.receiveShadow = true;
+    roofDeck.castShadow = true;
+    root.add(roofDeck);
+
+    // 1. Secret Inner Courtyard LEFT building: Golden arched window + red snow awning + blue French doors + 3-ball Snowman!
+    const archGlow = new THREE.Mesh(new THREE.CircleGeometry(0.95, 16, 0, Math.PI), yellowGlow);
+    archGlow.position.set(-2.5, 3.85, -2.6);
+    const archRect = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.0), yellowGlow);
+    archRect.position.set(-2.5, 3.35, -2.6);
+    const archCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.9, 0.08), royalBlue);
+    archCrossV.position.set(-2.5, 3.8, -2.56);
+    const archCrossH = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.14, 0.08), royalBlue);
+    archCrossH.position.set(-2.5, 3.85, -2.56);
+    const redAwning = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.45, 1.0), redRoof);
+    redAwning.position.set(-2.5, 2.25, -2.18);
+    redAwning.rotation.x = 0.28;
+    const awningSnow = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.18, 0.85), snowMat);
+    awningSnow.position.set(-2.5, 2.5, -2.15);
+    const frenchDoors = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.9, 0.12), blueGlass);
+    frenchDoors.position.set(-2.5, 0.98, -2.6);
+    root.add(archGlow, archRect, archCrossV, archCrossH, redAwning, awningSnow, frenchDoors);
+
+    // Big jolly 3-ball Snowman matching John_house_painting2!
+    const smGroup = new THREE.Group();
+    smGroup.position.set(-2.4, 0.14, -0.5);
+    const smBot = new THREE.Mesh(new THREE.SphereGeometry(0.82, 12, 10), snowMat);
+    smBot.position.y = 0.68;
+    const smMid = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 10), snowMat);
+    smMid.position.y = 1.68;
+    const smTop = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), snowMat);
+    smTop.position.y = 2.48;
+    const carrot = new THREE.Mesh(
+      new THREE.ConeGeometry(0.08, 0.42, 8),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 })
+    );
+    carrot.rotation.x = Math.PI / 2;
+    carrot.position.set(0, 2.48, 0.42);
+    for (const ex of [-0.12, 0.12]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), darkBrown);
+      eye.position.set(ex, 2.6, 0.35);
+      smGroup.add(eye);
+    }
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.0, 6), darkBrown);
+      arm.position.set(side * 0.85, 1.85, 0);
+      arm.rotation.z = -side * 1.1;
+      smGroup.add(arm);
+    }
+    smGroup.add(smBot, smMid, smTop, carrot);
+    root.add(smGroup);
+
+    // 2. Secret Inner Courtyard RIGHT Bakery Shop: Plant window + Red-curtain window + Orange awning + 3D bread + Closed/OPEN sign!
+    const plantWin = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), yellowGlow);
+    plantWin.position.set(1.2, 3.7, -2.6);
+    const pottedPlant = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.68, 7), leafGreen);
+    pottedPlant.position.set(1.2, 3.45, -2.5);
+    const curtainWin = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.15), yellowGlow);
+    curtainWin.position.set(2.95, 3.7, -2.6);
+    for (const cx of [-0.36, 0.36]) {
+      const curtain = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 1.15), redRoof);
+      curtain.position.set(2.95 + cx, 3.7, -2.55);
+      root.add(curtain);
+    }
+    const bakeryAwning = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.42, 1.05), orangeUpper);
+    bakeryAwning.position.set(2.1, 2.38, -2.15);
+    bakeryAwning.rotation.x = 0.28;
+    const bakeryWinMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.42,
+      roughness: 0.35
+    });
+    this.johnHouseBakeryWindowMat = bakeryWinMat;
+    const bakeryWin = new THREE.Mesh(new THREE.BoxGeometry(2.65, 1.55, 0.14), bakeryWinMat);
+    bakeryWin.position.set(2.1, 1.15, -2.58);
+    // Cute 3D baked bread loaves sitting in the bakery window!
+    const loafMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.72 });
+    for (let i = 0; i < 3; i += 1) {
+      const loaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.26, 4, 8), loafMat);
+      loaf.rotation.z = Math.PI / 2;
+      loaf.position.set(1.45 + i * 0.55, 0.72, -2.35);
+      root.add(loaf);
+    }
+    if (typeof document !== "undefined") {
+      const bc = document.createElement("canvas");
+      bc.width = 256;
+      bc.height = 112;
+      const bTex = new THREE.CanvasTexture(bc);
+      bTex.colorSpace = THREE.SRGBColorSpace;
+      this.johnHouseBakeryCanvas = bc;
+      this.johnHouseBakeryTex = bTex;
+      this.drawJohnHouseBakerySign(false);
+    }
+    const signMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.45, 0.64),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, map: this.johnHouseBakeryTex, side: THREE.DoubleSide })
+    );
+    signMesh.position.set(2.1, 1.48, -2.38);
+    root.add(plantWin, pottedPlant, curtainWin, bakeryAwning, bakeryWin, signMesh);
+
+    // 3. Hinged Front Facade Flap (pivots open from right edge x=+4.6, z=+3.1 just like John_house_painting3!)
+    const flapPivot = new THREE.Group();
+    flapPivot.position.set(4.6, 0, 3.1);
+    const flap = new THREE.Group();
+    flap.position.set(-4.6, 0, 0);
+    flapPivot.add(flap);
+
+    const lowerWall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 2.55, 0.34), brickLower);
+    lowerWall.position.set(0, 1.28, 0);
+    lowerWall.castShadow = true;
+    const upperWall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 2.85, 0.34), orangeUpper);
+    upperWall.position.set(0, 3.98, 0);
+    upperWall.castShadow = true;
+    const beltTrim = new THREE.Mesh(new THREE.BoxGeometry(9.45, 0.24, 0.44), darkBrown);
+    beltTrim.position.set(0, 2.58, 0);
+    flap.add(lowerWall, upperWall, beltTrim);
+
+    // Front Brown Door + Teal Knob + 2 Blue Ground-Floor Windows + Red Overhang Bell
+    const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(1.85, 2.25, 0.4), innerBrown);
+    frontDoor.position.set(0, 1.15, 0.04);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), tealMat);
+    knob.position.set(0.62, 1.08, 0.28);
+    const bellBox = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.26), redRoof);
+    bellBox.position.set(3.2, 2.38, 0.22);
+    flap.add(frontDoor, knob, bellBox);
+
+    for (const wx of [-2.8, 2.8]) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.4, 0.4), darkBrown);
+      frame.position.set(wx, 1.45, 0.03);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.1, 0.44), blueGlass);
+      pane.position.set(wx, 1.45, 0.04);
+      flap.add(frame, pane);
+    }
+
+    // Center deep royal-blue second-floor bay with 3 glowing yellow oval buttons + red-yellow eye window!
+    const centerBay = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.75, 0.44), royalBlue);
+    centerBay.position.set(0, 4.1, 0.08);
+    const centerWin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.72, 0.48), blueGlass);
+    centerWin.position.set(0, 4.45, 0.1);
+    flap.add(centerBay, centerWin);
+    for (const bx of [-0.45, 0, 0.45]) {
+      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), yellowGlow);
+      btn.scale.set(1.4, 0.7, 0.6);
+      btn.position.set(bx, 3.68, 0.34);
+      flap.add(btn);
+    }
+    const eyeWin = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 0.42), redRoof);
+    eyeWin.position.set(0, 2.95, 0.06);
+    const eyeOrb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), yellowGlow);
+    eyeOrb.position.set(0, 2.95, 0.28);
+    flap.add(eyeWin, eyeOrb);
+
+    // Left & Right painted gable dormers with flowerboxes + ANIMATED peeking pets!
+    const dormerSpecs: [number, number, THREE.Material][] = [
+      [-2.8, 3.9, leafGreen],
+      [2.8, 3.9, petOrange]
+    ];
+    for (const [dx, dy, petMat] of dormerSpecs) {
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.38, 0.9, 4), blueGlass);
+      roof.position.set(dx, dy + 0.9, 0.22);
+      roof.rotation.y = Math.PI / 4;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.44, 0.48), orangeUpper);
+      box.position.set(dx, dy - 0.18, 0.24);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.68, 0.38), blueGlass);
+      win.position.set(dx, dy + 0.32, 0.08);
+      const pet = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), petMat);
+      pet.position.set(dx, dy + 0.22, 0.26);
+      flap.add(roof, box, win, pet);
+      this.johnHouseWindowPets.push(pet);
+    }
+
+    // 3 Pop-Up Rooftop Turrets (Left teal with orange pet, Center RED Clock Tower, Right teal!)
+    const turretXs = [-2.5, 0, 2.5];
+    for (let i = 0; i < turretXs.length; i += 1) {
+      const tx = turretXs[i];
+      const isCenter = i === 1;
+      const tBody = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.35, 1.1), isCenter ? redRoof : tealMat);
+      tBody.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.68, 0);
+      tBody.castShadow = true;
+      const tRoof = new THREE.Mesh(new THREE.ConeGeometry(1.05, 0.9, 4), redRoof);
+      tRoof.position.set(tx, JOHN_HOUSE_ROOF_Y + 1.75, 0);
+      tRoof.rotation.y = Math.PI / 4;
+      flap.add(tBody, tRoof);
+
+      if (isCenter) {
+        const dial = new THREE.Mesh(
+          new THREE.CircleGeometry(0.45, 16),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        dial.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.85, 0.58);
+        const handPivotMin = new THREE.Group();
+        handPivotMin.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.85, 0.6);
+        const minBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.04), darkBrown);
+        minBar.position.y = 0.14;
+        handPivotMin.add(minBar);
+        const handPivotHour = new THREE.Group();
+        handPivotHour.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.85, 0.61);
+        const hrBar = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.24, 0.04), darkBrown);
+        hrBar.position.y = 0.09;
+        handPivotHour.add(hrBar);
+        this.johnHouseClockMinHand = handPivotMin;
+        this.johnHouseClockHourHand = handPivotHour;
+        this.johnHouseClockHalo = this.addGlowHalo(flap, 0xffd76a, 2.8, tx, JOHN_HOUSE_ROOF_Y + 0.95, 0.65, 0.3);
+        flap.add(dial, handPivotMin, handPivotHour);
+      } else {
+        const tw = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.68), blueGlass);
+        tw.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.72, 0.58);
+        flap.add(tw);
+        if (i === 0) {
+          const tPet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), petOrange);
+          tPet.position.set(tx, JOHN_HOUSE_ROOF_Y + 0.72, 0.68);
+          flap.add(tPet);
+          this.johnHouseWindowPets.push(tPet);
+        }
+      }
+    }
+
+    root.add(flapPivot);
+    this.johnHouseFlapGroup = flapPivot;
+
+    // 4. Mailbox #2026 (left front yard, matching masked privacy number!) & Ribbed Gray Trash Can (right front yard)
+    const mbPost = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.5, 0.2), orangeUpper);
+    mbPost.position.set(-3.5, 0.75, 4.6);
+    const mbBox = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.55, 0.92), grayStone);
+    mbBox.position.set(-3.5, 1.62, 4.6);
+    const mbLabelTex = createSignTexture("#2026", "JOHN'S HOUSE", "#fb923c");
+    const mbSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.76, 0.36),
+      new THREE.MeshBasicMaterial({ map: mbLabelTex, side: THREE.DoubleSide })
+    );
+    mbSign.position.set(-3.5, 1.62, 5.08);
+    const mbFlag = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.24), redRoof);
+    mbFlag.position.set(-3.12, 1.72, 4.72);
+    this.johnHouseMailboxFlag = mbFlag;
+    root.add(mbPost, mbBox, mbSign, mbFlag);
+
+    const canBody = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.46, 1.25, 12), grayStone);
+    canBody.position.set(3.6, 0.65, 4.6);
+    canBody.castShadow = true;
+    const canLid = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.16, 12), grayStone);
+    canLid.position.set(3.6, 1.32, 4.6);
+    this.johnHouseTrashLid = canLid;
+    root.add(canBody, canLid);
+
+    // 5. Left Side Wooden Roof-Climb Ladder so John can jump right up onto the roof!
+    for (const lz of [0.35, 1.25]) {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, JOHN_HOUSE_ROOF_Y + 0.4, 8), orangeUpper);
+      rail.position.set(-5.05, JOHN_HOUSE_ROOF_Y / 2, lz);
+      rail.rotation.z = -0.14;
+      root.add(rail);
+    }
+    for (let r = 0; r < 6; r += 1) {
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.96), yellowGlow);
+      rung.position.set(-5.05 - (5 - r) * 0.06, 0.75 + r * 0.8, 0.8);
+      root.add(rung);
+    }
+    const ladderSignTex = createSignTexture("ROOF CLIMB", "John Jumps Up (E)!", "#38bdf8");
+    const ladderSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.8, 0.85),
+      new THREE.MeshBasicMaterial({ map: ladderSignTex, side: THREE.DoubleSide })
+    );
+    ladderSign.position.set(-5.6, 2.3, 2.0);
+    root.add(ladderSign);
+
+    // 6. 3D Wooden Gallery Easel beside the house displaying all 3 upright sanitized paintings!
+    const galleryImgs = ["img/john_house_front.jpg", "img/john_house_inside.jpg", "img/john_house_hinge.jpg"];
+    this.johnHouseGalleryCount = 0;
+    for (let i = 0; i < galleryImgs.length; i += 1) {
+      const tex = loadPhotoTexture(galleryImgs[i]);
+      const frame = new THREE.Group();
+      frame.position.set(5.9 + i * 1.9, 1.85, 2.2 - i * 0.7);
+      frame.rotation.y = -0.35;
+      const backing = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.05, 0.1), darkBrown);
+      const art = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.36, 1.82),
+        new THREE.MeshBasicMaterial({ color: tex ? 0xffffff : 0xfff8dc, map: tex })
+      );
+      art.position.z = 0.06;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.4, 6), darkBrown);
+      leg.position.set(0, -1.25, 0);
+      frame.add(backing, art, leg);
+      root.add(frame);
+      this.johnHouseGalleryCount += 1;
+    }
+
+    // Floating Landmark Banner above John's Painting House
+    const titleTex = createSignTexture(
+      "JOHN'S PAINTING HOUSE #2026",
+      "John: Roof Snowballs | Luke: Bake Bread!",
+      "#fb923c"
+    );
+    const titleBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.8, 1.5),
+      new THREE.MeshBasicMaterial({ map: titleTex, side: THREE.DoubleSide })
+    );
+    titleBoard.position.set(0, JOHN_HOUSE_ROOF_Y + 3.6, 0.4);
+    root.add(titleBoard);
+
+    this.scene.add(root);
+    this.hasJohnPaintingHouse = true;
+  }
+
+  private syncJohnPaintingHouse(sim: ChristmasFpsSimulation): void {
+    if (!this.hasJohnPaintingHouse) return;
+    if (this.johnHouseFlapGroup) {
+      this.johnHouseFlapGroup.rotation.y = sim.johnHouseFlapAngle * Math.PI * 0.62;
+    }
+    this.drawJohnHouseBakerySign(sim.johnHouseBakeryOpen);
+    if (this.johnHouseBakeryWindowMat) {
+      this.johnHouseBakeryWindowMat.emissiveIntensity = sim.johnHouseBakeryOpen
+        ? 1.45 + Math.sin(sim.elapsed * 4.5) * 0.2
+        : 0.42;
+    }
+    if (this.johnHouseClockMinHand && this.johnHouseClockHourHand) {
+      const spinBoost = sim.johnHouseClockTimer > 0 ? sim.elapsed * 7.5 : sim.elapsed * 0.25;
+      this.johnHouseClockMinHand.rotation.z = -spinBoost;
+      this.johnHouseClockHourHand.rotation.z = -spinBoost * 0.08;
+    }
+    if (this.johnHouseClockHalo) {
+      this.johnHouseClockHalo.material.opacity = sim.johnHouseClockTimer > 0
+        ? 0.85 + Math.sin(sim.elapsed * 12) * 0.15
+        : 0.28;
+    }
+    if (this.johnHouseMailboxFlag) {
+      this.johnHouseMailboxFlag.rotation.x = sim.johnHouseMailboxTimer > 0
+        ? Math.sin(sim.elapsed * 14) * 0.45
+        : sim.johnHouseMailboxChecked ? -0.95 : 0;
+    }
+    if (this.johnHouseTrashLid) {
+      this.johnHouseTrashLid.position.y = sim.johnHouseTrashTimer > 0
+        ? 1.32 + Math.abs(Math.sin(sim.elapsed * 16)) * 0.68
+        : 1.32;
+    }
+    for (let i = 0; i < this.johnHouseWindowPets.length; i += 1) {
+      const pet = this.johnHouseWindowPets[i];
+      pet.rotation.z = Math.sin(sim.elapsed * (3.6 + i * 0.9) + i * 1.4) * 0.18;
+      pet.scale.y = 1 + Math.abs(Math.sin(sim.elapsed * (2.8 + i * 0.6) + i)) * 0.14;
+    }
+  }
+
+  private buildLukePenguinZoo(): void {
+    const zoo = new THREE.Group();
+    const tealMat = new THREE.MeshStandardMaterial({
+      color: 0x14b8a6,
+      emissive: 0x0f766e,
+      emissiveIntensity: 0.25,
+      roughness: 0.45
+    });
+    const iceMat = new THREE.MeshStandardMaterial({
+      color: 0xbae6fd,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.22,
+      roughness: 0.22,
+      metalness: 0.15
+    });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.72 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c361d, roughness: 0.8 });
+    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 });
+
+    // 1. Archway Sign "LUKE'S PENGUIN ZOO" at the North entrance of Starlight Ice Rink
+    for (const px of [-2.8, 2.8]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.2, 8), tealMat);
+      post.position.set(PENGUIN_ZOO_X + px, 2.1, PENGUIN_SLIDE_Z - 1.0);
+      post.castShadow = true;
+      zoo.add(post);
+    }
+    const archTex = createSignTexture(
+      "LUKE'S PENGUIN ZOO",
+      "7 Penguins | Feed Fish & Belly-Slide!",
+      "#f472b6"
+    );
+    const archBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.4, 1.45),
+      new THREE.MeshBasicMaterial({ map: archTex, side: THREE.DoubleSide })
+    );
+    archBoard.position.set(PENGUIN_ZOO_X, 4.15, PENGUIN_SLIDE_Z - 1.0);
+    zoo.add(archBoard);
+
+    // Cute icy viewing fence posts ringing the south/east/west edge of the Penguin Zoo
+    for (let i = 0; i < 12; i += 1) {
+      const a = 0.35 + (i / 11) * (Math.PI * 1.45);
+      const fx = PENGUIN_ZOO_X + Math.cos(a) * 8.4;
+      const fz = PENGUIN_ZOO_Z + Math.sin(a) * 8.4;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.15, 6), i % 2 === 0 ? tealMat : pinkMat);
+      post.position.set(fx, 0.58, fz);
+      zoo.add(post);
+    }
+
+    // 2. Cozy Teal-Lit Mini Snow Igloo Nook overlooking the rink!
+    const igloo = new THREE.Group();
+    igloo.position.set(PENGUIN_ZOO_X + 8.6, 0, PENGUIN_ZOO_Z + 1.2);
+    igloo.rotation.y = -Math.PI / 2;
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(2.3, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      snowMat
+    );
+    dome.castShadow = true;
+    const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 1.5, 10, 1, false, 0, Math.PI), iceMat);
+    tunnel.rotation.z = Math.PI / 2;
+    tunnel.rotation.y = Math.PI / 2;
+    tunnel.position.set(0, 0.02, 2.0);
+    this.addGlowHalo(igloo, 0x2dd4bf, 4.0, 0, 1.2, 2.2, 0.48);
+    igloo.add(dome, tunnel);
+    zoo.add(igloo);
+    this.hasPenguinIgloo = true;
+
+    // 3. Teal Ice-Art Gallery Easel showing upright sanitized luke_penguin.jpg!
+    const pTex = loadPhotoTexture("img/luke_penguin.jpg");
+    const easel = new THREE.Group();
+    easel.position.set(PENGUIN_EASEL_X, 2.0, PENGUIN_EASEL_Z);
+    easel.rotation.y = 0.65;
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.8, 0.14), tealMat);
+    const canvasMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.9, 2.52),
+      new THREE.MeshBasicMaterial({ color: pTex ? 0xffffff : 0xbae6fd, map: pTex })
+    );
+    canvasMesh.position.z = 0.08;
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.0, 6), woodMat);
+    legL.position.set(-0.7, -1.5, -0.2);
+    legL.rotation.x = 0.15;
+    const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.0, 6), woodMat);
+    legR.position.set(0.7, -1.5, -0.2);
+    legR.rotation.x = 0.15;
+    easel.add(backing, canvasMesh, legL, legR);
+    zoo.add(easel);
+    this.hasLukePenguinEasel = true;
+
+    // 4. Interactive Frosty Fish Feeding Bucket (Luke feeds all 7 penguins!)
+    const bucket = new THREE.Group();
+    bucket.position.set(PENGUIN_FISH_X, 0, PENGUIN_FISH_Z);
+    const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.44, 0.72, 10), tealMat);
+    tub.position.y = 0.36;
+    const fishMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45 });
+    for (let f = 0; f < 3; f += 1) {
+      const fish = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.38, 6), fishMat);
+      fish.position.set(-0.18 + f * 0.18, 0.85, (f % 2) * 0.12);
+      fish.rotation.z = -0.35 + f * 0.35;
+      bucket.add(fish);
+    }
+    const fishSignTex = createSignTexture("FISH BUCKET", "Press E to Feed 7 Penguins!", "#7dd3fc");
+    const fishSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 0.72),
+      new THREE.MeshBasicMaterial({ map: fishSignTex, side: THREE.DoubleSide })
+    );
+    fishSign.position.set(0, 1.75, 0);
+    bucket.add(tub, fishSign);
+    zoo.add(bucket);
+
+    // 5. Belly-Slide Ice Launch Ramp pad at North Rink Entry
+    const slidePad = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.8), pinkMat);
+    slidePad.position.set(PENGUIN_SLIDE_X, 0.11, PENGUIN_SLIDE_Z);
+    slidePad.rotation.x = 0.12;
+    this.addGlowHalo(zoo, 0xf472b6, 2.8, PENGUIN_SLIDE_X, 0.65, PENGUIN_SLIDE_Z, 0.45);
+    zoo.add(slidePad);
+
+    // 6. 3 Floating Cheer Snow-Targets around the South rim for John's snowballs!
+    this.penguinTargetMeshes = [];
+    for (const tgt of PENGUIN_ZOO_TARGETS) {
+      const tg = new THREE.Group();
+      tg.position.set(tgt.x, tgt.y, tgt.z);
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.72, 0.72, 0.18, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.45 })
+      );
+      disc.rotation.x = Math.PI / 2;
+      const bull = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.36, 0.22, 12),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.35 })
+      );
+      bull.rotation.x = Math.PI / 2;
+      tg.add(disc, bull);
+      zoo.add(tg);
+      this.penguinTargetMeshes.push(tg);
+    }
+
+    // 7. Luke's STAR Pink-Scarf Penguin (faithful to Luke_penguin.jpeg!)
+    const heroPenguin = createSculptedPenguin(this.shadowTex, {
+      name: "LUKE'S PENGUIN",
+      scale: 1.18,
+      scarfColor: 0xf472b6,
+      hasLukeCrest: true,
+      eyeColor: 0x1d4ed8
+    });
+    this.heroPenguinRig = heroPenguin;
+    if (typeof document !== "undefined") {
+      const pc = document.createElement("canvas");
+      pc.width = 512;
+      pc.height = 144;
+      const pTex = new THREE.CanvasTexture(pc);
+      pTex.colorSpace = THREE.SRGBColorSpace;
+      this.penguinBubbleCanvas = pc;
+      this.penguinBubbleTex = pTex;
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: pTex, transparent: true, depthWrite: false })
+      );
+      sp.scale.set(2.5, 0.7, 1);
+      sp.position.set(0, 2.95, 0);
+      sp.visible = false;
+      heroPenguin.group.add(sp);
+      this.penguinBubbleSprite = sp;
+    }
+    zoo.add(heroPenguin.group);
+
+    // 8. Six MORE Adorable Penguins in Luke's Penguin Zoo (7 Penguins Total!)
+    const zooSpecs: [string, number, number | null, number, number, number, number, number][] = [
+      ["PIP", 0x14b8a6, 0x38bdf8, 0.88, PENGUIN_ZOO_X - 4.2, PENGUIN_ZOO_Z - 1.5, 1.8, 0.0],
+      ["PEBBLE", 0xef4444, 0xdc2626, 0.86, PENGUIN_ZOO_X + 4.4, PENGUIN_ZOO_Z - 2.0, 2.0, 1.1],
+      ["SPLASH", 0xfacc15, null, 0.82, PENGUIN_ZOO_X - 3.6, PENGUIN_ZOO_Z + 4.2, 1.6, 2.2],
+      ["CHILLY", 0x3b82f6, 0x2563eb, 0.84, PENGUIN_ZOO_X + 3.8, PENGUIN_ZOO_Z + 4.0, 1.7, 3.3],
+      ["FLURRY", 0xa855f7, 0x9333ea, 0.85, PENGUIN_ZOO_X + 6.4, PENGUIN_ZOO_Z + 2.8, 1.2, 4.4],
+      ["BABY WADDLES", 0xf9a8d4, null, 0.56, PENGUIN_ZOO_X - 1.2, PENGUIN_ZOO_Z + 5.6, 1.3, 5.2]
+    ];
+    this.zooPenguins = [];
+    for (const [name, scarfColor, hatColor, scale, baseX, baseZ, radius, phase] of zooSpecs) {
+      const rig = createSculptedPenguin(this.shadowTex, { name, scarfColor, hatColor, scale });
+      rig.group.position.set(baseX, 0, baseZ);
+      zoo.add(rig.group);
+      this.zooPenguins.push({ rig, baseX, baseZ, radius, speed: 0.7 + (phase % 0.5), phase });
+    }
+
+    this.scene.add(zoo);
+    this.hasLukePenguinZoo = true;
+  }
+
+  private updatePenguinSpeechBubble(text: string | null): void {
+    if (!this.penguinBubbleSprite || !this.penguinBubbleCanvas || !this.penguinBubbleTex) return;
+    if (!text) {
+      this.penguinBubbleSprite.visible = false;
+      return;
+    }
+    this.penguinBubbleSprite.visible = true;
+    if (text === this.lastPenguinBubbleText) return;
+    this.lastPenguinBubbleText = text;
+    const ctx = this.penguinBubbleCanvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 512, 144);
+    ctx.fillStyle = "rgba(255, 241, 248, 0.96)";
+    ctx.strokeStyle = "#ec4899";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.roundRect(14, 12, 484, 96, 36);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 32px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 256, 62);
+    this.penguinBubbleTex.needsUpdate = true;
+  }
+
+  private syncLukePenguinZoo(sim: ChristmasFpsSimulation): void {
+    if (!this.hasLukePenguinZoo || !this.heroPenguinRig) return;
+    const cheering = sim.penguinCheerTimer > 0;
+    const sliding = sim.penguinSlideTimer > 0;
+    const inParade = sim.phase === "parade";
+
+    // Hero Pink-Scarf Penguin glides in a joyful figure-8 on Starlight Ice Rink (or joins Parade!)
+    const hp = this.heroPenguinRig;
+    if (inParade) {
+      const pa = sim.paradeAngle - 0.85;
+      hp.group.position.set(
+        Math.sin(pa) * 9.2,
+        Math.abs(Math.sin(sim.elapsed * 8.0)) * 0.34,
+        Math.cos(pa) * 9.2
+      );
+      hp.group.rotation.y = pa + Math.PI / 2;
+      hp.bodyGroup.rotation.x = 0;
+    } else {
+      const t = sim.elapsed * (sliding ? 2.4 : 0.9);
+      const px = PENGUIN_ZOO_X + Math.sin(t) * 4.2;
+      const pz = PENGUIN_ZOO_Z + Math.sin(t * 2) * 2.3;
+      const hop = cheering ? Math.abs(Math.sin(sim.elapsed * 11)) * 0.55 : Math.abs(Math.sin(sim.elapsed * 5.2)) * 0.08;
+      hp.group.position.set(px, sliding ? 0.14 : hop, pz);
+      const dx = Math.cos(t) * 4.2;
+      const dz = Math.cos(t * 2) * 4.6;
+      hp.group.rotation.y = Math.atan2(dx, dz);
+      hp.bodyGroup.rotation.x = sliding ? Math.PI * 0.44 : 0;
+      hp.bodyGroup.rotation.z = sliding ? Math.sin(sim.elapsed * 12) * 0.16 : Math.sin(sim.elapsed * 5.2) * 0.09;
+    }
+    hp.happyEyesGroup.visible = cheering || sliding || inParade;
+    hp.eyeGroup.visible = !hp.happyEyesGroup.visible;
+    hp.scarfTail.rotation.x = 0.25 + (sliding ? 0.8 : Math.abs(Math.sin(sim.elapsed * 7)) * 0.25);
+    for (let i = 0; i < hp.flippers.length; i += 1) {
+      const side = i === 0 ? -1 : 1;
+      hp.flippers[i].rotation.z = side * (0.28 + Math.sin(sim.elapsed * (cheering ? 18 : 7)) * 0.45);
+    }
+    for (let i = 0; i < hp.feet.length; i += 1) {
+      const sign = i === 0 ? 1 : -1;
+      hp.feet[i].rotation.x = Math.sin(sim.elapsed * (cheering ? 16 : 6)) * 0.35 * sign;
+    }
+    this.updatePenguinSpeechBubble(sim.penguinBubbleText);
+
+    // Animate all 6 companion Zoo Penguins waddling, hopping & flapping!
+    for (const entry of this.zooPenguins) {
+      const a = sim.elapsed * entry.speed + entry.phase;
+      const x = entry.baseX + Math.cos(a) * entry.radius;
+      const z = entry.baseZ + Math.sin(a * 0.9) * entry.radius;
+      const hop = cheering ? Math.abs(Math.sin(sim.elapsed * 10 + entry.phase)) * 0.5 : Math.abs(Math.sin(a * 4)) * 0.08;
+      entry.rig.group.position.set(x, hop, z);
+      entry.rig.group.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a * 0.9));
+      entry.rig.bodyGroup.rotation.z = Math.sin(sim.elapsed * 6.5 + entry.phase) * 0.14;
+      entry.rig.happyEyesGroup.visible = cheering;
+      entry.rig.eyeGroup.visible = !cheering;
+      for (let i = 0; i < entry.rig.flippers.length; i += 1) {
+        const side = i === 0 ? -1 : 1;
+        entry.rig.flippers[i].rotation.z = side * (0.24 + Math.sin(sim.elapsed * (cheering ? 16 : 6) + entry.phase) * 0.4);
+      }
+    }
+
+    // Spin floating Cheer Snow-Targets when John hits them!
+    for (let i = 0; i < this.penguinTargetMeshes.length; i += 1) {
+      const tg = this.penguinTargetMeshes[i];
+      const spinT = sim.penguinTargetSpinTimers[i] ?? 0;
+      tg.rotation.y = spinT > 0 ? spinT * Math.PI * 5 : Math.sin(sim.elapsed * 1.5 + i) * 0.25;
+      tg.position.y = PENGUIN_ZOO_TARGETS[i].y + Math.sin(sim.elapsed * 2.5 + i * 1.3) * 0.18;
+    }
+  }
+
   private syncSaberFetchAndFort(sim: ChristmasFpsSimulation): void {
     // 1. Gleaming 3D Golden Jingle Fetch Ball for Saber!
     if (!this.saberFetchBallMesh) {
@@ -7310,31 +8051,7 @@ export class ChristmasRenderer3D {
   private buildCompanions(): void {
     // 1. Sculpted 3D Active Hero Actor (John in Royal Blue / Luke in Festive Red)
     const whiteTrim = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.8 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.85 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-    // Animated legs with snow boots (rounded CapsuleGeometry)
-    const legGeo = new THREE.CapsuleGeometry(0.109, 0.42, 5, 10);
-    const bootGeo = new THREE.CapsuleGeometry(0.11, 0.14, 4, 8);
-
-    this.heroLeftLeg.position.set(-0.18, 0.62, 0);
-    const lLegMesh = new THREE.Mesh(legGeo, pantsMat);
-    lLegMesh.position.y = -0.26;
-    lLegMesh.castShadow = true;
-    const lBoot = new THREE.Mesh(bootGeo, bootMat);
-    lBoot.rotation.x = Math.PI / 2;
-    lBoot.position.set(0, -0.52, 0.05);
-    this.heroLeftLeg.add(lLegMesh, lBoot);
-    this.activeHeroGroup.add(this.heroLeftLeg);
-
-    this.heroRightLeg.position.set(0.18, 0.62, 0);
-    const rLegMesh = new THREE.Mesh(legGeo, pantsMat);
-    rLegMesh.position.y = -0.26;
-    rLegMesh.castShadow = true;
-    const rBoot = new THREE.Mesh(bootGeo, bootMat);
-    rBoot.rotation.x = Math.PI / 2;
-    rBoot.position.set(0, -0.52, 0.05);
-    this.heroRightLeg.add(rLegMesh, rBoot);
-    this.activeHeroGroup.add(this.heroRightLeg);
+    this.activeHeroGroup.add(this.heroLeftLeg,this.heroRightLeg);
 
     // Parka torso with knitted Nordic snowflake sweater texture + fluffy trim + backpack
     const torso = new THREE.Mesh(parka(0.36), this.heroCoatMat);
@@ -7366,7 +8083,7 @@ export class ChristmasRenderer3D {
     this.activeHeroGroup.add(scarfTail);
 
     this.heroPortrait = new BrotherPortrait(this.activeHeroGroup,false,
-      [this.heroLeftArm,this.heroRightArm],[this.heroLeftLeg,this.heroRightLeg]);
+      [this.heroLeftArm,this.heroRightArm],[this.heroLeftLeg.ankle,this.heroRightLeg.ankle]);
     this.heroHats = this.buildHatWardrobe(this.heroCoatMat, whiteTrim, 1.92);
     for (const h of Object.values(this.heroHats)) {
       if (h) this.heroPortrait.wear(h);
@@ -7431,7 +8148,7 @@ export class ChristmasRenderer3D {
 
     // Long wooden shovel shaft angling forward
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 1.12, 8), shaftMat);
-    shaft.rotation.x = Math.PI / 2 - 0.32;
+    shaft.rotation.x = Math.PI / 2 + 0.32;
     shaft.position.set(0, -0.05, 0.34);
     shaft.castShadow = true;
 
@@ -7473,7 +8190,7 @@ export class ChristmasRenderer3D {
     const diamondHalo = this.addGlowHalo(this.johnShovelTool, 0x38e8ff, 1.85, 0, -0.22, 0.94, 0.78);
     diamondHalo.visible = false;
     this.shovelDiamondHalo = diamondHalo;
-    this.johnShovelTool.position.set(0.06, -0.42, 0.12);
+    this.johnShovelTool.position.set(0.03, -0.64, 0.17);
     this.heroRightArm.add(this.johnShovelTool);
 
     // Luke's 3D Candy-Cane Cheer Snowball Launcher
@@ -7495,7 +8212,6 @@ export class ChristmasRenderer3D {
     this.heroRightArm.add(this.lukeLauncherTool);
 
     this.activeHeroGroup.add(this.heroRightArm);
-    this.activeHeroGroup.add(this.createContactShadow(0.75));
     const p1Tag = this.createOverheadBadge("P1 JOHN", "#38bdf8");
     if (p1Tag) {
       p1Tag.position.set(0, 2.95, 0);
@@ -7577,23 +8293,7 @@ export class ChristmasRenderer3D {
     this.scene.add(this.puppyGroup);
 
     // 3. Brother Companion / Player 2 Luke (animated legs, arm & Candy-Cane Launcher for 2P Co-op!)
-    this.brotherLeftLeg.position.set(-0.16, 0.56, 0);
-    const blLeg = new THREE.Mesh(legGeo, pantsMat);
-    blLeg.position.y = -0.24;
-    const blBoot = new THREE.Mesh(bootGeo, bootMat);
-    blBoot.rotation.x = Math.PI / 2;
-    blBoot.position.set(0, -0.46, 0.05);
-    this.brotherLeftLeg.add(blLeg, blBoot);
-    this.brotherGroup.add(this.brotherLeftLeg);
-
-    this.brotherRightLeg.position.set(0.16, 0.56, 0);
-    const brLeg = new THREE.Mesh(legGeo, pantsMat);
-    brLeg.position.y = -0.24;
-    const brBoot = new THREE.Mesh(bootGeo, bootMat);
-    brBoot.rotation.x = Math.PI / 2;
-    brBoot.position.set(0, -0.46, 0.05);
-    this.brotherRightLeg.add(brLeg, brBoot);
-    this.brotherGroup.add(this.brotherRightLeg);
+    this.brotherGroup.add(this.brotherLeftLeg,this.brotherRightLeg);
 
     const coat = new THREE.Mesh(parka(0.34), this.brotherCoatMat);
     coat.position.y = 0.96;
@@ -7610,7 +8310,7 @@ export class ChristmasRenderer3D {
     this.brotherGroup.add(scarf);
 
     this.partnerPortrait = new BrotherPortrait(this.brotherGroup,true,
-      [this.brotherLeftArm,this.brotherRightArm],[this.brotherLeftLeg,this.brotherRightLeg]);
+      [this.brotherLeftArm,this.brotherRightArm],[this.brotherLeftLeg.ankle,this.brotherRightLeg.ankle]);
     this.brotherHats = this.buildHatWardrobe(this.brotherCoatMat, whiteTrim, 1.86);
     for (const h of Object.values(this.brotherHats)) {
       if (h) this.partnerPortrait.wear(h);
@@ -7644,7 +8344,6 @@ export class ChristmasRenderer3D {
     this.brotherLauncher.position.set(0.05, -0.44, 0.32);
     this.brotherRightArm.add(broArmMesh, broMitten, this.brotherLauncher);
     this.brotherGroup.add(this.brotherRightArm);
-    this.brotherGroup.add(this.createContactShadow(0.65));
     const p2Tag = this.createOverheadBadge("P2 LUKE", "#ff6b6b");
     if (p2Tag) {
       p2Tag.position.set(0, 2.82, 0);
@@ -7653,6 +8352,11 @@ export class ChristmasRenderer3D {
       this.p2OverheadBadge = p2Tag;
     }
 
+    // Include the moving limbs in the silhouettes, keeping tiny face and
+    // clothing details out of the shadow pass.
+    for (const part of [lArmMesh,rArmMesh,lMitten,rMitten,
+      leftSleeve,broArmMesh,leftMitten,broMitten]) part.castShadow = true;
+    torso.receiveShadow = coat.receiveShadow = true;
     this.scene.add(this.brotherGroup);
   }
 
@@ -8413,16 +9117,20 @@ export class ChristmasRenderer3D {
 
   private updateFootprints(sim: ChristmasFpsSimulation, dt: number): void {
     if (sim.phase === "explore" || sim.phase === "grinch_showdown") {
-      if (this.airborne && sim.jumpY <= 0 && !this.reducedEffects) {
-        this.spawnVfx({ kind: "snow_dig", x: sim.x, y: sim.bridgeY + 0.1, z: sim.z, color: 0xeaf7ff, scale: 1.1 });
-      }
-      this.airborne = sim.jumpY > 0;
       const actors = [sim, sim.brotherPose, sim.saberPose, sim.puppyPose];
       actors.forEach((pose, i) => {
         if ((i === 3 && !sim.puppyUnlocked) || (i > 0 && this.reducedEffects) ||
-            sim.saberRideActive || (i === 0 && this.airborne) || (i === 1 && sim.p2JumpY > 0)) return;
+            sim.saberRideActive || sim.photoMode) return;
         const previous = this.tracks[i];
-        const moved = Math.hypot(pose.x - previous.x, pose.z - previous.z);
+        if ((i===0 && sim.jumpY>0) || (i===1 && sim.p2JumpY>0)) {
+          previous.x = pose.x;
+          previous.z = pose.z;
+          return;
+        }
+        const ice = i<2 && onRink(pose.x,pose.z);
+        const dx = pose.x-previous.x, dz = pose.z-previous.z;
+        const moved = Math.hypot(dx,dz);
+        const heading = ice ? Math.atan2(dx,-dz) : pose.yaw;
         if (moved < (i < 2 ? 1.35 : 1.1)) return;
         previous.x = pose.x;
         previous.z = pose.z;
@@ -8441,9 +9149,11 @@ export class ChristmasRenderer3D {
           mat.needsUpdate = true;
         }
         fp.life = 0;
-        fp.mesh.scale.set(i < 2 ? 0.28 : i === 2 ? 0.47 : 0.32, i === 3 ? 0.32 : 0.48, 1);
-        fp.mesh.rotation.set(-Math.PI / 2, 0, -pose.yaw);
-        fp.mesh.position.set(pose.x + Math.cos(pose.yaw) * side, 0.14, pose.z + Math.sin(pose.yaw) * side);
+        if (ice) fp.mesh.scale.set(0.044,1.33,1);
+        else fp.mesh.scale.set(i < 2 ? 0.28 : i === 2 ? 0.47 : 0.32, i === 3 ? 0.32 : 0.48, 1);
+        fp.mesh.rotation.set(-Math.PI / 2, 0, -heading);
+        fp.mesh.position.set(pose.x + Math.cos(heading)*side,bootFloor(pose.x,pose.z)+0.018,
+          pose.z + Math.sin(heading)*side);
         this.scene.add(fp.mesh);
         this.footprints.push(fp);
         if (this.footprints.length > 44) {
@@ -8826,11 +9536,39 @@ export class ChristmasRenderer3D {
     diamond.add(topBox, noseBridge, sideL, sideR, backGuard);
     diamond.visible = false;
 
+    // 5. Luke's Pink-Scarf Penguin Earmuffs & Orange-Red Striped Crest!
+    const penguin = new THREE.Group();
+    const pPink = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.48 });
+    const pOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.55 });
+    const pRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 });
+    const pGray = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.52 });
+    const pBand = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.048, 8, 16, Math.PI), pGray);
+    pBand.position.y = baseY;
+    penguin.add(pBand);
+    for (const side of [-1, 1]) {
+      const muff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), pGray);
+      muff.position.set(side * 0.31, baseY - 0.04, 0);
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), pPink);
+      pad.position.set(side * 0.29, baseY - 0.04, 0.04);
+      penguin.add(muff, pad);
+    }
+    for (let c = -2; c <= 2; c += 1) {
+      const tuft = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.055, 0.22, 4, 8),
+        Math.abs(c) % 2 === 0 ? pOrange : pRed
+      );
+      tuft.position.set(c * 0.08, baseY + 0.34, 0);
+      tuft.rotation.z = -c * 0.15;
+      penguin.add(tuft);
+    }
+    penguin.visible = false;
+
     return {
       beanie,
       santa,
       pikachu_ears: pikachu,
-      diamond_helmet: diamond
+      diamond_helmet: diamond,
+      penguin_scarf: penguin
     };
   }
 }

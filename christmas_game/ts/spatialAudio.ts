@@ -22,6 +22,7 @@ interface Voice {
   pan?: StereoPannerNode;
   source: Source;
   end: number;
+  actor?: number;
 }
 
 // Equal-power panning keeps direction cues in stereo and distance in mono.
@@ -99,10 +100,25 @@ export class SoundStage {
     });
   }
 
+  // Contacts and overlapping skate grains share at most one channel per
+  // brother. They yield to story cues even under the smallest audio budget.
+  movement(source: Source, actor: number): AudioNode | undefined {
+    const voice = this.voices.find(v=>v.actor===actor);
+    if (voice) {
+      voice.source = source;
+      voice.end = this.ctx.currentTime+0.4;
+      this.position(voice,false);
+      return voice.volume;
+    }
+    if (this.voices.length>=this.limit) return;
+    return this.open(source,actor);
+  }
+
   route(source?: Source): AudioNode {
     if (!source) return this.master;
     if (this.voices.length >= this.limit) {
-      const index = this.voices.findIndex(v=>!v.source.important);
+      let index = this.voices.findIndex(v=>v.actor!==undefined);
+      if (index===-1) index = this.voices.findIndex(v=>!v.source.important);
       if (index===-1) {
         if (source.important) return this.master;
         return this.ctx.createGain(); // Disconnected, no additional spatial voice.
@@ -111,12 +127,17 @@ export class SoundStage {
       old.volume.disconnect();
       old.pan?.disconnect();
     }
+    return this.open(source);
+  }
+
+  private open(source: Source,actor?: number): GainNode {
     const volume = this.ctx.createGain();
     const pan = this.ctx.createStereoPanner?.();
     if (pan) volume.connect(pan);
     (pan ?? volume).connect(this.master);
     (pan ?? volume).connect(this.room);
-    const voice = {volume,pan,source,end:this.ctx.currentTime+(source.important ? 2.5 : 0.85)};
+    const duration = actor!==undefined ? 0.4 : source.important ? 2.5 : 0.85;
+    const voice = {volume,pan,source,actor,end:this.ctx.currentTime+duration};
     this.voices.push(voice);
     this.position(voice,true);
     return volume;

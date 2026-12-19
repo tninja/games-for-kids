@@ -62,7 +62,11 @@ const expectedImages = [
   "rudolph_jingle.jpg",
   "christmas_hippo.jpg",
   "puppy_side.jpg",
-  "puppy_belly.jpg"
+  "puppy_belly.jpg",
+  "john_house_front.jpg",
+  "john_house_inside.jpg",
+  "john_house_hinge.jpg",
+  "luke_penguin.jpg"
 ];
 
 for (const imgName of expectedImages) {

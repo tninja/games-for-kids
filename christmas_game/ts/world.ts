@@ -69,6 +69,45 @@ export const JUKEBOX_X = -10.5;
 export const JUKEBOX_Z = 10.5;
 export const PUPPY_BOX_X = 3.8;
 export const PUPPY_BOX_Z = 10.2;
+export const JOHN_HOUSE_X = 20.0;
+export const JOHN_HOUSE_Z = 13.0;
+export const JOHN_HOUSE_ROOF_Y = 5.4;
+export const JOHN_HOUSE_HALF_W = 4.6;
+export const JOHN_HOUSE_HALF_D = 3.1;
+export const JOHN_HOUSE_MAILBOX_X = 16.5;
+export const JOHN_HOUSE_MAILBOX_Z = 17.6;
+export const JOHN_HOUSE_TRASH_X = 23.6;
+export const JOHN_HOUSE_TRASH_Z = 17.6;
+export const JOHN_HOUSE_BAKERY_X = 22.1;
+export const JOHN_HOUSE_BAKERY_Z = 12.2;
+export const JOHN_HOUSE_CLOCK_X = 20.0;
+export const JOHN_HOUSE_CLOCK_Z = 16.4;
+export const JOHN_HOUSE_LADDER_X = 14.5;
+export const JOHN_HOUSE_LADDER_Z = 13.8;
+export const PENGUIN_ZOO_X = -14.5;
+export const PENGUIN_ZOO_Z = 26.5;
+export const PENGUIN_FISH_X = -20.2;
+export const PENGUIN_FISH_Z = 27.6;
+export const PENGUIN_SLIDE_X = -14.5;
+export const PENGUIN_SLIDE_Z = 19.6;
+export const PENGUIN_EASEL_X = -22.2;
+export const PENGUIN_EASEL_Z = 23.6;
+export const PENGUIN_ZOO_TARGETS: readonly { id: string; x: number; y: number; z: number }[] = [
+  { id: "pz_target_1", x: -18.5, y: 2.3, z: 32.5 },
+  { id: "pz_target_2", x: -14.5, y: 2.8, z: 34.0 },
+  { id: "pz_target_3", x: -10.5, y: 2.3, z: 32.5 }
+];
+
+export function getJohnHouseRoofY(x: number, z: number, onRoof: boolean): number {
+  if (!onRoof) return 0;
+  if (
+    Math.abs(x - JOHN_HOUSE_X) <= JOHN_HOUSE_HALF_W + 0.45 &&
+    Math.abs(z - JOHN_HOUSE_Z) <= JOHN_HOUSE_HALF_D + 0.45
+  ) {
+    return JOHN_HOUSE_ROOF_Y;
+  }
+  return 0;
+}
 
 export function getFosterCityBridgeY(x: number, z: number): number {
   const dx = Math.abs(x - FOSTER_CITY_X);
@@ -228,6 +267,21 @@ export const LANDMARKS: readonly LandmarkSpec[] = [
     greetingSpeaker: "Church Friends",
     greetingText: "Merry Christmas! Welcome to Home of Christ Cupertino! Walk to our Fellowship Foosball Table (press E) to play 3D Foosball or ring the Christmas chimes!",
     portraitImg: "img/christmas_tree.jpg"
+  },
+  {
+    id: "john_painting_house",
+    name: "John's Painting House",
+    subtitle: "Pop-Up Art House, Rooftop & Secret Bakery",
+    x: JOHN_HOUSE_X,
+    z: JOHN_HOUSE_Z,
+    radius: 12,
+    beaconColor: 0xf97316,
+    beaconHex: "#f97316",
+    accent: "amber",
+    hintText: "Head east-southeast to John's Painted Pop-Up House! Open the front flap, let John jump on the roof to throw snowballs, and let Luke bake bread inside!",
+    greetingSpeaker: "John's Art House",
+    greetingText: "Welcome to John's Painted House #2026! Open the hinged front wall to find the secret sunset snowman & bakery courtyard!",
+    portraitImg: "img/john_house_front.jpg"
   },
   {
     id: "santas_workshop",

@@ -1677,3 +1677,191 @@ export function createSculptedPuppy(
   };
 }
 
+export interface Penguin3DRig {
+  group: THREE.Group;
+  bodyGroup: THREE.Group;
+  flippers: THREE.Group[];
+  feet: THREE.Group[];
+  scarfTail: THREE.Object3D;
+  eyeGroup: THREE.Object3D;
+  happyEyesGroup: THREE.Group;
+}
+
+export interface PenguinStyle {
+  name?: string;
+  scale?: number;
+  scarfColor?: number;
+  hasLukeCrest?: boolean;
+  hatColor?: number | null;
+  eyeColor?: number;
+}
+
+export function createSculptedPenguin(
+  shadowTex: THREE.Texture | null,
+  style: PenguinStyle = {}
+): Penguin3DRig {
+  const scale = style.scale ?? 1.0;
+  const scarfHex = style.scarfColor ?? 0xf472b6;
+  const isHero = style.hasLukeCrest === true;
+
+  const group = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  group.add(bodyGroup);
+
+  const blackMat = makeMat(0x141923, { roughness: 0.52, metalness: 0.06 });
+  const whiteMat = makeMat(0xf8fbff, { roughness: 0.65 });
+  const beakYellow = makeMat(0xfacc15, { roughness: 0.35 });
+  const footGreenRim = makeMat(0x0d9488, { roughness: 0.45 });
+  const scarfMat = makeMat(scarfHex, { roughness: 0.62 });
+  const crestOrange = makeMat(0xf97316, { roughness: 0.65 });
+  const crestRed = makeMat(0xdc2626, { roughness: 0.65 });
+  const earmuffGray = makeMat(0x64748b, { roughness: 0.55 });
+
+  // Plump rounded penguin body + crisp white belly oval (matching Luke_penguin.jpeg!)
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.56, 10, 16), blackMat);
+  body.position.set(0, 0.86, 0);
+  body.castShadow = true;
+  bodyGroup.add(body);
+
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), whiteMat);
+  belly.scale.set(0.9, 1.18, 0.68);
+  belly.position.set(0, 0.84, 0.24);
+  bodyGroup.add(belly);
+
+  // Cute round head facing +Z with bright blue eyes (matching Luke's painting!) + yellow triangle beak
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), blackMat);
+  head.position.set(0, 1.48, 0.02);
+  head.castShadow = true;
+  bodyGroup.add(head);
+
+  const facePatch = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 10), whiteMat);
+  facePatch.scale.set(0.94, 0.88, 0.65);
+  facePatch.position.set(0, 1.46, 0.19);
+  bodyGroup.add(facePatch);
+
+  const eyeColor = style.eyeColor ?? (isHero ? 0x1d4ed8 : 0x0f172a);
+  const eyeGroup = addEyes(bodyGroup, 1.52, 0.36, 0.14, eyeColor, isHero ? 0.078 : 0.062);
+
+  const happyEyesGroup = new THREE.Group();
+  happyEyesGroup.position.set(0, 1.52, 0.39);
+  const smileMat = makeMat(0x111827, { roughness: 0.4 });
+  for (const side of [-1, 1]) {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.015, 6, 12, Math.PI), smileMat);
+    arc.position.set(side * 0.14, -0.01, 0);
+    happyEyesGroup.add(arc);
+  }
+  happyEyesGroup.visible = false;
+  bodyGroup.add(happyEyesGroup);
+
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 4), beakYellow);
+  beak.rotation.x = Math.PI / 2;
+  beak.rotation.y = Math.PI / 4;
+  beak.position.set(0, 1.38, 0.44);
+  bodyGroup.add(beak);
+
+  // Cozy neck scarf + fluttering dangling tail!
+  const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.095, 8, 18), scarfMat);
+  scarfRing.rotation.x = Math.PI / 2;
+  scarfRing.position.set(0, 1.18, 0.04);
+  bodyGroup.add(scarfRing);
+
+  const scarfTail = new THREE.Group();
+  scarfTail.position.set(0.22, 1.16, 0.36);
+  const tailStrip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.48, 0.06), scarfMat);
+  tailStrip.position.set(0, -0.22, 0.02);
+  scarfTail.add(tailStrip);
+  bodyGroup.add(scarfTail);
+
+  // Signature Luke Painting top crest (orange-red striped fluffy tuft + gray-pink earmuff band!)
+  if (isHero) {
+    for (let c = -2; c <= 2; c += 1) {
+      const tuft = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.065, 0.24, 4, 8),
+        Math.abs(c) % 2 === 0 ? crestOrange : crestRed
+      );
+      tuft.position.set(c * 0.085, 1.92, 0.02);
+      tuft.rotation.z = -c * 0.14;
+      bodyGroup.add(tuft);
+    }
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 6, 16, Math.PI), earmuffGray);
+    band.position.set(0, 1.56, 0);
+    bodyGroup.add(band);
+    for (const side of [-1, 1]) {
+      const muff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), earmuffGray);
+      muff.position.set(side * 0.38, 1.52, 0);
+      const muffPad = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), scarfMat);
+      muffPad.position.set(side * 0.36, 1.52, 0.05);
+      bodyGroup.add(muff, muffPad);
+    }
+  } else if (style.hatColor !== undefined && style.hatColor !== null) {
+    const hatMat = makeMat(style.hatColor, { roughness: 0.55 });
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.055, 6, 14), whiteMat);
+    brim.rotation.x = Math.PI / 2;
+    brim.position.set(0, 1.72, 0);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.42, 10), hatMat);
+    cone.position.set(0, 1.92, 0);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), whiteMat);
+    pom.position.set(0, 2.13, 0);
+    bodyGroup.add(brim, cone, pom);
+  }
+
+  // Animated flapping black flippers
+  const flippers: THREE.Group[] = [];
+  for (const side of [-1, 1]) {
+    const fg = new THREE.Group();
+    fg.position.set(side * 0.44, 1.04, 0.04);
+    const wing = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.46, 4, 8), blackMat);
+    wing.scale.set(0.62, 1.0, 1.15);
+    wing.position.set(side * 0.06, -0.22, 0);
+    wing.rotation.z = side * 0.25;
+    wing.castShadow = true;
+    fg.add(wing);
+    bodyGroup.add(fg);
+    flippers.push(fg);
+  }
+
+  // Signature 3-toed yellow webbed feet with teal-green rim!
+  const feet: THREE.Group[] = [];
+  for (const side of [-1, 1]) {
+    const footG = new THREE.Group();
+    footG.position.set(side * 0.2, 0.14, 0.12);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.34), footGreenRim);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.3), beakYellow);
+    pad.position.y = 0.015;
+    footG.add(sole, pad);
+    for (const tx of [-0.08, 0, 0.08]) {
+      const toe = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 6), beakYellow);
+      toe.rotation.x = Math.PI / 2;
+      toe.position.set(tx, 0.02, 0.2);
+      footG.add(toe);
+    }
+    bodyGroup.add(footG);
+    feet.push(footG);
+  }
+
+  if (style.name) {
+    const tag = createNameTag(style.name, isHero ? "#f472b6" : "#7dd3fc");
+    if (tag) {
+      tag.scale.set(isHero ? 1.6 : 1.25, isHero ? 0.38 : 0.3, 1);
+      tag.position.set(0, isHero ? 2.48 : 2.35, 0);
+      group.add(tag);
+    }
+  }
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.15, 1.15),
+    new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false
+    })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.04;
+  group.add(shadow);
+
+  group.scale.setScalar(scale);
+  return { group, bodyGroup, flippers, feet, scarfTail, eyeGroup, happyEyesGroup };
+}
+

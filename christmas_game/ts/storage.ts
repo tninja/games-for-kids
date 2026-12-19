@@ -2,7 +2,13 @@ import type { Act4Stage, HeroHatId, HeroTrailId, SaberCostumeId, SaveData } from
 
 export const STORAGE_KEY = "christmas-fps-2026-v1";
 
-const VALID_HATS: readonly HeroHatId[] = ["beanie", "santa", "pikachu_ears", "diamond_helmet"];
+const VALID_HATS: readonly HeroHatId[] = [
+  "beanie",
+  "santa",
+  "pikachu_ears",
+  "diamond_helmet",
+  "penguin_scarf"
+];
 const VALID_TRAILS: readonly HeroTrailId[] = ["snow", "gold_stars", "rainbow", "sakura"];
 const VALID_SABER_COSTUMES: readonly SaberCostumeId[] = [
   "collar",
@@ -107,6 +113,19 @@ export function parseSaveData(raw: string | null): SaveData | null {
       paradesWatched: typeof parsed.paradesWatched === "number" ? parsed.paradesWatched : 0,
       puppyUnlocked: parsed.puppyUnlocked === true,
       puppyWiggles: typeof parsed.puppyWiggles === "number" ? parsed.puppyWiggles : 0,
+      johnHouseOpened: parsed.johnHouseOpened === true,
+      johnHouseClockRung: parsed.johnHouseClockRung === true,
+      johnHouseBakeryOpen: parsed.johnHouseBakeryOpen === true,
+      johnHouseBreadBaked: typeof parsed.johnHouseBreadBaked === "number" ? parsed.johnHouseBreadBaked : 0,
+      johnHouseMailboxChecked: parsed.johnHouseMailboxChecked === true,
+      johnHouseTrashBounced: parsed.johnHouseTrashBounced === true,
+      johnHouseRoofClimbed: parsed.johnHouseRoofClimbed === true,
+      johnHouseSnowballsThrown:
+        typeof parsed.johnHouseSnowballsThrown === "number" ? parsed.johnHouseSnowballsThrown : 0,
+      penguinZooVisited: parsed.penguinZooVisited === true,
+      penguinFishFed: typeof parsed.penguinFishFed === "number" ? parsed.penguinFishFed : 0,
+      penguinSlides: typeof parsed.penguinSlides === "number" ? parsed.penguinSlides : 0,
+      penguinTargetsHit: typeof parsed.penguinTargetsHit === "number" ? parsed.penguinTargetsHit : 0,
       worldTourCompleted: parsed.worldTourCompleted === true,
       santaGateUnlocked: parsed.santaGateUnlocked === true,
       act4Stage,
