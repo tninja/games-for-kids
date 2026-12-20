@@ -39,7 +39,10 @@
     "test:christmas_game": "npm run build:christmas_game && node christmas_game/test_christmas_game.mjs",
     "typecheck:constantine_game": "tsc --noEmit -p constantine_game/tsconfig.json",
     "build:constantine_game": "node constantine_game/ts/build.mjs",
-    "test:constantine_game": "npm run build:constantine_game && node constantine_game/test_constantine_game.mjs"
+    "test:constantine_game": "npm run build:constantine_game && node constantine_game/test_constantine_game.mjs",
+    "typecheck:van_helsing_game": "tsc --noEmit -p van_helsing_game/tsconfig.json",
+    "build:van_helsing_game": "node van_helsing_game/ts/build.mjs",
+    "test:van_helsing_game": "npm run build:van_helsing_game && node van_helsing_game/test_van_helsing_game.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

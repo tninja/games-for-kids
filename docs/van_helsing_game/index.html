@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Van Helsing: Shadow of Transylvania - 3D Dual-View Action RPG</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stageWrap" class="stage-wrap">
+    <canvas id="scene3d"></canvas>
+    <canvas id="hud2d"></canvas>
+
+    <!-- Title Overlay (Translucent over live 3D stormy Notre-Dame orbit!) -->
+    <section id="titleScreen" class="overlay-screen title-backdrop">
+      <div class="overlay-card title-card gothic-crest-card">
+        <div class="title-crest-row">
+          <div class="wax-seal" aria-hidden="true">VH</div>
+          <div>
+            <div id="titlePill" class="pill">3D DUAL-VIEW FPS/TPS ACTION RPG</div>
+            <div id="titleSubtitle" class="title-subtitle">1888 GOTHIC MONSTER HUNTING EDITION</div>
+          </div>
+        </div>
+        <h1 id="titleHeading">Van Helsing: Shadow of Transylvania</h1>
+        <p id="titleLead" class="lead"></p>
+        <div class="controls-tip">
+          <div id="titleControlsDesktop"></div>
+          <div id="titleControlsTouch" style="margin-top: 6px;"></div>
+        </div>
+        <div class="title-actions">
+          <button id="btnContinue" class="primary-btn gold-btn" type="button" hidden>Continue Hunt</button>
+          <button id="btnStart" class="primary-btn crimson-btn" type="button">Begin Paris Prologue</button>
+          <button id="btnTitleLang" class="primary-btn small-btn" type="button">EN / ZH</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pre-Scene Gothic Narration Intertitle -->
+    <section id="narrationScreen" class="overlay-screen narration-backdrop" hidden>
+      <div class="overlay-card narration-card">
+        <div id="narrationStamp" class="pill narration-stamp">PARIS, 1888 - NOTRE-DAME</div>
+        <h2 id="narrationTitle" class="narration-title">Prologue</h2>
+        <div id="narrationLines" class="narration-lines"></div>
+        <div class="narration-footer">
+          <span id="narrationSkipHint" class="dialogue-hint">Space / Enter / Click to continue</span>
+          <div class="title-actions" style="margin-top: 0;">
+            <button id="btnNarrationLang" class="primary-btn small-btn" type="button">EN / ZH</button>
+            <button id="btnNarrationContinue" class="primary-btn gold-btn" type="button">Continue</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top Gameplay HUD -->
+    <header id="topHud" class="top-hud" hidden>
+      <div class="hud-left">
+        <div class="stat-bar-row">
+          <span id="wardLabel" class="stat-label">HUNTER WARD</span>
+          <div class="bar-track"><div id="wardBarFill" class="bar-fill ward-fill"></div></div>
+          <span id="wardText" class="stat-val">100/100</span>
+        </div>
+        <div id="drumRow" class="stat-bar-row" hidden>
+          <span id="drumLabel" class="stat-label gold-label">BOLT DRUM</span>
+          <div class="bar-track"><div id="drumBarFill" class="bar-fill drum-fill"></div></div>
+          <span id="drumText" class="stat-val">24/24</span>
+        </div>
+        <div class="meta-row">
+          <span id="zoneBadge" class="badge-pill zone-paris">PARIS: NOTRE-DAME</span>
+          <span id="essenceBadge" class="badge-pill essence-pill">ESSENCE: 0</span>
+          <span id="weaponBadge" class="badge-pill weapon-pill">1: REVOLVERS</span>
+        </div>
+        <div id="caseStepsList" class="case-steps"></div>
+      </div>
+      <div class="hud-center">
+        <div id="objectiveBanner" class="objective-banner"></div>
+      </div>
+      <div class="hud-right">
+        <button id="btnLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+        <button id="btnViewMode" class="mini-btn view-btn" type="button">View: 3P (V)</button>
+        <button id="btnCamPreset" class="mini-btn" type="button">3P: Normal (C)</button>
+        <button id="btnHint" class="mini-btn accent-btn" type="button">Hint (H)</button>
+        <button id="btnPointerLock" class="mini-btn" type="button">Mouse: CS Aim (L)</button>
+        <button id="btnMouseSens" class="mini-btn" type="button">Sens: Med</button>
+        <button id="btnMusicMute" class="mini-btn accent-btn" type="button">Music: On (M)</button>
+        <button id="btnMusicVol" class="mini-btn" type="button">BGM: 75%</button>
+        <button id="btnAudioMute" class="mini-btn" type="button">Audio: On</button>
+      </div>
+    </header>
+
+    <!-- Context Prompt, Tactical Tip Bar, CS Mouse Aim Hint, Now Playing Ribbon & Toast -->
+    <div id="interactPrompt" class="interact-prompt" hidden></div>
+    <div id="csAimHint" class="cs-aim-hint" hidden></div>
+    <div id="musicNowPlaying" class="music-ribbon" hidden></div>
+    <div id="tipBar" class="tip-bar" hidden></div>
+    <div id="toastBanner" class="toast-banner" hidden></div>
+
+    <!-- Vatican Confessional Booth Overlay -->
+    <section id="confessionOverlay" class="dialogue-overlay" hidden>
+      <div class="dialogue-card confession-card">
+        <div class="confession-header">
+          <div id="confessionPill" class="pill confession-pill">VATICAN CONFESSIONAL BOOTH</div>
+          <button id="btnConfessionLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+        </div>
+        <div id="confessionSpeaker" class="dialogue-speaker"></div>
+        <p id="confessionText" class="dialogue-text"></p>
+        <div class="dialogue-footer">
+          <span id="confessionProgress" class="dialogue-hint">1 / 4</span>
+          <button id="btnConfessionNext" class="primary-btn gold-btn small-btn" type="button">Continue Confession</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Standard Dialogue Overlay -->
+    <section id="dialogueOverlay" class="dialogue-overlay" hidden>
+      <div class="dialogue-card">
+        <div class="confession-header">
+          <div id="dialogueSpeaker" class="dialogue-speaker"></div>
+          <button id="btnDialogueLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+        </div>
+        <p id="dialogueText" class="dialogue-text"></p>
+        <div class="dialogue-footer">
+          <span id="dialogueHint" class="dialogue-hint">Space / Enter / Click to continue</span>
+          <button id="btnDialogueNext" class="primary-btn gold-btn small-btn" type="button">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Friar Carl's Secret Armory Loadout & Upgrade Modal (Panoramic 3D Turntable Split!) -->
+    <section id="armoryScreen" class="overlay-screen armory-backdrop" hidden>
+      <div class="overlay-card armory-card">
+        <div class="confession-header">
+          <div id="armoryPill" class="pill">FRIAR CARL'S SUBTERRANEAN SECRET ARMORY</div>
+          <button id="btnArmoryLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+        </div>
+        <h2 id="armoryHeading">Select Weapons &amp; Upgrade Arsenal</h2>
+        <p id="armoryLead" class="lead compact-lead"></p>
+
+        <div class="armory-summary-bar">
+          <div id="armoryEssenceHeader" class="essence-header">Hunter Essence: 0</div>
+          <div class="loadout-pills">
+            <span class="loadout-pill"><strong id="armoryPrimaryLabel">PRIMARY</strong>: <span id="armoryPrimaryVal">-</span></span>
+            <span class="loadout-pill"><strong id="armorySecondaryLabel">SECONDARY</strong>: <span id="armorySecondaryVal">-</span></span>
+          </div>
+        </div>
+
+        <h3 id="armoryWeaponsHeader" class="armory-section-title">Secret Armory Weapon Racks</h3>
+        <div id="armoryWeaponsGrid" class="armory-grid"></div>
+
+        <h3 id="armoryUpgradesHeader" class="armory-section-title">Carl's Steampunk Upgrades</h3>
+        <div id="armoryUpgradesGrid" class="upgrade-grid"></div>
+
+        <div class="title-actions">
+          <button id="btnCloseArmory" class="primary-btn gold-btn" type="button">Return to Armory Hall</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 1 Completion / Victory Overlay -->
+    <section id="victoryScreen" class="overlay-screen" hidden>
+      <div class="overlay-card victory-card">
+        <div id="victoryPill" class="pill">PHASE 1 COMPLETE</div>
+        <h2 id="victoryHeading">The Hunter Is Ready!</h2>
+        <p id="victoryLead" class="lead"></p>
+        <div id="victoryStats" class="controls-tip"></div>
+        <div class="title-actions">
+          <button id="btnFreeRoamVatican" class="primary-btn gold-btn" type="button">Free Roam Vatican &amp; Armory</button>
+          <button id="btnReplayParis" class="primary-btn crimson-btn" type="button">Replay Paris vs. Mr. Hyde</button>
+          <button id="btnVictoryLang" class="primary-btn small-btn" type="button">EN / ZH</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile / Touch Controls -->
+    <div id="touchLayer" class="touch-layer" hidden>
+      <div id="touchJoystickZone" class="touch-joystick-zone">
+        <div id="touchJoystickBase" class="joystick-base">
+          <div id="touchJoystickKnob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <div class="touch-actions">
+        <button id="btnTouchInteract" class="touch-btn touch-interact" type="button" hidden>USE</button>
+        <button id="btnTouchGrapple" class="touch-btn touch-grapple" type="button" hidden>HOOK</button>
+        <button id="btnTouchHint" class="touch-btn touch-hint" type="button">HINT</button>
+        <button id="btnTouchView" class="touch-btn touch-view" type="button">1P/3P</button>
+        <button id="btnTouchWeapon" class="touch-btn touch-weapon" type="button">SWAP</button>
+        <button id="btnTouchAds" class="touch-btn touch-ads" type="button">ADS</button>
+        <button id="btnTouchFire" class="touch-btn touch-fire" type="button">FIRE</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

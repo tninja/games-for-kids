@@ -1,0 +1,450 @@
+#+TITLE: Van Helsing: Shadow of Transylvania - 3D Dual-View FPS/TPS Action RPG Design
+#+DATE: 2026-12-20
+#+AUTHOR: games-for-kids
+#+OPTIONS: toc:2 num:nil
+
+* Overview and Product Goals
+
+*Van Helsing: Shadow of Transylvania* is a pure client-side 3D dual-view (First-Person + Over-the-Shoulder Third-Person) action-shooter RPG web game built with Three.js and TypeScript, inspired by the 2004 film /Van Helsing/. It unifies the first-person combat heritage of =pokemon_fight_fps/= with the over-the-shoulder exploration heritage of =christmas_game/= and =constantine_game/=, hosted under =docs/van_helsing_game/=.
+
+- *Story Premise*: Sent by the secret Order beneath the Vatican, monster hunter *Gabriel Van Helsing* battles *Mr. Hyde* atop rain-lashed Notre-Dame in Paris before returning to the Vatican Sanctuary to confess to *Cardinal Jinette*, accept a sacred commission, and outfit himself inside *Friar Carl's* subterranean armory. Traveling to cursed Transylvania alongside *Carl* and fearless noblewoman *Anna Valerious*, Van Helsing confronts swooping *Vampire Brides*, tracks the werewolf *Velkan*, protects *Frankenstein's Monster*, crosses the Ice Mirror Portal into *Castle Dracula*, and awakens his own *Silver Moon Werewolf* form to shatter *Count Dracula's* immortal shield before the midnight chimes finish.
+- *Core Pillars*:
+  1. *Seamless Dual-View Switching (1P =pokemon_fight_fps= <-> 3P =christmas_game=)*: Players switch smoothly (=0.22s= interpolation) at any moment via =V= or HUD button between eye-level First-Person combat (3D camera-space weapon/claw viewmodels, 4-way edge danger indicators, heading-up radar) and Over-the-Shoulder Third-Person exploration (visible wide-brim hat and billowing trenchcoat 3D rig, =close / normal / wide= presets, anti-clipping). Both views share unified horizontal yaw, vertical pitch aiming, and hold-to-ADS precision.
+  2. *PG-13 Gothic Action Adventure*: Captures the 2004 film's steampunk monster-hunting drama (moonlit spires, lightning storms, rapid-fire gas crossbow, silver/sunlight bursts, heroic werewolf clash) while abstracting gore and harsh permadeath into silver-ash dissipation and Holy Ward checkpoint recovery suitable for this repository.
+  3. *Cinematic Pre-Scene Narration & Vatican Rituals*: Every major act opens with a skippable gothic parchment narrator intertitle. Between Paris and Transylvania, players explore the interactive 3D *Vatican Sanctuary* to confess in the confessional booth, accept the mission from Cardinal Jinette, inspect illuminated 3D weapon racks in Carl's Secret Armory, select their active loadout, and test-fire on a gargoyle dummy.
+  4. *Five Iconic Movie Weapons + Playable Dual-View Werewolf Finale*: Progressive unlocks culminating in the playable *Silver Moon Werewolf* transformation (=R=) required to break Hellbeast Dracula's invulnerability, with dramatic 1P clawed-hand lunges and 3P towering werewolf animations (retained in post-game Free Roam and Boss Replay).
+  5. *Live Bilingual Support (EN / ZH)*: Full real-time English / Simplified Chinese switching (=G= key or HUD button) across menus, pre-scene narrations, Vatican confession/mission dialogues, armory specs, and HUD prompts, while keeping all TypeScript sources and emitted bundles 100% ASCII-safe via =\uXXXX= escapes (matching =constantine_game/ts/i18n.ts=).
+- *Device Ergonomics*: Full parity between Desktop (WASD/Arrows + drag-look or optional Pointer Lock + hotkeys) and iPhone/iPad touch (left virtual joystick, right drag-to-look with pitch, >= 56px thumb buttons, safe-area inset aware).
+- *Technical Constraints*: Zero backend, zero runtime external network fetches, strict TypeScript (=strict: true=) + Three.js (=three= ^0.187.0) bundled via =esbuild= (^0.25.0) into an ASCII-clean UMD bundle with deterministic headless Node tests.
+
+* Repository and Module Structure
+
+Follow the established 3D TypeScript-to-=docs/= layout used by =christmas_game/=, =pokemon_fight_fps/=, and =constantine_game/=:
+
+#+begin_example
+van_helsing_game/
+  design.org                    # This technical, numerical, camera, and level design spec
+  tsconfig.json                 # Extends ../tsconfig.json; includes ts/**/*.ts
+  test_van_helsing_game.mjs     # Headless Node unit tests (10 suites incl. ASCII & build sync)
+  web/
+    index.html                  # Dual-canvas (#scene3d + #hud2d), narration, confession & armory UI
+    style.css                   # Gothic silver/parchment/blood-moon HUD + mobile safe-area layout
+  ts/
+    types.ts                    # Pure data types: GamePhase, ViewMode, TpsPreset, FormId, WeaponId, SaveDataV1
+    i18n.ts                     # Live EN/ZH localization dictionary (100% ASCII via \uXXXX escapes)
+    narration.ts                # Pre-scene narrator intertitles, Vatican confession, briefing & dialogue beats
+    world.ts                    # 7 zone layouts, colliders, aerial waypoints, armory racks, upgrade specs
+    game.ts                     # Pure deterministic simulation (zero DOM/WebGL imports)
+    camera3d.ts                 # Unified 1P/3P dual-view pose solver, 0.22s blend, ADS, pitch & anti-clip
+    textures3d.ts               # Procedural wet cobblestone, stained glass, gothic stone, blood-moon sky
+    models3d.ts                 # Procedural Van Helsing, Werewolf, Anna, Carl, Jinette, Hyde, Brides, Monster, Dracula
+    viewmodel3d.ts              # 3D camera-space FPS weapon & werewolf-claw viewmodel controller
+    locomotion3d.ts             # 2-bone IK stride, coat hem sway, recoil & werewolf lunge poses
+    renderer3d.ts               # Three.js scene orchestration, storm/lightning, aerial paths, pooled VFX
+    hud.ts                      # 2D Canvas overlay: crosshair/ADS lock, 1P 4-edge danger alerts, radar, blood-moon ring
+    audio3d.ts                  # Pure Web Audio synthesis: bells, organ, thunder, rapid crossbow, wolf howl
+    storage.ts                  # localStorage auto-save ("van-helsing-3d-v1") + viewMode/locale prefs
+    app.ts                      # DOM shell, desktop/mobile input adapters, RAF fixed-step loop
+    build.mjs                   # esbuild IIFE->UMD (window.VanHelsing3DGame) + ASCII check + --check sync
+
+docs/
+  index.html                    # Launch card for Van Helsing: Shadow of Transylvania
+  van_helsing_game/
+    index.html                  # Copied from van_helsing_game/web/index.html
+    style.css                   # Copied from van_helsing_game/web/style.css
+    app.js                      # Built ASCII-clean UMD bundle (window.VanHelsing3DGame)
+#+end_example
+
+** Build, Typecheck, and Test Scripts (=package.json=)
+
+Add three scripts following the repository triad convention in =package.json=:
+
+- ="typecheck:van_helsing_game": "tsc --noEmit -p van_helsing_game/tsconfig.json"=
+- ="build:van_helsing_game": "node van_helsing_game/ts/build.mjs"=
+- ="test:van_helsing_game": "npm run build:van_helsing_game && node van_helsing_game/test_van_helsing_game.mjs"=
+
+=build.mjs= must enforce:
+1. =bundle: true=, =format: "iife"=, =target: "es2020"=, =charset: "ascii"=, =legalComments: "none"=, wrapped in a UMD factory exporting =window.VanHelsing3DGame= (browser) / =module.exports= (Node tests).
+2. Strict ASCII verification (=charCodeAt(i) <= 127=) across emitted =docs/van_helsing_game/app.js= and all =van_helsing_game/ts/*.ts= sources.
+3. =--check= mode asserting =docs/van_helsing_game/{app.js,index.html,style.css}= match fresh build outputs byte-for-byte.
+4. Zero external CDN/font/audio/image runtime fetches.
+
+** Repository Integration Note (=docs/index.html=)
+
+=constantine_game/test_constantine_game.mjs= (lines 48-55) currently asserts that =constantine_game/index.html= is the *last* =<a class="card active" ...>= card in =docs/index.html=. When adding the *Van Helsing* card to =docs/index.html= in Phase 3, either place the =van_helsing_game/index.html= card above =constantine_game/index.html= (e.g., near =christmas_game= / =pokemon_fight_fps=) or explicitly update that assertion so =npm run test:constantine_game= continues to pass without regressions.
+
+* Unified Dual-View Camera, Viewmodels, Aiming, and Controls
+
+** Mathematical Pose Pipeline (=ts/camera3d.ts=)
+
+Both views are computed from the same simulation state =(x, y, z, yaw, pitch, form, viewMode, viewBlend, tpsPreset, adsBlend, walkBob, recoil, shake)= so switching views never shifts the player's aim point or disrupts active combat.
+
+- *Coordinate Convention*: Right-handed Three.js space (=1 unit = 1 meter=). Forward vector:
+  - =fwdX = Math.sin(yaw) * Math.cos(pitch)=
+  - =fwdY = Math.sin(pitch)=
+  - =fwdZ = Math.cos(yaw) * Math.cos(pitch)= (or consistent =-cos(yaw)= convention matching =christmas_game/ts/game.ts=; keep one canonical heading convention across =game.ts=, =camera3d.ts=, and =hud.ts= radar).
+  - Horizontal right vector =right = (cos(yaw), 0, -sin(yaw))= (perpendicular to horizontal forward).
+- *Vertical Pitch Clamp*: =pitch in [-0.78, +0.92]= rad (approx =-45 deg= down to =+53 deg= up) in *both* 1P and 3P so players effortlessly track Mr. Hyde scaling bell-tower ledges, swooping Vampire Brides overhead, and flying Hellbeast Dracula.
+- *Blend Curve*:
+  - Target =targetViewBlend = (viewMode === "tps") ? 1 : 0=.
+  - Each frame advances =viewBlend= toward =targetViewBlend= at rate =1 / 0.22= per second (instant snap under =reducedMotion=).
+  - Eased weight =u = viewBlend * viewBlend * (3 - 2 * viewBlend)= (cubic smoothstep).
+- *1P Pose (=cam1P=, =pokemon_fight_fps= heritage)*:
+  - =eyeH = (form === "werewolf") ? 2.10 : 1.70= m.
+  - =bobY = reducedMotion ? 0 : Math.sin(walkBob * 2) * 0.048=.
+  - =cam1P.pos = (x, y + eyeH + bobY, z)=.
+  - =cam1P.look = cam1P.pos + fwd * 18 + (0, recoil * 0.14, 0)=.
+  - =fov1P = lerp(form === "werewolf" ? 80 : 72, 54, adsBlend) + recoil * 1.4=.
+- *3P Pose (=cam3P=, =christmas_game= / =constantine_game= heritage)*:
+  - Preset table:
+
+| TPS Preset | =followDist= (Human / Wolf) | =height= (Human / Wolf) | =shoulderRight= | Base FOV | ADS Target (=0.16s= lerp) |
+|------------+-----------------------------+-------------------------+-----------------+----------+---------------------------|
+| =close= | 3.80 m / 4.40 m | 2.55 m / 2.95 m | 0.65 m | 68 deg | dist 2.45m, h 2.15m, right 0.86m, FOV 54 |
+| =normal= (default) | 5.00 m / 5.80 m | 3.05 m / 3.45 m | 0.72 m | 68 deg | dist 2.45m, h 2.15m, right 0.86m, FOV 54 |
+| =wide= | 7.20 m / 8.00 m | 4.25 m / 4.65 m | 0.60 m | 68 deg | dist 2.45m, h 2.15m, right 0.86m, FOV 54 |
+
+  - =desired3P = (x - horizFwdX * dist + rightX * shoulder, max(1.50, y + height - Math.sin(pitch) * 2.2), z - horizFwdZ * dist + rightZ * shoulder)=.
+  - =safe3P = resolveAntiClipCamera(x, y + 1.45, z, desired3P, activeZoneColliders)= using 12 ray-march samples along the tether, clamping inward without wall penetration.
+  - =cam3P.look = (x, y + eyeH, z) + fwd * 18=.
+- *Unified Output*:
+  - =camera.position = lerpVec3(cam1P.pos, safe3P, u)= + camera shake offset (zeroed under =reducedMotion=).
+  - =camera.lookAt(lerpVec3(cam1P.look, cam3P.look, u))=.
+  - =camera.fov = lerp(fov1P, fov3P, u)=.
+- *Mesh Visibility Hysteresis (Zero Near-Plane Clipping)*:
+  - =activeHeroGroup.visible = (u > 0.25) && (dist(camera.position, heroTorso) > 1.10)=.
+  - =viewmodelGroup.visible = (u < 0.75)=, with scale/opacity smoothly tucked down during the =[0.35, 0.75]= transition band.
+
+** 3D Camera-Space First-Person Viewmodels (=ts/viewmodel3d.ts=)
+
+Mounted as a child of =camera= (local space, depth-tested cleanly with near plane =0.10=) so lighting, storm lightning flashes, and silver glow interact naturally:
+- *Dual Silver Revolvers*: Left and right engraved silver barrels alternating recoil kick and muzzle flash sparks.
+- *Tojo Spinning Saw-Blades*: Right-hand brass-and-iron launcher housing a spinning notched silver disc that vanishes during flight and snaps back on return.
+- *Automatic Gas-Propelled Crossbow*: Iconic wide steampunk limbs, pressurized brass gas cylinder emitting subtle mist puffs, and a 24-bolt cylindrical drum that visibly rotates per shot.
+- *Sunlight Flash Bomb / Holy Water*: Left-hand faceted golden phial raised and tossed forward with bright solar flare pulse.
+- *Silver Stake Heavy Launcher*: Heavy oak-and-brass twin-rail breech holding a luminous inscribed silver stake with recoil kickback and reload slide.
+- *Silver Moon Werewolf Claws*: Dual oversized dark-furred forearms with glowing silver-tipped claws framing lower-left and lower-right edges, executing alternating diagonal slash sweeps and forward pounce thrusts.
+- *Muzzle Convergence*: Matching =pokemon_fight_fps=, 1P projectiles spawn at the 3D viewmodel muzzle tip and smoothly blend onto the exact crosshair/aim-target ray over their first =0.16s= of flight.
+
+** Unified 3D Soft Aim-Assist and Dual-View HUD (=ts/hud.ts=)
+
+- *3D Spherical Soft Aim-Assist*: Evaluates candidate enemies/weak-points within angular cone =0.26 rad= (hip) or =0.14 rad= (ADS) in full 3D =(yaw, pitch)= space so flying Vampire Brides and bell-tower Mr. Hyde feel snappy on both mouse and touch screens.
+- *Shared HUD Elements*: Center dynamic reticle (expands/turns silver-gold on lock, tightens on ADS, shows hitmarker =X= and crit gold ring), objective diamond + off-screen arrow, compact heading-up circular mini-radar, top HP/Hunter Coat Ward bar, weapon strip (=1-5=), Blood Moon / Lunar Rage gauge, and compact EN/ZH + View (=1P / 3P=) pills.
+- *1P-Specific Safety Overlays (from =pokemon_fight_fps=)*: When =viewMode === "fpv"=, enables 4-directional translucent crimson/amber screen-edge danger gradients (=left=, =right=, =back=, =underfoot= "STEP OUT!") computed from incoming enemy lunges, aerial swoop telegraphs, and ground shockwaves.
+
+** Desktop and iPhone/iPad Touch Controls
+
+- *Desktop*:
+  - =W/A/S/D= or =Arrow Keys=: Move and strafe (Arrow Left/Right optionally turn when keyboard-only).
+  - Mouse drag-to-look (short click =< 6px= fires) OR optional Pointer Lock (=L= / HUD button) for classic FPS mouse-look.
+  - =Left-Click= or =Space=: Primary fire / Werewolf claw combo.
+  - =Right-Click= or =Shift=: Hold ADS precision aim (Human) / Pounce Lunge (Werewolf).
+  - =V=: Instant smooth toggle =1P (FPV) <-> 3P (Back-Follow)= (persisted in =localStorage=).
+  - =C= or =Mouse Wheel=: Cycle 3P distance preset (=close -> normal -> wide=).
+  - =1 / 2 / 3 / 4 / 5=: Select unlocked weapon (or quick-swap active armory loadout).
+  - =E=: Interact (Confession Booth, Mission Altar, Carl's Weapon Rack, Fast-Travel Coach, Portal, Cure Serum).
+  - =F=: Quick Gadget / Sunlight Flash or Blood Moon Howl (in Werewolf form).
+  - =R=: Trigger Silver Moon Werewolf Transformation (when unlocked & Lunar Rage = 100%).
+  - =G=: Live EN <-> ZH language toggle.
+  - =H=: Companion / Hunter Instinct guidance pulse (highlights golden path wisps).
+- *iPhone / iPad Touch*:
+  - Lower-left floating virtual joystick (forward/strafe); right-side drag controls both horizontal yaw and vertical pitch smoothly.
+  - Right thumb cluster (>= 56px targets, safe-area inset aware): =FIRE=, =ADS= toggle, =VIEW (1P/3P)= quick toggle, contextual =USE/TALK/ARMORY=, =WEAPON= cycle pill, =HOWL/FLASH=, and pulsing =WEREWOLF (R)= button when charged.
+
+* World Zones, Pre-Scene Narration, and Vatican Sanctuary Loop
+
+** Pre-Scene Gothic Narration Intertitles (=ts/narration.ts=)
+
+Before entering each major zone or finale phase, =GamePhase= enters ="narration"= and displays an atmospheric dark parchment & moonlight overlay with:
+- Era and location header stamp (e.g., =PARIS, 1888 - NOTRE-DAME= in EN, plus its localized ZH equivalent via =i18n.ts=).
+- 2 to 4 concise dramatic sentences styled after the 2004 film's moody voiceover chronicle, fading in line-by-line accompanied by a procedural cathedral bell / low gothic organ chord.
+- Instant =G= bilingual toggle right on the narration card and =Space / Click / Tap= to advance or skip.
+
+| Narration ID | Trigger Point | Narrative Focus (Summary) |
+|--------------+---------------+---------------------------|
+| =nar_act0_paris= | New Game / Act 0 Start | 1888 Paris storm: hunted as a murderer by those who do not know the dark, Van Helsing climbs Notre-Dame to stop Mr. Hyde. |
+| =nar_vatican= | After Act 0 Hyde Defeat | Beneath St. Peter's Basilica lies the Secret Order of the Left Hand of God -- where Gabriel seeks penance and a new hunt. |
+| =nar_act1_transylvania= | Departing Vatican Armory | Transylvania, land of perpetual mist: for 400 years the Valerious bloodline has been barred from Heaven until Count Dracula falls. |
+| =nar_act2_windmill= | Entering Windmill Approach | Beyond the village stands Dr. Frankenstein's scarred windmill -- where the werewolf Velkan and a living miracle hide in shadow. |
+| =nar_act3_carriage= | Departing with Monster | Midnight road to Budapest: Dracula's Brides strike from the storm clouds to reclaim the only living vessel capable of waking their brood. |
+| =nar_act4_portal= | Valerious Painting Portal | Hidden inside a wall-sized painting of Castle Dracula lies a frozen passage through the mountain peaks into the Count's citadel. |
+| =nar_act5_spire= | Reaching Dracula's Spire | A crimson blood moon rises over Castle Dracula; only the howl of a werewolf can pierce the Count's ancient immortality before midnight's twelfth chime. |
+| =nar_epilogue= | After Cure & Victory | Dawn breaks over the Carpathians; the Valerious curse is lifted, and the hunter rides on into legend. |
+
+** Spatial Zone Layout and Coordinate Specifications (=ts/world.ts=)
+
+Each zone uses a bounded 3D arena/courtyard with gothic perimeter architecture (gargoyle balustrades, stone walls, mountain cliffs, cathedral vaults) so players never fall off geometry.
+
+| Zone ID | Display Name (EN) | Shape & Bounds | Key Interactive Anchors & Verticality |
+|---------+-------------------+----------------+---------------------------------------|
+| =paris_notre_dame= | Notre-Dame Belfry Roof | 44m x 36m gothic rooftop + 2 elevated belfry ledges (y=0m to 5.5m) | Gargoyle cover pillars, swinging bronze bell beacon, rose-window skylight |
+| =vatican_sanctuary= | Vatican Secret Sanctuary | 38m x 46m two-hall interior (Cathedral Nave + Subterranean Armory) | *Confession Booth* =(0, -10)=, *Cardinal Mission Altar* =(0, -16)=, *Armory Gate* =(0, +6)=, *5 Weapon Racks* along =x=+/-8=, *Gargoyle Target Dummy* =(0, +20)= |
+| =transylvania_hub= | Transylvania Village Square | 68m radius circular cobblestone village + bell tower & tavern eaves | *Carl Field Workshop* =(-10, +4)=, *Anna Valerious* =(+6, -4)=, *Fast-Travel Coach* =(0, +16)= (links to Vatican & unlocked acts), aerial Bride perches (=y=7m-14m=) |
+| =windmill_lab= | Frankenstein Windmill & Crypt | 54m x 54m hillside courtyard + interior dynamo hall | Spinning windmill blades, Tesla coil pillars, Monster containment chamber, Velkan den |
+| =carriage_crypt= | Midnight Gorge & Masquerade Crypt | 64m x 34m bridge-and-crypt corridor arena | Armored coach barricade (defendable cover), stone bridge arches, moonlight clearing |
+| =castle_gallery= | Ice Portal & Castle Dracula Gallery | 62m x 52m frozen hall + upper catwalks | *Ice Mirror Portal* entry, 3 glowing *Lightning Hatchery Coils*, Aleera/Verona perches |
+| =dracula_spire= | Castle Dracula Moonlit Spire | 50m radius circular storm spire + clocktower facade | Central blood-moon ritual ring, 4 gothic columns (anti-clip cover), *Cure Serum Pedestal* (Phase 3), Midnight Clock dial |
+
+** Vatican Sanctuary Interactive Flow (Confession -> Mission -> Secret Armory)
+
+1. *Step 1 - Confession Booth (=confession= phase)*: Walk to the candle-lit gothic confessional grille =(0, -10)= and press =E=. Van Helsing kneels beside the lattice while *Cardinal Jinette* (priest silhouette behind screen) conducts a 3-turn cinematic exchange exploring Gabriel's lost memories, the Paris aftermath, and absolution.
+2. *Step 2 - Mission Acceptance (=dialogue= phase)*: Approach the sanctuary altar =(0, -16)= to receive the sealed Valerious scroll. Confirming ="Accept Commission"= unlocks the heavy iron archway descending into Friar Carl's Secret Armory and assigns *Carl* as Van Helsing's companion.
+3. *Step 3 - Carl's Secret Armory (=armory= phase & live range)*:
+   - Inside the vaulted abbey workshop, illuminated 3D pedestals showcase unlocked and previewed weapons (Dual Revolvers, Tojo Blades, Automatic Gas Crossbow, plus silhouetted blueprints for Sunlight Flash Bomb & Silver Stake Launcher).
+   - Pressing =E= at any weapon rack (or Carl's bench) opens the *Armory Loadout & Upgrade Modal*:
+     - Inspect rotating 3D weapon preview, EN/ZH tactical description, and stats.
+     - Assign *Active Loadout* (Primary Slot, Secondary Slot, Gadget Slot -- all unlocked weapons remain switchable via =1-5= during combat, with Primary/Secondary bound for one-tap mobile swap).
+     - Spend *Hunter Essence* on the 4 upgrade tracks.
+   - Claiming the *Automatic Gas-Propelled Crossbow* unlocks the *Stone Gargoyle Test Target* =(0, +20)=; hitting it once in 1P or 3P lets players feel recoil, ADS, and view switching before taking the carriage gate to Transylvania.
+
+* Weapons, Silver Moon Werewolf Form, Upgrades, and Enemies
+
+** Weapon Combat Parameters
+
+| Weapon ID | Name (EN) | Unlock | Fire Cadence | Range / Type | Damage (Lv1 / Lv2 / Lv3) | ADS Weak-Point Mult | Special Property |
+|-----------+-----------+--------+--------------+--------------+--------------------------+---------------------+------------------|
+| =revolvers= | Dual Silver Revolvers | Act 0 Start (=1=) | 0.28s | 34m hitscan silver bolt | 18 / 24 / 32 | 1.65x | Reliable accuracy, crisp recoil, fast Lunar/Ultimate charge |
+| =tojo_blades= | Tojo Spinning Saw-Blades | Act 0 Hyde (=2=) | 0.68s | 16m boomerang cleave (pierces 3) | 34 / 45 / 60 (outbound + 50% return) | 1.25x | Shreds heavy brute armor (Hyde/Velkan) & interrupts melee rushers |
+| =gas_crossbow= | Automatic Gas-Propelled Crossbow | Vatican Armory (=3=) | 0.13s (24-bolt drum, 1.3s reload) | 38m rapid silver arrows | 11 / 15 / 20 per bolt | 1.45x | High DPS anti-air suppression against swooping Vampire Brides |
+| =sunlight_bomb= | Sunlight Flash Bomb / Holy Water | Act 2 Windmill (=4= or =F=) | 3.20s cooldown | 18m arc, 5.5m / 6.8m / 8.2m solar sphere | 36 burst + 14/s burn (3s) | 1.0x | Immediately grounds flying vampires (4s stagger), breaks cloaks, clears Brood swarms |
+| =silver_stake= | Silver Stake Heavy Launcher | Act 4 Castle (=5=) | 1.05s | 42m piercing heavy stake | 62 / 82 / 108 | 1.85x | Breaks Boss shield pylons, knocks back elites, highest single-shot burst |
+
+** Silver Moon Werewolf Form (=FormId = "werewolf"=)
+
+Honoring the 2004 film canon that *only a werewolf can kill Count Dracula*:
+- *Curse Awakening*: Van Helsing is bitten defending Anna at the end of Act 3, unlocking the *Blood Moon Gauge* (visible as a silver crescent ring on HUD).
+- *Charging & Activation (=R=)*: Dealing weapon damage, dodging Boss telegraphs, or absorbing Blood Moon pulses fills the gauge to =100%=. Pressing =R= triggers a =0.9s= dramatic howl + moonbeam flash, transforming Van Helsing into the *Silver Moon Werewolf*.
+- *Duration & Mobility*: Lasts =18.0s= (Lv1) / =24.0s= (Lv2) / =32.0s= (Lv3) via *Lunar Control* upgrade; movement speed =1.55x=, jump/lunge impulse enabled, and Hunter Ward passively regenerates =+8/s=.
+- *Werewolf Combat Kit*:
+  - *Left-Click / Space (Silver Claw Combo)*: Fast 3-hit melee cleave (=0.32s= cadence; =42 / 52 / 78= damage, wide =3.6m= arc) that tears through Hellbeast Dracula's armor.
+  - *Right-Click / Shift (Predator Pounce)*: =10m= directional leaping lunge (=2.4s= CD) that closes distance to hovering or retreating Dracula and deals =65= impact damage.
+  - *F (Blood Moon Howl)*: =5.0s= CD radial sonic shockwave (=14m= radius) that shatters Dracula's *Immortal Shadow Aegis* for =6.0s= and staggers nearby minions.
+- *Dual-View Fidelity*:
+  - In *1P*: Eye height rises from =1.70m -> 2.10m=, FOV widens to =80 deg=, twin oversized 3D clawed arms animate across the viewport, and subtle crimson-silver edge speed lines pulse during pounces.
+  - In *3P*: Van Helsing's human coat rig swaps smoothly to a sculpted =2.3m= silver-furred bipedal werewolf rig with glowing amber eyes, hunched sprint posture, and wide claw slash trails.
+- *Post-Victory Replay*: Completing Act 5 unlocks the *Lunar Medallion* toggle in Free Roam and Boss Replay, letting players trigger Werewolf form freely in any unlocked arena.
+
+** Hunter Essence Economy & Carl's Four Upgrade Tracks
+
+Defeating monsters (+12 to +45 Essence) and finishing acts (+80 to +140 Essence) grants *Hunter Essence*, spent at Carl's Vatican Armory or Transylvania Field Workshop:
+
+| Upgrade Track | Lv 1 (Base) | Lv 2 Cost & Effect | Lv 3 Cost & Effect |
+|---------------+-------------+--------------------+--------------------|
+| =silver_firepower= (Silver Firepower) | Base Lv1 weapon & claw damage | 65 Essence: Lv2 damage tier (+30-35%) | 130 Essence: Lv3 damage tier (+65-75% vs Lv1) |
+| =gadget_recharge= (Steampunk Mechanics) | Base crossbow reload (1.3s) & Flash CD (3.2s) | 55 Essence: 1.0s reload, 2.5s Flash CD, +6 drum bolts | 115 Essence: 0.75s reload, 1.9s Flash CD, wider solar radius |
+| =coat_ward= (Hunter Coat Ward) | 100 max HP/Ward, 10/s regen after 4.0s out of combat | 60 Essence: 140 max, 15/s regen after 3.2s | 120 Essence: 185 max, 22/s regen after 2.4s |
+| =lunar_control= (Lunar Control) | 18s Werewolf duration, base charge rate | 55 Essence: 24s duration, +25% Lunar gauge gain | 110 Essence: 32s duration, +50% Lunar gauge gain & shorter Pounce CD |
+
+- *Friendly Defeat Recovery (No Permadeath)*: Dropping to =0= Hunter Ward triggers a brief silver cross-flash ward that restores full HP at the current encounter's safe rim while keeping all Essence, upgrades, and act sub-milestones.
+
+** Enemy and Boss Roster & State Machines
+
+| Archetype | First Seen | Base HP | Altitude / Movement | Attack Pattern & Counterplay |
+|-----------+------------+---------+---------------------+------------------------------|
+| *Mr. Hyde* (Act 0 Boss) | Paris Notre-Dame | 260 | Ground + climbs belfry ledges (y=0-5m) | *State machine*: =stalk -> leap_slam (ground ring telegraph) -> boulder_hurl -> enraged_charge (<50% HP)=. Counter: vertical pitch ADS shots on chest weak point; ring belfry bell or dodge into pillar to stun for 3s. |
+| *Dwergi Tinkers* | Act 2 Windmill | 45 | Ground swarm (groups of 3-4) | Lob spark flasks; clear quickly with Tojo Blades or Gas Crossbow. |
+| *Vampire Brood Swarm* | Act 3 Carriage | 28 | Low aerial flutter (y=1.8-3.8m) | Fast swooping packs -> melt instantly with Sunlight Flash Bomb or Gas Crossbow spray. |
+| *Vampire Bride - Marishka* (Act 1 Boss) | Transylvania Hub | 320 | Aerial orbits (y=5-13m) + dive swoops | *State machine*: =orbit_high -> screech_telegraph -> dive_slash -> perch_taunt=. Counter: pitch-up Gas Crossbow fire; stun mid-dive for 2x damage. |
+| *Velkan Werewolf* (Act 2 Mini-Boss) | Windmill Lab | 340 | Fast ground bounds | Agile zig-zag pounces & howl shockwave -> interrupt armor lunge with Tojo Blades; Sunlight Flash slows him. |
+| *Twin Brides - Aleera & Verona* (Act 4 Boss) | Castle Gallery | 280 each | Alternating high/low aerial dives | Cross-fire swoops while regenerating near Lightning Coils -> smash 3 coils first, ground with Sunlight Flash Bomb, finish with Silver Stake Launcher. |
+| *Count Dracula / Hellbeast* (Act 5 Final Boss) | Castle Dracula Spire | 780 total (3 phases) | Phase 1: ground/glide; Phase 2: winged Hellbeast flight (y=1-11m) | *Phase 1 (780->500)*: Human Dracula teleports & casts crimson lightning arcs; break his cloak with Silver Stake / Sunlight Flash to build Lunar Rage. *Phase 2 (500->80)*: Transforms into winged *Hellbeast Dracula* with *Immortal Shadow Aegis* (immune to human bullets!); player triggers *Silver Moon Werewolf (=R=)*, shatters Aegis via *Blood Moon Howl (=F=)*, closes via *Predator Pounce*, and shreds HP with *Silver Claw Combo*. *Phase 3 (80->0 + Cure Race)*: Final Werewolf finisher defeats Dracula; 20-second *Midnight 12-Chime Cure Race* begins -- rush through collapsing spire sparks to Anna & Carl's glowing *Cure Serum* pedestal (=E=) before chime #12 (friendly retry if missed). |
+
+* State Machine and Seven-Beat Campaign Specification
+
+** Top-Level State Flow (=GamePhase=)
+
+#+begin_example
+  +-------+    Start / Continue     +-----------+
+  | TITLE |------------------------>| NARRATION | (Gothic parchment intertitle + EN/ZH)
+  +-------+                         +-----+-----+
+                                          | (Space / Click / Skip)
+                                          v
+                                +-------------------+
+      +------------------------>|      EXPLORE      |<-----------------------------+
+      |                         | (1P <-> 3P Live)  |                              |
+      |                         +--+----+----+---+--+                              |
+      |                            |    |    |   |                                 |
+      |          (NPC/Altar E)     |    |    |   |   (Confession Booth E)          |
+      |                            v    |    |   v                                 |
+      |                     +----------+ |   | +------------+                      |
+      +---------------------| DIALOGUE | |   | | CONFESSION |----------------------+
+                            +----------+ |   | +------------+                      |
+                                         |   |                                     |
+                   (Carl Weapon Rack E)  |   | (Next Act Transition)               |
+                                         v   +-----------------------------> NARRATION
+                                   +----------+                                    |
+      +----------------------------|  ARMORY  |                                    |
+      |                            +----------+                                    |
+      |                                  |                                         |
+      |                         (Act 5 Dracula Defeated + Cure Injected)           |
+      |                                  v                                         |
+      |                          +----------------+                                |
+      +---(Free Roam / Replay)---| VICTORY_FINALE |                                |
+                                 +----------------+                                |
+#+end_example
+
+** Deterministic Campaign Milestones (=ts/game.ts=)
+
+Every act uses explicit finite sub-stage flags for deterministic headless testing and per-act auto-save:
+
+1. *Act 0 - Paris Notre-Dame (=act0_paris=)*:
+   - Trigger =nar_act0_paris= -> learn move, vertical pitch look, soft-lock fire, and =V= 1P/3P camera switch while crossing the rain-swept belfry roof -> defeat *Mr. Hyde* -> unlock *Tojo Spinning Saw-Blades* -> transition to Vatican Sanctuary.
+2. *Interlude - Vatican Sanctuary (=vatican=)*:
+   - Trigger =nar_vatican= -> walk to Confessional Booth (=E=) for Cardinal Jinette confession -> approach Sanctuary Altar (=E=) to accept the Transylvania mission -> descend to Carl's Secret Armory (=E=) to inspect 3D weapon racks, configure loadout, claim *Automatic Gas-Propelled Crossbow*, and hit the Stone Gargoyle Test Target -> depart for Transylvania.
+3. *Act 1 - Transylvania Village Square (=act1_village=)*:
+   - Trigger =nar_act1_transylvania= -> meet *Anna Valerious* (joins as 3D ally firing silver-bolt cover) -> fend off swooping *Marishka* using pitch-up Gas Crossbow fire -> unlock Transylvania Hub (Carl Field Workshop & Fast-Travel Coach to Vatican).
+4. *Act 2 - Frankenstein Windmill & Lab (=act2_windmill=)*:
+   - Trigger =nar_act2_windmill= -> clear Dwergi Tinkers around windmill -> drive back *Velkan Werewolf* -> activate 2 dynamo switches to wake and escort *Frankenstein's Monster* -> unlock *Sunlight Flash Bomb / Holy Water*.
+5. *Act 3 - Midnight Carriage & Crypt (=act3_carriage=)*:
+   - Trigger =nar_act3_carriage= -> defend the midnight coach against Vampire Brood Swarms and twin Bride raids -> shield Anna during Velkan's final ambush -> Van Helsing suffers the werewolf bite, unlocking the dormant *Blood Moon Gauge*.
+6. *Act 4 - Ice Mirror Portal & Castle Gallery (=act4_castle=)*:
+   - Trigger =nar_act4_portal= -> step through the glowing Valerious Castle painting portal -> shatter 3 glowing *Lightning Hatchery Coils* -> defeat *Aleera & Verona* -> claim *Silver Stake Heavy Launcher* and recover the cure serum vault coordinates.
+7. *Act 5 - Castle Dracula Spire Finale (=act5_spire=)*:
+   - Trigger =nar_act5_spire= -> Phase 1 Human Arsenal vs. Count Dracula -> Phase 2 Blood Moon rises, transform into *Silver Moon Werewolf (=R=)* to shatter Hellbeast Dracula's Immortal Aegis and defeat him -> Phase 3 12-Chime Midnight Cure Race with Anna & Carl -> trigger =nar_epilogue= and =victory_finale= with Hunter Case Report + Free Roam / Full Boss Replay (with Lunar Medallion Werewolf toggle).
+
+* TypeScript Module Contracts, Localization, and Persistence
+
+** Core Data Types (=ts/types.ts=)
+
+#+begin_example
+export type GamePhase =
+  | "title"
+  | "narration"
+  | "explore"
+  | "dialogue"
+  | "confession"
+  | "armory"
+  | "victory_finale";
+
+export type ViewMode = "fpv" | "tps";
+export type TpsPreset = "close" | "normal" | "wide";
+export type FormId = "human" | "werewolf";
+export type LocaleId = "en" | "zh";
+
+export type WeaponId =
+  | "revolvers"
+  | "tojo_blades"
+  | "gas_crossbow"
+  | "sunlight_bomb"
+  | "silver_stake";
+
+export type ZoneId =
+  | "paris_notre_dame"
+  | "vatican_sanctuary"
+  | "transylvania_hub"
+  | "windmill_lab"
+  | "carriage_crypt"
+  | "castle_gallery"
+  | "dracula_spire";
+
+export type ActId =
+  | "act0_paris"
+  | "vatican"
+  | "act1_village"
+  | "act2_windmill"
+  | "act3_carriage"
+  | "act4_castle"
+  | "act5_spire";
+
+export type UpgradeTrack =
+  | "silver_firepower"
+  | "gadget_recharge"
+  | "coat_ward"
+  | "lunar_control";
+
+export interface UpgradeLevels {
+  silver_firepower: 1 | 2 | 3;
+  gadget_recharge: 1 | 2 | 3;
+  coat_ward: 1 | 2 | 3;
+  lunar_control: 1 | 2 | 3;
+}
+
+export interface EdgeWarnings {
+  left: number;
+  right: number;
+  back: number;
+  underfoot: number;
+}
+
+export interface SaveDataV1 {
+  version: 1;
+  currentAct: ActId;
+  completedActs: ActId[];
+  unlockedWeapons: WeaponId[];
+  activeWeapon: WeaponId;
+  primarySlot: WeaponId;
+  secondarySlot: WeaponId;
+  werewolfUnlocked: boolean;
+  lunarMedallionUnlocked: boolean;
+  essence: number;
+  upgrades: UpgradeLevels;
+  viewMode: ViewMode;
+  tpsPreset: TpsPreset;
+  locale: LocaleId;
+  muted: boolean;
+  reducedMotion: boolean;
+}
+#+end_example
+
+** Live EN / ZH Bilingual Architecture (=ts/i18n.ts=)
+
+- Mirrors =constantine_game/ts/i18n.ts=: every UI label, weapon name/stat, narration intertitle, confession line, dialogue beat, objective hint, and toast is keyed via typed string IDs with ={ en: string; zh: string }=.
+- *Strict ASCII Source Compliance*: All Chinese glyphs inside =ts/i18n.ts= and =ts/narration.ts= are stored as =\uXXXX= Unicode escape sequences (e.g., ="\u8303\u6d77\u8f9b"=), guaranteeing both =ts/*.ts= and built =docs/van_helsing_game/app.js= pass strict =charCodeAt(i) <= 127= validation while rendering crisp native Simplified Chinese in every browser.
+- Switching language (=G= or HUD toggle button) updates DOM overlays, active narration text, armory descriptions, and Canvas HUD headers on the very next frame without resetting gameplay state.
+
+** Persistence (=ts/storage.ts=)
+
+- Auto-saves =SaveDataV1= to =localStorage["van-helsing-3d-v1"]= on act completion, weapon unlock/loadout change, confession/mission completion, upgrade purchase, and viewMode/locale changes.
+- Validates and sanitizes parsed JSON so malformed or partial saves safely fall back to defaults without throwing.
+
+* Procedural Gothic Art and Web Audio Architecture
+
+- *Procedural Textures (=ts/textures3d.ts=)*: Offscreen =CanvasTexture= generators for rain-slicked Paris slate roofs, illuminated gothic stained-glass windows (Notre-Dame rose window & Vatican nave), weathered Transylvanian cobblestone, carved wooden confessional lattice, forged iron weapon racks, frozen blue Ice Mirror swirl, and blood-moon storm sky dome.
+- *Procedural 3D Character & Boss Rigs (=ts/models3d.ts=, =ts/locomotion3d.ts=)*:
+  - *Gabriel Van Helsing*: Sculpted wide-brim leather hat, billowing dark trenchcoat with animated trailing hem flaps, bandolier of silver stakes, and 2-bone IK stride boots.
+  - *Silver Moon Werewolf*: Articulated =2.3m= silver-grey wolf torso, digitigrade IK legs, snarling snout with glowing amber eyes, and extended clawed forearms.
+  - *Allies & Bosses*: Anna Valerious (crimson velvet coat + silver crossbow), Friar Carl (hooded abbey robe + brass gadget satchel), Cardinal Jinette (crimson vestments behind confessional grille), Mr. Hyde (hunched hulking belfry silhouette), Frankenstein's Monster (towering stitched silhouette with glowing chest coils), Vampire Brides (winged airborne rigs with glowing eyes), and Count Dracula / winged Hellbeast Dracula.
+- *Procedural Gothic Audio (=ts/audio3d.ts=)*: Pure Web Audio API (unlocked on first user gesture for iOS Safari):
+  - Spatialized SFX (using yaw-relative stereo panning from =pokemon_fight_fps/ts/audio3d.ts=): silver revolver crack, metallic Tojo blade whir, pneumatic gas crossbow rapid-fire clack + hiss, bright Sunlight Flash harmonic chime, heavy Silver Stake thud, werewolf transformation howl + claw rend, and midnight clocktower chimes (1 through 12).
+  - Zone Ambience & Score: Paris storm rain & thunder, Vatican cathedral reverberant organ drone, Transylvania cold mountain wind + minor gothic string pulse, and Castle Dracula storm choir crescendo.
+
+* Verification, Testing Strategy, and Phased Implementation Plan
+
+** Automated Headless Test Suite (=van_helsing_game/test_van_helsing_game.mjs=)
+
+Run via =npm run test:van_helsing_game= in Node without WebGL or browser dependencies:
+
+1. *Suite 1 - Build Sync & ASCII Purity*: Runs =node van_helsing_game/ts/build.mjs --check=, verifies zero non-ASCII bytes in =docs/van_helsing_game/app.js= and every =van_helsing_game/ts/*.ts=, and validates =docs/index.html= integration without breaking =constantine_game= assertions.
+2. *Suite 2 - Unified Dual-View Camera & Anti-Clip Math*: Verifies =V= toggles =fpv <-> tps=, smooth =viewBlend= interpolation (=0 -> 1= in =0.22s=), visibility hysteresis (=activeHeroGroup= vs =viewmodelGroup=), =close/normal/wide= presets, ADS FOV/distance lerp, Werewolf height/FOV scaling, and =resolveAntiClipCamera= collider pull-in.
+3. *Suite 3 - Vertical Pitch Aiming, Aerial Soft-Lock & 1P Edge Warnings*: Verifies =pitch= clamping (=[-0.78, +0.92]=), 3D soft-lock acquisition of elevated aerial Vampire Brides (=y=9m=) in both 1P and 3P, narrower ADS lock cone (=0.26 -> 0.14 rad=), and accurate 4-way =edgeWarnings= (=left/right/back/underfoot=) in 1P.
+4. *Suite 4 - Pre-Scene Narration Sequencing*: Verifies every act transition enters ="narration"= with the matching =NarrationId=, respects skip/advance input cleanly, and exposes non-empty EN and ZH copy.
+5. *Suite 5 - Act 0 Paris Notre-Dame & Mr. Hyde Boss*: Simulates Act 0 movement, belfry combat, Hyde state transitions (including =<50%= enrage), Hyde defeat, *Tojo Blades* unlock, and transition to Vatican Sanctuary.
+6. *Suite 6 - Vatican Sanctuary Confession, Briefing & Secret Armory*: Simulates Confessional Booth completion, Cardinal Jinette mission acceptance, Armory weapon rack inspection, Primary/Secondary loadout selection, *Gas Crossbow* grant, Gargoyle Target Dummy hit, and 4-track Hunter Essence upgrade math (costs, Lv3 cap, stat updates).
+7. *Suite 7 - Transylvania Acts 1-4 Walkthrough*: Deterministic simulation through Marishka aerial defeat (Act 1), Windmill Velkan + Monster rescue + Sunlight Flash Bomb (Act 2), Midnight Carriage + Werewolf Bite curse (Act 3), and Ice Portal + 3 Lightning Coils + Twin Brides + Silver Stake Launcher (Act 4).
+8. *Suite 8 - Act 5 Castle Dracula & Dual-View Werewolf Finale*: Verifies Phase 1 human damage, Phase 2 Hellbeast Dracula's *Immortal Shadow Aegis* blocking human weapons, *Silver Moon Werewolf* (=R=) + *Blood Moon Howl* (=F=) stripping Aegis, claw/pounce defeat, Phase 3 *12-Chime Midnight Cure Race* success (and friendly retry on timeout), and =victory_finale= + Lunar Medallion unlock.
+9. *Suite 9 - Live EN / ZH Localization Completeness*: Iterates all =i18n.ts= and =narration.ts= keys, verifying every key defines both non-empty English and decoded Chinese strings and toggles cleanly at runtime.
+10. *Suite 10 - Persistence & Headless Renderer Safety*: Verifies =storage.ts= save/load round-trip (including =viewMode=, =tpsPreset=, =locale=, loadout, and upgrades), corrupted JSON resilience, and headless =VanHelsingRenderer3D(null)= telemetry safety.
+
+** Manual Device & Playtest Checklist
+
+- [ ] Desktop Chrome/Safari (1280x800): Smooth 60 FPS, seamless =V= 1P <-> 3P blend mid-combat, crisp vertical pitch aiming against flying Brides, responsive mouse drag & optional Pointer Lock, clear gothic lighting.
+- [ ] iPhone Portrait (375x667) & Landscape (844x390): Zero HUD overlap, >= 56px thumb buttons within safe-area insets, smooth touch drag-to-pitch aiming, 1-tap =1P/3P= toggle, iOS Web Audio unlock on first tap.
+- [ ] Bilingual & Narrative Flow: Every scene displays its pre-scene narration card cleanly in EN and ZH; Vatican Confession, Mission Acceptance, and Armory Loadout Selection feel clear, atmospheric, and rewarding; Werewolf vs. Dracula finale plays smoothly in both 1P and 3P.
+
+** Three-Phase Implementation Roadmap
+
+1. *Phase 1 -- Playable Vertical Slice (MVP)*:
+   - Scaffold =van_helsing_game/= (=tsconfig.json=, =ts/build.mjs=, =web/index.html=, =web/style.css=) and register =typecheck/build/test:van_helsing_game= in =package.json=.
+   - Build =types.ts=, =i18n.ts= (EN/ZH), =narration.ts=, =camera3d.ts= (seamless 1P <-> 3P toggle + pitch + ADS + anti-clip), =viewmodel3d.ts= (3D Revolvers, Tojo Blades, Gas Crossbow), =locomotion3d.ts=, =textures3d.ts=, =models3d.ts=, =hud.ts= (reticle, 1P edge warnings, radar), =renderer3d.ts=, =storage.ts=, and =app.ts=.
+   - Implement *Act 0 Paris Notre-Dame vs. Mr. Hyde* and the complete *Vatican Sanctuary* (Confessional Booth, Cardinal Jinette Mission Briefing, Carl's 3D Secret Armory loadout rack, upgrade bench, and Gargoyle Test Dummy).
+   - Deliver initial =test_van_helsing_game.mjs= covering Suites 1-6, 9, and 10.
+   - *Exit Criteria*: =npm run typecheck:van_helsing_game= and =npm run test:van_helsing_game= pass; players can fight Hyde on Notre-Dame, confess & equip weapons in the Vatican, and switch freely between 1P and 3P in both desktop and mobile viewports.
+2. *Phase 2 -- Full Transylvania Campaign & Dual-View Werewolf Finale*:
+   - Expand =world.ts=, =narration.ts=, =game.ts=, =models3d.ts=, and =viewmodel3d.ts= with *Transylvania Village Hub* + *Acts 1-5* (Anna & Carl 3D allies, aerial Vampire Brides swoop AI, Windmill Lab & Frankenstein's Monster, Midnight Carriage & bite twist, Ice Mirror Portal & Lightning Coils, and *Act 5 Castle Dracula* with playable *Silver Moon Werewolf* 1P claws / 3P werewolf rig & *Midnight 12-Chime Cure Race*).
+   - Add *Sunlight Flash Bomb* and *Silver Stake Heavy Launcher*, post-game *Free Roam / Boss Replay* + *Lunar Medallion*, and complete Suites 7-8 in =test_van_helsing_game.mjs=.
+   - *Exit Criteria*: Deterministic end-to-end campaign playthrough (Act 0 -> Vatican -> Acts 1-5 -> Victory) and all 10 headless test suites pass cleanly.
+3. *Phase 3 -- Gothic Audio, Visual Polish & GitHub Pages Release*:
+   - Build =audio3d.ts= (spatialized weapon/monster SFX, rain/thunder, cathedral bells, gothic organ score, wolf howl) and enhance storm lightning flashes, stained-glass glows, blood-moon atmosphere, and reduced-motion ergonomics.
+   - Audit iPhone/iPad touch ergonomics and safe-area insets.
+   - Add the *Van Helsing: Shadow of Transylvania* launch card to =docs/index.html= (preserving =npm run test:constantine_game= compatibility) and run full =typecheck=, =build --check=, and =test= verification for both =van_helsing_game= and =constantine_game=.
+   - *Exit Criteria*: Production bundle in =docs/van_helsing_game/= is ASCII-clean, synced, and verified across desktop and mobile checklists.

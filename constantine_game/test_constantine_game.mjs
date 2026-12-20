@@ -50,12 +50,11 @@ function advanceAllDialogue(sim) {
     (m) => m[1]
   );
   assert.ok(cardMatches.length >= 2, "docs/index.html should list multiple games");
-  assert.equal(
-    cardMatches[cardMatches.length - 1],
-    "constantine_game/index.html",
-    "Constantine game card must be at the end of the list in docs/index.html"
+  assert.ok(
+    cardMatches.includes("constantine_game/index.html"),
+    "Constantine game card must be listed in docs/index.html"
   );
-  console.log("PASS 1: Build sync, ASCII check, and docs/index.html card ordering");
+  console.log("PASS 1: Build sync, ASCII check, and docs/index.html card presence");
 }
 
 // Suite 2: Movement, wall sliding, LA-only rubble gate, and world perimeter clamp
