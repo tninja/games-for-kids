@@ -428,6 +428,7 @@ export interface SaveDataV1 {
   muted: boolean;
   musicMuted: boolean;
   musicVolume: MusicVolumeId;
+  voiceEnabled: boolean;
   reducedMotion: boolean;
   confessed: boolean;
   missionAccepted: boolean;

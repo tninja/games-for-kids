@@ -1,5 +1,10 @@
 import { VanHelsingAudio3D } from "./audio3d";
 import {
+  VanHelsingSpeech3D,
+  formatNarrationSpeech,
+  getVanHelsingVoiceProfile
+} from "./speech3d";
+import {
   MUSIC_TRACKS,
   VanHelsingSoundtrack3D,
   getMusicTrackTitleKey,
@@ -68,6 +73,7 @@ export class VanHelsingApp {
   readonly renderer: VanHelsingRenderer3D;
   readonly audio = new VanHelsingAudio3D();
   readonly music = new VanHelsingSoundtrack3D();
+  readonly speech = new VanHelsingSpeech3D();
 
   private sceneCanvas: HTMLCanvasElement | null;
   private hudCanvas: HTMLCanvasElement | null;
@@ -111,6 +117,7 @@ export class VanHelsingApp {
   private lastBannerTheme: VanHelsingMusicTheme | null = null;
   private lastBannerEnraged = false;
   private chapterSelectOpen = false;
+  private lastSpokenKey = "";
 
   constructor() {
     this.sceneCanvas = el<HTMLCanvasElement>("scene3d");
@@ -131,10 +138,13 @@ export class VanHelsingApp {
         this.sim.muted = saved.muted;
         this.sim.musicMuted = saved.musicMuted;
         this.sim.musicVolume = saved.musicVolume;
+        this.sim.voiceEnabled = saved.voiceEnabled;
         this.audio.setMuted(saved.muted);
         this.music.setAudioMasterMuted(saved.muted);
         this.music.setMuted(saved.musicMuted);
         this.music.setVolumeScale(this.sim.musicVolumeMultiplier);
+        this.speech.setAudioMasterMuted(saved.muted);
+        this.speech.setEnabled(saved.voiceEnabled);
         const btnCont = el<HTMLButtonElement>("btnContinue");
         if (btnCont) btnCont.hidden = false;
       }
@@ -189,6 +199,62 @@ export class VanHelsingApp {
     this.sim.toggleLocale();
     this.persist();
     this.syncDom(true);
+  }
+
+  private toggleVoice(): void {
+    this.unlockSound();
+    this.sim.voiceEnabled = !this.sim.voiceEnabled;
+    this.speech.setEnabled(this.sim.voiceEnabled);
+    if (this.sim.voiceEnabled) {
+      this.lastSpokenKey = "";
+    }
+    this.persist();
+    this.syncDom(true);
+  }
+
+  private syncSpeech(force = false): void {
+    const sim = this.sim;
+    if (this.chapterSelectOpen || sim.phase === "title" || sim.phase === "explore" || sim.phase === "armory" || sim.phase === "victory_finale") {
+      if (this.lastSpokenKey) {
+        this.lastSpokenKey = "";
+        this.speech.stop();
+      }
+      return;
+    }
+
+    if (sim.phase === "narration" && sim.activeNarrationBeat) {
+      const key = `nar|${sim.activeNarrationBeat.id}|${sim.locale}`;
+      if (force || key !== this.lastSpokenKey) {
+        this.lastSpokenKey = key;
+        this.speech.speakNarration(sim.activeNarrationBeat, sim.locale, () => {
+          this.music.duck(3.2, 0.42);
+        });
+      }
+      return;
+    }
+
+    if (sim.phase === "confession" && sim.activeConfessionLine) {
+      const line = sim.activeConfessionLine;
+      const key = `conf|${line.index}|${sim.locale}`;
+      if (force || key !== this.lastSpokenKey) {
+        this.lastSpokenKey = key;
+        this.speech.speak(line.speaker, line.text, sim.locale, () => {
+          this.music.duck(2.6, 0.42);
+        });
+      }
+      return;
+    }
+
+    if (sim.phase === "dialogue" && sim.activeDialogueLine) {
+      const line = sim.activeDialogueLine;
+      const key = `dlg|${line.speaker}|${line.text}|${sim.locale}`;
+      if (force || key !== this.lastSpokenKey) {
+        this.lastSpokenKey = key;
+        this.speech.speak(line.speaker, line.text, sim.locale, () => {
+          this.music.duck(2.4, 0.45);
+        });
+      }
+    }
   }
 
   private handleResize(): void {
@@ -257,6 +323,10 @@ export class VanHelsingApp {
       this.keys.add(ev.code);
       if (ev.code === "KeyG") {
         this.toggleLanguage();
+        return;
+      }
+      if (ev.code === "KeyT") {
+        this.toggleVoice();
         return;
       }
       if (ev.code === "KeyM") {
@@ -504,6 +574,8 @@ export class VanHelsingApp {
       else this.sim.startNewGame();
       this.music.setAudioMasterMuted(this.sim.muted);
       this.music.setMuted(this.sim.musicMuted);
+      this.speech.setAudioMasterMuted(this.sim.muted);
+      this.speech.setEnabled(this.sim.voiceEnabled);
       this.syncDom(true);
     });
 
@@ -643,11 +715,32 @@ export class VanHelsingApp {
       this.syncDom(true);
     });
 
+    for (const id of [
+      "btnVoiceToggle",
+      "btnNarrationVoice",
+      "btnConfessionVoice",
+      "btnDialogueVoice"
+    ]) {
+      el<HTMLButtonElement>(id)?.addEventListener("click", () => this.toggleVoice());
+    }
+
+    el<HTMLButtonElement>("btnNarrationReplay")?.addEventListener("click", () => {
+      this.unlockSound();
+      if (!this.sim.voiceEnabled) {
+        this.sim.voiceEnabled = true;
+        this.speech.setEnabled(true);
+        this.persist();
+      }
+      this.syncSpeech(true);
+      this.syncDom(true);
+    });
+
     el<HTMLButtonElement>("btnAudioMute")?.addEventListener("click", () => {
       this.unlockSound();
       this.sim.muted = !this.sim.muted;
       this.audio.setMuted(this.sim.muted);
       this.music.setAudioMasterMuted(this.sim.muted);
+      this.speech.setAudioMasterMuted(this.sim.muted);
       this.persist();
       this.syncDom(true);
     });
@@ -1111,6 +1204,7 @@ export class VanHelsingApp {
       sim.muted ? 1 : 0,
       sim.musicMuted ? 1 : 0,
       sim.musicVolume,
+      sim.voiceEnabled ? 1 : 0,
       this.musicBannerTimer > 0 ? this.lastBannerTheme + (this.lastBannerEnraged ? "!" : "") : "",
       this.chapterSelectOpen ? 1 : 0,
       this.csMouseMode ? 1 : 0,
@@ -1294,6 +1388,11 @@ export class VanHelsingApp {
           ? "bgmVolLoud"
           : "bgmVolNormal";
     setText("btnMusicVol", tr(loc, bgmVolKey));
+    const voiceLabel = tr(loc, sim.voiceEnabled ? "voiceOn" : "voiceOff");
+    for (const vid of ["btnVoiceToggle", "btnNarrationVoice", "btnConfessionVoice", "btnDialogueVoice"]) {
+      setText(vid, voiceLabel);
+    }
+    setText("btnNarrationReplay", tr(loc, "btnReplayVoice"));
     setText("btnAudioMute", tr(loc, sim.muted ? "audioOff" : "audioOn"));
 
     // Atmospheric Gothic "Now Playing" Movement Ribbon
@@ -1423,6 +1522,8 @@ export class VanHelsingApp {
       setText("btnFreeRoamVatican", tr(loc, "btnFreeRoamVatican"));
       setText("btnReplayParis", tr(loc, "btnReplayParis"));
     }
+
+    this.syncSpeech(false);
   }
 }
 
@@ -1477,9 +1578,12 @@ export {
   VanHelsingRenderer3D,
   VanHelsingSimulation,
   VanHelsingSoundtrack3D,
+  VanHelsingSpeech3D,
   computeDualViewCameraPose,
   createDefaultSaveData,
+  formatNarrationSpeech,
   getMusicTrackTitleKey,
+  getVanHelsingVoiceProfile,
   parseSaveData,
   resolveAntiClipCamera,
   resolveMusicTheme,

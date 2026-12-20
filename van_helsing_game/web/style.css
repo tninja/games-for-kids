@@ -454,7 +454,7 @@ h2 {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
-  max-width: 310px;
+  max-width: 390px;
   pointer-events: auto;
 }
 
@@ -545,7 +545,7 @@ h2 {
 
 .music-ribbon {
   position: absolute;
-  top: max(106px, calc(env(safe-area-inset-top) + 98px));
+  top: max(126px, calc(env(safe-area-inset-top) + 118px));
   right: max(12px, env(safe-area-inset-right));
   max-width: min(340px, 82vw);
   font-family: "Georgia", system-ui, sans-serif;

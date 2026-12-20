@@ -182,6 +182,7 @@ export class VanHelsingSimulation {
   muted = false;
   musicMuted = false;
   musicVolume: MusicVolumeId = "normal";
+  voiceEnabled = true;
   reducedMotion = false;
   ward = 100;
   maxWard = 100;
@@ -1093,6 +1094,7 @@ export class VanHelsingSimulation {
     this.muted = save.muted;
     this.musicMuted = save.musicMuted;
     this.musicVolume = save.musicVolume;
+    this.voiceEnabled = save.voiceEnabled;
     this.reducedMotion = save.reducedMotion;
     this.confessed = save.confessed;
     this.missionAccepted = save.missionAccepted;
@@ -1146,6 +1148,7 @@ export class VanHelsingSimulation {
       muted: this.muted,
       musicMuted: this.musicMuted,
       musicVolume: this.musicVolume,
+      voiceEnabled: this.voiceEnabled,
       reducedMotion: this.reducedMotion,
       confessed: this.confessed,
       missionAccepted: this.missionAccepted,

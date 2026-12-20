@@ -58,6 +58,7 @@ var __VanHelsing3DGame = (() => {
     VanHelsingRenderer3D: () => VanHelsingRenderer3D,
     VanHelsingSimulation: () => VanHelsingSimulation,
     VanHelsingSoundtrack3D: () => VanHelsingSoundtrack3D,
+    VanHelsingSpeech3D: () => VanHelsingSpeech3D,
     WEAPON_ORDER: () => WEAPON_ORDER,
     WEAPON_RACKS: () => WEAPON_RACKS,
     WEAPON_SPECS: () => WEAPON_SPECS,
@@ -68,7 +69,9 @@ var __VanHelsing3DGame = (() => {
     ZONE_BOUNDS: () => ZONE_BOUNDS,
     computeDualViewCameraPose: () => computeDualViewCameraPose,
     createDefaultSaveData: () => createDefaultSaveData,
+    formatNarrationSpeech: () => formatNarrationSpeech,
     getMusicTrackTitleKey: () => getMusicTrackTitleKey,
+    getVanHelsingVoiceProfile: () => getVanHelsingVoiceProfile,
     parseSaveData: () => parseSaveData,
     resolveAntiClipCamera: () => resolveAntiClipCamera,
     resolveMusicTheme: () => resolveMusicTheme,
@@ -277,6 +280,466 @@ var __VanHelsing3DGame = (() => {
             this.playTone(146.83, 220, 0.55, "sine", 0.18);
             break;
         }
+      }
+    }
+  };
+
+  // van_helsing_game/ts/i18n.ts
+  var UI_STRINGS = {
+    titlePill: { en: "3D DUAL-VIEW FPS/TPS ACTION RPG - COMPLETE 2004 CAMPAIGN", zh: "3D \u53CC\u89C6\u89D2\u52A8\u4F5C\u5C04\u51FB RPG \xB7 2004 \u7535\u5F71\u5B8C\u6574\u4E3B\u7EBF\u7248" },
+    titleHeading: { en: "Van Helsing: Shadow of Transylvania", zh: "\u8303\u6D77\u8F9B\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u4E4B\u5F71" },
+    titleLead: { en: "Battle Mr. Hyde atop rain-lashed Notre-Dame, confess to Cardinal Jinette and gear up inside Friar Carl's Vatican Secret Armory, then ride to Transylvania alongside Anna Valerious to face Vampire Brides, Velkan, Frankenstein's Windmill, the Ice Mirror Portal, and transform into the Silver Moon Werewolf against Hellbeast Dracula! Press V anytime for smooth 1P/3P dual-view switching.", zh: "\u5728\u66B4\u96E8\u4E4B\u591C\u7684\u5DF4\u9ECE\u5723\u6BCD\u9662\u949F\u697C\u8FCE\u6218\u6D77\u5FB7\u5148\u751F\uFF0C\u524D\u5F80\u68B5\u8482\u5188\u5723\u6BBF\u5FCF\u6094\u5E76\u6B65\u5165\u4FEE\u9053\u58EB\u5361\u5C14\u7684\u5730\u4E0B\u79D8\u5BC6\u6B66\u5668\u5E93\u9009\u88C5\u5F3A\u5316\uFF1B\u968F\u540E\u4E0E\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF\u5E76\u80A9\u6DF1\u5165\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\uFF0C\u8FCE\u6218\u5438\u8840\u9B3C\u65B0\u5A18\u3001\u72FC\u4EBA\u7EF4\u5C14\u574E\u3001\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u4E0E\u51B0\u955C\u57CE\u5821\uFF0C\u6700\u7EC8\u5728\u8840\u6708\u5854\u5C16\u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\u5927\u6218\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9\uFF01\u968F\u65F6\u6309 V \u952E\u5E73\u6ED1\u5207\u6362\u7B2C\u4E00\u4EBA\u79F0\u4E0E\u7B2C\u4E09\u4EBA\u79F0\u53CC\u89C6\u89D2\u3002" },
+    titleControlsDesktop: { en: "Desktop: WASD/Arrows move, Click screen for CS mouse aim (Esc unlocks), Left-Click/Space Fire or Claw Combo, Right-Click/Shift ADS or Werewolf Pounce, V toggle 1P/3P, Wheel/1-5 Weapons, F Grapple / Sunlight Flash / Blood Moon Howl, R Silver Moon Werewolf Transform, C 3P distance, [/] Sens, E Interact, H Hint, M Music, G EN/ZH.", zh: "\u684C\u9762\u7AEF\uFF1AWASD / \u65B9\u5411\u952E\u79FB\u52A8\uFF0C\u70B9\u51FB\u753B\u9762\u5F00\u542F CS \u9F20\u6807\u81EA\u7531\u7784\u51C6\u8F6C\u5411\uFF08Esc \u91CA\u653E\u5149\u6807\uFF09\uFF0C\u5DE6\u952E/\u7A7A\u683C\u5F00\u706B\u6216\u72FC\u4EBA\u8FDE\u722A\uFF0C\u53F3\u952E/Shift \u7CBE\u51C6\u7784\u51C6\u6216\u72FC\u4EBA\u731B\u6251\uFF0CV \u4E00\u952E\u5207\u6362 1P/3P \u53CC\u89C6\u89D2\uFF0C\u6EDA\u8F6E/1-5 \u5207\u6B66\u5668\uFF0CF \u6293\u94A9/\u65E5\u708E\u95EA\u5149\u5F39/\u8840\u6708\u6012\u568E\uFF0CR \u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\uFF0CC \u8C03 3P \u8FDC\u8FD1\uFF0C[/] \u8C03\u7075\u654F\u5EA6\uFF0CE \u4EA4\u4E92\uFF0CH \u6307\u5F15\uFF0CM \u97F3\u4E50\uFF0CG \u4E2D\u82F1\u6587\u3002" },
+    titleControlsTouch: { en: "Touch: Left joystick moves, right drag aims yaw & vertical pitch, right buttons control Fire/Claw, ADS/Pounce, 1P/3P View, Swap, Howl/Flash, Werewolf [R], Hint, and Use.", zh: "\u89E6\u5C4F\u7AEF\uFF1A\u5DE6\u4E0B\u6447\u6746\u79FB\u52A8\uFF0C\u53F3\u4FA7\u6ED1\u52A8\u81EA\u7531\u6C34\u5E73\u4E0E\u4E0A\u4E0B\u7784\u51C6\uFF0C\u53F3\u4E0B\u6309\u94AE\u63A7\u5236\u5F00\u706B/\u5229\u722A\u3001\u7784\u51C6/\u731B\u6251\u30011P/3P \u89C6\u89D2\u3001\u6362\u67AA\u3001\u95EA\u5149/\u6012\u568E\u3001\u53D8\u8EAB\u72FC\u4EBA [R]\u3001\u6307\u5F15\u4E0E\u4EA4\u4E92\u3002" },
+    btnContinue: { en: "Continue Hunt", zh: "\u7EE7\u7EED\u4E0A\u6B21\u730E\u9B54\u5B58\u6863" },
+    btnStart: { en: "Begin Complete Campaign", zh: "\u5F00\u542F\u5B8C\u6574\u730E\u9B54\u6218\u5F79" },
+    narrationContinue: { en: "Continue", zh: "\u7EE7\u7EED\u8FDB\u5165\u573A\u666F" },
+    narrationSkipHint: { en: "Space / Enter / Click to continue", zh: "\u6309 \u7A7A\u683C / \u56DE\u8F66 / \u70B9\u51FB \u7EE7\u7EED" },
+    statWard: { en: "HUNTER WARD", zh: "\u730E\u9B54\u62A4\u76FE" },
+    statDrum: { en: "BOLT DRUM", zh: "\u8FDE\u53D1\u5F29\u5F39\u9F13" },
+    statLunar: { en: "BLOOD MOON", zh: "\u8840\u6708\u72FC\u4EBA\u69FD" },
+    statWerewolfTime: { en: "WEREWOLF FORM", zh: "\u94F6\u6708\u72FC\u4EBA\u5F62\u6001" },
+    lunarReadyTag: { en: "READY [R]", zh: "\u5C31\u7EEA [R]" },
+    zoneParis: { en: "PARIS: NOTRE-DAME", zh: "\u5DF4\u9ECE \xB7 \u5723\u6BCD\u9662\u949F\u697C" },
+    zoneVatican: { en: "VATICAN SANCTUARY", zh: "\u68B5\u8482\u5188\u79D8\u5BC6\u5723\u6BBF" },
+    zoneTransylvania: { en: "TRANSYLVANIA VILLAGE", zh: "\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6751\u5E84" },
+    zoneWindmill: { en: "FRANKENSTEIN WINDMILL", zh: "\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u5B9E\u9A8C\u5BA4" },
+    zoneCarriage: { en: "MIDNIGHT GORGE", zh: "\u5348\u591C\u5CE1\u8C37\u9A6C\u8F66\u9669\u9053" },
+    zoneCastle: { en: "CASTLE ICE GALLERY", zh: "\u5FB7\u53E4\u62C9\u57CE\u5821\u51B0\u955C\u957F\u5ECA" },
+    zoneSpire: { en: "CASTLE DRACULA SPIRE", zh: "\u5FB7\u53E4\u62C9\u57CE\u5821\u8840\u6708\u5854\u5C16" },
+    essenceLabel: { en: "ESSENCE", zh: "\u730E\u9B54\u7CBE\u534E" },
+    viewFpv: { en: "View: 1P (V)", zh: "\u89C6\u89D2: \u7B2C\u4E00\u4EBA\u79F0 (V)" },
+    viewTps: { en: "View: 3P (V)", zh: "\u89C6\u89D2: \u7B2C\u4E09\u4EBA\u79F0 (V)" },
+    camClose: { en: "3P: Close (C)", zh: "\u5C3E\u968F: \u8FD1\u8DDD (C)" },
+    camNormal: { en: "3P: Normal (C)", zh: "\u5C3E\u968F: \u6807\u51C6 (C)" },
+    camWide: { en: "3P: Wide (C)", zh: "\u5C3E\u968F: \u5E7F\u89D2 (C)" },
+    mouseCsAim: { en: "Mouse: CS Aim (L)", zh: "\u9F20\u6807: CS\u7784\u51C6 (L)" },
+    csLockPrompt: { en: "Click screen for Counter-Strike Mouse Aim (Esc to free cursor)", zh: "\u70B9\u51FB\u753B\u9762\u5F00\u542F CS \u9F20\u6807\u81EA\u7531\u8F6C\u5411\u7784\u51C6\uFF08\u6309 Esc \u91CA\u653E\u5149\u6807\uFF09" },
+    csLockedBadge: { en: "CS MOUSE AIM ACTIVE - ESC TO UNLOCK", zh: "CS \u9F20\u6807\u81EA\u7531\u7784\u51C6\u5DF2\u5F00\u542F \xB7 \u6309 Esc \u91CA\u653E\u5149\u6807" },
+    btnInspect3D: { en: "Inspect 3D", zh: "3D \u7279\u5199\u68C0\u89C6" },
+    mouseDrag: { en: "Mouse: Drag", zh: "\u9F20\u6807: \u62D6\u62FD" },
+    mouseLocked: { en: "Mouse: Locked", zh: "\u9F20\u6807: \u9501\u5B9A" },
+    sensLow: { en: "Sens: Low", zh: "\u7075\u654F\u5EA6: \u4F4E" },
+    sensMed: { en: "Sens: Med", zh: "\u7075\u654F\u5EA6: \u4E2D" },
+    sensHigh: { en: "Sens: High", zh: "\u7075\u654F\u5EA6: \u9AD8" },
+    musicOn: { en: "Music: On (M)", zh: "\u97F3\u4E50: \u5F00 (M)" },
+    musicOff: { en: "Music: Off (M)", zh: "\u97F3\u4E50: \u5173 (M)" },
+    bgmVolSoft: { en: "BGM: 50%", zh: "\u97F3\u91CF: 50%" },
+    bgmVolNormal: { en: "BGM: 75%", zh: "\u97F3\u91CF: 75%" },
+    bgmVolLoud: { en: "BGM: 100%", zh: "\u97F3\u91CF: 100%" },
+    nowPlayingPrefix: { en: "NOW PLAYING", zh: "\u6B63\u5728\u6F14\u594F" },
+    trackTitle: { en: "Overture: Shadow of Transylvania", zh: "\u5E8F\u66F2\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u4E4B\u5F71" },
+    trackParisProwl: { en: "Nocturne: Storm Over Notre-Dame", zh: "\u591C\u66F2\uFF1A\u5DF4\u9ECE\u5723\u6BCD\u9662\u98CE\u66B4" },
+    trackParisHyde: { en: "Allegro: Clash With Mr. Hyde", zh: "\u5FEB\u677F\uFF1A\u949F\u697C\u6FC0\u6218\u6D77\u5FB7\u5148\u751F" },
+    trackParisHydeEnraged: { en: "Furioso: Wrath of Mr. Hyde (152 BPM)", zh: "\u72C2\u66B4\u4E50\u7AE0\uFF1A\u6D77\u5FB7\u4E4B\u6012\uFF08152 BPM\uFF09" },
+    trackVaticanNave: { en: "Sanctus: Pipe Organ of St. Peter's", zh: "\u5723\u548F\uFF1A\u5723\u5F7C\u5F97\u5927\u6559\u5802\u7BA1\u98CE\u7434" },
+    trackConfession: { en: "Miserere: Whisper in the Confessional", zh: "\u5FCF\u6094\u66F2\uFF1A\u5723\u6BBF\u6728\u683C\u4F4E\u8BED" },
+    trackArmory: { en: "Scherzo: Friar Carl's Clockwork Armory", zh: "\u8C10\u8C11\u66F2\uFF1A\u5361\u5C14\u7684\u53D1\u6761\u79D8\u5BC6\u6B66\u5668\u5E93" },
+    trackVillage: { en: "Elegy: Mist of Transylvania", zh: "\u633D\u6B4C\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u8FF7\u96FE" },
+    trackBrides: { en: "Presto: Swoop of the Vampire Brides", zh: "\u6025\u677F\uFF1A\u5438\u8840\u9B3C\u65B0\u5A18\u7A7A\u88AD" },
+    trackCastle: { en: "Requiem: Castle of the Ice Mirror", zh: "\u5B89\u9B42\u66F2\uFF1A\u51B0\u955C\u57CE\u5821\u957F\u5ECA" },
+    trackDracula: { en: "Finale Furioso: Blood Moon Werewolf vs. Dracula", zh: "\u8840\u6708\u7EC8\u7AE0\uFF1A\u94F6\u6708\u72FC\u4EBA\u5927\u6218\u5FB7\u53E4\u62C9" },
+    trackDraculaCure: { en: "Presto: Twelve Chimes of Midnight (162 BPM)", zh: "\u6781\u901F\u7EC8\u7AE0\uFF1A\u5348\u591C\u5341\u4E8C\u58F0\u949F\u9E23\u7ADE\u901F" },
+    trackVictory: { en: "Finale: Dawn Over the Carpathians", zh: "\u7EC8\u7AE0\uFF1A\u5580\u5C14\u5DF4\u9621\u7834\u6653\u53F7\u89D2" },
+    voiceOn: { en: "Voice: On (T)", zh: "\u8BED\u97F3\u6717\u8BFB: \u5F00 (T)" },
+    voiceOff: { en: "Voice: Off (T)", zh: "\u8BED\u97F3\u6717\u8BFB: \u5173 (T)" },
+    btnReplayVoice: { en: "Replay Voice", zh: "\u91CD\u8BFB\u65C1\u767D" },
+    audioOn: { en: "Audio: On", zh: "\u97F3\u6548: \u5F00" },
+    audioOff: { en: "Audio: Off", zh: "\u97F3\u6548: \u5173" },
+    btnHint: { en: "Hint (H)", zh: "\u6307\u5F15 (H)" },
+    langSwitchBtn: { en: "\u4E2D\u6587 / EN", zh: "EN / \u4E2D\u6587" },
+    confessionPill: { en: "VATICAN CONFESSIONAL BOOTH - SACRAMENT OF PENANCE", zh: "\u68B5\u8482\u5188\u5723\u6BBF\u5FCF\u6094\u5BA4 \xB7 \u544A\u89E3\u5723\u4E8B" },
+    confessionNext: { en: "Continue Confession", zh: "\u7EE7\u7EED\u544A\u89E3" },
+    confessionFinish: { en: "Receive Absolution", zh: "\u9886\u53D7\u5BBD\u6055\u5E76\u8D77\u8EAB" },
+    dialogueHint: { en: "Space / Enter / Click to continue", zh: "\u6309 \u7A7A\u683C / \u56DE\u8F66 / \u70B9\u51FB \u7EE7\u7EED" },
+    dialogueNext: { en: "Continue", zh: "\u7EE7\u7EED" },
+    armoryPill: { en: "FRIAR CARL'S SECRET ARMORY & FIELD WORKSHOP", zh: "\u4FEE\u9053\u58EB\u5361\u5C14\u7684\u79D8\u5BC6\u6B66\u5668\u5E93\u4E0E\u91CE\u5916\u5DE5\u574A" },
+    armoryHeading: { en: "Select Weapons & Upgrade Arsenal", zh: "\u6B66\u5668\u5E93\u9009\u88C5\u4E0E\u730E\u9B54\u5F3A\u5316" },
+    armoryLead: { en: "Inspect all five iconic weapons, choose your Primary and Secondary combat slots, claim unlocked inventions, and invest Hunter Essence into steampunk & lunar upgrades.", zh: "\u68C0\u89C6\u5168\u90E8\u4E94\u6B3E\u7535\u5F71\u6807\u5FD7\u6027\u730E\u9B54\u6B66\u5668\uFF0C\u81EA\u7531\u8BBE\u5B9A\u4E3B/\u526F\u6218\u6597\u6B66\u5668\u69FD\u4F4D\uFF0C\u9886\u53D6\u65B0\u89E3\u9501\u7684\u5723\u94F6\u53D1\u660E\uFF0C\u5E76\u6D88\u8017\u730E\u9B54\u7CBE\u534E\u5F3A\u5316\u84B8\u6C7D\u670B\u514B\u4E0E\u94F6\u6708\u5C5E\u6027\u3002" },
+    armoryEssencePrefix: { en: "Hunter Essence", zh: "\u5F53\u524D\u730E\u9B54\u7CBE\u534E" },
+    armoryLoadoutTitle: { en: "Active Loadout", zh: "\u5F53\u524D\u643A\u5E26\u914D\u7F6E" },
+    armoryPrimaryLabel: { en: "PRIMARY SLOT", zh: "\u4E3B\u6B66\u5668\u69FD" },
+    armorySecondaryLabel: { en: "SECONDARY SLOT", zh: "\u526F\u6B66\u5668\u69FD" },
+    armoryWeaponsHeader: { en: "Secret Armory Weapon Racks", zh: "\u79D8\u5BC6\u6B66\u5668\u5E93\u6B66\u5668\u67B6" },
+    armoryUpgradesHeader: { en: "Carl's Steampunk & Lunar Upgrades", zh: "\u5361\u5C14\u84B8\u6C7D\u670B\u514B\u4E0E\u94F6\u6708\u5F3A\u5316" },
+    btnClaimWeapon: { en: "Claim & Equip", zh: "\u9886\u53D6\u5E76\u88C5\u5907" },
+    btnSetPrimary: { en: "Set Primary", zh: "\u8BBE\u4E3A\u4E3B\u6B66\u5668" },
+    btnSetSecondary: { en: "Set Secondary", zh: "\u8BBE\u4E3A\u526F\u6B66\u5668" },
+    btnEquipNow: { en: "Equip Active", zh: "\u7ACB\u5373\u624B\u6301" },
+    badgeEquipped: { en: "EQUIPPED", zh: "\u624B\u6301\u4E2D" },
+    badgeBlueprint: { en: "UNLOCK IN CAMPAIGN", zh: "\u4E3B\u7EBF\u63A8\u8FDB\u89E3\u9501" },
+    badgeLocked: { en: "LOCKED", zh: "\u672A\u89E3\u9501" },
+    upgradeMax: { en: "MAX LEVEL", zh: "\u5DF2\u6EE1\u7EA7" },
+    upgradeToPrefix: { en: "Upgrade Lv", zh: "\u5F3A\u5316\u81F3 Lv" },
+    btnCloseArmory: { en: "Return to Battle", zh: "\u8FD4\u56DE\u6218\u573A\u5927\u5385" },
+    victoryPill: { en: "CAMPAIGN COMPLETE - COUNT DRACULA VANQUISHED!", zh: "\u5168\u4E3B\u7EBF\u901A\u5173 \xB7 \u5FB7\u53E4\u62C9\u4F2F\u7235\u7070\u98DE\u70DF\u706D\uFF01" },
+    victoryHeading: { en: "Dawn Breaks Over Transylvania!", zh: "\u5580\u5C14\u5DF4\u9621\u8FCE\u6765\u7834\u6653\u9ECE\u660E\uFF01" },
+    victoryLead: { en: "Count Dracula has turned to silver ash, the Valerious curse is broken, and the Cure Serum purged your blood before midnight's 12th chime! The Lunar Medallion is now unlocked -- freely transform into the Silver Moon Werewolf in Free Roam or Boss Replay!", zh: "\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9\u5316\u4F5C\u94F6\u7070\u6D88\u6563\uFF0C\u74E6\u52D2\u91CC\u4E4C\u65AF\u5BB6\u65CF\u56DB\u767E\u5E74\u7684\u8BC5\u5492\u5F7B\u5E95\u89E3\u9664\uFF0C\u4F60\u5728\u5348\u591C\u5341\u4E8C\u58F0\u949F\u9E23\u524D\u6210\u529F\u6CE8\u5C04\u4E86\u89E3\u836F\uFF01\u94F6\u6708\u5FBD\u7AE0\u73B0\u5DF2\u89E3\u9501\u2014\u2014\u53EF\u5728\u81EA\u7531\u63A2\u7D22\u6216\u4EFB\u610F Boss \u91CD\u6218\u4E2D\u968F\u65F6\u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\uFF01" },
+    btnFreeRoamHub: { en: "Free Roam Transylvania (Lunar Medallion)", zh: "\u81EA\u7531\u63A2\u7D22\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\uFF08\u94F6\u6708\u5FBD\u7AE0\uFF09" },
+    btnReplayDracula: { en: "Boss Replay: Werewolf vs. Dracula", zh: "Boss \u91CD\u6218\uFF1A\u72FC\u4EBA\u5927\u6218\u5FB7\u53E4\u62C9" },
+    btnFreeRoamVatican: { en: "Visit Vatican Secret Armory", zh: "\u8FD4\u56DE\u68B5\u8482\u5188\u79D8\u5BC6\u6B66\u5668\u5E93" },
+    btnReplayParis: { en: "Replay Paris vs. Mr. Hyde", zh: "\u91CD\u6218\u5DF4\u9ECE\u5723\u6BCD\u9662\u6D77\u5FB7\u5148\u751F" },
+    touchUse: { en: "USE", zh: "\u4EA4\u4E92" },
+    touchHint: { en: "HINT", zh: "\u6307\u5F15" },
+    touchView: { en: "1P/3P", zh: "\u89C6\u89D2" },
+    touchWeapon: { en: "SWAP", zh: "\u6362\u67AA" },
+    touchAds: { en: "ADS", zh: "\u7784\u51C6" },
+    touchPounce: { en: "POUNCE", zh: "\u731B\u6251" },
+    touchFire: { en: "FIRE", zh: "\u5F00\u706B" },
+    touchClaw: { en: "CLAW", zh: "\u5229\u722A" },
+    touchGrapple: { en: "HOOK", zh: "\u6293\u94A9" },
+    touchFlash: { en: "FLASH", zh: "\u95EA\u5149" },
+    touchHowl: { en: "HOWL", zh: "\u6012\u568E" },
+    touchWolf: { en: "WOLF [R]", zh: "\u72FC\u4EBA [R]" },
+    weaponRevolversName: { en: "Dual Silver Revolvers", zh: "\u53CC\u94F6\u5DE6\u8F6E\u624B\u67AA" },
+    weaponRevolversDesc: { en: "Balanced silver rounds with crisp 1.65x ADS weak-point precision and steady Lunar charge.", zh: "\u53EF\u9760\u7684\u4E2D\u7A0B\u5723\u94F6\u5DE6\u8F6E\uFF0C\u4E3E\u67AA\u7CBE\u51C6\u7784\u51C6\u53EF\u6253\u51FA 1.65 \u500D\u5F31\u70B9\u66B4\u51FB\u5E76\u7A33\u5B9A\u79EF\u6512\u8840\u6708\u80FD\u91CF\u3002" },
+    weaponTojoName: { en: "Tojo Spinning Saw-Blades", zh: "\u952F\u9F7F\u56DE\u65CB\u5203" },
+    weaponTojoDesc: { en: "Razor iron boomerang discs that cleave armored brutes (Hyde & Velkan) on outbound and return.", zh: "\u9AD8\u901F\u65CB\u8F6C\u7684\u7CBE\u94C1\u952F\u9F7F\u56DE\u65CB\u5203\uFF0C\u53BB\u7A0B\u4E0E\u56DE\u7A0B\u5747\u53EF\u6495\u88C2\u91CD\u7532\u602A\u7269\uFF08\u6D77\u5FB7\u4E0E\u7EF4\u5C14\u574E\uFF09\u3002" },
+    weaponCrossbowName: { en: "Automatic Gas Crossbow", zh: "\u5168\u81EA\u52A8\u6C14\u4F53\u8FDE\u53D1\u5F29" },
+    weaponCrossbowDesc: { en: "Carl's iconic 24-bolt steampunk rotary drum crossbow built to suppress swooping Vampire Brides.", zh: "\u5361\u5C14\u4EE3\u8868\u4F5C\uFF1A24 \u77E2\u65CB\u8F6C\u5F39\u9F13\u6C14\u4F53\u8FDE\u53D1\u5F29\uFF0C\u6781\u9AD8\u5C04\u901F\u4E13\u514B\u7A7A\u4E2D\u4FEF\u51B2\u7684\u5438\u8840\u9B3C\u65B0\u5A18\u3002" },
+    weaponSunlightName: { en: "Sunlight Flash Bomb", zh: "\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39" },
+    weaponSunlightDesc: { en: "Blinding daylight burst + solar burn; grounds flying vampires for 4s and clears Brood swarms (Key 4 or F).", zh: "\u91CA\u653E\u767D\u663C\u7EA7\u65E5\u708E\u7206\u95EA\u4E0E\u6301\u7EED\u707C\u70E7\uFF0C\u77AC\u95F4\u51FB\u843D\u7A7A\u4E2D\u5438\u8840\u9B3C\u7729\u6655 4 \u79D2\u5E76\u6E05\u626B\u5E7C\u8760\u7FA4\uFF08\u6309 4 \u6216 F\uFF09\u3002" },
+    weaponStakeName: { en: "Silver Stake Heavy Launcher", zh: "\u94F6\u8D28\u5723\u6869\u91CD\u67AA" },
+    weaponStakeDesc: { en: "Heavy piercing silver stakes with 1.85x ADS crits; shatters Lightning Coils and pierces Count Dracula's cloak.", zh: "\u9AD8\u7A7F\u900F\u91CD\u578B\u94F6\u8D28\u5723\u6869\uFF0C\u4E3E\u67AA\u5F31\u70B9 1.85 \u500D\u66B4\u51FB\uFF0C\u4E13\u7834\u96F7\u7535\u5B75\u5316\u7EBF\u5708\u4E0E\u5FB7\u53E4\u62C9\u6697\u5F71\u62AB\u98CE\u3002" },
+    weaponWerewolfName: { en: "Silver Moon Werewolf Claws", zh: "\u94F6\u6708\u72FC\u4EBA\u5229\u722A" },
+    upgradeFirepowerTitle: { en: "Silver Firepower", zh: "\u5723\u94F6\u706B\u529B" },
+    upgradeFirepowerDesc: { en: "Boosts all 5 weapons and Silver Moon Werewolf claw combo damage.", zh: "\u5168\u9762\u63D0\u5347\u5168\u90E8\u4E94\u6B3E\u730E\u9B54\u6B66\u5668\u4E0E\u94F6\u6708\u72FC\u4EBA\u5229\u722A\u8FDE\u51FB\u4F24\u5BB3\u3002" },
+    upgradeGadgetTitle: { en: "Steampunk Mechanics", zh: "\u84B8\u6C7D\u673A\u68B0\u8C03\u6821" },
+    upgradeGadgetDesc: { en: "Speeds up crossbow reload, adds +6 bolts/drum, and widens Sunlight Flash radius & cooldown.", zh: "\u52A0\u5FEB\u8FDE\u53D1\u5F29\u6362\u5F39\u901F\u5EA6\u3001\u6269\u5927\u65CB\u8F6C\u5F39\u9F13\u5BB9\u91CF\uFF0C\u5E76\u7F29\u77ED\u65E5\u708E\u95EA\u5149\u5F39\u51B7\u5374\u4E0E\u6269\u5927\u7206\u70B8\u534A\u5F84\u3002" },
+    upgradeWardTitle: { en: "Hunter Coat Ward", zh: "\u730E\u9B54\u98CE\u8863\u7ED3\u754C" },
+    upgradeWardDesc: { en: "Raises maximum Hunter Ward and accelerates out-of-combat recovery.", zh: "\u63D0\u9AD8\u730E\u9B54\u62A4\u76FE\u4E0A\u9650\uFF0C\u5E76\u52A0\u5FEB\u8131\u79BB\u53D7\u51FB\u540E\u7684\u81EA\u52A8\u56DE\u590D\u3002" },
+    upgradeLunarTitle: { en: "Lunar Control", zh: "\u94F6\u6708\u638C\u63A7" },
+    upgradeLunarDesc: { en: "Extends Silver Moon Werewolf duration (18s -> 24s -> 32s), boosts Lunar Rage gain & trims Pounce cooldown.", zh: "\u5EF6\u957F\u94F6\u6708\u72FC\u4EBA\u53D8\u8EAB\u65F6\u957F\uFF0818\u79D2 -> 24\u79D2 -> 32\u79D2\uFF09\u3001\u52A0\u5FEB\u8840\u6708\u5145\u80FD\u5E76\u7F29\u77ED\u731B\u6251\u51B7\u5374\u3002" },
+    targetHyde: { en: "MR. HYDE", zh: "\u6D77\u5FB7\u5148\u751F" },
+    targetBell: { en: "NOTRE-DAME BELL", zh: "\u5723\u6BCD\u9662\u9752\u94DC\u5DE8\u949F" },
+    targetGargoyle: { en: "GARGOYLE TARGET", zh: "\u77F3\u50CF\u9B3C\u8BD5\u5C04\u9776" },
+    targetCrate: { en: "SUPPLY CRATE", zh: "\u730E\u9B54\u8865\u7ED9\u6728\u7BB1" },
+    targetMarishka: { en: "VAMPIRE BRIDE: MARISHKA", zh: "\u5438\u8840\u9B3C\u65B0\u5A18 \xB7 \u739B\u4E3D\u4EC0\u5361" },
+    targetDwergi: { en: "DWERGI TINKER", zh: "\u77EE\u4EBA\u6280\u5DE5" },
+    targetVelkan: { en: "VELKAN WEREWOLF", zh: "\u72FC\u4EBA\u7EF4\u5C14\u574E" },
+    targetBrood: { en: "VAMPIRE BROOD", zh: "\u5438\u8840\u9B3C\u5E7C\u8760" },
+    targetCoil: { en: "LIGHTNING HATCHERY COIL", zh: "\u96F7\u7535\u5B75\u5316\u7EBF\u5708" },
+    targetAleera: { en: "VAMPIRE BRIDE: ALEERA", zh: "\u5438\u8840\u9B3C\u65B0\u5A18 \xB7 \u963F\u8389\u62C9" },
+    targetVerona: { en: "VAMPIRE BRIDE: VERONA", zh: "\u5438\u8840\u9B3C\u65B0\u5A18 \xB7 \u7EF4\u7F57\u5A1C" },
+    targetDracula: { en: "COUNT DRACULA", zh: "\u5FB7\u53E4\u62C9\u4F2F\u7235" },
+    targetHellbeast: { en: "HELLBEAST DRACULA", zh: "\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9" },
+    aegisShieldTag: { en: "IMMORTAL AEGIS - TRANSFORM [R] & HOWL [F]!", zh: "\u4E0D\u673D\u6697\u5F71\u62A4\u76FE \u2014 \u6309 [R] \u53D8\u8EAB\u72FC\u4EBA\u5E76\u6309 [F] \u8840\u6708\u6012\u568E\u7834\u76FE\uFF01" },
+    aegisBrokenTag: { en: "AEGIS SHATTERED! CLAW & POUNCE NOW!", zh: "\u6697\u5F71\u62A4\u76FE\u5DF2\u788E\uFF01\u8D81\u73B0\u5728\u7528\u5229\u722A\u4E0E\u731B\u6251\u731B\u653B\uFF01" },
+    cureBannerFmt: { en: "MIDNIGHT CHIME {chime} / 12  ({sec}s)  -  RUSH TO CURE SERUM [E]!", zh: "\u5348\u591C\u949F\u9E23\u7B2C {chime} / 12 \u58F0\uFF08\u5269\u4F59 {sec}\u79D2\uFF09\u2014 \u5FEB\u51B2\u5411\u89E3\u836F\u53F0\u6309 [E]\uFF01" },
+    stepOutWarning: { en: "STEP OUT!", zh: "\u5FEB\u95EA\u5F00\uFF01" },
+    grapplePrompt: { en: "[F] GRAPPLE HOOK", zh: "[F] \u6293\u94A9\u8361\u8DC3" },
+    statDmg: { en: "DMG", zh: "\u4F24\u5BB3" },
+    statRate: { en: "RATE", zh: "\u5C04\u901F" },
+    statRange: { en: "RANGE", zh: "\u5C04\u7A0B" },
+    titleSubtitle: { en: "1888 GOTHIC MONSTER HUNTING EDITION", zh: "1888 \u54E5\u7279\u730E\u9B54\u7535\u5F71\u5B8C\u6574\u5178\u85CF\u7248" },
+    btnChapters: { en: "Chapter Select", zh: "\u7AE0\u8282\u5FEB\u901F\u9009\u62E9" },
+    btnHudChapters: { en: "Chapters", zh: "\u7AE0\u8282\u9009\u62E9" },
+    chapterPill: { en: "2004 MOVIE CAMPAIGN - DIRECT CHAPTER SELECT", zh: "2004 \u7535\u5F71\u4E3B\u7EBF\u6218\u5F79 \xB7 \u7AE0\u8282\u5FEB\u901F\u76F4\u8FBE" },
+    chapterHeading: { en: "Choose Your Destination", zh: "\u9009\u62E9\u76F4\u8FBE\u7AE0\u8282\u4E0E Boss \u51B3\u6218" },
+    chapterLead: { en: "Jump directly to any iconic 2004 Van Helsing movie scene with era-ready weapons and dual-view 1P/3P support.", zh: "\u4E00\u952E\u76F4\u8FBE\u7535\u5F71\u4E03\u5927\u7ECF\u5178\u6865\u6BB5\uFF08\u81EA\u52A8\u914D\u9F50\u5F53\u7AE0\u5723\u94F6\u6B66\u88C5\uFF0C\u5168\u7A0B\u652F\u6301 V \u952E 1P/3P \u53CC\u89C6\u89D2\u4E0E\u5B9E\u65F6\u4E2D\u82F1\u6587\u5207\u6362\uFF09\u3002" },
+    btnCloseChapters: { en: "Close", zh: "\u5173\u95ED" },
+    chapterPlayBtn: { en: "Launch Chapter", zh: "\u8FDB\u5165\u6B64\u7AE0" },
+    chapterBadgeCurrent: { en: "CURRENT", zh: "\u5F53\u524D\u7AE0\u8282" },
+    chapterBadgeDone: { en: "CLEARED", zh: "\u5DF2\u901A\u5173" },
+    chapAct0Title: { en: "Act 0: Paris Notre-Dame vs. Mr. Hyde", zh: "\u5E8F\u5E55\uFF1A\u5DF4\u9ECE\u5723\u6BCD\u9662\u6218\u6D77\u5FB7\u5148\u751F" },
+    chapAct0Desc: { en: "Stormy rooftop, grapple zip-swing, belfry bell stun & Tojo Blades unlock.", zh: "\u96F7\u96E8\u949F\u697C\u3001\u6293\u94A9\u8361\u8DC3\u3001\u5DE8\u949F\u9707\u6655\u6D77\u5FB7\u4E0E\u89E3\u9501\u952F\u9F7F\u56DE\u65CB\u5203\u3002" },
+    chapVaticanTitle: { en: "Interlude: Vatican Confession & Armory", zh: "\u95F4\u7AE0\uFF1A\u68B5\u8482\u5188\u5FCF\u6094\u5BA4\u4E0E\u79D8\u5BC6\u6B66\u5668\u5E93" },
+    chapVaticanDesc: { en: "Confess to Cardinal Jinette, accept mission, pick weapons & claim Gas Crossbow.", zh: "\u5411\u795E\u7236\u5FCF\u6094\u3001\u796D\u575B\u63A5\u4EFB\u52A1\u30013D \u6B66\u5668\u5E93\u9009\u88C5\u5347\u7EA7\u5E76\u9886\u53D6\u8FDE\u53D1\u5F29\u3002" },
+    chapAct1Title: { en: "Act I: Transylvania Village vs. Three Brides", zh: "\u7B2C\u4E00\u5E55\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6218\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18" },
+    chapAct1Desc: { en: "Fight all three Vampire Brides (Marishka, Aleera & Verona) across the gothic square!", zh: "\u4E0E\u5B89\u5A1C\u5728\u54E5\u7279\u6751\u5E84\u5E7F\u573A\u8FCE\u6218\u739B\u4E3D\u4EC0\u5361\u3001\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18\uFF01" },
+    chapAct2Title: { en: "Act II: Frankenstein Windmill & Monster", zh: "\u7B2C\u4E8C\u5E55\uFF1A\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u4E0E\u5524\u9192\u602A\u7269" },
+    chapAct2Desc: { en: "Battle Velkan Werewolf & Dwergi, throw dynamo switches & unlock Sunlight Bomb.", zh: "\u6FC0\u6218\u72FC\u4EBA\u7EF4\u5C14\u574E\u4E0E\u77EE\u4EBA\uFF0C\u6273\u52A8\u53D1\u7535\u673A\u5524\u9192\u602A\u7269\u5E76\u89E3\u9501\u65E5\u708E\u95EA\u5149\u5F39\u3002" },
+    chapAct3Title: { en: "Act III: Midnight Carriage & Werewolf Bite", zh: "\u7B2C\u4E09\u5E55\uFF1A\u5348\u591C\u9A6C\u8F66\u7A81\u56F4\u4E0E\u8840\u6708\u8BC5\u5492" },
+    chapAct3Desc: { en: "Defend the gorge coach from Brood swarms & awaken the Blood Moon Gauge.", zh: "\u5B88\u536B\u88C5\u7532\u9A6C\u8F66\u5BF9\u6297\u5E7C\u8760\u7FA4\u4E0E\u7EF4\u5C14\u574E\u4F0F\u51FB\uFF0C\u89C9\u9192\u94F6\u6708\u72FC\u4EBA\u8840\u8109\u3002" },
+    chapAct4Title: { en: "Act IV: Ice Mirror Portal & Twin Brides", zh: "\u7B2C\u56DB\u5E55\uFF1A\u51B0\u955C\u53E4\u753B\u57CE\u5821\u6218\u53CC\u751F\u65B0\u5A18" },
+    chapAct4Desc: { en: "Smash 3 Lightning Coils, ground Aleera & Verona & claim Silver Stake Launcher.", zh: "\u51FB\u788E\u4E09\u5EA7\u96F7\u7535\u7EBF\u5708\u3001\u51FB\u843D\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\uFF0C\u593A\u5F97\u94F6\u8D28\u5723\u6869\u91CD\u67AA\u3002" },
+    chapAct5Title: { en: "Act V Finale: Silver Moon Werewolf vs. Dracula", zh: "\u7EC8\u5E55\uFF1A\u94F6\u6708\u72FC\u4EBA\u5927\u6218\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9" },
+    chapAct5Desc: { en: "Transform [R], shatter Immortal Aegis with Howl [F] & beat the 12-Chime Cure Race!", zh: "\u6309 R \u53D8\u8EAB\u53CC\u89C6\u89D2\u94F6\u6708\u72FC\u4EBA\u3001\u6309 F \u6012\u568E\u7834\u76FE\u6495\u88C2\u5FB7\u53E4\u62C9\u5E76\u51B2\u523A\u5348\u591C\u89E3\u836F\uFF01" },
+    reloadingTag: { en: "RELOADING...", zh: "\u6362\u5F39\u4E2D..." }
+  };
+  function tr(lang, key) {
+    return UI_STRINGS[key][lang];
+  }
+  function pickLang(lang, pair) {
+    return lang === "zh" ? pair.zh : pair.en;
+  }
+  var DYNAMIC_STRINGS = {
+    objReachBelfry: { en: "Advance north across Notre-Dame roof toward the belfry. Try V to toggle 1P/3P!", zh: "\u6CBF\u5DF4\u9ECE\u5723\u6BCD\u9662\u5C4B\u9876\u5411\u5317\u63A5\u8FD1\u949F\u697C\u3002\u968F\u65F6\u53EF\u6309 V \u952E\u4F53\u9A8C 1P / 3P \u53CC\u89C6\u89D2\u5207\u6362\uFF01" },
+    objDefeatHyde: { en: "Defeat Mr. Hyde! Shoot the bronze bell above to stun him, press [F] to grapple-evade, or ADS crit.", zh: "\u51FB\u8D25\u6D77\u5FB7\u5148\u751F\uFF01\u62AC\u5934\u5C04\u51FB\u4E0A\u65B9\u9752\u94DC\u5DE8\u949F\u53EF\u5C06\u5176\u9707\u6655\uFF0C\u6309 [F] \u6293\u94A9\u8361\u8DC3\u95EA\u907F\uFF0C\u6216\u4E3E\u67AA\u5F31\u70B9\u66B4\u51FB\u3002" },
+    objConfess: { en: "Walk to the wooden Confessional Booth (-6, -10) and press E to confess to the priest.", zh: "\u8D70\u5411\u5DE6\u4FA7\u6728\u683C\u5FCF\u6094\u5BA4\u5E76\u6309 E \u952E\uFF0C\u5411\u6559\u4F1A\u795E\u7236\u8FDB\u884C\u544A\u89E3\u5FCF\u6094\u3002" },
+    objMission: { en: "Approach Cardinal Jinette at the Sanctuary Altar (0, -15) and press E to accept your mission.", zh: "\u8D70\u5411\u5317\u4FA7\u5723\u6BBF\u796D\u575B\u5E76\u6309 E \u952E\uFF0C\u4ECE\u7EA2\u8863\u4E3B\u6559\u5409\u5185\u7279\u624B\u4E2D\u63A5\u53D6\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u4EFB\u52A1\u3002" },
+    objArmory: { en: "Enter Friar Carl's Secret Armory through the open south archway and press E at a weapon rack.", zh: "\u7A7F\u8FC7\u5DF2\u5F00\u542F\u7684\u5357\u4FA7\u94C1\u827A\u62F1\u95E8\u6B65\u5165\u5361\u5C14\u79D8\u5BC6\u6B66\u5668\u5E93\uFF0C\u9760\u8FD1\u6B66\u5668\u67B6\u6309 E \u952E\u9009\u88C5\u5E76\u9886\u53D6\u8FDE\u53D1\u5F29\u3002" },
+    objTestDummy: { en: "Test your weapon on the Stone Gargoyle target at the south range (try 1P & 3P with V!).", zh: "\u7528\u4F60\u6311\u9009\u7684\u6B66\u5668\u5C04\u51FB\u6B66\u5668\u5E93\u5357\u7AEF\u7684\u77F3\u50CF\u9B3C\u8BD5\u5C04\u9776\uFF08\u8BD5\u8BD5\u6309 V \u5207\u6362 1P \u8FDE\u53D1\u5F29\u5F39\u9F13\u4E0E 3P \u9020\u578B\uFF01\uFF09\u3002" },
+    objDepart: { en: "Everything is ready! Walk to the Transylvania Departure Gate (-9, +18) and press E to embark for Act I.", zh: "\u88C5\u5907\u5DF2\u6821\u51C6\u5B8C\u6BD5\uFF01\u8D70\u5411\u897F\u5357\u89D2\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u542F\u7A0B\u62F1\u95E8\u6309 E \u952E\uFF0C\u6B63\u5F0F\u5F00\u542F\u7B2C\u4E00\u5E55\u4E3B\u7EBF\u5F81\u7A0B\u3002" },
+    objAct1MeetAnna: { en: "Cross the misty Transylvania village square to meet Anna Valerious (+6, -4)!", zh: "\u7A7F\u8FC7\u8FF7\u96FE\u7B3C\u7F69\u7684\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6751\u5E84\u5E7F\u573A\uFF0C\u4E0E\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF\u4F1A\u5408\uFF01" },
+    objAct1Marishka: { en: "All three Vampire Brides attack! Slay Marishka and fend off Aleera & Verona with Gas Crossbow [3] and Rooftop Grapple [F]!", zh: "\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18\u540C\u65F6\u7A7A\u88AD\uFF01\u7528\u6C14\u4F53\u8FDE\u53D1\u5F29 [3] \u4E0E\u5C4B\u6A90\u6293\u94A9 [F] \u51FB\u6740\u739B\u4E3D\u4EC0\u5361\u5E76\u51FB\u9000\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\uFF01" },
+    objAct1Depart: { en: "Marishka defeated! Visit Carl's Field Workshop (-10, +4) [E] to upgrade, or take the North Gate [E] to Frankenstein's Windmill.", zh: "\u739B\u4E3D\u4EC0\u5361\u5DF2\u7070\u98DE\u70DF\u706D\uFF01\u53EF\u5728\u5E7F\u573A\u5361\u5C14\u91CE\u5916\u5DE5\u574A [E] \u5F3A\u5316\u88C5\u5907\uFF0C\u6216\u524D\u5F80\u5317\u95E8 [E] \u5954\u8D74\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u5B9E\u9A8C\u5BA4\u3002" },
+    objAct2Clear: { en: "Clear the Dwergi Tinkers and drive back Velkan Werewolf in the Windmill courtyard! Use Tojo Blades [2] on Velkan.", zh: "\u8083\u6E05\u98CE\u8F66\u5EAD\u9662\u4E2D\u7684\u77EE\u4EBA\u6280\u5DE5\u5E76\u51FB\u9000\u72FC\u4EBA\u7EF4\u5C14\u574E\uFF01\u952F\u9F7F\u56DE\u65CB\u5203 [2] \u5BF9\u72C2\u66B4\u72FC\u4EBA\u6709\u5947\u6548\u3002" },
+    objAct2Wake: { en: "Activate both glowing Tesla Dynamo Switches [E] beside the windmill tower to awaken Frankenstein's Monster!", zh: "\u6309\u4E0B\u98CE\u8F66\u9AD8\u5854\u4E24\u4FA7\u7684\u4E24\u5904\u53D1\u5149\u96F7\u7535\u5F00\u5173 [E]\uFF0C\u5524\u9192\u5F17\u5170\u80AF\u65AF\u5766\u7684\u602A\u7269\uFF01" },
+    objAct2Depart: { en: "Unlocked Sunlight Flash Bomb [4 / F]! Escort the Monster south to the Midnight Carriage Exit [E].", zh: "\u5DF2\u89E3\u9501\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39 [4 / F]\uFF01\u62A4\u9001\u602A\u7269\u524D\u5F80\u5357\u4FA7\u5348\u591C\u9A6C\u8F66\u51FA\u53E3 [E] \u542F\u7A0B\u7A81\u56F4\u3002" },
+    objAct3Defend: { en: "Defend the Midnight Coach from Vampire Brood swarms! Toss Sunlight Flash Bomb [F] or sweep with Gas Crossbow [3].", zh: "\u6B7B\u5B88\u88C5\u7532\u9A6C\u8F66\u9632\u7EBF\uFF0C\u51FB\u9000\u5438\u8840\u9B3C\u5E7C\u8760\u7FA4\uFF01\u6309 [F] \u6295\u63B7\u65E5\u708E\u95EA\u5149\u5F39\u6216\u7528\u6C14\u4F53\u8FDE\u53D1\u5F29 [3] \u6E05\u7A7A\u591C\u7A7A\u3002" },
+    objAct3Velkan: { en: "Velkan Werewolf ambushes the coach! Defeat him to protect Anna Valerious!", zh: "\u72FC\u4EBA\u7EF4\u5C14\u574E\u7A81\u88AD\u9A6C\u8F66\uFF01\u51FB\u9000\u4ED6\u4EE5\u4FDD\u62A4\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF\uFF01" },
+    objAct3Depart: { en: "The werewolf curse burns in your veins (Blood Moon Gauge unlocked)! Take the North Gorge Arch [E] to the Ice Mirror Portal.", zh: "\u72FC\u4EBA\u8BC5\u5492\u5DF2\u878D\u5165\u8840\u8109\uFF08\u8840\u6708\u72FC\u4EBA\u69FD\u5DF2\u89C9\u9192\uFF09\uFF01\u7A7F\u8FC7\u5317\u4FA7\u5CE1\u8C37\u62F1\u95E8 [E] \u524D\u5F80\u51B0\u955C\u4F20\u9001\u95E8\u3002" },
+    objAct4Coils: { en: "Shatter all 3 glowing Lightning Hatchery Coils! They shield & heal the Twin Vampire Brides.", zh: "\u5148\u51FB\u788E\u4E09\u5EA7\u53D1\u5149\u7684\u96F7\u7535\u5B75\u5316\u7EBF\u5708\uFF01\u7EBF\u5708\u4E0D\u6BC1\uFF0C\u53CC\u751F\u5438\u8840\u9B3C\u65B0\u5A18\u5C31\u4F1A\u6301\u7EED\u56DE\u8840\u3002" },
+    objAct4Brides: { en: "All Coils shattered! Ground Aleera & Verona with Sunlight Flash [F / 4] and finish them!", zh: "\u5168\u90E8\u96F7\u7535\u7EBF\u5708\u5DF2\u6BC1\uFF01\u7528\u65E5\u708E\u95EA\u5149\u5F39 [F / 4] \u5C06\u53CC\u751F\u65B0\u5A18\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\u8F70\u843D\u5730\u9762\u5E76\u5F7B\u5E95\u6D88\u706D\uFF01" },
+    objAct4Depart: { en: "Claimed Silver Stake Heavy Launcher [5]! Ascend the North Spire Gate [E] to confront Count Dracula!", zh: "\u5DF2\u593A\u5F97\u94F6\u8D28\u5723\u6869\u91CD\u67AA [5]\uFF01\u7A7F\u8FC7\u5317\u4FA7\u5854\u5C16\u5927\u95E8 [E] \u767B\u4E0A\u8840\u6708\u949F\u697C\u8FCE\u6218\u5FB7\u53E4\u62C9\u4F2F\u7235\uFF01" },
+    objAct5Phase1: { en: "Fight Count Dracula! Pierce his cloak with Silver Stake [5] & Sunlight Flash [4 / F] to charge your Blood Moon Gauge!", zh: "\u8FCE\u6218\u5FB7\u53E4\u62C9\u4F2F\u7235\uFF01\u7528\u94F6\u8D28\u5723\u6869\u91CD\u67AA [5] \u4E0E\u65E5\u708E\u95EA\u5149\u5F39 [4 / F] \u51FB\u7834\u6697\u5F71\u62AB\u98CE\uFF0C\u540C\u65F6\u84C4\u6EE1\u8840\u6708\u72FC\u4EBA\u69FD\uFF01" },
+    objAct5Phase2: { en: "Hellbeast Dracula raised his Immortal Aegis! Press [R] to transform into Silver Moon Werewolf, press [F] Blood Moon Howl to shatter Aegis, then Claw/Pounce him!", zh: "\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9\u5F00\u542F\u4E0D\u673D\u6697\u5F71\u62A4\u76FE\uFF01\u6309 [R] \u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\uFF0C\u6309 [F] \u8840\u6708\u6012\u568E\u9707\u788E\u62A4\u76FE\uFF0C\u518D\u4EE5\u5229\u722A [\u5DE6\u952E] \u4E0E\u731B\u6251 [\u53F3\u952E/Shift] \u6495\u88C2\u4ED6\uFF01" },
+    objAct5Cure: { en: "DRACULA IS DOWN! Sprint north to Anna & Carl's glowing Cure Serum pedestal (0, -18.5) and press [E] before the 12th midnight chime!", zh: "\u5FB7\u53E4\u62C9\u5DF2\u5012\u4E0B\uFF01\u7ACB\u523B\u51B2\u5411\u5317\u4FA7\u5B89\u5A1C\u4E0E\u5361\u5C14\u8EAB\u65C1\u7684\u53D1\u5149\u89E3\u836F\u53F0\u6309 [E] \u6CE8\u5C04\u8840\u6E05\uFF0C\u7EDD\u4E0D\u80FD\u9519\u8FC7\u5348\u591C\u7B2C\u5341\u4E8C\u58F0\u949F\u9E23\uFF01" },
+    objCampaignDone: { en: "Campaign Complete! Lunar Medallion active -- press [R] anytime for Silver Moon Werewolf, visit Carl's Workshop [E], or use the Coach [E] to travel/replay bosses.", zh: "\u5168\u6218\u5F79\u901A\u5173\uFF01\u94F6\u6708\u5FBD\u7AE0\u5DF2\u6FC0\u6D3B\u2014\u2014\u968F\u65F6\u6309 [R] \u81EA\u7531\u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\uFF0C\u5728\u5361\u5C14\u5DE5\u574A [E] \u5F3A\u5316\uFF0C\u6216\u4E58\u5750\u9A6C\u8F66 [E] \u524D\u5F80\u68B5\u8482\u5188\u4E0E\u91CD\u6218 Boss\uFF01" },
+    step1: { en: "1. Paris: Defeat Mr. Hyde at Notre-Dame", zh: "1. \u5DF4\u9ECE\uFF1A\u5723\u6BCD\u9662\u949F\u697C\u51FB\u8D25\u6D77\u5FB7\u5148\u751F" },
+    step2: { en: "2. Vatican: Confess, Mission & Secret Armory", zh: "2. \u68B5\u8482\u5188\uFF1A\u5FCF\u6094\u3001\u63A5\u4EFB\u52A1\u4E0E\u6B66\u5668\u5E93\u9009\u88C5" },
+    step3: { en: "3. Act I: Transylvania Village vs. Marishka", zh: "3. \u7B2C\u4E00\u5E55\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6FC0\u6218\u739B\u4E3D\u4EC0\u5361" },
+    step4: { en: "4. Act II: Windmill Lab, Velkan & Monster", zh: "4. \u7B2C\u4E8C\u5E55\uFF1A\u98CE\u8F66\u5B9E\u9A8C\u5BA4\u51FB\u9000\u7EF4\u5C14\u574E\u5E76\u5524\u9192\u602A\u7269" },
+    step5: { en: "5. Act III: Midnight Carriage & Werewolf Curse", zh: "5. \u7B2C\u4E09\u5E55\uFF1A\u5348\u591C\u9A6C\u8F66\u7A81\u56F4\u4E0E\u8840\u6708\u8BC5\u5492\u89C9\u9192" },
+    step6: { en: "6. Act IV: Ice Portal, 3 Coils & Twin Brides", zh: "6. \u7B2C\u56DB\u5E55\uFF1A\u51B0\u955C\u57CE\u5821\u6BC1\u4E09\u5EA7\u7EBF\u5708\u6218\u53CC\u751F\u65B0\u5A18" },
+    step7: { en: "7. Act V: Silver Moon Werewolf vs. Dracula & Cure", zh: "7. \u7EC8\u5E55\uFF1A\u94F6\u6708\u72FC\u4EBA\u5927\u6218\u5FB7\u53E4\u62C9\u4E0E\u5348\u591C\u89E3\u836F\u7ADE\u901F" },
+    wpBelfryLabel: { en: "NOTRE-DAME BELFRY", zh: "\u5723\u6BCD\u9662\u949F\u697C\u9AD8\u53F0" },
+    wpBelfryTag: { en: "PRESS [V] FOR 1P / 3P VIEW", zh: "\u6309 [V] \u5207\u6362\u7B2C\u4E00 / \u7B2C\u4E09\u4EBA\u79F0" },
+    wpHydeLabel: { en: "MR. HYDE", zh: "\u6D77\u5FB7\u5148\u751F" },
+    wpHydeTag: { en: "SHOOT BELL ABOVE OR ADS CRIT", zh: "\u62AC\u5934\u6253\u5DE8\u949F\u7729\u6655\u6216\u7784\u51C6\u5F31\u70B9" },
+    wpConfessLabel: { en: "CONFESSIONAL BOOTH", zh: "\u6559\u5802\u5FCF\u6094\u5BA4" },
+    wpConfessTag: { en: "PRESS [E] TO CONFESS", zh: "\u6309 [E] \u8FDB\u5165\u5FCF\u6094\u5BA4\u544A\u89E3" },
+    wpAltarLabel: { en: "CARDINAL JINETTE", zh: "\u7EA2\u8863\u4E3B\u6559\u796D\u575B" },
+    wpAltarTag: { en: "PRESS [E] TO ACCEPT MISSION", zh: "\u6309 [E] \u63A5\u53D6\u6559\u5EF7\u5BC6\u4EE4" },
+    wpArmoryLabel: { en: "CARL'S SECRET ARMORY", zh: "\u5361\u5C14\u79D8\u5BC6\u6B66\u5668\u5E93" },
+    wpArmoryTag: { en: "PRESS [E] TO SELECT WEAPONS", zh: "\u6309 [E] \u9009\u88C5\u4E0E\u5F3A\u5316\u6B66\u5668" },
+    wpGargoyleLabel: { en: "GARGOYLE TARGET", zh: "\u77F3\u50CF\u9B3C\u8BD5\u5C04\u9776" },
+    wpGargoyleTag: { en: "TEST FIRE [1P / 3P]", zh: "\u5F00\u706B\u8BD5\u5C04\u4F53\u9A8C\u53CC\u89C6\u89D2\u624B\u611F" },
+    wpDepartLabel: { en: "TRANSYLVANIA GATE", zh: "\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u542F\u7A0B\u95E8" },
+    wpDepartTag: { en: "PRESS [E] TO ENTER ACT I", zh: "\u6309 [E] \u542F\u7A0B\u8FDB\u5165\u7B2C\u4E00\u5E55" },
+    wpAnnaLabel: { en: "ANNA VALERIOUS", zh: "\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF" },
+    wpAnnaTag: { en: "APPROACH TO JOIN FORCES", zh: "\u9760\u8FD1\u5E7F\u573A\u4F1A\u5408" },
+    wpMarishkaLabel: { en: "MARISHKA (AERIAL)", zh: "\u5438\u8840\u9B3C\u65B0\u5A18\u739B\u4E3D\u4EC0\u5361" },
+    wpMarishkaTag: { en: "PITCH UP WITH CROSSBOW [3]", zh: "\u62AC\u5934\u7528\u8FDE\u53D1\u5F29 [3] \u51FB\u843D" },
+    wpWindmillGateLabel: { en: "WINDMILL TRAIL GATE", zh: "\u901A\u5F80\u98CE\u8F66\u5B9E\u9A8C\u5BA4\u5317\u95E8" },
+    wpWindmillGateTag: { en: "PRESS [E] FOR ACT II", zh: "\u6309 [E] \u524D\u5F80\u7B2C\u4E8C\u5E55\u98CE\u8F66" },
+    wpDynamoLabel: { en: "TESLA DYNAMO SWITCH", zh: "\u96F7\u7535\u53D1\u7535\u673A\u5F00\u5173" },
+    wpDynamoTag: { en: "PRESS [E] TO WAKE MONSTER", zh: "\u6309 [E] \u6FC0\u6D3B\u5524\u9192\u602A\u7269" },
+    wpCarriageExitLabel: { en: "MIDNIGHT COACH ROAD", zh: "\u5348\u591C\u9A6C\u8F66\u7A81\u56F4\u51FA\u53E3" },
+    wpCarriageExitTag: { en: "PRESS [E] FOR ACT III", zh: "\u6309 [E] \u62A4\u9001\u8FDB\u5165\u7B2C\u4E09\u5E55" },
+    wpPortalGateLabel: { en: "ICE MIRROR PORTAL", zh: "\u51B0\u955C\u53E4\u753B\u4F20\u9001\u95E8" },
+    wpPortalGateTag: { en: "PRESS [E] FOR ACT IV", zh: "\u6309 [E] \u7A7F\u8D8A\u51B0\u955C\u8FDB\u5165\u7B2C\u56DB\u5E55" },
+    wpCoilLabel: { en: "LIGHTNING COIL", zh: "\u96F7\u7535\u5B75\u5316\u7EBF\u5708" },
+    wpCoilTag: { en: "DESTROY TO BREAK BRIDE HEAL", zh: "\u51FB\u788E\u4EE5\u7834\u9664\u65B0\u5A18\u518D\u751F" },
+    wpSpireGateLabel: { en: "CASTLE DRACULA SPIRE", zh: "\u5FB7\u53E4\u62C9\u57CE\u5821\u8840\u6708\u5854\u5C16\u5927\u95E8" },
+    wpSpireGateTag: { en: "PRESS [E] FOR FINAL ACT V", zh: "\u6309 [E] \u767B\u9876\u7EC8\u5E55\u51B3\u6218" },
+    wpDraculaLabel: { en: "COUNT DRACULA", zh: "\u5FB7\u53E4\u62C9\u4F2F\u7235" },
+    wpDraculaTag: { en: "PRESS [R] WEREWOLF + [F] HOWL", zh: "\u6309 [R] \u53D8\u8EAB\u72FC\u4EBA + [F] \u6012\u568E\u7834\u76FE" },
+    wpCureLabel: { en: "CURE SERUM PEDESTAL", zh: "\u5723\u94F6\u89E3\u836F\u53F0" },
+    wpCureTag: { en: "PRESS [E] BEFORE CHIME 12!", zh: "\u7B2C\u5341\u4E8C\u58F0\u949F\u54CD\u524D\u6309 [E] \u6CE8\u5C04\uFF01" },
+    promptConfess: { en: "Press E: Enter Confessional Booth", zh: "\u6309 E\uFF1A\u6B65\u5165\u5FCF\u6094\u5BA4\u5411\u795E\u7236\u5FCF\u6094" },
+    promptAltar: { en: "Press E: Accept Mission from Cardinal Jinette", zh: "\u6309 E\uFF1A\u5728\u796D\u575B\u5411\u7EA2\u8863\u4E3B\u6559\u63A5\u53D6\u4EFB\u52A1" },
+    promptAltarNeedConfess: { en: "Visit the Confessional Booth first before the Altar", zh: "\u8BF7\u5148\u524D\u5F80\u5DE6\u4FA7\u5FCF\u6094\u5BA4\u5B8C\u6210\u544A\u89E3\uFF0C\u518D\u6765\u796D\u575B\u63A5\u53D6\u4EFB\u52A1" },
+    promptArmoryRack: { en: "Press E: Open Secret Armory ({weapon})", zh: "\u6309 E\uFF1A\u6253\u5F00\u79D8\u5BC6\u6B66\u5668\u5E93\uFF08{weapon}\uFF09" },
+    promptCarl: { en: "Press E: Speak with Friar Carl & Open Armory", zh: "\u6309 E\uFF1A\u4E0E\u4FEE\u9053\u58EB\u5361\u5C14\u4EA4\u8C08\u5E76\u6253\u5F00\u6B66\u5668\u5E93" },
+    promptDepart: { en: "Press E: Embark for Transylvania (Act I)", zh: "\u6309 E\uFF1A\u542F\u7A0B\u524D\u5F80\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\uFF08\u7B2C\u4E00\u5E55\uFF09" },
+    promptReturnTransylvania: { en: "Press E: Return to Transylvania Village Hub", zh: "\u6309 E\uFF1A\u8FD4\u56DE\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6751\u5E84\u67A2\u7EBD" },
+    promptCarlWorkshop: { en: "Press E: Friar Carl's Field Workshop (Armory & Upgrades)", zh: "\u6309 E\uFF1A\u6253\u5F00\u5361\u5C14\u91CE\u5916\u519B\u68B0\u53F0\uFF08\u9009\u88C5\u4E0E\u5F3A\u5316\uFF09" },
+    promptCoachChapters: { en: "Press E: Fast-Travel Coach (Open Chapter Select / Vatican)", zh: "\u6309 E\uFF1A\u4E58\u5750\u5FEB\u901F\u9A6C\u8F66\uFF08\u6253\u5F00\u7AE0\u8282\u9009\u62E9 / \u8FD4\u56DE\u68B5\u8482\u5188\uFF09" },
+    promptCoachVatican: { en: "Press E: Fast-Travel Coach to Vatican Sanctuary", zh: "\u6309 E\uFF1A\u4E58\u5750\u9A6C\u8F66\u5FEB\u901F\u8FD4\u56DE\u68B5\u8482\u5188\u5723\u6BBF\u6B66\u5668\u5E93" },
+    promptNorthWindmill: { en: "Press E: Ride to Frankenstein's Windmill (Act II)", zh: "\u6309 E\uFF1A\u524D\u5F80\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u5B9E\u9A8C\u5BA4\uFF08\u7B2C\u4E8C\u5E55\uFF09" },
+    promptReplayDraculaGate: { en: "Press E: Boss Replay - Castle Dracula Spire (Act V)", zh: "\u6309 E\uFF1A\u91CD\u6218\u5FB7\u53E4\u62C9\u57CE\u5821\u8840\u6708\u5854\u5C16\uFF08\u7EC8\u5E55\uFF09" },
+    promptDynamo: { en: "Press E: Throw Tesla Dynamo Switch ({done}/2)", zh: "\u6309 E\uFF1A\u6273\u52A8\u96F7\u7535\u53D1\u7535\u673A\u5F00\u5173\uFF08{done}/2\uFF09" },
+    promptWindmillExit: { en: "Press E: Depart in Midnight Carriage (Act III)", zh: "\u6309 E\uFF1A\u62A4\u9001\u602A\u7269\u767B\u4E0A\u5348\u591C\u9A6C\u8F66\uFF08\u7B2C\u4E09\u5E55\uFF09" },
+    promptCarriageExit: { en: "Press E: Enter Valerious Ice Mirror Portal (Act IV)", zh: "\u6309 E\uFF1A\u7A7F\u8FC7\u51B0\u955C\u4F20\u9001\u95E8\u6F5C\u5165\u57CE\u5821\uFF08\u7B2C\u56DB\u5E55\uFF09" },
+    promptCastleSpireGate: { en: "Press E: Ascend to Castle Dracula Spire (Act V Finale)", zh: "\u6309 E\uFF1A\u767B\u4E0A\u5FB7\u53E4\u62C9\u57CE\u5821\u5854\u5C16\uFF08\u7EC8\u5E55\u51B3\u6218\uFF09" },
+    promptCurePedestal: { en: "Press E: INJECT WEREWOLF CURE SERUM!", zh: "\u6309 E\uFF1A\u7ACB\u5373\u6CE8\u5C04\u72FC\u4EBA\u5723\u94F6\u89E3\u836F\uFF01" },
+    tipParisBelfry: { en: "TIP: Click screen for CS free mouse aim (Esc unlocks). Press [V] anytime to switch 1P / 3P!", zh: "\u63D0\u793A\uFF1A\u70B9\u51FB\u753B\u9762\u5F00\u542F CS \u9F20\u6807\u81EA\u7531\u7784\u51C6\uFF08Esc \u91CA\u653E\u5149\u6807\uFF09\uFF1B\u968F\u65F6\u6309 [V] \u5207\u6362 1P / 3P \u53CC\u89C6\u89D2\uFF01" },
+    tipParisHydeGrapple: { en: "TIP: Press [F] to Grapple-Swing across the roof & evade Hyde's slams! Shoot crates for +Ward, or shoot the bronze bell above to stun Hyde.", zh: "\u63D0\u793A\uFF1A\u6309 [F] \u53D1\u5C04\u6293\u94A9\u9AD8\u7A7A\u8361\u8DC3\u8EB2\u907F\u6D77\u5FB7\u731B\u6251\uFF01\u51FB\u788E\u6728\u7BB1\u53EF\u56DE\u76FE\u62FF\u7CBE\u534E\uFF0C\u62AC\u5934\u5C04\u54CD\u9752\u94DC\u5DE8\u949F\u53EF\u5C06\u6D77\u5FB7\u9707\u6655\uFF01" },
+    tipVaticanConfess: { en: "TIP: Step up to the candlelit Confessional Booth on your left and press [E] to confess to the priest.", zh: "\u63D0\u793A\uFF1A\u8D70\u8FD1\u5DE6\u4FA7\u70DB\u5149\u6447\u66F3\u7684\u6728\u683C\u5FCF\u6094\u5BA4\u5E76\u6309 [E] \u952E\uFF0C\u5411\u795E\u7236\u8BC9\u8BF4\u5DF4\u9ECE\u4E4B\u591C\u5E76\u9886\u53D7\u5BBD\u6055\u3002" },
+    tipVaticanMission: { en: "TIP: Walk north to Cardinal Jinette at the Sanctuary Altar and press [E] to receive the Transylvania mission scroll.", zh: "\u63D0\u793A\uFF1A\u5411\u5317\u8D70\u8FD1\u796D\u575B\u524D\u7684\u7EA2\u8863\u4E3B\u6559\u5409\u5185\u7279\uFF0C\u6309 [E] \u952E\u63A5\u53D7\u6559\u5EF7\u4EFB\u52A1\u5E76\u5F00\u542F\u5357\u4FA7\u79D8\u5BC6\u6B66\u5668\u5E93\u94C1\u95E8\u3002" },
+    tipVaticanArmory: { en: "TIP: The south iron archway is open! Descend into Carl's Secret Armory and press [E] at the weapon racks to claim the Gas Crossbow.", zh: "\u63D0\u793A\uFF1A\u5357\u4FA7\u94C1\u827A\u62F1\u95E8\u5DF2\u5F00\u542F\uFF01\u8D70\u5165\u5361\u5C14\u7684\u5730\u4E0B\u79D8\u5BC6\u6B66\u5668\u5E93\uFF0C\u5728\u6B66\u5668\u67B6\u524D\u6309 [E] \u81EA\u7531\u9009\u88C5\u5E76\u9886\u53D6\u5168\u81EA\u52A8\u6C14\u4F53\u8FDE\u53D1\u5F29\u3002" },
+    tipVaticanTest: { en: "TIP: Press [1]/[2]/[3] or [Q] to swap weapons, press [V] for 1P rotating drum vs 3P coat view, and shoot the south Stone Gargoyle!", zh: "\u63D0\u793A\uFF1A\u6309 [1]/[2]/[3] \u6216 [Q] \u5207\u6362\u6B66\u5668\uFF0C\u6309 [V] \u5BF9\u6BD4 1P \u65CB\u8F6C\u5F39\u9F13\u4E0E 3P \u98CE\u8863\u89C6\u89D2\uFF0C\u671D\u5357\u7AEF\u77F3\u50CF\u9B3C\u6807\u9776\u8BD5\u5C04\uFF01" },
+    tipVaticanDepart: { en: "TIP: Upgrade weapons at Carl's racks [E] or walk to the glowing Transylvania Gate [E] to begin Act I!", zh: "\u63D0\u793A\uFF1A\u53EF\u5728\u5361\u5C14\u6B66\u5668\u67B6 [E] \u5347\u7EA7\u5F3A\u5316\uFF0C\u6216\u8D70\u5411\u897F\u5357\u53D1\u5149\u62F1\u95E8\u6309 [E] \u6B63\u5F0F\u542F\u7A0B\u524D\u5F80\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u7B2C\u4E00\u5E55\uFF01" },
+    tipAct1: { en: "TIP: Dodge all 3 Brides' crimson blood-bolts & dive rings! Press [F] to Grapple-Swing across village eaves, shoot crates for +Ward, and slay Marishka to scatter her sisters!", zh: "\u63D0\u793A\uFF1A\u7075\u6D3B\u95EA\u907F\u4E09\u4F4D\u65B0\u5A18\u7684\u7329\u7EA2\u5F39\u5E55\u4E0E\u4FEF\u51B2\u7EA2\u5708\uFF01\u6309 [F] \u6293\u94A9\u98DE\u8DC3\u5C4B\u6A90\u3001\u51FB\u788E\u6728\u7BB1\u56DE\u76FE\uFF0C\u51FB\u6740\u739B\u4E3D\u4EC0\u5361\u5373\u53EF\u8FEB\u4F7F\u53E6\u4E24\u4F4D\u9003\u56DE\u53E4\u5821\uFF01" },
+    tipAct2: { en: "TIP: Use Tojo Blades [2] to cleave Velkan Werewolf & Dwergi, then throw both glowing Dynamo Switches [E] by the windmill!", zh: "\u63D0\u793A\uFF1A\u7528\u952F\u9F7F\u56DE\u65CB\u5203 [2] \u5288\u780D\u77EE\u4EBA\u6280\u5DE5\u4E0E\u72FC\u4EBA\u7EF4\u5C14\u574E\uFF0C\u968F\u540E\u6309 [E] \u6273\u52A8\u98CE\u8F66\u9AD8\u5854\u4E24\u65C1\u7684\u53D1\u5149\u96F7\u7535\u5F00\u5173\uFF01" },
+    tipAct3: { en: "TIP: Press [F] anytime to toss a Sunlight Flash Bomb -- it melts Vampire Brood swarms and staggers aerial foes instantly!", zh: "\u63D0\u793A\uFF1A\u968F\u65F6\u6309 [F] \u6295\u63B7\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39\u2014\u2014\u77AC\u95F4\u878D\u5316\u5438\u8840\u9B3C\u5E7C\u8760\u7FA4\u5E76\u51FB\u6655\u7A7A\u4E2D\u654C\u4EBA\uFF01" },
+    tipAct4: { en: "TIP: Smash all 3 glowing Lightning Coils first so Aleera & Verona stop healing, then toss Sunlight Flash [F] to ground them!", zh: "\u63D0\u793A\uFF1A\u4F18\u5148\u51FB\u788E\u5168\u90E8 3 \u5EA7\u53D1\u5149\u96F7\u7535\u7EBF\u5708\u963B\u6B62\u53CC\u751F\u65B0\u5A18\u56DE\u8840\uFF0C\u518D\u4E22\u65E5\u708E\u95EA\u5149\u5F39 [F] \u5C06\u5979\u4EEC\u51FB\u843D\u5730\u9762\uFF01" },
+    tipAct5Human: { en: "TIP: Use Silver Stake [5] & Sunlight Flash [4/F] to break Count Dracula's cloak and charge your Blood Moon Gauge to 100%!", zh: "\u63D0\u793A\uFF1A\u7528\u94F6\u8D28\u5723\u6869\u91CD\u67AA [5] \u4E0E\u65E5\u708E\u95EA\u5149\u5F39 [4/F] \u8FCE\u6218\u4F2F\u7235\uFF0C\u8FC5\u901F\u84C4\u6EE1\u5DE6\u4E0A\u89D2\u7684\u8840\u6708\u72FC\u4EBA\u80FD\u91CF\u69FD\uFF01" },
+    tipAct5Wolf: { en: "TIP: SILVER MOON WEREWOLF! Left-Click/Space = 3-Hit Silver Claw Combo | Right-Click/Shift = Predator Pounce | [F] = Blood Moon Howl (Shatters Dracula's Aegis!) | [V] = 1P Claws / 3P Werewolf!", zh: "\u63D0\u793A\uFF1A\u94F6\u6708\u72FC\u4EBA\u5F62\u6001\uFF01\u5DE6\u952E/\u7A7A\u683C = \u94F6\u722A\u4E09\u8FDE\u51FB | \u53F3\u952E/Shift = \u63A0\u98DF\u731B\u6251 | [F] = \u8840\u6708\u6012\u568E\uFF08\u9707\u788E\u5FB7\u53E4\u62C9\u4E0D\u673D\u62A4\u76FE\uFF01\uFF09| [V] = \u5207\u6362 1P \u5DE8\u722A / 3P \u72FC\u4EBA\u5168\u8EAB\uFF01" },
+    tipAct5Cure: { en: "TIP: SPRINT NORTH! Reach Anna & Carl's emerald glowing Cure Serum Pedestal (0, -18.5) and press [E] before the 12th chime!", zh: "\u63D0\u793A\uFF1A\u5168\u901F\u5411\u5317\u51B2\u523A\uFF01\u5728\u5348\u591C\u7B2C\u5341\u4E8C\u58F0\u949F\u54CD\u524D\u51B2\u5230\u5B89\u5A1C\u4E0E\u5361\u5C14\u8EAB\u65C1\u7684\u7FE0\u7EFF\u89E3\u836F\u53F0\u6309 [E] \u6CE8\u5C04\u89E3\u836F\uFF01" },
+    tipFreeRoam: { en: "TIP: Lunar Medallion unlocked! Press [R] anytime to toggle Silver Moon Werewolf form, press [V] for 1P/3P, or use Carl's Workshop & Fast-Travel Coach!", zh: "\u63D0\u793A\uFF1A\u94F6\u6708\u5FBD\u7AE0\u5DF2\u89E3\u9501\uFF01\u968F\u65F6\u6309 [R] \u5207\u6362\u94F6\u6708\u72FC\u4EBA\u5F62\u6001\u3001\u6309 [V] \u5207 1P/3P \u89C6\u89D2\uFF0C\u6216\u4F7F\u7528\u5361\u5C14\u5DE5\u574A\u4E0E\u9A6C\u8F66\u91CD\u6E29 Boss \u6218\uFF01" },
+    hintToast: { en: 'HUNTER INSTINCT: "{label}" ({dist}m) -- {tag}', zh: "\u730E\u9B54\u76F4\u89C9\uFF1A\u201C{label}\u201D\uFF08\u8DDD\u4F60 {dist}\u7C73\uFF09\u2014\u2014 {tag}" },
+    toastViewFpv: { en: "Switched to 1P First-Person Hunter View (Pokemon 3D style)", zh: "\u5DF2\u5207\u6362\u81F3 \u7B2C\u4E00\u4EBA\u79F0\u730E\u9B54\u89C6\u89D2\uFF08\u5B9D\u53EF\u68A6 3D \u98CE\u683C\uFF09" },
+    toastViewTps: { en: "Switched to 3P Over-the-Shoulder View (Christmas Game style)", zh: "\u5DF2\u5207\u6362\u81F3 \u7B2C\u4E09\u4EBA\u79F0\u8D8A\u80A9\u5C3E\u968F\u89C6\u89D2\uFF08\u5723\u8BDE\u6E38\u620F\u98CE\u683C\uFF09" },
+    toastHydeEnraged: { en: "Mr. Hyde is ENRAGED! Watch out for rapid boulder hurls & leap slams!", zh: "\u6D77\u5FB7\u5148\u751F\u72C2\u66B4\u4E86\uFF01\u5C0F\u5FC3\u8FDE\u7EED\u6295\u77F3\u4E0E\u91CD\u538B\u731B\u6251\uFF01" },
+    toastBellStun: { en: "Notre-Dame Bell tolled! Mr. Hyde is stunned for 3.5s!", zh: "\u5723\u6BCD\u9662\u5DE8\u949F\u8F70\u9E23\uFF01\u6D77\u5FB7\u5148\u751F\u9677\u5165 3.5 \u79D2\u7729\u6655\uFF01" },
+    toastHydeDefeated: { en: "Mr. Hyde defeated! Unlocked Tojo Spinning Saw-Blades (+90 Essence).", zh: "\u6D77\u5FB7\u5148\u751F\u5DF2\u88AB\u51FB\u8D25\uFF01\u89E3\u9501\u952F\u9F7F\u56DE\u65CB\u5203\uFF08+90 \u730E\u9B54\u7CBE\u534E\uFF09\u3002" },
+    toastConfessionDone: { en: "Absolution received. Speak with Cardinal Jinette at the Altar.", zh: "\u5DF2\u5B8C\u6210\u5FCF\u6094\u5E76\u9886\u53D7\u5BBD\u6055\u3002\u8BF7\u524D\u5F80\u5317\u4FA7\u796D\u575B\u5411\u7EA2\u8863\u4E3B\u6559\u63A5\u53D6\u4EFB\u52A1\u3002" },
+    toastMissionAccepted: { en: "Commission accepted! Friar Carl's Secret Armory archway is now OPEN.", zh: "\u5DF2\u63A5\u53D7\u6559\u5EF7\u4F7F\u547D\uFF01\u5357\u4FA7\u4FEE\u9053\u58EB\u5361\u5C14\u7684\u79D8\u5BC6\u6B66\u5668\u5E93\u94C1\u95E8\u73B0\u5DF2\u5F00\u542F\u3002" },
+    toastCrossbowClaimed: { en: "Claimed Automatic Gas-Propelled Crossbow! Try it on the Gargoyle target.", zh: "\u5DF2\u9886\u53D6\u5168\u81EA\u52A8\u6C14\u4F53\u8FDE\u53D1\u5F29\uFF01\u5FEB\u53BB\u5357\u7AEF\u77F3\u50CF\u9B3C\u6807\u9776\u8BD5\u5C04\u4F53\u9A8C\uFF01" },
+    toastLoadoutUpdated: { en: "Armory loadout updated: {weapon}.", zh: "\u6B66\u5668\u5E93\u914D\u7F6E\u5DF2\u66F4\u65B0\uFF1A{weapon}\u3002" },
+    toastUpgraded: { en: "Upgraded {name} to Lv{lvl}!", zh: "\u5DF2\u5C06 {name} \u5F3A\u5316\u81F3 Lv{lvl}\uFF01" },
+    toastDummyTested: { en: "Gargoyle target struck! The Transylvania Departure Gate is ready.", zh: "\u6B66\u5668\u8BD5\u5C04\u6821\u51C6\u5B8C\u6210\uFF01\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u542F\u7A0B\u62F1\u95E8\u73B0\u5DF2\u5C31\u7EEA\u3002" },
+    toastWardReset: { en: "Holy Ward triggered! Restored safely on the arena edge.", zh: "\u5723\u5149\u62A4\u76FE\u89E6\u53D1\uFF01\u5DF2\u5728\u6218\u573A\u8FB9\u7F18\u5B89\u5168\u91CD\u6574\u72B6\u6001\u3002" },
+    toastMarishkaDefeated: { en: "Marishka turned to ash -- Aleera & Verona fled to Castle Dracula! (+110 Essence)", zh: "\u739B\u4E3D\u4EC0\u5361\u5316\u4F5C\u94F6\u7070\uFF0C\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\u9003\u56DE\u5FB7\u53E4\u62C9\u53E4\u5821\uFF01\uFF08+110 \u7CBE\u534E\uFF09" },
+    toastBrideRetreat: { en: "{name} driven back toward Castle Dracula! (+45 Essence)", zh: "{name} \u91CD\u521B\u9000\u56DE\u5FB7\u53E4\u62C9\u53E4\u5821\u65B9\u5411\uFF01\uFF08+45 \u7CBE\u534E\uFF09" },
+    toastWindmillCleared: { en: "Courtyard clear! Activate both glowing Tesla Dynamo Switches [E] to wake Frankenstein's Monster!", zh: "\u98CE\u8F66\u5EAD\u9662\u5DF2\u8083\u6E05\uFF01\u5FEB\u53BB\u6309 [E] \u6273\u52A8\u4E24\u5904\u53D1\u5149\u96F7\u7535\u5F00\u5173\u5524\u9192\u602A\u7269\uFF01" },
+    toastDynamoSwitch: { en: "Tesla Dynamo Switch {done}/2 activated!", zh: "\u5DF2\u542F\u52A8\u7B2C {done}/2 \u5904\u96F7\u7535\u53D1\u7535\u673A\u5F00\u5173\uFF01" },
+    toastSunlightUnlocked: { en: "Monster rescued! Unlocked Sunlight Flash Bomb [4 / F] (+110 Essence)!", zh: "\u6210\u529F\u5524\u9192\u5E76\u8425\u6551\u602A\u7269\uFF01\u89E3\u9501\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39 [4 / F]\uFF08+110 \u7CBE\u534E\uFF09\uFF01" },
+    toastVelkanArrives: { en: "Brood cleared! Velkan Werewolf leaps onto the Midnight Bridge!", zh: "\u5E7C\u8760\u7FA4\u5DF2\u8083\u6E05\uFF01\u72C2\u66B4\u72FC\u4EBA\u7EF4\u5C14\u574E\u8DC3\u4E0A\u5348\u591C\u77F3\u6865\uFF01" },
+    toastWerewolfUnlocked: { en: "Werewolf curse awakened! Blood Moon Gauge unlocked (+115 Essence). Take the North Arch to the Ice Portal!", zh: "\u72FC\u4EBA\u8840\u8109\u89C9\u9192\uFF01\u8840\u6708\u72FC\u4EBA\u69FD\u5DF2\u89E3\u9501\uFF08+115 \u7CBE\u534E\uFF09\uFF0C\u7A7F\u8FC7\u5317\u4FA7\u62F1\u95E8\u8FDB\u5165\u51B0\u955C\u4F20\u9001\u95E8\uFF01" },
+    toastCoilDestroyed: { en: "Lightning Hatchery Coil destroyed! ({left} remaining)", zh: "\u5DF2\u51FB\u788E\u96F7\u7535\u5B75\u5316\u7EBF\u5708\uFF01\uFF08\u5269\u4F59 {left} \u5EA7\uFF09" },
+    toastAllCoilsDestroyed: { en: "All 3 Lightning Coils shattered! Aleera & Verona can no longer regenerate!", zh: "\u5168\u90E8 3 \u5EA7\u96F7\u7535\u7EBF\u5708\u5DF2\u88AB\u6467\u6BC1\uFF01\u53CC\u751F\u65B0\u5A18\u65E0\u6CD5\u518D\u56DE\u590D\u751F\u547D\uFF01" },
+    toastStakeUnlocked: { en: "Twin Brides vanquished! Claimed Silver Stake Heavy Launcher [5] (+130 Essence)!", zh: "\u53CC\u751F\u5438\u8840\u9B3C\u65B0\u5A18\u7070\u98DE\u70DF\u706D\uFF01\u83B7\u5F97\u94F6\u8D28\u5723\u6869\u91CD\u67AA [5]\uFF08+130 \u7CBE\u534E\uFF09\uFF01" },
+    toastWerewolfTransform: { en: "SILVER MOON WEREWOLF AWAKENED! Claw [LMB], Pounce [RMB/Shift], Blood Moon Howl [F]!", zh: "\u94F6\u6708\u72FC\u4EBA\u5F62\u6001\u89C9\u9192\uFF01\u5229\u722A\u8FDE\u51FB [\u5DE6\u952E]\u3001\u63A0\u98DF\u731B\u6251 [\u53F3\u952E/Shift]\u3001\u8840\u6708\u6012\u568E [F] \u9707\u788E\u62A4\u76FE\uFF01" },
+    toastWerewolfRevert: { en: "Returned to Human Hunter form -- deal damage to recharge the Blood Moon Gauge!", zh: "\u5DF2\u6062\u590D\u4EBA\u7C7B\u730E\u9B54\u5F62\u6001\u2014\u2014\u7EE7\u7EED\u653B\u51FB\u53EF\u518D\u6B21\u84C4\u6EE1\u8840\u6708\u80FD\u91CF\u69FD\uFF01" },
+    toastAegisBlocked: { en: "IMMORTAL AEGIS BLOCKED HUMAN SHOT! Transform into Werewolf [R] & press [F] Blood Moon Howl!", zh: "\u51E1\u4EBA\u6B66\u5668\u88AB\u4E0D\u673D\u6697\u5F71\u62A4\u76FE\u5F39\u5F00\uFF01\u5FEB\u6309 [R] \u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\u5E76\u6309 [F] \u8840\u6708\u6012\u568E\u7834\u76FE\uFF01" },
+    toastAegisShattered: { en: "BLOOD MOON HOWL SHATTERED DRACULA'S AEGIS! Tear into Hellbeast Dracula for 6.5s!", zh: "\u8840\u6708\u6012\u568E\u9707\u788E\u4E86\u5FB7\u53E4\u62C9\u7684\u4E0D\u673D\u62A4\u76FE\uFF01\u8D81\u8FD9 6.5 \u79D2\u7528\u94F6\u722A\u4E0E\u731B\u6251\u72C2\u653B\u5730\u72F1\u9B54\u517D\uFF01" },
+    toastLunarNotReady: { en: "Blood Moon Gauge charging ({pct}%) -- deal damage to reach 100%!", zh: "\u8840\u6708\u80FD\u91CF\u69FD\u5145\u80FD\u4E2D\uFF08{pct}%\uFF09\u2014\u2014\u7EE7\u7EED\u653B\u51FB\u4EE5\u5145\u81F3 100%\uFF01" },
+    toastCureMissed: { en: "Chime 12 struck! Holy Ward rewound the Midnight Clock -- sprint straight to the Cure Pedestal [E]!", zh: "\u7B2C\u5341\u4E8C\u58F0\u949F\u54CD\u5DF2\u8FC7\uFF01\u5723\u5149\u62A4\u76FE\u5DF2\u56DE\u6EAF\u5348\u591C\u65F6\u949F\u2014\u2014\u7ACB\u523B\u5168\u901F\u51B2\u5411\u5317\u4FA7\u89E3\u836F\u53F0\u6309 [E]\uFF01" },
+    toastCureSuccess: { en: "CURE SERUM INJECTED! Dracula vanquished and the Valerious curse is lifted forever!", zh: "\u6210\u529F\u6CE8\u5C04\u5723\u94F6\u89E3\u836F\uFF01\u5FB7\u53E4\u62C9\u5F7B\u5E95\u9668\u843D\uFF0C\u74E6\u52D2\u91CC\u4E4C\u65AF\u767E\u5E74\u8BC5\u5492\u5706\u6EE1\u7EC8\u7ED3\uFF01" },
+    popCrit: { en: "CRIT {dmg}!", zh: "\u5F31\u70B9\u66B4\u51FB {dmg}!" },
+    popBellStun: { en: "BELL STUN!", zh: "\u949F\u58F0\u9707\u6655!" },
+    popReturnHit: { en: "RETURN CLEAVE {dmg}!", zh: "\u56DE\u65CB\u4E8C\u6BB5 {dmg}!" },
+    popSunlightGround: { en: "SOLAR GROUNDED!", zh: "\u65E5\u708E\u51FB\u843D\u7729\u6655!" },
+    popStakePierce: { en: "SILVER STAKE {dmg}!", zh: "\u94F6\u6869\u7A7F\u900F {dmg}!" },
+    popAegisBlock: { en: "IMMORTAL AEGIS!", zh: "\u4E0D\u673D\u62A4\u76FE\u514D\u75AB!" },
+    popAegisBreak: { en: "AEGIS SHATTERED!", zh: "\u62A4\u76FE\u9707\u788E!" },
+    popClawCombo: { en: "SILVER CLAW {dmg}!", zh: "\u94F6\u722A\u6495\u88C2 {dmg}!" },
+    popPounce: { en: "PREDATOR POUNCE {dmg}!", zh: "\u72FC\u4EBA\u731B\u6251 {dmg}!" },
+    popGargoyle: { en: "TARGET CALIBRATED!", zh: "\u8BD5\u5C04\u6821\u51C6\u5B8C\u6210!" },
+    popGrappleEvade: { en: "GRAPPLE EVADE!", zh: "\u6293\u94A9\u95EA\u907F!" },
+    popCrateBreak: { en: "+18 WARD  +15 ESSENCE", zh: "+18 \u62A4\u76FE  +15 \u7CBE\u534E" },
+    toastCrateBreak: { en: "Supply crate shattered! Restored +18 Hunter Ward & +15 Essence.", zh: "\u51FB\u788E\u8865\u7ED9\u6728\u7BB1\uFF01\u6062\u590D +18 \u730E\u9B54\u62A4\u76FE\u5E76\u83B7\u5F97 +15 \u730E\u9B54\u7CBE\u534E\u3002" },
+    toastGrappleReady: { en: "Aim toward any glowing gargoyle anchor and press [F] to grapple!", zh: "\u671D\u5411\u53D1\u5149\u77F3\u50CF\u9B3C\u7ACB\u67F1\u6293\u94A9\u70B9\u6309 [F] \u5373\u53EF\u9AD8\u7A7A\u8361\u8DC3\uFF01" },
+    toastSensChanged: { en: "Mouse sensitivity set to {level}.", zh: "\u9F20\u6807\u7075\u654F\u5EA6\u5DF2\u5207\u6362\u4E3A\uFF1A{level}\u3002" },
+    victoryStatsFmt: { en: "All 6 Chapters Cleared | Dracula Vanquished | Lunar Medallion Unlocked | Essence: {essence} | Accuracy: {acc}%", zh: "\u5168\u90E8 6 \u7AE0\u4E3B\u7EBF\u901A\u5173 | \u5FB7\u53E4\u62C9\u9668\u843D | \u94F6\u6708\u5FBD\u7AE0\u89E3\u9501 | \u730E\u9B54\u7CBE\u534E: {essence} | \u547D\u4E2D\u7387: {acc}%" }
+  };
+  function trFmt(lang, key, vars) {
+    let text = DYNAMIC_STRINGS[key][lang];
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) {
+        text = text.split("{" + k + "}").join(String(v));
+      }
+    }
+    return text;
+  }
+
+  // van_helsing_game/ts/speech3d.ts
+  var ZH_ANNA = "\u5B89\u5A1C";
+  var ZH_CARL = "\u5361\u5C14";
+  var ZH_CARDINAL = "\u5409\u5185\u7279";
+  var ZH_MONSTER = "\u602A\u7269";
+  var ZH_DRACULA = "\u5FB7\u53E4\u62C9";
+  var ZH_VAN_HELSING = "\u8303\u6D77\u8F9B";
+  function getVanHelsingVoiceProfile(speaker, locale) {
+    const s = speaker.toLowerCase();
+    const zhBoost = locale === "zh" ? 0.04 : 0;
+    if (s.includes("anna") || speaker.includes(ZH_ANNA)) {
+      return { rate: 1 + zhBoost, pitch: 1.22, preferFemale: true };
+    }
+    if (s.includes("carl") || speaker.includes(ZH_CARL)) {
+      return { rate: 1.05 + zhBoost, pitch: 1.08, preferFemale: false };
+    }
+    if (s.includes("cardinal") || s.includes("jinette") || speaker.includes(ZH_CARDINAL)) {
+      return { rate: 0.88 + zhBoost, pitch: 0.74, preferFemale: false };
+    }
+    if (s.includes("monster") || s.includes("frankenstein") || speaker.includes(ZH_MONSTER)) {
+      return { rate: 0.8 + zhBoost, pitch: 0.62, preferFemale: false };
+    }
+    if (s.includes("dracula") || s.includes("hellbeast") || speaker.includes(ZH_DRACULA)) {
+      return { rate: 0.87 + zhBoost, pitch: 0.68, preferFemale: false };
+    }
+    if (s.includes("van helsing") || s.includes("gabriel") || speaker.includes(ZH_VAN_HELSING)) {
+      return { rate: 0.94 + zhBoost, pitch: 0.82, preferFemale: false };
+    }
+    return { rate: 0.91 + zhBoost, pitch: 0.78, preferFemale: false };
+  }
+  function formatNarrationSpeech(beat, locale) {
+    const title = pickLang(locale, beat.title);
+    const body = beat.lines.map((l) => pickLang(locale, l)).join(locale === "zh" ? " " : " ");
+    return locale === "zh" ? `${title}\u3002${body}` : `${title}. ${body}`;
+  }
+  var VanHelsingSpeech3D = class {
+    constructor() {
+      this.enabled = true;
+      this.audioMasterMuted = false;
+      this.lastSpokenText = "";
+      this.lastSpokenLang = "";
+      this.lastSpeaker = "";
+    }
+    get isAvailable() {
+      return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    }
+    setEnabled(enabled) {
+      this.enabled = enabled;
+      if (!enabled) this.stop();
+    }
+    setAudioMasterMuted(muted) {
+      this.audioMasterMuted = muted;
+      if (muted) this.stop();
+    }
+    pickBrowserVoice(locale, preferFemale) {
+      if (!this.isAvailable) return null;
+      try {
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return null;
+        const targetPrefix = locale === "zh" ? "zh" : "en";
+        const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(targetPrefix));
+        if (matching.length === 0) return null;
+        if (locale === "zh") {
+          const cn = matching.filter((v) => v.lang.toLowerCase().includes("cn") || v.lang.toLowerCase().includes("hans"));
+          const pool = cn.length > 0 ? cn : matching;
+          if (preferFemale) {
+            const fem = pool.find((v) => /xiaoxiao|ting-?ting|mei-?jia|yaoyao|female|huihui/i.test(v.name));
+            if (fem) return fem;
+          } else {
+            const male = pool.find((v) => /yunxi|kangkang|yunjian|male/i.test(v.name));
+            if (male) return male;
+          }
+          return pool[0];
+        }
+        if (preferFemale) {
+          const fem = matching.find((v) => /samantha|victoria|serena|kate|zira|aria|female|google uk english female/i.test(v.name));
+          if (fem) return fem;
+        } else {
+          const ukMale = matching.find((v) => /daniel|arthur|george|ryan|guy|david|google uk english male/i.test(v.name));
+          if (ukMale) return ukMale;
+        }
+        const gb = matching.find((v) => v.lang.toLowerCase().includes("gb"));
+        return gb || matching[0];
+      } catch {
+        return null;
+      }
+    }
+    speak(speaker, text, locale, onStart) {
+      if (!this.enabled || this.audioMasterMuted) return false;
+      const cleaned = text.trim();
+      if (!cleaned) return false;
+      const langTag = locale === "zh" ? "zh-CN" : "en-US";
+      const profile = getVanHelsingVoiceProfile(speaker, locale);
+      this.lastSpeaker = speaker;
+      this.lastSpokenText = cleaned;
+      this.lastSpokenLang = langTag;
+      if (!this.isAvailable) {
+        return true;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(cleaned);
+        utter.lang = langTag;
+        utter.rate = profile.rate;
+        utter.pitch = profile.pitch;
+        utter.volume = 0.96;
+        const voice = this.pickBrowserVoice(locale, profile.preferFemale);
+        if (voice) utter.voice = voice;
+        if (onStart) onStart();
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    speakNarration(beat, locale, onStart) {
+      return this.speak("narrator", formatNarrationSpeech(beat, locale), locale, onStart);
+    }
+    stop() {
+      if (!this.isAvailable) return;
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
       }
     }
   };
@@ -2078,336 +2541,6 @@ var __VanHelsing3DGame = (() => {
     };
   }
 
-  // van_helsing_game/ts/i18n.ts
-  var UI_STRINGS = {
-    titlePill: { en: "3D DUAL-VIEW FPS/TPS ACTION RPG - COMPLETE 2004 CAMPAIGN", zh: "3D \u53CC\u89C6\u89D2\u52A8\u4F5C\u5C04\u51FB RPG \xB7 2004 \u7535\u5F71\u5B8C\u6574\u4E3B\u7EBF\u7248" },
-    titleHeading: { en: "Van Helsing: Shadow of Transylvania", zh: "\u8303\u6D77\u8F9B\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u4E4B\u5F71" },
-    titleLead: { en: "Battle Mr. Hyde atop rain-lashed Notre-Dame, confess to Cardinal Jinette and gear up inside Friar Carl's Vatican Secret Armory, then ride to Transylvania alongside Anna Valerious to face Vampire Brides, Velkan, Frankenstein's Windmill, the Ice Mirror Portal, and transform into the Silver Moon Werewolf against Hellbeast Dracula! Press V anytime for smooth 1P/3P dual-view switching.", zh: "\u5728\u66B4\u96E8\u4E4B\u591C\u7684\u5DF4\u9ECE\u5723\u6BCD\u9662\u949F\u697C\u8FCE\u6218\u6D77\u5FB7\u5148\u751F\uFF0C\u524D\u5F80\u68B5\u8482\u5188\u5723\u6BBF\u5FCF\u6094\u5E76\u6B65\u5165\u4FEE\u9053\u58EB\u5361\u5C14\u7684\u5730\u4E0B\u79D8\u5BC6\u6B66\u5668\u5E93\u9009\u88C5\u5F3A\u5316\uFF1B\u968F\u540E\u4E0E\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF\u5E76\u80A9\u6DF1\u5165\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\uFF0C\u8FCE\u6218\u5438\u8840\u9B3C\u65B0\u5A18\u3001\u72FC\u4EBA\u7EF4\u5C14\u574E\u3001\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u4E0E\u51B0\u955C\u57CE\u5821\uFF0C\u6700\u7EC8\u5728\u8840\u6708\u5854\u5C16\u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\u5927\u6218\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9\uFF01\u968F\u65F6\u6309 V \u952E\u5E73\u6ED1\u5207\u6362\u7B2C\u4E00\u4EBA\u79F0\u4E0E\u7B2C\u4E09\u4EBA\u79F0\u53CC\u89C6\u89D2\u3002" },
-    titleControlsDesktop: { en: "Desktop: WASD/Arrows move, Click screen for CS mouse aim (Esc unlocks), Left-Click/Space Fire or Claw Combo, Right-Click/Shift ADS or Werewolf Pounce, V toggle 1P/3P, Wheel/1-5 Weapons, F Grapple / Sunlight Flash / Blood Moon Howl, R Silver Moon Werewolf Transform, C 3P distance, [/] Sens, E Interact, H Hint, M Music, G EN/ZH.", zh: "\u684C\u9762\u7AEF\uFF1AWASD / \u65B9\u5411\u952E\u79FB\u52A8\uFF0C\u70B9\u51FB\u753B\u9762\u5F00\u542F CS \u9F20\u6807\u81EA\u7531\u7784\u51C6\u8F6C\u5411\uFF08Esc \u91CA\u653E\u5149\u6807\uFF09\uFF0C\u5DE6\u952E/\u7A7A\u683C\u5F00\u706B\u6216\u72FC\u4EBA\u8FDE\u722A\uFF0C\u53F3\u952E/Shift \u7CBE\u51C6\u7784\u51C6\u6216\u72FC\u4EBA\u731B\u6251\uFF0CV \u4E00\u952E\u5207\u6362 1P/3P \u53CC\u89C6\u89D2\uFF0C\u6EDA\u8F6E/1-5 \u5207\u6B66\u5668\uFF0CF \u6293\u94A9/\u65E5\u708E\u95EA\u5149\u5F39/\u8840\u6708\u6012\u568E\uFF0CR \u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\uFF0CC \u8C03 3P \u8FDC\u8FD1\uFF0C[/] \u8C03\u7075\u654F\u5EA6\uFF0CE \u4EA4\u4E92\uFF0CH \u6307\u5F15\uFF0CM \u97F3\u4E50\uFF0CG \u4E2D\u82F1\u6587\u3002" },
-    titleControlsTouch: { en: "Touch: Left joystick moves, right drag aims yaw & vertical pitch, right buttons control Fire/Claw, ADS/Pounce, 1P/3P View, Swap, Howl/Flash, Werewolf [R], Hint, and Use.", zh: "\u89E6\u5C4F\u7AEF\uFF1A\u5DE6\u4E0B\u6447\u6746\u79FB\u52A8\uFF0C\u53F3\u4FA7\u6ED1\u52A8\u81EA\u7531\u6C34\u5E73\u4E0E\u4E0A\u4E0B\u7784\u51C6\uFF0C\u53F3\u4E0B\u6309\u94AE\u63A7\u5236\u5F00\u706B/\u5229\u722A\u3001\u7784\u51C6/\u731B\u6251\u30011P/3P \u89C6\u89D2\u3001\u6362\u67AA\u3001\u95EA\u5149/\u6012\u568E\u3001\u53D8\u8EAB\u72FC\u4EBA [R]\u3001\u6307\u5F15\u4E0E\u4EA4\u4E92\u3002" },
-    btnContinue: { en: "Continue Hunt", zh: "\u7EE7\u7EED\u4E0A\u6B21\u730E\u9B54\u5B58\u6863" },
-    btnStart: { en: "Begin Complete Campaign", zh: "\u5F00\u542F\u5B8C\u6574\u730E\u9B54\u6218\u5F79" },
-    narrationContinue: { en: "Continue", zh: "\u7EE7\u7EED\u8FDB\u5165\u573A\u666F" },
-    narrationSkipHint: { en: "Space / Enter / Click to continue", zh: "\u6309 \u7A7A\u683C / \u56DE\u8F66 / \u70B9\u51FB \u7EE7\u7EED" },
-    statWard: { en: "HUNTER WARD", zh: "\u730E\u9B54\u62A4\u76FE" },
-    statDrum: { en: "BOLT DRUM", zh: "\u8FDE\u53D1\u5F29\u5F39\u9F13" },
-    statLunar: { en: "BLOOD MOON", zh: "\u8840\u6708\u72FC\u4EBA\u69FD" },
-    statWerewolfTime: { en: "WEREWOLF FORM", zh: "\u94F6\u6708\u72FC\u4EBA\u5F62\u6001" },
-    lunarReadyTag: { en: "READY [R]", zh: "\u5C31\u7EEA [R]" },
-    zoneParis: { en: "PARIS: NOTRE-DAME", zh: "\u5DF4\u9ECE \xB7 \u5723\u6BCD\u9662\u949F\u697C" },
-    zoneVatican: { en: "VATICAN SANCTUARY", zh: "\u68B5\u8482\u5188\u79D8\u5BC6\u5723\u6BBF" },
-    zoneTransylvania: { en: "TRANSYLVANIA VILLAGE", zh: "\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6751\u5E84" },
-    zoneWindmill: { en: "FRANKENSTEIN WINDMILL", zh: "\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u5B9E\u9A8C\u5BA4" },
-    zoneCarriage: { en: "MIDNIGHT GORGE", zh: "\u5348\u591C\u5CE1\u8C37\u9A6C\u8F66\u9669\u9053" },
-    zoneCastle: { en: "CASTLE ICE GALLERY", zh: "\u5FB7\u53E4\u62C9\u57CE\u5821\u51B0\u955C\u957F\u5ECA" },
-    zoneSpire: { en: "CASTLE DRACULA SPIRE", zh: "\u5FB7\u53E4\u62C9\u57CE\u5821\u8840\u6708\u5854\u5C16" },
-    essenceLabel: { en: "ESSENCE", zh: "\u730E\u9B54\u7CBE\u534E" },
-    viewFpv: { en: "View: 1P (V)", zh: "\u89C6\u89D2: \u7B2C\u4E00\u4EBA\u79F0 (V)" },
-    viewTps: { en: "View: 3P (V)", zh: "\u89C6\u89D2: \u7B2C\u4E09\u4EBA\u79F0 (V)" },
-    camClose: { en: "3P: Close (C)", zh: "\u5C3E\u968F: \u8FD1\u8DDD (C)" },
-    camNormal: { en: "3P: Normal (C)", zh: "\u5C3E\u968F: \u6807\u51C6 (C)" },
-    camWide: { en: "3P: Wide (C)", zh: "\u5C3E\u968F: \u5E7F\u89D2 (C)" },
-    mouseCsAim: { en: "Mouse: CS Aim (L)", zh: "\u9F20\u6807: CS\u7784\u51C6 (L)" },
-    csLockPrompt: { en: "Click screen for Counter-Strike Mouse Aim (Esc to free cursor)", zh: "\u70B9\u51FB\u753B\u9762\u5F00\u542F CS \u9F20\u6807\u81EA\u7531\u8F6C\u5411\u7784\u51C6\uFF08\u6309 Esc \u91CA\u653E\u5149\u6807\uFF09" },
-    csLockedBadge: { en: "CS MOUSE AIM ACTIVE - ESC TO UNLOCK", zh: "CS \u9F20\u6807\u81EA\u7531\u7784\u51C6\u5DF2\u5F00\u542F \xB7 \u6309 Esc \u91CA\u653E\u5149\u6807" },
-    btnInspect3D: { en: "Inspect 3D", zh: "3D \u7279\u5199\u68C0\u89C6" },
-    mouseDrag: { en: "Mouse: Drag", zh: "\u9F20\u6807: \u62D6\u62FD" },
-    mouseLocked: { en: "Mouse: Locked", zh: "\u9F20\u6807: \u9501\u5B9A" },
-    sensLow: { en: "Sens: Low", zh: "\u7075\u654F\u5EA6: \u4F4E" },
-    sensMed: { en: "Sens: Med", zh: "\u7075\u654F\u5EA6: \u4E2D" },
-    sensHigh: { en: "Sens: High", zh: "\u7075\u654F\u5EA6: \u9AD8" },
-    musicOn: { en: "Music: On (M)", zh: "\u97F3\u4E50: \u5F00 (M)" },
-    musicOff: { en: "Music: Off (M)", zh: "\u97F3\u4E50: \u5173 (M)" },
-    bgmVolSoft: { en: "BGM: 50%", zh: "\u97F3\u91CF: 50%" },
-    bgmVolNormal: { en: "BGM: 75%", zh: "\u97F3\u91CF: 75%" },
-    bgmVolLoud: { en: "BGM: 100%", zh: "\u97F3\u91CF: 100%" },
-    nowPlayingPrefix: { en: "NOW PLAYING", zh: "\u6B63\u5728\u6F14\u594F" },
-    trackTitle: { en: "Overture: Shadow of Transylvania", zh: "\u5E8F\u66F2\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u4E4B\u5F71" },
-    trackParisProwl: { en: "Nocturne: Storm Over Notre-Dame", zh: "\u591C\u66F2\uFF1A\u5DF4\u9ECE\u5723\u6BCD\u9662\u98CE\u66B4" },
-    trackParisHyde: { en: "Allegro: Clash With Mr. Hyde", zh: "\u5FEB\u677F\uFF1A\u949F\u697C\u6FC0\u6218\u6D77\u5FB7\u5148\u751F" },
-    trackParisHydeEnraged: { en: "Furioso: Wrath of Mr. Hyde (152 BPM)", zh: "\u72C2\u66B4\u4E50\u7AE0\uFF1A\u6D77\u5FB7\u4E4B\u6012\uFF08152 BPM\uFF09" },
-    trackVaticanNave: { en: "Sanctus: Pipe Organ of St. Peter's", zh: "\u5723\u548F\uFF1A\u5723\u5F7C\u5F97\u5927\u6559\u5802\u7BA1\u98CE\u7434" },
-    trackConfession: { en: "Miserere: Whisper in the Confessional", zh: "\u5FCF\u6094\u66F2\uFF1A\u5723\u6BBF\u6728\u683C\u4F4E\u8BED" },
-    trackArmory: { en: "Scherzo: Friar Carl's Clockwork Armory", zh: "\u8C10\u8C11\u66F2\uFF1A\u5361\u5C14\u7684\u53D1\u6761\u79D8\u5BC6\u6B66\u5668\u5E93" },
-    trackVillage: { en: "Elegy: Mist of Transylvania", zh: "\u633D\u6B4C\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u8FF7\u96FE" },
-    trackBrides: { en: "Presto: Swoop of the Vampire Brides", zh: "\u6025\u677F\uFF1A\u5438\u8840\u9B3C\u65B0\u5A18\u7A7A\u88AD" },
-    trackCastle: { en: "Requiem: Castle of the Ice Mirror", zh: "\u5B89\u9B42\u66F2\uFF1A\u51B0\u955C\u57CE\u5821\u957F\u5ECA" },
-    trackDracula: { en: "Finale Furioso: Blood Moon Werewolf vs. Dracula", zh: "\u8840\u6708\u7EC8\u7AE0\uFF1A\u94F6\u6708\u72FC\u4EBA\u5927\u6218\u5FB7\u53E4\u62C9" },
-    trackDraculaCure: { en: "Presto: Twelve Chimes of Midnight (162 BPM)", zh: "\u6781\u901F\u7EC8\u7AE0\uFF1A\u5348\u591C\u5341\u4E8C\u58F0\u949F\u9E23\u7ADE\u901F" },
-    trackVictory: { en: "Finale: Dawn Over the Carpathians", zh: "\u7EC8\u7AE0\uFF1A\u5580\u5C14\u5DF4\u9621\u7834\u6653\u53F7\u89D2" },
-    audioOn: { en: "Audio: On", zh: "\u97F3\u6548: \u5F00" },
-    audioOff: { en: "Audio: Off", zh: "\u97F3\u6548: \u5173" },
-    btnHint: { en: "Hint (H)", zh: "\u6307\u5F15 (H)" },
-    langSwitchBtn: { en: "\u4E2D\u6587 / EN", zh: "EN / \u4E2D\u6587" },
-    confessionPill: { en: "VATICAN CONFESSIONAL BOOTH - SACRAMENT OF PENANCE", zh: "\u68B5\u8482\u5188\u5723\u6BBF\u5FCF\u6094\u5BA4 \xB7 \u544A\u89E3\u5723\u4E8B" },
-    confessionNext: { en: "Continue Confession", zh: "\u7EE7\u7EED\u544A\u89E3" },
-    confessionFinish: { en: "Receive Absolution", zh: "\u9886\u53D7\u5BBD\u6055\u5E76\u8D77\u8EAB" },
-    dialogueHint: { en: "Space / Enter / Click to continue", zh: "\u6309 \u7A7A\u683C / \u56DE\u8F66 / \u70B9\u51FB \u7EE7\u7EED" },
-    dialogueNext: { en: "Continue", zh: "\u7EE7\u7EED" },
-    armoryPill: { en: "FRIAR CARL'S SECRET ARMORY & FIELD WORKSHOP", zh: "\u4FEE\u9053\u58EB\u5361\u5C14\u7684\u79D8\u5BC6\u6B66\u5668\u5E93\u4E0E\u91CE\u5916\u5DE5\u574A" },
-    armoryHeading: { en: "Select Weapons & Upgrade Arsenal", zh: "\u6B66\u5668\u5E93\u9009\u88C5\u4E0E\u730E\u9B54\u5F3A\u5316" },
-    armoryLead: { en: "Inspect all five iconic weapons, choose your Primary and Secondary combat slots, claim unlocked inventions, and invest Hunter Essence into steampunk & lunar upgrades.", zh: "\u68C0\u89C6\u5168\u90E8\u4E94\u6B3E\u7535\u5F71\u6807\u5FD7\u6027\u730E\u9B54\u6B66\u5668\uFF0C\u81EA\u7531\u8BBE\u5B9A\u4E3B/\u526F\u6218\u6597\u6B66\u5668\u69FD\u4F4D\uFF0C\u9886\u53D6\u65B0\u89E3\u9501\u7684\u5723\u94F6\u53D1\u660E\uFF0C\u5E76\u6D88\u8017\u730E\u9B54\u7CBE\u534E\u5F3A\u5316\u84B8\u6C7D\u670B\u514B\u4E0E\u94F6\u6708\u5C5E\u6027\u3002" },
-    armoryEssencePrefix: { en: "Hunter Essence", zh: "\u5F53\u524D\u730E\u9B54\u7CBE\u534E" },
-    armoryLoadoutTitle: { en: "Active Loadout", zh: "\u5F53\u524D\u643A\u5E26\u914D\u7F6E" },
-    armoryPrimaryLabel: { en: "PRIMARY SLOT", zh: "\u4E3B\u6B66\u5668\u69FD" },
-    armorySecondaryLabel: { en: "SECONDARY SLOT", zh: "\u526F\u6B66\u5668\u69FD" },
-    armoryWeaponsHeader: { en: "Secret Armory Weapon Racks", zh: "\u79D8\u5BC6\u6B66\u5668\u5E93\u6B66\u5668\u67B6" },
-    armoryUpgradesHeader: { en: "Carl's Steampunk & Lunar Upgrades", zh: "\u5361\u5C14\u84B8\u6C7D\u670B\u514B\u4E0E\u94F6\u6708\u5F3A\u5316" },
-    btnClaimWeapon: { en: "Claim & Equip", zh: "\u9886\u53D6\u5E76\u88C5\u5907" },
-    btnSetPrimary: { en: "Set Primary", zh: "\u8BBE\u4E3A\u4E3B\u6B66\u5668" },
-    btnSetSecondary: { en: "Set Secondary", zh: "\u8BBE\u4E3A\u526F\u6B66\u5668" },
-    btnEquipNow: { en: "Equip Active", zh: "\u7ACB\u5373\u624B\u6301" },
-    badgeEquipped: { en: "EQUIPPED", zh: "\u624B\u6301\u4E2D" },
-    badgeBlueprint: { en: "UNLOCK IN CAMPAIGN", zh: "\u4E3B\u7EBF\u63A8\u8FDB\u89E3\u9501" },
-    badgeLocked: { en: "LOCKED", zh: "\u672A\u89E3\u9501" },
-    upgradeMax: { en: "MAX LEVEL", zh: "\u5DF2\u6EE1\u7EA7" },
-    upgradeToPrefix: { en: "Upgrade Lv", zh: "\u5F3A\u5316\u81F3 Lv" },
-    btnCloseArmory: { en: "Return to Battle", zh: "\u8FD4\u56DE\u6218\u573A\u5927\u5385" },
-    victoryPill: { en: "CAMPAIGN COMPLETE - COUNT DRACULA VANQUISHED!", zh: "\u5168\u4E3B\u7EBF\u901A\u5173 \xB7 \u5FB7\u53E4\u62C9\u4F2F\u7235\u7070\u98DE\u70DF\u706D\uFF01" },
-    victoryHeading: { en: "Dawn Breaks Over Transylvania!", zh: "\u5580\u5C14\u5DF4\u9621\u8FCE\u6765\u7834\u6653\u9ECE\u660E\uFF01" },
-    victoryLead: { en: "Count Dracula has turned to silver ash, the Valerious curse is broken, and the Cure Serum purged your blood before midnight's 12th chime! The Lunar Medallion is now unlocked -- freely transform into the Silver Moon Werewolf in Free Roam or Boss Replay!", zh: "\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9\u5316\u4F5C\u94F6\u7070\u6D88\u6563\uFF0C\u74E6\u52D2\u91CC\u4E4C\u65AF\u5BB6\u65CF\u56DB\u767E\u5E74\u7684\u8BC5\u5492\u5F7B\u5E95\u89E3\u9664\uFF0C\u4F60\u5728\u5348\u591C\u5341\u4E8C\u58F0\u949F\u9E23\u524D\u6210\u529F\u6CE8\u5C04\u4E86\u89E3\u836F\uFF01\u94F6\u6708\u5FBD\u7AE0\u73B0\u5DF2\u89E3\u9501\u2014\u2014\u53EF\u5728\u81EA\u7531\u63A2\u7D22\u6216\u4EFB\u610F Boss \u91CD\u6218\u4E2D\u968F\u65F6\u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\uFF01" },
-    btnFreeRoamHub: { en: "Free Roam Transylvania (Lunar Medallion)", zh: "\u81EA\u7531\u63A2\u7D22\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\uFF08\u94F6\u6708\u5FBD\u7AE0\uFF09" },
-    btnReplayDracula: { en: "Boss Replay: Werewolf vs. Dracula", zh: "Boss \u91CD\u6218\uFF1A\u72FC\u4EBA\u5927\u6218\u5FB7\u53E4\u62C9" },
-    btnFreeRoamVatican: { en: "Visit Vatican Secret Armory", zh: "\u8FD4\u56DE\u68B5\u8482\u5188\u79D8\u5BC6\u6B66\u5668\u5E93" },
-    btnReplayParis: { en: "Replay Paris vs. Mr. Hyde", zh: "\u91CD\u6218\u5DF4\u9ECE\u5723\u6BCD\u9662\u6D77\u5FB7\u5148\u751F" },
-    touchUse: { en: "USE", zh: "\u4EA4\u4E92" },
-    touchHint: { en: "HINT", zh: "\u6307\u5F15" },
-    touchView: { en: "1P/3P", zh: "\u89C6\u89D2" },
-    touchWeapon: { en: "SWAP", zh: "\u6362\u67AA" },
-    touchAds: { en: "ADS", zh: "\u7784\u51C6" },
-    touchPounce: { en: "POUNCE", zh: "\u731B\u6251" },
-    touchFire: { en: "FIRE", zh: "\u5F00\u706B" },
-    touchClaw: { en: "CLAW", zh: "\u5229\u722A" },
-    touchGrapple: { en: "HOOK", zh: "\u6293\u94A9" },
-    touchFlash: { en: "FLASH", zh: "\u95EA\u5149" },
-    touchHowl: { en: "HOWL", zh: "\u6012\u568E" },
-    touchWolf: { en: "WOLF [R]", zh: "\u72FC\u4EBA [R]" },
-    weaponRevolversName: { en: "Dual Silver Revolvers", zh: "\u53CC\u94F6\u5DE6\u8F6E\u624B\u67AA" },
-    weaponRevolversDesc: { en: "Balanced silver rounds with crisp 1.65x ADS weak-point precision and steady Lunar charge.", zh: "\u53EF\u9760\u7684\u4E2D\u7A0B\u5723\u94F6\u5DE6\u8F6E\uFF0C\u4E3E\u67AA\u7CBE\u51C6\u7784\u51C6\u53EF\u6253\u51FA 1.65 \u500D\u5F31\u70B9\u66B4\u51FB\u5E76\u7A33\u5B9A\u79EF\u6512\u8840\u6708\u80FD\u91CF\u3002" },
-    weaponTojoName: { en: "Tojo Spinning Saw-Blades", zh: "\u952F\u9F7F\u56DE\u65CB\u5203" },
-    weaponTojoDesc: { en: "Razor iron boomerang discs that cleave armored brutes (Hyde & Velkan) on outbound and return.", zh: "\u9AD8\u901F\u65CB\u8F6C\u7684\u7CBE\u94C1\u952F\u9F7F\u56DE\u65CB\u5203\uFF0C\u53BB\u7A0B\u4E0E\u56DE\u7A0B\u5747\u53EF\u6495\u88C2\u91CD\u7532\u602A\u7269\uFF08\u6D77\u5FB7\u4E0E\u7EF4\u5C14\u574E\uFF09\u3002" },
-    weaponCrossbowName: { en: "Automatic Gas Crossbow", zh: "\u5168\u81EA\u52A8\u6C14\u4F53\u8FDE\u53D1\u5F29" },
-    weaponCrossbowDesc: { en: "Carl's iconic 24-bolt steampunk rotary drum crossbow built to suppress swooping Vampire Brides.", zh: "\u5361\u5C14\u4EE3\u8868\u4F5C\uFF1A24 \u77E2\u65CB\u8F6C\u5F39\u9F13\u6C14\u4F53\u8FDE\u53D1\u5F29\uFF0C\u6781\u9AD8\u5C04\u901F\u4E13\u514B\u7A7A\u4E2D\u4FEF\u51B2\u7684\u5438\u8840\u9B3C\u65B0\u5A18\u3002" },
-    weaponSunlightName: { en: "Sunlight Flash Bomb", zh: "\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39" },
-    weaponSunlightDesc: { en: "Blinding daylight burst + solar burn; grounds flying vampires for 4s and clears Brood swarms (Key 4 or F).", zh: "\u91CA\u653E\u767D\u663C\u7EA7\u65E5\u708E\u7206\u95EA\u4E0E\u6301\u7EED\u707C\u70E7\uFF0C\u77AC\u95F4\u51FB\u843D\u7A7A\u4E2D\u5438\u8840\u9B3C\u7729\u6655 4 \u79D2\u5E76\u6E05\u626B\u5E7C\u8760\u7FA4\uFF08\u6309 4 \u6216 F\uFF09\u3002" },
-    weaponStakeName: { en: "Silver Stake Heavy Launcher", zh: "\u94F6\u8D28\u5723\u6869\u91CD\u67AA" },
-    weaponStakeDesc: { en: "Heavy piercing silver stakes with 1.85x ADS crits; shatters Lightning Coils and pierces Count Dracula's cloak.", zh: "\u9AD8\u7A7F\u900F\u91CD\u578B\u94F6\u8D28\u5723\u6869\uFF0C\u4E3E\u67AA\u5F31\u70B9 1.85 \u500D\u66B4\u51FB\uFF0C\u4E13\u7834\u96F7\u7535\u5B75\u5316\u7EBF\u5708\u4E0E\u5FB7\u53E4\u62C9\u6697\u5F71\u62AB\u98CE\u3002" },
-    weaponWerewolfName: { en: "Silver Moon Werewolf Claws", zh: "\u94F6\u6708\u72FC\u4EBA\u5229\u722A" },
-    upgradeFirepowerTitle: { en: "Silver Firepower", zh: "\u5723\u94F6\u706B\u529B" },
-    upgradeFirepowerDesc: { en: "Boosts all 5 weapons and Silver Moon Werewolf claw combo damage.", zh: "\u5168\u9762\u63D0\u5347\u5168\u90E8\u4E94\u6B3E\u730E\u9B54\u6B66\u5668\u4E0E\u94F6\u6708\u72FC\u4EBA\u5229\u722A\u8FDE\u51FB\u4F24\u5BB3\u3002" },
-    upgradeGadgetTitle: { en: "Steampunk Mechanics", zh: "\u84B8\u6C7D\u673A\u68B0\u8C03\u6821" },
-    upgradeGadgetDesc: { en: "Speeds up crossbow reload, adds +6 bolts/drum, and widens Sunlight Flash radius & cooldown.", zh: "\u52A0\u5FEB\u8FDE\u53D1\u5F29\u6362\u5F39\u901F\u5EA6\u3001\u6269\u5927\u65CB\u8F6C\u5F39\u9F13\u5BB9\u91CF\uFF0C\u5E76\u7F29\u77ED\u65E5\u708E\u95EA\u5149\u5F39\u51B7\u5374\u4E0E\u6269\u5927\u7206\u70B8\u534A\u5F84\u3002" },
-    upgradeWardTitle: { en: "Hunter Coat Ward", zh: "\u730E\u9B54\u98CE\u8863\u7ED3\u754C" },
-    upgradeWardDesc: { en: "Raises maximum Hunter Ward and accelerates out-of-combat recovery.", zh: "\u63D0\u9AD8\u730E\u9B54\u62A4\u76FE\u4E0A\u9650\uFF0C\u5E76\u52A0\u5FEB\u8131\u79BB\u53D7\u51FB\u540E\u7684\u81EA\u52A8\u56DE\u590D\u3002" },
-    upgradeLunarTitle: { en: "Lunar Control", zh: "\u94F6\u6708\u638C\u63A7" },
-    upgradeLunarDesc: { en: "Extends Silver Moon Werewolf duration (18s -> 24s -> 32s), boosts Lunar Rage gain & trims Pounce cooldown.", zh: "\u5EF6\u957F\u94F6\u6708\u72FC\u4EBA\u53D8\u8EAB\u65F6\u957F\uFF0818\u79D2 -> 24\u79D2 -> 32\u79D2\uFF09\u3001\u52A0\u5FEB\u8840\u6708\u5145\u80FD\u5E76\u7F29\u77ED\u731B\u6251\u51B7\u5374\u3002" },
-    targetHyde: { en: "MR. HYDE", zh: "\u6D77\u5FB7\u5148\u751F" },
-    targetBell: { en: "NOTRE-DAME BELL", zh: "\u5723\u6BCD\u9662\u9752\u94DC\u5DE8\u949F" },
-    targetGargoyle: { en: "GARGOYLE TARGET", zh: "\u77F3\u50CF\u9B3C\u8BD5\u5C04\u9776" },
-    targetCrate: { en: "SUPPLY CRATE", zh: "\u730E\u9B54\u8865\u7ED9\u6728\u7BB1" },
-    targetMarishka: { en: "VAMPIRE BRIDE: MARISHKA", zh: "\u5438\u8840\u9B3C\u65B0\u5A18 \xB7 \u739B\u4E3D\u4EC0\u5361" },
-    targetDwergi: { en: "DWERGI TINKER", zh: "\u77EE\u4EBA\u6280\u5DE5" },
-    targetVelkan: { en: "VELKAN WEREWOLF", zh: "\u72FC\u4EBA\u7EF4\u5C14\u574E" },
-    targetBrood: { en: "VAMPIRE BROOD", zh: "\u5438\u8840\u9B3C\u5E7C\u8760" },
-    targetCoil: { en: "LIGHTNING HATCHERY COIL", zh: "\u96F7\u7535\u5B75\u5316\u7EBF\u5708" },
-    targetAleera: { en: "VAMPIRE BRIDE: ALEERA", zh: "\u5438\u8840\u9B3C\u65B0\u5A18 \xB7 \u963F\u8389\u62C9" },
-    targetVerona: { en: "VAMPIRE BRIDE: VERONA", zh: "\u5438\u8840\u9B3C\u65B0\u5A18 \xB7 \u7EF4\u7F57\u5A1C" },
-    targetDracula: { en: "COUNT DRACULA", zh: "\u5FB7\u53E4\u62C9\u4F2F\u7235" },
-    targetHellbeast: { en: "HELLBEAST DRACULA", zh: "\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9" },
-    aegisShieldTag: { en: "IMMORTAL AEGIS - TRANSFORM [R] & HOWL [F]!", zh: "\u4E0D\u673D\u6697\u5F71\u62A4\u76FE \u2014 \u6309 [R] \u53D8\u8EAB\u72FC\u4EBA\u5E76\u6309 [F] \u8840\u6708\u6012\u568E\u7834\u76FE\uFF01" },
-    aegisBrokenTag: { en: "AEGIS SHATTERED! CLAW & POUNCE NOW!", zh: "\u6697\u5F71\u62A4\u76FE\u5DF2\u788E\uFF01\u8D81\u73B0\u5728\u7528\u5229\u722A\u4E0E\u731B\u6251\u731B\u653B\uFF01" },
-    cureBannerFmt: { en: "MIDNIGHT CHIME {chime} / 12  ({sec}s)  -  RUSH TO CURE SERUM [E]!", zh: "\u5348\u591C\u949F\u9E23\u7B2C {chime} / 12 \u58F0\uFF08\u5269\u4F59 {sec}\u79D2\uFF09\u2014 \u5FEB\u51B2\u5411\u89E3\u836F\u53F0\u6309 [E]\uFF01" },
-    stepOutWarning: { en: "STEP OUT!", zh: "\u5FEB\u95EA\u5F00\uFF01" },
-    grapplePrompt: { en: "[F] GRAPPLE HOOK", zh: "[F] \u6293\u94A9\u8361\u8DC3" },
-    statDmg: { en: "DMG", zh: "\u4F24\u5BB3" },
-    statRate: { en: "RATE", zh: "\u5C04\u901F" },
-    statRange: { en: "RANGE", zh: "\u5C04\u7A0B" },
-    titleSubtitle: { en: "1888 GOTHIC MONSTER HUNTING EDITION", zh: "1888 \u54E5\u7279\u730E\u9B54\u7535\u5F71\u5B8C\u6574\u5178\u85CF\u7248" },
-    btnChapters: { en: "Chapter Select", zh: "\u7AE0\u8282\u5FEB\u901F\u9009\u62E9" },
-    btnHudChapters: { en: "Chapters", zh: "\u7AE0\u8282\u9009\u62E9" },
-    chapterPill: { en: "2004 MOVIE CAMPAIGN - DIRECT CHAPTER SELECT", zh: "2004 \u7535\u5F71\u4E3B\u7EBF\u6218\u5F79 \xB7 \u7AE0\u8282\u5FEB\u901F\u76F4\u8FBE" },
-    chapterHeading: { en: "Choose Your Destination", zh: "\u9009\u62E9\u76F4\u8FBE\u7AE0\u8282\u4E0E Boss \u51B3\u6218" },
-    chapterLead: { en: "Jump directly to any iconic 2004 Van Helsing movie scene with era-ready weapons and dual-view 1P/3P support.", zh: "\u4E00\u952E\u76F4\u8FBE\u7535\u5F71\u4E03\u5927\u7ECF\u5178\u6865\u6BB5\uFF08\u81EA\u52A8\u914D\u9F50\u5F53\u7AE0\u5723\u94F6\u6B66\u88C5\uFF0C\u5168\u7A0B\u652F\u6301 V \u952E 1P/3P \u53CC\u89C6\u89D2\u4E0E\u5B9E\u65F6\u4E2D\u82F1\u6587\u5207\u6362\uFF09\u3002" },
-    btnCloseChapters: { en: "Close", zh: "\u5173\u95ED" },
-    chapterPlayBtn: { en: "Launch Chapter", zh: "\u8FDB\u5165\u6B64\u7AE0" },
-    chapterBadgeCurrent: { en: "CURRENT", zh: "\u5F53\u524D\u7AE0\u8282" },
-    chapterBadgeDone: { en: "CLEARED", zh: "\u5DF2\u901A\u5173" },
-    chapAct0Title: { en: "Act 0: Paris Notre-Dame vs. Mr. Hyde", zh: "\u5E8F\u5E55\uFF1A\u5DF4\u9ECE\u5723\u6BCD\u9662\u6218\u6D77\u5FB7\u5148\u751F" },
-    chapAct0Desc: { en: "Stormy rooftop, grapple zip-swing, belfry bell stun & Tojo Blades unlock.", zh: "\u96F7\u96E8\u949F\u697C\u3001\u6293\u94A9\u8361\u8DC3\u3001\u5DE8\u949F\u9707\u6655\u6D77\u5FB7\u4E0E\u89E3\u9501\u952F\u9F7F\u56DE\u65CB\u5203\u3002" },
-    chapVaticanTitle: { en: "Interlude: Vatican Confession & Armory", zh: "\u95F4\u7AE0\uFF1A\u68B5\u8482\u5188\u5FCF\u6094\u5BA4\u4E0E\u79D8\u5BC6\u6B66\u5668\u5E93" },
-    chapVaticanDesc: { en: "Confess to Cardinal Jinette, accept mission, pick weapons & claim Gas Crossbow.", zh: "\u5411\u795E\u7236\u5FCF\u6094\u3001\u796D\u575B\u63A5\u4EFB\u52A1\u30013D \u6B66\u5668\u5E93\u9009\u88C5\u5347\u7EA7\u5E76\u9886\u53D6\u8FDE\u53D1\u5F29\u3002" },
-    chapAct1Title: { en: "Act I: Transylvania Village vs. Three Brides", zh: "\u7B2C\u4E00\u5E55\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6218\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18" },
-    chapAct1Desc: { en: "Fight all three Vampire Brides (Marishka, Aleera & Verona) across the gothic square!", zh: "\u4E0E\u5B89\u5A1C\u5728\u54E5\u7279\u6751\u5E84\u5E7F\u573A\u8FCE\u6218\u739B\u4E3D\u4EC0\u5361\u3001\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18\uFF01" },
-    chapAct2Title: { en: "Act II: Frankenstein Windmill & Monster", zh: "\u7B2C\u4E8C\u5E55\uFF1A\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u4E0E\u5524\u9192\u602A\u7269" },
-    chapAct2Desc: { en: "Battle Velkan Werewolf & Dwergi, throw dynamo switches & unlock Sunlight Bomb.", zh: "\u6FC0\u6218\u72FC\u4EBA\u7EF4\u5C14\u574E\u4E0E\u77EE\u4EBA\uFF0C\u6273\u52A8\u53D1\u7535\u673A\u5524\u9192\u602A\u7269\u5E76\u89E3\u9501\u65E5\u708E\u95EA\u5149\u5F39\u3002" },
-    chapAct3Title: { en: "Act III: Midnight Carriage & Werewolf Bite", zh: "\u7B2C\u4E09\u5E55\uFF1A\u5348\u591C\u9A6C\u8F66\u7A81\u56F4\u4E0E\u8840\u6708\u8BC5\u5492" },
-    chapAct3Desc: { en: "Defend the gorge coach from Brood swarms & awaken the Blood Moon Gauge.", zh: "\u5B88\u536B\u88C5\u7532\u9A6C\u8F66\u5BF9\u6297\u5E7C\u8760\u7FA4\u4E0E\u7EF4\u5C14\u574E\u4F0F\u51FB\uFF0C\u89C9\u9192\u94F6\u6708\u72FC\u4EBA\u8840\u8109\u3002" },
-    chapAct4Title: { en: "Act IV: Ice Mirror Portal & Twin Brides", zh: "\u7B2C\u56DB\u5E55\uFF1A\u51B0\u955C\u53E4\u753B\u57CE\u5821\u6218\u53CC\u751F\u65B0\u5A18" },
-    chapAct4Desc: { en: "Smash 3 Lightning Coils, ground Aleera & Verona & claim Silver Stake Launcher.", zh: "\u51FB\u788E\u4E09\u5EA7\u96F7\u7535\u7EBF\u5708\u3001\u51FB\u843D\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\uFF0C\u593A\u5F97\u94F6\u8D28\u5723\u6869\u91CD\u67AA\u3002" },
-    chapAct5Title: { en: "Act V Finale: Silver Moon Werewolf vs. Dracula", zh: "\u7EC8\u5E55\uFF1A\u94F6\u6708\u72FC\u4EBA\u5927\u6218\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9" },
-    chapAct5Desc: { en: "Transform [R], shatter Immortal Aegis with Howl [F] & beat the 12-Chime Cure Race!", zh: "\u6309 R \u53D8\u8EAB\u53CC\u89C6\u89D2\u94F6\u6708\u72FC\u4EBA\u3001\u6309 F \u6012\u568E\u7834\u76FE\u6495\u88C2\u5FB7\u53E4\u62C9\u5E76\u51B2\u523A\u5348\u591C\u89E3\u836F\uFF01" },
-    reloadingTag: { en: "RELOADING...", zh: "\u6362\u5F39\u4E2D..." }
-  };
-  function tr(lang, key) {
-    return UI_STRINGS[key][lang];
-  }
-  function pickLang(lang, pair) {
-    return lang === "zh" ? pair.zh : pair.en;
-  }
-  var DYNAMIC_STRINGS = {
-    objReachBelfry: { en: "Advance north across Notre-Dame roof toward the belfry. Try V to toggle 1P/3P!", zh: "\u6CBF\u5DF4\u9ECE\u5723\u6BCD\u9662\u5C4B\u9876\u5411\u5317\u63A5\u8FD1\u949F\u697C\u3002\u968F\u65F6\u53EF\u6309 V \u952E\u4F53\u9A8C 1P / 3P \u53CC\u89C6\u89D2\u5207\u6362\uFF01" },
-    objDefeatHyde: { en: "Defeat Mr. Hyde! Shoot the bronze bell above to stun him, press [F] to grapple-evade, or ADS crit.", zh: "\u51FB\u8D25\u6D77\u5FB7\u5148\u751F\uFF01\u62AC\u5934\u5C04\u51FB\u4E0A\u65B9\u9752\u94DC\u5DE8\u949F\u53EF\u5C06\u5176\u9707\u6655\uFF0C\u6309 [F] \u6293\u94A9\u8361\u8DC3\u95EA\u907F\uFF0C\u6216\u4E3E\u67AA\u5F31\u70B9\u66B4\u51FB\u3002" },
-    objConfess: { en: "Walk to the wooden Confessional Booth (-6, -10) and press E to confess to the priest.", zh: "\u8D70\u5411\u5DE6\u4FA7\u6728\u683C\u5FCF\u6094\u5BA4\u5E76\u6309 E \u952E\uFF0C\u5411\u6559\u4F1A\u795E\u7236\u8FDB\u884C\u544A\u89E3\u5FCF\u6094\u3002" },
-    objMission: { en: "Approach Cardinal Jinette at the Sanctuary Altar (0, -15) and press E to accept your mission.", zh: "\u8D70\u5411\u5317\u4FA7\u5723\u6BBF\u796D\u575B\u5E76\u6309 E \u952E\uFF0C\u4ECE\u7EA2\u8863\u4E3B\u6559\u5409\u5185\u7279\u624B\u4E2D\u63A5\u53D6\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u4EFB\u52A1\u3002" },
-    objArmory: { en: "Enter Friar Carl's Secret Armory through the open south archway and press E at a weapon rack.", zh: "\u7A7F\u8FC7\u5DF2\u5F00\u542F\u7684\u5357\u4FA7\u94C1\u827A\u62F1\u95E8\u6B65\u5165\u5361\u5C14\u79D8\u5BC6\u6B66\u5668\u5E93\uFF0C\u9760\u8FD1\u6B66\u5668\u67B6\u6309 E \u952E\u9009\u88C5\u5E76\u9886\u53D6\u8FDE\u53D1\u5F29\u3002" },
-    objTestDummy: { en: "Test your weapon on the Stone Gargoyle target at the south range (try 1P & 3P with V!).", zh: "\u7528\u4F60\u6311\u9009\u7684\u6B66\u5668\u5C04\u51FB\u6B66\u5668\u5E93\u5357\u7AEF\u7684\u77F3\u50CF\u9B3C\u8BD5\u5C04\u9776\uFF08\u8BD5\u8BD5\u6309 V \u5207\u6362 1P \u8FDE\u53D1\u5F29\u5F39\u9F13\u4E0E 3P \u9020\u578B\uFF01\uFF09\u3002" },
-    objDepart: { en: "Everything is ready! Walk to the Transylvania Departure Gate (-9, +18) and press E to embark for Act I.", zh: "\u88C5\u5907\u5DF2\u6821\u51C6\u5B8C\u6BD5\uFF01\u8D70\u5411\u897F\u5357\u89D2\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u542F\u7A0B\u62F1\u95E8\u6309 E \u952E\uFF0C\u6B63\u5F0F\u5F00\u542F\u7B2C\u4E00\u5E55\u4E3B\u7EBF\u5F81\u7A0B\u3002" },
-    objAct1MeetAnna: { en: "Cross the misty Transylvania village square to meet Anna Valerious (+6, -4)!", zh: "\u7A7F\u8FC7\u8FF7\u96FE\u7B3C\u7F69\u7684\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6751\u5E84\u5E7F\u573A\uFF0C\u4E0E\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF\u4F1A\u5408\uFF01" },
-    objAct1Marishka: { en: "All three Vampire Brides attack! Slay Marishka and fend off Aleera & Verona with Gas Crossbow [3] and Rooftop Grapple [F]!", zh: "\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18\u540C\u65F6\u7A7A\u88AD\uFF01\u7528\u6C14\u4F53\u8FDE\u53D1\u5F29 [3] \u4E0E\u5C4B\u6A90\u6293\u94A9 [F] \u51FB\u6740\u739B\u4E3D\u4EC0\u5361\u5E76\u51FB\u9000\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\uFF01" },
-    objAct1Depart: { en: "Marishka defeated! Visit Carl's Field Workshop (-10, +4) [E] to upgrade, or take the North Gate [E] to Frankenstein's Windmill.", zh: "\u739B\u4E3D\u4EC0\u5361\u5DF2\u7070\u98DE\u70DF\u706D\uFF01\u53EF\u5728\u5E7F\u573A\u5361\u5C14\u91CE\u5916\u5DE5\u574A [E] \u5F3A\u5316\u88C5\u5907\uFF0C\u6216\u524D\u5F80\u5317\u95E8 [E] \u5954\u8D74\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u5B9E\u9A8C\u5BA4\u3002" },
-    objAct2Clear: { en: "Clear the Dwergi Tinkers and drive back Velkan Werewolf in the Windmill courtyard! Use Tojo Blades [2] on Velkan.", zh: "\u8083\u6E05\u98CE\u8F66\u5EAD\u9662\u4E2D\u7684\u77EE\u4EBA\u6280\u5DE5\u5E76\u51FB\u9000\u72FC\u4EBA\u7EF4\u5C14\u574E\uFF01\u952F\u9F7F\u56DE\u65CB\u5203 [2] \u5BF9\u72C2\u66B4\u72FC\u4EBA\u6709\u5947\u6548\u3002" },
-    objAct2Wake: { en: "Activate both glowing Tesla Dynamo Switches [E] beside the windmill tower to awaken Frankenstein's Monster!", zh: "\u6309\u4E0B\u98CE\u8F66\u9AD8\u5854\u4E24\u4FA7\u7684\u4E24\u5904\u53D1\u5149\u96F7\u7535\u5F00\u5173 [E]\uFF0C\u5524\u9192\u5F17\u5170\u80AF\u65AF\u5766\u7684\u602A\u7269\uFF01" },
-    objAct2Depart: { en: "Unlocked Sunlight Flash Bomb [4 / F]! Escort the Monster south to the Midnight Carriage Exit [E].", zh: "\u5DF2\u89E3\u9501\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39 [4 / F]\uFF01\u62A4\u9001\u602A\u7269\u524D\u5F80\u5357\u4FA7\u5348\u591C\u9A6C\u8F66\u51FA\u53E3 [E] \u542F\u7A0B\u7A81\u56F4\u3002" },
-    objAct3Defend: { en: "Defend the Midnight Coach from Vampire Brood swarms! Toss Sunlight Flash Bomb [F] or sweep with Gas Crossbow [3].", zh: "\u6B7B\u5B88\u88C5\u7532\u9A6C\u8F66\u9632\u7EBF\uFF0C\u51FB\u9000\u5438\u8840\u9B3C\u5E7C\u8760\u7FA4\uFF01\u6309 [F] \u6295\u63B7\u65E5\u708E\u95EA\u5149\u5F39\u6216\u7528\u6C14\u4F53\u8FDE\u53D1\u5F29 [3] \u6E05\u7A7A\u591C\u7A7A\u3002" },
-    objAct3Velkan: { en: "Velkan Werewolf ambushes the coach! Defeat him to protect Anna Valerious!", zh: "\u72FC\u4EBA\u7EF4\u5C14\u574E\u7A81\u88AD\u9A6C\u8F66\uFF01\u51FB\u9000\u4ED6\u4EE5\u4FDD\u62A4\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF\uFF01" },
-    objAct3Depart: { en: "The werewolf curse burns in your veins (Blood Moon Gauge unlocked)! Take the North Gorge Arch [E] to the Ice Mirror Portal.", zh: "\u72FC\u4EBA\u8BC5\u5492\u5DF2\u878D\u5165\u8840\u8109\uFF08\u8840\u6708\u72FC\u4EBA\u69FD\u5DF2\u89C9\u9192\uFF09\uFF01\u7A7F\u8FC7\u5317\u4FA7\u5CE1\u8C37\u62F1\u95E8 [E] \u524D\u5F80\u51B0\u955C\u4F20\u9001\u95E8\u3002" },
-    objAct4Coils: { en: "Shatter all 3 glowing Lightning Hatchery Coils! They shield & heal the Twin Vampire Brides.", zh: "\u5148\u51FB\u788E\u4E09\u5EA7\u53D1\u5149\u7684\u96F7\u7535\u5B75\u5316\u7EBF\u5708\uFF01\u7EBF\u5708\u4E0D\u6BC1\uFF0C\u53CC\u751F\u5438\u8840\u9B3C\u65B0\u5A18\u5C31\u4F1A\u6301\u7EED\u56DE\u8840\u3002" },
-    objAct4Brides: { en: "All Coils shattered! Ground Aleera & Verona with Sunlight Flash [F / 4] and finish them!", zh: "\u5168\u90E8\u96F7\u7535\u7EBF\u5708\u5DF2\u6BC1\uFF01\u7528\u65E5\u708E\u95EA\u5149\u5F39 [F / 4] \u5C06\u53CC\u751F\u65B0\u5A18\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\u8F70\u843D\u5730\u9762\u5E76\u5F7B\u5E95\u6D88\u706D\uFF01" },
-    objAct4Depart: { en: "Claimed Silver Stake Heavy Launcher [5]! Ascend the North Spire Gate [E] to confront Count Dracula!", zh: "\u5DF2\u593A\u5F97\u94F6\u8D28\u5723\u6869\u91CD\u67AA [5]\uFF01\u7A7F\u8FC7\u5317\u4FA7\u5854\u5C16\u5927\u95E8 [E] \u767B\u4E0A\u8840\u6708\u949F\u697C\u8FCE\u6218\u5FB7\u53E4\u62C9\u4F2F\u7235\uFF01" },
-    objAct5Phase1: { en: "Fight Count Dracula! Pierce his cloak with Silver Stake [5] & Sunlight Flash [4 / F] to charge your Blood Moon Gauge!", zh: "\u8FCE\u6218\u5FB7\u53E4\u62C9\u4F2F\u7235\uFF01\u7528\u94F6\u8D28\u5723\u6869\u91CD\u67AA [5] \u4E0E\u65E5\u708E\u95EA\u5149\u5F39 [4 / F] \u51FB\u7834\u6697\u5F71\u62AB\u98CE\uFF0C\u540C\u65F6\u84C4\u6EE1\u8840\u6708\u72FC\u4EBA\u69FD\uFF01" },
-    objAct5Phase2: { en: "Hellbeast Dracula raised his Immortal Aegis! Press [R] to transform into Silver Moon Werewolf, press [F] Blood Moon Howl to shatter Aegis, then Claw/Pounce him!", zh: "\u5730\u72F1\u9B54\u517D\u5FB7\u53E4\u62C9\u5F00\u542F\u4E0D\u673D\u6697\u5F71\u62A4\u76FE\uFF01\u6309 [R] \u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\uFF0C\u6309 [F] \u8840\u6708\u6012\u568E\u9707\u788E\u62A4\u76FE\uFF0C\u518D\u4EE5\u5229\u722A [\u5DE6\u952E] \u4E0E\u731B\u6251 [\u53F3\u952E/Shift] \u6495\u88C2\u4ED6\uFF01" },
-    objAct5Cure: { en: "DRACULA IS DOWN! Sprint north to Anna & Carl's glowing Cure Serum pedestal (0, -18.5) and press [E] before the 12th midnight chime!", zh: "\u5FB7\u53E4\u62C9\u5DF2\u5012\u4E0B\uFF01\u7ACB\u523B\u51B2\u5411\u5317\u4FA7\u5B89\u5A1C\u4E0E\u5361\u5C14\u8EAB\u65C1\u7684\u53D1\u5149\u89E3\u836F\u53F0\u6309 [E] \u6CE8\u5C04\u8840\u6E05\uFF0C\u7EDD\u4E0D\u80FD\u9519\u8FC7\u5348\u591C\u7B2C\u5341\u4E8C\u58F0\u949F\u9E23\uFF01" },
-    objCampaignDone: { en: "Campaign Complete! Lunar Medallion active -- press [R] anytime for Silver Moon Werewolf, visit Carl's Workshop [E], or use the Coach [E] to travel/replay bosses.", zh: "\u5168\u6218\u5F79\u901A\u5173\uFF01\u94F6\u6708\u5FBD\u7AE0\u5DF2\u6FC0\u6D3B\u2014\u2014\u968F\u65F6\u6309 [R] \u81EA\u7531\u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\uFF0C\u5728\u5361\u5C14\u5DE5\u574A [E] \u5F3A\u5316\uFF0C\u6216\u4E58\u5750\u9A6C\u8F66 [E] \u524D\u5F80\u68B5\u8482\u5188\u4E0E\u91CD\u6218 Boss\uFF01" },
-    step1: { en: "1. Paris: Defeat Mr. Hyde at Notre-Dame", zh: "1. \u5DF4\u9ECE\uFF1A\u5723\u6BCD\u9662\u949F\u697C\u51FB\u8D25\u6D77\u5FB7\u5148\u751F" },
-    step2: { en: "2. Vatican: Confess, Mission & Secret Armory", zh: "2. \u68B5\u8482\u5188\uFF1A\u5FCF\u6094\u3001\u63A5\u4EFB\u52A1\u4E0E\u6B66\u5668\u5E93\u9009\u88C5" },
-    step3: { en: "3. Act I: Transylvania Village vs. Marishka", zh: "3. \u7B2C\u4E00\u5E55\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6FC0\u6218\u739B\u4E3D\u4EC0\u5361" },
-    step4: { en: "4. Act II: Windmill Lab, Velkan & Monster", zh: "4. \u7B2C\u4E8C\u5E55\uFF1A\u98CE\u8F66\u5B9E\u9A8C\u5BA4\u51FB\u9000\u7EF4\u5C14\u574E\u5E76\u5524\u9192\u602A\u7269" },
-    step5: { en: "5. Act III: Midnight Carriage & Werewolf Curse", zh: "5. \u7B2C\u4E09\u5E55\uFF1A\u5348\u591C\u9A6C\u8F66\u7A81\u56F4\u4E0E\u8840\u6708\u8BC5\u5492\u89C9\u9192" },
-    step6: { en: "6. Act IV: Ice Portal, 3 Coils & Twin Brides", zh: "6. \u7B2C\u56DB\u5E55\uFF1A\u51B0\u955C\u57CE\u5821\u6BC1\u4E09\u5EA7\u7EBF\u5708\u6218\u53CC\u751F\u65B0\u5A18" },
-    step7: { en: "7. Act V: Silver Moon Werewolf vs. Dracula & Cure", zh: "7. \u7EC8\u5E55\uFF1A\u94F6\u6708\u72FC\u4EBA\u5927\u6218\u5FB7\u53E4\u62C9\u4E0E\u5348\u591C\u89E3\u836F\u7ADE\u901F" },
-    wpBelfryLabel: { en: "NOTRE-DAME BELFRY", zh: "\u5723\u6BCD\u9662\u949F\u697C\u9AD8\u53F0" },
-    wpBelfryTag: { en: "PRESS [V] FOR 1P / 3P VIEW", zh: "\u6309 [V] \u5207\u6362\u7B2C\u4E00 / \u7B2C\u4E09\u4EBA\u79F0" },
-    wpHydeLabel: { en: "MR. HYDE", zh: "\u6D77\u5FB7\u5148\u751F" },
-    wpHydeTag: { en: "SHOOT BELL ABOVE OR ADS CRIT", zh: "\u62AC\u5934\u6253\u5DE8\u949F\u7729\u6655\u6216\u7784\u51C6\u5F31\u70B9" },
-    wpConfessLabel: { en: "CONFESSIONAL BOOTH", zh: "\u6559\u5802\u5FCF\u6094\u5BA4" },
-    wpConfessTag: { en: "PRESS [E] TO CONFESS", zh: "\u6309 [E] \u8FDB\u5165\u5FCF\u6094\u5BA4\u544A\u89E3" },
-    wpAltarLabel: { en: "CARDINAL JINETTE", zh: "\u7EA2\u8863\u4E3B\u6559\u796D\u575B" },
-    wpAltarTag: { en: "PRESS [E] TO ACCEPT MISSION", zh: "\u6309 [E] \u63A5\u53D6\u6559\u5EF7\u5BC6\u4EE4" },
-    wpArmoryLabel: { en: "CARL'S SECRET ARMORY", zh: "\u5361\u5C14\u79D8\u5BC6\u6B66\u5668\u5E93" },
-    wpArmoryTag: { en: "PRESS [E] TO SELECT WEAPONS", zh: "\u6309 [E] \u9009\u88C5\u4E0E\u5F3A\u5316\u6B66\u5668" },
-    wpGargoyleLabel: { en: "GARGOYLE TARGET", zh: "\u77F3\u50CF\u9B3C\u8BD5\u5C04\u9776" },
-    wpGargoyleTag: { en: "TEST FIRE [1P / 3P]", zh: "\u5F00\u706B\u8BD5\u5C04\u4F53\u9A8C\u53CC\u89C6\u89D2\u624B\u611F" },
-    wpDepartLabel: { en: "TRANSYLVANIA GATE", zh: "\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u542F\u7A0B\u95E8" },
-    wpDepartTag: { en: "PRESS [E] TO ENTER ACT I", zh: "\u6309 [E] \u542F\u7A0B\u8FDB\u5165\u7B2C\u4E00\u5E55" },
-    wpAnnaLabel: { en: "ANNA VALERIOUS", zh: "\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF" },
-    wpAnnaTag: { en: "APPROACH TO JOIN FORCES", zh: "\u9760\u8FD1\u5E7F\u573A\u4F1A\u5408" },
-    wpMarishkaLabel: { en: "MARISHKA (AERIAL)", zh: "\u5438\u8840\u9B3C\u65B0\u5A18\u739B\u4E3D\u4EC0\u5361" },
-    wpMarishkaTag: { en: "PITCH UP WITH CROSSBOW [3]", zh: "\u62AC\u5934\u7528\u8FDE\u53D1\u5F29 [3] \u51FB\u843D" },
-    wpWindmillGateLabel: { en: "WINDMILL TRAIL GATE", zh: "\u901A\u5F80\u98CE\u8F66\u5B9E\u9A8C\u5BA4\u5317\u95E8" },
-    wpWindmillGateTag: { en: "PRESS [E] FOR ACT II", zh: "\u6309 [E] \u524D\u5F80\u7B2C\u4E8C\u5E55\u98CE\u8F66" },
-    wpDynamoLabel: { en: "TESLA DYNAMO SWITCH", zh: "\u96F7\u7535\u53D1\u7535\u673A\u5F00\u5173" },
-    wpDynamoTag: { en: "PRESS [E] TO WAKE MONSTER", zh: "\u6309 [E] \u6FC0\u6D3B\u5524\u9192\u602A\u7269" },
-    wpCarriageExitLabel: { en: "MIDNIGHT COACH ROAD", zh: "\u5348\u591C\u9A6C\u8F66\u7A81\u56F4\u51FA\u53E3" },
-    wpCarriageExitTag: { en: "PRESS [E] FOR ACT III", zh: "\u6309 [E] \u62A4\u9001\u8FDB\u5165\u7B2C\u4E09\u5E55" },
-    wpPortalGateLabel: { en: "ICE MIRROR PORTAL", zh: "\u51B0\u955C\u53E4\u753B\u4F20\u9001\u95E8" },
-    wpPortalGateTag: { en: "PRESS [E] FOR ACT IV", zh: "\u6309 [E] \u7A7F\u8D8A\u51B0\u955C\u8FDB\u5165\u7B2C\u56DB\u5E55" },
-    wpCoilLabel: { en: "LIGHTNING COIL", zh: "\u96F7\u7535\u5B75\u5316\u7EBF\u5708" },
-    wpCoilTag: { en: "DESTROY TO BREAK BRIDE HEAL", zh: "\u51FB\u788E\u4EE5\u7834\u9664\u65B0\u5A18\u518D\u751F" },
-    wpSpireGateLabel: { en: "CASTLE DRACULA SPIRE", zh: "\u5FB7\u53E4\u62C9\u57CE\u5821\u8840\u6708\u5854\u5C16\u5927\u95E8" },
-    wpSpireGateTag: { en: "PRESS [E] FOR FINAL ACT V", zh: "\u6309 [E] \u767B\u9876\u7EC8\u5E55\u51B3\u6218" },
-    wpDraculaLabel: { en: "COUNT DRACULA", zh: "\u5FB7\u53E4\u62C9\u4F2F\u7235" },
-    wpDraculaTag: { en: "PRESS [R] WEREWOLF + [F] HOWL", zh: "\u6309 [R] \u53D8\u8EAB\u72FC\u4EBA + [F] \u6012\u568E\u7834\u76FE" },
-    wpCureLabel: { en: "CURE SERUM PEDESTAL", zh: "\u5723\u94F6\u89E3\u836F\u53F0" },
-    wpCureTag: { en: "PRESS [E] BEFORE CHIME 12!", zh: "\u7B2C\u5341\u4E8C\u58F0\u949F\u54CD\u524D\u6309 [E] \u6CE8\u5C04\uFF01" },
-    promptConfess: { en: "Press E: Enter Confessional Booth", zh: "\u6309 E\uFF1A\u6B65\u5165\u5FCF\u6094\u5BA4\u5411\u795E\u7236\u5FCF\u6094" },
-    promptAltar: { en: "Press E: Accept Mission from Cardinal Jinette", zh: "\u6309 E\uFF1A\u5728\u796D\u575B\u5411\u7EA2\u8863\u4E3B\u6559\u63A5\u53D6\u4EFB\u52A1" },
-    promptAltarNeedConfess: { en: "Visit the Confessional Booth first before the Altar", zh: "\u8BF7\u5148\u524D\u5F80\u5DE6\u4FA7\u5FCF\u6094\u5BA4\u5B8C\u6210\u544A\u89E3\uFF0C\u518D\u6765\u796D\u575B\u63A5\u53D6\u4EFB\u52A1" },
-    promptArmoryRack: { en: "Press E: Open Secret Armory ({weapon})", zh: "\u6309 E\uFF1A\u6253\u5F00\u79D8\u5BC6\u6B66\u5668\u5E93\uFF08{weapon}\uFF09" },
-    promptCarl: { en: "Press E: Speak with Friar Carl & Open Armory", zh: "\u6309 E\uFF1A\u4E0E\u4FEE\u9053\u58EB\u5361\u5C14\u4EA4\u8C08\u5E76\u6253\u5F00\u6B66\u5668\u5E93" },
-    promptDepart: { en: "Press E: Embark for Transylvania (Act I)", zh: "\u6309 E\uFF1A\u542F\u7A0B\u524D\u5F80\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\uFF08\u7B2C\u4E00\u5E55\uFF09" },
-    promptReturnTransylvania: { en: "Press E: Return to Transylvania Village Hub", zh: "\u6309 E\uFF1A\u8FD4\u56DE\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6751\u5E84\u67A2\u7EBD" },
-    promptCarlWorkshop: { en: "Press E: Friar Carl's Field Workshop (Armory & Upgrades)", zh: "\u6309 E\uFF1A\u6253\u5F00\u5361\u5C14\u91CE\u5916\u519B\u68B0\u53F0\uFF08\u9009\u88C5\u4E0E\u5F3A\u5316\uFF09" },
-    promptCoachChapters: { en: "Press E: Fast-Travel Coach (Open Chapter Select / Vatican)", zh: "\u6309 E\uFF1A\u4E58\u5750\u5FEB\u901F\u9A6C\u8F66\uFF08\u6253\u5F00\u7AE0\u8282\u9009\u62E9 / \u8FD4\u56DE\u68B5\u8482\u5188\uFF09" },
-    promptCoachVatican: { en: "Press E: Fast-Travel Coach to Vatican Sanctuary", zh: "\u6309 E\uFF1A\u4E58\u5750\u9A6C\u8F66\u5FEB\u901F\u8FD4\u56DE\u68B5\u8482\u5188\u5723\u6BBF\u6B66\u5668\u5E93" },
-    promptNorthWindmill: { en: "Press E: Ride to Frankenstein's Windmill (Act II)", zh: "\u6309 E\uFF1A\u524D\u5F80\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u5B9E\u9A8C\u5BA4\uFF08\u7B2C\u4E8C\u5E55\uFF09" },
-    promptReplayDraculaGate: { en: "Press E: Boss Replay - Castle Dracula Spire (Act V)", zh: "\u6309 E\uFF1A\u91CD\u6218\u5FB7\u53E4\u62C9\u57CE\u5821\u8840\u6708\u5854\u5C16\uFF08\u7EC8\u5E55\uFF09" },
-    promptDynamo: { en: "Press E: Throw Tesla Dynamo Switch ({done}/2)", zh: "\u6309 E\uFF1A\u6273\u52A8\u96F7\u7535\u53D1\u7535\u673A\u5F00\u5173\uFF08{done}/2\uFF09" },
-    promptWindmillExit: { en: "Press E: Depart in Midnight Carriage (Act III)", zh: "\u6309 E\uFF1A\u62A4\u9001\u602A\u7269\u767B\u4E0A\u5348\u591C\u9A6C\u8F66\uFF08\u7B2C\u4E09\u5E55\uFF09" },
-    promptCarriageExit: { en: "Press E: Enter Valerious Ice Mirror Portal (Act IV)", zh: "\u6309 E\uFF1A\u7A7F\u8FC7\u51B0\u955C\u4F20\u9001\u95E8\u6F5C\u5165\u57CE\u5821\uFF08\u7B2C\u56DB\u5E55\uFF09" },
-    promptCastleSpireGate: { en: "Press E: Ascend to Castle Dracula Spire (Act V Finale)", zh: "\u6309 E\uFF1A\u767B\u4E0A\u5FB7\u53E4\u62C9\u57CE\u5821\u5854\u5C16\uFF08\u7EC8\u5E55\u51B3\u6218\uFF09" },
-    promptCurePedestal: { en: "Press E: INJECT WEREWOLF CURE SERUM!", zh: "\u6309 E\uFF1A\u7ACB\u5373\u6CE8\u5C04\u72FC\u4EBA\u5723\u94F6\u89E3\u836F\uFF01" },
-    tipParisBelfry: { en: "TIP: Click screen for CS free mouse aim (Esc unlocks). Press [V] anytime to switch 1P / 3P!", zh: "\u63D0\u793A\uFF1A\u70B9\u51FB\u753B\u9762\u5F00\u542F CS \u9F20\u6807\u81EA\u7531\u7784\u51C6\uFF08Esc \u91CA\u653E\u5149\u6807\uFF09\uFF1B\u968F\u65F6\u6309 [V] \u5207\u6362 1P / 3P \u53CC\u89C6\u89D2\uFF01" },
-    tipParisHydeGrapple: { en: "TIP: Press [F] to Grapple-Swing across the roof & evade Hyde's slams! Shoot crates for +Ward, or shoot the bronze bell above to stun Hyde.", zh: "\u63D0\u793A\uFF1A\u6309 [F] \u53D1\u5C04\u6293\u94A9\u9AD8\u7A7A\u8361\u8DC3\u8EB2\u907F\u6D77\u5FB7\u731B\u6251\uFF01\u51FB\u788E\u6728\u7BB1\u53EF\u56DE\u76FE\u62FF\u7CBE\u534E\uFF0C\u62AC\u5934\u5C04\u54CD\u9752\u94DC\u5DE8\u949F\u53EF\u5C06\u6D77\u5FB7\u9707\u6655\uFF01" },
-    tipVaticanConfess: { en: "TIP: Step up to the candlelit Confessional Booth on your left and press [E] to confess to the priest.", zh: "\u63D0\u793A\uFF1A\u8D70\u8FD1\u5DE6\u4FA7\u70DB\u5149\u6447\u66F3\u7684\u6728\u683C\u5FCF\u6094\u5BA4\u5E76\u6309 [E] \u952E\uFF0C\u5411\u795E\u7236\u8BC9\u8BF4\u5DF4\u9ECE\u4E4B\u591C\u5E76\u9886\u53D7\u5BBD\u6055\u3002" },
-    tipVaticanMission: { en: "TIP: Walk north to Cardinal Jinette at the Sanctuary Altar and press [E] to receive the Transylvania mission scroll.", zh: "\u63D0\u793A\uFF1A\u5411\u5317\u8D70\u8FD1\u796D\u575B\u524D\u7684\u7EA2\u8863\u4E3B\u6559\u5409\u5185\u7279\uFF0C\u6309 [E] \u952E\u63A5\u53D7\u6559\u5EF7\u4EFB\u52A1\u5E76\u5F00\u542F\u5357\u4FA7\u79D8\u5BC6\u6B66\u5668\u5E93\u94C1\u95E8\u3002" },
-    tipVaticanArmory: { en: "TIP: The south iron archway is open! Descend into Carl's Secret Armory and press [E] at the weapon racks to claim the Gas Crossbow.", zh: "\u63D0\u793A\uFF1A\u5357\u4FA7\u94C1\u827A\u62F1\u95E8\u5DF2\u5F00\u542F\uFF01\u8D70\u5165\u5361\u5C14\u7684\u5730\u4E0B\u79D8\u5BC6\u6B66\u5668\u5E93\uFF0C\u5728\u6B66\u5668\u67B6\u524D\u6309 [E] \u81EA\u7531\u9009\u88C5\u5E76\u9886\u53D6\u5168\u81EA\u52A8\u6C14\u4F53\u8FDE\u53D1\u5F29\u3002" },
-    tipVaticanTest: { en: "TIP: Press [1]/[2]/[3] or [Q] to swap weapons, press [V] for 1P rotating drum vs 3P coat view, and shoot the south Stone Gargoyle!", zh: "\u63D0\u793A\uFF1A\u6309 [1]/[2]/[3] \u6216 [Q] \u5207\u6362\u6B66\u5668\uFF0C\u6309 [V] \u5BF9\u6BD4 1P \u65CB\u8F6C\u5F39\u9F13\u4E0E 3P \u98CE\u8863\u89C6\u89D2\uFF0C\u671D\u5357\u7AEF\u77F3\u50CF\u9B3C\u6807\u9776\u8BD5\u5C04\uFF01" },
-    tipVaticanDepart: { en: "TIP: Upgrade weapons at Carl's racks [E] or walk to the glowing Transylvania Gate [E] to begin Act I!", zh: "\u63D0\u793A\uFF1A\u53EF\u5728\u5361\u5C14\u6B66\u5668\u67B6 [E] \u5347\u7EA7\u5F3A\u5316\uFF0C\u6216\u8D70\u5411\u897F\u5357\u53D1\u5149\u62F1\u95E8\u6309 [E] \u6B63\u5F0F\u542F\u7A0B\u524D\u5F80\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u7B2C\u4E00\u5E55\uFF01" },
-    tipAct1: { en: "TIP: Dodge all 3 Brides' crimson blood-bolts & dive rings! Press [F] to Grapple-Swing across village eaves, shoot crates for +Ward, and slay Marishka to scatter her sisters!", zh: "\u63D0\u793A\uFF1A\u7075\u6D3B\u95EA\u907F\u4E09\u4F4D\u65B0\u5A18\u7684\u7329\u7EA2\u5F39\u5E55\u4E0E\u4FEF\u51B2\u7EA2\u5708\uFF01\u6309 [F] \u6293\u94A9\u98DE\u8DC3\u5C4B\u6A90\u3001\u51FB\u788E\u6728\u7BB1\u56DE\u76FE\uFF0C\u51FB\u6740\u739B\u4E3D\u4EC0\u5361\u5373\u53EF\u8FEB\u4F7F\u53E6\u4E24\u4F4D\u9003\u56DE\u53E4\u5821\uFF01" },
-    tipAct2: { en: "TIP: Use Tojo Blades [2] to cleave Velkan Werewolf & Dwergi, then throw both glowing Dynamo Switches [E] by the windmill!", zh: "\u63D0\u793A\uFF1A\u7528\u952F\u9F7F\u56DE\u65CB\u5203 [2] \u5288\u780D\u77EE\u4EBA\u6280\u5DE5\u4E0E\u72FC\u4EBA\u7EF4\u5C14\u574E\uFF0C\u968F\u540E\u6309 [E] \u6273\u52A8\u98CE\u8F66\u9AD8\u5854\u4E24\u65C1\u7684\u53D1\u5149\u96F7\u7535\u5F00\u5173\uFF01" },
-    tipAct3: { en: "TIP: Press [F] anytime to toss a Sunlight Flash Bomb -- it melts Vampire Brood swarms and staggers aerial foes instantly!", zh: "\u63D0\u793A\uFF1A\u968F\u65F6\u6309 [F] \u6295\u63B7\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39\u2014\u2014\u77AC\u95F4\u878D\u5316\u5438\u8840\u9B3C\u5E7C\u8760\u7FA4\u5E76\u51FB\u6655\u7A7A\u4E2D\u654C\u4EBA\uFF01" },
-    tipAct4: { en: "TIP: Smash all 3 glowing Lightning Coils first so Aleera & Verona stop healing, then toss Sunlight Flash [F] to ground them!", zh: "\u63D0\u793A\uFF1A\u4F18\u5148\u51FB\u788E\u5168\u90E8 3 \u5EA7\u53D1\u5149\u96F7\u7535\u7EBF\u5708\u963B\u6B62\u53CC\u751F\u65B0\u5A18\u56DE\u8840\uFF0C\u518D\u4E22\u65E5\u708E\u95EA\u5149\u5F39 [F] \u5C06\u5979\u4EEC\u51FB\u843D\u5730\u9762\uFF01" },
-    tipAct5Human: { en: "TIP: Use Silver Stake [5] & Sunlight Flash [4/F] to break Count Dracula's cloak and charge your Blood Moon Gauge to 100%!", zh: "\u63D0\u793A\uFF1A\u7528\u94F6\u8D28\u5723\u6869\u91CD\u67AA [5] \u4E0E\u65E5\u708E\u95EA\u5149\u5F39 [4/F] \u8FCE\u6218\u4F2F\u7235\uFF0C\u8FC5\u901F\u84C4\u6EE1\u5DE6\u4E0A\u89D2\u7684\u8840\u6708\u72FC\u4EBA\u80FD\u91CF\u69FD\uFF01" },
-    tipAct5Wolf: { en: "TIP: SILVER MOON WEREWOLF! Left-Click/Space = 3-Hit Silver Claw Combo | Right-Click/Shift = Predator Pounce | [F] = Blood Moon Howl (Shatters Dracula's Aegis!) | [V] = 1P Claws / 3P Werewolf!", zh: "\u63D0\u793A\uFF1A\u94F6\u6708\u72FC\u4EBA\u5F62\u6001\uFF01\u5DE6\u952E/\u7A7A\u683C = \u94F6\u722A\u4E09\u8FDE\u51FB | \u53F3\u952E/Shift = \u63A0\u98DF\u731B\u6251 | [F] = \u8840\u6708\u6012\u568E\uFF08\u9707\u788E\u5FB7\u53E4\u62C9\u4E0D\u673D\u62A4\u76FE\uFF01\uFF09| [V] = \u5207\u6362 1P \u5DE8\u722A / 3P \u72FC\u4EBA\u5168\u8EAB\uFF01" },
-    tipAct5Cure: { en: "TIP: SPRINT NORTH! Reach Anna & Carl's emerald glowing Cure Serum Pedestal (0, -18.5) and press [E] before the 12th chime!", zh: "\u63D0\u793A\uFF1A\u5168\u901F\u5411\u5317\u51B2\u523A\uFF01\u5728\u5348\u591C\u7B2C\u5341\u4E8C\u58F0\u949F\u54CD\u524D\u51B2\u5230\u5B89\u5A1C\u4E0E\u5361\u5C14\u8EAB\u65C1\u7684\u7FE0\u7EFF\u89E3\u836F\u53F0\u6309 [E] \u6CE8\u5C04\u89E3\u836F\uFF01" },
-    tipFreeRoam: { en: "TIP: Lunar Medallion unlocked! Press [R] anytime to toggle Silver Moon Werewolf form, press [V] for 1P/3P, or use Carl's Workshop & Fast-Travel Coach!", zh: "\u63D0\u793A\uFF1A\u94F6\u6708\u5FBD\u7AE0\u5DF2\u89E3\u9501\uFF01\u968F\u65F6\u6309 [R] \u5207\u6362\u94F6\u6708\u72FC\u4EBA\u5F62\u6001\u3001\u6309 [V] \u5207 1P/3P \u89C6\u89D2\uFF0C\u6216\u4F7F\u7528\u5361\u5C14\u5DE5\u574A\u4E0E\u9A6C\u8F66\u91CD\u6E29 Boss \u6218\uFF01" },
-    hintToast: { en: 'HUNTER INSTINCT: "{label}" ({dist}m) -- {tag}', zh: "\u730E\u9B54\u76F4\u89C9\uFF1A\u201C{label}\u201D\uFF08\u8DDD\u4F60 {dist}\u7C73\uFF09\u2014\u2014 {tag}" },
-    toastViewFpv: { en: "Switched to 1P First-Person Hunter View (Pokemon 3D style)", zh: "\u5DF2\u5207\u6362\u81F3 \u7B2C\u4E00\u4EBA\u79F0\u730E\u9B54\u89C6\u89D2\uFF08\u5B9D\u53EF\u68A6 3D \u98CE\u683C\uFF09" },
-    toastViewTps: { en: "Switched to 3P Over-the-Shoulder View (Christmas Game style)", zh: "\u5DF2\u5207\u6362\u81F3 \u7B2C\u4E09\u4EBA\u79F0\u8D8A\u80A9\u5C3E\u968F\u89C6\u89D2\uFF08\u5723\u8BDE\u6E38\u620F\u98CE\u683C\uFF09" },
-    toastHydeEnraged: { en: "Mr. Hyde is ENRAGED! Watch out for rapid boulder hurls & leap slams!", zh: "\u6D77\u5FB7\u5148\u751F\u72C2\u66B4\u4E86\uFF01\u5C0F\u5FC3\u8FDE\u7EED\u6295\u77F3\u4E0E\u91CD\u538B\u731B\u6251\uFF01" },
-    toastBellStun: { en: "Notre-Dame Bell tolled! Mr. Hyde is stunned for 3.5s!", zh: "\u5723\u6BCD\u9662\u5DE8\u949F\u8F70\u9E23\uFF01\u6D77\u5FB7\u5148\u751F\u9677\u5165 3.5 \u79D2\u7729\u6655\uFF01" },
-    toastHydeDefeated: { en: "Mr. Hyde defeated! Unlocked Tojo Spinning Saw-Blades (+90 Essence).", zh: "\u6D77\u5FB7\u5148\u751F\u5DF2\u88AB\u51FB\u8D25\uFF01\u89E3\u9501\u952F\u9F7F\u56DE\u65CB\u5203\uFF08+90 \u730E\u9B54\u7CBE\u534E\uFF09\u3002" },
-    toastConfessionDone: { en: "Absolution received. Speak with Cardinal Jinette at the Altar.", zh: "\u5DF2\u5B8C\u6210\u5FCF\u6094\u5E76\u9886\u53D7\u5BBD\u6055\u3002\u8BF7\u524D\u5F80\u5317\u4FA7\u796D\u575B\u5411\u7EA2\u8863\u4E3B\u6559\u63A5\u53D6\u4EFB\u52A1\u3002" },
-    toastMissionAccepted: { en: "Commission accepted! Friar Carl's Secret Armory archway is now OPEN.", zh: "\u5DF2\u63A5\u53D7\u6559\u5EF7\u4F7F\u547D\uFF01\u5357\u4FA7\u4FEE\u9053\u58EB\u5361\u5C14\u7684\u79D8\u5BC6\u6B66\u5668\u5E93\u94C1\u95E8\u73B0\u5DF2\u5F00\u542F\u3002" },
-    toastCrossbowClaimed: { en: "Claimed Automatic Gas-Propelled Crossbow! Try it on the Gargoyle target.", zh: "\u5DF2\u9886\u53D6\u5168\u81EA\u52A8\u6C14\u4F53\u8FDE\u53D1\u5F29\uFF01\u5FEB\u53BB\u5357\u7AEF\u77F3\u50CF\u9B3C\u6807\u9776\u8BD5\u5C04\u4F53\u9A8C\uFF01" },
-    toastLoadoutUpdated: { en: "Armory loadout updated: {weapon}.", zh: "\u6B66\u5668\u5E93\u914D\u7F6E\u5DF2\u66F4\u65B0\uFF1A{weapon}\u3002" },
-    toastUpgraded: { en: "Upgraded {name} to Lv{lvl}!", zh: "\u5DF2\u5C06 {name} \u5F3A\u5316\u81F3 Lv{lvl}\uFF01" },
-    toastDummyTested: { en: "Gargoyle target struck! The Transylvania Departure Gate is ready.", zh: "\u6B66\u5668\u8BD5\u5C04\u6821\u51C6\u5B8C\u6210\uFF01\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u542F\u7A0B\u62F1\u95E8\u73B0\u5DF2\u5C31\u7EEA\u3002" },
-    toastWardReset: { en: "Holy Ward triggered! Restored safely on the arena edge.", zh: "\u5723\u5149\u62A4\u76FE\u89E6\u53D1\uFF01\u5DF2\u5728\u6218\u573A\u8FB9\u7F18\u5B89\u5168\u91CD\u6574\u72B6\u6001\u3002" },
-    toastMarishkaDefeated: { en: "Marishka turned to ash -- Aleera & Verona fled to Castle Dracula! (+110 Essence)", zh: "\u739B\u4E3D\u4EC0\u5361\u5316\u4F5C\u94F6\u7070\uFF0C\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\u9003\u56DE\u5FB7\u53E4\u62C9\u53E4\u5821\uFF01\uFF08+110 \u7CBE\u534E\uFF09" },
-    toastBrideRetreat: { en: "{name} driven back toward Castle Dracula! (+45 Essence)", zh: "{name} \u91CD\u521B\u9000\u56DE\u5FB7\u53E4\u62C9\u53E4\u5821\u65B9\u5411\uFF01\uFF08+45 \u7CBE\u534E\uFF09" },
-    toastWindmillCleared: { en: "Courtyard clear! Activate both glowing Tesla Dynamo Switches [E] to wake Frankenstein's Monster!", zh: "\u98CE\u8F66\u5EAD\u9662\u5DF2\u8083\u6E05\uFF01\u5FEB\u53BB\u6309 [E] \u6273\u52A8\u4E24\u5904\u53D1\u5149\u96F7\u7535\u5F00\u5173\u5524\u9192\u602A\u7269\uFF01" },
-    toastDynamoSwitch: { en: "Tesla Dynamo Switch {done}/2 activated!", zh: "\u5DF2\u542F\u52A8\u7B2C {done}/2 \u5904\u96F7\u7535\u53D1\u7535\u673A\u5F00\u5173\uFF01" },
-    toastSunlightUnlocked: { en: "Monster rescued! Unlocked Sunlight Flash Bomb [4 / F] (+110 Essence)!", zh: "\u6210\u529F\u5524\u9192\u5E76\u8425\u6551\u602A\u7269\uFF01\u89E3\u9501\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39 [4 / F]\uFF08+110 \u7CBE\u534E\uFF09\uFF01" },
-    toastVelkanArrives: { en: "Brood cleared! Velkan Werewolf leaps onto the Midnight Bridge!", zh: "\u5E7C\u8760\u7FA4\u5DF2\u8083\u6E05\uFF01\u72C2\u66B4\u72FC\u4EBA\u7EF4\u5C14\u574E\u8DC3\u4E0A\u5348\u591C\u77F3\u6865\uFF01" },
-    toastWerewolfUnlocked: { en: "Werewolf curse awakened! Blood Moon Gauge unlocked (+115 Essence). Take the North Arch to the Ice Portal!", zh: "\u72FC\u4EBA\u8840\u8109\u89C9\u9192\uFF01\u8840\u6708\u72FC\u4EBA\u69FD\u5DF2\u89E3\u9501\uFF08+115 \u7CBE\u534E\uFF09\uFF0C\u7A7F\u8FC7\u5317\u4FA7\u62F1\u95E8\u8FDB\u5165\u51B0\u955C\u4F20\u9001\u95E8\uFF01" },
-    toastCoilDestroyed: { en: "Lightning Hatchery Coil destroyed! ({left} remaining)", zh: "\u5DF2\u51FB\u788E\u96F7\u7535\u5B75\u5316\u7EBF\u5708\uFF01\uFF08\u5269\u4F59 {left} \u5EA7\uFF09" },
-    toastAllCoilsDestroyed: { en: "All 3 Lightning Coils shattered! Aleera & Verona can no longer regenerate!", zh: "\u5168\u90E8 3 \u5EA7\u96F7\u7535\u7EBF\u5708\u5DF2\u88AB\u6467\u6BC1\uFF01\u53CC\u751F\u65B0\u5A18\u65E0\u6CD5\u518D\u56DE\u590D\u751F\u547D\uFF01" },
-    toastStakeUnlocked: { en: "Twin Brides vanquished! Claimed Silver Stake Heavy Launcher [5] (+130 Essence)!", zh: "\u53CC\u751F\u5438\u8840\u9B3C\u65B0\u5A18\u7070\u98DE\u70DF\u706D\uFF01\u83B7\u5F97\u94F6\u8D28\u5723\u6869\u91CD\u67AA [5]\uFF08+130 \u7CBE\u534E\uFF09\uFF01" },
-    toastWerewolfTransform: { en: "SILVER MOON WEREWOLF AWAKENED! Claw [LMB], Pounce [RMB/Shift], Blood Moon Howl [F]!", zh: "\u94F6\u6708\u72FC\u4EBA\u5F62\u6001\u89C9\u9192\uFF01\u5229\u722A\u8FDE\u51FB [\u5DE6\u952E]\u3001\u63A0\u98DF\u731B\u6251 [\u53F3\u952E/Shift]\u3001\u8840\u6708\u6012\u568E [F] \u9707\u788E\u62A4\u76FE\uFF01" },
-    toastWerewolfRevert: { en: "Returned to Human Hunter form -- deal damage to recharge the Blood Moon Gauge!", zh: "\u5DF2\u6062\u590D\u4EBA\u7C7B\u730E\u9B54\u5F62\u6001\u2014\u2014\u7EE7\u7EED\u653B\u51FB\u53EF\u518D\u6B21\u84C4\u6EE1\u8840\u6708\u80FD\u91CF\u69FD\uFF01" },
-    toastAegisBlocked: { en: "IMMORTAL AEGIS BLOCKED HUMAN SHOT! Transform into Werewolf [R] & press [F] Blood Moon Howl!", zh: "\u51E1\u4EBA\u6B66\u5668\u88AB\u4E0D\u673D\u6697\u5F71\u62A4\u76FE\u5F39\u5F00\uFF01\u5FEB\u6309 [R] \u53D8\u8EAB\u94F6\u6708\u72FC\u4EBA\u5E76\u6309 [F] \u8840\u6708\u6012\u568E\u7834\u76FE\uFF01" },
-    toastAegisShattered: { en: "BLOOD MOON HOWL SHATTERED DRACULA'S AEGIS! Tear into Hellbeast Dracula for 6.5s!", zh: "\u8840\u6708\u6012\u568E\u9707\u788E\u4E86\u5FB7\u53E4\u62C9\u7684\u4E0D\u673D\u62A4\u76FE\uFF01\u8D81\u8FD9 6.5 \u79D2\u7528\u94F6\u722A\u4E0E\u731B\u6251\u72C2\u653B\u5730\u72F1\u9B54\u517D\uFF01" },
-    toastLunarNotReady: { en: "Blood Moon Gauge charging ({pct}%) -- deal damage to reach 100%!", zh: "\u8840\u6708\u80FD\u91CF\u69FD\u5145\u80FD\u4E2D\uFF08{pct}%\uFF09\u2014\u2014\u7EE7\u7EED\u653B\u51FB\u4EE5\u5145\u81F3 100%\uFF01" },
-    toastCureMissed: { en: "Chime 12 struck! Holy Ward rewound the Midnight Clock -- sprint straight to the Cure Pedestal [E]!", zh: "\u7B2C\u5341\u4E8C\u58F0\u949F\u54CD\u5DF2\u8FC7\uFF01\u5723\u5149\u62A4\u76FE\u5DF2\u56DE\u6EAF\u5348\u591C\u65F6\u949F\u2014\u2014\u7ACB\u523B\u5168\u901F\u51B2\u5411\u5317\u4FA7\u89E3\u836F\u53F0\u6309 [E]\uFF01" },
-    toastCureSuccess: { en: "CURE SERUM INJECTED! Dracula vanquished and the Valerious curse is lifted forever!", zh: "\u6210\u529F\u6CE8\u5C04\u5723\u94F6\u89E3\u836F\uFF01\u5FB7\u53E4\u62C9\u5F7B\u5E95\u9668\u843D\uFF0C\u74E6\u52D2\u91CC\u4E4C\u65AF\u767E\u5E74\u8BC5\u5492\u5706\u6EE1\u7EC8\u7ED3\uFF01" },
-    popCrit: { en: "CRIT {dmg}!", zh: "\u5F31\u70B9\u66B4\u51FB {dmg}!" },
-    popBellStun: { en: "BELL STUN!", zh: "\u949F\u58F0\u9707\u6655!" },
-    popReturnHit: { en: "RETURN CLEAVE {dmg}!", zh: "\u56DE\u65CB\u4E8C\u6BB5 {dmg}!" },
-    popSunlightGround: { en: "SOLAR GROUNDED!", zh: "\u65E5\u708E\u51FB\u843D\u7729\u6655!" },
-    popStakePierce: { en: "SILVER STAKE {dmg}!", zh: "\u94F6\u6869\u7A7F\u900F {dmg}!" },
-    popAegisBlock: { en: "IMMORTAL AEGIS!", zh: "\u4E0D\u673D\u62A4\u76FE\u514D\u75AB!" },
-    popAegisBreak: { en: "AEGIS SHATTERED!", zh: "\u62A4\u76FE\u9707\u788E!" },
-    popClawCombo: { en: "SILVER CLAW {dmg}!", zh: "\u94F6\u722A\u6495\u88C2 {dmg}!" },
-    popPounce: { en: "PREDATOR POUNCE {dmg}!", zh: "\u72FC\u4EBA\u731B\u6251 {dmg}!" },
-    popGargoyle: { en: "TARGET CALIBRATED!", zh: "\u8BD5\u5C04\u6821\u51C6\u5B8C\u6210!" },
-    popGrappleEvade: { en: "GRAPPLE EVADE!", zh: "\u6293\u94A9\u95EA\u907F!" },
-    popCrateBreak: { en: "+18 WARD  +15 ESSENCE", zh: "+18 \u62A4\u76FE  +15 \u7CBE\u534E" },
-    toastCrateBreak: { en: "Supply crate shattered! Restored +18 Hunter Ward & +15 Essence.", zh: "\u51FB\u788E\u8865\u7ED9\u6728\u7BB1\uFF01\u6062\u590D +18 \u730E\u9B54\u62A4\u76FE\u5E76\u83B7\u5F97 +15 \u730E\u9B54\u7CBE\u534E\u3002" },
-    toastGrappleReady: { en: "Aim toward any glowing gargoyle anchor and press [F] to grapple!", zh: "\u671D\u5411\u53D1\u5149\u77F3\u50CF\u9B3C\u7ACB\u67F1\u6293\u94A9\u70B9\u6309 [F] \u5373\u53EF\u9AD8\u7A7A\u8361\u8DC3\uFF01" },
-    toastSensChanged: { en: "Mouse sensitivity set to {level}.", zh: "\u9F20\u6807\u7075\u654F\u5EA6\u5DF2\u5207\u6362\u4E3A\uFF1A{level}\u3002" },
-    victoryStatsFmt: { en: "All 6 Chapters Cleared | Dracula Vanquished | Lunar Medallion Unlocked | Essence: {essence} | Accuracy: {acc}%", zh: "\u5168\u90E8 6 \u7AE0\u4E3B\u7EBF\u901A\u5173 | \u5FB7\u53E4\u62C9\u9668\u843D | \u94F6\u6708\u5FBD\u7AE0\u89E3\u9501 | \u730E\u9B54\u7CBE\u534E: {essence} | \u547D\u4E2D\u7387: {acc}%" }
-  };
-  function trFmt(lang, key, vars) {
-    let text = DYNAMIC_STRINGS[key][lang];
-    if (vars) {
-      for (const [k, v] of Object.entries(vars)) {
-        text = text.split("{" + k + "}").join(String(v));
-      }
-    }
-    return text;
-  }
-
   // van_helsing_game/ts/narration.ts
   var NARRATION_BEATS = {
     nar_act0_paris: {
@@ -2645,6 +2778,7 @@ var __VanHelsing3DGame = (() => {
       this.muted = false;
       this.musicMuted = false;
       this.musicVolume = "normal";
+      this.voiceEnabled = true;
       this.reducedMotion = false;
       this.ward = 100;
       this.maxWard = 100;
@@ -3482,6 +3616,7 @@ var __VanHelsing3DGame = (() => {
       this.muted = save.muted;
       this.musicMuted = save.musicMuted;
       this.musicVolume = save.musicVolume;
+      this.voiceEnabled = save.voiceEnabled;
       this.reducedMotion = save.reducedMotion;
       this.confessed = save.confessed;
       this.missionAccepted = save.missionAccepted;
@@ -3533,6 +3668,7 @@ var __VanHelsing3DGame = (() => {
         muted: this.muted,
         musicMuted: this.musicMuted,
         musicVolume: this.musicVolume,
+        voiceEnabled: this.voiceEnabled,
         reducedMotion: this.reducedMotion,
         confessed: this.confessed,
         missionAccepted: this.missionAccepted,
@@ -39209,6 +39345,7 @@ void main() {
       muted: false,
       musicMuted: false,
       musicVolume: "normal",
+      voiceEnabled: true,
       reducedMotion: false,
       confessed: false,
       missionAccepted: false,
@@ -39283,6 +39420,7 @@ void main() {
         muted: Boolean(parsed.muted),
         musicMuted: Boolean(parsed.musicMuted),
         musicVolume: isMusicVolumeId(parsed.musicVolume) ? parsed.musicVolume : "normal",
+        voiceEnabled: parsed.voiceEnabled === void 0 ? true : Boolean(parsed.voiceEnabled),
         reducedMotion: Boolean(parsed.reducedMotion),
         confessed: Boolean(parsed.confessed),
         missionAccepted: Boolean(parsed.missionAccepted),
@@ -39320,6 +39458,7 @@ void main() {
       this.sim = new VanHelsingSimulation();
       this.audio = new VanHelsingAudio3D();
       this.music = new VanHelsingSoundtrack3D();
+      this.speech = new VanHelsingSpeech3D();
       this.keys = /* @__PURE__ */ new Set();
       this.mouseFireHeld = false;
       this.mouseAdsHeld = false;
@@ -39357,6 +39496,7 @@ void main() {
       this.lastBannerTheme = null;
       this.lastBannerEnraged = false;
       this.chapterSelectOpen = false;
+      this.lastSpokenKey = "";
       this.sceneCanvas = el("scene3d");
       this.hudCanvas = el("hud2d");
       this.renderer = new VanHelsingRenderer3D(this.sceneCanvas);
@@ -39374,10 +39514,13 @@ void main() {
           this.sim.muted = saved.muted;
           this.sim.musicMuted = saved.musicMuted;
           this.sim.musicVolume = saved.musicVolume;
+          this.sim.voiceEnabled = saved.voiceEnabled;
           this.audio.setMuted(saved.muted);
           this.music.setAudioMasterMuted(saved.muted);
           this.music.setMuted(saved.musicMuted);
           this.music.setVolumeScale(this.sim.musicVolumeMultiplier);
+          this.speech.setAudioMasterMuted(saved.muted);
+          this.speech.setEnabled(saved.voiceEnabled);
           const btnCont = el("btnContinue");
           if (btnCont) btnCont.hidden = false;
         }
@@ -39425,6 +39568,57 @@ void main() {
       this.sim.toggleLocale();
       this.persist();
       this.syncDom(true);
+    }
+    toggleVoice() {
+      this.unlockSound();
+      this.sim.voiceEnabled = !this.sim.voiceEnabled;
+      this.speech.setEnabled(this.sim.voiceEnabled);
+      if (this.sim.voiceEnabled) {
+        this.lastSpokenKey = "";
+      }
+      this.persist();
+      this.syncDom(true);
+    }
+    syncSpeech(force = false) {
+      const sim = this.sim;
+      if (this.chapterSelectOpen || sim.phase === "title" || sim.phase === "explore" || sim.phase === "armory" || sim.phase === "victory_finale") {
+        if (this.lastSpokenKey) {
+          this.lastSpokenKey = "";
+          this.speech.stop();
+        }
+        return;
+      }
+      if (sim.phase === "narration" && sim.activeNarrationBeat) {
+        const key = `nar|${sim.activeNarrationBeat.id}|${sim.locale}`;
+        if (force || key !== this.lastSpokenKey) {
+          this.lastSpokenKey = key;
+          this.speech.speakNarration(sim.activeNarrationBeat, sim.locale, () => {
+            this.music.duck(3.2, 0.42);
+          });
+        }
+        return;
+      }
+      if (sim.phase === "confession" && sim.activeConfessionLine) {
+        const line = sim.activeConfessionLine;
+        const key = `conf|${line.index}|${sim.locale}`;
+        if (force || key !== this.lastSpokenKey) {
+          this.lastSpokenKey = key;
+          this.speech.speak(line.speaker, line.text, sim.locale, () => {
+            this.music.duck(2.6, 0.42);
+          });
+        }
+        return;
+      }
+      if (sim.phase === "dialogue" && sim.activeDialogueLine) {
+        const line = sim.activeDialogueLine;
+        const key = `dlg|${line.speaker}|${line.text}|${sim.locale}`;
+        if (force || key !== this.lastSpokenKey) {
+          this.lastSpokenKey = key;
+          this.speech.speak(line.speaker, line.text, sim.locale, () => {
+            this.music.duck(2.4, 0.45);
+          });
+        }
+      }
     }
     handleResize() {
       if (typeof window === "undefined") return;
@@ -39483,6 +39677,10 @@ void main() {
         this.keys.add(ev.code);
         if (ev.code === "KeyG") {
           this.toggleLanguage();
+          return;
+        }
+        if (ev.code === "KeyT") {
+          this.toggleVoice();
           return;
         }
         if (ev.code === "KeyM") {
@@ -39707,6 +39905,8 @@ void main() {
         else this.sim.startNewGame();
         this.music.setAudioMasterMuted(this.sim.muted);
         this.music.setMuted(this.sim.musicMuted);
+        this.speech.setAudioMasterMuted(this.sim.muted);
+        this.speech.setEnabled(this.sim.voiceEnabled);
         this.syncDom(true);
       });
       for (const id of [
@@ -39826,11 +40026,30 @@ void main() {
         this.persist();
         this.syncDom(true);
       });
+      for (const id of [
+        "btnVoiceToggle",
+        "btnNarrationVoice",
+        "btnConfessionVoice",
+        "btnDialogueVoice"
+      ]) {
+        el(id)?.addEventListener("click", () => this.toggleVoice());
+      }
+      el("btnNarrationReplay")?.addEventListener("click", () => {
+        this.unlockSound();
+        if (!this.sim.voiceEnabled) {
+          this.sim.voiceEnabled = true;
+          this.speech.setEnabled(true);
+          this.persist();
+        }
+        this.syncSpeech(true);
+        this.syncDom(true);
+      });
       el("btnAudioMute")?.addEventListener("click", () => {
         this.unlockSound();
         this.sim.muted = !this.sim.muted;
         this.audio.setMuted(this.sim.muted);
         this.music.setAudioMasterMuted(this.sim.muted);
+        this.speech.setAudioMasterMuted(this.sim.muted);
         this.persist();
         this.syncDom(true);
       });
@@ -40226,6 +40445,7 @@ void main() {
         sim.muted ? 1 : 0,
         sim.musicMuted ? 1 : 0,
         sim.musicVolume,
+        sim.voiceEnabled ? 1 : 0,
         this.musicBannerTimer > 0 ? this.lastBannerTheme + (this.lastBannerEnraged ? "!" : "") : "",
         this.chapterSelectOpen ? 1 : 0,
         this.csMouseMode ? 1 : 0,
@@ -40378,6 +40598,11 @@ void main() {
       setText("btnMusicMute", tr(loc, sim.musicMuted ? "musicOff" : "musicOn"));
       const bgmVolKey = sim.musicVolume === "soft" ? "bgmVolSoft" : sim.musicVolume === "loud" ? "bgmVolLoud" : "bgmVolNormal";
       setText("btnMusicVol", tr(loc, bgmVolKey));
+      const voiceLabel = tr(loc, sim.voiceEnabled ? "voiceOn" : "voiceOff");
+      for (const vid of ["btnVoiceToggle", "btnNarrationVoice", "btnConfessionVoice", "btnDialogueVoice"]) {
+        setText(vid, voiceLabel);
+      }
+      setText("btnNarrationReplay", tr(loc, "btnReplayVoice"));
       setText("btnAudioMute", tr(loc, sim.muted ? "audioOff" : "audioOn"));
       const ribbon = el("musicNowPlaying");
       if (ribbon) {
@@ -40484,6 +40709,7 @@ void main() {
         setText("btnFreeRoamVatican", tr(loc, "btnFreeRoamVatican"));
         setText("btnReplayParis", tr(loc, "btnReplayParis"));
       }
+      this.syncSpeech(false);
     }
   };
   if (typeof window !== "undefined" && typeof document !== "undefined") {

@@ -45,8 +45,11 @@ const {
   VanHelsingRenderer3D,
   VanHelsingSimulation,
   VanHelsingSoundtrack3D,
+  VanHelsingSpeech3D,
   computeDualViewCameraPose,
+  formatNarrationSpeech,
   getMusicTrackTitleKey,
+  getVanHelsingVoiceProfile,
   parseSaveData,
   resolveAntiClipCamera,
   resolveMusicTheme,
@@ -1092,4 +1095,51 @@ function advanceAllDialogue(sim) {
   console.log("PASS 13: Transylvania Village Hub 3 Vampire Brides (Marishka, Aleera & Verona), attacks, retreat, Anna patrol, grapples & crates");
 }
 
-console.log("All 13 Van Helsing Complete 2004 Movie Campaign test suites passed!");
+// Suite 14: Bilingual Gothic Web Speech Narration & Character Voice Synthesis (EN/ZH profiles, persistence & headless safety)
+{
+  // Distinct character voice profiles across EN and ZH speaker labels
+  const annaEn = getVanHelsingVoiceProfile("ANNA VALERIOUS", "en");
+  const annaZh = getVanHelsingVoiceProfile("\u5b89\u5a1c\u00b7\u74e6\u52d2\u91cc\u4e4c\u65af", "zh");
+  const dracEn = getVanHelsingVoiceProfile("COUNT DRACULA", "en");
+  const monsterEn = getVanHelsingVoiceProfile("FRANKENSTEIN'S MONSTER", "en");
+  const carlEn = getVanHelsingVoiceProfile("FRIAR CARL", "en");
+  const cardinalZh = getVanHelsingVoiceProfile("\u7ea2\u8863\u4e3b\u6559\u5409\u5185\u7279", "zh");
+  assert.equal(annaEn.preferFemale, true, "Anna Valerious must prefer female voice");
+  assert.equal(annaZh.preferFemale, true, "Chinese Anna speaker label must also resolve to female voice");
+  assert.ok(annaEn.pitch > dracEn.pitch, "Anna pitch must be higher than Count Dracula baritone");
+  assert.ok(monsterEn.pitch < 0.7 && monsterEn.rate < 0.85, "Frankenstein's Monster must have deep slow voice");
+  assert.ok(carlEn.rate > cardinalZh.rate, "Friar Carl must speak faster than solemn Cardinal Jinette");
+
+  // Narration speech formatting in EN and ZH
+  const narEn = formatNarrationSpeech(NARRATION_BEATS.nar_act0_paris, "en");
+  const narZh = formatNarrationSpeech(NARRATION_BEATS.nar_act0_paris, "zh");
+  assert.ok(narEn.includes("Prologue") && narEn.includes("Notre-Dame"));
+  assert.ok(/[\u4e00-\u9fff]/.test(narZh) && narZh.length > 40);
+
+  // VanHelsingSpeech3D enable/disable, master mute & headless telemetry safety
+  const speech = new VanHelsingSpeech3D();
+  assert.equal(speech.enabled, true);
+  assert.equal(speech.speakNarration(NARRATION_BEATS.nar_act5_spire, "en"), true);
+  assert.equal(speech.lastSpokenLang, "en-US");
+  assert.equal(speech.speak("ANNA VALERIOUS", "\u5feb\u6309 R \u952e\u53d8\u8eab\uff01", "zh"), true);
+  assert.equal(speech.lastSpokenLang, "zh-CN");
+  speech.setEnabled(false);
+  assert.equal(speech.speak("COUNT DRACULA", "Test muted", "en"), false, "Disabled speech must not speak");
+  speech.setEnabled(true);
+  speech.setAudioMasterMuted(true);
+  assert.equal(speech.speak("COUNT DRACULA", "Master muted", "en"), false, "Master audio mute must silence speech");
+  speech.stop();
+
+  // SaveDataV1 persists voiceEnabled cleanly (and defaults old saves missing voiceEnabled to true)
+  const sim = new VanHelsingSimulation();
+  sim.voiceEnabled = false;
+  const saved = parseSaveData(serializeSaveData(sim.toSaveData()));
+  assert.equal(saved.voiceEnabled, false, "voiceEnabled=false must persist");
+  const legacyObj = sim.toSaveData();
+  delete legacyObj.voiceEnabled;
+  const parsedLegacy = parseSaveData(JSON.stringify(legacyObj));
+  assert.equal(parsedLegacy.voiceEnabled, true, "Legacy saves without voiceEnabled must default to true");
+  console.log("PASS 14: Bilingual EN/ZH Web Speech narrator & character voice profiles, toggles, persistence & headless safety");
+}
+
+console.log("All 14 Van Helsing Complete 2004 Movie Campaign test suites passed!");

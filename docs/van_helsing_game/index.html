@@ -45,6 +45,8 @@
         <div class="narration-footer">
           <span id="narrationSkipHint" class="dialogue-hint">Space / Enter / Click to continue</span>
           <div class="title-actions" style="margin-top: 0;">
+            <button id="btnNarrationReplay" class="primary-btn small-btn" type="button">Replay Voice</button>
+            <button id="btnNarrationVoice" class="primary-btn small-btn" type="button">Voice: On (T)</button>
             <button id="btnNarrationLang" class="primary-btn small-btn" type="button">EN / ZH</button>
             <button id="btnNarrationContinue" class="primary-btn gold-btn" type="button">Continue</button>
           </div>
@@ -90,6 +92,7 @@
         <button id="btnMouseSens" class="mini-btn" type="button">Sens: Med</button>
         <button id="btnMusicMute" class="mini-btn accent-btn" type="button">Music: On (M)</button>
         <button id="btnMusicVol" class="mini-btn" type="button">BGM: 75%</button>
+        <button id="btnVoiceToggle" class="mini-btn accent-btn" type="button">Voice: On (T)</button>
         <button id="btnAudioMute" class="mini-btn" type="button">Audio: On</button>
       </div>
     </header>
@@ -106,7 +109,10 @@
       <div class="dialogue-card confession-card">
         <div class="confession-header">
           <div id="confessionPill" class="pill confession-pill">VATICAN CONFESSIONAL BOOTH</div>
-          <button id="btnConfessionLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+          <div style="display:flex;gap:6px;">
+            <button id="btnConfessionVoice" class="mini-btn accent-btn" type="button">Voice: On (T)</button>
+            <button id="btnConfessionLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+          </div>
         </div>
         <div id="confessionSpeaker" class="dialogue-speaker"></div>
         <p id="confessionText" class="dialogue-text"></p>
@@ -122,7 +128,10 @@
       <div class="dialogue-card">
         <div class="confession-header">
           <div id="dialogueSpeaker" class="dialogue-speaker"></div>
-          <button id="btnDialogueLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+          <div style="display:flex;gap:6px;">
+            <button id="btnDialogueVoice" class="mini-btn accent-btn" type="button">Voice: On (T)</button>
+            <button id="btnDialogueLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+          </div>
         </div>
         <p id="dialogueText" class="dialogue-text"></p>
         <div class="dialogue-footer">
