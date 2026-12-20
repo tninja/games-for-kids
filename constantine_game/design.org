@@ -1,0 +1,396 @@
+#+TITLE: Constantine: City of Balance - 3D Over-the-Shoulder Action RPG Design
+#+DATE: 2026-12-19
+#+AUTHOR: games-for-kids
+#+OPTIONS: toc:2 num:nil
+
+* Overview and Product Goals
+
+*Constantine: City of Balance* is a pure client-side 3D over-the-shoulder (back-follow FPS/TPS) action-shooter detective RPG web game built with Three.js and TypeScript, inspired by the 2005 film /Constantine/ and engineered on the same browser architecture as =christmas_game/=, hosted under =docs/constantine_game/=.
+
+- *Story Premise*: Beneath the neon rain of Los Angeles, occult detective *John Constantine* investigates the mysterious rooftop fall of Isabel Dodson alongside Detective *Angela Dodson* and cabbie apprentice *Chas Kramer*. Crossing between Rainy Los Angeles and a blazing, ruined Hell dimension through Water Conduits, John uncovers a conspiracy by the half-breed *Balthazar* and fallen Archangel *Gabriel* to wield the *Spear of Destiny* and unleash *Mammon* into the mortal world.
+- *Core Pillars*:
+  1. *Noir Rain vs. Fiery Hell Visual Contrast (PG-13 Supernatural Fantasy)*: Preserves the film's moody rain-slicked neon LA, scorched ember Hell, and iconic occult relics while abstracting gore, self-harm, and smoking into *Soul Flame* (Gold Lighter), *Soul Shield*, *Holy Light Banishment*, and a *Golden Time-Stop Seal* suitable for teen and family-accessible play.
+  2. *Over-the-Shoulder Back-Follow Camera + ADS Precision*: Reuses =christmas_game='s proven =back_follow= right-shoulder camera (=close / normal / wide= presets + wall anti-clipping + visible articulated 3D hero) and adds hold-to-ADS shoulder zoom for satisfying weak-point shooting against demons and Boss sigils.
+  3. *Water-Conduit Dual-Realm Switching*: Interacting with glowing water basins, neon puddles, or baptismal pools (marked by a watchful black cat and golden water ripples) triggers a 1.2s water-to-ember transition into an overlapping Hell plane with a *Soul Anchor* countdown, revealing hidden walkways, disguised half-breeds, and ritual chains.
+  4. *Balanced Action-Exorcism & Detective RPG Progression*: A 5-act campaign (~15-25 minutes total, auto-saved per act) blending over-the-shoulder relic gunplay, Gold Lighter Truesight investigation, 4 progressive movie relics, and 4 clear upgrade tracks at Beeman's Cache.
+- *Language & Accessibility*: Crisp, noir-styled English UI and concise 1-2 sentence dialogue cards matching existing games in this repository, with high-contrast visual beacons, reduced-motion support, and friendly non-permadeath checkpoints.
+- *Device Ergonomics*: Full parity between Desktop (WASD/Arrows + drag-look or optional Pointer Lock + mouse/hotkeys) and iPhone/iPad touch (floating left joystick, right drag-to-look, 56px+ thumb buttons, safe-area inset aware).
+- *Technical Constraints*: Zero backend, zero runtime external network fetches, strict TypeScript (=strict: true=) + Three.js (=three= ^0.187.0) bundled via =esbuild= into an ASCII-clean UMD bundle matching =christmas_game=, =pokemon_fight_fps=, and =thankful_jesus_3d=.
+
+* Repository and Module Structure
+
+Follow the established 3D TypeScript-to-=docs/= layout used by =christmas_game/=:
+
+#+begin_example
+constantine_game/
+  design.org                    # This technical, spatial, and level design baseline
+  tsconfig.json                 # Extends ../tsconfig.json; includes ts/**/*.ts
+  test_constantine_game.mjs     # Headless Node unit tests (sim, realms, combat, acts, build sync)
+  web/
+    index.html                  # Responsive desktop + iPhone/iPad safe-area shell
+    style.css                   # Noir gold/crimson HUD, reticle, upgrade drawer, touch controls
+  ts/
+    types.ts                    # Pure data types: GamePhase, RealmId, RelicId, ActId, SaveData
+    story.ts                    # 5-act English dialogue beats (John, Angela, Chas, Midnite, Gabriel)
+    world.ts                    # Hub & 5-act coordinates, colliders, Water Conduits, Hell bridges
+    game.ts                     # Pure deterministic simulation: movement, ADS, combat, Soul Anchor, acts
+    textures3d.ts               # Procedural wet asphalt, neon signs, crimson ash sky, gold sigils
+    models3d.ts                 # Procedural trenchcoat John, Angela, Chas, demons, Hellhound, Gabriel
+    locomotion3d.ts             # Articulated 2-bone IK legs, trenchcoat sway, recoil & ADS poses
+    realm3d.ts                  # Dual-realm lighting, fog, sky, and rain <-> ash particle interpolator
+    renderer3d.ts               # Three.js scene, back-follow + ADS camera, anti-clip, VFX projectiles
+    hud.ts                      # 2D Canvas overlay: soft-lock/ADS reticle, Soul Anchor ring, mini-radar
+    audio3d.ts                  # Web Audio procedural rain, thunder, holy shotgun, chimes, noir BGM
+    storage.ts                  # localStorage auto-save/resume ("constantine-fps-rpg-v1")
+    app.ts                      # DOM shell, keyboard/mouse/touch input adapters, RAF loop
+    build.mjs                   # esbuild IIFE->UMD bundler + ASCII check + --check sync check
+
+docs/
+  index.html                    # Launch card for Constantine: City of Balance
+  constantine_game/
+    index.html                  # Copied from constantine_game/web/index.html
+    style.css                   # Copied from constantine_game/web/style.css
+    app.js                      # Built ASCII-clean UMD bundle (window.ConstantineFpsGame)
+#+end_example
+
+** Build, Typecheck, and Test Scripts (=package.json=)
+
+Add three scripts matching existing 3D games in =package.json=:
+
+- ="typecheck:constantine_game": "tsc --noEmit -p constantine_game/tsconfig.json"=
+- ="build:constantine_game": "node constantine_game/ts/build.mjs"=
+- ="test:constantine_game": "npm run build:constantine_game && node constantine_game/test_constantine_game.mjs"=
+
+=build.mjs= must enforce:
+1. =target: "es2020"=, =format: "iife"=, =charset: "ascii"=, UMD wrapper exposing =window.ConstantineFpsGame= / =module.exports=.
+2. Strict ASCII verification loop (=charCodeAt(i) > 127=) on emitted =app.js=.
+3. =--check= mode verifying =docs/constantine_game/app.js=, =index.html=, and =style.css= are in sync with build inputs.
+4. Zero external CDN/font/image fetches at runtime; optional local =.glb= override loader (=glbModels.ts= pattern from =christmas_game=) may be added in Phase 3 with zero-404 defaults.
+
+* 3D Rainy LA and Fiery Hell World Layout and Spatial Design
+
+The world uses right-handed Three.js coordinates (=1 unit = 1 meter=, player =EYE_HEIGHT = 1.72=). All Hub and Act zones sit inside a bounded noir city district (=WORLD_RADIUS = 128m=) framed by silhouetted skyscraper walls, rain-slicked roads, and alley barriers so players never fall out of bounds.
+
+** Top-Down Spatial Map (Rainy LA Hub + 5 Acts)
+
+#+begin_example
+                    [ ACT 5: RAVENSCAR HOSPITAL FINALE ]
+                                (0, -110)
+               Flooded Ward -> Sprinkler Dual-Realm Merge
+                Boss 1: Archangel Gabriel | Finale: Lucifer Pact
+                                    ^
+                           (Chas's Cab Fast-Drive)
+                                    |
+     [ ACT 1: EXORCISM APARTMENT ]  |   [ ACT 2: MIDNITE'S CLUB & ALLEY ]
+             (-44, -22)             |              (+46, -16)
+      Mirror Trap + First Hell Dive |     Balance Scale Puzzle + Half-Breeds
+      Unlock: Holy Shotgun          |     Unlock: Holy Water Flask
+                   \                |                /
+                    \      +----------------+       /
+                     +---->|  RAINY LA HUB  |<-----+
+                           |    (0, 0)      |
+                           | Constantine's  |
+                           | Alley + Beeman |
+                           | + Chas's Cab   |
+                           +-------+--------+
+                                   |
+        [ ACT 3: SUBWAY & MORGUE ] |    [ ACT 4: HELL-BLIGHTED CATHEDRAL ]
+               (-32, +42)          |               (+34, +40)
+        Isabel Clue + Hell Bridge  |     Balthazar Ambush + Spear of Destiny
+        Unlock: Dragon's Breath    |     Unlock: Twin Forearm Banish Seal
+#+end_example
+
+** District Coordinates, Landmarks, and Water Conduits
+
+| Zone ID | Display Name | Center (x, z) | Radius | Water Conduit (x, z) | Skyline Beacon / Visual Cue |
+|---------+--------------+---------------+--------+----------------------+-----------------------------|
+| =la_hub= | Constantine's Alley & Beeman's | (0, 0) | 22m | (6.5, -4.0) | Warm amber neon "BOWL / BEEMAN" sign + Chas's yellow cab headlights |
+| =act1_apartment= | Exorcism Apartment Courtyard | (-44, -22) | 18m | (-42.0, -18.5) | Flickering cyan window light + glowing gold mirror frame |
+| =act2_midnite= | Papa Midnite's Lounge & Alley | (+46, -16) | 20m | (+41.5, -13.0) | Magenta/gold "MIDNITE" neon arch + illuminated Balance Scales |
+| =act3_subway= | Flooded Subway & Morgue | (-32, +42) | 21m | (-29.5, +37.0) | Pulsing cold-blue metro sign + flooded reflection pool |
+| =act4_cathedral= | Balthazar's Shadow Cathedral | (+34, +40) | 22m | (+30.0, +36.5) | Violet-crimson stained glass glow + 3 floating Hell chains |
+| =act5_hospital= | Ravenscar Psychiatric Hospital | (0, -110) | 28m | (0, -96.0) | Twin golden hospital beacon towers + overhead sprinkler grid |
+
+** Navigation Aids and Wayfinding
+
+1. *360-Degree Neon Sightlines*: From =(0, 0)= in Rainy LA Hub, each act district broadcasts a distinct colored vertical skyline sign and rain-mist glow.
+2. *Truesight Golden Trail*: Pulsing the Gold Lighter (=F=) briefly illuminates faint golden spectral footsteps on the wet asphalt leading toward the active objective or nearest Water Conduit.
+3. *Compact Noir Mini-Radar (=hud.ts=)*: Top-right circular radar showing player facing cone, active objective star, Water Conduit water-drop icons, revealed enemies (crimson dots), and Angela/Chas companion markers.
+
+* Over-the-Shoulder Camera, Controls, and Dual-Realm Mechanics
+
+** Back-Follow Camera Presets and ADS Zoom
+
+Reuses the =back_follow= camera system from =christmas_game/ts/renderer3d.ts= and adds an interpolated ADS state:
+
+| Camera Preset | =followDist= | =height= | =shoulderRight= | FOV | Soft Lock Cone | Usage |
+|---------------+--------------+----------+-----------------+-----+----------------+-------|
+| =close= | 3.80 m | 2.55 m | 0.65 m | 68 deg | 0.26 rad | Tight noir corridor immersion |
+| =normal= (default) | 5.00 m | 3.05 m | 0.72 m | 68 deg | 0.26 rad | Balanced exploration & combat |
+| =wide= | 7.00 m | 4.15 m | 0.60 m | 68 deg | 0.26 rad | Arena crowd awareness |
+| *ADS Hold Blend* | 2.45 m | 2.15 m | 0.85 m | 54 deg | 0.14 rad | Precision weak-point & Boss sigil shots (0.16s lerp) |
+
+- *Obstacle Anti-Clip (=resolveAntiClipCamera=)*: Casts/steps a clearance check from hero torso =(sim.x, sim.z)= toward desired camera =(desiredX, desiredZ)= against building AABBs and arena walls, pulling camera smoothly inward when obstructed without snapping.
+- *Visible Articulated Hero*: John Constantine renders in 3D with dark charcoal trenchcoat (trailing hem sway), white collared shirt, black tie, sculpted head, right-hand active relic mesh, left-hand Gold Lighter, and 2-link IK legs adapted from =locomotion3d.ts=.
+
+** Desktop and Mobile Touch Controls
+
+- *Desktop Controls*:
+  - =W/A/S/D= or =Arrow Keys=: Move forward/back and strafe (optional one-hand yaw turn with Left/Right when Arrows-only).
+  - Mouse drag on canvas (no mandatory Pointer Lock; optional =L= or HUD toggle for Pointer Lock FPS mouse-look) + =Q/E= fallback turn if remapped (default =E= interact, =Q= Banish Seal ultimate).
+  - =Left-Click= or =Space=: Fire active relic.
+  - =Right-Click= or =Shift=: Hold for ADS shoulder zoom.
+  - =F=: Gold Lighter Truesight Pulse (scan/reveal).
+  - =E=: Interact (talk to NPC, enter/exit Water Conduit, open Beeman's Upgrade Bench, board Chas's cab).
+  - =1 / 2 / 3 / 4=: Switch unlocked relics (Silver Sidearm, Holy Shotgun, Holy Water Flask, Dragon's Breath).
+  - =Q=: Trigger Twin Forearm Banish Seal (when Ultimate meter = 100%).
+  - =V=: Cycle camera preset (=close -> normal -> wide=).
+- *iPhone / iPad Touch Controls*:
+  - Lower-left floating virtual movement joystick.
+  - Right-screen drag for smooth yaw/pitch look (clamped pitch =-18 deg= to =+26 deg=).
+  - Right thumb cluster (all >= 56px hit targets, safe-area inset aware): Fire, ADS Toggle/Hold, Truesight Scan, Contextual Interact/Water-Conduit button, Relic Cycle pill, and Banish Ultimate when charged.
+
+** Dual-Realm Switching Rules (Water Conduits & Soul Anchor)
+
+- *Entering Hell (=la -> hell=)*: Standing within =2.8m= of any Water Conduit and pressing =E= triggers a =1.2s= transition (=realmBlend: 0 -> 1=). During transition, movement pauses briefly while ripples flare into crimson embers and the camera dips toward the water surface before rising in Fiery Hell.
+- *Realm Differences at Identical Coordinates*:
+  - *Visuals (=realm3d.ts=)*: Sky shifts from midnight indigo to burnt crimson; fog tightens from cool rain mist to glowing ash haze; falling rain streaks swap to rising embers; normal street surfaces show cracked obsidian/lava seams.
+  - *Geometry & Gameplay*: Hell-only spirit bridges become solid walkways; mortal barricades may vanish; hidden soul chains, Hell Beacons, and Isabel's echo clues become targetable; disguised Half-Breeds drop their human silhouettes and reveal vulnerable cores.
+- *Soul Anchor Timer*:
+  - Starts at =22.0s= base (=28.0s= at Lv2, =36.0s= at Lv3) upon entering Hell and drains at =1.0/s=.
+  - Destroying a *Hell Beacon* crystal restores =+8.0s= (clamped to max).
+  - Returning to any Water Conduit and pressing =E= exits cleanly to Rainy LA and immediately recharges Soul Anchor.
+  - *Friendly Expiry*: If Soul Anchor hits =0=, John is pulled safely back to the entry Water Conduit with a brief screen flash and =-20= Soul Shield damage (never permadeath or lost quest progress).
+- *Act 5 Dual-Realm Merge (=realm: "merged"=)*: Activating Ravenscar Hospital's consecrated sprinkler system locks both realms into a golden-rain + ember hybrid state with no Soul Anchor drain for the final showdown.
+
+* Relics, Combat Tools, and RPG Progression
+
+** Relic Loadout and Combat Parameters
+
+| Relic ID | Name | Unlock | Fire Cadence | Range / Shape | Damage (Lv1 / Lv2 / Lv3) | Special Effect |
+|----------+------+--------+--------------+---------------+--------------------------+----------------|
+| =lighter= | Gold Lighter (Truesight) | Starter (=F=) | 2.5s cooldown | 14m / 18m / 22m cone (0.48 rad) | 0 (utility) | Exposes disguised Half-Breeds (+40% dmg taken for 6s), highlights clues & Hell seals; Lv3 adds 1.2s stun |
+| =sidearm= | Blessed Silver Sidearm | Starter (=1=) | 0.30s | 28m hitscan/bolt | 16 / 22 / 30 | 1.6x weak-point multiplier during ADS; fast Banish meter gain |
+| =shotgun= | Holy Shotgun (Crucifix) | Act 1 (=2=) | 0.85s | 12m cone (5 golden pellets) | 38 / 50 / 64 | Shatters Demon Armor & knocks back melee rushers |
+| =holy_water= | Holy Water Flask | Act 2 (=3=) | 2.20s | 16m arc, 3.8m / 4.6m / 5.4m pool | 24 + 10/s (4s) | Strips Shadow Shields, slows enemies 45%; Lv3 restores +4 Soul Shield/s while standing inside |
+| =dragon_breath= | Dragon's Breath | Act 3 (=4=) | Continuous (heat bar) | 10m flame stream | 28/s / 38/s / 50/s | Sweeps swarms, burns Hell vines/tethers quickly; cools smoothly when released |
+| =banish_seal= | Twin Forearm Banish Seal | Act 4 (=Q=) | Charge 100% | 16m radial burst | 90 (scales with Firepower) | Removes Boss invulnerability phases, clears projectiles, banishes low-HP demons |
+
+** RPG Upgrades (Beeman's Cache in LA Hub)
+
+Defeating enemies (+10 to +35 Essence) and completing act milestones (+60 to +100 Essence) awards *Exorcism Essence*. Players interact with Beeman's Cache (=E=) in =la_hub= to upgrade 4 tracks (each Lv 1 -> Lv 2 -> Lv 3):
+
+| Upgrade Track | Lv 1 (Base) | Lv 2 Cost & Effect | Lv 3 Cost & Effect |
+|---------------+-------------+--------------------+--------------------|
+| *Relic Firepower* | Base relic damage | 60 Essence: Lv2 damage tier (+30-35%) | 120 Essence: Lv3 damage tier + stronger Banish Seal |
+| *Truesight Reach* | 14m scan, 6s mark | 50 Essence: 18m scan, 8s mark | 100 Essence: 22m scan + 1.2s reveal stun |
+| *Soul Shield* | 100 max, 12/s regen after 4s | 55 Essence: 135 max, 16/s regen after 3.2s | 110 Essence: 175 max, 22/s regen after 2.5s |
+| *Soul Anchor* | 22s Hell stay | 50 Essence: 28s Hell stay (+10s Beacon heal) | 100 Essence: 36s Hell stay (+12s Beacon heal) |
+
+- *Friendly Defeat Recovery*: If Soul Shield hits =0=, John drops to one knee, emits a protective golden ward, and resets at the current act's entrance checkpoint with full Soul Shield while keeping all Essence, upgrades, and completed sub-milestones.
+
+** Enemy and Boss Roster
+
+| Archetype | Realm / First Seen | HP (Base) | Behavior & Counterplay |
+|-----------+--------------------+-----------+------------------------|
+| *Possessor Shade* | Act 1 (LA/Hell) | 65 | Floats and fires dark orbs; reveal with Lighter, burst with Sidearm or Shotgun. |
+| *Half-Breed Stalker* | Act 2 (LA) | 90 | Disguised as trenchcoat bystander until Truesight scan exposes demonic aura; lunges in melee -> Shotgun knockback. |
+| *Shadow Swarm (Scavenger)* | Act 3 (Hell) | 30 each | Fast crawling ash-demons in groups of 3-5 -> melt with Dragon's Breath or Holy Water pool. |
+| *Hellhound Brute* (Mini-Boss) | Act 3 (Hell) | 280 | Armored fiery hound guarding Isabel's clue; break armor with Holy Shotgun, dodge charge, shoot glowing chest core in ADS. |
+| *Balthazar* (Act 4 Boss) | Act 4 (Cathedral) | 360 | Teleports behind Shadow Shields powered by 3 Hell-realm tether chains; dive into Hell to sever chains, break shield with Holy Water, punish with Banish Seal. |
+| *Archangel Gabriel* (Act 5 Boss) | Act 5 (Hospital) | 520 | Hovering golden-winged adversary with Wing-Sigil shield; ADS-shoot glowing wing sigils while soaked by consecrated sprinklers, shatter guard with Banish Seal, then trigger Lucifer's Golden Time-Stop Seal. |
+
+* State Machine and Five-Act Campaign Specification
+
+** Top-Level State Flow (=GamePhase=)
+
+#+begin_example
+  +-------+      Start / Continue      +----------+
+  | TITLE |--------------------------->| PROLOGUE | (Rainy LA intro + John & Chas banter)
+  +-------+                            +----+-----+
+                                            |
+                                            v
+                                  +--------------------+
+       +------------------------->|      EXPLORE       |<--------------------------+
+       |                          | (3D Over-Shoulder) |                           |
+       |                          +----+----+-----+----+                           |
+       |                               |    |     |                                |
+       | (dialogue done)               |    |     | (Water Conduit E)              |
+       |                               v    |     v                                |
+       |                          +--------+ | +------------------+                |
+       +--------------------------|DIALOGUE| | | REALM_TRANSITION | (1.2s LA<->Hell)
+                                  +--------+ | +--------+---------+                |
+                                             |          |                          |
+                                             |          +------------------------->+
+                                             | (Beeman Cache E)                    |
+                                             v                                     |
+                                      +-------------+                              |
+                                      |UPGRADE_BENCH|----------------------------->+
+                                      +-------------+                              |
+                                             | (Act 5 Hospital Cab Ride)           |
+                                             v                                     |
+                                   +-------------------+                           |
+                                   |  HOSPITAL_FINALE  | (Gabriel -> Lucifer Pact) |
+                                   +---------+---------+                           |
+                                             | (Spear Sealed)                      |
+                                             v                                     |
+                                   +-------------------+                           |
+                                   |  VICTORY_FINALE   | (Redemption + Free Roam)--+
+                                   +-------------------+
+#+end_example
+
+** Deterministic Five-Act Quest Specifications (=game.ts= & =story.ts=)
+
+Each act tracks discrete milestone flags so progression is 100% deterministic, unit-testable, and auto-saved to =localStorage=.
+
+*** Act 1: Exorcism Apartment (Tutorial & Holy Shotgun)
+- *Location*: =act1_apartment= =(-44, -22)=; guided by Chas's briefing from LA Hub.
+- *Steps*:
+  1. Enter apartment courtyard and use *Gold Lighter* (=F=) to scan 2 spectral anomaly points and expose a *Possessor Shade*.
+  2. Interact with the glowing *Apartment Water Basin* (=E=) to perform the first Hell dive, locate and shoot 2 crimson possession chains before Soul Anchor runs out, and return to LA.
+  3. Defeat the weakened Possessor Shade with Silver Sidearm shots to trap it in the courtyard mirror.
+  4. Meet Detective *Angela Dodson*, who arrives investigating her sister Isabel's death.
+- *Rewards*: Unlocks *Holy Shotgun* (=2=), +75 Essence, unlocks Act 2 & Beeman's Upgrade Bench.
+
+*** Act 2: Papa Midnite's Lounge & Rainy Alley (Investigation & Holy Water)
+- *Location*: =act2_midnite= =(+46, -16)=.
+- *Steps*:
+  1. Speak with *Papa Midnite* outside his neon lounge; he demands proof of balance before sharing intel.
+  2. Use *Truesight* (=F=) in the rainy alley to identify 3 disguised *Half-Breed Stalkers* (ignoring innocent silhouettes) and banish them with the Holy Shotgun.
+  3. Align 2 golden *Balance Scale Pedestals* (one in LA, one in Hell via the alley puddle conduit) to prove the scales are tipping toward Hell.
+  4. Midnite reveals Balthazar's involvement and grants access to consecrated flasks.
+- *Rewards*: Unlocks *Holy Water Flask* (=3=), +90 Essence, unlocks Act 3.
+
+*** Act 3: Flooded Subway & Morgue (Hell Bridge & Dragon's Breath)
+- *Location*: =act3_subway= =(-32, +42)=; *Angela* walks alongside John as a 3D companion giving Truesight callouts.
+- *Steps*:
+  1. Inspect Isabel's flooded subway clue with Truesight -> reveals a collapsed gap with no mortal bridge.
+  2. Enter Fiery Hell via the flooded subway conduit to cross a glowing *Hell Spirit Bridge* while clearing *Shadow Swarms* and hitting 2 *Hell Beacons* to extend Soul Anchor.
+  3. Claim the *Dragon's Breath* relic from Beeman's hidden subway drop-case and defeat the *Hellhound Brute* mini-boss guarding Isabel's hospital bracelet.
+  4. Return to LA; Angela deciphers the bracelet pointing to Ravenscar Psychiatric Hospital, just as Balthazar's shadow vortex abducts her toward the Cathedral.
+- *Rewards*: Unlocks *Dragon's Breath* (=4=), +110 Essence, unlocks Act 4.
+
+*** Act 4: Balthazar's Shadow Cathedral (Spear of Destiny & Banish Seal)
+- *Location*: =act4_cathedral= =(+34, +40)=.
+- *Steps*:
+  1. Confront *Balthazar* inside the rain-lashed ruined cathedral while he channels the *Spear of Destiny* around Angela's containment circle.
+  2. Fight through 2 wave-phases: Balthazar raises an invulnerable Shadow Shield linked to 3 Hell-realm tether chains. Dive into Hell via the baptismal font conduit, sever the chains with Dragon's Breath/Shotgun, return to LA, and break Balthazar's shield with *Holy Water Flask*.
+  3. Defeat Balthazar to free Angela and awaken John's *Twin Forearm Banish Seal* ultimate (=Q=).
+  4. Learn that fallen Archangel *Gabriel* has taken the Spear to Ravenscar Hospital to complete Mammon's breach.
+- *Rewards*: Unlocks *Twin Forearm Banish Seal* (=Q=), +130 Essence, unlocks Act 5 via Chas's Cab in LA Hub.
+
+*** Act 5: Ravenscar Hospital Finale (Gabriel Showdown & Lucifer Pact)
+- *Location*: =act5_hospital= =(0, -110)= (reached via Chas's Cab from LA Hub).
+- *Steps*:
+  1. *Sprinkler Consecration*: Push into the flooded ward with Chas & Angela, bless the overhead water valve with a Holy Water Flask or ADS shot to trigger the *Consecrated Fire Sprinklers* -> activates *Merged Dual-Realm* (golden rain + Hell embers, unlimited Soul Anchor).
+  2. *Boss Phase 1 - Archangel Gabriel (HP 520 -> 260)*: Gabriel hovers and unleashes golden feather-arc waves. Use ADS Silver Sidearm / Holy Shotgun to shatter 3 glowing *Wing Sigils*, dropping Gabriel to the floor for heavy burst damage.
+  3. *Boss Phase 2 - Mammon Rift & Gabriel Guard (HP 260 -> 0)*: Mammon's portal spawns Shadow Swarms while Gabriel raises a Radiant Aegis. Charge and unleash *Twin Forearm Banish Seal* (=Q=) to shatter the Aegis and finish Gabriel's boss bar.
+  4. *Climax - Golden Time-Stop Seal (Lucifer Intervention)*: Activate the central golden circle (=E=). Time freezes in golden monochrome; *Lucifer* (stylized 3D white-suit silhouette) steps in, banishes Mammon's rift back to Hell, seals the Spear of Destiny, and grants John his redemption.
+- *Finale (=VICTORY_FINALE=)*: Rain clears into dawn over Los Angeles with John, Angela, and Chas standing outside the hospital. Players receive an *Exorcism Case Summary* (completion time, accuracy, upgrades) and can continue in *Free Roam* or *Replay Act 5 Boss*.
+
+* TypeScript Module Contracts and Data Model
+
+** Core Data Types (=ts/types.ts=)
+
+#+begin_example
+export type GamePhase =
+  | "title"
+  | "prologue"
+  | "explore"
+  | "dialogue"
+  | "realm_transition"
+  | "upgrade_bench"
+  | "hospital_finale"
+  | "victory_finale";
+
+export type RealmId = "la" | "hell" | "merged";
+export type CameraPreset = "close" | "normal" | "wide";
+export type RelicId = "sidearm" | "shotgun" | "holy_water" | "dragon_breath";
+export type ActId = "act1" | "act2" | "act3" | "act4" | "act5";
+export type UpgradeTrack = "firepower" | "truesight" | "soul_shield" | "soul_anchor";
+
+export interface UpgradeLevels {
+  firepower: 1 | 2 | 3;
+  truesight: 1 | 2 | 3;
+  soul_shield: 1 | 2 | 3;
+  soul_anchor: 1 | 2 | 3;
+}
+
+export interface SaveDataV1 {
+  version: 1;
+  currentAct: ActId;
+  completedActs: ActId[];
+  unlockedRelics: RelicId[];
+  banishUnlocked: boolean;
+  essence: number;
+  upgrades: UpgradeLevels;
+  activeRelic: RelicId;
+  cameraPreset: CameraPreset;
+  muted: boolean;
+  reducedMotion: boolean;
+}
+#+end_example
+
+** Simulation & Rendering Separation
+
+- *=ts/game.ts= (=ConstantineFpsSimulation=)*: Zero DOM or WebGL imports so every movement step, collision slide, ADS cone lock-on, Water-Conduit realm transition, Soul Anchor drain/expiry, relic cooldown, upgrade purchase, and 5-act state transition runs deterministically inside headless Node tests.
+- *=ts/realm3d.ts= (=RealmAtmosphereController=)*: Consumes =sim.realm= and =sim.realmBlend= (=0= pure LA, =1= pure Hell, plus =merged= flag) to interpolate sky color, exponential fog density/color, directional/ambient light colors, rain streak vs. rising ember particle visibility, and Hell-only geometry opacity without recreating Three.js meshes each frame.
+- *=ts/renderer3d.ts= (=ConstantineRenderer3D=)*: Mirrors =christmas_game/ts/renderer3d.ts= structure (safe headless initialization reporting =webglAvailable: false= when WebGL context is unavailable, =back_follow= + ADS camera math, =resolveAntiClipCamera=, articulated John + Angela/Chas companion rigs, and pooled projectile/VFX meshes).
+
+* Procedural Art, Audio, and Persistence
+
+- *Procedural 3D Visuals (=textures3d.ts=, =models3d.ts=)*:
+  - Canvas-generated wet asphalt normal/roughness variation, glowing neon storefront signage ("MIDNITE", "BEEMAN BOWL", "METRO", "RAVENSCAR"), cracked obsidian-ember Hell floor tiles, and golden arcane sigil decals.
+  - Sculpted procedural rigs (=CapsuleGeometry=, =LatheGeometry=, =ExtrudeGeometry=) for Constantine's trenchcoat & tie, Angela's detective coat, Chas's jacket & yellow cab, watchful black cats beside Water Conduits, shadowed Half-Breeds, armored Hellhound, Balthazar, Gabriel's golden wings, and Lucifer's stark white suit.
+- *Procedural Noir Audio (=audio3d.ts=)*:
+  - Pure Web Audio API (zero external MP3 fetches, unlocked on first user gesture for iOS Safari): filtered pink-noise rain loop + distant thunder rumbles (LA), low sub-bass wind + crackling ember pops (Hell), metallic lighter *clink-flick* + harmonic Truesight chime, punchy Holy Shotgun blast, splashing consecrated water hiss, Dragon's Breath flame roar, and a toggleable slow noir minor-chord / cathedral-organ ambient score.
+- *Persistence (=storage.ts=)*:
+  - Auto-saves =SaveDataV1= to =localStorage["constantine-fps-rpg-v1"]= on act completion, relic unlock, and upgrade purchase; safely falls back to defaults on corrupted JSON or private-browsing storage errors.
+
+* Verification and Testing Strategy
+
+** Automated Headless Test Suite (=constantine_game/test_constantine_game.mjs=)
+
+Run via =npm run test:constantine_game= in Node without a browser:
+
+1. *Build & ASCII Sync*: Run =node constantine_game/ts/build.mjs --check= and assert zero non-ASCII bytes in =docs/constantine_game/app.js=.
+2. *Over-the-Shoulder Movement, Collision & ADS Camera Math*:
+   - Verify WASD movement transforms relative to =yaw= and slides smoothly along building AABBs / world perimeter.
+   - Verify camera preset cycle (=close -> normal -> wide=), ADS hold interpolation (=adsBlend: 0 -> 1=), tighter lock-on cone (=0.26 -> 0.14 rad=), and =resolveAntiClipCamera= wall pull-in.
+3. *Dual-Realm Water-Conduit & Soul Anchor Mechanics*:
+   - Verify entering Hell requires proximity to a Water Conduit and transitions cleanly over =1.2s=.
+   - Verify Hell-only bridges become walkable only in =hell= / =merged= realm.
+   - Verify Soul Anchor drains in Hell, refills on Hell Beacon destruction, and snaps player safely back to the entry conduit on expiry with =-20= Soul Shield damage (no permadeath).
+4. *Combat, Relics & Beeman Upgrade Economy*:
+   - Verify Gold Lighter scan exposes disguised Half-Breeds and applies damage multiplier.
+   - Verify each relic's unlock gating, cooldowns, weak-point ADS crit, and Holy Water shield strip.
+   - Verify Beeman upgrades deduct Essence accurately, cap at Lv3, and immediately update max Soul Shield / Soul Anchor / scan radius.
+5. *Deterministic Full 5-Act Campaign Walkthrough*:
+   - Simulate Act 1 -> Act 2 -> Act 3 -> Act 4 -> Act 5 (Sprinkler Merge -> Gabriel Phase 1 & 2 -> Lucifer Time-Stop -> =victory_finale=), asserting all relics unlock in sequence and victory summary populates cleanly.
+6. *Persistence & Headless Renderer Safety*:
+   - Verify =storage.ts= save/load round-trip and malformed-JSON resilience.
+   - Verify =ConstantineRenderer3D= degrades gracefully in headless Node (=webglAvailable: false=) without throwing.
+
+** Manual Device and Playtest Checklist
+
+- [ ] Desktop Chrome/Safari (1280x800): 60 FPS in Rainy LA and Fiery Hell, smooth back-follow + ADS zoom, responsive drag-look and optional Pointer Lock, crisp neon rain readability.
+- [ ] iPhone Portrait (375x667) & Landscape (844x390): Zero HUD overlap, 56px+ thumb buttons in reach, smooth joystick + drag aim, iOS Web Audio unlocks on first tap.
+- [ ] Playtest Pacing: Full 5-act run completes in ~15-25 minutes with clear visual wayfinding (skyline beacons + Truesight trail + black-cat Water Conduits) and no unfair difficulty spikes.
+
+* Phased Implementation Plan
+
+1. *Phase 1 -- Playable Vertical Slice (MVP)*:
+   - Scaffold =constantine_game/= (=tsconfig.json=, =ts/build.mjs=, =web/index.html=, =web/style.css=) and add =typecheck/build/test:constantine_game= scripts to =package.json=.
+   - Implement =types.ts=, =world.ts= (LA Hub + Act 1 Apartment), =game.ts= (movement, collision, ADS soft-lock, Water Conduit + Soul Anchor, Gold Lighter + Silver Sidearm + Holy Shotgun), =textures3d.ts=, =models3d.ts= (John + Possessor Shade + Water Conduit + Black Cat), =locomotion3d.ts=, =realm3d.ts=, =renderer3d.ts=, =hud.ts=, and =app.ts=.
+   - Add initial =test_constantine_game.mjs= covering build sync, movement, ADS, dual-realm switching, and Act 1 completion.
+   - *Exit Criteria*: =npm run typecheck:constantine_game= and =npm run test:constantine_game= pass; Act 1 is playable end-to-end in desktop & mobile viewports.
+2. *Phase 2 -- Full Five-Act Campaign, Companions & RPG Progression*:
+   - Expand =world.ts=, =story.ts=, =game.ts=, and =models3d.ts= with Acts 2-5, Angela & Chas 3D companions, Papa Midnite, Half-Breed Stalkers, Shadow Swarms, Hellhound Brute, Balthazar, Archangel Gabriel, and Lucifer's Time-Stop finale.
+   - Implement *Holy Water Flask*, *Dragon's Breath*, *Twin Forearm Banish Seal*, *Beeman's Upgrade Bench* (4 tracks), and =storage.ts= auto-save/resume + post-victory Free Roam / Boss Replay.
+   - Expand =test_constantine_game.mjs= to simulate the full 5-act campaign, upgrade math, and save round-trips.
+   - *Exit Criteria*: Full 5-act playthrough and all automated suites pass cleanly.
+3. *Phase 3 -- Noir Atmosphere, Web Audio & GitHub Pages Release Polish*:
+   - Implement =audio3d.ts= (rain, thunder, Hell embers, relic SFX, noir ambient score) and polish =realm3d.ts= (wet neon reflections, rain/ember particle pools, sprinkler dual-realm merge VFX, reduced-motion mode).
+   - Audit iPhone/iPad touch ergonomics, safe-area insets, and HUD legibility.
+   - Add the *Constantine: City of Balance* launch card to =docs/index.html=, run full =typecheck=, =build --check=, and =test:constantine_game=.
+   - *Exit Criteria*: Production bundle in =docs/constantine_game/= is ASCII-clean, synced, and verified across desktop and mobile checklists.

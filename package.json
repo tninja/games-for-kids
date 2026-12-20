@@ -36,7 +36,10 @@
     "assets:christmas_game": "node christmas_game/scripts/prepare_assets.mjs",
     "typecheck:christmas_game": "tsc --noEmit -p christmas_game/tsconfig.json",
     "build:christmas_game": "node christmas_game/ts/build.mjs",
-    "test:christmas_game": "npm run build:christmas_game && node christmas_game/test_christmas_game.mjs"
+    "test:christmas_game": "npm run build:christmas_game && node christmas_game/test_christmas_game.mjs",
+    "typecheck:constantine_game": "tsc --noEmit -p constantine_game/tsconfig.json",
+    "build:constantine_game": "node constantine_game/ts/build.mjs",
+    "test:constantine_game": "npm run build:constantine_game && node constantine_game/test_constantine_game.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

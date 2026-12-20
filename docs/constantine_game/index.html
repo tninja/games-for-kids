@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Constantine: City of Balance - 3D Over-the-Shoulder Action RPG</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stageWrap" class="stage-wrap">
+    <canvas id="scene3d"></canvas>
+    <canvas id="hud2d"></canvas>
+
+    <!-- Title Overlay -->
+    <section id="titleScreen" class="overlay-screen">
+      <div class="overlay-card title-card">
+        <div id="titlePill" class="pill">3D OVER-THE-SHOULDER ACTION RPG &bull; PHASE 1 MVP</div>
+        <h1 id="titleHeading">Constantine: City of Balance</h1>
+        <p id="titleLead" class="lead">
+          Walk the rain-slicked neon streets of Los Angeles as occult detective John Constantine.
+          Use your Gold Lighter Truesight, step through Water Conduits into Fiery Hell, sever
+          demonic chains, and banish the Possessor Shade to unlock the Holy Shotgun.
+        </p>
+        <div class="controls-tip">
+          <div id="titleControlsDesktop"></div>
+          <div id="titleControlsTouch" style="margin-top: 6px;"></div>
+        </div>
+        <div class="title-actions">
+          <button id="btnContinue" class="primary-btn gold-btn" type="button" hidden>Continue Case</button>
+          <button id="btnStart" class="primary-btn" type="button">Begin Act 1 Investigation</button>
+          <button id="btnTitleLang" class="primary-btn small-btn" type="button">EN / ZH</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prologue Overlay -->
+    <section id="prologueScreen" class="overlay-screen" hidden>
+      <div class="overlay-card prologue-card">
+        <div id="prologuePill" class="pill">PROLOGUE &bull; LOS ANGELES, 02:14 AM</div>
+        <h2 id="prologueHeading">The Balance Is Slipping</h2>
+        <p id="prologueLead" class="lead">
+          "Chas, keep the cab idling. Something crossed over inside the old apartment courtyard
+          west of Beeman's Alley. Time to light the dark and send it back where it belongs."
+        </p>
+        <div class="title-actions">
+          <button id="btnEnterCity" class="primary-btn gold-btn" type="button">Step Into Rainy LA</button>
+          <button id="btnPrologueLang" class="primary-btn small-btn" type="button">EN / ZH</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top Gameplay HUD -->
+    <header id="topHud" class="top-hud" hidden>
+      <div class="hud-left">
+        <div class="stat-bar-row">
+          <span id="shieldLabel" class="stat-label">SOUL SHIELD</span>
+          <div class="bar-track"><div id="shieldBarFill" class="bar-fill shield-fill"></div></div>
+          <span id="shieldText" class="stat-val">100/100</span>
+        </div>
+        <div id="anchorRow" class="stat-bar-row" hidden>
+          <span id="anchorLabel" class="stat-label hell-label">SOUL ANCHOR</span>
+          <div class="bar-track"><div id="anchorBarFill" class="bar-fill anchor-fill"></div></div>
+          <span id="anchorText" class="stat-val">22.0s</span>
+        </div>
+        <div class="meta-row">
+          <span id="realmBadge" class="badge-pill realm-la">RAINY LA</span>
+          <span id="essenceBadge" class="badge-pill essence-pill">ESSENCE: 0</span>
+          <span id="relicBadge" class="badge-pill relic-pill">1: SILVER SIDEARM</span>
+        </div>
+        <div id="caseStepsList" class="case-steps"></div>
+      </div>
+      <div class="hud-center">
+        <div id="objectiveBanner" class="objective-banner">Head west to the Exorcism Apartment courtyard.</div>
+      </div>
+      <div class="hud-right">
+        <button id="btnLang" class="mini-btn hint-btn" type="button">EN / ZH</button>
+        <button id="btnHint" class="mini-btn hint-btn" type="button">Hint (H)</button>
+        <button id="btnCamPreset" class="mini-btn" type="button">Cam: Normal</button>
+        <button id="btnPointerLock" class="mini-btn" type="button">Mouse: Drag</button>
+        <button id="btnAudioMute" class="mini-btn" type="button">Audio: On</button>
+      </div>
+    </header>
+
+    <!-- Context Prompt, Tactical Tip Bar & Toast -->
+    <div id="interactPrompt" class="interact-prompt" hidden>Press E to Interact</div>
+    <div id="tipBar" class="tip-bar" hidden></div>
+    <div id="toastBanner" class="toast-banner" hidden></div>
+
+    <!-- Dialogue Overlay -->
+    <section id="dialogueOverlay" class="dialogue-overlay" hidden>
+      <div class="dialogue-card">
+        <div id="dialogueSpeaker" class="dialogue-speaker">JOHN CONSTANTINE</div>
+        <p id="dialogueText" class="dialogue-text"></p>
+        <div class="dialogue-footer">
+          <span id="dialogueHint" class="dialogue-hint">Space / Enter / Click to continue</span>
+          <button id="btnDialogueNext" class="primary-btn gold-btn small-btn" type="button">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Beeman's Upgrade Bench Modal -->
+    <section id="upgradeScreen" class="overlay-screen" hidden>
+      <div class="overlay-card upgrade-card">
+        <div id="upgradePill" class="pill">BEEMAN'S OCCULT CACHE &bull; LA HUB</div>
+        <h2 id="upgradeHeading">Upgrade Relics &amp; Wards</h2>
+        <div id="upgradeEssenceHeader" class="essence-header">Exorcism Essence: 0</div>
+        <div id="upgradeGrid" class="upgrade-grid"></div>
+        <div class="title-actions">
+          <button id="btnCloseUpgrade" class="primary-btn" type="button">Back to Alley</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Act 1 Completion / Victory Overlay -->
+    <section id="victoryScreen" class="overlay-screen" hidden>
+      <div class="overlay-card victory-card">
+        <div id="victoryPill" class="pill">ACT 1 COMPLETE &bull; EXORCISM APARTMENT</div>
+        <h2 id="victoryHeading">Possessor Banished!</h2>
+        <p id="victoryLead" class="lead">
+          The mirror seals shut with a golden crack. Detective Angela Dodson steps into the courtyard,
+          holding her sister Isabel's case file. The Holy Shotgun is now yours.
+        </p>
+        <div id="victoryStats" class="controls-tip">Act 1 Cleared &bull; Holy Shotgun Unlocked</div>
+        <div class="title-actions">
+          <button id="btnFreeRoam" class="primary-btn gold-btn" type="button">Free Roam &amp; Upgrade</button>
+          <button id="btnReplayAct1" class="primary-btn" type="button">Replay Act 1</button>
+          <button id="btnVictoryLang" class="primary-btn small-btn" type="button">EN / ZH</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile / Touch Controls -->
+    <div id="touchLayer" class="touch-layer" hidden>
+      <div id="touchJoystickZone" class="touch-joystick-zone">
+        <div id="touchJoystickBase" class="joystick-base">
+          <div id="touchJoystickKnob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <div class="touch-actions">
+        <button id="btnTouchInteract" class="touch-btn touch-interact" type="button" hidden>USE</button>
+        <button id="btnTouchHint" class="touch-btn touch-hint" type="button">HINT</button>
+        <button id="btnTouchScan" class="touch-btn touch-scan" type="button">SCAN</button>
+        <button id="btnTouchRelic" class="touch-btn touch-relic" type="button">RELIC</button>
+        <button id="btnTouchAds" class="touch-btn touch-ads" type="button">ADS</button>
+        <button id="btnTouchFire" class="touch-btn touch-fire" type="button">FIRE</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
