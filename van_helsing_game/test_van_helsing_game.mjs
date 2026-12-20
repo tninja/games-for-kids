@@ -738,7 +738,7 @@ function advanceAllDialogue(sim) {
   // --- ACT 2: WINDMILL DWERGI, VELKAN, DYNAMO SWITCHES & FRANKENSTEIN'S MONSTER ---
   sim.activeWeapon = "tojo_blades";
   for (let i = 0; i < 40 && sim.stage === "act2_clear_windmill"; i += 1) {
-    const foe = sim.targets.find((t) => t.zone === "windmill_lab" && t.alive);
+    const foe = sim.targets.find((t) => t.zone === "windmill_lab" && t.kind !== "supply_crate" && t.alive);
     if (!foe) {
       sim.step(0.05, {});
       break;
@@ -1007,4 +1007,89 @@ function advanceAllDialogue(sim) {
   console.log("PASS 12: Act 5 Hellbeast Dracula, Dual-View Silver Moon Werewolf, Cure Race & Chapter Select");
 }
 
-console.log("All 12 Van Helsing Complete 2004 Movie Campaign test suites passed!");
+// Suite 13: Transylvania Village Hub Live Combat (All 3 movie Vampire Brides: Marishka, Aleera & Verona, blood-bolts, dives, Anna patrol, crates & grapples)
+{
+  const sim = new VanHelsingSimulation();
+  sim.jumpToChapter("act1_village", false);
+  assert.equal(sim.zone, "transylvania_hub");
+  assert.equal(sim.stage, "act1_meet_anna");
+
+  const marishka = sim.findTarget("act1_marishka");
+  const aleera = sim.findTarget("act1_aleera");
+  const verona = sim.findTarget("act1_verona");
+  assert.ok(marishka && marishka.alive, "Marishka must spawn in Village");
+  assert.ok(aleera && aleera.alive, "Aleera (2nd Vampire Bride) must spawn in Village");
+  assert.ok(verona && verona.alive, "Verona (3rd Vampire Bride) must spawn in Village");
+
+  // Even from spawn before talking to Anna, all 3 Vampire Brides MUST actively circle the sky!
+  const mx0 = marishka.x;
+  const ax0 = aleera.x;
+  const vx0 = verona.x;
+  for (let i = 0; i < 12; i += 1) sim.step(0.05, {});
+  assert.ok(Math.abs(marishka.x - mx0) > 0.5, "Marishka must actively circle the village sky immediately");
+  assert.ok(Math.abs(aleera.x - ax0) > 0.5, "Aleera must actively circle the village sky immediately");
+  assert.ok(Math.abs(verona.x - vx0) > 0.5, "Verona must actively circle the village sky immediately");
+
+  // Stepping forward engages all 3 Brides in full village battle!
+  sim.z = 10.5;
+  sim.step(0.05, {});
+  assert.equal(sim.stage, "act1_defeat_marishka");
+  advanceAllDialogue(sim);
+
+  // Run combat ticks -> verify Brides actively attack with blood-bolts & dive rings, and Anna patrols!
+  const anna = sim.allies.find((a) => a.id === "anna");
+  const annaStartX = anna.x;
+  let sawAttack = false;
+  for (let i = 0; i < 90; i += 1) {
+    sim.step(0.05, {});
+    if (sim.enemyProjectiles.length > 0 || sim.hazardRings.length > 0) {
+      sawAttack = true;
+    }
+  }
+  assert.equal(sawAttack, true, "All 3 Vampire Brides must actively attack with blood-bolts and dive-slash rings");
+  assert.ok(Math.abs(anna.x - annaStartX) > 0.4, "Anna Valerious ally must dynamically patrol during village combat");
+
+  // Verify Village Grapple Anchor & Supply Crate work in Transylvania Village Hub!
+  sim.x = 0;
+  sim.z = 2.0;
+  sim.yaw = 0;
+  sim.step(0.02, {});
+  assert.ok(sim.activeGrappleAnchor !== null, "Village rooftop grapple anchor must be detectable");
+  assert.equal(sim.triggerGrapple(), true, "Player can grapple-swing across Transylvania Village rooftops");
+  for (let i = 0; i < 20; i += 1) sim.step(0.04, {});
+  assert.equal(sim.grappleActive, false);
+
+  const vCrate = sim.findTarget("village_crate_1");
+  assert.ok(vCrate && vCrate.alive);
+  sim.x = vCrate.x;
+  sim.z = vCrate.z + 3.5;
+  aimAt3D(sim, vCrate.x, vCrate.y, vCrate.z);
+  for (let i = 0; i < 6 && vCrate.alive; i += 1) {
+    sim.fireCooldown = 0;
+    sim.step(0.02, { fire: true });
+  }
+  assert.equal(vCrate.alive, false, "Village Supply Crate must be destructible for Ward & Essence");
+
+  // Driving Aleera below 45 HP forces her early retreat to Castle Dracula (+45 Essence), and slaying Marishka scatters Verona!
+  const essenceBeforeRetreat = sim.essence;
+  aleera.hp = 50;
+  sim.x = aleera.x;
+  sim.z = aleera.z + 5.0;
+  aimAt3D(sim, aleera.x, aleera.y, aleera.z);
+  sim.fireCooldown = 0;
+  sim.step(0.02, { ads: true, fire: true });
+  assert.equal(aleera.alive, false, "Wounding Aleera below 45 HP must force her to retreat toward Castle Dracula");
+  assert.ok(sim.essence >= essenceBeforeRetreat + 45);
+
+  marishka.hp = 10;
+  sim.x = marishka.x;
+  sim.z = marishka.z + 5.0;
+  aimAt3D(sim, marishka.x, marishka.y, marishka.z);
+  sim.fireCooldown = 0;
+  sim.step(0.02, { ads: true, fire: true });
+  assert.equal(marishka.alive, false);
+  assert.equal(verona.alive, false, "Slaying Marishka must force surviving Verona to flee to Castle Dracula");
+  console.log("PASS 13: Transylvania Village Hub 3 Vampire Brides (Marishka, Aleera & Verona), attacks, retreat, Anna patrol, grapples & crates");
+}
+
+console.log("All 13 Van Helsing Complete 2004 Movie Campaign test suites passed!");

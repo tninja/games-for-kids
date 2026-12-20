@@ -633,3 +633,81 @@ export function createClockDialTexture(): THREE.CanvasTexture | null {
   }
   return finalizeTexture(c, 1, 1);
 }
+
+/**
+ * Half-timbered 1888 Carpathian medieval plaster & dark oak timber beams with warm mullioned windows.
+ */
+export function createTimberPlasterTexture(): THREE.CanvasTexture | null {
+  const pair = makeCanvas(512, 512);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+
+  // Lower stone foundation + upper weathered moonlit plaster
+  ctx.fillStyle = "#484f5e";
+  ctx.fillRect(0, 360, 512, 152);
+  ctx.fillStyle = "#b7a994";
+  ctx.fillRect(0, 0, 512, 360);
+
+  // Subtle plaster weathering grain
+  for (let i = 0; i < 900; i += 1) {
+    const gx = (i * 173) % 512;
+    const gy = (i * 97) % 360;
+    ctx.fillStyle = i % 2 === 0 ? "rgba(65, 52, 40, 0.08)" : "rgba(255, 248, 232, 0.06)";
+    ctx.fillRect(gx, gy, 5, 4);
+  }
+
+  // Dark oak horizontal & vertical Tudor timber framing + diagonal braces
+  ctx.fillStyle = "#2b1d14";
+  for (const y of [0, 172, 344]) ctx.fillRect(0, y, 512, 22);
+  for (const x of [0, 164, 336, 490]) ctx.fillRect(x, 0, 22, 366);
+  ctx.strokeStyle = "#2b1d14";
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(16, 180);
+  ctx.lineTo(164, 348);
+  ctx.moveTo(496, 180);
+  ctx.lineTo(352, 348);
+  ctx.stroke();
+
+  // Warm amber candlelit leaded-glass cottage windows
+  const drawWin = (wx: number, wy: number) => {
+    const g = ctx.createRadialGradient(wx + 44, wy + 52, 8, wx + 44, wy + 52, 68);
+    g.addColorStop(0, "#fff2b2");
+    g.addColorStop(0.55, "#f59e0b");
+    g.addColorStop(1, "#9a3412");
+    ctx.fillStyle = g;
+    ctx.fillRect(wx, wy, 88, 102);
+    ctx.strokeStyle = "#1c120d";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(wx, wy, 88, 102);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(wx + 44, wy);
+    ctx.lineTo(wx + 44, wy + 102);
+    ctx.moveTo(wx, wy + 51);
+    ctx.lineTo(wx + 88, wy + 51);
+    ctx.stroke();
+  };
+  drawWin(46, 44);
+  drawWin(214, 44);
+  drawWin(378, 44);
+  drawWin(214, 214);
+
+  // Stone foundation masonry blocks
+  ctx.strokeStyle = "rgba(12, 16, 24, 0.55)";
+  ctx.lineWidth = 4;
+  for (let y = 366; y < 512; y += 36) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(512, y);
+    ctx.stroke();
+    const off = ((y / 36) % 2) * 32;
+    for (let x = off; x < 512; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + 36);
+      ctx.stroke();
+    }
+  }
+  return finalizeTexture(c, 1, 1);
+}

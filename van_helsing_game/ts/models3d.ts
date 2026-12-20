@@ -1292,14 +1292,23 @@ export function buildVampireBrideRig(accentHex: number, scale = 1.0): VampireBri
 
   const buildWing = (side: number): THREE.Group => {
     const wg = new THREE.Group();
-    wg.position.set(side * 0.25, 1.62, -0.14);
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.92, 0.05), wingMat);
-    panel.position.set(side * 0.88, 0.18, 0);
-    panel.rotation.z = side * 0.24;
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.9, 4), wingMat);
-    tip.position.set(side * 1.9, 0.45, 0);
-    tip.rotation.z = -side * 1.1;
-    wg.add(panel, tip);
+    wg.position.set(side * 0.24, 1.62, -0.14);
+    const sparMat = new THREE.MeshStandardMaterial({ color: 0x3b1828, roughness: 0.55 });
+    const upperSpar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.55, 6), sparMat);
+    upperSpar.rotation.z = -side * 1.15;
+    upperSpar.position.set(side * 0.72, 0.34, 0);
+    const outerSpar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 1.25, 6), sparMat);
+    outerSpar.rotation.z = -side * 1.82;
+    outerSpar.position.set(side * 1.85, 0.42, 0);
+    const web1 = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.35, 3), wingMat);
+    web1.scale.set(1.0, 1.0, 0.08);
+    web1.rotation.z = side * 0.42;
+    web1.position.set(side * 0.82, -0.05, -0.03);
+    const web2 = new THREE.Mesh(new THREE.ConeGeometry(0.82, 1.48, 3), wingMat);
+    web2.scale.set(1.0, 1.0, 0.08);
+    web2.rotation.z = side * 0.85;
+    web2.position.set(side * 1.62, 0.06, -0.03);
+    wg.add(upperSpar, outerSpar, web1, web2);
     return wg;
   };
   const leftWing = buildWing(-1);
@@ -1558,4 +1567,159 @@ export function buildCurePedestalRig(): { group: THREE.Group; vial: THREE.Mesh; 
   light.position.y = 2.6;
   group.add(plinth, tray, vial, beam, light);
   return { group, vial, beam };
+}
+
+export function buildVillageWell(): THREE.Group {
+  const g = new THREE.Group();
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 });
+  const oakMat = new THREE.MeshStandardMaterial({ color: 0x5c341a, roughness: 0.78 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x2a3142, roughness: 0.72 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.35 });
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x1e3a5f,
+    emissive: 0x0c4a6e,
+    emissiveIntensity: 0.45,
+    roughness: 0.12,
+    metalness: 0.65
+  });
+
+  // Circular carved masonry well base + rim + shimmering moonlit water
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.82, 1.15, 16), stoneMat);
+  ring.position.y = 0.575;
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.18, 8, 18), stoneMat);
+  lip.rotation.x = Math.PI * 0.5;
+  lip.position.y = 1.15;
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1.48, 16), waterMat);
+  water.rotation.x = -Math.PI * 0.5;
+  water.position.y = 0.96;
+
+  // Timber A-frame supports, pitched shingle roof, iron crank & suspended bucket
+  const postL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.3, 0.18), oakMat);
+  postL.position.set(-1.35, 2.1, 0);
+  const postR = postL.clone();
+  postR.position.x = 1.35;
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 8), ironMat);
+  axle.rotation.z = Math.PI * 0.5;
+  axle.position.y = 2.25;
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6), oakMat);
+  rope.position.y = 1.78;
+  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.38, 10), oakMat);
+  bucket.position.y = 1.32;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.45, 4), roofMat);
+  roof.rotation.y = Math.PI * 0.25;
+  roof.position.y = 3.72;
+
+  g.add(ring, lip, water, postL, postR, axle, rope, bucket, roof);
+  return g;
+}
+
+export function buildGothicStreetLamp(): { group: THREE.Group; light: THREE.PointLight } {
+  const group = new THREE.Group();
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.86, roughness: 0.34 });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 0.65, 8), ironMat);
+  base.position.y = 0.325;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.1, 4.4, 8), ironMat);
+  pole.position.y = 2.55;
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 0.08), ironMat);
+  arm.position.set(0.36, 4.72, 0);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.32, 6), ironMat);
+  cap.position.set(0.72, 4.62, 0);
+  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.46, 6), glowMat);
+  lantern.position.set(0.72, 4.24, 0);
+
+  const light = new THREE.PointLight(0xffb84d, 10.5, 18, 1.4);
+  light.position.set(0.72, 4.15, 0);
+  group.add(base, pole, arm, cap, lantern, light);
+  return { group, light };
+}
+
+export function buildStagecoachRig(): THREE.Group {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2a1816, roughness: 0.55, metalness: 0.25 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xd99b2c, metalness: 0.86, roughness: 0.26 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x5c341a, roughness: 0.78 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.05, 2.2), bodyMat);
+  cabin.position.y = 1.95;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.24, 2.35), bodyMat);
+  roof.position.y = 3.08;
+  const rack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, 1.85), trimMat);
+  rack.position.y = 3.32;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 1.8), bodyMat);
+  box.position.set(-2.5, 1.85, 0);
+  const winF = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.9), lampMat);
+  winF.position.set(0, 2.15, -1.12);
+  winF.rotation.y = Math.PI;
+  const winB = winF.clone();
+  winB.position.z = 1.12;
+  winB.rotation.y = 0;
+
+  for (const [wx, wz, r] of [
+    [-1.7, -1.18, 0.76],
+    [-1.7, 1.18, 0.76],
+    [1.6, -1.18, 0.94],
+    [1.6, 1.18, 0.94]
+  ] as [number, number, number][]) {
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(r, 0.09, 8, 18), wheelMat);
+    tire.position.set(wx, r, wz);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.22, 8), trimMat);
+    hub.rotation.x = Math.PI * 0.5;
+    hub.position.set(wx, r, wz);
+    g.add(tire, hub);
+  }
+  const lampL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), lampMat);
+  lampL.position.set(-2.3, 2.7, -0.95);
+  const lampR = lampL.clone();
+  lampR.position.z = 0.95;
+  const light = new THREE.PointLight(0xffcb66, 9.5, 18, 1.4);
+  light.position.set(0, 3.2, -1.8);
+
+  g.add(cabin, roof, rack, box, winF, winB, lampL, lampR, light);
+  return g;
+}
+
+export function buildMarketStall(): THREE.Group {
+  const g = new THREE.Group();
+  const oakMat = new THREE.MeshStandardMaterial({ color: 0x5c341a, roughness: 0.8 });
+  const awningMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.82 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.85, roughness: 0.26 });
+
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.05, 1.5), oakMat);
+  counter.position.y = 0.525;
+  for (const px of [-1.8, 1.8]) {
+    for (const pz of [-0.65, 0.65]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.9, 0.16), oakMat);
+      post.position.set(px, 1.45, pz);
+      g.add(post);
+    }
+  }
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 2.2), awningMat);
+  awning.position.set(0, 2.95, 0.1);
+  awning.rotation.x = 0.22;
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(4.24, 0.14, 0.14), goldMat);
+  trim.position.set(0, 2.7, 1.15);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.95, 12), oakMat);
+  barrel.position.set(2.35, 0.475, 0.2);
+  g.add(counter, awning, trim, barrel);
+  return g;
+}
+
+export function buildCarpathianPine(scale = 1.0): THREE.Group {
+  const g = new THREE.Group();
+  g.scale.setScalar(scale);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.9 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x162d2a, roughness: 0.86 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 2.2, 7), trunkMat);
+  trunk.position.y = 1.1;
+  const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.1, 3.8, 8), leafMat);
+  c1.position.y = 3.4;
+  const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.65, 3.3, 8), leafMat);
+  c2.position.y = 5.4;
+  const c3 = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.6, 8), leafMat);
+  c3.position.y = 7.1;
+  g.add(trunk, c1, c2, c3);
+  return g;
 }

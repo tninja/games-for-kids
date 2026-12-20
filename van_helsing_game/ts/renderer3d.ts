@@ -8,6 +8,7 @@ import {
   buildBelfryBell,
   buildCandelabra,
   buildCardinalJinette,
+  buildCarpathianPine,
   buildConfessionalBooth,
   buildCurePedestalRig,
   buildDraculaRig,
@@ -16,13 +17,17 @@ import {
   buildFriarCarl,
   buildGargoyleTarget,
   buildGothicBrazier,
+  buildGothicStreetLamp,
   buildGrappleAnchorVisual,
   buildLightningCoilRig,
+  buildMarketStall,
   buildMrHydeRig,
   buildRooftopGargoyle,
+  buildStagecoachRig,
   buildSupplyCrate,
   buildVampireBrideRig,
   buildVanHelsingRig,
+  buildVillageWell,
   buildWeaponRackPedestal,
   buildWerewolfRig,
   type ConfessionalBoothRig,
@@ -44,6 +49,7 @@ import {
   createRoseWindowTexture,
   createStainedLancetTexture,
   createStormSkyDomeTexture,
+  createTimberPlasterTexture,
   createVaticanMarbleTexture,
   createWetSlateTexture
 } from "./textures3d";
@@ -51,8 +57,10 @@ import type { CameraPose, SimEvent, WeaponId, ZoneId } from "./types";
 import { FirstPersonViewmodel3D } from "./viewmodel3d";
 import {
   CARRIAGE_COACH_POS,
+  CARRIAGE_CRATE_SPAWNS,
   CARRIAGE_EXIT_POS,
   CASTLE_COIL_POSITIONS,
+  CASTLE_CRATE_SPAWNS,
   CASTLE_PORTAL_POS,
   CASTLE_SPIRE_GATE_POS,
   PARIS_BELL_POS,
@@ -66,9 +74,12 @@ import {
   VATICAN_GARGOYLE_POS,
   VILLAGE_CARL_WORKSHOP_POS,
   VILLAGE_COACH_POS,
+  VILLAGE_CRATE_SPAWNS,
+  VILLAGE_GRAPPLE_ANCHORS,
   VILLAGE_NORTH_GATE_POS,
   WEAPON_RACKS,
   WEAPON_SPECS,
+  WINDMILL_CRATE_SPAWNS,
   WINDMILL_EXIT_POS,
   WINDMILL_SWITCH_1_POS,
   WINDMILL_SWITCH_2_POS,
@@ -156,6 +167,8 @@ export class VanHelsingRenderer3D {
   private dwergiRigs: THREE.Group[] = [];
   private broodRigs: VampireBrideRig[] = [];
   private coilVisuals = new Map<string, { group: THREE.Group; orb: THREE.Mesh; light: THREE.PointLight }>();
+  private coilTetherLines: THREE.Line[] = [];
+  private windmillArcLine: THREE.Line | null = null;
   private bellSwing = 0;
   private rainLines: THREE.LineSegments | null = null;
   private rainVel: Float32Array = new Float32Array(0);
@@ -343,14 +356,14 @@ export class VanHelsingRenderer3D {
     this.bladeMesh.visible = false;
     this.scene.add(this.bladeMesh);
 
-    const boulderGeom = new THREE.IcosahedronGeometry(0.55, 1);
-    const boulderMat = new THREE.MeshStandardMaterial({
-      color: 0x8a817c,
-      emissive: 0xc2410c,
-      emissiveIntensity: 0.5,
-      roughness: 0.85
-    });
+    const boulderGeom = new THREE.IcosahedronGeometry(0.48, 1);
     for (let i = 0; i < 8; i += 1) {
+      const boulderMat = new THREE.MeshStandardMaterial({
+        color: 0x8a817c,
+        emissive: 0xc2410c,
+        emissiveIntensity: 0.65,
+        roughness: 0.65
+      });
       const b = new THREE.Mesh(boulderGeom, boulderMat);
       b.visible = false;
       this.boulderMeshes.push(b);
@@ -1025,87 +1038,195 @@ export class VanHelsingRenderer3D {
   private buildPhase2Scenes(): void {
     const cobbleTex = createCobblestoneTexture();
     const stoneTex = createGothicStoneTexture(false);
-    const warmStoneTex = createGothicStoneTexture(true);
     const iceTex = createFrozenMirrorTexture();
     const bloodSkyTex = createBloodMoonSkyTexture();
     const stormSkyTex = createStormSkyDomeTexture();
     const clockDialTex = createClockDialTexture();
-    const warmWindowMat = new THREE.MeshBasicMaterial({ color: 0xffd27d });
+    const timberTex = createTimberPlasterTexture();
+    const lancetTex = createStainedLancetTexture();
 
     const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x4c566a, map: stoneTex, roughness: 0.8 });
-    const villageWallMat = new THREE.MeshStandardMaterial({ color: 0x6b5b4d, map: warmStoneTex, roughness: 0.78 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x262c3d, roughness: 0.72 });
+    const timberWallMat = new THREE.MeshStandardMaterial({ color: 0xd8cdb8, map: timberTex, roughness: 0.76 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x22293a, roughness: 0.7 });
+    const oakMat = new THREE.MeshStandardMaterial({ color: 0x4b2b16, roughness: 0.8 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.85, roughness: 0.24 });
 
-    // --- ACT 1: TRANSYLVANIA VILLAGE SQUARE ---
+    // --- ACT 1: RICH 1888 TRANSYLVANIA VILLAGE SQUARE ---
     const villageFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(66, 62),
-      new THREE.MeshStandardMaterial({ color: 0x62708a, map: cobbleTex, roughness: 0.68, metalness: 0.12 })
+      new THREE.PlaneGeometry(72, 68),
+      new THREE.MeshStandardMaterial({ color: 0x5d6e8c, map: cobbleTex, roughness: 0.62, metalness: 0.16 })
     );
     villageFloor.rotation.x = -Math.PI * 0.5;
     villageFloor.receiveShadow = true;
-    this.transylvaniaGroup.add(villageFloor);
+    // Inlaid gothic plaza compass stone ring circling the central Village Well
+    const plazaRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.4, 5.1, 32),
+      new THREE.MeshStandardMaterial({ color: 0x8b96a8, roughness: 0.68 })
+    );
+    plazaRing.rotation.x = -Math.PI * 0.5;
+    plazaRing.position.y = 0.03;
+    const plazaCross1 = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 46),
+      new THREE.MeshStandardMaterial({ color: 0x4b5973, map: stoneTex, roughness: 0.65 })
+    );
+    plazaCross1.rotation.x = -Math.PI * 0.5;
+    plazaCross1.position.y = 0.02;
+    this.transylvaniaGroup.add(villageFloor, plazaRing, plazaCross1);
+
     const vSky = new THREE.Mesh(
-      new THREE.SphereGeometry(110, 22, 14),
+      new THREE.SphereGeometry(114, 24, 16),
       new THREE.MeshBasicMaterial({ map: stormSkyTex, side: THREE.BackSide, fog: false })
     );
     this.transylvaniaGroup.add(vSky);
 
+    // Sculpted round Gothic Village Well, Half-Timbered Medieval Cottages & Towering NW Bell Tower!
     for (const col of WORLD_COLLIDERS) {
       if (col.zone !== "transylvania_hub") continue;
       const w = col.maxX - col.minX;
       const d = col.maxZ - col.minZ;
       const cx = (col.minX + col.maxX) * 0.5;
       const cz = (col.minZ + col.maxZ) * 0.5;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), col.id === "village_well" ? darkStoneMat : villageWallMat);
+
+      if (col.id === "village_well") {
+        const well = buildVillageWell();
+        well.position.set(cx, 0, cz);
+        this.transylvaniaGroup.add(well);
+        continue;
+      }
+
+      if (col.id === "village_belltower_nw") {
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), darkStoneMat);
+        tower.position.set(cx, col.height * 0.5, cz);
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, 8.5, 4), roofMat);
+        spire.rotation.y = Math.PI * 0.25;
+        spire.position.set(cx, col.height + 4.25, cz);
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.24), goldMat);
+        crossV.position.set(cx, col.height + 9.2, cz);
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.24, 0.24), goldMat);
+        crossH.position.set(cx, col.height + 9.6, cz);
+        const belfryWin = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.4, 4.4),
+          new THREE.MeshBasicMaterial({ map: lancetTex, color: 0xffebb0 })
+        );
+        belfryWin.position.set(cx, col.height - 3.6, cz + d * 0.5 + 0.05);
+        const belfryBell = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.35, 12), goldMat);
+        belfryBell.position.set(cx, col.height - 2.6, cz + d * 0.5 + 0.35);
+        this.transylvaniaGroup.add(tower, spire, crossV, crossH, belfryWin, belfryBell);
+        continue;
+      }
+
+      // Half-timbered Transylvanian medieval house with pitched roof, cornice, chimney & tavern sign
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), timberWallMat);
       body.position.set(cx, col.height * 0.5, cz);
-      this.transylvaniaGroup.add(body);
-      if (col.height >= 6) {
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.74, 4.8, 4), roofMat);
-        roof.rotation.y = Math.PI * 0.25;
-        roof.position.set(cx, col.height + 2.4, cz);
-        this.transylvaniaGroup.add(roof);
-        // Warm glowing village cottage windows facing the central square!
-        const faceSign = cx < 0 ? 1 : -1;
-        for (const wy of [2.6, 5.0]) {
-          for (const wz of [-2.2, 2.2]) {
-            const win = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.5), warmWindowMat);
-            win.position.set(cx + faceSign * (w * 0.5 + 0.04), wy, cz + wz);
-            win.rotation.y = faceSign > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-            this.transylvaniaGroup.add(win);
-          }
-        }
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.35, d + 0.6), oakMat);
+      cornice.position.set(cx, col.height, cz);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.74, 5.2, 4), roofMat);
+      roof.rotation.y = Math.PI * 0.25;
+      roof.position.set(cx, col.height + 2.6, cz);
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.6, 1.1), darkStoneMat);
+      chimney.position.set(cx + w * 0.24, col.height + 2.8, cz - d * 0.18);
+      this.transylvaniaGroup.add(body, cornice, roof, chimney);
+
+      if (col.id === "village_tavern_w") {
+        // Hanging wooden Tavern signboard extending toward the village square
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.14), oakMat);
+        arm.position.set(col.maxX + 0.85, 4.4, cz + 2.5);
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.1), goldMat);
+        board.position.set(col.maxX + 1.15, 3.85, cz + 2.5);
+        this.transylvaniaGroup.add(arm, board);
       }
     }
-    // Carl's Field Workshop lantern stall + Fast-Travel Coach + North Windmill Gate
-    const workshopTent = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8, 2.4), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.8 }));
-    workshopTent.position.set(VILLAGE_CARL_WORKSHOP_POS.x - 1.4, 1.4, VILLAGE_CARL_WORKSHOP_POS.z);
-    const wsLight = new THREE.PointLight(0xffcb66, 9.0, 16, 1.4);
-    wsLight.position.set(VILLAGE_CARL_WORKSHOP_POS.x, 3.0, VILLAGE_CARL_WORKSHOP_POS.z);
-    const coachBody = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 2.3), new THREE.MeshStandardMaterial({ color: 0x261d1c, roughness: 0.65 }));
-    coachBody.position.set(VILLAGE_COACH_POS.x, 1.6, VILLAGE_COACH_POS.z + 1.8);
-    const coachLamp = new THREE.PointLight(0xfde047, 8.5, 16, 1.4);
-    coachLamp.position.set(VILLAGE_COACH_POS.x, 3.1, VILLAGE_COACH_POS.z + 0.6);
-    this.transylvaniaGroup.add(
-      workshopTent,
-      wsLight,
-      coachBody,
-      coachLamp,
-      this.buildArchGate(0x22c55e, VILLAGE_NORTH_GATE_POS.x, VILLAGE_NORTH_GATE_POS.z)
-    );
-    for (const [bx, bz] of [[-7, -7], [7, -7], [-7, 9], [7, 9]] as [number, number][]) {
-      const br = buildGothicBrazier();
-      br.group.position.set(bx, 0, bz);
-      this.transylvaniaGroup.add(br.group);
+
+    // 6 Wrought-Iron Victorian Gothic Streetlamps bathing the foggy square in warm amber pools!
+    for (const [lx, lz, rot] of [
+      [-8.5, 11.0, 0],
+      [8.5, 11.0, Math.PI],
+      [-12.5, -1.5, 0],
+      [12.5, -1.5, Math.PI],
+      [-8.5, -15.0, 0],
+      [8.5, -15.0, Math.PI]
+    ] as [number, number, number][]) {
+      const lamp = buildGothicStreetLamp();
+      lamp.group.position.set(lx, 0, lz);
+      lamp.group.rotation.y = rot;
+      this.transylvaniaGroup.add(lamp.group);
     }
 
-    // --- ACT 2: FRANKENSTEIN WINDMILL & LAB ---
+    // Friar Carl's crimson-awning Field Workshop Stall + Sculpted 4-Wheel Stagecoach + North Trail Gate!
+    const carlStall = buildMarketStall();
+    carlStall.position.set(VILLAGE_CARL_WORKSHOP_POS.x - 1.4, 0, VILLAGE_CARL_WORKSHOP_POS.z);
+    carlStall.rotation.y = Math.PI * 0.5;
+    const wsLight = new THREE.PointLight(0xffcb66, 9.5, 16, 1.4);
+    wsLight.position.set(VILLAGE_CARL_WORKSHOP_POS.x, 3.0, VILLAGE_CARL_WORKSHOP_POS.z);
+
+    const eastStall = buildMarketStall();
+    eastStall.position.set(13.5, 0, 8.5);
+    eastStall.rotation.y = -Math.PI * 0.5;
+
+    const stagecoach = buildStagecoachRig();
+    stagecoach.position.set(VILLAGE_COACH_POS.x, 0, VILLAGE_COACH_POS.z + 2.4);
+
+    // Perimeter gothic stone village fence & dense Carpathian spruce pines!
+    for (const [px, pz, sc] of [
+      [-26, 16, 1.2], [-25, 8, 1.0], [-27, -14, 1.35], [-10, -27, 1.3], [10, -27, 1.25],
+      [26, 16, 1.15], [25, 8, 1.05], [27, -14, 1.3], [-18, 25, 1.15], [18, 25, 1.2]
+    ] as [number, number, number][]) {
+      const tree = buildCarpathianPine(sc);
+      tree.position.set(px, 0, pz);
+      this.transylvaniaGroup.add(tree);
+    }
+    const wallLowMat = new THREE.MeshStandardMaterial({ color: 0x3b4457, map: stoneTex, roughness: 0.85 });
+    const northFenceL = new THREE.Mesh(new THREE.BoxGeometry(24, 1.8, 1.0), wallLowMat);
+    northFenceL.position.set(-16, 0.9, -27.5);
+    const northFenceR = northFenceL.clone();
+    northFenceR.position.x = 16;
+    const southFence = new THREE.Mesh(new THREE.BoxGeometry(58, 1.8, 1.0), wallLowMat);
+    southFence.position.set(0, 0.9, 27.6);
+    this.transylvaniaGroup.add(
+      carlStall,
+      wsLight,
+      eastStall,
+      stagecoach,
+      northFenceL,
+      northFenceR,
+      southFence,
+      this.buildArchGate(0x22c55e, VILLAGE_NORTH_GATE_POS.x, VILLAGE_NORTH_GATE_POS.z)
+    );
+
+    // 4 Destructible Supply Crates & 4 Illuminated Rooftop Grapple Anchors across the Village Square!
+    for (const c of VILLAGE_CRATE_SPAWNS) {
+      const crate = buildSupplyCrate();
+      crate.position.set(c.x, 0, c.z);
+      this.transylvaniaGroup.add(crate);
+      this.crateVisuals.set(c.id, crate);
+    }
+    for (const a of VILLAGE_GRAPPLE_ANCHORS) {
+      const vis = buildGrappleAnchorVisual();
+      vis.group.position.set(a.x, a.y, a.z);
+      this.transylvaniaGroup.add(vis.group);
+      this.grappleVisuals.push({ id: a.id, group: vis.group, ringMat: vis.ringMat });
+    }
+
+    // --- ACT 2: FRANKENSTEIN WINDMILL & TESLA LAB COURTYARD ---
+    const wmSky = new THREE.Mesh(
+      new THREE.SphereGeometry(114, 24, 16),
+      new THREE.MeshBasicMaterial({ map: stormSkyTex, side: THREE.BackSide, fog: false })
+    );
+    this.windmillGroup.add(wmSky);
     const wmFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(54, 54),
-      new THREE.MeshStandardMaterial({ color: 0x4b586e, map: cobbleTex, roughness: 0.72 })
+      new THREE.PlaneGeometry(58, 58),
+      new THREE.MeshStandardMaterial({ color: 0x4b586e, map: cobbleTex, roughness: 0.68, metalness: 0.16 })
     );
     wmFloor.rotation.x = -Math.PI * 0.5;
-    this.windmillGroup.add(wmFloor);
+    const wmRoad = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.8, 42),
+      new THREE.MeshStandardMaterial({ color: 0x3b475c, map: stoneTex, roughness: 0.62 })
+    );
+    wmRoad.rotation.x = -Math.PI * 0.5;
+    wmRoad.position.y = 0.02;
+    this.windmillGroup.add(wmFloor, wmRoad);
+
+    const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
     for (const col of WORLD_COLLIDERS) {
       if (col.zone !== "windmill_lab") continue;
       const w = col.maxX - col.minX;
@@ -1115,7 +1236,55 @@ export class VanHelsingRenderer3D {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), darkStoneMat);
       m.position.set(cx, col.height * 0.5, cz);
       this.windmillGroup.add(m);
+
+      if (col.id.includes("windmill_pillar")) {
+        // Sculpted brass Tesla coil insulator caps atop each courtyard pillar!
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.45, 10), goldMat);
+        cap.position.set(cx, col.height + 0.22, cz);
+        const coilRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.11, 8, 18), goldMat);
+        coilRing.rotation.x = Math.PI * 0.5;
+        coilRing.position.set(cx, col.height + 0.9, cz);
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 1), cyanGlowMat);
+        orb.position.set(cx, col.height + 1.55, cz);
+        const pl = new THREE.PointLight(0x38bdf8, 6.5, 15, 1.4);
+        pl.position.set(cx, col.height + 1.7, cz);
+        this.windmillGroup.add(cap, coilRing, orb, pl);
+      } else if (col.id === "windmill_tower") {
+        // Illuminated gothic laboratory windows & arched iron door on Frankenstein's Windmill Tower!
+        for (const wy of [5.8, 9.6]) {
+          const labWin = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 3.2), new THREE.MeshBasicMaterial({ map: lancetTex, color: 0xbaf2ff }));
+          labWin.position.set(cx, wy, col.maxZ + 0.06);
+          this.windmillGroup.add(labWin);
+        }
+        const archDoor = new THREE.Mesh(new THREE.BoxGeometry(3.8, 4.4, 0.3), oakMat);
+        archDoor.position.set(cx, 2.2, col.maxZ + 0.12);
+        this.windmillGroup.add(archDoor);
+      }
     }
+
+    // Live crackling cyan Tesla lightning arc connecting courtyard Tesla pylons to the Windmill Tower!
+    const arcPts = [
+      new THREE.Vector3(-12.6, 7.75, -0.6),
+      new THREE.Vector3(-6.4, 10.4, -9.2),
+      new THREE.Vector3(0, 14.5, -18.0),
+      new THREE.Vector3(6.4, 10.4, -9.2),
+      new THREE.Vector3(12.6, 7.75, -0.6)
+    ];
+    this.windmillArcLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(arcPts),
+      new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85 })
+    );
+    this.windmillGroup.add(this.windmillArcLine);
+
+    // Glowing floor power conduits from Dynamo Switches -> Frankenstein's Monster
+    for (const sx of [WINDMILL_SWITCH_1_POS.x, WINDMILL_SWITCH_2_POS.x]) {
+      const conduit = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 8.8), cyanGlowMat);
+      conduit.rotation.x = -Math.PI * 0.5;
+      conduit.rotation.z = sx < 0 ? -0.68 : 0.68;
+      conduit.position.set(sx * 0.5, 0.04, -13.5);
+      this.windmillGroup.add(conduit);
+    }
+
     // Giant Rotating Windmill Blades with latticed canvas sails + glowing lightning rod spire!
     this.windmillBlades = new THREE.Group();
     this.windmillBlades.position.set(0, 11.5, -17.8);
@@ -1149,50 +1318,155 @@ export class VanHelsingRenderer3D {
     const buildDynamo = (x: number, z: number, mat: THREE.MeshBasicMaterial) => {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
-      const ped = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.4, 1.1), goldMat);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 1.4, 10), goldMat);
       ped.position.y = 0.7;
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), mat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.07, 6, 16), mat);
+      ring.position.y = 1.95;
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), mat);
       orb.position.y = 1.95;
-      const l = new THREE.PointLight(0x38bdf8, 8.0, 14, 1.4);
+      const l = new THREE.PointLight(0x38bdf8, 8.5, 14, 1.4);
       l.position.y = 2.2;
-      g.add(ped, orb, l);
+      g.add(ped, ring, orb, l);
       return g;
     };
+    for (const [bx, bz] of [[-7.2, 13.5], [7.2, 13.5], [-16.5, -12.0], [16.5, -12.0]] as [number, number][]) {
+      const br = buildGothicBrazier();
+      br.group.position.set(bx, 0, bz);
+      this.windmillGroup.add(br.group);
+    }
+    for (const [px, pz, sc] of [
+      [-23, 18, 1.2], [-24, 4, 1.3], [-22, -16, 1.35], [-13, -23, 1.25],
+      [13, -23, 1.25], [22, -16, 1.35], [24, 4, 1.3], [23, 18, 1.2]
+    ] as [number, number, number][]) {
+      const pine = buildCarpathianPine(sc);
+      pine.position.set(px, 0, pz);
+      this.windmillGroup.add(pine);
+    }
+    for (const c of WINDMILL_CRATE_SPAWNS) {
+      const crate = buildSupplyCrate();
+      crate.position.set(c.x, 0, c.z);
+      this.windmillGroup.add(crate);
+      this.crateVisuals.set(c.id, crate);
+    }
     this.windmillGroup.add(
       buildDynamo(WINDMILL_SWITCH_1_POS.x, WINDMILL_SWITCH_1_POS.z, this.dynamoSwitch1Mat),
       buildDynamo(WINDMILL_SWITCH_2_POS.x, WINDMILL_SWITCH_2_POS.z, this.dynamoSwitch2Mat),
       this.buildArchGate(0x22c55e, WINDMILL_EXIT_POS.x, WINDMILL_EXIT_POS.z)
     );
 
-    // --- ACT 3: MIDNIGHT GORGE & ARMORED COACH ---
+    // --- ACT 3: MIDNIGHT GORGE BRIDGE & SCULPTED ARMORED VALERIOUS STAGECOACH ---
+    const gorgeSky = new THREE.Mesh(
+      new THREE.SphereGeometry(114, 24, 16),
+      new THREE.MeshBasicMaterial({ map: stormSkyTex, side: THREE.BackSide, fog: false })
+    );
+    this.carriageGroup.add(gorgeSky);
     const gorgeFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(62, 34),
-      new THREE.MeshStandardMaterial({ color: 0x475569, map: cobbleTex, roughness: 0.74 })
+      new THREE.MeshStandardMaterial({ color: 0x475569, map: cobbleTex, roughness: 0.72, metalness: 0.14 })
     );
     gorgeFloor.rotation.x = -Math.PI * 0.5;
     this.carriageGroup.add(gorgeFloor);
+
     for (const col of WORLD_COLLIDERS) {
       if (col.zone !== "carriage_crypt") continue;
       const w = col.maxX - col.minX;
       const d = col.maxZ - col.minZ;
       const cx = (col.minX + col.maxX) * 0.5;
       const cz = (col.minZ + col.maxZ) * 0.5;
-      const mat = col.id === "carriage_coach_body" ? new THREE.MeshStandardMaterial({ color: 0x451a12, roughness: 0.6 }) : darkStoneMat;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), mat);
-      m.position.set(cx, col.height * 0.5, cz);
-      this.carriageGroup.add(m);
+      if (col.id === "carriage_coach_body") {
+        // Sculpted 4-wheel Armored Valerious Stagecoach barricade in center of gorge bridge!
+        const armoredCoach = buildStagecoachRig();
+        armoredCoach.scale.set(1.22, 1.15, 1.25);
+        armoredCoach.position.set(cx, 0, cz);
+        this.carriageGroup.add(armoredCoach);
+        continue;
+      }
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), darkStoneMat);
+      pillar.position.set(cx, col.height * 0.5, cz);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.4, d + 0.5), goldMat);
+      cap.position.set(cx, col.height + 0.2, cz);
+      const garg = buildRooftopGargoyle();
+      garg.position.set(cx, col.height + 0.4, cz);
+      garg.rotation.y = cx < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      this.carriageGroup.add(pillar, cap, garg);
     }
-    const coachLight = new THREE.PointLight(0xffb84d, 10.0, 22, 1.3);
-    coachLight.position.set(CARRIAGE_COACH_POS.x, 4.2, CARRIAGE_COACH_POS.z + 2.5);
+    // Gothic stone bridge parapets + 6 Victorian glowing bridge streetlamps + mountain cliff pines!
+    for (const sideZ of [-15.8, 15.8]) {
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(60, 1.55, 1.1), wallLowMat);
+      parapet.position.set(0, 0.78, sideZ);
+      this.carriageGroup.add(parapet);
+    }
+    for (const [lx, lz, rot] of [
+      [-18, -14.2, Math.PI * 0.5], [0, -14.2, Math.PI * 0.5], [18, -14.2, Math.PI * 0.5],
+      [-18, 14.2, -Math.PI * 0.5], [18, 14.2, -Math.PI * 0.5]
+    ] as [number, number, number][]) {
+      const lamp = buildGothicStreetLamp();
+      lamp.group.position.set(lx, 0, lz);
+      lamp.group.rotation.y = rot;
+      this.carriageGroup.add(lamp.group);
+    }
+    for (const [px, pz, sc] of [
+      [-26, -19, 1.5], [-14, -20, 1.4], [14, -20, 1.45], [26, -19, 1.5],
+      [-26, 19, 1.45], [26, 19, 1.45], [-29, 0, 1.35], [29, 0, 1.35]
+    ] as [number, number, number][]) {
+      const tree = buildCarpathianPine(sc);
+      tree.position.set(px, 0, pz);
+      this.carriageGroup.add(tree);
+    }
+    for (const c of CARRIAGE_CRATE_SPAWNS) {
+      const crate = buildSupplyCrate();
+      crate.position.set(c.x, 0, c.z);
+      this.carriageGroup.add(crate);
+      this.crateVisuals.set(c.id, crate);
+    }
+    const coachLight = new THREE.PointLight(0xffb84d, 9.5, 22, 1.3);
+    coachLight.position.set(CARRIAGE_COACH_POS.x, 4.4, CARRIAGE_COACH_POS.z + 2.8);
     this.carriageGroup.add(coachLight, this.buildArchGate(0x38bdf8, CARRIAGE_EXIT_POS.x, CARRIAGE_EXIT_POS.z));
 
-    // --- ACT 4: ICE MIRROR PORTAL & CASTLE DRACULA GALLERY ---
+    // --- ACT 4: VAULTED ICE MIRROR PORTAL & CASTLE DRACULA GALLERY ---
+    const iceSky = new THREE.Mesh(
+      new THREE.SphereGeometry(114, 24, 16),
+      new THREE.MeshBasicMaterial({ map: stormSkyTex, side: THREE.BackSide, fog: false })
+    );
+    this.castleGalleryGroup.add(iceSky);
     const iceFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(60, 52),
-      new THREE.MeshStandardMaterial({ color: 0x6488b0, map: stoneTex, roughness: 0.25, metalness: 0.35 })
+      new THREE.MeshStandardMaterial({ color: 0x6488b0, map: stoneTex, roughness: 0.24, metalness: 0.36 })
     );
     iceFloor.rotation.x = -Math.PI * 0.5;
     this.castleGalleryGroup.add(iceFloor);
+
+    // 5 Soaring Gothic Ribbed Stone Ceiling Arches + Frost-rimmed side walls & icy lancet windows!
+    for (const az of [-18, -9, 0, 9, 18]) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(27.5, 0.72, 8, 30, Math.PI), darkStoneMat);
+      arch.position.set(0, 7.2, az);
+      arch.scale.set(1, 0.45, 1);
+      this.castleGalleryGroup.add(arch);
+    }
+    for (const side of [-1, 1]) {
+      const sideWall = new THREE.Mesh(new THREE.BoxGeometry(1.4, 13.5, 52), darkStoneMat);
+      sideWall.position.set(side * 28.8, 6.75, 0);
+      this.castleGalleryGroup.add(sideWall);
+      for (const wz of [-14, -4, 6, 14]) {
+        const iceWin = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.8, 6.4),
+          new THREE.MeshBasicMaterial({ map: lancetTex, color: 0xbae6fd })
+        );
+        iceWin.position.set(side * 27.95, 6.6, wz);
+        iceWin.rotation.y = side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        this.castleGalleryGroup.add(iceWin);
+      }
+    }
+
+    const iceCrystalMat = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.72,
+      roughness: 0.14,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 0.86
+    });
     for (const col of WORLD_COLLIDERS) {
       if (col.zone !== "castle_gallery") continue;
       const w = col.maxX - col.minX;
@@ -1201,17 +1475,27 @@ export class VanHelsingRenderer3D {
       const cz = (col.minZ + col.maxZ) * 0.5;
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), darkStoneMat);
       m.position.set(cx, col.height * 0.5, cz);
-      this.castleGalleryGroup.add(m);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.45, d + 0.5), goldMat);
+      cap.position.set(cx, col.height, cz);
+      // Translucent Ice Crystal Cluster clinging to each gothic gallery column!
+      const crystal = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.2, 6), iceCrystalMat);
+      crystal.position.set(cx + (cx < 0 ? 1.5 : -1.5), 1.6, cz);
+      crystal.rotation.z = cx < 0 ? -0.24 : 0.24;
+      this.castleGalleryGroup.add(m, cap, crystal);
     }
-    // Swirling Ice Mirror Portal behind entry!
+
+    // Ornate Gilded Baroque Oil-Painting Frame housing the Swirling Ice Mirror Portal!
+    const portalFrame = new THREE.Mesh(new THREE.BoxGeometry(8.8, 8.6, 0.55), goldMat);
+    portalFrame.position.set(CASTLE_PORTAL_POS.x, 4.3, CASTLE_PORTAL_POS.z + 2.05);
     this.icePortalMesh = new THREE.Mesh(
       new THREE.CircleGeometry(3.8, 28),
       new THREE.MeshBasicMaterial({ map: iceTex, side: THREE.DoubleSide })
     );
-    this.icePortalMesh.position.set(CASTLE_PORTAL_POS.x, 4.0, CASTLE_PORTAL_POS.z + 1.8);
-    const iceLight = new THREE.PointLight(0x38bdf8, 12.0, 24, 1.3);
-    iceLight.position.set(CASTLE_PORTAL_POS.x, 4.2, CASTLE_PORTAL_POS.z - 1.5);
+    this.icePortalMesh.position.set(CASTLE_PORTAL_POS.x, 4.3, CASTLE_PORTAL_POS.z + 1.68);
+    const iceLight = new THREE.PointLight(0x38bdf8, 12.0, 26, 1.3);
+    iceLight.position.set(CASTLE_PORTAL_POS.x, 4.5, CASTLE_PORTAL_POS.z - 1.5);
     this.castleGalleryGroup.add(
+      portalFrame,
       this.icePortalMesh,
       iceLight,
       this.buildArchGate(0xf43f5e, CASTLE_SPIRE_GATE_POS.x, CASTLE_SPIRE_GATE_POS.z)
@@ -1221,6 +1505,28 @@ export class VanHelsingRenderer3D {
       coil.group.position.set(c.x, 0, c.z);
       this.castleGalleryGroup.add(coil.group);
       this.coilVisuals.set(c.id, coil);
+    }
+    // 3 Live Energy Tether Beams connecting active Lightning Coils -> Twin Vampire Brides!
+    for (let i = 0; i < 3; i += 1) {
+      const geom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const line = new THREE.Line(
+        geom,
+        new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.9 })
+      );
+      line.visible = false;
+      this.castleGalleryGroup.add(line);
+      this.coilTetherLines.push(line);
+    }
+    for (const [bx, bz] of [[-12, 13], [12, 13], [-16, -15], [16, -15]] as [number, number][]) {
+      const br = buildGothicBrazier();
+      br.group.position.set(bx, 0, bz);
+      this.castleGalleryGroup.add(br.group);
+    }
+    for (const c of CASTLE_CRATE_SPAWNS) {
+      const crate = buildSupplyCrate();
+      crate.position.set(c.x, 0, c.z);
+      this.castleGalleryGroup.add(crate);
+      this.crateVisuals.set(c.id, crate);
     }
 
     // --- ACT 5 FINALE: CASTLE DRACULA BLOOD-MOON SPIRE ---
@@ -1244,6 +1550,15 @@ export class VanHelsingRenderer3D {
     ritualRing.position.y = 0.04;
     this.draculaSpireGroup.add(spireFloor, ritualRing);
 
+    // Carved gothic crenellated spire parapet battlements ringing the circular tower roof!
+    for (let i = 0; i < 24; i += 1) {
+      const a = (i / 24) * Math.PI * 2;
+      const merlon = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.2, 1.1), darkStoneMat);
+      merlon.position.set(Math.cos(a) * 24.8, 1.1, Math.sin(a) * 24.8);
+      merlon.rotation.y = -a + Math.PI * 0.5;
+      this.draculaSpireGroup.add(merlon);
+    }
+
     for (const col of WORLD_COLLIDERS) {
       if (col.zone !== "dracula_spire") continue;
       const w = col.maxX - col.minX;
@@ -1252,7 +1567,12 @@ export class VanHelsingRenderer3D {
       const cz = (col.minZ + col.maxZ) * 0.5;
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), darkStoneMat);
       m.position.set(cx, col.height * 0.5, cz);
-      this.draculaSpireGroup.add(m);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.55, 0.45, d + 0.55), goldMat);
+      cap.position.set(cx, col.height + 0.22, cz);
+      const garg = buildRooftopGargoyle();
+      garg.position.set(cx, col.height + 0.45, cz);
+      garg.rotation.y = Math.atan2(-cx, -cz);
+      this.draculaSpireGroup.add(m, cap, garg);
     }
 
     // Towering Gothic Stone Clocktower + Roman Numeral Midnight Dial overlooking the Blood-Moon Spire!
@@ -1842,9 +2162,15 @@ export class VanHelsingRenderer3D {
       this.monsterRig.position.set(monster.x, monster.y + (sim.monsterAwakened ? Math.sin(sim.elapsed * 3) * 0.08 : 0), monster.z);
     }
 
-    // Windmill blades & Dynamo switch colors
+    // Windmill blades, crackling Tesla lightning arc & Dynamo switch colors
     if (this.windmillBlades && sim.zone === "windmill_lab") {
       this.windmillBlades.rotation.z -= dt * (sim.monsterAwakened ? 1.4 : 0.45);
+    }
+    if (this.windmillArcLine && sim.zone === "windmill_lab") {
+      this.windmillArcLine.visible = sim.monsterAwakened || Math.sin(sim.elapsed * 18) > -0.25;
+      (this.windmillArcLine.material as THREE.LineBasicMaterial).color.setHex(
+        sim.monsterAwakened ? 0x4ade80 : 0x7dd3fc
+      );
     }
     if (this.dynamoSwitch1Mat) this.dynamoSwitch1Mat.color.setHex(sim.dynamo1On ? 0x4ade80 : 0x38bdf8);
     if (this.dynamoSwitch2Mat) this.dynamoSwitch2Mat.color.setHex(sim.dynamo2On ? 0x4ade80 : 0x38bdf8);
@@ -1852,14 +2178,33 @@ export class VanHelsingRenderer3D {
       this.icePortalMesh.rotation.z += dt * 0.5;
     }
 
-    // Sync Vampire Brides (Marishka, Aleera, Verona)
-    const syncBride = (id: string, rig: VampireBrideRig) => {
-      const t = sim.findTarget(id);
-      if (t && t.zone === sim.zone && t.alive && t.visible) {
+    // Sync destructible Supply Crates & Grapple Anchors across BOTH Paris & Transylvania Village!
+    for (const [id, mesh] of this.crateVisuals) {
+      const target = sim.findTarget(id);
+      if (target && target.zone === sim.zone && target.alive) {
+        mesh.visible = true;
+        mesh.rotation.z = target.hitFlash * 0.16;
+      } else {
+        mesh.visible = false;
+      }
+    }
+    const activeAnchorId = sim.activeGrappleAnchor?.id ?? null;
+    for (const gv of this.grappleVisuals) {
+      gv.group.lookAt(this.camera.position);
+      const isActive = gv.id === activeAnchorId;
+      gv.group.scale.setScalar(isActive ? 1.24 + Math.sin(sim.elapsed * 9) * 0.12 : 0.85);
+      gv.ringMat.color.setHex(isActive ? 0xfde047 : 0x38bdf8);
+      gv.ringMat.opacity = isActive ? 0.95 : 0.48;
+    }
+
+    // Sync Vampire Brides (Marishka, Aleera, Verona) across BOTH Act 1 Village & Act 4 Castle Gallery!
+    const syncBrideByKind = (kind: "marishka_boss" | "aleera_boss" | "verona_boss", rig: VampireBrideRig) => {
+      const t = sim.targets.find((cand) => cand.zone === sim.zone && cand.kind === kind && cand.alive && cand.visible);
+      if (t) {
         rig.root.visible = true;
         rig.root.position.set(t.x, t.y, t.z);
         rig.root.rotation.y = Math.atan2(sim.x - t.x, sim.z - t.z);
-        const flap = t.groundedTimer > 0 ? 0.12 : Math.sin(sim.elapsed * 11) * 0.58;
+        const flap = t.groundedTimer > 0 ? 0.12 : Math.sin(sim.elapsed * 11 + t.orbitAngle) * 0.58;
         rig.leftWing.rotation.y = flap;
         rig.rightWing.rotation.y = -flap;
         rig.body.rotation.z = t.hitFlash * 0.28;
@@ -1867,9 +2212,9 @@ export class VanHelsingRenderer3D {
         rig.root.visible = false;
       }
     };
-    syncBride("act1_marishka", this.marishkaRig);
-    syncBride("act4_aleera", this.aleeraRig);
-    syncBride("act4_verona", this.veronaRig);
+    syncBrideByKind("marishka_boss", this.marishkaRig);
+    syncBrideByKind("aleera_boss", this.aleeraRig);
+    syncBrideByKind("verona_boss", this.veronaRig);
 
     // Sync Dwergi Tinkers
     const dwergis = sim.targets.filter((t) => t.zone === sim.zone && t.kind === "dwergi" && t.alive);
@@ -1917,14 +2262,31 @@ export class VanHelsingRenderer3D {
       this.velkanRig.root.visible = false;
     }
 
-    // Sync Castle Gallery Lightning Hatchery Coils
+    // Sync Castle Gallery Lightning Hatchery Coils + Live Energy Tethers into Aleera & Verona!
+    const castleBrides = sim.targets.filter(
+      (t) => t.zone === "castle_gallery" && (t.kind === "aleera_boss" || t.kind === "verona_boss") && t.alive
+    );
+    let tetherIdx = 0;
     for (const [cid, cv] of this.coilVisuals) {
       const coil = sim.findTarget(cid);
       const alive = Boolean(coil && coil.zone === sim.zone && coil.alive);
       cv.group.visible = alive;
-      if (alive) {
+      const line = this.coilTetherLines[tetherIdx++];
+      if (alive && coil) {
         cv.orb.rotation.y += dt * 3.0;
         cv.light.intensity = 10 + Math.sin(sim.elapsed * 14) * 3.0;
+        if (line && castleBrides.length > 0) {
+          const targetBride = castleBrides[tetherIdx % castleBrides.length];
+          line.visible = true;
+          const posAttr = line.geometry.getAttribute("position") as THREE.BufferAttribute;
+          posAttr.setXYZ(0, coil.x, 4.05, coil.z);
+          posAttr.setXYZ(1, targetBride.x, targetBride.y + 1.4, targetBride.z);
+          posAttr.needsUpdate = true;
+        } else if (line) {
+          line.visible = false;
+        }
+      } else if (line) {
+        line.visible = false;
       }
     }
 
@@ -2005,6 +2367,16 @@ export class VanHelsingRenderer3D {
         m.position.set(b.x, b.y, b.z);
         m.rotation.x += dt * 6;
         m.rotation.y += dt * 4;
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (b.colorHex) {
+          mat.color.setHex(b.colorHex);
+          mat.emissive.setHex(b.colorHex);
+          mat.emissiveIntensity = 1.1;
+        } else {
+          mat.color.setHex(0x8a817c);
+          mat.emissive.setHex(0xc2410c);
+          mat.emissiveIntensity = 0.55;
+        }
       } else {
         m.visible = false;
       }

@@ -1700,12 +1700,34 @@ var __VanHelsing3DGame = (() => {
   var VILLAGE_CARL_WORKSHOP_POS = { x: -10, z: 4 };
   var VILLAGE_COACH_POS = { x: 0, z: 19.5 };
   var VILLAGE_NORTH_GATE_POS = { x: 0, z: -24 };
+  var VILLAGE_GRAPPLE_ANCHORS = [
+    { id: "v_grapple_tavern", zone: "transylvania_hub", x: -15.5, y: 6.2, z: -6, landX: -12, landZ: -5.5 },
+    { id: "v_grapple_cottage", zone: "transylvania_hub", x: 15.5, y: 6, z: -5, landX: 12, landZ: -4.5 },
+    { id: "v_grapple_belltower", zone: "transylvania_hub", x: -14, y: 8.6, z: -16, landX: -10.5, landZ: -12.5 },
+    { id: "v_grapple_manor", zone: "transylvania_hub", x: 14, y: 7.4, z: -16, landX: 10.5, landZ: -12.5 }
+  ];
+  var VILLAGE_CRATE_SPAWNS = [
+    { id: "village_crate_1", x: -6.4, z: 6.5 },
+    { id: "village_crate_2", x: 6.8, z: 6.5 },
+    { id: "village_crate_3", x: -10.5, z: -10 },
+    { id: "village_crate_4", x: 10.5, z: -10 }
+  ];
   var WINDMILL_SWITCH_1_POS = { x: -7.5, z: -10.5 };
   var WINDMILL_SWITCH_2_POS = { x: 7.5, z: -10.5 };
   var WINDMILL_MONSTER_POS = { x: 0, z: -16.5 };
   var WINDMILL_EXIT_POS = { x: 0, z: 21.5 };
+  var WINDMILL_CRATE_SPAWNS = [
+    { id: "windmill_crate_1", x: -6.2, z: 8.2 },
+    { id: "windmill_crate_2", x: 6.2, z: 8.2 },
+    { id: "windmill_crate_3", x: 0, z: -4.5 }
+  ];
   var CARRIAGE_COACH_POS = { x: 0, z: 0 };
   var CARRIAGE_EXIT_POS = { x: 0, z: -12.8 };
+  var CARRIAGE_CRATE_SPAWNS = [
+    { id: "carriage_crate_1", x: -8.5, z: 4.5 },
+    { id: "carriage_crate_2", x: 8.5, z: 4.5 },
+    { id: "carriage_crate_3", x: 0, z: -6 }
+  ];
   var CASTLE_PORTAL_POS = { x: 0, z: 21 };
   var CASTLE_COIL_POSITIONS = [
     { id: "castle_coil_1", x: -14, y: 2.4, z: -4 },
@@ -1713,6 +1735,11 @@ var __VanHelsing3DGame = (() => {
     { id: "castle_coil_3", x: 0, y: 2.8, z: -16.5 }
   ];
   var CASTLE_SPIRE_GATE_POS = { x: 0, z: -21.2 };
+  var CASTLE_CRATE_SPAWNS = [
+    { id: "castle_crate_1", x: -7.5, z: 10 },
+    { id: "castle_crate_2", x: 7.5, z: 10 },
+    { id: "castle_crate_3", x: 0, z: -6.5 }
+  ];
   var SPIRE_DRACULA_SPAWN = { x: 0, y: 0, z: -10 };
   var SPIRE_CURE_PEDESTAL_POS = { x: 0, z: -18.5 };
   var SPIRE_ANNA_POS = { x: -3.2, z: -17.6 };
@@ -2209,8 +2236,8 @@ var __VanHelsing3DGame = (() => {
     chapAct0Desc: { en: "Stormy rooftop, grapple zip-swing, belfry bell stun & Tojo Blades unlock.", zh: "\u96F7\u96E8\u949F\u697C\u3001\u6293\u94A9\u8361\u8DC3\u3001\u5DE8\u949F\u9707\u6655\u6D77\u5FB7\u4E0E\u89E3\u9501\u952F\u9F7F\u56DE\u65CB\u5203\u3002" },
     chapVaticanTitle: { en: "Interlude: Vatican Confession & Armory", zh: "\u95F4\u7AE0\uFF1A\u68B5\u8482\u5188\u5FCF\u6094\u5BA4\u4E0E\u79D8\u5BC6\u6B66\u5668\u5E93" },
     chapVaticanDesc: { en: "Confess to Cardinal Jinette, accept mission, pick weapons & claim Gas Crossbow.", zh: "\u5411\u795E\u7236\u5FCF\u6094\u3001\u796D\u575B\u63A5\u4EFB\u52A1\u30013D \u6B66\u5668\u5E93\u9009\u88C5\u5347\u7EA7\u5E76\u9886\u53D6\u8FDE\u53D1\u5F29\u3002" },
-    chapAct1Title: { en: "Act I: Transylvania Village vs. Marishka", zh: "\u7B2C\u4E00\u5E55\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6751\u5E84\u6218\u739B\u4E3D\u4EC0\u5361" },
-    chapAct1Desc: { en: "Join Anna Valerious and shoot down swooping Vampire Bride Marishka.", zh: "\u4F1A\u5408\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF\uFF0C\u62AC\u5934\u8FCE\u51FB\u7A7A\u4E2D\u4FEF\u51B2\u7684\u5438\u8840\u9B3C\u65B0\u5A18\u739B\u4E3D\u4EC0\u5361\u3002" },
+    chapAct1Title: { en: "Act I: Transylvania Village vs. Three Brides", zh: "\u7B2C\u4E00\u5E55\uFF1A\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6218\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18" },
+    chapAct1Desc: { en: "Fight all three Vampire Brides (Marishka, Aleera & Verona) across the gothic square!", zh: "\u4E0E\u5B89\u5A1C\u5728\u54E5\u7279\u6751\u5E84\u5E7F\u573A\u8FCE\u6218\u739B\u4E3D\u4EC0\u5361\u3001\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18\uFF01" },
     chapAct2Title: { en: "Act II: Frankenstein Windmill & Monster", zh: "\u7B2C\u4E8C\u5E55\uFF1A\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u4E0E\u5524\u9192\u602A\u7269" },
     chapAct2Desc: { en: "Battle Velkan Werewolf & Dwergi, throw dynamo switches & unlock Sunlight Bomb.", zh: "\u6FC0\u6218\u72FC\u4EBA\u7EF4\u5C14\u574E\u4E0E\u77EE\u4EBA\uFF0C\u6273\u52A8\u53D1\u7535\u673A\u5524\u9192\u602A\u7269\u5E76\u89E3\u9501\u65E5\u708E\u95EA\u5149\u5F39\u3002" },
     chapAct3Title: { en: "Act III: Midnight Carriage & Werewolf Bite", zh: "\u7B2C\u4E09\u5E55\uFF1A\u5348\u591C\u9A6C\u8F66\u7A81\u56F4\u4E0E\u8840\u6708\u8BC5\u5492" },
@@ -2236,7 +2263,7 @@ var __VanHelsing3DGame = (() => {
     objTestDummy: { en: "Test your weapon on the Stone Gargoyle target at the south range (try 1P & 3P with V!).", zh: "\u7528\u4F60\u6311\u9009\u7684\u6B66\u5668\u5C04\u51FB\u6B66\u5668\u5E93\u5357\u7AEF\u7684\u77F3\u50CF\u9B3C\u8BD5\u5C04\u9776\uFF08\u8BD5\u8BD5\u6309 V \u5207\u6362 1P \u8FDE\u53D1\u5F29\u5F39\u9F13\u4E0E 3P \u9020\u578B\uFF01\uFF09\u3002" },
     objDepart: { en: "Everything is ready! Walk to the Transylvania Departure Gate (-9, +18) and press E to embark for Act I.", zh: "\u88C5\u5907\u5DF2\u6821\u51C6\u5B8C\u6BD5\uFF01\u8D70\u5411\u897F\u5357\u89D2\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u542F\u7A0B\u62F1\u95E8\u6309 E \u952E\uFF0C\u6B63\u5F0F\u5F00\u542F\u7B2C\u4E00\u5E55\u4E3B\u7EBF\u5F81\u7A0B\u3002" },
     objAct1MeetAnna: { en: "Cross the misty Transylvania village square to meet Anna Valerious (+6, -4)!", zh: "\u7A7F\u8FC7\u8FF7\u96FE\u7B3C\u7F69\u7684\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6751\u5E84\u5E7F\u573A\uFF0C\u4E0E\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF\u4F1A\u5408\uFF01" },
-    objAct1Marishka: { en: "Defeat aerial Vampire Bride Marishka! Pitch up with Gas Crossbow [3] while Anna covers you.", zh: "\u51FB\u8D25\u7A7A\u4E2D\u76D8\u65CB\u7684\u5438\u8840\u9B3C\u65B0\u5A18\u739B\u4E3D\u4EC0\u5361\uFF01\u62AC\u9AD8\u67AA\u53E3\u7528\u6C14\u4F53\u8FDE\u53D1\u5F29 [3] \u731B\u70C8\u538B\u5236\uFF0C\u5B89\u5A1C\u4F1A\u4E3A\u4F60\u63D0\u4F9B\u706B\u529B\u63A9\u62A4\u3002" },
+    objAct1Marishka: { en: "All three Vampire Brides attack! Slay Marishka and fend off Aleera & Verona with Gas Crossbow [3] and Rooftop Grapple [F]!", zh: "\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18\u540C\u65F6\u7A7A\u88AD\uFF01\u7528\u6C14\u4F53\u8FDE\u53D1\u5F29 [3] \u4E0E\u5C4B\u6A90\u6293\u94A9 [F] \u51FB\u6740\u739B\u4E3D\u4EC0\u5361\u5E76\u51FB\u9000\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\uFF01" },
     objAct1Depart: { en: "Marishka defeated! Visit Carl's Field Workshop (-10, +4) [E] to upgrade, or take the North Gate [E] to Frankenstein's Windmill.", zh: "\u739B\u4E3D\u4EC0\u5361\u5DF2\u7070\u98DE\u70DF\u706D\uFF01\u53EF\u5728\u5E7F\u573A\u5361\u5C14\u91CE\u5916\u5DE5\u574A [E] \u5F3A\u5316\u88C5\u5907\uFF0C\u6216\u524D\u5F80\u5317\u95E8 [E] \u5954\u8D74\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u5B9E\u9A8C\u5BA4\u3002" },
     objAct2Clear: { en: "Clear the Dwergi Tinkers and drive back Velkan Werewolf in the Windmill courtyard! Use Tojo Blades [2] on Velkan.", zh: "\u8083\u6E05\u98CE\u8F66\u5EAD\u9662\u4E2D\u7684\u77EE\u4EBA\u6280\u5DE5\u5E76\u51FB\u9000\u72FC\u4EBA\u7EF4\u5C14\u574E\uFF01\u952F\u9F7F\u56DE\u65CB\u5203 [2] \u5BF9\u72C2\u66B4\u72FC\u4EBA\u6709\u5947\u6548\u3002" },
     objAct2Wake: { en: "Activate both glowing Tesla Dynamo Switches [E] beside the windmill tower to awaken Frankenstein's Monster!", zh: "\u6309\u4E0B\u98CE\u8F66\u9AD8\u5854\u4E24\u4FA7\u7684\u4E24\u5904\u53D1\u5149\u96F7\u7535\u5F00\u5173 [E]\uFF0C\u5524\u9192\u5F17\u5170\u80AF\u65AF\u5766\u7684\u602A\u7269\uFF01" },
@@ -2316,7 +2343,7 @@ var __VanHelsing3DGame = (() => {
     tipVaticanArmory: { en: "TIP: The south iron archway is open! Descend into Carl's Secret Armory and press [E] at the weapon racks to claim the Gas Crossbow.", zh: "\u63D0\u793A\uFF1A\u5357\u4FA7\u94C1\u827A\u62F1\u95E8\u5DF2\u5F00\u542F\uFF01\u8D70\u5165\u5361\u5C14\u7684\u5730\u4E0B\u79D8\u5BC6\u6B66\u5668\u5E93\uFF0C\u5728\u6B66\u5668\u67B6\u524D\u6309 [E] \u81EA\u7531\u9009\u88C5\u5E76\u9886\u53D6\u5168\u81EA\u52A8\u6C14\u4F53\u8FDE\u53D1\u5F29\u3002" },
     tipVaticanTest: { en: "TIP: Press [1]/[2]/[3] or [Q] to swap weapons, press [V] for 1P rotating drum vs 3P coat view, and shoot the south Stone Gargoyle!", zh: "\u63D0\u793A\uFF1A\u6309 [1]/[2]/[3] \u6216 [Q] \u5207\u6362\u6B66\u5668\uFF0C\u6309 [V] \u5BF9\u6BD4 1P \u65CB\u8F6C\u5F39\u9F13\u4E0E 3P \u98CE\u8863\u89C6\u89D2\uFF0C\u671D\u5357\u7AEF\u77F3\u50CF\u9B3C\u6807\u9776\u8BD5\u5C04\uFF01" },
     tipVaticanDepart: { en: "TIP: Upgrade weapons at Carl's racks [E] or walk to the glowing Transylvania Gate [E] to begin Act I!", zh: "\u63D0\u793A\uFF1A\u53EF\u5728\u5361\u5C14\u6B66\u5668\u67B6 [E] \u5347\u7EA7\u5F3A\u5316\uFF0C\u6216\u8D70\u5411\u897F\u5357\u53D1\u5149\u62F1\u95E8\u6309 [E] \u6B63\u5F0F\u542F\u7A0B\u524D\u5F80\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u7B2C\u4E00\u5E55\uFF01" },
-    tipAct1: { en: "TIP: Look up to track Marishka's aerial swoops! Gas Crossbow [3] shreds flying vampires; Anna Valerious fires silver cover bolts beside you.", zh: "\u63D0\u793A\uFF1A\u62AC\u9AD8\u51C6\u661F\u9501\u5B9A\u7A7A\u4E2D\u76D8\u65CB\u7684\u739B\u4E3D\u4EC0\u5361\uFF01\u6C14\u4F53\u8FDE\u53D1\u5F29 [3] \u6781\u514B\u7A7A\u4E2D\u76EE\u6807\uFF0C\u5B89\u5A1C\u4F1A\u5728\u8EAB\u65C1\u63A9\u62A4\u5C04\u51FB\u3002" },
+    tipAct1: { en: "TIP: Dodge all 3 Brides' crimson blood-bolts & dive rings! Press [F] to Grapple-Swing across village eaves, shoot crates for +Ward, and slay Marishka to scatter her sisters!", zh: "\u63D0\u793A\uFF1A\u7075\u6D3B\u95EA\u907F\u4E09\u4F4D\u65B0\u5A18\u7684\u7329\u7EA2\u5F39\u5E55\u4E0E\u4FEF\u51B2\u7EA2\u5708\uFF01\u6309 [F] \u6293\u94A9\u98DE\u8DC3\u5C4B\u6A90\u3001\u51FB\u788E\u6728\u7BB1\u56DE\u76FE\uFF0C\u51FB\u6740\u739B\u4E3D\u4EC0\u5361\u5373\u53EF\u8FEB\u4F7F\u53E6\u4E24\u4F4D\u9003\u56DE\u53E4\u5821\uFF01" },
     tipAct2: { en: "TIP: Use Tojo Blades [2] to cleave Velkan Werewolf & Dwergi, then throw both glowing Dynamo Switches [E] by the windmill!", zh: "\u63D0\u793A\uFF1A\u7528\u952F\u9F7F\u56DE\u65CB\u5203 [2] \u5288\u780D\u77EE\u4EBA\u6280\u5DE5\u4E0E\u72FC\u4EBA\u7EF4\u5C14\u574E\uFF0C\u968F\u540E\u6309 [E] \u6273\u52A8\u98CE\u8F66\u9AD8\u5854\u4E24\u65C1\u7684\u53D1\u5149\u96F7\u7535\u5F00\u5173\uFF01" },
     tipAct3: { en: "TIP: Press [F] anytime to toss a Sunlight Flash Bomb -- it melts Vampire Brood swarms and staggers aerial foes instantly!", zh: "\u63D0\u793A\uFF1A\u968F\u65F6\u6309 [F] \u6295\u63B7\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39\u2014\u2014\u77AC\u95F4\u878D\u5316\u5438\u8840\u9B3C\u5E7C\u8760\u7FA4\u5E76\u51FB\u6655\u7A7A\u4E2D\u654C\u4EBA\uFF01" },
     tipAct4: { en: "TIP: Smash all 3 glowing Lightning Coils first so Aleera & Verona stop healing, then toss Sunlight Flash [F] to ground them!", zh: "\u63D0\u793A\uFF1A\u4F18\u5148\u51FB\u788E\u5168\u90E8 3 \u5EA7\u53D1\u5149\u96F7\u7535\u7EBF\u5708\u963B\u6B62\u53CC\u751F\u65B0\u5A18\u56DE\u8840\uFF0C\u518D\u4E22\u65E5\u708E\u95EA\u5149\u5F39 [F] \u5C06\u5979\u4EEC\u51FB\u843D\u5730\u9762\uFF01" },
@@ -2337,7 +2364,8 @@ var __VanHelsing3DGame = (() => {
     toastUpgraded: { en: "Upgraded {name} to Lv{lvl}!", zh: "\u5DF2\u5C06 {name} \u5F3A\u5316\u81F3 Lv{lvl}\uFF01" },
     toastDummyTested: { en: "Gargoyle target struck! The Transylvania Departure Gate is ready.", zh: "\u6B66\u5668\u8BD5\u5C04\u6821\u51C6\u5B8C\u6210\uFF01\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u542F\u7A0B\u62F1\u95E8\u73B0\u5DF2\u5C31\u7EEA\u3002" },
     toastWardReset: { en: "Holy Ward triggered! Restored safely on the arena edge.", zh: "\u5723\u5149\u62A4\u76FE\u89E6\u53D1\uFF01\u5DF2\u5728\u6218\u573A\u8FB9\u7F18\u5B89\u5168\u91CD\u6574\u72B6\u6001\u3002" },
-    toastMarishkaDefeated: { en: "Marishka turned to ash! (+110 Essence) Head through the North Gate to Frankenstein's Windmill.", zh: "\u5438\u8840\u9B3C\u65B0\u5A18\u739B\u4E3D\u4EC0\u5361\u5DF2\u5316\u4F5C\u98DE\u7070\uFF01\uFF08+110 \u7CBE\u534E\uFF09\u524D\u5F80\u5317\u95E8\u5954\u8D74\u5F17\u5170\u80AF\u65AF\u5766\u98CE\u8F66\u3002" },
+    toastMarishkaDefeated: { en: "Marishka turned to ash -- Aleera & Verona fled to Castle Dracula! (+110 Essence)", zh: "\u739B\u4E3D\u4EC0\u5361\u5316\u4F5C\u94F6\u7070\uFF0C\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\u9003\u56DE\u5FB7\u53E4\u62C9\u53E4\u5821\uFF01\uFF08+110 \u7CBE\u534E\uFF09" },
+    toastBrideRetreat: { en: "{name} driven back toward Castle Dracula! (+45 Essence)", zh: "{name} \u91CD\u521B\u9000\u56DE\u5FB7\u53E4\u62C9\u53E4\u5821\u65B9\u5411\uFF01\uFF08+45 \u7CBE\u534E\uFF09" },
     toastWindmillCleared: { en: "Courtyard clear! Activate both glowing Tesla Dynamo Switches [E] to wake Frankenstein's Monster!", zh: "\u98CE\u8F66\u5EAD\u9662\u5DF2\u8083\u6E05\uFF01\u5FEB\u53BB\u6309 [E] \u6273\u52A8\u4E24\u5904\u53D1\u5149\u96F7\u7535\u5F00\u5173\u5524\u9192\u602A\u7269\uFF01" },
     toastDynamoSwitch: { en: "Tesla Dynamo Switch {done}/2 activated!", zh: "\u5DF2\u542F\u52A8\u7B2C {done}/2 \u5904\u96F7\u7535\u53D1\u7535\u673A\u5F00\u5173\uFF01" },
     toastSunlightUnlocked: { en: "Monster rescued! Unlocked Sunlight Flash Bomb [4 / F] (+110 Essence)!", zh: "\u6210\u529F\u5524\u9192\u5E76\u8425\u6551\u602A\u7269\uFF01\u89E3\u9501\u65E5\u708E\u95EA\u5149\u5723\u6C34\u5F39 [4 / F]\uFF08+110 \u7CBE\u534E\uFF09\uFF01" },
@@ -2409,7 +2437,7 @@ var __VanHelsing3DGame = (() => {
       lines: [
         { en: "Far to the east, beneath perpetual storm clouds, lies Transylvania -- a land where peasants bar their shutters before dusk.", zh: "\u9065\u8FDC\u7684\u4E1C\u65B9\u7FA4\u5C71\u7EC8\u5E74\u88AB\u96F7\u4E91\u7B3C\u7F69\uFF0C\u90A3\u5C31\u662F\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u2014\u2014\u65E5\u843D\u4E4B\u524D\u5BB6\u5BB6\u7D27\u95ED\u95E8\u7A97\u7684\u8BC5\u5492\u4E4B\u5730\u3002" },
         { en: "For four hundred years, the noble Valerious bloodline has been denied the gates of Heaven until Count Dracula is destroyed forever.", zh: "\u6574\u6574\u56DB\u767E\u5E74\u6765\uFF0C\u9AD8\u8D35\u7684\u74E6\u52D2\u91CC\u4E4C\u65AF\u5BB6\u65CF\u7075\u9B42\u88AB\u62D2\u4E8E\u5929\u5802\u95E8\u5916\uFF0C\u9664\u975E\u6709\u4EBA\u5F7B\u5E95\u6D88\u706D\u5FB7\u53E4\u62C9\u4F2F\u7235\u3002" },
-        { en: "As Van Helsing and Carl enter the moonlit village square, Dracula's winged Vampire Bride Marishka descends from the storm clouds.", zh: "\u5F53\u8303\u6D77\u8F9B\u4E0E\u5361\u5C14\u8E0F\u5165\u6708\u8272\u4E0B\u7684\u6751\u5E84\u5E7F\u573A\uFF0C\u5FB7\u53E4\u62C9\u957F\u7740\u8759\u8760\u53CC\u7FFC\u7684\u5438\u8840\u9B3C\u65B0\u5A18\u739B\u4E3D\u4EC0\u5361\u6B63\u4ECE\u4E4C\u4E91\u4E2D\u4FEF\u51B2\u800C\u4E0B\u3002" }
+        { en: "As Van Helsing and Carl enter the moonlit village square, all three of Dracula's winged Vampire Brides -- Marishka, Aleera, and Verona -- descend from the storm clouds!", zh: "\u5F53\u8303\u6D77\u8F9B\u4E0E\u5361\u5C14\u8E0F\u5165\u6708\u8272\u4E0B\u7684\u6751\u5E84\u5E7F\u573A\uFF0C\u5FB7\u53E4\u62C9\u7684\u4E09\u4F4D\u53CC\u7FFC\u5438\u8840\u9B3C\u65B0\u5A18\u2014\u2014\u739B\u4E3D\u4EC0\u5361\u3001\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\u2014\u2014\u540C\u65F6\u4ECE\u96F7\u4E91\u4E2D\u5C16\u5578\u4FEF\u51B2\u800C\u4E0B\uFF01" }
       ]
     },
     nar_act2_windmill: {
@@ -2486,11 +2514,11 @@ var __VanHelsing3DGame = (() => {
       { speaker: { en: "FRIAR CARL", zh: "\u4FEE\u9053\u58EB\u5361\u5C14" }, text: { en: "Choose your Primary and Secondary slots, spend your Hunter Essence on upgrades, and test a few shots on the Stone Gargoyle at the far end of the hall.", zh: "\u4F60\u53EF\u4EE5\u81EA\u7531\u5206\u914D\u4E3B\u526F\u6B66\u5668\u69FD\u3001\u7528\u730E\u9B54\u7CBE\u534E\u5F3A\u5316\u88C5\u5907\uFF0C\u518D\u53BB\u5927\u5385\u5357\u7AEF\u7684\u77F3\u50CF\u9B3C\u6807\u9776\u8BD5\u5C04\u51E0\u53D1\u627E\u627E\u624B\u611F\uFF01" } }
     ],
     anna_village_intro: [
-      { speaker: { en: "ANNA VALERIOUS", zh: "\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF" }, text: { en: "You must be the hunter from Rome! Look to the sky -- Dracula's bride Marishka is circling the bell tower!", zh: "\u4F60\u5C31\u662F\u7F57\u9A6C\u6D3E\u6765\u7684\u730E\u9B54\u4EBA\u5427\uFF01\u5FEB\u62AC\u5934\u770B\u5929\u7A7A\u2014\u2014\u5FB7\u53E4\u62C9\u7684\u5438\u8840\u9B3C\u65B0\u5A18\u739B\u4E3D\u4EC0\u5361\u6B63\u5728\u949F\u697C\u4E0A\u7A7A\u76D8\u65CB\uFF01" } },
+      { speaker: { en: "ANNA VALERIOUS", zh: "\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF" }, text: { en: "You must be the hunter from Rome! Look to the sky -- ALL THREE of Dracula's Brides (Marishka, Aleera, and Verona) are attacking the village!", zh: "\u4F60\u5C31\u662F\u7F57\u9A6C\u6D3E\u6765\u7684\u730E\u9B54\u4EBA\u5427\uFF01\u5FEB\u62AC\u5934\u770B\u5929\u7A7A\u2014\u2014\u5FB7\u53E4\u62C9\u7684\u4E09\u4F4D\u5438\u8840\u9B3C\u65B0\u5A18\uFF08\u739B\u4E3D\u4EC0\u5361\u3001\u963F\u8389\u62C9\u4E0E\u7EF4\u7F57\u5A1C\uFF09\u4E00\u8D77\u6740\u8FDB\u6751\u5E84\u4E86\uFF01" } },
       { speaker: { en: "ANNA VALERIOUS", zh: "\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF" }, text: { en: "I will cover you with my silver bolts! Pitch up with your Gas Crossbow and shoot her out of her dive!", zh: "\u6211\u7528\u94F6\u5F29\u7BAD\u4E3A\u4F60\u63A9\u62A4\uFF01\u62AC\u9AD8\u67AA\u53E3\u7528\u6C14\u4F53\u8FDE\u53D1\u5F29\u8FCE\u51FB\u5979\u7684\u7A7A\u4E2D\u4FEF\u51B2\uFF01" } }
     ],
     marishka_defeated: [
-      { speaker: { en: "ANNA VALERIOUS", zh: "\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF" }, text: { en: "Marishka is ash! My brother Velkan was tracked toward Dr. Frankenstein's old windmill beyond the north gate.", zh: "\u739B\u4E3D\u4EC0\u5361\u5316\u4F5C\u7070\u70EC\u4E86\uFF01\u6211\u54E5\u54E5\u7EF4\u5C14\u574E\u7684\u884C\u8E2A\u6307\u5411\u5317\u95E8\u5916\u7684\u5F17\u5170\u80AF\u65AF\u5766\u65E7\u98CE\u8F66\u9AD8\u5854\u3002" } },
+      { speaker: { en: "ANNA VALERIOUS", zh: "\u5B89\u5A1C\xB7\u74E6\u52D2\u91CC\u4E4C\u65AF" }, text: { en: "Marishka is ash, and Aleera and Verona fled back to Castle Dracula! My brother Velkan was tracked toward Dr. Frankenstein's old windmill beyond the north gate.", zh: "\u739B\u4E3D\u4EC0\u5361\u5316\u4F5C\u7070\u70EC\uFF0C\u963F\u8389\u62C9\u548C\u7EF4\u7F57\u5A1C\u60CA\u6050\u9003\u56DE\u5FB7\u53E4\u62C9\u53E4\u5821\u4E86\uFF01\u6211\u54E5\u54E5\u7EF4\u5C14\u574E\u7684\u884C\u8E2A\u6307\u5411\u5317\u95E8\u5916\u7684\u5F17\u5170\u80AF\u65AF\u5766\u65E7\u98CE\u8F66\u9AD8\u5854\u3002" } },
       { speaker: { en: "FRIAR CARL", zh: "\u4FEE\u9053\u58EB\u5361\u5C14" }, text: { en: "I set up a field workshop right here in the square, Van Helsing. Upgrade your gear anytime, or head through the North Gate to the Windmill!", zh: "\u8303\u6D77\u8F9B\uFF0C\u6211\u5DF2\u5728\u5E7F\u573A\u642D\u597D\u91CE\u5916\u519B\u68B0\u53F0\u3002\u968F\u65F6\u53EF\u4EE5\u627E\u6211\u5F3A\u5316\u6B66\u5668\uFF0C\u6216\u8005\u76F4\u63A5\u7A7F\u8FC7\u5317\u95E8\u524D\u5F80\u98CE\u8F66\u5B9E\u9A8C\u5BA4\uFF01" } }
     ],
     windmill_intro: [
@@ -3012,7 +3040,7 @@ var __VanHelsing3DGame = (() => {
       }
       if (this.zone === "windmill_lab") {
         if (this.stage === "act2_clear_windmill") {
-          const enemy = this.targets.find((t) => t.zone === "windmill_lab" && t.alive);
+          const enemy = this.targets.find((t) => t.zone === "windmill_lab" && t.kind !== "supply_crate" && t.alive);
           if (enemy) return { x: enemy.x, y: enemy.y + 2.4, z: enemy.z, label: this.getTargetLabel(enemy), tag: trFmt(this.locale, "wpHydeTag"), colorHex: 15680580 };
         }
         if (this.stage === "act2_wake_monster") {
@@ -3026,7 +3054,7 @@ var __VanHelsing3DGame = (() => {
       }
       if (this.zone === "carriage_crypt") {
         if (this.stage === "act3_defend_carriage" || this.stage === "act3_velkan_ambush") {
-          const enemy = this.targets.find((t) => t.zone === "carriage_crypt" && t.alive && t.visible);
+          const enemy = this.targets.find((t) => t.zone === "carriage_crypt" && t.kind !== "supply_crate" && t.alive && t.visible);
           if (enemy) return { x: enemy.x, y: enemy.y + 2, z: enemy.z, label: this.getTargetLabel(enemy), tag: trFmt(this.locale, "wpMarishkaTag"), colorHex: 15680580 };
         }
         if (this.stage === "act3_depart_castle") {
@@ -3218,22 +3246,64 @@ var __VanHelsing3DGame = (() => {
         { id: "anna", zone: "transylvania_hub", x: VILLAGE_ANNA_POS.x, y: 0, z: VILLAGE_ANNA_POS.z, yaw: 0, visible: true, fireCooldown: 1.4 },
         { id: "carl", zone: "transylvania_hub", x: VILLAGE_CARL_WORKSHOP_POS.x, y: 0, z: VILLAGE_CARL_WORKSHOP_POS.z, yaw: 0.8, visible: true, fireCooldown: 99 }
       ];
+      const crates = VILLAGE_CRATE_SPAWNS.map(
+        (c) => makeTarget({
+          id: c.id,
+          zone: "transylvania_hub",
+          kind: "supply_crate",
+          x: c.x,
+          y: 0.72,
+          z: c.z,
+          radius: 0.95,
+          hp: 24,
+          hydeState: "perched"
+        })
+      );
       this.targets = includeBoss ? [
         makeTarget({
           id: "act1_marishka",
           zone: "transylvania_hub",
           kind: "marishka_boss",
           x: 0,
-          y: 9,
-          z: -10,
+          y: 8.6,
+          z: -8,
           radius: 1.55,
           hp: 320,
-          baseAltitude: 9,
-          orbitAngle: 0,
+          baseAltitude: 8.4,
+          orbitAngle: 0.35,
           hydeState: "orbit_high",
-          stateTimer: 2.2
-        })
-      ] : [];
+          stateTimer: 1.5
+        }),
+        makeTarget({
+          id: "act1_aleera",
+          zone: "transylvania_hub",
+          kind: "aleera_boss",
+          x: -11,
+          y: 7.4,
+          z: -5,
+          radius: 1.45,
+          hp: 240,
+          baseAltitude: 7.4,
+          orbitAngle: 2.35,
+          hydeState: "orbit_high",
+          stateTimer: 2.1
+        }),
+        makeTarget({
+          id: "act1_verona",
+          zone: "transylvania_hub",
+          kind: "verona_boss",
+          x: 11,
+          y: 7.8,
+          z: -6.5,
+          radius: 1.45,
+          hp: 240,
+          baseAltitude: 7.8,
+          orbitAngle: 4.5,
+          hydeState: "orbit_high",
+          stateTimer: 2.6
+        }),
+        ...crates
+      ] : [...crates];
     }
     initWindmillTargets() {
       this.dynamo1On = false;
@@ -3247,7 +3317,10 @@ var __VanHelsing3DGame = (() => {
         makeTarget({ id: "act2_dwergi_1", zone: "windmill_lab", kind: "dwergi", x: -7.5, y: 0, z: 2, radius: 0.9, hp: 45, stateTimer: 1.4 }),
         makeTarget({ id: "act2_dwergi_2", zone: "windmill_lab", kind: "dwergi", x: 7.5, y: 0, z: 2, radius: 0.9, hp: 45, stateTimer: 1.9 }),
         makeTarget({ id: "act2_dwergi_3", zone: "windmill_lab", kind: "dwergi", x: 0, y: 0, z: -2, radius: 0.9, hp: 45, stateTimer: 2.3 }),
-        makeTarget({ id: "act2_velkan", zone: "windmill_lab", kind: "velkan_boss", x: 0, y: 0, z: -9.5, radius: 1.4, hp: 340, stateTimer: 1.8 })
+        makeTarget({ id: "act2_velkan", zone: "windmill_lab", kind: "velkan_boss", x: 0, y: 0, z: -9.5, radius: 1.4, hp: 340, stateTimer: 1.8 }),
+        ...WINDMILL_CRATE_SPAWNS.map(
+          (c) => makeTarget({ id: c.id, zone: "windmill_lab", kind: "supply_crate", x: c.x, y: 0.72, z: c.z, radius: 0.95, hp: 24, hydeState: "perched" })
+        )
       ];
     }
     initCarriageTargets() {
@@ -3272,7 +3345,10 @@ var __VanHelsing3DGame = (() => {
           alive: true,
           visible: false,
           stateTimer: 1.4
-        })
+        }),
+        ...CARRIAGE_CRATE_SPAWNS.map(
+          (c) => makeTarget({ id: c.id, zone: "carriage_crypt", kind: "supply_crate", x: c.x, y: 0.72, z: c.z, radius: 0.95, hp: 24, hydeState: "perched" })
+        )
       ];
     }
     initCastleGalleryTargets() {
@@ -3306,7 +3382,7 @@ var __VanHelsing3DGame = (() => {
           baseAltitude: 8.2,
           orbitAngle: 0.5,
           hydeState: "orbit_high",
-          stateTimer: 2.1
+          stateTimer: 1.8
         }),
         makeTarget({
           id: "act4_verona",
@@ -3320,8 +3396,11 @@ var __VanHelsing3DGame = (() => {
           baseAltitude: 9.2,
           orbitAngle: 3.6,
           hydeState: "orbit_high",
-          stateTimer: 2.9
-        })
+          stateTimer: 2.5
+        }),
+        ...CASTLE_CRATE_SPAWNS.map(
+          (c) => makeTarget({ id: c.id, zone: "castle_gallery", kind: "supply_crate", x: c.x, y: 0.72, z: c.z, radius: 0.95, hp: 24, hydeState: "perched" })
+        )
       ];
     }
     initDraculaSpireTargets() {
@@ -4234,7 +4313,7 @@ var __VanHelsing3DGame = (() => {
       if (input.grapple) {
         if (this.form === "werewolf") {
           this.triggerBloodMoonHowl();
-        } else if (this.zone === "paris_notre_dame") {
+        } else if (this.zone === "paris_notre_dame" || this.zone === "transylvania_hub" && !this.unlockedWeapons.includes("sunlight_bomb")) {
           this.triggerGrapple();
         } else if (this.unlockedWeapons.includes("sunlight_bomb")) {
           this.fireSunlightBomb();
@@ -4265,6 +4344,13 @@ var __VanHelsing3DGame = (() => {
     updateAllies(dt) {
       const anna = this.allies.find((a) => a.id === "anna" && a.zone === this.zone && a.visible);
       if (!anna) return;
+      if (this.zone === "transylvania_hub" && this.stage === "act1_defeat_marishka") {
+        const patrolA = this.elapsed * 0.55;
+        const tx = Math.cos(patrolA) * 6.5;
+        const tz = Math.sin(patrolA) * 5.2 - 1.5;
+        anna.x += (tx - anna.x) * Math.min(1, dt * 1.8);
+        anna.z += (tz - anna.z) * Math.min(1, dt * 1.8);
+      }
       if (anna.fireCooldown > 0) {
         anna.fireCooldown = Math.max(0, anna.fireCooldown - dt);
         return;
@@ -4475,19 +4561,55 @@ var __VanHelsing3DGame = (() => {
         }
       }
     }
+    engageVillageBattle() {
+      if (this.stage !== "act1_meet_anna") return;
+      this.stage = "act1_defeat_marishka";
+      this.pushEvent("vampire_screech", 0, 9, -8);
+      this.openScript("anna_village_intro");
+    }
     updateTransylvaniaZone(dt) {
-      if (this.stage === "act1_meet_anna" && Math.hypot(this.x - VILLAGE_ANNA_POS.x, this.z - VILLAGE_ANNA_POS.z) <= 13.5) {
-        this.stage = "act1_defeat_marishka";
-        this.pushEvent("vampire_screech", 0, 9, -8);
-        this.openScript("anna_village_intro");
+      const marishka = this.findTarget("act1_marishka");
+      const aleera = this.findTarget("act1_aleera");
+      const verona = this.findTarget("act1_verona");
+      if (this.stage === "act1_meet_anna") {
+        if (marishka && marishka.alive) {
+          marishka.orbitAngle += 0.85 * dt;
+          marishka.x = Math.cos(marishka.orbitAngle) * 11.5;
+          marishka.z = Math.sin(marishka.orbitAngle * 1.5) * 9 - 5;
+          marishka.y = 8.4 + Math.sin(this.elapsed * 2.5) * 1.2;
+        }
+        if (aleera && aleera.alive) {
+          aleera.orbitAngle -= 0.92 * dt;
+          aleera.x = Math.cos(aleera.orbitAngle) * 13;
+          aleera.z = Math.sin(aleera.orbitAngle) * 10.5 - 3;
+          aleera.y = aleera.baseAltitude + Math.sin(this.elapsed * 2.9 + 1.2) * 1.1;
+        }
+        if (verona && verona.alive) {
+          verona.orbitAngle += 0.78 * dt;
+          verona.x = Math.cos(verona.orbitAngle) * 14.2;
+          verona.z = Math.sin(verona.orbitAngle) * 11.2 - 4.5;
+          verona.y = verona.baseAltitude + Math.sin(this.elapsed * 2.6 + 2.7) * 1.1;
+        }
+        const nearAnna = Math.hypot(this.x - VILLAGE_ANNA_POS.x, this.z - VILLAGE_ANNA_POS.z) <= 13.5;
+        if (!this.grapple.active && (nearAnna || this.z < 11.2)) {
+          this.engageVillageBattle();
+        }
         return;
       }
-      const marishka = this.findTarget("act1_marishka");
-      if (marishka && marishka.alive && this.stage === "act1_defeat_marishka") {
-        this.updateAerialVampire(marishka, dt, 12.5, 0.92);
+      if (this.stage === "act1_defeat_marishka") {
+        if (marishka && marishka.alive) {
+          const speedMult = marishka.enraged ? 1.32 : 1;
+          this.updateAerialVampire(marishka, dt, 13, 1.05 * speedMult, true);
+        }
+        if (aleera && aleera.alive) {
+          this.updateAerialVampire(aleera, dt, 14.5, -0.95, true);
+        }
+        if (verona && verona.alive) {
+          this.updateAerialVampire(verona, dt, 15.2, 0.88, true);
+        }
       }
     }
-    updateAerialVampire(v, dt, orbitRadius, orbitSpeed) {
+    updateAerialVampire(v, dt, orbitRadius, orbitSpeed, canCastBloodBolt = false) {
       if (v.stunTimer > 0 || v.groundedTimer > 0) {
         v.stunTimer = Math.max(0, v.stunTimer - dt);
         v.hydeState = "grounded";
@@ -4496,17 +4618,17 @@ var __VanHelsing3DGame = (() => {
       }
       v.stateTimer -= dt;
       if (v.hydeState === "dive_slash") {
-        const total = 0.72;
+        const total = 0.68;
         const t = clamp(1 - v.stateTimer / total, 0, 1);
         v.x = v.leapStartX + (v.leapTargetX - v.leapStartX) * t;
         v.z = v.leapStartZ + (v.leapTargetZ - v.leapStartZ) * t;
-        v.y = v.leapStartY * (1 - t) + 1.5 * t;
+        v.y = v.leapStartY * (1 - t) + 1.45 * t;
         if (v.stateTimer <= 0) {
-          if (!this.grappleActive && Math.hypot(this.x - v.x, this.z - v.z) <= 3.1) {
-            this.damagePlayer(15);
+          if (!this.grappleActive && Math.hypot(this.x - v.x, this.z - v.z) <= 3.2) {
+            this.damagePlayer(v.kind === "vampire_brood" ? 10 : 16);
           }
           v.hydeState = "orbit_high";
-          v.stateTimer = 2.6;
+          v.stateTimer = v.enraged ? 1.65 : 2.25;
         }
         return;
       }
@@ -4516,33 +4638,70 @@ var __VanHelsing3DGame = (() => {
           v.leapStartX = v.x;
           v.leapStartY = v.y;
           v.leapStartZ = v.z;
-          v.stateTimer = 0.72;
+          v.stateTimer = 0.68;
           this.pushEvent("vampire_screech", v.x, v.y, v.z);
         }
         return;
       }
       v.orbitAngle += orbitSpeed * dt;
+      const figure8Z = Math.sin(v.orbitAngle * 1.5) * (orbitRadius * 0.85) - 2.5;
       const targetX = Math.cos(v.orbitAngle) * orbitRadius;
-      const targetZ = Math.sin(v.orbitAngle) * orbitRadius - 4;
-      const targetY = v.baseAltitude + Math.sin(this.elapsed * 2.4 + v.orbitAngle) * 1.4;
-      v.x += (targetX - v.x) * Math.min(1, dt * 3);
-      v.z += (targetZ - v.z) * Math.min(1, dt * 3);
-      v.y += (targetY - v.y) * Math.min(1, dt * 3);
+      const targetY = v.baseAltitude + Math.sin(this.elapsed * 2.8 + v.orbitAngle) * 1.7;
+      v.x += (targetX - v.x) * Math.min(1, dt * 3.4);
+      v.z += (figure8Z - v.z) * Math.min(1, dt * 3.4);
+      v.y += (targetY - v.y) * Math.min(1, dt * 3.4);
       if (v.stateTimer <= 0) {
-        v.hydeState = "dive_telegraph";
-        v.leapTargetX = this.x;
-        v.leapTargetZ = this.z;
-        v.stateTimer = 0.55;
-        this.hazardRings.push({ id: this.nextId++, zone: v.zone, x: this.x, z: this.z, radius: 3.1, elapsed: 0, duration: 1.25, triggered: false });
+        const distPlayer = Math.hypot(this.x - v.x, this.z - v.z);
+        if (canCastBloodBolt && distPlayer > 11.5) {
+          const bolts = v.enraged ? 2 : 1;
+          for (let i = 0; i < bolts; i += 1) {
+            const leadX = this.x + (i === 1 ? 1.8 : 0);
+            const dx = leadX - v.x;
+            const dy = this.y + 1.25 - v.y;
+            const dz = this.z - v.z;
+            const d = Math.max(1, Math.hypot(dx, dy, dz));
+            const spd = v.enraged ? 18 : 14.5;
+            this.enemyProjectiles.push({
+              id: this.nextId++,
+              zone: v.zone,
+              x: v.x,
+              y: v.y,
+              z: v.z,
+              vx: dx / d * spd,
+              vy: dy / d * spd,
+              vz: dz / d * spd,
+              life: 2.3,
+              damage: 13,
+              colorHex: 16007006
+            });
+          }
+          this.pushEvent("vampire_screech", v.x, v.y, v.z);
+          v.stateTimer = v.enraged ? 1.55 : 2.1;
+        } else {
+          v.hydeState = "dive_telegraph";
+          v.leapTargetX = this.x;
+          v.leapTargetZ = this.z;
+          v.stateTimer = 0.52;
+          this.hazardRings.push({
+            id: this.nextId++,
+            zone: v.zone,
+            x: this.x,
+            z: this.z,
+            radius: v.kind === "vampire_brood" ? 2.4 : 3.2,
+            elapsed: 0,
+            duration: 1.2,
+            triggered: false
+          });
+        }
       }
     }
     updateWindmillZone(dt) {
       if (this.stage !== "act2_clear_windmill") return;
       let aliveCount = 0;
       for (const t of this.targets) {
-        if (t.zone !== "windmill_lab" || !t.alive) continue;
+        if (t.zone !== "windmill_lab" || !t.alive || t.kind === "supply_crate") continue;
         aliveCount += 1;
-        if (t.kind === "dwergi") this.updateGroundMinion(t, dt, 3.8, 10);
+        if (t.kind === "dwergi") this.updateGroundMinion(t, dt, 4.1, 10, true);
         else if (t.kind === "velkan_boss") this.updateVelkanWolf(t, dt);
       }
       if (aliveCount === 0) {
@@ -4550,7 +4709,7 @@ var __VanHelsing3DGame = (() => {
         this.showToast(trFmt(this.locale, "toastWindmillCleared"));
       }
     }
-    updateGroundMinion(t, dt, spd, dmg) {
+    updateGroundMinion(t, dt, spd, dmg, lobSparkFlask = false) {
       if (t.stunTimer > 0) {
         t.stunTimer = Math.max(0, t.stunTimer - dt);
         return;
@@ -4567,6 +4726,26 @@ var __VanHelsing3DGame = (() => {
         t.cooldown = 1.5;
       }
       if (t.cooldown > 0) t.cooldown = Math.max(0, t.cooldown - dt);
+      if (lobSparkFlask) {
+        t.stateTimer -= dt;
+        if (t.stateTimer <= 0 && dist > 4.5 && dist < 20) {
+          t.stateTimer = 2.9;
+          const d = Math.max(1, dist);
+          this.enemyProjectiles.push({
+            id: this.nextId++,
+            zone: t.zone,
+            x: t.x,
+            y: 1.15,
+            z: t.z,
+            vx: dx / d * 12.5,
+            vy: 0.4,
+            vz: dz / d * 12.5,
+            life: 1.9,
+            damage: 9,
+            colorHex: 16096779
+          });
+        }
+      }
     }
     updateVelkanWolf(v, dt) {
       if (v.stunTimer > 0) {
@@ -4603,7 +4782,7 @@ var __VanHelsing3DGame = (() => {
         for (const t of this.targets) {
           if (t.zone !== "carriage_crypt" || t.kind !== "vampire_brood" || !t.alive) continue;
           broodAlive += 1;
-          this.updateAerialVampire(t, dt, 10.5, 1.45);
+          this.updateAerialVampire(t, dt, 10.5, 1.45, true);
         }
         if (broodAlive === 0) {
           this.stage = "act3_velkan_ambush";
@@ -4632,7 +4811,7 @@ var __VanHelsing3DGame = (() => {
         if (aliveCoils.length > 0 && b.hp < b.maxHp) {
           b.hp = Math.min(b.maxHp, b.hp + 12 * dt);
         }
-        this.updateAerialVampire(b, dt, b.kind === "aleera_boss" ? 11.5 : 14, b.kind === "aleera_boss" ? 0.95 : -0.88);
+        this.updateAerialVampire(b, dt, b.kind === "aleera_boss" ? 11.5 : 14, b.kind === "aleera_boss" ? 0.98 : -0.92, true);
       }
       if (this.stage === "act4_destroy_coils" && aliveCoils.length === 0) {
         this.stage = "act4_defeat_brides";
@@ -4766,22 +4945,24 @@ var __VanHelsing3DGame = (() => {
       this.aimTargetId = bestId;
     }
     updateGrappleAnchor() {
-      if (this.zone !== "paris_notre_dame" || this.grapple.active || this.grapple.cooldown > 0 || this.form === "werewolf") {
+      const canGrappleZone = this.zone === "paris_notre_dame" || this.zone === "transylvania_hub";
+      if (!canGrappleZone || this.grapple.active || this.grapple.cooldown > 0 || this.form === "werewolf") {
         this.activeGrappleAnchor = null;
         return;
       }
+      const anchors = this.zone === "paris_notre_dame" ? PARIS_GRAPPLE_ANCHORS : VILLAGE_GRAPPLE_ANCHORS;
       const horizFwdX = -Math.sin(this.yaw);
       const horizFwdZ = -Math.cos(this.yaw);
       let best = null;
       let bestScore = Infinity;
-      for (const a of PARIS_GRAPPLE_ANCHORS) {
+      for (const a of anchors) {
         const dx = a.landX - this.x;
         const dz = a.landZ - this.z;
         const dist = Math.hypot(dx, dz);
-        if (dist < 3.4 || dist > 26) continue;
+        if (dist < 3.4 || dist > 28) continue;
         const dot = clamp((dx * horizFwdX + dz * horizFwdZ) / dist, -1, 1);
         const angle = Math.acos(dot);
-        const score = angle * 3 + dist / 26 * 0.6;
+        const score = angle * 3 + dist / 28 * 0.6;
         if (score < bestScore) {
           bestScore = score;
           best = a;
@@ -4790,7 +4971,8 @@ var __VanHelsing3DGame = (() => {
       this.activeGrappleAnchor = best;
     }
     triggerGrapple() {
-      if (this.phase !== "explore" || this.zone !== "paris_notre_dame") return false;
+      if (this.phase !== "explore") return false;
+      if (this.zone !== "paris_notre_dame" && this.zone !== "transylvania_hub") return false;
       if (this.grapple.active || this.grapple.cooldown > 0) return false;
       this.updateGrappleAnchor();
       const anchor = this.activeGrappleAnchor;
@@ -5233,7 +5415,25 @@ var __VanHelsing3DGame = (() => {
       if (target.kind === "hyde_boss" && this.stage === "reach_belfry") {
         this.engageHyde();
       }
+      if ((target.kind === "marishka_boss" || target.kind === "aleera_boss" || target.kind === "verona_boss") && this.zone === "transylvania_hub" && this.stage === "act1_meet_anna") {
+        this.engageVillageBattle();
+      }
       target.hp = Math.max(0, target.hp - totalDmg);
+      if (this.zone === "transylvania_hub" && (target.kind === "aleera_boss" || target.kind === "verona_boss") && target.hp <= 45) {
+        target.alive = false;
+        target.visible = false;
+        target.hp = 0;
+        this.essence += 45;
+        this.pushEvent("vampire_screech", target.x, target.y, target.z);
+        this.spawnImpact(target.x, target.y + 1.2, target.z, 3.8, 16007006);
+        this.showToast(trFmt(this.locale, "toastBrideRetreat", { name: this.getTargetLabel(target) }));
+        return;
+      }
+      if (target.kind === "marishka_boss" && !target.enraged && target.hp > 0 && target.hp <= target.maxHp * 0.55) {
+        target.enraged = true;
+        this.pushEvent("vampire_screech", target.x, target.y, target.z);
+        this.spawnImpact(target.x, target.y, target.z, 4.5, 16007006);
+      }
       if (target.kind === "hyde_boss") {
         if (!target.enraged && target.hp > 0 && target.hp <= target.maxHp * 0.5) {
           target.enraged = true;
@@ -5287,6 +5487,14 @@ var __VanHelsing3DGame = (() => {
       this.spawnImpact(target.x, target.y + 1.2, target.z, 3.8, 16638023);
       if (target.kind === "marishka_boss") {
         this.hazardRings = [];
+        this.enemyProjectiles = [];
+        for (const b of this.targets) {
+          if (b.zone === "transylvania_hub" && (b.kind === "aleera_boss" || b.kind === "verona_boss") && b.alive) {
+            b.alive = false;
+            b.visible = false;
+            this.spawnImpact(b.x, b.y + 1.2, b.z, 3.5, 16007006);
+          }
+        }
         this.essence += 110;
         if (!this.completedActs.includes("act1_village")) this.completedActs.push("act1_village");
         this.stage = "act1_depart_windmill";
@@ -5410,7 +5618,7 @@ var __VanHelsing3DGame = (() => {
   }
   function drawGrappleIndicator(ctx, w, h, sim, renderer) {
     const anchor = sim.activeGrappleAnchor;
-    if (!anchor || sim.zone !== "paris_notre_dame") return;
+    if (!anchor || sim.zone !== "paris_notre_dame" && sim.zone !== "transylvania_hub") return;
     const proj = renderer.projectWorldToScreen(anchor.x, anchor.y + 0.55, anchor.z);
     if (!proj.inFront || proj.x < 40 || proj.x > w - 40 || proj.y < 60 || proj.y > h - 60) return;
     ctx.save();
@@ -35541,14 +35749,23 @@ void main() {
     body.add(gown, torso, head, eyeL, eyeR);
     const buildWing = (side) => {
       const wg = new Group();
-      wg.position.set(side * 0.25, 1.62, -0.14);
-      const panel = new Mesh(new BoxGeometry(1.75, 0.92, 0.05), wingMat);
-      panel.position.set(side * 0.88, 0.18, 0);
-      panel.rotation.z = side * 0.24;
-      const tip = new Mesh(new ConeGeometry(0.32, 0.9, 4), wingMat);
-      tip.position.set(side * 1.9, 0.45, 0);
-      tip.rotation.z = -side * 1.1;
-      wg.add(panel, tip);
+      wg.position.set(side * 0.24, 1.62, -0.14);
+      const sparMat = new MeshStandardMaterial({ color: 3872808, roughness: 0.55 });
+      const upperSpar = new Mesh(new CylinderGeometry(0.035, 0.05, 1.55, 6), sparMat);
+      upperSpar.rotation.z = -side * 1.15;
+      upperSpar.position.set(side * 0.72, 0.34, 0);
+      const outerSpar = new Mesh(new CylinderGeometry(0.025, 0.035, 1.25, 6), sparMat);
+      outerSpar.rotation.z = -side * 1.82;
+      outerSpar.position.set(side * 1.85, 0.42, 0);
+      const web1 = new Mesh(new ConeGeometry(0.75, 1.35, 3), wingMat);
+      web1.scale.set(1, 1, 0.08);
+      web1.rotation.z = side * 0.42;
+      web1.position.set(side * 0.82, -0.05, -0.03);
+      const web2 = new Mesh(new ConeGeometry(0.82, 1.48, 3), wingMat);
+      web2.scale.set(1, 1, 0.08);
+      web2.rotation.z = side * 0.85;
+      web2.position.set(side * 1.62, 0.06, -0.03);
+      wg.add(upperSpar, outerSpar, web1, web2);
       return wg;
     };
     const leftWing = buildWing(-1);
@@ -35772,6 +35989,145 @@ void main() {
     light.position.y = 2.6;
     group.add(plinth, tray, vial, beam, light);
     return { group, vial, beam };
+  }
+  function buildVillageWell() {
+    const g = new Group();
+    const stoneMat = new MeshStandardMaterial({ color: 6583435, roughness: 0.8 });
+    const oakMat = new MeshStandardMaterial({ color: 6042650, roughness: 0.78 });
+    const roofMat = new MeshStandardMaterial({ color: 2765122, roughness: 0.72 });
+    const ironMat = new MeshStandardMaterial({ color: 1976635, metalness: 0.85, roughness: 0.35 });
+    const waterMat = new MeshStandardMaterial({
+      color: 1981023,
+      emissive: 805486,
+      emissiveIntensity: 0.45,
+      roughness: 0.12,
+      metalness: 0.65
+    });
+    const ring = new Mesh(new CylinderGeometry(1.65, 1.82, 1.15, 16), stoneMat);
+    ring.position.y = 0.575;
+    const lip = new Mesh(new TorusGeometry(1.62, 0.18, 8, 18), stoneMat);
+    lip.rotation.x = Math.PI * 0.5;
+    lip.position.y = 1.15;
+    const water = new Mesh(new CircleGeometry(1.48, 16), waterMat);
+    water.rotation.x = -Math.PI * 0.5;
+    water.position.y = 0.96;
+    const postL = new Mesh(new BoxGeometry(0.18, 2.3, 0.18), oakMat);
+    postL.position.set(-1.35, 2.1, 0);
+    const postR = postL.clone();
+    postR.position.x = 1.35;
+    const axle = new Mesh(new CylinderGeometry(0.06, 0.06, 2.8, 8), ironMat);
+    axle.rotation.z = Math.PI * 0.5;
+    axle.position.y = 2.25;
+    const rope = new Mesh(new CylinderGeometry(0.025, 0.025, 0.9, 6), oakMat);
+    rope.position.y = 1.78;
+    const bucket = new Mesh(new CylinderGeometry(0.26, 0.2, 0.38, 10), oakMat);
+    bucket.position.y = 1.32;
+    const roof = new Mesh(new ConeGeometry(2.35, 1.45, 4), roofMat);
+    roof.rotation.y = Math.PI * 0.25;
+    roof.position.y = 3.72;
+    g.add(ring, lip, water, postL, postR, axle, rope, bucket, roof);
+    return g;
+  }
+  function buildGothicStreetLamp() {
+    const group = new Group();
+    const ironMat = new MeshStandardMaterial({ color: 1975344, metalness: 0.86, roughness: 0.34 });
+    const glowMat = new MeshBasicMaterial({ color: 16770206 });
+    const base = new Mesh(new CylinderGeometry(0.16, 0.34, 0.65, 8), ironMat);
+    base.position.y = 0.325;
+    const pole = new Mesh(new CylinderGeometry(0.065, 0.1, 4.4, 8), ironMat);
+    pole.position.y = 2.55;
+    const arm = new Mesh(new BoxGeometry(0.85, 0.08, 0.08), ironMat);
+    arm.position.set(0.36, 4.72, 0);
+    const cap = new Mesh(new ConeGeometry(0.32, 0.32, 6), ironMat);
+    cap.position.set(0.72, 4.62, 0);
+    const lantern = new Mesh(new CylinderGeometry(0.2, 0.15, 0.46, 6), glowMat);
+    lantern.position.set(0.72, 4.24, 0);
+    const light = new PointLight(16758861, 10.5, 18, 1.4);
+    light.position.set(0.72, 4.15, 0);
+    group.add(base, pole, arm, cap, lantern, light);
+    return { group, light };
+  }
+  function buildStagecoachRig() {
+    const g = new Group();
+    const bodyMat = new MeshStandardMaterial({ color: 2758678, roughness: 0.55, metalness: 0.25 });
+    const trimMat = new MeshStandardMaterial({ color: 14261036, metalness: 0.86, roughness: 0.26 });
+    const wheelMat = new MeshStandardMaterial({ color: 6042650, roughness: 0.78 });
+    const lampMat = new MeshBasicMaterial({ color: 16707722 });
+    const cabin = new Mesh(new BoxGeometry(4.2, 2.05, 2.2), bodyMat);
+    cabin.position.y = 1.95;
+    const roof = new Mesh(new BoxGeometry(4.4, 0.24, 2.35), bodyMat);
+    roof.position.y = 3.08;
+    const rack = new Mesh(new BoxGeometry(3.2, 0.32, 1.85), trimMat);
+    rack.position.y = 3.32;
+    const box = new Mesh(new BoxGeometry(1.1, 0.85, 1.8), bodyMat);
+    box.position.set(-2.5, 1.85, 0);
+    const winF = new Mesh(new PlaneGeometry(1.3, 0.9), lampMat);
+    winF.position.set(0, 2.15, -1.12);
+    winF.rotation.y = Math.PI;
+    const winB = winF.clone();
+    winB.position.z = 1.12;
+    winB.rotation.y = 0;
+    for (const [wx, wz, r] of [
+      [-1.7, -1.18, 0.76],
+      [-1.7, 1.18, 0.76],
+      [1.6, -1.18, 0.94],
+      [1.6, 1.18, 0.94]
+    ]) {
+      const tire = new Mesh(new TorusGeometry(r, 0.09, 8, 18), wheelMat);
+      tire.position.set(wx, r, wz);
+      const hub = new Mesh(new CylinderGeometry(0.16, 0.16, 0.22, 8), trimMat);
+      hub.rotation.x = Math.PI * 0.5;
+      hub.position.set(wx, r, wz);
+      g.add(tire, hub);
+    }
+    const lampL = new Mesh(new SphereGeometry(0.16, 8, 8), lampMat);
+    lampL.position.set(-2.3, 2.7, -0.95);
+    const lampR = lampL.clone();
+    lampR.position.z = 0.95;
+    const light = new PointLight(16763750, 9.5, 18, 1.4);
+    light.position.set(0, 3.2, -1.8);
+    g.add(cabin, roof, rack, box, winF, winB, lampL, lampR, light);
+    return g;
+  }
+  function buildMarketStall() {
+    const g = new Group();
+    const oakMat = new MeshStandardMaterial({ color: 6042650, roughness: 0.8 });
+    const awningMat = new MeshStandardMaterial({ color: 10033947, roughness: 0.82 });
+    const goldMat = new MeshStandardMaterial({ color: 15381256, metalness: 0.85, roughness: 0.26 });
+    const counter = new Mesh(new BoxGeometry(3.8, 1.05, 1.5), oakMat);
+    counter.position.y = 0.525;
+    for (const px of [-1.8, 1.8]) {
+      for (const pz of [-0.65, 0.65]) {
+        const post = new Mesh(new BoxGeometry(0.16, 2.9, 0.16), oakMat);
+        post.position.set(px, 1.45, pz);
+        g.add(post);
+      }
+    }
+    const awning = new Mesh(new BoxGeometry(4.2, 0.14, 2.2), awningMat);
+    awning.position.set(0, 2.95, 0.1);
+    awning.rotation.x = 0.22;
+    const trim = new Mesh(new BoxGeometry(4.24, 0.14, 0.14), goldMat);
+    trim.position.set(0, 2.7, 1.15);
+    const barrel = new Mesh(new CylinderGeometry(0.42, 0.42, 0.95, 12), oakMat);
+    barrel.position.set(2.35, 0.475, 0.2);
+    g.add(counter, awning, trim, barrel);
+    return g;
+  }
+  function buildCarpathianPine(scale = 1) {
+    const g = new Group();
+    g.scale.setScalar(scale);
+    const trunkMat = new MeshStandardMaterial({ color: 3876376, roughness: 0.9 });
+    const leafMat = new MeshStandardMaterial({ color: 1453354, roughness: 0.86 });
+    const trunk = new Mesh(new CylinderGeometry(0.22, 0.36, 2.2, 7), trunkMat);
+    trunk.position.y = 1.1;
+    const c1 = new Mesh(new ConeGeometry(2.1, 3.8, 8), leafMat);
+    c1.position.y = 3.4;
+    const c2 = new Mesh(new ConeGeometry(1.65, 3.3, 8), leafMat);
+    c2.position.y = 5.4;
+    const c3 = new Mesh(new ConeGeometry(1.1, 2.6, 8), leafMat);
+    c3.position.y = 7.1;
+    g.add(trunk, c1, c2, c3);
+    return g;
   }
 
   // van_helsing_game/ts/textures3d.ts
@@ -36309,6 +36665,70 @@ void main() {
     }
     return finalizeTexture(c, 1, 1);
   }
+  function createTimberPlasterTexture() {
+    const pair = makeCanvas(512, 512);
+    if (!pair) return null;
+    const [c, ctx] = pair;
+    ctx.fillStyle = "#484f5e";
+    ctx.fillRect(0, 360, 512, 152);
+    ctx.fillStyle = "#b7a994";
+    ctx.fillRect(0, 0, 512, 360);
+    for (let i = 0; i < 900; i += 1) {
+      const gx = i * 173 % 512;
+      const gy = i * 97 % 360;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(65, 52, 40, 0.08)" : "rgba(255, 248, 232, 0.06)";
+      ctx.fillRect(gx, gy, 5, 4);
+    }
+    ctx.fillStyle = "#2b1d14";
+    for (const y of [0, 172, 344]) ctx.fillRect(0, y, 512, 22);
+    for (const x of [0, 164, 336, 490]) ctx.fillRect(x, 0, 22, 366);
+    ctx.strokeStyle = "#2b1d14";
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(16, 180);
+    ctx.lineTo(164, 348);
+    ctx.moveTo(496, 180);
+    ctx.lineTo(352, 348);
+    ctx.stroke();
+    const drawWin = (wx, wy) => {
+      const g = ctx.createRadialGradient(wx + 44, wy + 52, 8, wx + 44, wy + 52, 68);
+      g.addColorStop(0, "#fff2b2");
+      g.addColorStop(0.55, "#f59e0b");
+      g.addColorStop(1, "#9a3412");
+      ctx.fillStyle = g;
+      ctx.fillRect(wx, wy, 88, 102);
+      ctx.strokeStyle = "#1c120d";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(wx, wy, 88, 102);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(wx + 44, wy);
+      ctx.lineTo(wx + 44, wy + 102);
+      ctx.moveTo(wx, wy + 51);
+      ctx.lineTo(wx + 88, wy + 51);
+      ctx.stroke();
+    };
+    drawWin(46, 44);
+    drawWin(214, 44);
+    drawWin(378, 44);
+    drawWin(214, 214);
+    ctx.strokeStyle = "rgba(12, 16, 24, 0.55)";
+    ctx.lineWidth = 4;
+    for (let y = 366; y < 512; y += 36) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(512, y);
+      ctx.stroke();
+      const off = y / 36 % 2 * 32;
+      for (let x = off; x < 512; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + 36);
+        ctx.stroke();
+      }
+    }
+    return finalizeTexture(c, 1, 1);
+  }
 
   // van_helsing_game/ts/viewmodel3d.ts
   var FirstPersonViewmodel3D = class {
@@ -36736,6 +37156,8 @@ void main() {
       this.dwergiRigs = [];
       this.broodRigs = [];
       this.coilVisuals = /* @__PURE__ */ new Map();
+      this.coilTetherLines = [];
+      this.windmillArcLine = null;
       this.bellSwing = 0;
       this.rainLines = null;
       this.rainVel = new Float32Array(0);
@@ -36892,14 +37314,14 @@ void main() {
       this.bladeMesh.rotation.x = Math.PI * 0.5;
       this.bladeMesh.visible = false;
       this.scene.add(this.bladeMesh);
-      const boulderGeom = new IcosahedronGeometry(0.55, 1);
-      const boulderMat = new MeshStandardMaterial({
-        color: 9077116,
-        emissive: 12730636,
-        emissiveIntensity: 0.5,
-        roughness: 0.85
-      });
+      const boulderGeom = new IcosahedronGeometry(0.48, 1);
       for (let i = 0; i < 8; i += 1) {
+        const boulderMat = new MeshStandardMaterial({
+          color: 9077116,
+          emissive: 12730636,
+          emissiveIntensity: 0.65,
+          roughness: 0.65
+        });
         const b = new Mesh(boulderGeom, boulderMat);
         b.visible = false;
         this.boulderMeshes.push(b);
@@ -37471,25 +37893,38 @@ void main() {
     buildPhase2Scenes() {
       const cobbleTex = createCobblestoneTexture();
       const stoneTex = createGothicStoneTexture(false);
-      const warmStoneTex = createGothicStoneTexture(true);
       const iceTex = createFrozenMirrorTexture();
       const bloodSkyTex = createBloodMoonSkyTexture();
       const stormSkyTex = createStormSkyDomeTexture();
       const clockDialTex = createClockDialTexture();
-      const warmWindowMat = new MeshBasicMaterial({ color: 16765565 });
+      const timberTex = createTimberPlasterTexture();
+      const lancetTex = createStainedLancetTexture();
       const darkStoneMat = new MeshStandardMaterial({ color: 5002858, map: stoneTex, roughness: 0.8 });
-      const villageWallMat = new MeshStandardMaterial({ color: 7035725, map: warmStoneTex, roughness: 0.78 });
-      const roofMat = new MeshStandardMaterial({ color: 2501693, roughness: 0.72 });
+      const timberWallMat = new MeshStandardMaterial({ color: 14208440, map: timberTex, roughness: 0.76 });
+      const roofMat = new MeshStandardMaterial({ color: 2238778, roughness: 0.7 });
+      const oakMat = new MeshStandardMaterial({ color: 4926230, roughness: 0.8 });
       const goldMat = new MeshStandardMaterial({ color: 15381256, metalness: 0.85, roughness: 0.24 });
       const villageFloor = new Mesh(
-        new PlaneGeometry(66, 62),
-        new MeshStandardMaterial({ color: 6451338, map: cobbleTex, roughness: 0.68, metalness: 0.12 })
+        new PlaneGeometry(72, 68),
+        new MeshStandardMaterial({ color: 6123148, map: cobbleTex, roughness: 0.62, metalness: 0.16 })
       );
       villageFloor.rotation.x = -Math.PI * 0.5;
       villageFloor.receiveShadow = true;
-      this.transylvaniaGroup.add(villageFloor);
+      const plazaRing = new Mesh(
+        new RingGeometry(4.4, 5.1, 32),
+        new MeshStandardMaterial({ color: 9148072, roughness: 0.68 })
+      );
+      plazaRing.rotation.x = -Math.PI * 0.5;
+      plazaRing.position.y = 0.03;
+      const plazaCross1 = new Mesh(
+        new PlaneGeometry(4.2, 46),
+        new MeshStandardMaterial({ color: 4938099, map: stoneTex, roughness: 0.65 })
+      );
+      plazaCross1.rotation.x = -Math.PI * 0.5;
+      plazaCross1.position.y = 0.02;
+      this.transylvaniaGroup.add(villageFloor, plazaRing, plazaCross1);
       const vSky = new Mesh(
-        new SphereGeometry(110, 22, 14),
+        new SphereGeometry(114, 24, 16),
         new MeshBasicMaterial({ map: stormSkyTex, side: BackSide, fog: false })
       );
       this.transylvaniaGroup.add(vSky);
@@ -37499,51 +37934,136 @@ void main() {
         const d = col.maxZ - col.minZ;
         const cx = (col.minX + col.maxX) * 0.5;
         const cz = (col.minZ + col.maxZ) * 0.5;
-        const body = new Mesh(new BoxGeometry(w, col.height, d), col.id === "village_well" ? darkStoneMat : villageWallMat);
+        if (col.id === "village_well") {
+          const well = buildVillageWell();
+          well.position.set(cx, 0, cz);
+          this.transylvaniaGroup.add(well);
+          continue;
+        }
+        if (col.id === "village_belltower_nw") {
+          const tower = new Mesh(new BoxGeometry(w, col.height, d), darkStoneMat);
+          tower.position.set(cx, col.height * 0.5, cz);
+          const spire = new Mesh(new ConeGeometry(Math.max(w, d) * 0.72, 8.5, 4), roofMat);
+          spire.rotation.y = Math.PI * 0.25;
+          spire.position.set(cx, col.height + 4.25, cz);
+          const crossV = new Mesh(new BoxGeometry(0.24, 2.2, 0.24), goldMat);
+          crossV.position.set(cx, col.height + 9.2, cz);
+          const crossH = new Mesh(new BoxGeometry(1.3, 0.24, 0.24), goldMat);
+          crossH.position.set(cx, col.height + 9.6, cz);
+          const belfryWin = new Mesh(
+            new PlaneGeometry(2.4, 4.4),
+            new MeshBasicMaterial({ map: lancetTex, color: 16772016 })
+          );
+          belfryWin.position.set(cx, col.height - 3.6, cz + d * 0.5 + 0.05);
+          const belfryBell = new Mesh(new ConeGeometry(0.95, 1.35, 12), goldMat);
+          belfryBell.position.set(cx, col.height - 2.6, cz + d * 0.5 + 0.35);
+          this.transylvaniaGroup.add(tower, spire, crossV, crossH, belfryWin, belfryBell);
+          continue;
+        }
+        const body = new Mesh(new BoxGeometry(w, col.height, d), timberWallMat);
         body.position.set(cx, col.height * 0.5, cz);
-        this.transylvaniaGroup.add(body);
-        if (col.height >= 6) {
-          const roof = new Mesh(new ConeGeometry(Math.max(w, d) * 0.74, 4.8, 4), roofMat);
-          roof.rotation.y = Math.PI * 0.25;
-          roof.position.set(cx, col.height + 2.4, cz);
-          this.transylvaniaGroup.add(roof);
-          const faceSign = cx < 0 ? 1 : -1;
-          for (const wy of [2.6, 5]) {
-            for (const wz of [-2.2, 2.2]) {
-              const win = new Mesh(new PlaneGeometry(1.15, 1.5), warmWindowMat);
-              win.position.set(cx + faceSign * (w * 0.5 + 0.04), wy, cz + wz);
-              win.rotation.y = faceSign > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-              this.transylvaniaGroup.add(win);
-            }
-          }
+        const cornice = new Mesh(new BoxGeometry(w + 0.6, 0.35, d + 0.6), oakMat);
+        cornice.position.set(cx, col.height, cz);
+        const roof = new Mesh(new ConeGeometry(Math.max(w, d) * 0.74, 5.2, 4), roofMat);
+        roof.rotation.y = Math.PI * 0.25;
+        roof.position.set(cx, col.height + 2.6, cz);
+        const chimney = new Mesh(new BoxGeometry(1.1, 3.6, 1.1), darkStoneMat);
+        chimney.position.set(cx + w * 0.24, col.height + 2.8, cz - d * 0.18);
+        this.transylvaniaGroup.add(body, cornice, roof, chimney);
+        if (col.id === "village_tavern_w") {
+          const arm = new Mesh(new BoxGeometry(1.8, 0.14, 0.14), oakMat);
+          arm.position.set(col.maxX + 0.85, 4.4, cz + 2.5);
+          const board = new Mesh(new BoxGeometry(1.1, 0.9, 0.1), goldMat);
+          board.position.set(col.maxX + 1.15, 3.85, cz + 2.5);
+          this.transylvaniaGroup.add(arm, board);
         }
       }
-      const workshopTent = new Mesh(new BoxGeometry(3.4, 2.8, 2.4), new MeshStandardMaterial({ color: 8138002, roughness: 0.8 }));
-      workshopTent.position.set(VILLAGE_CARL_WORKSHOP_POS.x - 1.4, 1.4, VILLAGE_CARL_WORKSHOP_POS.z);
-      const wsLight = new PointLight(16763750, 9, 16, 1.4);
+      for (const [lx, lz, rot] of [
+        [-8.5, 11, 0],
+        [8.5, 11, Math.PI],
+        [-12.5, -1.5, 0],
+        [12.5, -1.5, Math.PI],
+        [-8.5, -15, 0],
+        [8.5, -15, Math.PI]
+      ]) {
+        const lamp = buildGothicStreetLamp();
+        lamp.group.position.set(lx, 0, lz);
+        lamp.group.rotation.y = rot;
+        this.transylvaniaGroup.add(lamp.group);
+      }
+      const carlStall = buildMarketStall();
+      carlStall.position.set(VILLAGE_CARL_WORKSHOP_POS.x - 1.4, 0, VILLAGE_CARL_WORKSHOP_POS.z);
+      carlStall.rotation.y = Math.PI * 0.5;
+      const wsLight = new PointLight(16763750, 9.5, 16, 1.4);
       wsLight.position.set(VILLAGE_CARL_WORKSHOP_POS.x, 3, VILLAGE_CARL_WORKSHOP_POS.z);
-      const coachBody = new Mesh(new BoxGeometry(4.4, 2.4, 2.3), new MeshStandardMaterial({ color: 2497820, roughness: 0.65 }));
-      coachBody.position.set(VILLAGE_COACH_POS.x, 1.6, VILLAGE_COACH_POS.z + 1.8);
-      const coachLamp = new PointLight(16638023, 8.5, 16, 1.4);
-      coachLamp.position.set(VILLAGE_COACH_POS.x, 3.1, VILLAGE_COACH_POS.z + 0.6);
+      const eastStall = buildMarketStall();
+      eastStall.position.set(13.5, 0, 8.5);
+      eastStall.rotation.y = -Math.PI * 0.5;
+      const stagecoach = buildStagecoachRig();
+      stagecoach.position.set(VILLAGE_COACH_POS.x, 0, VILLAGE_COACH_POS.z + 2.4);
+      for (const [px, pz, sc] of [
+        [-26, 16, 1.2],
+        [-25, 8, 1],
+        [-27, -14, 1.35],
+        [-10, -27, 1.3],
+        [10, -27, 1.25],
+        [26, 16, 1.15],
+        [25, 8, 1.05],
+        [27, -14, 1.3],
+        [-18, 25, 1.15],
+        [18, 25, 1.2]
+      ]) {
+        const tree = buildCarpathianPine(sc);
+        tree.position.set(px, 0, pz);
+        this.transylvaniaGroup.add(tree);
+      }
+      const wallLowMat = new MeshStandardMaterial({ color: 3884119, map: stoneTex, roughness: 0.85 });
+      const northFenceL = new Mesh(new BoxGeometry(24, 1.8, 1), wallLowMat);
+      northFenceL.position.set(-16, 0.9, -27.5);
+      const northFenceR = northFenceL.clone();
+      northFenceR.position.x = 16;
+      const southFence = new Mesh(new BoxGeometry(58, 1.8, 1), wallLowMat);
+      southFence.position.set(0, 0.9, 27.6);
       this.transylvaniaGroup.add(
-        workshopTent,
+        carlStall,
         wsLight,
-        coachBody,
-        coachLamp,
+        eastStall,
+        stagecoach,
+        northFenceL,
+        northFenceR,
+        southFence,
         this.buildArchGate(2278750, VILLAGE_NORTH_GATE_POS.x, VILLAGE_NORTH_GATE_POS.z)
       );
-      for (const [bx, bz] of [[-7, -7], [7, -7], [-7, 9], [7, 9]]) {
-        const br = buildGothicBrazier();
-        br.group.position.set(bx, 0, bz);
-        this.transylvaniaGroup.add(br.group);
+      for (const c of VILLAGE_CRATE_SPAWNS) {
+        const crate = buildSupplyCrate();
+        crate.position.set(c.x, 0, c.z);
+        this.transylvaniaGroup.add(crate);
+        this.crateVisuals.set(c.id, crate);
       }
+      for (const a of VILLAGE_GRAPPLE_ANCHORS) {
+        const vis = buildGrappleAnchorVisual();
+        vis.group.position.set(a.x, a.y, a.z);
+        this.transylvaniaGroup.add(vis.group);
+        this.grappleVisuals.push({ id: a.id, group: vis.group, ringMat: vis.ringMat });
+      }
+      const wmSky = new Mesh(
+        new SphereGeometry(114, 24, 16),
+        new MeshBasicMaterial({ map: stormSkyTex, side: BackSide, fog: false })
+      );
+      this.windmillGroup.add(wmSky);
       const wmFloor = new Mesh(
-        new PlaneGeometry(54, 54),
-        new MeshStandardMaterial({ color: 4937838, map: cobbleTex, roughness: 0.72 })
+        new PlaneGeometry(58, 58),
+        new MeshStandardMaterial({ color: 4937838, map: cobbleTex, roughness: 0.68, metalness: 0.16 })
       );
       wmFloor.rotation.x = -Math.PI * 0.5;
-      this.windmillGroup.add(wmFloor);
+      const wmRoad = new Mesh(
+        new PlaneGeometry(4.8, 42),
+        new MeshStandardMaterial({ color: 3884892, map: stoneTex, roughness: 0.62 })
+      );
+      wmRoad.rotation.x = -Math.PI * 0.5;
+      wmRoad.position.y = 0.02;
+      this.windmillGroup.add(wmFloor, wmRoad);
+      const cyanGlowMat = new MeshBasicMaterial({ color: 8246268 });
       for (const col of WORLD_COLLIDERS) {
         if (col.zone !== "windmill_lab") continue;
         const w = col.maxX - col.minX;
@@ -37553,6 +38073,46 @@ void main() {
         const m = new Mesh(new BoxGeometry(w, col.height, d), darkStoneMat);
         m.position.set(cx, col.height * 0.5, cz);
         this.windmillGroup.add(m);
+        if (col.id.includes("windmill_pillar")) {
+          const cap = new Mesh(new CylinderGeometry(1.15, 1.35, 0.45, 10), goldMat);
+          cap.position.set(cx, col.height + 0.22, cz);
+          const coilRing = new Mesh(new TorusGeometry(0.85, 0.11, 8, 18), goldMat);
+          coilRing.rotation.x = Math.PI * 0.5;
+          coilRing.position.set(cx, col.height + 0.9, cz);
+          const orb = new Mesh(new OctahedronGeometry(0.45, 1), cyanGlowMat);
+          orb.position.set(cx, col.height + 1.55, cz);
+          const pl = new PointLight(3718648, 6.5, 15, 1.4);
+          pl.position.set(cx, col.height + 1.7, cz);
+          this.windmillGroup.add(cap, coilRing, orb, pl);
+        } else if (col.id === "windmill_tower") {
+          for (const wy of [5.8, 9.6]) {
+            const labWin = new Mesh(new PlaneGeometry(2.1, 3.2), new MeshBasicMaterial({ map: lancetTex, color: 12251903 }));
+            labWin.position.set(cx, wy, col.maxZ + 0.06);
+            this.windmillGroup.add(labWin);
+          }
+          const archDoor = new Mesh(new BoxGeometry(3.8, 4.4, 0.3), oakMat);
+          archDoor.position.set(cx, 2.2, col.maxZ + 0.12);
+          this.windmillGroup.add(archDoor);
+        }
+      }
+      const arcPts = [
+        new Vector3(-12.6, 7.75, -0.6),
+        new Vector3(-6.4, 10.4, -9.2),
+        new Vector3(0, 14.5, -18),
+        new Vector3(6.4, 10.4, -9.2),
+        new Vector3(12.6, 7.75, -0.6)
+      ];
+      this.windmillArcLine = new Line(
+        new BufferGeometry().setFromPoints(arcPts),
+        new LineBasicMaterial({ color: 8246268, transparent: true, opacity: 0.85 })
+      );
+      this.windmillGroup.add(this.windmillArcLine);
+      for (const sx of [WINDMILL_SWITCH_1_POS.x, WINDMILL_SWITCH_2_POS.x]) {
+        const conduit = new Mesh(new PlaneGeometry(0.42, 8.8), cyanGlowMat);
+        conduit.rotation.x = -Math.PI * 0.5;
+        conduit.rotation.z = sx < 0 ? -0.68 : 0.68;
+        conduit.position.set(sx * 0.5, 0.04, -13.5);
+        this.windmillGroup.add(conduit);
       }
       this.windmillBlades = new Group();
       this.windmillBlades.position.set(0, 11.5, -17.8);
@@ -37584,23 +38144,55 @@ void main() {
       const buildDynamo = (x, z, mat) => {
         const g = new Group();
         g.position.set(x, 0, z);
-        const ped = new Mesh(new BoxGeometry(1.1, 1.4, 1.1), goldMat);
+        const ped = new Mesh(new CylinderGeometry(0.75, 0.95, 1.4, 10), goldMat);
         ped.position.y = 0.7;
-        const orb = new Mesh(new OctahedronGeometry(0.45, 0), mat);
+        const ring = new Mesh(new TorusGeometry(0.68, 0.07, 6, 16), mat);
+        ring.position.y = 1.95;
+        const orb = new Mesh(new OctahedronGeometry(0.42, 0), mat);
         orb.position.y = 1.95;
-        const l = new PointLight(3718648, 8, 14, 1.4);
+        const l = new PointLight(3718648, 8.5, 14, 1.4);
         l.position.y = 2.2;
-        g.add(ped, orb, l);
+        g.add(ped, ring, orb, l);
         return g;
       };
+      for (const [bx, bz] of [[-7.2, 13.5], [7.2, 13.5], [-16.5, -12], [16.5, -12]]) {
+        const br = buildGothicBrazier();
+        br.group.position.set(bx, 0, bz);
+        this.windmillGroup.add(br.group);
+      }
+      for (const [px, pz, sc] of [
+        [-23, 18, 1.2],
+        [-24, 4, 1.3],
+        [-22, -16, 1.35],
+        [-13, -23, 1.25],
+        [13, -23, 1.25],
+        [22, -16, 1.35],
+        [24, 4, 1.3],
+        [23, 18, 1.2]
+      ]) {
+        const pine = buildCarpathianPine(sc);
+        pine.position.set(px, 0, pz);
+        this.windmillGroup.add(pine);
+      }
+      for (const c of WINDMILL_CRATE_SPAWNS) {
+        const crate = buildSupplyCrate();
+        crate.position.set(c.x, 0, c.z);
+        this.windmillGroup.add(crate);
+        this.crateVisuals.set(c.id, crate);
+      }
       this.windmillGroup.add(
         buildDynamo(WINDMILL_SWITCH_1_POS.x, WINDMILL_SWITCH_1_POS.z, this.dynamoSwitch1Mat),
         buildDynamo(WINDMILL_SWITCH_2_POS.x, WINDMILL_SWITCH_2_POS.z, this.dynamoSwitch2Mat),
         this.buildArchGate(2278750, WINDMILL_EXIT_POS.x, WINDMILL_EXIT_POS.z)
       );
+      const gorgeSky = new Mesh(
+        new SphereGeometry(114, 24, 16),
+        new MeshBasicMaterial({ map: stormSkyTex, side: BackSide, fog: false })
+      );
+      this.carriageGroup.add(gorgeSky);
       const gorgeFloor = new Mesh(
         new PlaneGeometry(62, 34),
-        new MeshStandardMaterial({ color: 4674921, map: cobbleTex, roughness: 0.74 })
+        new MeshStandardMaterial({ color: 4674921, map: cobbleTex, roughness: 0.72, metalness: 0.14 })
       );
       gorgeFloor.rotation.x = -Math.PI * 0.5;
       this.carriageGroup.add(gorgeFloor);
@@ -37610,20 +38202,102 @@ void main() {
         const d = col.maxZ - col.minZ;
         const cx = (col.minX + col.maxX) * 0.5;
         const cz = (col.minZ + col.maxZ) * 0.5;
-        const mat = col.id === "carriage_coach_body" ? new MeshStandardMaterial({ color: 4528658, roughness: 0.6 }) : darkStoneMat;
-        const m = new Mesh(new BoxGeometry(w, col.height, d), mat);
-        m.position.set(cx, col.height * 0.5, cz);
-        this.carriageGroup.add(m);
+        if (col.id === "carriage_coach_body") {
+          const armoredCoach = buildStagecoachRig();
+          armoredCoach.scale.set(1.22, 1.15, 1.25);
+          armoredCoach.position.set(cx, 0, cz);
+          this.carriageGroup.add(armoredCoach);
+          continue;
+        }
+        const pillar = new Mesh(new BoxGeometry(w, col.height, d), darkStoneMat);
+        pillar.position.set(cx, col.height * 0.5, cz);
+        const cap = new Mesh(new BoxGeometry(w + 0.5, 0.4, d + 0.5), goldMat);
+        cap.position.set(cx, col.height + 0.2, cz);
+        const garg = buildRooftopGargoyle();
+        garg.position.set(cx, col.height + 0.4, cz);
+        garg.rotation.y = cx < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        this.carriageGroup.add(pillar, cap, garg);
       }
-      const coachLight = new PointLight(16758861, 10, 22, 1.3);
-      coachLight.position.set(CARRIAGE_COACH_POS.x, 4.2, CARRIAGE_COACH_POS.z + 2.5);
+      for (const sideZ of [-15.8, 15.8]) {
+        const parapet = new Mesh(new BoxGeometry(60, 1.55, 1.1), wallLowMat);
+        parapet.position.set(0, 0.78, sideZ);
+        this.carriageGroup.add(parapet);
+      }
+      for (const [lx, lz, rot] of [
+        [-18, -14.2, Math.PI * 0.5],
+        [0, -14.2, Math.PI * 0.5],
+        [18, -14.2, Math.PI * 0.5],
+        [-18, 14.2, -Math.PI * 0.5],
+        [18, 14.2, -Math.PI * 0.5]
+      ]) {
+        const lamp = buildGothicStreetLamp();
+        lamp.group.position.set(lx, 0, lz);
+        lamp.group.rotation.y = rot;
+        this.carriageGroup.add(lamp.group);
+      }
+      for (const [px, pz, sc] of [
+        [-26, -19, 1.5],
+        [-14, -20, 1.4],
+        [14, -20, 1.45],
+        [26, -19, 1.5],
+        [-26, 19, 1.45],
+        [26, 19, 1.45],
+        [-29, 0, 1.35],
+        [29, 0, 1.35]
+      ]) {
+        const tree = buildCarpathianPine(sc);
+        tree.position.set(px, 0, pz);
+        this.carriageGroup.add(tree);
+      }
+      for (const c of CARRIAGE_CRATE_SPAWNS) {
+        const crate = buildSupplyCrate();
+        crate.position.set(c.x, 0, c.z);
+        this.carriageGroup.add(crate);
+        this.crateVisuals.set(c.id, crate);
+      }
+      const coachLight = new PointLight(16758861, 9.5, 22, 1.3);
+      coachLight.position.set(CARRIAGE_COACH_POS.x, 4.4, CARRIAGE_COACH_POS.z + 2.8);
       this.carriageGroup.add(coachLight, this.buildArchGate(3718648, CARRIAGE_EXIT_POS.x, CARRIAGE_EXIT_POS.z));
+      const iceSky = new Mesh(
+        new SphereGeometry(114, 24, 16),
+        new MeshBasicMaterial({ map: stormSkyTex, side: BackSide, fog: false })
+      );
+      this.castleGalleryGroup.add(iceSky);
       const iceFloor = new Mesh(
         new PlaneGeometry(60, 52),
-        new MeshStandardMaterial({ color: 6588592, map: stoneTex, roughness: 0.25, metalness: 0.35 })
+        new MeshStandardMaterial({ color: 6588592, map: stoneTex, roughness: 0.24, metalness: 0.36 })
       );
       iceFloor.rotation.x = -Math.PI * 0.5;
       this.castleGalleryGroup.add(iceFloor);
+      for (const az of [-18, -9, 0, 9, 18]) {
+        const arch = new Mesh(new TorusGeometry(27.5, 0.72, 8, 30, Math.PI), darkStoneMat);
+        arch.position.set(0, 7.2, az);
+        arch.scale.set(1, 0.45, 1);
+        this.castleGalleryGroup.add(arch);
+      }
+      for (const side of [-1, 1]) {
+        const sideWall = new Mesh(new BoxGeometry(1.4, 13.5, 52), darkStoneMat);
+        sideWall.position.set(side * 28.8, 6.75, 0);
+        this.castleGalleryGroup.add(sideWall);
+        for (const wz of [-14, -4, 6, 14]) {
+          const iceWin = new Mesh(
+            new PlaneGeometry(2.8, 6.4),
+            new MeshBasicMaterial({ map: lancetTex, color: 12248829 })
+          );
+          iceWin.position.set(side * 27.95, 6.6, wz);
+          iceWin.rotation.y = side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+          this.castleGalleryGroup.add(iceWin);
+        }
+      }
+      const iceCrystalMat = new MeshStandardMaterial({
+        color: 8246268,
+        emissive: 165063,
+        emissiveIntensity: 0.72,
+        roughness: 0.14,
+        metalness: 0.35,
+        transparent: true,
+        opacity: 0.86
+      });
       for (const col of WORLD_COLLIDERS) {
         if (col.zone !== "castle_gallery") continue;
         const w = col.maxX - col.minX;
@@ -37632,16 +38306,24 @@ void main() {
         const cz = (col.minZ + col.maxZ) * 0.5;
         const m = new Mesh(new BoxGeometry(w, col.height, d), darkStoneMat);
         m.position.set(cx, col.height * 0.5, cz);
-        this.castleGalleryGroup.add(m);
+        const cap = new Mesh(new BoxGeometry(w + 0.5, 0.45, d + 0.5), goldMat);
+        cap.position.set(cx, col.height, cz);
+        const crystal = new Mesh(new ConeGeometry(0.95, 3.2, 6), iceCrystalMat);
+        crystal.position.set(cx + (cx < 0 ? 1.5 : -1.5), 1.6, cz);
+        crystal.rotation.z = cx < 0 ? -0.24 : 0.24;
+        this.castleGalleryGroup.add(m, cap, crystal);
       }
+      const portalFrame = new Mesh(new BoxGeometry(8.8, 8.6, 0.55), goldMat);
+      portalFrame.position.set(CASTLE_PORTAL_POS.x, 4.3, CASTLE_PORTAL_POS.z + 2.05);
       this.icePortalMesh = new Mesh(
         new CircleGeometry(3.8, 28),
         new MeshBasicMaterial({ map: iceTex, side: DoubleSide })
       );
-      this.icePortalMesh.position.set(CASTLE_PORTAL_POS.x, 4, CASTLE_PORTAL_POS.z + 1.8);
-      const iceLight = new PointLight(3718648, 12, 24, 1.3);
-      iceLight.position.set(CASTLE_PORTAL_POS.x, 4.2, CASTLE_PORTAL_POS.z - 1.5);
+      this.icePortalMesh.position.set(CASTLE_PORTAL_POS.x, 4.3, CASTLE_PORTAL_POS.z + 1.68);
+      const iceLight = new PointLight(3718648, 12, 26, 1.3);
+      iceLight.position.set(CASTLE_PORTAL_POS.x, 4.5, CASTLE_PORTAL_POS.z - 1.5);
       this.castleGalleryGroup.add(
+        portalFrame,
         this.icePortalMesh,
         iceLight,
         this.buildArchGate(16007006, CASTLE_SPIRE_GATE_POS.x, CASTLE_SPIRE_GATE_POS.z)
@@ -37651,6 +38333,27 @@ void main() {
         coil.group.position.set(c.x, 0, c.z);
         this.castleGalleryGroup.add(coil.group);
         this.coilVisuals.set(c.id, coil);
+      }
+      for (let i = 0; i < 3; i += 1) {
+        const geom = new BufferGeometry().setFromPoints([new Vector3(), new Vector3()]);
+        const line = new Line(
+          geom,
+          new LineBasicMaterial({ color: 8246268, transparent: true, opacity: 0.9 })
+        );
+        line.visible = false;
+        this.castleGalleryGroup.add(line);
+        this.coilTetherLines.push(line);
+      }
+      for (const [bx, bz] of [[-12, 13], [12, 13], [-16, -15], [16, -15]]) {
+        const br = buildGothicBrazier();
+        br.group.position.set(bx, 0, bz);
+        this.castleGalleryGroup.add(br.group);
+      }
+      for (const c of CASTLE_CRATE_SPAWNS) {
+        const crate = buildSupplyCrate();
+        crate.position.set(c.x, 0, c.z);
+        this.castleGalleryGroup.add(crate);
+        this.crateVisuals.set(c.id, crate);
       }
       this.bloodSkyDome = new Mesh(
         new SphereGeometry(118, 28, 18),
@@ -37670,6 +38373,13 @@ void main() {
       ritualRing.rotation.x = -Math.PI * 0.5;
       ritualRing.position.y = 0.04;
       this.draculaSpireGroup.add(spireFloor, ritualRing);
+      for (let i = 0; i < 24; i += 1) {
+        const a = i / 24 * Math.PI * 2;
+        const merlon = new Mesh(new BoxGeometry(2.1, 2.2, 1.1), darkStoneMat);
+        merlon.position.set(Math.cos(a) * 24.8, 1.1, Math.sin(a) * 24.8);
+        merlon.rotation.y = -a + Math.PI * 0.5;
+        this.draculaSpireGroup.add(merlon);
+      }
       for (const col of WORLD_COLLIDERS) {
         if (col.zone !== "dracula_spire") continue;
         const w = col.maxX - col.minX;
@@ -37678,7 +38388,12 @@ void main() {
         const cz = (col.minZ + col.maxZ) * 0.5;
         const m = new Mesh(new BoxGeometry(w, col.height, d), darkStoneMat);
         m.position.set(cx, col.height * 0.5, cz);
-        this.draculaSpireGroup.add(m);
+        const cap = new Mesh(new BoxGeometry(w + 0.55, 0.45, d + 0.55), goldMat);
+        cap.position.set(cx, col.height + 0.22, cz);
+        const garg = buildRooftopGargoyle();
+        garg.position.set(cx, col.height + 0.45, cz);
+        garg.rotation.y = Math.atan2(-cx, -cz);
+        this.draculaSpireGroup.add(m, cap, garg);
       }
       const clockTowerBody = new Mesh(new BoxGeometry(11.5, 24, 5.2), darkStoneMat);
       clockTowerBody.position.set(0, 12, -25.8);
@@ -38180,18 +38895,41 @@ void main() {
       if (this.windmillBlades && sim.zone === "windmill_lab") {
         this.windmillBlades.rotation.z -= dt * (sim.monsterAwakened ? 1.4 : 0.45);
       }
+      if (this.windmillArcLine && sim.zone === "windmill_lab") {
+        this.windmillArcLine.visible = sim.monsterAwakened || Math.sin(sim.elapsed * 18) > -0.25;
+        this.windmillArcLine.material.color.setHex(
+          sim.monsterAwakened ? 4906624 : 8246268
+        );
+      }
       if (this.dynamoSwitch1Mat) this.dynamoSwitch1Mat.color.setHex(sim.dynamo1On ? 4906624 : 3718648);
       if (this.dynamoSwitch2Mat) this.dynamoSwitch2Mat.color.setHex(sim.dynamo2On ? 4906624 : 3718648);
       if (this.icePortalMesh && sim.zone === "castle_gallery") {
         this.icePortalMesh.rotation.z += dt * 0.5;
       }
-      const syncBride = (id, rig) => {
-        const t = sim.findTarget(id);
-        if (t && t.zone === sim.zone && t.alive && t.visible) {
+      for (const [id, mesh] of this.crateVisuals) {
+        const target = sim.findTarget(id);
+        if (target && target.zone === sim.zone && target.alive) {
+          mesh.visible = true;
+          mesh.rotation.z = target.hitFlash * 0.16;
+        } else {
+          mesh.visible = false;
+        }
+      }
+      const activeAnchorId = sim.activeGrappleAnchor?.id ?? null;
+      for (const gv of this.grappleVisuals) {
+        gv.group.lookAt(this.camera.position);
+        const isActive = gv.id === activeAnchorId;
+        gv.group.scale.setScalar(isActive ? 1.24 + Math.sin(sim.elapsed * 9) * 0.12 : 0.85);
+        gv.ringMat.color.setHex(isActive ? 16638023 : 3718648);
+        gv.ringMat.opacity = isActive ? 0.95 : 0.48;
+      }
+      const syncBrideByKind = (kind, rig) => {
+        const t = sim.targets.find((cand) => cand.zone === sim.zone && cand.kind === kind && cand.alive && cand.visible);
+        if (t) {
           rig.root.visible = true;
           rig.root.position.set(t.x, t.y, t.z);
           rig.root.rotation.y = Math.atan2(sim.x - t.x, sim.z - t.z);
-          const flap = t.groundedTimer > 0 ? 0.12 : Math.sin(sim.elapsed * 11) * 0.58;
+          const flap = t.groundedTimer > 0 ? 0.12 : Math.sin(sim.elapsed * 11 + t.orbitAngle) * 0.58;
           rig.leftWing.rotation.y = flap;
           rig.rightWing.rotation.y = -flap;
           rig.body.rotation.z = t.hitFlash * 0.28;
@@ -38199,9 +38937,9 @@ void main() {
           rig.root.visible = false;
         }
       };
-      syncBride("act1_marishka", this.marishkaRig);
-      syncBride("act4_aleera", this.aleeraRig);
-      syncBride("act4_verona", this.veronaRig);
+      syncBrideByKind("marishka_boss", this.marishkaRig);
+      syncBrideByKind("aleera_boss", this.aleeraRig);
+      syncBrideByKind("verona_boss", this.veronaRig);
       const dwergis = sim.targets.filter((t) => t.zone === sim.zone && t.kind === "dwergi" && t.alive);
       for (let i = 0; i < this.dwergiRigs.length; i += 1) {
         const d = dwergis[i];
@@ -38242,13 +38980,30 @@ void main() {
       } else {
         this.velkanRig.root.visible = false;
       }
+      const castleBrides = sim.targets.filter(
+        (t) => t.zone === "castle_gallery" && (t.kind === "aleera_boss" || t.kind === "verona_boss") && t.alive
+      );
+      let tetherIdx = 0;
       for (const [cid, cv] of this.coilVisuals) {
         const coil = sim.findTarget(cid);
         const alive = Boolean(coil && coil.zone === sim.zone && coil.alive);
         cv.group.visible = alive;
-        if (alive) {
+        const line = this.coilTetherLines[tetherIdx++];
+        if (alive && coil) {
           cv.orb.rotation.y += dt * 3;
           cv.light.intensity = 10 + Math.sin(sim.elapsed * 14) * 3;
+          if (line && castleBrides.length > 0) {
+            const targetBride = castleBrides[tetherIdx % castleBrides.length];
+            line.visible = true;
+            const posAttr = line.geometry.getAttribute("position");
+            posAttr.setXYZ(0, coil.x, 4.05, coil.z);
+            posAttr.setXYZ(1, targetBride.x, targetBride.y + 1.4, targetBride.z);
+            posAttr.needsUpdate = true;
+          } else if (line) {
+            line.visible = false;
+          }
+        } else if (line) {
+          line.visible = false;
         }
       }
       if (this.bloodSkyDome && sim.zone === "dracula_spire") {
@@ -38324,6 +39079,16 @@ void main() {
           m.position.set(b.x, b.y, b.z);
           m.rotation.x += dt * 6;
           m.rotation.y += dt * 4;
+          const mat = m.material;
+          if (b.colorHex) {
+            mat.color.setHex(b.colorHex);
+            mat.emissive.setHex(b.colorHex);
+            mat.emissiveIntensity = 1.1;
+          } else {
+            mat.color.setHex(9077116);
+            mat.emissive.setHex(12730636);
+            mat.emissiveIntensity = 0.55;
+          }
         } else {
           m.visible = false;
         }
@@ -39645,7 +40410,7 @@ void main() {
         if (sim.form === "werewolf") {
           touchGrapple.hidden = false;
           touchGrapple.textContent = tr(loc, "touchHowl");
-        } else if (sim.zone === "paris_notre_dame" && sim.activeGrappleAnchor) {
+        } else if ((sim.zone === "paris_notre_dame" || sim.zone === "transylvania_hub") && sim.activeGrappleAnchor) {
           touchGrapple.hidden = false;
           touchGrapple.textContent = tr(loc, "touchGrapple");
         } else if (sim.unlockedWeapons.includes("sunlight_bomb")) {

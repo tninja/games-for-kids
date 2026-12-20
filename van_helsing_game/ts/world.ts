@@ -136,15 +136,39 @@ export const VILLAGE_CARL_WORKSHOP_POS = { x: -10.0, z: 4.0 };
 export const VILLAGE_COACH_POS = { x: 0, z: 19.5 };
 export const VILLAGE_NORTH_GATE_POS = { x: 0, z: -24.0 };
 
+export const VILLAGE_GRAPPLE_ANCHORS: readonly GrappleAnchor[] = [
+  { id: "v_grapple_tavern", zone: "transylvania_hub", x: -15.5, y: 6.2, z: -6.0, landX: -12.0, landZ: -5.5 },
+  { id: "v_grapple_cottage", zone: "transylvania_hub", x: 15.5, y: 6.0, z: -5.0, landX: 12.0, landZ: -4.5 },
+  { id: "v_grapple_belltower", zone: "transylvania_hub", x: -14.0, y: 8.6, z: -16.0, landX: -10.5, landZ: -12.5 },
+  { id: "v_grapple_manor", zone: "transylvania_hub", x: 14.0, y: 7.4, z: -16.0, landX: 10.5, landZ: -12.5 }
+];
+
+export const VILLAGE_CRATE_SPAWNS: readonly { id: string; x: number; z: number }[] = [
+  { id: "village_crate_1", x: -6.4, z: 6.5 },
+  { id: "village_crate_2", x: 6.8, z: 6.5 },
+  { id: "village_crate_3", x: -10.5, z: -10.0 },
+  { id: "village_crate_4", x: 10.5, z: -10.0 }
+];
+
 // Act 2 Frankenstein Windmill & Lab landmarks
 export const WINDMILL_SWITCH_1_POS = { x: -7.5, z: -10.5 };
 export const WINDMILL_SWITCH_2_POS = { x: 7.5, z: -10.5 };
 export const WINDMILL_MONSTER_POS = { x: 0, z: -16.5 };
 export const WINDMILL_EXIT_POS = { x: 0, z: 21.5 };
+export const WINDMILL_CRATE_SPAWNS: readonly { id: string; x: number; z: number }[] = [
+  { id: "windmill_crate_1", x: -6.2, z: 8.2 },
+  { id: "windmill_crate_2", x: 6.2, z: 8.2 },
+  { id: "windmill_crate_3", x: 0, z: -4.5 }
+];
 
 // Act 3 Midnight Carriage & Crypt landmarks
 export const CARRIAGE_COACH_POS = { x: 0, z: 0 };
 export const CARRIAGE_EXIT_POS = { x: 0, z: -12.8 };
+export const CARRIAGE_CRATE_SPAWNS: readonly { id: string; x: number; z: number }[] = [
+  { id: "carriage_crate_1", x: -8.5, z: 4.5 },
+  { id: "carriage_crate_2", x: 8.5, z: 4.5 },
+  { id: "carriage_crate_3", x: 0, z: -6.0 }
+];
 
 // Act 4 Ice Mirror Portal & Castle Gallery landmarks
 export const CASTLE_PORTAL_POS = { x: 0, z: 21.0 };
@@ -154,6 +178,11 @@ export const CASTLE_COIL_POSITIONS: readonly { id: string; x: number; y: number;
   { id: "castle_coil_3", x: 0, y: 2.8, z: -16.5 }
 ];
 export const CASTLE_SPIRE_GATE_POS = { x: 0, z: -21.2 };
+export const CASTLE_CRATE_SPAWNS: readonly { id: string; x: number; z: number }[] = [
+  { id: "castle_crate_1", x: -7.5, z: 10.0 },
+  { id: "castle_crate_2", x: 7.5, z: 10.0 },
+  { id: "castle_crate_3", x: 0, z: -6.5 }
+];
 
 // Act 5 Castle Dracula Moonlit Spire landmarks
 export const SPIRE_DRACULA_SPAWN = { x: 0, y: 0, z: -10.0 };

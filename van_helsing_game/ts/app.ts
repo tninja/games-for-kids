@@ -1337,7 +1337,7 @@ export class VanHelsingApp {
       if (sim.form === "werewolf") {
         touchGrapple.hidden = false;
         touchGrapple.textContent = tr(loc, "touchHowl");
-      } else if (sim.zone === "paris_notre_dame" && sim.activeGrappleAnchor) {
+      } else if ((sim.zone === "paris_notre_dame" || sim.zone === "transylvania_hub") && sim.activeGrappleAnchor) {
         touchGrapple.hidden = false;
         touchGrapple.textContent = tr(loc, "touchGrapple");
       } else if (sim.unlockedWeapons.includes("sunlight_bomb")) {

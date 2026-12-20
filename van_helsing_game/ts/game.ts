@@ -41,8 +41,10 @@ import type {
 } from "./types";
 import {
   ADS_BLEND_DURATION,
+  CARRIAGE_CRATE_SPAWNS,
   CARRIAGE_EXIT_POS,
   CASTLE_COIL_POSITIONS,
+  CASTLE_CRATE_SPAWNS,
   CASTLE_SPIRE_GATE_POS,
   EYE_HEIGHT_HUMAN,
   EYE_HEIGHT_WOLF,
@@ -69,10 +71,13 @@ import {
   VILLAGE_ANNA_POS,
   VILLAGE_CARL_WORKSHOP_POS,
   VILLAGE_COACH_POS,
+  VILLAGE_CRATE_SPAWNS,
+  VILLAGE_GRAPPLE_ANCHORS,
   VILLAGE_NORTH_GATE_POS,
   WEAPON_ORDER,
   WEAPON_RACKS,
   WEAPON_SPECS,
+  WINDMILL_CRATE_SPAWNS,
   WINDMILL_EXIT_POS,
   WINDMILL_MONSTER_POS,
   WINDMILL_SWITCH_1_POS,
@@ -620,7 +625,7 @@ export class VanHelsingSimulation {
 
     if (this.zone === "windmill_lab") {
       if (this.stage === "act2_clear_windmill") {
-        const enemy = this.targets.find((t) => t.zone === "windmill_lab" && t.alive);
+        const enemy = this.targets.find((t) => t.zone === "windmill_lab" && t.kind !== "supply_crate" && t.alive);
         if (enemy) return { x: enemy.x, y: enemy.y + 2.4, z: enemy.z, label: this.getTargetLabel(enemy), tag: trFmt(this.locale, "wpHydeTag"), colorHex: 0xef4444 };
       }
       if (this.stage === "act2_wake_monster") {
@@ -635,7 +640,7 @@ export class VanHelsingSimulation {
 
     if (this.zone === "carriage_crypt") {
       if (this.stage === "act3_defend_carriage" || this.stage === "act3_velkan_ambush") {
-        const enemy = this.targets.find((t) => t.zone === "carriage_crypt" && t.alive && t.visible);
+        const enemy = this.targets.find((t) => t.zone === "carriage_crypt" && t.kind !== "supply_crate" && t.alive && t.visible);
         if (enemy) return { x: enemy.x, y: enemy.y + 2.0, z: enemy.z, label: this.getTargetLabel(enemy), tag: trFmt(this.locale, "wpMarishkaTag"), colorHex: 0xef4444 };
       }
       if (this.stage === "act3_depart_castle") {
@@ -844,24 +849,66 @@ export class VanHelsingSimulation {
       { id: "anna", zone: "transylvania_hub", x: VILLAGE_ANNA_POS.x, y: 0, z: VILLAGE_ANNA_POS.z, yaw: 0, visible: true, fireCooldown: 1.4 },
       { id: "carl", zone: "transylvania_hub", x: VILLAGE_CARL_WORKSHOP_POS.x, y: 0, z: VILLAGE_CARL_WORKSHOP_POS.z, yaw: 0.8, visible: true, fireCooldown: 99 }
     ];
+    const crates = VILLAGE_CRATE_SPAWNS.map((c) =>
+      makeTarget({
+        id: c.id,
+        zone: "transylvania_hub",
+        kind: "supply_crate",
+        x: c.x,
+        y: 0.72,
+        z: c.z,
+        radius: 0.95,
+        hp: 24,
+        hydeState: "perched"
+      })
+    );
     this.targets = includeBoss
       ? [
           makeTarget({
             id: "act1_marishka",
             zone: "transylvania_hub",
             kind: "marishka_boss",
-            x: 0,
-            y: 9.0,
-            z: -10.0,
+            x: 0.0,
+            y: 8.6,
+            z: -8.0,
             radius: 1.55,
             hp: 320,
-            baseAltitude: 9.0,
-            orbitAngle: 0,
+            baseAltitude: 8.4,
+            orbitAngle: 0.35,
             hydeState: "orbit_high",
-            stateTimer: 2.2
-          })
+            stateTimer: 1.5
+          }),
+          makeTarget({
+            id: "act1_aleera",
+            zone: "transylvania_hub",
+            kind: "aleera_boss",
+            x: -11.0,
+            y: 7.4,
+            z: -5.0,
+            radius: 1.45,
+            hp: 240,
+            baseAltitude: 7.4,
+            orbitAngle: 2.35,
+            hydeState: "orbit_high",
+            stateTimer: 2.1
+          }),
+          makeTarget({
+            id: "act1_verona",
+            zone: "transylvania_hub",
+            kind: "verona_boss",
+            x: 11.0,
+            y: 7.8,
+            z: -6.5,
+            radius: 1.45,
+            hp: 240,
+            baseAltitude: 7.8,
+            orbitAngle: 4.5,
+            hydeState: "orbit_high",
+            stateTimer: 2.6
+          }),
+          ...crates
         ]
-      : [];
+      : [...crates];
   }
 
   private initWindmillTargets(): void {
@@ -876,7 +923,10 @@ export class VanHelsingSimulation {
       makeTarget({ id: "act2_dwergi_1", zone: "windmill_lab", kind: "dwergi", x: -7.5, y: 0, z: 2.0, radius: 0.9, hp: 45, stateTimer: 1.4 }),
       makeTarget({ id: "act2_dwergi_2", zone: "windmill_lab", kind: "dwergi", x: 7.5, y: 0, z: 2.0, radius: 0.9, hp: 45, stateTimer: 1.9 }),
       makeTarget({ id: "act2_dwergi_3", zone: "windmill_lab", kind: "dwergi", x: 0, y: 0, z: -2.0, radius: 0.9, hp: 45, stateTimer: 2.3 }),
-      makeTarget({ id: "act2_velkan", zone: "windmill_lab", kind: "velkan_boss", x: 0, y: 0, z: -9.5, radius: 1.4, hp: 340, stateTimer: 1.8 })
+      makeTarget({ id: "act2_velkan", zone: "windmill_lab", kind: "velkan_boss", x: 0, y: 0, z: -9.5, radius: 1.4, hp: 340, stateTimer: 1.8 }),
+      ...WINDMILL_CRATE_SPAWNS.map((c) =>
+        makeTarget({ id: c.id, zone: "windmill_lab", kind: "supply_crate", x: c.x, y: 0.72, z: c.z, radius: 0.95, hp: 24, hydeState: "perched" })
+      )
     ];
   }
 
@@ -902,7 +952,10 @@ export class VanHelsingSimulation {
         alive: true,
         visible: false,
         stateTimer: 1.4
-      })
+      }),
+      ...CARRIAGE_CRATE_SPAWNS.map((c) =>
+        makeTarget({ id: c.id, zone: "carriage_crypt", kind: "supply_crate", x: c.x, y: 0.72, z: c.z, radius: 0.95, hp: 24, hydeState: "perched" })
+      )
     ];
   }
 
@@ -937,7 +990,7 @@ export class VanHelsingSimulation {
         baseAltitude: 8.2,
         orbitAngle: 0.5,
         hydeState: "orbit_high",
-        stateTimer: 2.1
+        stateTimer: 1.8
       }),
       makeTarget({
         id: "act4_verona",
@@ -951,8 +1004,11 @@ export class VanHelsingSimulation {
         baseAltitude: 9.2,
         orbitAngle: 3.6,
         hydeState: "orbit_high",
-        stateTimer: 2.9
-      })
+        stateTimer: 2.5
+      }),
+      ...CASTLE_CRATE_SPAWNS.map((c) =>
+        makeTarget({ id: c.id, zone: "castle_gallery", kind: "supply_crate", x: c.x, y: 0.72, z: c.z, radius: 0.95, hp: 24, hydeState: "perched" })
+      )
     ];
   }
 
@@ -1992,11 +2048,14 @@ export class VanHelsingSimulation {
     this.updateGrappleAnchor();
     this.updateEdgeWarnings();
 
-    // Context action key [F]: Werewolf Howl | Paris Grapple | Human Quick Sunlight Flash!
+    // Context action key [F]: Werewolf Howl | Paris & Transylvania Village Grapple | Human Quick Sunlight Flash!
     if (input.grapple) {
       if (this.form === "werewolf") {
         this.triggerBloodMoonHowl();
-      } else if (this.zone === "paris_notre_dame") {
+      } else if (
+        this.zone === "paris_notre_dame" ||
+        (this.zone === "transylvania_hub" && !this.unlockedWeapons.includes("sunlight_bomb"))
+      ) {
         this.triggerGrapple();
       } else if (this.unlockedWeapons.includes("sunlight_bomb")) {
         this.fireSunlightBomb();
@@ -2029,6 +2088,14 @@ export class VanHelsingSimulation {
   private updateAllies(dt: number): void {
     const anna = this.allies.find((a) => a.id === "anna" && a.zone === this.zone && a.visible);
     if (!anna) return;
+    // Let Anna dynamically patrol & circle near the plaza well during Transylvania Village combat!
+    if (this.zone === "transylvania_hub" && this.stage === "act1_defeat_marishka") {
+      const patrolA = this.elapsed * 0.55;
+      const tx = Math.cos(patrolA) * 6.5;
+      const tz = Math.sin(patrolA) * 5.2 - 1.5;
+      anna.x += (tx - anna.x) * Math.min(1, dt * 1.8);
+      anna.z += (tz - anna.z) * Math.min(1, dt * 1.8);
+    }
     if (anna.fireCooldown > 0) {
       anna.fireCooldown = Math.max(0, anna.fireCooldown - dt);
       return;
@@ -2264,20 +2331,66 @@ export class VanHelsingSimulation {
     }
   }
 
+  private engageVillageBattle(): void {
+    if (this.stage !== "act1_meet_anna") return;
+    this.stage = "act1_defeat_marishka";
+    this.pushEvent("vampire_screech", 0, 9.0, -8.0);
+    this.openScript("anna_village_intro");
+  }
+
   private updateTransylvaniaZone(dt: number): void {
-    if (this.stage === "act1_meet_anna" && Math.hypot(this.x - VILLAGE_ANNA_POS.x, this.z - VILLAGE_ANNA_POS.z) <= 13.5) {
-      this.stage = "act1_defeat_marishka";
-      this.pushEvent("vampire_screech", 0, 9.0, -8.0);
-      this.openScript("anna_village_intro");
+    const marishka = this.findTarget("act1_marishka");
+    const aleera = this.findTarget("act1_aleera");
+    const verona = this.findTarget("act1_verona");
+
+    // Even before dialogue triggers, ALL THREE iconic movie Vampire Brides circle the village sky!
+    if (this.stage === "act1_meet_anna") {
+      if (marishka && marishka.alive) {
+        marishka.orbitAngle += 0.85 * dt;
+        marishka.x = Math.cos(marishka.orbitAngle) * 11.5;
+        marishka.z = Math.sin(marishka.orbitAngle * 1.5) * 9.0 - 5.0;
+        marishka.y = 8.4 + Math.sin(this.elapsed * 2.5) * 1.2;
+      }
+      if (aleera && aleera.alive) {
+        aleera.orbitAngle -= 0.92 * dt;
+        aleera.x = Math.cos(aleera.orbitAngle) * 13.0;
+        aleera.z = Math.sin(aleera.orbitAngle) * 10.5 - 3.0;
+        aleera.y = aleera.baseAltitude + Math.sin(this.elapsed * 2.9 + 1.2) * 1.1;
+      }
+      if (verona && verona.alive) {
+        verona.orbitAngle += 0.78 * dt;
+        verona.x = Math.cos(verona.orbitAngle) * 14.2;
+        verona.z = Math.sin(verona.orbitAngle) * 11.2 - 4.5;
+        verona.y = verona.baseAltitude + Math.sin(this.elapsed * 2.6 + 2.7) * 1.1;
+      }
+      const nearAnna = Math.hypot(this.x - VILLAGE_ANNA_POS.x, this.z - VILLAGE_ANNA_POS.z) <= 13.5;
+      if (!this.grapple.active && (nearAnna || this.z < 11.2)) {
+        this.engageVillageBattle();
+      }
       return;
     }
-    const marishka = this.findTarget("act1_marishka");
-    if (marishka && marishka.alive && this.stage === "act1_defeat_marishka") {
-      this.updateAerialVampire(marishka, dt, 12.5, 0.92);
+
+    if (this.stage === "act1_defeat_marishka") {
+      if (marishka && marishka.alive) {
+        const speedMult = marishka.enraged ? 1.32 : 1.0;
+        this.updateAerialVampire(marishka, dt, 13.0, 1.05 * speedMult, true);
+      }
+      if (aleera && aleera.alive) {
+        this.updateAerialVampire(aleera, dt, 14.5, -0.95, true);
+      }
+      if (verona && verona.alive) {
+        this.updateAerialVampire(verona, dt, 15.2, 0.88, true);
+      }
     }
   }
 
-  private updateAerialVampire(v: WorldTarget, dt: number, orbitRadius: number, orbitSpeed: number): void {
+  private updateAerialVampire(
+    v: WorldTarget,
+    dt: number,
+    orbitRadius: number,
+    orbitSpeed: number,
+    canCastBloodBolt = false
+  ): void {
     if (v.stunTimer > 0 || v.groundedTimer > 0) {
       v.stunTimer = Math.max(0, v.stunTimer - dt);
       v.hydeState = "grounded";
@@ -2287,17 +2400,17 @@ export class VanHelsingSimulation {
 
     v.stateTimer -= dt;
     if (v.hydeState === "dive_slash") {
-      const total = 0.72;
+      const total = 0.68;
       const t = clamp(1 - v.stateTimer / total, 0, 1);
       v.x = v.leapStartX + (v.leapTargetX - v.leapStartX) * t;
       v.z = v.leapStartZ + (v.leapTargetZ - v.leapStartZ) * t;
-      v.y = v.leapStartY * (1 - t) + 1.5 * t;
+      v.y = v.leapStartY * (1 - t) + 1.45 * t;
       if (v.stateTimer <= 0) {
-        if (!this.grappleActive && Math.hypot(this.x - v.x, this.z - v.z) <= 3.1) {
-          this.damagePlayer(15);
+        if (!this.grappleActive && Math.hypot(this.x - v.x, this.z - v.z) <= 3.2) {
+          this.damagePlayer(v.kind === "vampire_brood" ? 10 : 16);
         }
         v.hydeState = "orbit_high";
-        v.stateTimer = 2.6;
+        v.stateTimer = v.enraged ? 1.65 : 2.25;
       }
       return;
     }
@@ -2308,27 +2421,65 @@ export class VanHelsingSimulation {
         v.leapStartX = v.x;
         v.leapStartY = v.y;
         v.leapStartZ = v.z;
-        v.stateTimer = 0.72;
+        v.stateTimer = 0.68;
         this.pushEvent("vampire_screech", v.x, v.y, v.z);
       }
       return;
     }
 
-    // Orbit smoothly high above the square so vertical pitch aiming shines!
+    // Dynamic figure-8 swooping aerial flight across the village / arena!
     v.orbitAngle += orbitSpeed * dt;
+    const figure8Z = Math.sin(v.orbitAngle * 1.5) * (orbitRadius * 0.85) - 2.5;
     const targetX = Math.cos(v.orbitAngle) * orbitRadius;
-    const targetZ = Math.sin(v.orbitAngle) * orbitRadius - 4.0;
-    const targetY = v.baseAltitude + Math.sin(this.elapsed * 2.4 + v.orbitAngle) * 1.4;
-    v.x += (targetX - v.x) * Math.min(1, dt * 3.0);
-    v.z += (targetZ - v.z) * Math.min(1, dt * 3.0);
-    v.y += (targetY - v.y) * Math.min(1, dt * 3.0);
+    const targetY = v.baseAltitude + Math.sin(this.elapsed * 2.8 + v.orbitAngle) * 1.7;
+    v.x += (targetX - v.x) * Math.min(1, dt * 3.4);
+    v.z += (figure8Z - v.z) * Math.min(1, dt * 3.4);
+    v.y += (targetY - v.y) * Math.min(1, dt * 3.4);
 
     if (v.stateTimer <= 0) {
-      v.hydeState = "dive_telegraph";
-      v.leapTargetX = this.x;
-      v.leapTargetZ = this.z;
-      v.stateTimer = 0.55;
-      this.hazardRings.push({ id: this.nextId++, zone: v.zone, x: this.x, z: this.z, radius: 3.1, elapsed: 0, duration: 1.25, triggered: false });
+      const distPlayer = Math.hypot(this.x - v.x, this.z - v.z);
+      if (canCastBloodBolt && distPlayer > 11.5) {
+        // Swoop-cast fast crimson blood bolts from the sky so players actively strafe & dodge!
+        const bolts = v.enraged ? 2 : 1;
+        for (let i = 0; i < bolts; i += 1) {
+          const leadX = this.x + (i === 1 ? 1.8 : 0);
+          const dx = leadX - v.x;
+          const dy = this.y + 1.25 - v.y;
+          const dz = this.z - v.z;
+          const d = Math.max(1, Math.hypot(dx, dy, dz));
+          const spd = v.enraged ? 18.0 : 14.5;
+          this.enemyProjectiles.push({
+            id: this.nextId++,
+            zone: v.zone,
+            x: v.x,
+            y: v.y,
+            z: v.z,
+            vx: (dx / d) * spd,
+            vy: (dy / d) * spd,
+            vz: (dz / d) * spd,
+            life: 2.3,
+            damage: 13,
+            colorHex: 0xf43f5e
+          });
+        }
+        this.pushEvent("vampire_screech", v.x, v.y, v.z);
+        v.stateTimer = v.enraged ? 1.55 : 2.1;
+      } else {
+        v.hydeState = "dive_telegraph";
+        v.leapTargetX = this.x;
+        v.leapTargetZ = this.z;
+        v.stateTimer = 0.52;
+        this.hazardRings.push({
+          id: this.nextId++,
+          zone: v.zone,
+          x: this.x,
+          z: this.z,
+          radius: v.kind === "vampire_brood" ? 2.4 : 3.2,
+          elapsed: 0,
+          duration: 1.2,
+          triggered: false
+        });
+      }
     }
   }
 
@@ -2336,9 +2487,9 @@ export class VanHelsingSimulation {
     if (this.stage !== "act2_clear_windmill") return;
     let aliveCount = 0;
     for (const t of this.targets) {
-      if (t.zone !== "windmill_lab" || !t.alive) continue;
+      if (t.zone !== "windmill_lab" || !t.alive || t.kind === "supply_crate") continue;
       aliveCount += 1;
-      if (t.kind === "dwergi") this.updateGroundMinion(t, dt, 3.8, 10);
+      if (t.kind === "dwergi") this.updateGroundMinion(t, dt, 4.1, 10, true);
       else if (t.kind === "velkan_boss") this.updateVelkanWolf(t, dt);
     }
     if (aliveCount === 0) {
@@ -2347,7 +2498,7 @@ export class VanHelsingSimulation {
     }
   }
 
-  private updateGroundMinion(t: WorldTarget, dt: number, spd: number, dmg: number): void {
+  private updateGroundMinion(t: WorldTarget, dt: number, spd: number, dmg: number, lobSparkFlask = false): void {
     if (t.stunTimer > 0) {
       t.stunTimer = Math.max(0, t.stunTimer - dt);
       return;
@@ -2364,6 +2515,28 @@ export class VanHelsingSimulation {
       t.cooldown = 1.5;
     }
     if (t.cooldown > 0) t.cooldown = Math.max(0, t.cooldown - dt);
+
+    // Dwergi Tinkers lob glowing amber spark-flasks as they advance!
+    if (lobSparkFlask) {
+      t.stateTimer -= dt;
+      if (t.stateTimer <= 0 && dist > 4.5 && dist < 20) {
+        t.stateTimer = 2.9;
+        const d = Math.max(1, dist);
+        this.enemyProjectiles.push({
+          id: this.nextId++,
+          zone: t.zone,
+          x: t.x,
+          y: 1.15,
+          z: t.z,
+          vx: (dx / d) * 12.5,
+          vy: 0.4,
+          vz: (dz / d) * 12.5,
+          life: 1.9,
+          damage: 9,
+          colorHex: 0xf59e0b
+        });
+      }
+    }
   }
 
   private updateVelkanWolf(v: WorldTarget, dt: number): void {
@@ -2404,7 +2577,7 @@ export class VanHelsingSimulation {
       for (const t of this.targets) {
         if (t.zone !== "carriage_crypt" || t.kind !== "vampire_brood" || !t.alive) continue;
         broodAlive += 1;
-        this.updateAerialVampire(t, dt, 10.5, 1.45);
+        this.updateAerialVampire(t, dt, 10.5, 1.45, true);
       }
       if (broodAlive === 0) {
         this.stage = "act3_velkan_ambush";
@@ -2435,7 +2608,7 @@ export class VanHelsingSimulation {
       if (aliveCoils.length > 0 && b.hp < b.maxHp) {
         b.hp = Math.min(b.maxHp, b.hp + 12 * dt);
       }
-      this.updateAerialVampire(b, dt, b.kind === "aleera_boss" ? 11.5 : 14.0, b.kind === "aleera_boss" ? 0.95 : -0.88);
+      this.updateAerialVampire(b, dt, b.kind === "aleera_boss" ? 11.5 : 14.0, b.kind === "aleera_boss" ? 0.98 : -0.92, true);
     }
 
     if (this.stage === "act4_destroy_coils" && aliveCoils.length === 0) {
@@ -2588,24 +2761,26 @@ export class VanHelsingSimulation {
   }
 
   private updateGrappleAnchor(): void {
-    if (this.zone !== "paris_notre_dame" || this.grapple.active || this.grapple.cooldown > 0 || this.form === "werewolf") {
+    const canGrappleZone = this.zone === "paris_notre_dame" || this.zone === "transylvania_hub";
+    if (!canGrappleZone || this.grapple.active || this.grapple.cooldown > 0 || this.form === "werewolf") {
       this.activeGrappleAnchor = null;
       return;
     }
 
+    const anchors = this.zone === "paris_notre_dame" ? PARIS_GRAPPLE_ANCHORS : VILLAGE_GRAPPLE_ANCHORS;
     const horizFwdX = -Math.sin(this.yaw);
     const horizFwdZ = -Math.cos(this.yaw);
     let best: GrappleAnchor | null = null;
     let bestScore = Infinity;
 
-    for (const a of PARIS_GRAPPLE_ANCHORS) {
+    for (const a of anchors) {
       const dx = a.landX - this.x;
       const dz = a.landZ - this.z;
       const dist = Math.hypot(dx, dz);
-      if (dist < 3.4 || dist > 26) continue;
+      if (dist < 3.4 || dist > 28) continue;
       const dot = clamp((dx * horizFwdX + dz * horizFwdZ) / dist, -1, 1);
       const angle = Math.acos(dot);
-      const score = angle * 3.0 + (dist / 26) * 0.6;
+      const score = angle * 3.0 + (dist / 28) * 0.6;
       if (score < bestScore) {
         bestScore = score;
         best = a;
@@ -2615,7 +2790,8 @@ export class VanHelsingSimulation {
   }
 
   triggerGrapple(): boolean {
-    if (this.phase !== "explore" || this.zone !== "paris_notre_dame") return false;
+    if (this.phase !== "explore") return false;
+    if (this.zone !== "paris_notre_dame" && this.zone !== "transylvania_hub") return false;
     if (this.grapple.active || this.grapple.cooldown > 0) return false;
     this.updateGrappleAnchor();
     const anchor = this.activeGrappleAnchor;
@@ -3113,8 +3289,38 @@ export class VanHelsingSimulation {
     if (target.kind === "hyde_boss" && this.stage === "reach_belfry") {
       this.engageHyde();
     }
+    if (
+      (target.kind === "marishka_boss" || target.kind === "aleera_boss" || target.kind === "verona_boss") &&
+      this.zone === "transylvania_hub" &&
+      this.stage === "act1_meet_anna"
+    ) {
+      this.engageVillageBattle();
+    }
 
     target.hp = Math.max(0, target.hp - totalDmg);
+
+    // In Act 1 Village, driving Aleera or Verona below 45 HP forces them to shriek & flee back to Castle Dracula (canon to 2004 film!)
+    if (
+      this.zone === "transylvania_hub" &&
+      (target.kind === "aleera_boss" || target.kind === "verona_boss") &&
+      target.hp <= 45
+    ) {
+      target.alive = false;
+      target.visible = false;
+      target.hp = 0;
+      this.essence += 45;
+      this.pushEvent("vampire_screech", target.x, target.y, target.z);
+      this.spawnImpact(target.x, target.y + 1.2, target.z, 3.8, 0xf43f5e);
+      this.showToast(trFmt(this.locale, "toastBrideRetreat", { name: this.getTargetLabel(target) }));
+      return;
+    }
+
+    // Marishka mid-fight enrage (<55% HP): rallies her sisters & accelerates swoops!
+    if (target.kind === "marishka_boss" && !target.enraged && target.hp > 0 && target.hp <= target.maxHp * 0.55) {
+      target.enraged = true;
+      this.pushEvent("vampire_screech", target.x, target.y, target.z);
+      this.spawnImpact(target.x, target.y, target.z, 4.5, 0xf43f5e);
+    }
 
     // Mr. Hyde enrage & defeat
     if (target.kind === "hyde_boss") {
@@ -3178,6 +3384,19 @@ export class VanHelsingSimulation {
 
     if (target.kind === "marishka_boss") {
       this.hazardRings = [];
+      this.enemyProjectiles = [];
+      // Canon 2004 film beat: when Marishka falls in the village, surviving Aleera & Verona shriek and retreat to Castle Dracula!
+      for (const b of this.targets) {
+        if (
+          b.zone === "transylvania_hub" &&
+          (b.kind === "aleera_boss" || b.kind === "verona_boss") &&
+          b.alive
+        ) {
+          b.alive = false;
+          b.visible = false;
+          this.spawnImpact(b.x, b.y + 1.2, b.z, 3.5, 0xf43f5e);
+        }
+      }
       this.essence += 110;
       if (!this.completedActs.includes("act1_village")) this.completedActs.push("act1_village");
       this.stage = "act1_depart_windmill";

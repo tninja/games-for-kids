@@ -87,7 +87,7 @@ function drawGrappleIndicator(
   renderer: VanHelsingRenderer3D
 ): void {
   const anchor = sim.activeGrappleAnchor;
-  if (!anchor || sim.zone !== "paris_notre_dame") return;
+  if (!anchor || (sim.zone !== "paris_notre_dame" && sim.zone !== "transylvania_hub")) return;
   const proj = renderer.projectWorldToScreen(anchor.x, anchor.y + 0.55, anchor.z);
   if (!proj.inFront || proj.x < 40 || proj.x > w - 40 || proj.y < 60 || proj.y > h - 60) return;
 
