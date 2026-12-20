@@ -11,25 +11,37 @@ const require = createRequire(import.meta.url);
 const VanHelsingGame = require("../docs/van_helsing_game/app.js");
 
 const {
+  ACT_ORDER,
   ADS_CAMERA_TARGET,
   CAMERA_PRESETS,
+  CARRIAGE_EXIT_POS,
+  CASTLE_COIL_POSITIONS,
+  CASTLE_SPIRE_GATE_POS,
   CONFESSION_LINES,
   DIALOGUE_SCRIPTS,
   DYNAMIC_STRINGS,
   FPV_FOV_ADS,
   FPV_FOV_HUMAN,
+  FPV_FOV_WOLF,
   MISSION_LINES,
   MUSIC_TRACKS,
   NARRATION_BEATS,
   PARIS_BELL_POS,
   PARIS_CRATE_SPAWNS,
   PARIS_GRAPPLE_ANCHORS,
+  SPIRE_CURE_PEDESTAL_POS,
   UI_STRINGS,
   VATICAN_ALTAR_POS,
   VATICAN_CONFESSION_POS,
   VATICAN_DEPART_POS,
   VATICAN_GARGOYLE_POS,
+  VILLAGE_ANNA_POS,
+  VILLAGE_COACH_POS,
+  VILLAGE_NORTH_GATE_POS,
   WEAPON_RACKS,
+  WINDMILL_EXIT_POS,
+  WINDMILL_SWITCH_1_POS,
+  WINDMILL_SWITCH_2_POS,
   VanHelsingRenderer3D,
   VanHelsingSimulation,
   VanHelsingSoundtrack3D,
@@ -356,14 +368,16 @@ function advanceAllDialogue(sim) {
     "Tojo Blades should emit boomerang return cleave popup"
   );
 
-  // Step 5: Walk to Transylvania Departure Gate -> plays Act 1 preview narration -> Victory Finale
+  // Step 5: Walk to Transylvania Departure Gate -> plays Act 1 narration -> enters Transylvania Village Hub!
   sim.x = VATICAN_DEPART_POS.x + 1.0;
   sim.z = VATICAN_DEPART_POS.z;
   sim.step(0.02, { interact: true });
   assert.equal(sim.phase, "narration");
   assert.equal(sim.activeNarrationId, "nar_act1_transylvania");
   sim.advanceNarration();
-  assert.equal(sim.phase, "victory_finale");
+  assert.equal(sim.phase, "explore");
+  assert.equal(sim.zone, "transylvania_hub");
+  assert.equal(sim.currentAct, "act1_village");
 
   // Verify Free Roam & Replay Paris transitions
   sim.enterFreeRoamVatican();
@@ -372,7 +386,7 @@ function advanceAllDialogue(sim) {
   sim.replayParisHyde();
   assert.equal(sim.zone, "paris_notre_dame");
   assert.equal(sim.phase, "narration");
-  console.log("PASS 5: Vatican Confession, Mission Altar, Secret Armory Loadout, Upgrades, Gargoyle & Departure");
+  console.log("PASS 5: Vatican Confession, Mission Altar, Secret Armory Loadout, Upgrades, Gargoyle & Act 1 Departure");
 }
 
 // Suite 6: Complete EN/ZH localization dictionary audit
@@ -587,10 +601,10 @@ function advanceAllDialogue(sim) {
   console.log("PASS 9: Counter-Strike mouse aim/sens/wheel cycling, Confessional close-up & Armory 3D camera");
 }
 
-// Suite 10: Adaptive Gothic Background Music Soundtrack (7 themes, Hyde enrage tempo, persistence & headless safety)
+// Suite 10: Adaptive Gothic Background Music Soundtrack (11 themes, enrage/cure tempo, persistence & headless safety)
 {
   const themes = Object.keys(MUSIC_TRACKS);
-  assert.equal(themes.length, 7, "Should define all 7 gothic soundtrack themes");
+  assert.equal(themes.length, 11, "Should define all 11 gothic soundtrack themes across Phase 1 & Phase 2");
   for (const name of themes) {
     const trk = MUSIC_TRACKS[name];
     assert.equal(trk.padChords.length, 4, `${name} must have 4-bar chord progression`);
@@ -612,7 +626,7 @@ function advanceAllDialogue(sim) {
   hyde.enraged = true;
   assert.deepEqual(resolveMusicTheme(sim), { theme: "paris_hyde", enraged: true });
 
-  // Vatican Cathedral Nave -> Confessional Booth -> Subterranean Secret Armory -> Victory
+  // Vatican Cathedral Nave -> Confessional Booth -> Subterranean Secret Armory -> Phase 2 Themes -> Victory
   sim.enterVaticanSanctuary(false);
   assert.equal(resolveMusicTheme(sim).theme, "vatican_nave");
   sim.openConfession();
@@ -623,10 +637,22 @@ function advanceAllDialogue(sim) {
   assert.equal(resolveMusicTheme(sim).theme, "armory");
   sim.openArmory("gas_crossbow");
   assert.equal(resolveMusicTheme(sim).theme, "armory");
+  sim.phase = "explore";
+
+  sim.enterTransylvaniaHub(false);
+  assert.equal(resolveMusicTheme(sim).theme, "transylvania_village");
+  sim.stage = "act1_defeat_marishka";
+  assert.equal(resolveMusicTheme(sim).theme, "vampire_brides");
+  sim.enterCastleGallery(false);
+  assert.equal(resolveMusicTheme(sim).theme, "castle_dracula");
+  sim.enterDraculaSpire(false);
+  assert.deepEqual(resolveMusicTheme(sim), { theme: "dracula_werewolf", enraged: false });
+  sim.stage = "act5_cure_race";
+  assert.deepEqual(resolveMusicTheme(sim), { theme: "dracula_werewolf", enraged: true });
   sim.phase = "victory_finale";
   assert.equal(resolveMusicTheme(sim).theme, "victory");
 
-  // Save/load persists musicMuted & musicVolume, and all 8 movement title keys resolve cleanly
+  // Save/load persists musicMuted & musicVolume, and all movement title keys resolve cleanly
   assert.equal(sim.musicVolume, "normal");
   assert.equal(sim.cycleMusicVolume(), "loud");
   assert.ok(sim.musicVolumeMultiplier > 1.0);
@@ -637,6 +663,7 @@ function advanceAllDialogue(sim) {
     assert.ok(UI_STRINGS[key] && UI_STRINGS[key].en && UI_STRINGS[key].zh, `Missing movement title ${key}`);
   }
   assert.equal(getMusicTrackTitleKey("paris_hyde", true), "trackParisHydeEnraged");
+  assert.equal(getMusicTrackTitleKey("dracula_werewolf", true), "trackDraculaCure");
   sim.musicMuted = true;
   const parsed = parseSaveData(serializeSaveData(sim.toSaveData()));
   assert.equal(parsed.musicMuted, true, "musicMuted must persist in localStorage save data");
@@ -646,7 +673,338 @@ function advanceAllDialogue(sim) {
   bgm.syncSim(sim);
   bgm.duck();
   bgm.dispose();
-  console.log("PASS 10: Adaptive 7-theme gothic soundtrack, BGM volume presets, Now Playing titles & persistence");
+  console.log("PASS 10: Adaptive 11-theme gothic soundtrack, BGM volume presets, Now Playing titles & persistence");
 }
 
-console.log("All 10 Van Helsing Phase 1 test suites passed!");
+// Suite 11: Full Transylvania Campaign Walkthrough (Acts 1-4: Marishka, Windmill/Monster/Sunlight, Carriage/Bite, Ice Portal/Coils/Brides/Stake)
+{
+  assert.equal(ACT_ORDER.length, 7, "Full campaign must span all 7 acts");
+  const sim = new VanHelsingSimulation();
+  const renderer = new VanHelsingRenderer3D(null);
+  sim.startNewGame();
+  sim.advanceNarration();
+  sim.unlockedWeapons = ["revolvers", "tojo_blades", "gas_crossbow"];
+  sim.activeWeapon = "gas_crossbow";
+  sim.primarySlot = "gas_crossbow";
+  sim.secondarySlot = "tojo_blades";
+  sim.completedActs = ["act0_paris", "vatican"];
+
+  // --- ACT 1: TRANSYLVANIA VILLAGE & AERIAL MARISHKA ---
+  sim.enterTransylvaniaHub(true);
+  assert.equal(sim.phase, "narration");
+  assert.equal(sim.activeNarrationId, "nar_act1_transylvania");
+  sim.advanceNarration();
+  assert.equal(sim.stage, "act1_meet_anna");
+
+  // Approach Anna Valerious -> engages aerial Marishka + Anna fires silver cover bolts!
+  sim.x = VILLAGE_ANNA_POS.x;
+  sim.z = VILLAGE_ANNA_POS.z + 5.0;
+  sim.step(0.05, {});
+  assert.equal(sim.stage, "act1_defeat_marishka");
+  assert.equal(sim.phase, "dialogue");
+  advanceAllDialogue(sim);
+
+  const marishka = sim.findTarget("act1_marishka");
+  assert.ok(marishka && marishka.alive && marishka.y > 5.0, "Marishka must start orbiting overhead");
+
+  // Pitch up in 3D space to lock onto aerial Marishka and defeat her with Gas Crossbow
+  aimAt3D(sim, marishka.x, marishka.y, marishka.z);
+  sim.step(0.02, {});
+  assert.equal(sim.aimTargetId, "act1_marishka", "Vertical pitch must lock onto aerial Vampire Bride Marishka");
+  renderer.render(sim, 0.016);
+
+  for (let i = 0; i < 45 && marishka.alive; i += 1) {
+    aimAt3D(sim, marishka.x, marishka.y, marishka.z);
+    sim.fireCooldown = 0;
+    sim.crossbowAmmo = sim.crossbowMaxDrum;
+    sim.crossbowReloadTimer = 0;
+    sim.step(0.05, { ads: true, fire: true });
+  }
+  assert.equal(marishka.alive, false, "Marishka must be defeated");
+  assert.equal(sim.stage, "act1_depart_windmill");
+  advanceAllDialogue(sim);
+
+  // Take North Gate to Act 2 Frankenstein Windmill
+  sim.x = VILLAGE_NORTH_GATE_POS.x;
+  sim.z = VILLAGE_NORTH_GATE_POS.z + 1.5;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.zone, "windmill_lab");
+  assert.equal(sim.phase, "narration");
+  assert.equal(sim.activeNarrationId, "nar_act2_windmill");
+  sim.advanceNarration();
+  advanceAllDialogue(sim);
+  renderer.render(sim, 0.016);
+
+  // --- ACT 2: WINDMILL DWERGI, VELKAN, DYNAMO SWITCHES & FRANKENSTEIN'S MONSTER ---
+  sim.activeWeapon = "tojo_blades";
+  for (let i = 0; i < 40 && sim.stage === "act2_clear_windmill"; i += 1) {
+    const foe = sim.targets.find((t) => t.zone === "windmill_lab" && t.alive);
+    if (!foe) {
+      sim.step(0.05, {});
+      break;
+    }
+    sim.x = foe.x;
+    sim.z = Math.min(20, foe.z + 6.0);
+    aimAt3D(sim, foe.x, foe.y + 1.2, foe.z);
+    sim.fireCooldown = 0;
+    sim.step(0.04, { fire: true });
+  }
+  assert.equal(sim.stage, "act2_wake_monster", "Clearing Windmill courtyard must unlock Dynamo Switch stage");
+
+  // Flip both Tesla Dynamo Switches -> wakes Frankenstein's Monster & unlocks Sunlight Flash Bomb!
+  sim.x = WINDMILL_SWITCH_1_POS.x;
+  sim.z = WINDMILL_SWITCH_1_POS.z + 1.0;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.dynamo1On, true);
+  sim.x = WINDMILL_SWITCH_2_POS.x;
+  sim.z = WINDMILL_SWITCH_2_POS.z + 1.0;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.monsterAwakened, true);
+  assert.ok(sim.unlockedWeapons.includes("sunlight_bomb"), "Rescuing Monster must unlock Sunlight Flash Bomb");
+  assert.equal(sim.stage, "act2_depart_carriage");
+  advanceAllDialogue(sim);
+
+  // --- ACT 3: MIDNIGHT CARRIAGE, SUNLIGHT FLASH GROUNDING & WEREWOLF BITE TWIST ---
+  sim.x = WINDMILL_EXIT_POS.x;
+  sim.z = WINDMILL_EXIT_POS.z - 1.5;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.zone, "carriage_crypt");
+  assert.equal(sim.activeNarrationId, "nar_act3_carriage");
+  sim.advanceNarration();
+  advanceAllDialogue(sim);
+  renderer.render(sim, 0.016);
+
+  // Toss Sunlight Flash Bomb [F] to blast & ground Vampire Brood
+  const brood1 = sim.findTarget("act3_brood_1");
+  assert.ok(brood1 && brood1.alive);
+  sim.x = brood1.x;
+  sim.z = brood1.z + 5.0;
+  aimAt3D(sim, brood1.x, brood1.y, brood1.z);
+  sim.step(0.02, { grapple: true }); // Quick Sunlight Flash [F]
+  assert.equal(brood1.alive, false, "Sunlight Flash Bomb (36 dmg) must instantly vaporize 28 HP Vampire Brood");
+
+  // Finish remaining Brood -> triggers Velkan's final ambush
+  for (let i = 0; i < 30 && sim.stage === "act3_defend_carriage"; i += 1) {
+    const b = sim.targets.find((t) => t.zone === "carriage_crypt" && t.kind === "vampire_brood" && t.alive);
+    if (!b) {
+      sim.step(0.05, {});
+      break;
+    }
+    sim.x = b.x;
+    sim.z = b.z + 5.0;
+    aimAt3D(sim, b.x, b.y, b.z);
+    sim.sunlightCooldown = 0;
+    sim.step(0.04, { grapple: true });
+  }
+  assert.equal(sim.stage, "act3_velkan_ambush");
+
+  const velkan3 = sim.findTarget("act3_velkan_ambush");
+  assert.ok(velkan3 && velkan3.visible && velkan3.alive);
+  for (let i = 0; i < 25 && velkan3.alive; i += 1) {
+    sim.x = velkan3.x;
+    sim.z = velkan3.z + 6.0;
+    aimAt3D(sim, velkan3.x, velkan3.y + 1.5, velkan3.z);
+    sim.fireCooldown = 0;
+    sim.step(0.04, { ads: true, fire: true });
+  }
+  assert.equal(sim.werewolfUnlocked, true, "Act 3 werewolf bite twist must unlock Silver Moon Werewolf curse");
+  assert.equal(sim.stage, "act3_depart_castle");
+  advanceAllDialogue(sim);
+
+  // --- ACT 4: ICE MIRROR PORTAL, 3 LIGHTNING COILS, TWIN BRIDES & SILVER STAKE LAUNCHER ---
+  sim.x = CARRIAGE_EXIT_POS.x;
+  sim.z = CARRIAGE_EXIT_POS.z + 1.5;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.zone, "castle_gallery");
+  assert.equal(sim.activeNarrationId, "nar_act4_portal");
+  sim.advanceNarration();
+  advanceAllDialogue(sim);
+  renderer.render(sim, 0.016);
+
+  // Verify Lightning Coils actively heal Aleera while alive
+  const aleera = sim.findTarget("act4_aleera");
+  aleera.hp = 200;
+  sim.step(0.1, {});
+  assert.ok(aleera.hp > 200, "Active Lightning Hatchery Coils must regenerate Twin Brides");
+
+  // Smash all 3 Lightning Coils
+  for (const c of CASTLE_COIL_POSITIONS) {
+    const coil = sim.findTarget(c.id);
+    for (let s = 0; s < 10 && coil.alive; s += 1) {
+      sim.x = coil.x;
+      sim.z = coil.z + 6.0;
+      aimAt3D(sim, coil.x, coil.y, coil.z);
+      sim.fireCooldown = 0;
+      sim.step(0.04, { fire: true });
+    }
+    assert.equal(coil.alive, false, `Coil ${c.id} must be destroyed`);
+  }
+  sim.step(0.05, {});
+  assert.equal(sim.stage, "act4_defeat_brides");
+
+  // Test Sunlight Flash grounding Aleera from high flight
+  sim.x = aleera.x;
+  sim.z = aleera.z + 6.0;
+  aimAt3D(sim, aleera.x, aleera.y, aleera.z);
+  sim.sunlightCooldown = 0;
+  sim.step(0.02, { grapple: true });
+  assert.ok(aleera.groundedTimer > 3.0, "Sunlight Flash Bomb must ground flying Vampire Brides for 4s");
+
+  // Defeat both Aleera & Verona -> unlocks Silver Stake Heavy Launcher [5]
+  for (let i = 0; i < 60 && sim.stage === "act4_defeat_brides"; i += 1) {
+    const b = sim.targets.find((t) => t.zone === "castle_gallery" && (t.kind === "aleera_boss" || t.kind === "verona_boss") && t.alive);
+    if (!b) break;
+    sim.x = b.x;
+    sim.z = b.z + 6.0;
+    aimAt3D(sim, b.x, b.y, b.z);
+    sim.fireCooldown = 0;
+    sim.step(0.04, { ads: true, fire: true });
+  }
+  assert.ok(sim.unlockedWeapons.includes("silver_stake"), "Defeating Twin Brides must unlock Silver Stake Launcher");
+  assert.equal(sim.stage, "act4_depart_spire");
+  advanceAllDialogue(sim);
+
+  // Ascend Spire Gate into Act 5 Finale
+  sim.x = CASTLE_SPIRE_GATE_POS.x;
+  sim.z = CASTLE_SPIRE_GATE_POS.z + 1.5;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.zone, "dracula_spire");
+  assert.equal(sim.activeNarrationId, "nar_act5_spire");
+  console.log("PASS 11: Full Transylvania Acts 1-4 walkthrough (Marishka, Windmill/Sunlight, Carriage/Bite, Ice Portal/Coils/Stake)");
+}
+
+// Suite 12: Act 5 Castle Dracula Spire, Playable Dual-View Silver Moon Werewolf vs. Hellbeast Dracula & 12-Chime Cure Race
+{
+  const sim = new VanHelsingSimulation();
+  const renderer = new VanHelsingRenderer3D(null);
+  sim.unlockedWeapons = ["revolvers", "tojo_blades", "gas_crossbow", "sunlight_bomb", "silver_stake"];
+  sim.activeWeapon = "silver_stake";
+  sim.primarySlot = "silver_stake";
+  sim.secondarySlot = "gas_crossbow";
+  sim.werewolfUnlocked = true;
+  sim.enterDraculaSpire(true);
+  assert.equal(sim.phase, "narration");
+  sim.advanceNarration();
+  advanceAllDialogue(sim);
+
+  const drac = sim.findTarget("act5_dracula");
+  assert.ok(drac && drac.alive && drac.bossPhase === 1 && drac.hp === 780);
+
+  // Phase 1: Human Silver Stake Launcher damages Count Dracula down to 500 HP -> Hellbeast Shift!
+  for (let i = 0; i < 12 && drac.bossPhase === 1; i += 1) {
+    sim.x = drac.x;
+    sim.z = drac.z + 8.0;
+    aimAt3D(sim, drac.x, drac.y + 1.65, drac.z);
+    sim.fireCooldown = 0;
+    for (let a = 0; a < 5; a += 1) sim.step(0.04, { ads: true });
+    sim.step(0.02, { ads: true, fire: true });
+  }
+  assert.equal(drac.bossPhase, 2, "Dracula must shift into Winged Hellbeast at 500 HP");
+  assert.equal(drac.aegisActive, true, "Hellbeast Dracula must activate Immortal Shadow Aegis");
+  assert.equal(sim.stage, "act5_dracula_phase2");
+  assert.equal(sim.lunarRage, 100, "Blood Moon surge must charge Lunar Rage to 100%");
+  advanceAllDialogue(sim);
+
+  // Verify Human Silver Stake is BLOCKED by Immortal Shadow Aegis!
+  const hpBeforeBlocked = drac.hp;
+  sim.x = drac.x;
+  sim.z = drac.z + 7.0;
+  aimAt3D(sim, drac.x, drac.y + 1.65, drac.z);
+  sim.fireCooldown = 0;
+  sim.consumeEvents();
+  sim.step(0.02, { fire: true });
+  assert.equal(drac.hp, hpBeforeBlocked, "Human weapons must deal 0 damage while Immortal Shadow Aegis is active");
+  assert.ok(sim.consumeEvents().some((e) => e.kind === "aegis_block"));
+
+  // Press [R] -> Transform into Playable Dual-View Silver Moon Werewolf!
+  sim.reducedMotion = true;
+  sim.step(0.02, { transform: true });
+  assert.equal(sim.form, "werewolf", "Pressing R at 100% Lunar Rage must transform into Silver Moon Werewolf");
+  assert.equal(sim.eyeHeight, 2.1, "Werewolf eye height must rise to 2.10m");
+
+  // Verify BOTH 3P towering werewolf rig AND 1P giant werewolf claws camera poses & headless rendering!
+  const wolf3p = computeDualViewCameraPose(sim);
+  assert.equal(wolf3p.heroVisible, true);
+  renderer.render(sim, 0.016);
+  sim.toggleViewMode();
+  const wolf1p = computeDualViewCameraPose(sim);
+  assert.equal(wolf1p.fov, FPV_FOV_WOLF, "1P Silver Moon Werewolf FOV must widen to 80 deg");
+  assert.equal(wolf1p.viewmodelVisible, true, "1P Silver Moon Werewolf Claws viewmodel must be visible");
+  renderer.render(sim, 0.016);
+
+  // Press [F] -> Blood Moon Howl shatters Hellbeast Dracula's Immortal Shadow Aegis!
+  sim.x = drac.x;
+  sim.z = drac.z + 5.0;
+  sim.step(0.02, { grapple: true });
+  assert.equal(drac.aegisActive, false, "Blood Moon Howl [F] must shatter Dracula's Immortal Shadow Aegis");
+  assert.ok(drac.aegisVulnerableTimer > 5.0);
+
+  // Predator Pounce [Right-Click/Shift] + Silver Claw Combo [Left-Click/Space] finish Hellbeast Dracula!
+  aimAt3D(sim, drac.x, drac.y + 1.5, drac.z);
+  sim.step(0.02, { ads: true }); // Predator Pounce
+  for (let p = 0; p < 12; p += 1) sim.step(0.04, {});
+  assert.ok(drac.hp < hpBeforeBlocked, "Predator Pounce must tear into unshielded Hellbeast Dracula");
+
+  for (let i = 0; i < 30 && drac.alive; i += 1) {
+    if (drac.aegisActive) {
+      sim.howlCooldown = 0;
+      sim.x = drac.x;
+      sim.z = drac.z + 4.0;
+      sim.step(0.02, { grapple: true });
+    }
+    sim.x = drac.x;
+    sim.z = drac.z + 2.5;
+    aimAt3D(sim, drac.x, drac.y + 1.5, drac.z);
+    sim.fireCooldown = 0;
+    sim.step(0.04, { fire: true });
+  }
+  assert.equal(drac.alive, false, "Silver Moon Werewolf must defeat Hellbeast Dracula");
+  assert.equal(sim.stage, "act5_cure_race", "Defeating Dracula must start Phase 3 Midnight 12-Chime Cure Race");
+  advanceAllDialogue(sim);
+
+  // Verify friendly retry when Midnight Chime 12 expires (zero permadeath!)
+  sim.cureTimer = 0.05;
+  sim.step(0.08, {});
+  assert.equal(sim.stage, "act5_cure_race");
+  assert.ok(sim.cureTimer > 19.0, "Missing Chime 12 must trigger friendly Midnight Clock rewind");
+
+  // Sprint to Cure Serum Pedestal & inject [E] -> Epilogue Narration -> Victory Finale + Lunar Medallion!
+  sim.x = SPIRE_CURE_PEDESTAL_POS.x;
+  sim.z = SPIRE_CURE_PEDESTAL_POS.z + 1.2;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.phase, "narration");
+  assert.equal(sim.activeNarrationId, "nar_epilogue");
+  assert.equal(sim.lunarMedallionUnlocked, true, "Completing Act 5 must unlock Lunar Medallion");
+  assert.equal(sim.form, "human", "Cure Serum must restore Van Helsing to human form");
+  sim.advanceNarration();
+  assert.equal(sim.phase, "victory_finale");
+
+  // Verify post-game Free Roam Hub + Lunar Medallion free Werewolf toggle!
+  sim.enterFreeRoamHub();
+  assert.equal(sim.zone, "transylvania_hub");
+  assert.equal(sim.phase, "explore");
+  assert.equal(sim.triggerWerewolfTransform(), true, "Lunar Medallion must allow free Werewolf transform in Free Roam");
+  assert.equal(sim.form, "werewolf");
+  assert.equal(sim.triggerWerewolfTransform(), true, "Lunar Medallion must allow toggling back to Human in Free Roam");
+  assert.equal(sim.form, "human");
+
+  // Verify Fast-Travel Coach requests Chapter Select & jumpToChapter equips era-ready gear cleanly!
+  sim.x = VILLAGE_COACH_POS.x;
+  sim.z = VILLAGE_COACH_POS.z;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.chapterSelectRequested, true, "Transylvania Fast-Travel Coach must open Chapter Select");
+
+  const jumpSim = new VanHelsingSimulation();
+  jumpSim.jumpToChapter("act5_spire", true);
+  assert.equal(jumpSim.zone, "dracula_spire");
+  assert.equal(jumpSim.phase, "narration");
+  assert.equal(jumpSim.activeNarrationId, "nar_act5_spire");
+  assert.equal(jumpSim.unlockedWeapons.length, 5, "Jumping to Act 5 must equip all 5 movie weapons");
+  assert.equal(jumpSim.werewolfUnlocked, true, "Jumping to Act 5 must unlock Silver Moon Werewolf");
+  jumpSim.jumpToChapter("vatican", false);
+  assert.equal(jumpSim.zone, "vatican_sanctuary");
+  assert.equal(jumpSim.unlockedWeapons.length, 5, "Jumping to earlier chapter must preserve already-unlocked gear");
+  console.log("PASS 12: Act 5 Hellbeast Dracula, Dual-View Silver Moon Werewolf, Cure Race & Chapter Select");
+}
+
+console.log("All 12 Van Helsing Complete 2004 Movie Campaign test suites passed!");

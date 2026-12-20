@@ -467,3 +467,169 @@ export function createBlueprintParchmentTexture(): THREE.CanvasTexture | null {
   ctx.stroke();
   return finalizeTexture(c, 1, 1);
 }
+
+export function createCobblestoneTexture(): THREE.CanvasTexture | null {
+  const pair = makeCanvas(512, 512);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  ctx.fillStyle = "#1c222e";
+  ctx.fillRect(0, 0, 512, 512);
+
+  for (let row = 0; row < 12; row += 1) {
+    const off = (row % 2) * 26;
+    for (let col = -1; col < 11; col += 1) {
+      const cx = col * 52 + off;
+      const cy = row * 43;
+      const shade = 44 + ((row * 31 + col * 19) & 24);
+      ctx.fillStyle = `rgb(${shade}, ${shade + 6}, ${shade + 14})`;
+      ctx.beginPath();
+      ctx.roundRect(cx + 3, cy + 3, 46, 37, 8);
+      ctx.fill();
+      ctx.fillStyle = "rgba(186, 214, 255, 0.14)";
+      ctx.fillRect(cx + 8, cy + 5, 36, 4);
+    }
+  }
+  return finalizeTexture(c, 9, 9);
+}
+
+export function createFrozenMirrorTexture(): THREE.CanvasTexture | null {
+  const pair = makeCanvas(512, 512);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  const g = ctx.createRadialGradient(256, 256, 18, 256, 256, 250);
+  g.addColorStop(0.0, "#e0f2fe");
+  g.addColorStop(0.35, "#38bdf8");
+  g.addColorStop(0.7, "#1d4ed8");
+  g.addColorStop(1.0, "#0c1736");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+
+  ctx.strokeStyle = "rgba(224, 242, 254, 0.45)";
+  ctx.lineWidth = 4;
+  for (let r = 36; r < 245; r += 34) {
+    ctx.beginPath();
+    ctx.arc(256, 256, r, 0, Math.PI * 1.72);
+    ctx.stroke();
+  }
+  return finalizeTexture(c, 1, 1);
+}
+
+export function createBloodMoonSkyTexture(): THREE.CanvasTexture | null {
+  const pair = makeCanvas(1024, 512);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+
+  const sky = ctx.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0.0, "#12060c");
+  sky.addColorStop(0.3, "#360a18");
+  sky.addColorStop(0.54, "#6b1224");
+  sky.addColorStop(0.7, "#2a0e1b");
+  sky.addColorStop(1.0, "#0b060a");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Giant Crimson Blood Moon hanging over Castle Dracula's spire!
+  const mx = 512;
+  const my = 165;
+  const halo = ctx.createRadialGradient(mx, my, 24, mx, my, 230);
+  halo.addColorStop(0.0, "rgba(255, 224, 210, 0.98)");
+  halo.addColorStop(0.2, "rgba(244, 63, 94, 0.85)");
+  halo.addColorStop(0.46, "rgba(159, 18, 57, 0.44)");
+  halo.addColorStop(1.0, "rgba(24, 6, 12, 0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Storm clouds lit crimson from below
+  for (let i = 0; i < 48; i += 1) {
+    const cx = (i * 151 + 29) % 1024;
+    const cy = 70 + ((i * 61) % 210);
+    const rx = 74 + (i % 5) * 26;
+    const ry = 22 + (i % 4) * 10;
+    const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+    cg.addColorStop(0, "rgba(185, 28, 52, 0.34)");
+    cg.addColorStop(1, "rgba(14, 5, 10, 0)");
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Jagged Carpathian mountain crags silhouette
+  ctx.fillStyle = "#0c070c";
+  ctx.beginPath();
+  ctx.moveTo(0, 512);
+  ctx.lineTo(0, 355);
+  for (let x = 0; x <= 1024; x += 64) {
+    const peak = 305 + ((x * 17) % 62);
+    ctx.lineTo(x, peak);
+  }
+  ctx.lineTo(1024, 512);
+  ctx.closePath();
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createClockDialTexture(): THREE.CanvasTexture | null {
+  const pair = makeCanvas(512, 512);
+  if (!pair) return null;
+  const [c, ctx] = pair;
+  const cx = 256;
+  const cy = 256;
+
+  // Aged moonlit gothic parchment clock face
+  const grad = ctx.createRadialGradient(cx, cy, 22, cx, cy, 248);
+  grad.addColorStop(0.0, "#fff8db");
+  grad.addColorStop(0.72, "#e8d5a8");
+  grad.addColorStop(1.0, "#9a7c4d");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 248, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Concentric iron & gold rings
+  ctx.strokeStyle = "#2b1c12";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 232, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 166, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 12 Roman numerals around the dial
+  const numerals = ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
+  ctx.fillStyle = "#1c120d";
+  ctx.font = "bold 36px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i < 12; i += 1) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI * 0.5;
+    const rx = cx + Math.cos(a) * 198;
+    const ry = cy + Math.sin(a) * 198;
+    ctx.fillText(numerals[i], rx, ry);
+    // Minute tick
+    ctx.strokeStyle = "#451a03";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 224, cy + Math.sin(a) * 224);
+    ctx.lineTo(cx + Math.cos(a) * 238, cy + Math.sin(a) * 238);
+    ctx.stroke();
+  }
+
+  // Filigree inner star
+  ctx.strokeStyle = "rgba(153, 27, 27, 0.42)";
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 12; i += 1) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * 158, cy + Math.sin(a) * 158);
+    ctx.stroke();
+  }
+  return finalizeTexture(c, 1, 1);
+}

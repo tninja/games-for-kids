@@ -2,10 +2,19 @@ import type { VanHelsingSimulation } from "./game";
 import { tr } from "./i18n";
 import type { VanHelsingRenderer3D } from "./renderer3d";
 import {
+  CARRIAGE_EXIT_POS,
+  CASTLE_SPIRE_GATE_POS,
+  SPIRE_CURE_PEDESTAL_POS,
   VATICAN_ALTAR_POS,
   VATICAN_CONFESSION_POS,
   VATICAN_DEPART_POS,
-  WEAPON_RACKS
+  VILLAGE_CARL_WORKSHOP_POS,
+  VILLAGE_COACH_POS,
+  VILLAGE_NORTH_GATE_POS,
+  WEAPON_RACKS,
+  WINDMILL_EXIT_POS,
+  WINDMILL_SWITCH_1_POS,
+  WINDMILL_SWITCH_2_POS
 } from "./world";
 
 export function drawHudOverlay(
@@ -21,6 +30,23 @@ export function drawHudOverlay(
   ctx.clearRect(0, 0, w, h);
 
   if (sim.phase !== "explore") return;
+
+  // Silver Moon Werewolf atmospheric crimson-silver edge aura!
+  if (sim.form === "werewolf") {
+    const grad = ctx.createRadialGradient(
+      w * 0.5,
+      h * 0.5,
+      Math.min(w, h) * 0.34,
+      w * 0.5,
+      h * 0.5,
+      Math.max(w, h) * 0.72
+    );
+    grad.addColorStop(0, "rgba(125,211,252,0)");
+    grad.addColorStop(0.78, "rgba(125,211,252,0.08)");
+    grad.addColorStop(1, "rgba(190,18,60,0.34)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
 
   // Hurt crimson vignette
   if (sim.hurtFlash > 0.02) {
@@ -44,6 +70,7 @@ export function drawHudOverlay(
   }
 
   drawBossTopBar(ctx, w, sim);
+  drawCureRaceBanner(ctx, w, sim);
   drawGrappleIndicator(ctx, w, h, sim, renderer);
   drawObjectiveWaypoint(ctx, w, h, sim, renderer);
   drawTargetHealthBars(ctx, sim, renderer);
@@ -90,39 +117,81 @@ function drawGrappleIndicator(
   ctx.restore();
 }
 
-/**
- * Clean top-center Boss Health Bar for Mr. Hyde (prevents any text overlap over Hyde's head!)
- */
 function drawBossTopBar(ctx: CanvasRenderingContext2D, w: number, sim: VanHelsingSimulation): void {
-  if (sim.zone !== "paris_notre_dame" || sim.stage !== "defeat_hyde") return;
-  const hyde = sim.findTarget("paris_mr_hyde");
-  if (!hyde || !hyde.alive) return;
+  const boss = sim.activeBossTarget;
+  if (!boss) return;
 
-  const bw = Math.min(340, w * 0.46);
+  const bw = Math.min(360, w * 0.48);
   const bx = (w - bw) * 0.5;
-  const by = 92;
-  const pct = Math.max(0, Math.min(1, hyde.hp / hyde.maxHp));
+  const by = 104;
+  const pct = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+  const showAegisPill = boss.kind === "dracula_boss" && boss.bossPhase >= 2;
+  const boxH = showAegisPill ? 54 : 34;
 
   ctx.save();
-  ctx.fillStyle = "rgba(10, 14, 24, 0.84)";
-  ctx.strokeStyle = hyde.enraged ? "#ef4444" : "rgba(212, 175, 55, 0.72)";
-  ctx.lineWidth = 1.5;
+  ctx.fillStyle = "rgba(10, 14, 24, 0.86)";
+  ctx.strokeStyle = boss.aegisActive ? "#f43f5e" : boss.enraged ? "#ef4444" : "rgba(212, 175, 55, 0.72)";
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.roundRect(bx - 10, by - 18, bw + 20, 34, 8);
+  ctx.roundRect(bx - 12, by - 18, bw + 24, boxH, 8);
   ctx.fill();
   ctx.stroke();
 
   ctx.font = "bold 11px system-ui, sans-serif";
-  ctx.fillStyle = hyde.stunTimer > 0 ? "#fde047" : hyde.enraged ? "#fca5a5" : "#f8fafc";
+  ctx.fillStyle = boss.stunTimer > 0 ? "#fde047" : boss.enraged ? "#fca5a5" : "#f8fafc";
   ctx.textAlign = "left";
-  ctx.fillText(sim.getTargetLabel(hyde), bx, by - 4);
+  ctx.fillText(sim.getTargetLabel(boss), bx, by - 4);
   ctx.textAlign = "right";
-  ctx.fillText(`${Math.ceil(hyde.hp)} / ${hyde.maxHp}`, bx + bw, by - 4);
+  ctx.fillText(`${Math.ceil(boss.hp)} / ${boss.maxHp}`, bx + bw, by - 4);
 
   ctx.fillStyle = "rgba(30, 41, 59, 0.9)";
   ctx.fillRect(bx, by + 2, bw, 8);
-  ctx.fillStyle = hyde.enraged ? "#ef4444" : "#f59e0b";
+  ctx.fillStyle = boss.aegisActive ? "#f43f5e" : boss.enraged ? "#ef4444" : "#f59e0b";
   ctx.fillRect(bx, by + 2, bw * pct, 8);
+
+  if (showAegisPill) {
+    ctx.font = "bold 10.5px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = boss.aegisActive ? "#fda4af" : "#86efac";
+    ctx.fillText(
+      tr(sim.locale, boss.aegisActive ? "aegisShieldTag" : "aegisBrokenTag"),
+      bx + bw * 0.5,
+      by + 26
+    );
+  }
+  ctx.restore();
+}
+
+function drawCureRaceBanner(ctx: CanvasRenderingContext2D, w: number, sim: VanHelsingSimulation): void {
+  if (sim.stage !== "act5_cure_race") return;
+  const bw = Math.min(440, w * 0.72);
+  const bx = (w - bw) * 0.5;
+  const by = 104;
+  const pct = Math.max(0, Math.min(1, sim.cureTimer / 20));
+  const msg = tr(sim.locale, "cureBannerFmt")
+    .split("{chime}")
+    .join(String(sim.cureChime))
+    .split("{sec}")
+    .join(sim.cureTimer.toFixed(1));
+
+  ctx.save();
+  ctx.fillStyle = "rgba(22, 12, 16, 0.92)";
+  ctx.strokeStyle = "#4ade80";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(bx - 12, by - 18, bw + 24, 40, 9);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fef08a";
+  ctx.fillText(msg, w * 0.5, by - 2);
+
+  ctx.fillStyle = "rgba(30, 41, 59, 0.9)";
+  ctx.fillRect(bx, by + 7, bw, 8);
+  ctx.fillStyle = pct > 0.35 ? "#4ade80" : "#ef4444";
+  ctx.fillRect(bx, by + 7, bw * pct, 8);
   ctx.restore();
 }
 
@@ -182,13 +251,14 @@ function drawCrosshair(
   const cx = w * 0.5;
   const cy = h * 0.5;
   const locked = sim.aimTargetId !== null;
-  const radius = (locked ? 16 : 12) - sim.adsBlend * 4 + sim.recoilKick * 8;
+  const isWolf = sim.form === "werewolf";
+  const radius = (isWolf ? 18 : locked ? 16 : 12) - sim.adsBlend * 4 + sim.recoilKick * 8;
 
   ctx.save();
   ctx.translate(cx, cy);
 
-  ctx.strokeStyle = locked ? "#facc15" : "rgba(226, 232, 240, 0.86)";
-  ctx.lineWidth = locked ? 2.4 : 1.7;
+  ctx.strokeStyle = isWolf ? "#7dd3fc" : locked ? "#facc15" : "rgba(226, 232, 240, 0.86)";
+  ctx.lineWidth = locked || isWolf ? 2.4 : 1.7;
   ctx.beginPath();
   ctx.arc(0, 0, Math.max(5, radius), 0, Math.PI * 2);
   ctx.stroke();
@@ -196,14 +266,14 @@ function drawCrosshair(
   const tickIn = Math.max(4, radius - 3);
   const tickOut = radius + 7;
   for (let i = 0; i < 4; i += 1) {
-    const a = (i * Math.PI) / 2;
+    const a = (i * Math.PI) / 2 + (isWolf ? Math.PI * 0.25 : 0);
     ctx.beginPath();
     ctx.moveTo(Math.cos(a) * tickIn, Math.sin(a) * tickIn);
     ctx.lineTo(Math.cos(a) * tickOut, Math.sin(a) * tickOut);
     ctx.stroke();
   }
 
-  ctx.fillStyle = locked ? "#fde047" : "#f8fafc";
+  ctx.fillStyle = isWolf ? "#e0f2fe" : locked ? "#fde047" : "#f8fafc";
   ctx.beginPath();
   ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
   ctx.fill();
@@ -224,7 +294,7 @@ function drawCrosshair(
     ctx.stroke();
   }
 
-  if (sim.activeWeapon === "gas_crossbow" && sim.crossbowReloadTimer > 0) {
+  if (!isWolf && sim.activeWeapon === "gas_crossbow" && sim.crossbowReloadTimer > 0) {
     ctx.fillStyle = "#fde68a";
     ctx.font = "bold 12px system-ui, sans-serif";
     ctx.textAlign = "center";
@@ -244,8 +314,7 @@ function drawObjectiveWaypoint(
   const wp = sim.objectiveWaypoint;
   if (!wp) return;
 
-  // When Mr. Hyde is on screen, his top Boss Bar + subtle chevron keep the view crisp and overlap-free
-  const isLiveBoss = sim.stage === "defeat_hyde";
+  const isLiveBoss = Boolean(sim.activeBossTarget) && sim.stage !== "act4_destroy_coils";
   const proj = renderer.projectWorldToScreen(wp.x, wp.y + (isLiveBoss ? 0.55 : 0.35), wp.z);
   const dist = Math.max(1, Math.round(Math.hypot(wp.x - sim.x, wp.z - sim.z)));
   const color = "#" + wp.colorHex.toString(16).padStart(6, "0");
@@ -308,14 +377,20 @@ function drawTargetHealthBars(
   sim: VanHelsingSimulation,
   renderer: VanHelsingRenderer3D
 ): void {
+  const topBossId = sim.activeBossTarget?.id ?? null;
   for (const t of sim.targets) {
     if (t.zone !== sim.zone || !t.alive || !t.visible) continue;
-    // Mr. Hyde uses the dedicated clean top-center Boss Health Bar
-    if (t.kind === "hyde_boss") continue;
+    if (t.id === topBossId) continue;
     if ((t.kind === "belfry_bell" || t.kind === "supply_crate") && sim.aimTargetId !== t.id) continue;
 
-    // Position Gargoyle HP bar cleanly on its lower stone plinth so zero text ever overlaps!
-    const topY = t.kind === "gargoyle_dummy" ? 0.65 : t.kind === "supply_crate" ? t.y + 1.05 : t.y + 1.5;
+    const topY =
+      t.kind === "gargoyle_dummy"
+        ? 0.65
+        : t.kind === "supply_crate"
+          ? t.y + 1.05
+          : t.kind === "lightning_coil"
+            ? t.y + 2.4
+            : t.y + 2.1;
     const proj = renderer.projectWorldToScreen(t.x, topY, t.z);
     if (!proj.visible) continue;
 
@@ -334,7 +409,7 @@ function drawTargetHealthBars(
       const pct = Math.max(0, Math.min(1, t.hp / t.maxHp));
       ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
       ctx.fillRect(-bw * 0.5, -4, bw, 8);
-      ctx.fillStyle = "#f59e0b";
+      ctx.fillStyle = t.kind === "lightning_coil" ? "#38bdf8" : "#f59e0b";
       ctx.fillRect(-bw * 0.5 + 1, -3, (bw - 2) * pct, 6);
     }
     ctx.restore();
@@ -372,13 +447,13 @@ function drawMiniRadar(
   const r = Math.min(54, Math.max(40, Math.min(w, h) * 0.085));
   const cx = w - r - 16;
   const cy = h - r - 18;
-  const scale = r / 24;
+  const scale = r / 26;
 
   ctx.save();
   ctx.translate(cx, cy);
 
   ctx.fillStyle = "rgba(10, 14, 24, 0.78)";
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.65)";
+  ctx.strokeStyle = sim.form === "werewolf" ? "#7dd3fc" : "rgba(212, 175, 55, 0.65)";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -401,9 +476,7 @@ function drawMiniRadar(
     const ry = (dx * sinY + dz * cosY) * scale;
     const d = Math.hypot(rx, ry);
     const maxR = r - 6;
-    if (d > maxR) {
-      return { rx: (rx / d) * maxR, ry: (ry / d) * maxR };
-    }
+    if (d > maxR) return { rx: (rx / d) * maxR, ry: (ry / d) * maxR };
     return { rx, ry };
   };
 
@@ -415,28 +488,51 @@ function drawMiniRadar(
     ctx.fill();
   };
 
-  if (sim.zone === "paris_notre_dame") {
-    for (const t of sim.targets) {
-      if (!t.alive || t.zone !== "paris_notre_dame") continue;
-      dot(
-        t.x,
-        t.z,
-        t.kind === "hyde_boss" ? "#ef4444" : "#facc15",
-        t.kind === "hyde_boss" ? 4.5 : 3.2
-      );
-    }
-  } else {
+  // Allies
+  for (const a of sim.allies) {
+    if (a.zone !== sim.zone || !a.visible) continue;
+    dot(a.x, a.z, a.id === "anna" ? "#fda4af" : "#38bdf8", 3.2);
+  }
+
+  // Active targets across all zones
+  for (const t of sim.targets) {
+    if (!t.alive || !t.visible || t.zone !== sim.zone) continue;
+    const col =
+      t.kind === "belfry_bell"
+        ? "#facc15"
+        : t.kind === "lightning_coil"
+          ? "#38bdf8"
+          : t.kind === "supply_crate"
+            ? "#4ade80"
+            : "#ef4444";
+    dot(t.x, t.z, col, t.kind.includes("boss") ? 4.6 : 3.2);
+  }
+
+  // Zone landmarks
+  if (sim.zone === "vatican_sanctuary") {
     dot(VATICAN_CONFESSION_POS.x, VATICAN_CONFESSION_POS.z, "#f59e0b", 3.5);
     dot(VATICAN_ALTAR_POS.x, VATICAN_ALTAR_POS.z, "#facc15", 3.8);
     if (sim.armoryUnlocked) {
-      for (const rack of WEAPON_RACKS) {
-        dot(rack.x, rack.z, rack.weaponId === "gas_crossbow" ? "#38bdf8" : "#94a3b8", 2.5);
-      }
+      for (const rack of WEAPON_RACKS) dot(rack.x, rack.z, "#38bdf8", 2.4);
       dot(VATICAN_DEPART_POS.x, VATICAN_DEPART_POS.z, "#22c55e", 3.6);
     }
+  } else if (sim.zone === "transylvania_hub") {
+    dot(VILLAGE_CARL_WORKSHOP_POS.x, VILLAGE_CARL_WORKSHOP_POS.z, "#facc15", 3.4);
+    dot(VILLAGE_COACH_POS.x, VILLAGE_COACH_POS.z, "#94a3b8", 3.2);
+    dot(VILLAGE_NORTH_GATE_POS.x, VILLAGE_NORTH_GATE_POS.z, "#22c55e", 3.8);
+  } else if (sim.zone === "windmill_lab") {
+    if (!sim.dynamo1On) dot(WINDMILL_SWITCH_1_POS.x, WINDMILL_SWITCH_1_POS.z, "#38bdf8", 3.5);
+    if (!sim.dynamo2On) dot(WINDMILL_SWITCH_2_POS.x, WINDMILL_SWITCH_2_POS.z, "#38bdf8", 3.5);
+    dot(WINDMILL_EXIT_POS.x, WINDMILL_EXIT_POS.z, "#22c55e", 3.5);
+  } else if (sim.zone === "carriage_crypt") {
+    dot(CARRIAGE_EXIT_POS.x, CARRIAGE_EXIT_POS.z, "#38bdf8", 3.6);
+  } else if (sim.zone === "castle_gallery") {
+    dot(CASTLE_SPIRE_GATE_POS.x, CASTLE_SPIRE_GATE_POS.z, "#f43f5e", 3.8);
+  } else if (sim.zone === "dracula_spire" && sim.stage === "act5_cure_race") {
+    dot(SPIRE_CURE_PEDESTAL_POS.x, SPIRE_CURE_PEDESTAL_POS.z, "#4ade80", 4.8);
   }
 
-  ctx.fillStyle = "#f8fafc";
+  ctx.fillStyle = sim.form === "werewolf" ? "#7dd3fc" : "#f8fafc";
   ctx.beginPath();
   ctx.moveTo(0, -6);
   ctx.lineTo(4.5, 5);

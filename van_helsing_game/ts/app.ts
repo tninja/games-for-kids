@@ -28,20 +28,32 @@ import {
   serializeSaveData,
   writeSaveData
 } from "./storage";
-import type { SimInput, WeaponId } from "./types";
+import type { ActId, SimInput, WeaponId } from "./types";
 import {
+  ACT_ORDER,
+  CARRIAGE_EXIT_POS,
+  CASTLE_COIL_POSITIONS,
+  CASTLE_SPIRE_GATE_POS,
   PARIS_BELL_POS,
   PARIS_CRATE_SPAWNS,
   PARIS_GRAPPLE_ANCHORS,
+  SPIRE_CURE_PEDESTAL_POS,
   UPGRADE_SPECS,
   VATICAN_ALTAR_POS,
   VATICAN_CARL_POS,
   VATICAN_CONFESSION_POS,
   VATICAN_DEPART_POS,
   VATICAN_GARGOYLE_POS,
+  VILLAGE_ANNA_POS,
+  VILLAGE_CARL_WORKSHOP_POS,
+  VILLAGE_COACH_POS,
+  VILLAGE_NORTH_GATE_POS,
   WEAPON_ORDER,
   WEAPON_RACKS,
   WEAPON_SPECS,
+  WINDMILL_EXIT_POS,
+  WINDMILL_SWITCH_1_POS,
+  WINDMILL_SWITCH_2_POS,
   WORLD_COLLIDERS,
   ZONE_BOUNDS
 } from "./world";
@@ -67,6 +79,7 @@ export class VanHelsingApp {
   private pulseFire = false;
   private pulseInteract = false;
   private pulseGrapple = false;
+  private pulseTransform = false;
   private pulseToggleView = false;
   private pulseCyclePreset = false;
   private pulseHint = false;
@@ -97,6 +110,7 @@ export class VanHelsingApp {
   private musicBannerTimer = 0;
   private lastBannerTheme: VanHelsingMusicTheme | null = null;
   private lastBannerEnraged = false;
+  private chapterSelectOpen = false;
 
   constructor() {
     this.sceneCanvas = el<HTMLCanvasElement>("scene3d");
@@ -296,6 +310,15 @@ export class VanHelsingApp {
         return;
       }
 
+      if (this.chapterSelectOpen) {
+        if (ev.code === "Escape") {
+          ev.preventDefault();
+          this.chapterSelectOpen = false;
+          this.syncDom(true);
+        }
+        return;
+      }
+
       if (this.sim.phase === "armory") {
         if (ev.code === "Escape" || ev.code === "KeyE") {
           ev.preventDefault();
@@ -316,6 +339,8 @@ export class VanHelsingApp {
         this.pulseInteract = true;
       } else if (ev.code === "KeyF") {
         this.pulseGrapple = true;
+      } else if (ev.code === "KeyR") {
+        this.pulseTransform = true;
       } else if (ev.code === "KeyH") {
         this.pulseHint = true;
       } else if (ev.code === "KeyQ") {
@@ -336,6 +361,10 @@ export class VanHelsingApp {
         this.pendingWeapon = "tojo_blades";
       } else if (ev.code === "Digit3") {
         this.pendingWeapon = "gas_crossbow";
+      } else if (ev.code === "Digit4") {
+        this.pendingWeapon = "sunlight_bomb";
+      } else if (ev.code === "Digit5") {
+        this.pendingWeapon = "silver_stake";
       } else if (ev.code === "Space") {
         ev.preventDefault();
         this.pulseFire = true;
@@ -485,10 +514,29 @@ export class VanHelsingApp {
       "btnConfessionLang",
       "btnDialogueLang",
       "btnArmoryLang",
+      "btnChaptersLang",
       "btnVictoryLang"
     ]) {
       el<HTMLButtonElement>(id)?.addEventListener("click", () => this.toggleLanguage());
     }
+
+    el<HTMLButtonElement>("btnChapterSelect")?.addEventListener("click", () => {
+      this.unlockSound();
+      this.chapterSelectOpen = true;
+      this.syncDom(true);
+    });
+
+    el<HTMLButtonElement>("btnHudChapters")?.addEventListener("click", () => {
+      this.unlockSound();
+      this.releasePointerLock();
+      this.chapterSelectOpen = true;
+      this.syncDom(true);
+    });
+
+    el<HTMLButtonElement>("btnCloseChapters")?.addEventListener("click", () => {
+      this.chapterSelectOpen = false;
+      this.syncDom(true);
+    });
 
     el<HTMLButtonElement>("btnNarrationContinue")?.addEventListener("click", () => {
       this.unlockSound();
@@ -516,6 +564,20 @@ export class VanHelsingApp {
     el<HTMLButtonElement>("btnCloseArmory")?.addEventListener("click", () => {
       this.sim.closeArmory();
       this.requestCsPointerLock();
+      this.persist();
+      this.syncDom(true);
+    });
+
+    el<HTMLButtonElement>("btnFreeRoamHub")?.addEventListener("click", () => {
+      this.unlockSound();
+      this.sim.enterFreeRoamHub();
+      this.persist();
+      this.syncDom(true);
+    });
+
+    el<HTMLButtonElement>("btnReplayDracula")?.addEventListener("click", () => {
+      this.unlockSound();
+      this.sim.replayDraculaFinale();
       this.persist();
       this.syncDom(true);
     });
@@ -633,6 +695,10 @@ export class VanHelsingApp {
       this.unlockSound();
       this.pulseGrapple = true;
     });
+    el<HTMLButtonElement>("btnTouchWolf")?.addEventListener("click", () => {
+      this.unlockSound();
+      this.pulseTransform = true;
+    });
   }
 
   private togglePointerLock(): void {
@@ -682,6 +748,7 @@ export class VanHelsingApp {
       ads,
       interact: this.pulseInteract,
       grapple: this.pulseGrapple,
+      transform: this.pulseTransform,
       toggleView: this.pulseToggleView,
       cyclePreset: this.pulseCyclePreset,
       hint: this.pulseHint,
@@ -692,6 +759,7 @@ export class VanHelsingApp {
     this.pulseFire = false;
     this.pulseInteract = false;
     this.pulseGrapple = false;
+    this.pulseTransform = false;
     this.pulseToggleView = false;
     this.pulseCyclePreset = false;
     this.pulseHint = false;
@@ -710,12 +778,18 @@ export class VanHelsingApp {
     let prevPhase = this.sim.phase;
     let prevStage = this.sim.stage;
     while (this.accumulator >= fixedStep && steps < 4) {
-      this.sim.step(fixedStep, this.buildInput(fixedStep));
+      this.sim.step(fixedStep, this.chapterSelectOpen ? {} : this.buildInput(fixedStep));
       this.accumulator -= fixedStep;
       steps += 1;
     }
 
-    if (this.sim.phase !== "explore" && this.pointerLocked) {
+    if (this.sim.chapterSelectRequested) {
+      this.sim.chapterSelectRequested = false;
+      this.releasePointerLock();
+      this.chapterSelectOpen = true;
+    }
+
+    if ((this.sim.phase !== "explore" || this.chapterSelectOpen) && this.pointerLocked) {
       this.releasePointerLock();
     }
     if (this.sim.phase !== prevPhase || this.sim.stage !== prevStage) {
@@ -743,7 +817,15 @@ export class VanHelsingApp {
     this.renderer.handleEvents(events);
     if (
       events.some(
-        (e) => e.kind === "bell_toll" || e.kind === "hyde_slam" || e.kind === "hyde_defeated"
+        (e) =>
+          e.kind === "bell_toll" ||
+          e.kind === "hyde_slam" ||
+          e.kind === "hyde_defeated" ||
+          e.kind === "werewolf_transform" ||
+          e.kind === "werewolf_howl" ||
+          e.kind === "aegis_shatter" ||
+          e.kind === "clock_chime" ||
+          e.kind === "cure_injected"
       )
     ) {
       this.music.duck(0.8, 0.52);
@@ -773,6 +855,59 @@ export class VanHelsingApp {
     }
   }
 
+  private renderChapterModal(): void {
+    const sim = this.sim;
+    const loc = sim.locale;
+    const grid = el<HTMLElement>("chapterGrid");
+    if (!grid) return;
+
+    const entries: { act: ActId; titleKey: Parameters<typeof tr>[1]; descKey: Parameters<typeof tr>[1] }[] = [
+      { act: "act0_paris", titleKey: "chapAct0Title", descKey: "chapAct0Desc" },
+      { act: "vatican", titleKey: "chapVaticanTitle", descKey: "chapVaticanDesc" },
+      { act: "act1_village", titleKey: "chapAct1Title", descKey: "chapAct1Desc" },
+      { act: "act2_windmill", titleKey: "chapAct2Title", descKey: "chapAct2Desc" },
+      { act: "act3_carriage", titleKey: "chapAct3Title", descKey: "chapAct3Desc" },
+      { act: "act4_castle", titleKey: "chapAct4Title", descKey: "chapAct4Desc" },
+      { act: "act5_spire", titleKey: "chapAct5Title", descKey: "chapAct5Desc" }
+    ];
+
+    grid.innerHTML = "";
+    for (const entry of entries) {
+      const isCurrent = sim.phase !== "title" && sim.currentAct === entry.act;
+      const isDone = sim.completedActs.includes(entry.act);
+      const card = document.createElement("div");
+      card.className = `chapter-item${isCurrent ? " current" : ""}${entry.act === "act5_spire" ? " finale" : ""}`;
+
+      const badge = isCurrent
+        ? `<span class="rack-badge gold">${tr(loc, "chapterBadgeCurrent")}</span>`
+        : isDone
+          ? `<span class="rack-badge">${tr(loc, "chapterBadgeDone")}</span>`
+          : "";
+
+      card.innerHTML = `
+        <div class="rack-head">
+          <span class="rack-name">${tr(loc, entry.titleKey)}</span>
+          ${badge}
+        </div>
+        <p class="rack-desc">${tr(loc, entry.descKey)}</p>
+      `;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = entry.act === "act5_spire" ? "rack-btn gold" : "rack-btn";
+      btn.textContent = tr(loc, "chapterPlayBtn");
+      btn.addEventListener("click", () => {
+        this.unlockSound();
+        this.chapterSelectOpen = false;
+        sim.jumpToChapter(entry.act, true);
+        this.persist();
+        this.syncDom(true);
+      });
+      card.appendChild(btn);
+      grid.appendChild(card);
+    }
+  }
+
   private renderArmoryModal(): void {
     const sim = this.sim;
     const loc = sim.locale;
@@ -793,7 +928,7 @@ export class VanHelsingApp {
       const isActive = sim.activeWeapon === wid;
 
       const card = document.createElement("div");
-      card.className = `rack-card${isFocused ? " focused" : ""}${!spec.phase1Playable ? " blueprint" : ""}`;
+      card.className = `rack-card${isFocused ? " focused" : ""}${!unlocked && wid !== "gas_crossbow" ? " blueprint" : ""}`;
       card.style.cursor = "pointer";
       card.addEventListener("click", (ev) => {
         if ((ev.target as HTMLElement)?.closest("button")) return;
@@ -801,13 +936,13 @@ export class VanHelsingApp {
         this.syncDom(true);
       });
 
-      const badgeText = !spec.phase1Playable
-        ? tr(loc, "badgeBlueprint")
-        : isActive
-          ? tr(loc, "badgeEquipped")
-          : unlocked
-            ? `DMG ${sim.getWeaponDamage(wid)}`
-            : tr(loc, "badgeLocked");
+      const badgeText = isActive
+        ? tr(loc, "badgeEquipped")
+        : unlocked
+          ? `DMG ${sim.getWeaponDamage(wid)}`
+          : wid === "gas_crossbow"
+            ? tr(loc, "badgeLocked")
+            : tr(loc, "badgeBlueprint");
       const badgeClass = isActive || (wid === "gas_crossbow" && !unlocked) ? "rack-badge gold" : "rack-badge";
 
       const dmgVal = sim.getWeaponDamage(wid);
@@ -952,6 +1087,11 @@ export class VanHelsingApp {
       sim.phase,
       sim.zone,
       sim.stage,
+      sim.form,
+      Math.round(sim.lunarRage),
+      Math.ceil(sim.werewolfTimer),
+      sim.werewolfUnlocked ? 1 : 0,
+      sim.lunarMedallionUnlocked ? 1 : 0,
       loc,
       sim.viewMode,
       sim.tpsPreset,
@@ -972,6 +1112,7 @@ export class VanHelsingApp {
       sim.musicMuted ? 1 : 0,
       sim.musicVolume,
       this.musicBannerTimer > 0 ? this.lastBannerTheme + (this.lastBannerEnraged ? "!" : "") : "",
+      this.chapterSelectOpen ? 1 : 0,
       this.csMouseMode ? 1 : 0,
       this.pointerLocked ? 1 : 0,
       sim.mouseSens,
@@ -999,6 +1140,7 @@ export class VanHelsingApp {
       "btnConfessionLang",
       "btnDialogueLang",
       "btnArmoryLang",
+      "btnChaptersLang",
       "btnVictoryLang"
     ]) {
       setText(id, langLabel);
@@ -1010,15 +1152,16 @@ export class VanHelsingApp {
       if (node) node.hidden = !visible;
     };
 
-    show("titleScreen", sim.phase === "title");
-    show("narrationScreen", sim.phase === "narration");
-    show("hud2d", sim.phase === "explore");
-    show("topHud", sim.phase === "explore" || sim.phase === "dialogue" || sim.phase === "confession");
-    show("confessionOverlay", sim.phase === "confession");
-    show("dialogueOverlay", sim.phase === "dialogue");
-    show("armoryScreen", sim.phase === "armory");
-    show("victoryScreen", sim.phase === "victory_finale");
-    show("touchLayer", this.isTouchDevice && sim.phase === "explore");
+    show("titleScreen", sim.phase === "title" && !this.chapterSelectOpen);
+    show("narrationScreen", sim.phase === "narration" && !this.chapterSelectOpen);
+    show("hud2d", sim.phase === "explore" && !this.chapterSelectOpen);
+    show("topHud", (sim.phase === "explore" || sim.phase === "dialogue" || sim.phase === "confession") && !this.chapterSelectOpen);
+    show("confessionOverlay", sim.phase === "confession" && !this.chapterSelectOpen);
+    show("dialogueOverlay", sim.phase === "dialogue" && !this.chapterSelectOpen);
+    show("armoryScreen", sim.phase === "armory" && !this.chapterSelectOpen);
+    show("chapterScreen", this.chapterSelectOpen);
+    show("victoryScreen", sim.phase === "victory_finale" && !this.chapterSelectOpen);
+    show("touchLayer", this.isTouchDevice && sim.phase === "explore" && !this.chapterSelectOpen);
 
     // Title copy
     setText("titlePill", tr(loc, "titlePill"));
@@ -1029,6 +1172,16 @@ export class VanHelsingApp {
     setText("titleControlsTouch", tr(loc, "titleControlsTouch"));
     setText("btnContinue", tr(loc, "btnContinue"));
     setText("btnStart", tr(loc, "btnStart"));
+    setText("btnChapterSelect", tr(loc, "btnChapters"));
+    setText("btnHudChapters", tr(loc, "btnHudChapters"));
+
+    if (this.chapterSelectOpen) {
+      setText("chapterPill", tr(loc, "chapterPill"));
+      setText("chapterHeading", tr(loc, "chapterHeading"));
+      setText("chapterLead", tr(loc, "chapterLead"));
+      setText("btnCloseChapters", tr(loc, "btnCloseChapters"));
+      this.renderChapterModal();
+    }
 
     // Narration screen
     const beat = sim.activeNarrationBeat;
@@ -1051,7 +1204,7 @@ export class VanHelsingApp {
     const wardFill = el<HTMLElement>("wardBarFill");
     if (wardFill) wardFill.style.width = `${Math.max(0, Math.min(100, (sim.ward / sim.maxWard) * 100))}%`;
 
-    const showDrum = sim.activeWeapon === "gas_crossbow";
+    const showDrum = sim.form === "human" && sim.activeWeapon === "gas_crossbow";
     show("drumRow", showDrum);
     if (showDrum) {
       setText("drumLabel", tr(loc, "statDrum"));
@@ -1062,14 +1215,56 @@ export class VanHelsingApp {
       }
     }
 
+    const showLunar = sim.werewolfUnlocked || sim.lunarMedallionUnlocked;
+    show("lunarRow", showLunar);
+    if (showLunar) {
+      const isWolf = sim.form === "werewolf";
+      setText("lunarLabel", tr(loc, isWolf ? "statWerewolfTime" : "statLunar"));
+      const lunarFill = el<HTMLElement>("lunarBarFill");
+      if (isWolf) {
+        const pct = sim.lunarMedallionUnlocked && sim.stage === "campaign_complete"
+          ? 100
+          : (sim.werewolfTimer / Math.max(1, sim.werewolfMaxDuration)) * 100;
+        setText(
+          "lunarText",
+          sim.lunarMedallionUnlocked && sim.stage === "campaign_complete" ? "INF" : `${sim.werewolfTimer.toFixed(0)}s`
+        );
+        if (lunarFill) {
+          lunarFill.className = "bar-fill lunar-fill wolf-active";
+          lunarFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        }
+      } else {
+        const ready = sim.lunarMedallionUnlocked || sim.lunarRage >= 100;
+        setText("lunarText", ready ? tr(loc, "lunarReadyTag") : `${Math.floor(sim.lunarRage)}%`);
+        if (lunarFill) {
+          lunarFill.className = "bar-fill lunar-fill";
+          lunarFill.style.width = `${ready ? 100 : Math.max(0, Math.min(100, sim.lunarRage))}%`;
+        }
+      }
+    }
+
     const zoneBadge = el<HTMLElement>("zoneBadge");
     if (zoneBadge) {
-      zoneBadge.textContent = tr(loc, sim.zone === "paris_notre_dame" ? "zoneParis" : "zoneVatican");
-      zoneBadge.className = `badge-pill ${sim.zone === "paris_notre_dame" ? "zone-paris" : "zone-vatican"}`;
+      const zoneMeta: Record<string, { key: Parameters<typeof tr>[1]; cls: string }> = {
+        paris_notre_dame: { key: "zoneParis", cls: "zone-paris" },
+        vatican_sanctuary: { key: "zoneVatican", cls: "zone-vatican" },
+        transylvania_hub: { key: "zoneTransylvania", cls: "zone-transylvania" },
+        windmill_lab: { key: "zoneWindmill", cls: "zone-transylvania" },
+        carriage_crypt: { key: "zoneCarriage", cls: "zone-paris" },
+        castle_gallery: { key: "zoneCastle", cls: "zone-castle" },
+        dracula_spire: { key: "zoneSpire", cls: "zone-spire" }
+      };
+      const zm = zoneMeta[sim.zone] || zoneMeta.paris_notre_dame;
+      zoneBadge.textContent = tr(loc, zm.key);
+      zoneBadge.className = `badge-pill ${zm.cls}`;
     }
     setText("essenceBadge", `${tr(loc, "essenceLabel")}: ${sim.essence}`);
-    const weaponIdx = WEAPON_ORDER.indexOf(sim.activeWeapon) + 1;
-    setText("weaponBadge", `${weaponIdx}: ${sim.getWeaponDisplayName(sim.activeWeapon)}`);
+    if (sim.form === "werewolf") {
+      setText("weaponBadge", `WOLF: ${tr(loc, "weaponWerewolfName")}`);
+    } else {
+      const weaponIdx = WEAPON_ORDER.indexOf(sim.activeWeapon) + 1;
+      setText("weaponBadge", `${weaponIdx}: ${sim.getWeaponDisplayName(sim.activeWeapon)}`);
+    }
     setText("objectiveBanner", sim.objectiveText);
 
     const stepsEl = el<HTMLElement>("caseStepsList");
@@ -1139,14 +1334,33 @@ export class VanHelsingApp {
     }
     const touchGrapple = el<HTMLButtonElement>("btnTouchGrapple");
     if (touchGrapple) {
-      touchGrapple.hidden = sim.zone !== "paris_notre_dame" || !sim.activeGrappleAnchor;
-      touchGrapple.textContent = tr(loc, "touchGrapple");
+      if (sim.form === "werewolf") {
+        touchGrapple.hidden = false;
+        touchGrapple.textContent = tr(loc, "touchHowl");
+      } else if (sim.zone === "paris_notre_dame" && sim.activeGrappleAnchor) {
+        touchGrapple.hidden = false;
+        touchGrapple.textContent = tr(loc, "touchGrapple");
+      } else if (sim.unlockedWeapons.includes("sunlight_bomb")) {
+        touchGrapple.hidden = false;
+        touchGrapple.textContent = tr(loc, "touchFlash");
+      } else {
+        touchGrapple.hidden = true;
+      }
+    }
+    const touchWolf = el<HTMLButtonElement>("btnTouchWolf");
+    if (touchWolf) {
+      const wolfReady =
+        (sim.werewolfUnlocked && sim.lunarRage >= 100) ||
+        sim.lunarMedallionUnlocked ||
+        sim.form === "werewolf";
+      touchWolf.hidden = !wolfReady;
+      touchWolf.textContent = tr(loc, "touchWolf");
     }
     setText("btnTouchHint", tr(loc, "touchHint"));
     setText("btnTouchView", tr(loc, "touchView"));
     setText("btnTouchWeapon", tr(loc, "touchWeapon"));
-    setText("btnTouchAds", tr(loc, "touchAds"));
-    setText("btnTouchFire", tr(loc, "touchFire"));
+    setText("btnTouchAds", tr(loc, sim.form === "werewolf" ? "touchPounce" : "touchAds"));
+    setText("btnTouchFire", tr(loc, sim.form === "werewolf" ? "touchClaw" : "touchFire"));
 
     const tipEl = el<HTMLElement>("tipBar");
     if (tipEl) {
@@ -1204,6 +1418,8 @@ export class VanHelsingApp {
         "victoryStats",
         trFmt(loc, "victoryStatsFmt", { essence: sim.essence, acc: sim.accuracyPercent })
       );
+      setText("btnFreeRoamHub", tr(loc, "btnFreeRoamHub"));
+      setText("btnReplayDracula", tr(loc, "btnReplayDracula"));
       setText("btnFreeRoamVatican", tr(loc, "btnFreeRoamVatican"));
       setText("btnReplayParis", tr(loc, "btnReplayParis"));
     }
@@ -1218,8 +1434,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
 // UMD exports for browser inspection & headless Node tests
 export {
+  ACT_ORDER,
   ADS_CAMERA_TARGET,
   CAMERA_PRESETS,
+  CARRIAGE_EXIT_POS,
+  CASTLE_COIL_POSITIONS,
+  CASTLE_SPIRE_GATE_POS,
   CONFESSION_LINES,
   DIALOGUE_SCRIPTS,
   DYNAMIC_STRINGS,
@@ -1232,6 +1452,7 @@ export {
   PARIS_BELL_POS,
   PARIS_CRATE_SPAWNS,
   PARIS_GRAPPLE_ANCHORS,
+  SPIRE_CURE_PEDESTAL_POS,
   STORAGE_KEY,
   UI_STRINGS,
   UPGRADE_SPECS,
@@ -1240,9 +1461,16 @@ export {
   VATICAN_CONFESSION_POS,
   VATICAN_DEPART_POS,
   VATICAN_GARGOYLE_POS,
+  VILLAGE_ANNA_POS,
+  VILLAGE_CARL_WORKSHOP_POS,
+  VILLAGE_COACH_POS,
+  VILLAGE_NORTH_GATE_POS,
   WEAPON_ORDER,
   WEAPON_RACKS,
   WEAPON_SPECS,
+  WINDMILL_EXIT_POS,
+  WINDMILL_SWITCH_1_POS,
+  WINDMILL_SWITCH_2_POS,
   WORLD_COLLIDERS,
   ZONE_BOUNDS,
   VanHelsingAudio3D,

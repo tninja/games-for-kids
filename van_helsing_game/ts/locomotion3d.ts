@@ -54,6 +54,8 @@ export interface HunterAnimRig {
   revolverLeftMesh: THREE.Group;
   tojoMesh: THREE.Group;
   crossbowMesh: THREE.Group;
+  sunlightMesh: THREE.Group;
+  stakeMesh: THREE.Group;
   crossbowDrum: THREE.Mesh;
   muzzleFlash: THREE.Mesh;
   muzzleLight: THREE.PointLight;
@@ -103,22 +105,26 @@ export class HunterStrideController {
     rig.revolverLeftMesh.visible = weapon === "revolvers";
     rig.tojoMesh.visible = weapon === "tojo_blades";
     rig.crossbowMesh.visible = weapon === "gas_crossbow";
+    rig.sunlightMesh.visible = weapon === "sunlight_bomb";
+    rig.stakeMesh.visible = weapon === "silver_stake";
 
     // Right arm aims along pitch with ADS tuck and recoil
     rig.rightArm.rotation.x = 1.38 + pitch * 0.65 + adsBlend * 0.18 + recoilKick * 0.42;
     rig.rightArm.rotation.y = -0.14 * adsBlend;
 
-    // Left arm fires Grapple Hook cable during aerial zip, or dual-wields / steadies crossbow
+    // Left arm fires Grapple Hook cable during aerial zip, or dual-wields / steadies crossbow / stake
     if (grappleActive) {
       rig.leftArm.rotation.x = 2.05;
       rig.leftArm.rotation.y = 0.08;
     } else if (weapon === "revolvers") {
       rig.leftArm.rotation.x = 1.34 + pitch * 0.6 + adsBlend * 0.18 + recoilKick * 0.25;
       rig.leftArm.rotation.y = 0.12 * adsBlend;
-    } else if (weapon === "gas_crossbow") {
+    } else if (weapon === "gas_crossbow" || weapon === "silver_stake") {
       rig.leftArm.rotation.x = 1.18 + pitch * 0.52;
       rig.leftArm.rotation.y = 0.35;
-      rig.crossbowDrum.rotation.z += dt * (recoilKick > 0.1 ? 18 : 1.2);
+      if (weapon === "gas_crossbow") {
+        rig.crossbowDrum.rotation.z += dt * (recoilKick > 0.1 ? 18 : 1.2);
+      }
     } else {
       rig.leftArm.rotation.x = 0.45 - swing * 0.35;
       rig.leftArm.rotation.y = 0;

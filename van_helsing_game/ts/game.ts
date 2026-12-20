@@ -8,6 +8,8 @@ import {
 } from "./narration";
 import type {
   ActId,
+  AllyState,
+  CampaignStage,
   DialogueLine,
   EdgeWarnings,
   EnemyProjectile,
@@ -25,7 +27,6 @@ import type {
   NarrationId,
   ObjectiveStep,
   ObjectiveWaypoint,
-  Phase1Stage,
   SaveDataV1,
   SimEvent,
   SimInput,
@@ -40,6 +41,9 @@ import type {
 } from "./types";
 import {
   ADS_BLEND_DURATION,
+  CARRIAGE_EXIT_POS,
+  CASTLE_COIL_POSITIONS,
+  CASTLE_SPIRE_GATE_POS,
   EYE_HEIGHT_HUMAN,
   EYE_HEIGHT_WOLF,
   PARIS_BELL_POS,
@@ -50,6 +54,11 @@ import {
   PITCH_MAX,
   PITCH_MIN,
   PLAYER_RADIUS,
+  SPIRE_ANNA_POS,
+  SPIRE_CARL_POS,
+  SPIRE_CURE_DURATION,
+  SPIRE_CURE_PEDESTAL_POS,
+  SPIRE_DRACULA_SPAWN,
   UPGRADE_SPECS,
   VATICAN_ALTAR_POS,
   VATICAN_CARL_POS,
@@ -57,9 +66,17 @@ import {
   VATICAN_DEPART_POS,
   VATICAN_GARGOYLE_POS,
   VIEW_BLEND_DURATION,
+  VILLAGE_ANNA_POS,
+  VILLAGE_CARL_WORKSHOP_POS,
+  VILLAGE_COACH_POS,
+  VILLAGE_NORTH_GATE_POS,
   WEAPON_ORDER,
   WEAPON_RACKS,
   WEAPON_SPECS,
+  WINDMILL_EXIT_POS,
+  WINDMILL_MONSTER_POS,
+  WINDMILL_SWITCH_1_POS,
+  WINDMILL_SWITCH_2_POS,
   ZONE_BOUNDS,
   resolveCircleWorldCollision
 } from "./world";
@@ -68,6 +85,7 @@ const SOFT_LOCK_CONE_HIP = 0.26;
 const SOFT_LOCK_CONE_ADS = 0.14;
 const MOVE_SPEED_HUMAN = 6.2;
 const MOVE_SPEED_ADS = 3.9;
+const MOVE_SPEED_WOLF = 9.6;
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
@@ -77,11 +95,40 @@ function normalizeAngle(a: number): number {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }
 
+function makeTarget(
+  partial: Partial<WorldTarget> & Pick<WorldTarget, "id" | "zone" | "kind" | "x" | "y" | "z" | "radius" | "hp">
+): WorldTarget {
+  return {
+    maxHp: partial.hp,
+    alive: true,
+    visible: true,
+    hitFlash: 0,
+    stunTimer: 0,
+    burnTimer: 0,
+    groundedTimer: 0,
+    cooldown: 0,
+    stateTimer: 1.5,
+    orbitAngle: 0,
+    baseAltitude: partial.y,
+    hydeState: "stalk",
+    leapStartX: partial.x,
+    leapStartY: partial.y,
+    leapStartZ: partial.z,
+    leapTargetX: partial.x,
+    leapTargetZ: partial.z,
+    enraged: false,
+    bossPhase: 1,
+    aegisActive: false,
+    aegisVulnerableTimer: 0,
+    ...partial
+  };
+}
+
 export class VanHelsingSimulation {
   phase: GamePhase = "title";
   zone: ZoneId = "paris_notre_dame";
   currentAct: ActId = "act0_paris";
-  stage: Phase1Stage = "reach_belfry";
+  stage: CampaignStage = "reach_belfry";
   completedActs: ActId[] = [];
 
   // Player transform & motion
@@ -101,12 +148,28 @@ export class VanHelsingSimulation {
   tpsPreset: TpsPreset = "normal";
   adsBlend = 0;
   recoilKick = 0;
-  recoilHand = 1; // alternates left/right revolver
+  recoilHand = 1; // alternates left/right revolver & werewolf claws
   cameraShake = 0;
   hurtFlash = 0;
   hitMarkerTimer = 0;
   hitMarkerCrit = false;
   hintTimer = 0;
+
+  // Silver Moon Werewolf form state
+  werewolfUnlocked = false;
+  lunarMedallionUnlocked = false;
+  lunarRage = 0; // 0..100
+  werewolfTimer = 0;
+  werewolfMaxDuration = 18;
+  clawComboStep = 0;
+  pounceCooldown = 0;
+  pounceActiveTimer = 0;
+  pounceStartX = 0;
+  pounceStartZ = 0;
+  pounceEndX = 0;
+  pounceEndZ = 0;
+  howlCooldown = 0;
+  howlPulseTimer = 0;
 
   // RPG stats & progression
   locale: LocaleId = "en";
@@ -129,17 +192,16 @@ export class VanHelsingSimulation {
   activeWeapon: WeaponId = "revolvers";
   primarySlot: WeaponId = "revolvers";
   secondarySlot: WeaponId = "revolvers";
-  werewolfUnlocked = false;
-  lunarMedallionUnlocked = false;
 
   // Weapon timers & drum ammo
   fireCooldown = 0;
+  sunlightCooldown = 0;
   crossbowAmmo = 24;
   crossbowReloadTimer = 0;
   shotsFired = 0;
   shotsHit = 0;
 
-  // Vatican sanctuary progression flags
+  // Vatican & Campaign interactive flags
   confessed = false;
   missionAccepted = false;
   armoryUnlocked = false;
@@ -147,6 +209,14 @@ export class VanHelsingSimulation {
   dummyTested = false;
   armoryFocusWeapon: WeaponId = "gas_crossbow";
   dialogueCameraFocus: "none" | "altar" | "carl" = "none";
+  chapterSelectRequested = false;
+
+  // Phase 2 Act-specific interactive flags
+  dynamo1On = false;
+  dynamo2On = false;
+  monsterAwakened = false;
+  cureTimer = 0;
+  cureChime = 0;
 
   // Interactive narrative states
   activeNarrationId: NarrationId | null = null;
@@ -156,7 +226,8 @@ export class VanHelsingSimulation {
   private dialogueIndex = 0;
   private afterDialogue: (() => void) | null = null;
 
-  // Targets, hazards, projectiles, VFX
+  // Allies, targets, hazards, projectiles, VFX
+  allies: AllyState[] = [];
   targets: WorldTarget[] = [];
   hazardRings: HazardRing[] = [];
   enemyProjectiles: EnemyProjectile[] = [];
@@ -191,7 +262,7 @@ export class VanHelsingSimulation {
   edgeWarnings: EdgeWarnings = { left: 0, right: 0, back: 0, underfoot: 0 };
 
   get grappleActive(): boolean {
-    return this.grapple.active;
+    return this.grapple.active || this.pounceActiveTimer > 0;
   }
 
   constructor() {
@@ -203,6 +274,7 @@ export class VanHelsingSimulation {
   }
 
   get softLockConeRad(): number {
+    if (this.form === "werewolf") return 0.44;
     return SOFT_LOCK_CONE_HIP + (SOFT_LOCK_CONE_ADS - SOFT_LOCK_CONE_HIP) * this.adsBlend;
   }
 
@@ -214,6 +286,35 @@ export class VanHelsingSimulation {
     if (this.upgrades.gadget_recharge === 3) return 0.75;
     if (this.upgrades.gadget_recharge === 2) return 1.0;
     return 1.3;
+  }
+
+  get sunlightCooldownDuration(): number {
+    if (this.upgrades.gadget_recharge === 3) return 1.9;
+    if (this.upgrades.gadget_recharge === 2) return 2.5;
+    return 3.2;
+  }
+
+  get sunlightRadius(): number {
+    const arr = WEAPON_SPECS.sunlight_bomb.aoeRadius!;
+    return arr[this.upgrades.gadget_recharge - 1];
+  }
+
+  get werewolfDurationLimit(): number {
+    if (this.upgrades.lunar_control === 3) return 32;
+    if (this.upgrades.lunar_control === 2) return 24;
+    return 18;
+  }
+
+  get lunarChargeMultiplier(): number {
+    if (this.upgrades.lunar_control === 3) return 1.5;
+    if (this.upgrades.lunar_control === 2) return 1.25;
+    return 1.0;
+  }
+
+  get pounceCooldownDuration(): number {
+    if (this.upgrades.lunar_control === 3) return 1.6;
+    if (this.upgrades.lunar_control === 2) return 2.0;
+    return 2.4;
   }
 
   get wardRegenDelay(): number {
@@ -231,6 +332,24 @@ export class VanHelsingSimulation {
   get accuracyPercent(): number {
     if (this.shotsFired <= 0) return 100;
     return Math.min(100, Math.round((this.shotsHit / this.shotsFired) * 100));
+  }
+
+  get activeBossTarget(): WorldTarget | null {
+    for (const t of this.targets) {
+      if (t.zone !== this.zone || !t.alive || !t.visible) continue;
+      if (
+        t.kind === "hyde_boss" ||
+        t.kind === "marishka_boss" ||
+        t.kind === "velkan_boss" ||
+        t.kind === "aleera_boss" ||
+        t.kind === "verona_boss" ||
+        t.kind === "dracula_boss"
+      ) {
+        if (t.kind === "hyde_boss" && this.stage !== "defeat_hyde") continue;
+        return t;
+      }
+    }
+    return null;
   }
 
   get activeNarrationBeat(): NarrationBeat | null {
@@ -263,6 +382,12 @@ export class VanHelsingSimulation {
   getWeaponDamage(weapon: WeaponId): number {
     const spec = WEAPON_SPECS[weapon];
     return spec.damage[this.upgrades.silver_firepower - 1];
+  }
+
+  getClawDamage(comboStep: number): number {
+    const base = comboStep === 2 ? 78 : comboStep === 1 ? 52 : 42;
+    const mult = this.upgrades.silver_firepower === 3 ? 1.55 : this.upgrades.silver_firepower === 2 ? 1.28 : 1.0;
+    return Math.round(base * mult);
   }
 
   getWeaponDisplayName(weapon: WeaponId): string {
@@ -331,6 +456,22 @@ export class VanHelsingSimulation {
         return tr(this.locale, "targetGargoyle");
       case "supply_crate":
         return tr(this.locale, "targetCrate");
+      case "marishka_boss":
+        return tr(this.locale, "targetMarishka");
+      case "dwergi":
+        return tr(this.locale, "targetDwergi");
+      case "velkan_boss":
+        return tr(this.locale, "targetVelkan");
+      case "vampire_brood":
+        return tr(this.locale, "targetBrood");
+      case "lightning_coil":
+        return tr(this.locale, "targetCoil");
+      case "aleera_boss":
+        return tr(this.locale, "targetAleera");
+      case "verona_boss":
+        return tr(this.locale, "targetVerona");
+      case "dracula_boss":
+        return tr(this.locale, target.bossPhase >= 2 ? "targetHellbeast" : "targetDracula");
     }
   }
 
@@ -350,12 +491,43 @@ export class VanHelsingSimulation {
         return trFmt(this.locale, "objTestDummy");
       case "vatican_depart":
         return trFmt(this.locale, "objDepart");
-      case "phase1_complete":
-        return trFmt(this.locale, "objPhase1Done");
+      case "act1_meet_anna":
+        return trFmt(this.locale, "objAct1MeetAnna");
+      case "act1_defeat_marishka":
+        return trFmt(this.locale, "objAct1Marishka");
+      case "act1_depart_windmill":
+        return trFmt(this.locale, "objAct1Depart");
+      case "act2_clear_windmill":
+        return trFmt(this.locale, "objAct2Clear");
+      case "act2_wake_monster":
+        return trFmt(this.locale, "objAct2Wake");
+      case "act2_depart_carriage":
+        return trFmt(this.locale, "objAct2Depart");
+      case "act3_defend_carriage":
+        return trFmt(this.locale, "objAct3Defend");
+      case "act3_velkan_ambush":
+        return trFmt(this.locale, "objAct3Velkan");
+      case "act3_depart_castle":
+        return trFmt(this.locale, "objAct3Depart");
+      case "act4_destroy_coils":
+        return trFmt(this.locale, "objAct4Coils");
+      case "act4_defeat_brides":
+        return trFmt(this.locale, "objAct4Brides");
+      case "act4_depart_spire":
+        return trFmt(this.locale, "objAct4Depart");
+      case "act5_dracula_phase1":
+        return trFmt(this.locale, "objAct5Phase1");
+      case "act5_dracula_phase2":
+        return trFmt(this.locale, "objAct5Phase2");
+      case "act5_cure_race":
+        return trFmt(this.locale, "objAct5Cure");
+      case "campaign_complete":
+        return trFmt(this.locale, "objCampaignDone");
     }
   }
 
   get activeTipText(): string {
+    if (this.form === "werewolf") return trFmt(this.locale, "tipAct5Wolf");
     switch (this.stage) {
       case "reach_belfry":
         return trFmt(this.locale, "tipParisBelfry");
@@ -370,162 +542,213 @@ export class VanHelsingSimulation {
       case "vatican_test_dummy":
         return trFmt(this.locale, "tipVaticanTest");
       case "vatican_depart":
-      case "phase1_complete":
         return trFmt(this.locale, "tipVaticanDepart");
+      case "act1_meet_anna":
+      case "act1_defeat_marishka":
+      case "act1_depart_windmill":
+        return trFmt(this.locale, "tipAct1");
+      case "act2_clear_windmill":
+      case "act2_wake_monster":
+      case "act2_depart_carriage":
+        return trFmt(this.locale, "tipAct2");
+      case "act3_defend_carriage":
+      case "act3_velkan_ambush":
+      case "act3_depart_castle":
+        return trFmt(this.locale, "tipAct3");
+      case "act4_destroy_coils":
+      case "act4_defeat_brides":
+      case "act4_depart_spire":
+        return trFmt(this.locale, "tipAct4");
+      case "act5_dracula_phase1":
+      case "act5_dracula_phase2":
+        return trFmt(this.locale, "tipAct5Human");
+      case "act5_cure_race":
+        return trFmt(this.locale, "tipAct5Cure");
+      case "campaign_complete":
+        return trFmt(this.locale, "tipFreeRoam");
     }
   }
 
   get caseSteps(): ObjectiveStep[] {
-    const parisDone = this.completedActs.includes("act0_paris");
-    const crossbowOwned = this.unlockedWeapons.includes("gas_crossbow");
-    const departDone = this.completedActs.includes("vatican");
-    const statusFor = (done: boolean, active: boolean): "done" | "active" | "pending" =>
-      done ? "done" : active ? "active" : "pending";
+    const done = (act: ActId) => this.completedActs.includes(act);
+    const statusFor = (isDone: boolean, active: boolean): "done" | "active" | "pending" =>
+      isDone ? "done" : active ? "active" : "pending";
 
     return [
-      {
-        id: "step1",
-        text: trFmt(this.locale, "step1"),
-        status: statusFor(parisDone, !parisDone)
-      },
-      {
-        id: "step2",
-        text: trFmt(this.locale, "step2"),
-        status: statusFor(this.confessed, parisDone && !this.confessed)
-      },
-      {
-        id: "step3",
-        text: trFmt(this.locale, "step3"),
-        status: statusFor(this.missionAccepted, this.confessed && !this.missionAccepted)
-      },
-      {
-        id: "step4",
-        text: trFmt(this.locale, "step4"),
-        status: statusFor(crossbowOwned, this.missionAccepted && !crossbowOwned)
-      },
-      {
-        id: "step5",
-        text: trFmt(this.locale, "step5"),
-        status: statusFor(this.dummyTested, crossbowOwned && !this.dummyTested)
-      },
-      {
-        id: "step6",
-        text: trFmt(this.locale, "step6"),
-        status: statusFor(departDone, this.dummyTested && !departDone)
-      }
+      { id: "step1", text: trFmt(this.locale, "step1"), status: statusFor(done("act0_paris"), this.currentAct === "act0_paris") },
+      { id: "step2", text: trFmt(this.locale, "step2"), status: statusFor(done("vatican"), this.currentAct === "vatican") },
+      { id: "step3", text: trFmt(this.locale, "step3"), status: statusFor(done("act1_village"), this.currentAct === "act1_village") },
+      { id: "step4", text: trFmt(this.locale, "step4"), status: statusFor(done("act2_windmill"), this.currentAct === "act2_windmill") },
+      { id: "step5", text: trFmt(this.locale, "step5"), status: statusFor(done("act3_carriage"), this.currentAct === "act3_carriage") },
+      { id: "step6", text: trFmt(this.locale, "step6"), status: statusFor(done("act4_castle"), this.currentAct === "act4_castle") },
+      { id: "step7", text: trFmt(this.locale, "step7"), status: statusFor(done("act5_spire"), this.currentAct === "act5_spire") }
     ];
   }
 
   get objectiveWaypoint(): ObjectiveWaypoint | null {
     if (this.zone === "paris_notre_dame") {
       if (this.stage === "reach_belfry") {
-        return {
-          x: 0,
-          y: 3.4,
-          z: -12.5,
-          label: trFmt(this.locale, "wpBelfryLabel"),
-          tag: trFmt(this.locale, "wpBelfryTag"),
-          colorHex: 0xfacc15
-        };
+        return { x: 0, y: 3.4, z: -12.5, label: trFmt(this.locale, "wpBelfryLabel"), tag: trFmt(this.locale, "wpBelfryTag"), colorHex: 0xfacc15 };
       }
       const hyde = this.findTarget("paris_mr_hyde");
       if (hyde && hyde.alive) {
-        return {
-          x: hyde.x,
-          y: hyde.y + 3.2,
-          z: hyde.z,
-          label: trFmt(this.locale, "wpHydeLabel"),
-          tag: trFmt(this.locale, "wpHydeTag"),
-          colorHex: 0xef4444
-        };
+        return { x: hyde.x, y: hyde.y + 3.2, z: hyde.z, label: trFmt(this.locale, "wpHydeLabel"), tag: trFmt(this.locale, "wpHydeTag"), colorHex: 0xef4444 };
       }
       return null;
     }
 
-    if (this.stage === "vatican_confess") {
-      return {
-        x: VATICAN_CONFESSION_POS.x,
-        y: 2.6,
-        z: VATICAN_CONFESSION_POS.z,
-        label: trFmt(this.locale, "wpConfessLabel"),
-        tag: trFmt(this.locale, "wpConfessTag"),
-        colorHex: 0xf59e0b
-      };
+    if (this.zone === "vatican_sanctuary") {
+      if (this.stage === "vatican_confess") return { x: VATICAN_CONFESSION_POS.x, y: 2.6, z: VATICAN_CONFESSION_POS.z, label: trFmt(this.locale, "wpConfessLabel"), tag: trFmt(this.locale, "wpConfessTag"), colorHex: 0xf59e0b };
+      if (this.stage === "vatican_mission") return { x: VATICAN_ALTAR_POS.x, y: 2.7, z: VATICAN_ALTAR_POS.z, label: trFmt(this.locale, "wpAltarLabel"), tag: trFmt(this.locale, "wpAltarTag"), colorHex: 0xfacc15 };
+      if (this.stage === "vatican_armory") return { x: 8.8, y: 2.2, z: 7.6, label: trFmt(this.locale, "wpArmoryLabel"), tag: trFmt(this.locale, "wpArmoryTag"), colorHex: 0x38bdf8 };
+      if (this.stage === "vatican_test_dummy") return { x: VATICAN_GARGOYLE_POS.x, y: 3.1, z: VATICAN_GARGOYLE_POS.z, label: trFmt(this.locale, "wpGargoyleLabel"), tag: trFmt(this.locale, "wpGargoyleTag"), colorHex: 0xf59e0b };
+      if (this.stage === "vatican_depart") return { x: VATICAN_DEPART_POS.x, y: 2.8, z: VATICAN_DEPART_POS.z, label: trFmt(this.locale, "wpDepartLabel"), tag: trFmt(this.locale, "wpDepartTag"), colorHex: 0x22c55e };
+      return null;
     }
-    if (this.stage === "vatican_mission") {
-      return {
-        x: VATICAN_ALTAR_POS.x,
-        y: 2.7,
-        z: VATICAN_ALTAR_POS.z,
-        label: trFmt(this.locale, "wpAltarLabel"),
-        tag: trFmt(this.locale, "wpAltarTag"),
-        colorHex: 0xfacc15
-      };
+
+    if (this.zone === "transylvania_hub") {
+      if (this.stage === "act1_meet_anna") return { x: VILLAGE_ANNA_POS.x, y: 2.6, z: VILLAGE_ANNA_POS.z, label: trFmt(this.locale, "wpAnnaLabel"), tag: trFmt(this.locale, "wpAnnaTag"), colorHex: 0xf59e0b };
+      if (this.stage === "act1_defeat_marishka") {
+        const m = this.findTarget("act1_marishka");
+        if (m && m.alive) return { x: m.x, y: m.y + 1.8, z: m.z, label: trFmt(this.locale, "wpMarishkaLabel"), tag: trFmt(this.locale, "wpMarishkaTag"), colorHex: 0xef4444 };
+      }
+      if (this.stage === "act1_depart_windmill") {
+        return { x: VILLAGE_NORTH_GATE_POS.x, y: 3.0, z: VILLAGE_NORTH_GATE_POS.z, label: trFmt(this.locale, "wpWindmillGateLabel"), tag: trFmt(this.locale, "wpWindmillGateTag"), colorHex: 0x22c55e };
+      }
+      return null;
     }
-    if (this.stage === "vatican_armory") {
-      return {
-        x: 8.8,
-        y: 2.2,
-        z: 7.6,
-        label: trFmt(this.locale, "wpArmoryLabel"),
-        tag: trFmt(this.locale, "wpArmoryTag"),
-        colorHex: 0x38bdf8
-      };
+
+    if (this.zone === "windmill_lab") {
+      if (this.stage === "act2_clear_windmill") {
+        const enemy = this.targets.find((t) => t.zone === "windmill_lab" && t.alive);
+        if (enemy) return { x: enemy.x, y: enemy.y + 2.4, z: enemy.z, label: this.getTargetLabel(enemy), tag: trFmt(this.locale, "wpHydeTag"), colorHex: 0xef4444 };
+      }
+      if (this.stage === "act2_wake_monster") {
+        const sw = !this.dynamo1On ? WINDMILL_SWITCH_1_POS : WINDMILL_SWITCH_2_POS;
+        return { x: sw.x, y: 2.4, z: sw.z, label: trFmt(this.locale, "wpDynamoLabel"), tag: trFmt(this.locale, "wpDynamoTag"), colorHex: 0x38bdf8 };
+      }
+      if (this.stage === "act2_depart_carriage") {
+        return { x: WINDMILL_EXIT_POS.x, y: 2.8, z: WINDMILL_EXIT_POS.z, label: trFmt(this.locale, "wpCarriageExitLabel"), tag: trFmt(this.locale, "wpCarriageExitTag"), colorHex: 0x22c55e };
+      }
+      return null;
     }
-    if (this.stage === "vatican_test_dummy") {
-      return {
-        x: VATICAN_GARGOYLE_POS.x,
-        y: 3.1,
-        z: VATICAN_GARGOYLE_POS.z,
-        label: trFmt(this.locale, "wpGargoyleLabel"),
-        tag: trFmt(this.locale, "wpGargoyleTag"),
-        colorHex: 0xf59e0b
-      };
+
+    if (this.zone === "carriage_crypt") {
+      if (this.stage === "act3_defend_carriage" || this.stage === "act3_velkan_ambush") {
+        const enemy = this.targets.find((t) => t.zone === "carriage_crypt" && t.alive && t.visible);
+        if (enemy) return { x: enemy.x, y: enemy.y + 2.0, z: enemy.z, label: this.getTargetLabel(enemy), tag: trFmt(this.locale, "wpMarishkaTag"), colorHex: 0xef4444 };
+      }
+      if (this.stage === "act3_depart_castle") {
+        return { x: CARRIAGE_EXIT_POS.x, y: 2.8, z: CARRIAGE_EXIT_POS.z, label: trFmt(this.locale, "wpPortalGateLabel"), tag: trFmt(this.locale, "wpPortalGateTag"), colorHex: 0x38bdf8 };
+      }
+      return null;
     }
-    if (this.stage === "vatican_depart") {
-      return {
-        x: VATICAN_DEPART_POS.x,
-        y: 2.8,
-        z: VATICAN_DEPART_POS.z,
-        label: trFmt(this.locale, "wpDepartLabel"),
-        tag: trFmt(this.locale, "wpDepartTag"),
-        colorHex: 0x22c55e
-      };
+
+    if (this.zone === "castle_gallery") {
+      if (this.stage === "act4_destroy_coils") {
+        const coil = this.targets.find((t) => t.zone === "castle_gallery" && t.kind === "lightning_coil" && t.alive);
+        if (coil) return { x: coil.x, y: coil.y + 2.4, z: coil.z, label: trFmt(this.locale, "wpCoilLabel"), tag: trFmt(this.locale, "wpCoilTag"), colorHex: 0x38bdf8 };
+      }
+      if (this.stage === "act4_defeat_brides") {
+        const bride = this.targets.find((t) => t.zone === "castle_gallery" && (t.kind === "aleera_boss" || t.kind === "verona_boss") && t.alive);
+        if (bride) return { x: bride.x, y: bride.y + 1.8, z: bride.z, label: this.getTargetLabel(bride), tag: trFmt(this.locale, "wpMarishkaTag"), colorHex: 0xef4444 };
+      }
+      if (this.stage === "act4_depart_spire") {
+        return { x: CASTLE_SPIRE_GATE_POS.x, y: 3.0, z: CASTLE_SPIRE_GATE_POS.z, label: trFmt(this.locale, "wpSpireGateLabel"), tag: trFmt(this.locale, "wpSpireGateTag"), colorHex: 0xf43f5e };
+      }
+      return null;
     }
+
+    if (this.zone === "dracula_spire") {
+      if (this.stage === "act5_cure_race") {
+        return { x: SPIRE_CURE_PEDESTAL_POS.x, y: 2.5, z: SPIRE_CURE_PEDESTAL_POS.z, label: trFmt(this.locale, "wpCureLabel"), tag: trFmt(this.locale, "wpCureTag"), colorHex: 0x22c55e };
+      }
+      const drac = this.findTarget("act5_dracula");
+      if (drac && drac.alive) {
+        return { x: drac.x, y: drac.y + 3.0, z: drac.z, label: trFmt(this.locale, "wpDraculaLabel"), tag: trFmt(this.locale, "wpDraculaTag"), colorHex: 0xf43f5e };
+      }
+    }
+
     return null;
   }
 
   get interactionPrompt(): string | null {
-    if (this.phase !== "explore" || this.zone !== "vatican_sanctuary") return null;
+    if (this.phase !== "explore") return null;
 
-    if (Math.hypot(this.x - VATICAN_CONFESSION_POS.x, this.z - VATICAN_CONFESSION_POS.z) <= 3.3) {
-      return trFmt(this.locale, "promptConfess");
-    }
-    if (Math.hypot(this.x - VATICAN_ALTAR_POS.x, this.z - VATICAN_ALTAR_POS.z) <= 3.8) {
-      return this.confessed
-        ? trFmt(this.locale, "promptAltar")
-        : trFmt(this.locale, "promptAltarNeedConfess");
-    }
-    if (this.armoryUnlocked) {
-      for (const rack of WEAPON_RACKS) {
-        if (Math.hypot(this.x - rack.x, this.z - rack.z) <= 3.1) {
-          return trFmt(this.locale, "promptArmoryRack", {
-            weapon: this.getWeaponDisplayName(rack.weaponId)
-          });
+    if (this.zone === "vatican_sanctuary") {
+      if (Math.hypot(this.x - VATICAN_CONFESSION_POS.x, this.z - VATICAN_CONFESSION_POS.z) <= 3.3) {
+        return trFmt(this.locale, "promptConfess");
+      }
+      if (Math.hypot(this.x - VATICAN_ALTAR_POS.x, this.z - VATICAN_ALTAR_POS.z) <= 3.8) {
+        return this.confessed ? trFmt(this.locale, "promptAltar") : trFmt(this.locale, "promptAltarNeedConfess");
+      }
+      if (this.armoryUnlocked) {
+        for (const rack of WEAPON_RACKS) {
+          if (Math.hypot(this.x - rack.x, this.z - rack.z) <= 3.1) {
+            return trFmt(this.locale, "promptArmoryRack", { weapon: this.getWeaponDisplayName(rack.weaponId) });
+          }
+        }
+        if (Math.hypot(this.x - VATICAN_CARL_POS.x, this.z - VATICAN_CARL_POS.z) <= 3.3) {
+          return trFmt(this.locale, "promptCarl");
+        }
+        if (Math.hypot(this.x - VATICAN_DEPART_POS.x, this.z - VATICAN_DEPART_POS.z) <= 3.5) {
+          if (this.stage === "vatican_depart") return trFmt(this.locale, "promptDepart");
+          if (this.completedActs.includes("vatican")) return trFmt(this.locale, "promptReturnTransylvania");
         }
       }
-      if (Math.hypot(this.x - VATICAN_CARL_POS.x, this.z - VATICAN_CARL_POS.z) <= 3.3) {
-        return trFmt(this.locale, "promptCarl");
+      return null;
+    }
+
+    if (this.zone === "transylvania_hub") {
+      if (Math.hypot(this.x - VILLAGE_CARL_WORKSHOP_POS.x, this.z - VILLAGE_CARL_WORKSHOP_POS.z) <= 3.6) {
+        return trFmt(this.locale, "promptCarlWorkshop");
       }
-      if (Math.hypot(this.x - VATICAN_DEPART_POS.x, this.z - VATICAN_DEPART_POS.z) <= 3.5) {
-        if (this.stage === "vatican_depart") {
-          return trFmt(this.locale, "promptDepart");
+      if (Math.hypot(this.x - VILLAGE_COACH_POS.x, this.z - VILLAGE_COACH_POS.z) <= 4.0) {
+        return trFmt(this.locale, "promptCoachChapters");
+      }
+      if (Math.hypot(this.x - VILLAGE_NORTH_GATE_POS.x, this.z - VILLAGE_NORTH_GATE_POS.z) <= 4.2) {
+        if (this.stage === "act1_depart_windmill") return trFmt(this.locale, "promptNorthWindmill");
+        if (this.completedActs.includes("act5_spire")) return trFmt(this.locale, "promptReplayDraculaGate");
+      }
+      return null;
+    }
+
+    if (this.zone === "windmill_lab") {
+      if (this.stage === "act2_wake_monster") {
+        const done = (this.dynamo1On ? 1 : 0) + (this.dynamo2On ? 1 : 0);
+        if (!this.dynamo1On && Math.hypot(this.x - WINDMILL_SWITCH_1_POS.x, this.z - WINDMILL_SWITCH_1_POS.z) <= 3.5) {
+          return trFmt(this.locale, "promptDynamo", { done });
         }
-        if (this.stage === "phase1_complete") {
-          return trFmt(this.locale, "promptReplayParis");
+        if (!this.dynamo2On && Math.hypot(this.x - WINDMILL_SWITCH_2_POS.x, this.z - WINDMILL_SWITCH_2_POS.z) <= 3.5) {
+          return trFmt(this.locale, "promptDynamo", { done });
         }
+      }
+      if (this.stage === "act2_depart_carriage" && Math.hypot(this.x - WINDMILL_EXIT_POS.x, this.z - WINDMILL_EXIT_POS.z) <= 4.0) {
+        return trFmt(this.locale, "promptWindmillExit");
+      }
+      return null;
+    }
+
+    if (this.zone === "carriage_crypt") {
+      if (this.stage === "act3_depart_castle" && Math.hypot(this.x - CARRIAGE_EXIT_POS.x, this.z - CARRIAGE_EXIT_POS.z) <= 4.0) {
+        return trFmt(this.locale, "promptCarriageExit");
+      }
+      return null;
+    }
+
+    if (this.zone === "castle_gallery") {
+      if (this.stage === "act4_depart_spire" && Math.hypot(this.x - CASTLE_SPIRE_GATE_POS.x, this.z - CASTLE_SPIRE_GATE_POS.z) <= 4.2) {
+        return trFmt(this.locale, "promptCastleSpireGate");
+      }
+      return null;
+    }
+
+    if (this.zone === "dracula_spire" && this.stage === "act5_cure_race") {
+      if (Math.hypot(this.x - SPIRE_CURE_PEDESTAL_POS.x, this.z - SPIRE_CURE_PEDESTAL_POS.z) <= 4.0) {
+        return trFmt(this.locale, "promptCurePedestal");
       }
     }
+
     return null;
   }
 
@@ -537,11 +760,30 @@ export class VanHelsingSimulation {
     this.maxWard = this.upgrades.coat_ward === 3 ? 185 : this.upgrades.coat_ward === 2 ? 140 : 100;
     this.ward = Math.min(this.maxWard, this.ward);
     this.crossbowAmmo = Math.min(this.crossbowMaxDrum, this.crossbowAmmo);
+    this.werewolfMaxDuration = this.werewolfDurationLimit;
+  }
+
+  private resetTransientCombatState(): void {
+    this.hazardRings = [];
+    this.enemyProjectiles = [];
+    this.tracers = [];
+    this.impactBursts = [];
+    this.floatingPopups = [];
+    this.edgeWarnings = { left: 0, right: 0, back: 0, underfoot: 0 };
+    this.bellCooldown = 0;
+    this.grapple.active = false;
+    this.grapple.cooldown = 0;
+    this.activeGrappleAnchor = null;
+    this.pounceActiveTimer = 0;
+    this.pounceCooldown = 0;
+    this.howlCooldown = 0;
+    this.howlPulseTimer = 0;
   }
 
   private initParisTargets(): void {
+    this.allies = [];
     this.targets = [
-      {
+      makeTarget({
         id: "paris_mr_hyde",
         zone: "paris_notre_dame",
         kind: "hyde_boss",
@@ -550,22 +792,10 @@ export class VanHelsingSimulation {
         z: PARIS_HYDE_LEDGE.z,
         radius: 1.45,
         hp: 260,
-        maxHp: 260,
-        alive: true,
-        visible: true,
-        hitFlash: 0,
-        stunTimer: 0,
-        cooldown: 0,
         stateTimer: 1.4,
-        hydeState: "perched",
-        leapStartX: 0,
-        leapStartY: 0,
-        leapStartZ: 0,
-        leapTargetX: 0,
-        leapTargetZ: 0,
-        enraged: false
-      },
-      {
+        hydeState: "perched"
+      }),
+      makeTarget({
         id: "paris_belfry_bell",
         zone: "paris_notre_dame",
         kind: "belfry_bell",
@@ -574,51 +804,28 @@ export class VanHelsingSimulation {
         z: PARIS_BELL_POS.z,
         radius: 1.75,
         hp: 9999,
-        maxHp: 9999,
-        alive: true,
-        visible: true,
-        hitFlash: 0,
-        stunTimer: 0,
-        cooldown: 0,
-        stateTimer: 0,
-        hydeState: "perched",
-        leapStartX: 0,
-        leapStartY: 0,
-        leapStartZ: 0,
-        leapTargetX: 0,
-        leapTargetZ: 0,
-        enraged: false
-      },
-      ...PARIS_CRATE_SPAWNS.map((c) => ({
-        id: c.id,
-        zone: "paris_notre_dame" as ZoneId,
-        kind: "supply_crate" as const,
-        x: c.x,
-        y: 0.72,
-        z: c.z,
-        radius: 0.95,
-        hp: 24,
-        maxHp: 24,
-        alive: true,
-        visible: true,
-        hitFlash: 0,
-        stunTimer: 0,
-        cooldown: 0,
-        stateTimer: 0,
-        hydeState: "perched" as const,
-        leapStartX: 0,
-        leapStartY: 0,
-        leapStartZ: 0,
-        leapTargetX: 0,
-        leapTargetZ: 0,
-        enraged: false
-      }))
+        hydeState: "perched"
+      }),
+      ...PARIS_CRATE_SPAWNS.map((c) =>
+        makeTarget({
+          id: c.id,
+          zone: "paris_notre_dame",
+          kind: "supply_crate",
+          x: c.x,
+          y: 0.72,
+          z: c.z,
+          radius: 0.95,
+          hp: 24,
+          hydeState: "perched"
+        })
+      )
     ];
   }
 
   private initVaticanTargets(): void {
+    this.allies = [];
     this.targets = [
-      {
+      makeTarget({
         id: "vatican_gargoyle_dummy",
         zone: "vatican_sanctuary",
         kind: "gargoyle_dummy",
@@ -627,45 +834,153 @@ export class VanHelsingSimulation {
         z: VATICAN_GARGOYLE_POS.z,
         radius: 1.35,
         hp: 80,
-        maxHp: 80,
+        hydeState: "perched"
+      })
+    ];
+  }
+
+  private initTransylvaniaTargets(includeBoss: boolean): void {
+    this.allies = [
+      { id: "anna", zone: "transylvania_hub", x: VILLAGE_ANNA_POS.x, y: 0, z: VILLAGE_ANNA_POS.z, yaw: 0, visible: true, fireCooldown: 1.4 },
+      { id: "carl", zone: "transylvania_hub", x: VILLAGE_CARL_WORKSHOP_POS.x, y: 0, z: VILLAGE_CARL_WORKSHOP_POS.z, yaw: 0.8, visible: true, fireCooldown: 99 }
+    ];
+    this.targets = includeBoss
+      ? [
+          makeTarget({
+            id: "act1_marishka",
+            zone: "transylvania_hub",
+            kind: "marishka_boss",
+            x: 0,
+            y: 9.0,
+            z: -10.0,
+            radius: 1.55,
+            hp: 320,
+            baseAltitude: 9.0,
+            orbitAngle: 0,
+            hydeState: "orbit_high",
+            stateTimer: 2.2
+          })
+        ]
+      : [];
+  }
+
+  private initWindmillTargets(): void {
+    this.dynamo1On = false;
+    this.dynamo2On = false;
+    this.monsterAwakened = false;
+    this.allies = [
+      { id: "carl", zone: "windmill_lab", x: -4.2, y: 0, z: 14.0, yaw: 0, visible: true, fireCooldown: 99 },
+      { id: "monster", zone: "windmill_lab", x: WINDMILL_MONSTER_POS.x, y: 0, z: WINDMILL_MONSTER_POS.z, yaw: 0, visible: true, fireCooldown: 99 }
+    ];
+    this.targets = [
+      makeTarget({ id: "act2_dwergi_1", zone: "windmill_lab", kind: "dwergi", x: -7.5, y: 0, z: 2.0, radius: 0.9, hp: 45, stateTimer: 1.4 }),
+      makeTarget({ id: "act2_dwergi_2", zone: "windmill_lab", kind: "dwergi", x: 7.5, y: 0, z: 2.0, radius: 0.9, hp: 45, stateTimer: 1.9 }),
+      makeTarget({ id: "act2_dwergi_3", zone: "windmill_lab", kind: "dwergi", x: 0, y: 0, z: -2.0, radius: 0.9, hp: 45, stateTimer: 2.3 }),
+      makeTarget({ id: "act2_velkan", zone: "windmill_lab", kind: "velkan_boss", x: 0, y: 0, z: -9.5, radius: 1.4, hp: 340, stateTimer: 1.8 })
+    ];
+  }
+
+  private initCarriageTargets(): void {
+    this.allies = [
+      { id: "anna", zone: "carriage_crypt", x: -4.2, y: 0, z: 2.8, yaw: 0, visible: true, fireCooldown: 1.6 },
+      { id: "carl", zone: "carriage_crypt", x: 4.2, y: 0, z: 2.8, yaw: 0, visible: true, fireCooldown: 99 }
+    ];
+    this.targets = [
+      makeTarget({ id: "act3_brood_1", zone: "carriage_crypt", kind: "vampire_brood", x: -9, y: 3.2, z: -5, radius: 1.0, hp: 28, baseAltitude: 3.2, orbitAngle: 0.4, hydeState: "orbit_high", stateTimer: 1.6 }),
+      makeTarget({ id: "act3_brood_2", zone: "carriage_crypt", kind: "vampire_brood", x: 9, y: 3.5, z: -5, radius: 1.0, hp: 28, baseAltitude: 3.5, orbitAngle: 2.0, hydeState: "orbit_high", stateTimer: 2.0 }),
+      makeTarget({ id: "act3_brood_3", zone: "carriage_crypt", kind: "vampire_brood", x: -6, y: 2.8, z: -9, radius: 1.0, hp: 28, baseAltitude: 2.8, orbitAngle: 3.7, hydeState: "orbit_high", stateTimer: 2.4 }),
+      makeTarget({ id: "act3_brood_4", zone: "carriage_crypt", kind: "vampire_brood", x: 6, y: 3.0, z: -9, radius: 1.0, hp: 28, baseAltitude: 3.0, orbitAngle: 5.1, hydeState: "orbit_high", stateTimer: 2.8 }),
+      makeTarget({
+        id: "act3_velkan_ambush",
+        zone: "carriage_crypt",
+        kind: "velkan_boss",
+        x: 0,
+        y: 0,
+        z: -10.5,
+        radius: 1.4,
+        hp: 260,
         alive: true,
-        visible: true,
-        hitFlash: 0,
-        stunTimer: 0,
-        cooldown: 0,
-        stateTimer: 0,
-        hydeState: "perched",
-        leapStartX: 0,
-        leapStartY: 0,
-        leapStartZ: 0,
-        leapTargetX: 0,
-        leapTargetZ: 0,
-        enraged: false
-      },
-      ...PARIS_CRATE_SPAWNS.map((c) => ({
-        id: c.id,
-        zone: "paris_notre_dame" as ZoneId,
-        kind: "supply_crate" as const,
-        x: c.x,
-        y: 0.72,
-        z: c.z,
-        radius: 0.95,
-        hp: 24,
-        maxHp: 24,
-        alive: true,
-        visible: true,
-        hitFlash: 0,
-        stunTimer: 0,
-        cooldown: 0,
-        stateTimer: 0,
-        hydeState: "perched" as const,
-        leapStartX: 0,
-        leapStartY: 0,
-        leapStartZ: 0,
-        leapTargetX: 0,
-        leapTargetZ: 0,
-        enraged: false
-      }))
+        visible: false,
+        stateTimer: 1.4
+      })
+    ];
+  }
+
+  private initCastleGalleryTargets(): void {
+    this.allies = [
+      { id: "anna", zone: "castle_gallery", x: -4.8, y: 0, z: 12.5, yaw: 0, visible: true, fireCooldown: 1.5 },
+      { id: "carl", zone: "castle_gallery", x: 4.8, y: 0, z: 12.5, yaw: 0, visible: true, fireCooldown: 99 }
+    ];
+    this.targets = [
+      ...CASTLE_COIL_POSITIONS.map((c) =>
+        makeTarget({
+          id: c.id,
+          zone: "castle_gallery",
+          kind: "lightning_coil",
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          radius: 1.45,
+          hp: 95,
+          hydeState: "perched"
+        })
+      ),
+      makeTarget({
+        id: "act4_aleera",
+        zone: "castle_gallery",
+        kind: "aleera_boss",
+        x: -10,
+        y: 8.2,
+        z: -8,
+        radius: 1.5,
+        hp: 280,
+        baseAltitude: 8.2,
+        orbitAngle: 0.5,
+        hydeState: "orbit_high",
+        stateTimer: 2.1
+      }),
+      makeTarget({
+        id: "act4_verona",
+        zone: "castle_gallery",
+        kind: "verona_boss",
+        x: 10,
+        y: 9.2,
+        z: -10,
+        radius: 1.5,
+        hp: 280,
+        baseAltitude: 9.2,
+        orbitAngle: 3.6,
+        hydeState: "orbit_high",
+        stateTimer: 2.9
+      })
+    ];
+  }
+
+  private initDraculaSpireTargets(): void {
+    this.cureTimer = 0;
+    this.cureChime = 0;
+    this.allies = [
+      { id: "anna", zone: "dracula_spire", x: SPIRE_ANNA_POS.x, y: 0, z: SPIRE_ANNA_POS.z, yaw: Math.PI, visible: true, fireCooldown: 2.4 },
+      { id: "carl", zone: "dracula_spire", x: SPIRE_CARL_POS.x, y: 0, z: SPIRE_CARL_POS.z, yaw: Math.PI, visible: true, fireCooldown: 99 }
+    ];
+    this.targets = [
+      makeTarget({
+        id: "act5_dracula",
+        zone: "dracula_spire",
+        kind: "dracula_boss",
+        x: SPIRE_DRACULA_SPAWN.x,
+        y: 0,
+        z: SPIRE_DRACULA_SPAWN.z,
+        radius: 1.75,
+        hp: 780,
+        baseAltitude: 0,
+        orbitAngle: 0,
+        hydeState: "teleport_cast",
+        stateTimer: 1.8,
+        bossPhase: 1,
+        aegisActive: false,
+        aegisVulnerableTimer: 0
+      })
     ];
   }
 
@@ -677,6 +992,9 @@ export class VanHelsingSimulation {
     this.secondarySlot = "revolvers";
     this.werewolfUnlocked = false;
     this.lunarMedallionUnlocked = false;
+    this.form = "human";
+    this.lunarRage = 0;
+    this.werewolfTimer = 0;
     this.essence = 0;
     this.upgrades = {
       silver_firepower: 1,
@@ -706,6 +1024,9 @@ export class VanHelsingSimulation {
     this.secondarySlot = save.secondarySlot;
     this.werewolfUnlocked = save.werewolfUnlocked;
     this.lunarMedallionUnlocked = save.lunarMedallionUnlocked;
+    this.form = "human";
+    this.lunarRage = save.werewolfUnlocked ? 100 : 0;
+    this.werewolfTimer = 0;
     this.essence = save.essence;
     this.upgrades = { ...save.upgrades };
     this.viewMode = save.viewMode;
@@ -725,10 +1046,27 @@ export class VanHelsingSimulation {
     this.ward = this.maxWard;
     this.crossbowAmmo = this.crossbowMaxDrum;
 
-    if (save.currentAct === "vatican" || this.completedActs.includes("act0_paris")) {
-      this.enterVaticanSanctuary(false);
-    } else {
-      this.enterParisAct0(false);
+    switch (save.currentAct) {
+      case "act5_spire":
+        this.enterDraculaSpire(false);
+        break;
+      case "act4_castle":
+        this.enterCastleGallery(false);
+        break;
+      case "act3_carriage":
+        this.enterCarriageCrypt(false);
+        break;
+      case "act2_windmill":
+        this.enterWindmillLab(false);
+        break;
+      case "act1_village":
+        this.enterTransylvaniaHub(false);
+        break;
+      case "vatican":
+        this.enterVaticanSanctuary(false);
+        break;
+      default:
+        this.enterParisAct0(false);
     }
   }
 
@@ -759,30 +1097,26 @@ export class VanHelsingSimulation {
     };
   }
 
-  enterParisAct0(showNarration: boolean): void {
-    this.zone = "paris_notre_dame";
-    this.currentAct = "act0_paris";
-    this.stage = "reach_belfry";
-    const b = ZONE_BOUNDS.paris_notre_dame;
+  private placeAtZoneSpawn(zone: ZoneId): void {
+    const b = ZONE_BOUNDS[zone];
+    this.zone = zone;
     this.x = b.spawnX;
     this.y = 0;
     this.z = b.spawnZ;
     this.yaw = b.spawnYaw;
-    this.pitch = 0.1;
+    this.pitch = 0.08;
     this.ward = this.maxWard;
-    this.hazardRings = [];
-    this.enemyProjectiles = [];
-    this.tracers = [];
-    this.impactBursts = [];
-    this.floatingPopups = [];
-    this.edgeWarnings = { left: 0, right: 0, back: 0, underfoot: 0 };
-    this.bellCooldown = 0;
-    this.grapple.active = false;
-    this.grapple.cooldown = 0;
-    this.activeGrappleAnchor = null;
-    this.initParisTargets();
+    this.form = "human";
+    this.werewolfTimer = 0;
+    this.resetTransientCombatState();
     this.pushEvent("zone_transition");
+  }
 
+  enterParisAct0(showNarration: boolean): void {
+    this.currentAct = "act0_paris";
+    this.stage = "reach_belfry";
+    this.placeAtZoneSpawn("paris_notre_dame");
+    this.initParisTargets();
     if (showNarration) {
       this.openNarration("nar_act0_paris", () => {
         this.phase = "explore";
@@ -793,29 +1127,12 @@ export class VanHelsingSimulation {
   }
 
   enterVaticanSanctuary(showNarration: boolean): void {
-    this.zone = "vatican_sanctuary";
     this.currentAct = "vatican";
-    const b = ZONE_BOUNDS.vatican_sanctuary;
-    this.x = b.spawnX;
-    this.y = 0;
-    this.z = b.spawnZ;
-    this.yaw = b.spawnYaw;
+    this.placeAtZoneSpawn("vatican_sanctuary");
     this.pitch = 0.04;
-    this.ward = this.maxWard;
-    this.hazardRings = [];
-    this.enemyProjectiles = [];
-    this.tracers = [];
-    this.impactBursts = [];
-    this.floatingPopups = [];
-    this.edgeWarnings = { left: 0, right: 0, back: 0, underfoot: 0 };
-    this.grapple.active = false;
-    this.grapple.cooldown = 0;
-    this.activeGrappleAnchor = null;
     this.armoryUnlocked = this.missionAccepted;
     this.initVaticanTargets();
     this.recomputeVaticanStage();
-    this.pushEvent("zone_transition");
-
     if (showNarration) {
       this.openNarration("nar_vatican", () => {
         this.phase = "explore";
@@ -825,9 +1142,91 @@ export class VanHelsingSimulation {
     }
   }
 
+  enterTransylvaniaHub(showNarration: boolean): void {
+    this.currentAct = "act1_village";
+    this.armoryUnlocked = true;
+    this.placeAtZoneSpawn("transylvania_hub");
+    const act1Done = this.completedActs.includes("act1_village");
+    this.initTransylvaniaTargets(!act1Done);
+    if (this.completedActs.includes("act5_spire")) {
+      this.stage = "campaign_complete";
+    } else if (act1Done) {
+      this.stage = "act1_depart_windmill";
+    } else {
+      this.stage = "act1_meet_anna";
+    }
+    if (showNarration) {
+      this.openNarration("nar_act1_transylvania", () => {
+        this.phase = "explore";
+      });
+    } else {
+      this.phase = "explore";
+    }
+  }
+
+  enterWindmillLab(showNarration: boolean): void {
+    this.currentAct = "act2_windmill";
+    this.placeAtZoneSpawn("windmill_lab");
+    this.initWindmillTargets();
+    this.stage = "act2_clear_windmill";
+    if (showNarration) {
+      this.openNarration("nar_act2_windmill", () => {
+        this.openScript("windmill_intro");
+      });
+    } else {
+      this.phase = "explore";
+    }
+  }
+
+  enterCarriageCrypt(showNarration: boolean): void {
+    this.currentAct = "act3_carriage";
+    this.placeAtZoneSpawn("carriage_crypt");
+    this.initCarriageTargets();
+    this.stage = "act3_defend_carriage";
+    if (showNarration) {
+      this.openNarration("nar_act3_carriage", () => {
+        this.openScript("carriage_intro");
+      });
+    } else {
+      this.phase = "explore";
+    }
+  }
+
+  enterCastleGallery(showNarration: boolean): void {
+    this.currentAct = "act4_castle";
+    this.placeAtZoneSpawn("castle_gallery");
+    this.initCastleGalleryTargets();
+    this.stage = "act4_destroy_coils";
+    if (showNarration) {
+      this.openNarration("nar_act4_portal", () => {
+        this.openScript("castle_portal_intro");
+      });
+    } else {
+      this.phase = "explore";
+    }
+  }
+
+  enterDraculaSpire(showNarration: boolean): void {
+    this.currentAct = "act5_spire";
+    this.werewolfUnlocked = true;
+    this.placeAtZoneSpawn("dracula_spire");
+    this.lunarRage = Math.max(this.lunarRage, 40);
+    this.initDraculaSpireTargets();
+    this.stage = "act5_dracula_phase1";
+    if (showNarration) {
+      this.openNarration("nar_act5_spire", () => {
+        this.openScript("dracula_intro");
+      });
+    } else {
+      this.phase = "explore";
+    }
+  }
+
   private recomputeVaticanStage(): void {
-    if (this.completedActs.includes("vatican")) {
-      this.stage = "phase1_complete";
+    if (this.completedActs.includes("act5_spire")) {
+      this.stage = "campaign_complete";
+    } else if (this.completedActs.includes("vatican")) {
+      this.stage = "vatican_depart";
     } else if (!this.confessed) {
       this.stage = "vatican_confess";
     } else if (!this.missionAccepted) {
@@ -845,16 +1244,102 @@ export class VanHelsingSimulation {
     this.enterParisAct0(true);
   }
 
+  replayDraculaFinale(): void {
+    this.enterDraculaSpire(true);
+  }
+
+  jumpToChapter(act: ActId, showNarration = true): void {
+    const ensureWeapon = (w: WeaponId) => {
+      if (!this.unlockedWeapons.includes(w)) this.unlockedWeapons.push(w);
+    };
+    const ensureAct = (a: ActId) => {
+      if (!this.completedActs.includes(a)) this.completedActs.push(a);
+    };
+
+    ensureWeapon("revolvers");
+    if (act === "act0_paris") {
+      this.enterParisAct0(showNarration);
+      return;
+    }
+
+    // Jumping to Vatican or later ensures prior act baseline gear without removing player progress
+    ensureAct("act0_paris");
+    ensureWeapon("tojo_blades");
+    if (this.secondarySlot === "revolvers") this.secondarySlot = "tojo_blades";
+    this.essence = Math.max(this.essence, 90);
+
+    if (act === "vatican") {
+      this.enterVaticanSanctuary(showNarration);
+      return;
+    }
+
+    this.confessed = true;
+    this.missionAccepted = true;
+    this.armoryUnlocked = true;
+    this.dummyTested = true;
+    ensureAct("vatican");
+    ensureWeapon("gas_crossbow");
+    this.primarySlot = "gas_crossbow";
+    this.activeWeapon = "gas_crossbow";
+    this.crossbowAmmo = this.crossbowMaxDrum;
+    this.essence = Math.max(this.essence, 150);
+
+    if (act === "act1_village") {
+      this.completedActs = this.completedActs.filter((a) => a !== "act1_village");
+      this.enterTransylvaniaHub(showNarration);
+      return;
+    }
+
+    ensureAct("act1_village");
+    if (act === "act2_windmill") {
+      this.enterWindmillLab(showNarration);
+      return;
+    }
+
+    ensureAct("act2_windmill");
+    ensureWeapon("sunlight_bomb");
+    if (act === "act3_carriage") {
+      this.enterCarriageCrypt(showNarration);
+      return;
+    }
+
+    ensureAct("act3_carriage");
+    this.werewolfUnlocked = true;
+    this.lunarRage = Math.max(this.lunarRage, 60);
+    if (act === "act4_castle") {
+      this.enterCastleGallery(showNarration);
+      return;
+    }
+
+    ensureAct("act4_castle");
+    ensureWeapon("silver_stake");
+    this.primarySlot = "silver_stake";
+    this.secondarySlot = "gas_crossbow";
+    this.activeWeapon = "silver_stake";
+    this.lunarRage = 100;
+    this.enterDraculaSpire(showNarration);
+  }
+
+  enterFreeRoamHub(): void {
+    this.enterTransylvaniaHub(false);
+    this.stage = "campaign_complete";
+    if (this.lunarMedallionUnlocked) {
+      this.werewolfUnlocked = true;
+      this.lunarRage = 100;
+    }
+  }
+
   enterFreeRoamVatican(): void {
     this.zone = "vatican_sanctuary";
     this.currentAct = "vatican";
     this.armoryUnlocked = true;
-    this.stage = "phase1_complete";
+    this.stage = this.completedActs.includes("act5_spire") ? "campaign_complete" : "vatican_depart";
     this.x = 0;
     this.y = 0;
     this.z = 11.2;
-    this.yaw = Math.PI; // Facing south toward Gargoyle target
+    this.yaw = Math.PI;
     this.pitch = 0.04;
+    this.form = "human";
     this.initVaticanTargets();
     this.phase = "explore";
   }
@@ -871,11 +1356,8 @@ export class VanHelsingSimulation {
     const cb = this.afterNarration;
     this.activeNarrationId = null;
     this.afterNarration = null;
-    if (cb) {
-      cb();
-    } else {
-      this.phase = "explore";
-    }
+    if (cb) cb();
+    else this.phase = "explore";
   }
 
   openConfession(): void {
@@ -893,9 +1375,7 @@ export class VanHelsingSimulation {
     }
     const firstTime = !this.confessed;
     this.confessed = true;
-    if (firstTime) {
-      this.essence += 35;
-    }
+    if (firstTime) this.essence += 35;
     this.recomputeVaticanStage();
     this.phase = "explore";
     this.showToast(trFmt(this.locale, "toastConfessionDone"));
@@ -1059,28 +1539,18 @@ export class VanHelsingSimulation {
     const next = (current + 1) as 2 | 3;
     this.upgrades[track] = next;
     this.recalcStats();
-    if (track === "coat_ward") {
-      this.ward = this.maxWard;
-    }
-    if (track === "gadget_recharge") {
-      this.crossbowAmmo = this.crossbowMaxDrum;
-    }
+    if (track === "coat_ward") this.ward = this.maxWard;
+    if (track === "gadget_recharge") this.crossbowAmmo = this.crossbowMaxDrum;
     this.pushEvent("upgrade_buy");
-    this.showToast(
-      trFmt(this.locale, "toastUpgraded", { name: this.getUpgradeTitle(track), lvl: next })
-    );
+    this.showToast(trFmt(this.locale, "toastUpgraded", { name: this.getUpgradeTitle(track), lvl: next }));
     return true;
   }
 
   toggleViewMode(): ViewMode {
     this.viewMode = this.viewMode === "tps" ? "fpv" : "tps";
-    if (this.reducedMotion) {
-      this.viewBlend = this.viewMode === "tps" ? 1 : 0;
-    }
+    if (this.reducedMotion) this.viewBlend = this.viewMode === "tps" ? 1 : 0;
     this.pushEvent("view_toggle");
-    this.showToast(
-      trFmt(this.locale, this.viewMode === "fpv" ? "toastViewFpv" : "toastViewTps")
-    );
+    this.showToast(trFmt(this.locale, this.viewMode === "fpv" ? "toastViewFpv" : "toastViewTps"));
     return this.viewMode;
   }
 
@@ -1107,15 +1577,13 @@ export class VanHelsingSimulation {
     const wp = this.objectiveWaypoint;
     if (wp) {
       const dist = Math.max(1, Math.round(Math.hypot(wp.x - this.x, wp.z - this.z)));
-      this.showToast(
-        trFmt(this.locale, "hintToast", { label: wp.label, dist, tag: wp.tag })
-      );
+      this.showToast(trFmt(this.locale, "hintToast", { label: wp.label, dist, tag: wp.tag }));
     }
   }
 
   showToast(text: string): void {
     this.toastText = text;
-    this.toastTimer = 3.8;
+    this.toastTimer = 4.0;
   }
 
   consumeEvents(): SimEvent[] {
@@ -1130,29 +1598,191 @@ export class VanHelsingSimulation {
   }
 
   private spawnPopup(x: number, y: number, z: number, text: string, color: string): void {
-    this.floatingPopups.push({
-      id: this.nextId++,
-      x,
-      y,
-      z,
-      text,
-      color,
-      age: 0,
-      duration: 1.05
-    });
+    this.floatingPopups.push({ id: this.nextId++, x, y, z, text, color, age: 0, duration: 1.1 });
   }
 
   private spawnImpact(x: number, y: number, z: number, maxRadius: number, colorHex: number): void {
-    this.impactBursts.push({
-      id: this.nextId++,
-      x,
-      y,
-      z,
-      age: 0,
-      duration: 0.34,
-      maxRadius,
-      colorHex
-    });
+    this.impactBursts.push({ id: this.nextId++, x, y, z, age: 0, duration: 0.36, maxRadius, colorHex });
+  }
+
+  private addLunarRage(amount: number): void {
+    if (!this.werewolfUnlocked || this.form === "werewolf") return;
+    this.lunarRage = clamp(this.lunarRage + amount * this.lunarChargeMultiplier, 0, 100);
+  }
+
+  triggerWerewolfTransform(): boolean {
+    if (this.phase !== "explore") return false;
+    if (!this.werewolfUnlocked && !this.lunarMedallionUnlocked) return false;
+
+    if (this.form === "werewolf") {
+      if (this.lunarMedallionUnlocked && this.stage === "campaign_complete") {
+        this.form = "human";
+        this.werewolfTimer = 0;
+        this.showToast(trFmt(this.locale, "toastWerewolfRevert"));
+        return true;
+      }
+      return false;
+    }
+
+    if (!this.lunarMedallionUnlocked && this.lunarRage < 100) {
+      this.showToast(trFmt(this.locale, "toastLunarNotReady", { pct: Math.floor(this.lunarRage) }));
+      return false;
+    }
+
+    this.form = "werewolf";
+    this.werewolfMaxDuration = this.werewolfDurationLimit;
+    this.werewolfTimer = this.werewolfMaxDuration;
+    this.lunarRage = this.lunarMedallionUnlocked ? 100 : 0;
+    this.adsBlend = 0;
+    this.cameraShake = Math.max(this.cameraShake, 0.85);
+    this.pushEvent("werewolf_transform", this.x, this.y + 1.5, this.z);
+    this.spawnImpact(this.x, this.y + 1.2, this.z, 5.5, 0xe0f2fe);
+    this.showToast(trFmt(this.locale, "toastWerewolfTransform"));
+    return true;
+  }
+
+  triggerBloodMoonHowl(): boolean {
+    if (this.phase !== "explore" || this.form !== "werewolf" || this.howlCooldown > 0) return false;
+    this.howlCooldown = 5.0;
+    this.howlPulseTimer = 0.65;
+    this.cameraShake = Math.max(this.cameraShake, 0.9);
+    this.pushEvent("werewolf_howl", this.x, this.y + 1.8, this.z);
+    this.spawnImpact(this.x, this.y + 1.2, this.z, 14.0, 0x38bdf8);
+
+    let brokeAegis = false;
+    for (const t of this.targets) {
+      if (t.zone !== this.zone || !t.alive || !t.visible) continue;
+      const dist = Math.hypot(t.x - this.x, t.z - this.z);
+      if (dist > 15.0) continue;
+
+      if (t.kind === "dracula_boss" && t.aegisActive) {
+        t.aegisActive = false;
+        t.aegisVulnerableTimer = 6.5;
+        t.y = Math.min(t.y, 1.2);
+        t.stunTimer = Math.max(t.stunTimer, 1.5);
+        t.hitFlash = 1;
+        brokeAegis = true;
+        this.pushEvent("aegis_shatter", t.x, t.y + 1.8, t.z);
+        this.spawnImpact(t.x, t.y + 1.8, t.z, 5.2, 0xfef08a);
+        this.spawnPopup(t.x, t.y + 3.6, t.z, trFmt(this.locale, "popAegisBreak"), "#fde047");
+      } else if (t.kind !== "belfry_bell" && t.kind !== "supply_crate") {
+        t.stunTimer = Math.max(t.stunTimer, 2.2);
+        t.hitFlash = 1;
+        t.hp = Math.max(1, t.hp - 24);
+      }
+    }
+    if (brokeAegis) {
+      this.showToast(trFmt(this.locale, "toastAegisShattered"));
+    }
+    return true;
+  }
+
+  triggerPredatorPounce(): boolean {
+    if (this.phase !== "explore" || this.form !== "werewolf" || this.pounceCooldown > 0 || this.pounceActiveTimer > 0) {
+      return false;
+    }
+
+    const horizFwdX = -Math.sin(this.yaw);
+    const horizFwdZ = -Math.cos(this.yaw);
+    let destX = this.x + horizFwdX * 10.0;
+    let destZ = this.z + horizFwdZ * 10.0;
+
+    // Smart lock-on pounce toward targeted enemy within 13.5m!
+    const locked = this.aimTargetId ? this.findTarget(this.aimTargetId) : this.activeBossTarget;
+    if (locked && locked.alive && locked.zone === this.zone) {
+      const dx = locked.x - this.x;
+      const dz = locked.z - this.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 1.8 && dist <= 13.5) {
+        const stopDist = Math.max(0.5, dist - 1.8);
+        destX = this.x + (dx / dist) * stopDist;
+        destZ = this.z + (dz / dist) * stopDist;
+      }
+    }
+
+    const safeDest = resolveCircleWorldCollision(this.zone, destX, destZ, PLAYER_RADIUS, this.armoryUnlocked);
+    this.pounceStartX = this.x;
+    this.pounceStartZ = this.z;
+    this.pounceEndX = safeDest.x;
+    this.pounceEndZ = safeDest.z;
+    this.pounceActiveTimer = 0.34;
+    this.pounceCooldown = this.pounceCooldownDuration;
+    this.recoilKick = 0.95;
+    this.cameraShake = Math.max(this.cameraShake, 0.55);
+    this.pushEvent("werewolf_pounce", this.x, this.y + 1.5, this.z);
+    return true;
+  }
+
+  private triggerWerewolfClawCombo(): boolean {
+    if (this.fireCooldown > 0) return false;
+    this.fireCooldown = 0.32;
+    const dmg = this.getClawDamage(this.clawComboStep);
+    this.clawComboStep = (this.clawComboStep + 1) % 3;
+    this.recoilHand = -this.recoilHand;
+    this.recoilKick = 0.9;
+    this.cameraShake = Math.max(this.cameraShake, 0.32);
+    this.shotsFired += 1;
+    this.pushEvent("werewolf_claw", this.x, this.y + 1.5, this.z);
+
+    const horizFwdX = -Math.sin(this.yaw);
+    const horizFwdZ = -Math.cos(this.yaw);
+    let hitAny = false;
+
+    for (const t of this.targets) {
+      if (t.zone !== this.zone || !t.alive || !t.visible) continue;
+      if (t.kind === "belfry_bell") continue;
+      const dx = t.x - this.x;
+      const dz = t.z - this.z;
+      const dist = Math.hypot(dx, dz);
+      const reach = 4.6 + t.radius;
+      if (dist > reach) continue;
+      // Generous cone check in front of werewolf (or point-blank)
+      const dot = dist > 0.2 ? (dx * horizFwdX + dz * horizFwdZ) / dist : 1;
+      if (dist > 2.4 && dot < 0.15) continue;
+
+      hitAny = true;
+      this.shotsHit += 1;
+      this.applyWerewolfMeleeHit(t, dmg, false);
+    }
+
+    if (!hitAny) {
+      this.spawnImpact(this.x + horizFwdX * 2.2, this.y + 1.5, this.z + horizFwdZ * 2.2, 1.8, 0xe0f2fe);
+    }
+    return true;
+  }
+
+  private applyWerewolfMeleeHit(target: WorldTarget, dmg: number, isPounce: boolean): void {
+    target.hitFlash = 1;
+    this.hitMarkerTimer = 0.2;
+    this.hitMarkerCrit = isPounce || this.clawComboStep === 0;
+
+    if (target.kind === "dracula_boss" && target.aegisActive) {
+      // Even Werewolf claws deal reduced glancing blows until Blood Moon Howl shatters Immortal Aegis!
+      const chip = Math.max(12, Math.round(dmg * 0.35));
+      target.hp = Math.max(85, target.hp - chip);
+      this.pushEvent("aegis_block", target.x, target.y + 1.8, target.z);
+      this.spawnPopup(target.x, target.y + 3.2, target.z, `${trFmt(this.locale, "popAegisBlock")} (${chip})`, "#fca5a5");
+      this.showToast(trFmt(this.locale, "toastAegisBlocked"));
+      return;
+    }
+
+    const total = target.kind === "dracula_boss" && target.aegisVulnerableTimer > 0 ? Math.round(dmg * 1.35) : dmg;
+    this.pushEvent(isPounce ? "hit_crit" : "hit_enemy", target.x, target.y + 1.5, target.z);
+    this.spawnImpact(target.x, target.y + 1.5, target.z, isPounce ? 3.2 : 2.1, isPounce ? 0xfde047 : 0xe0f2fe);
+    this.spawnPopup(
+      target.x,
+      target.y + 2.7,
+      target.z,
+      trFmt(this.locale, isPounce ? "popPounce" : "popClawCombo", { dmg: total }),
+      isPounce ? "#fde047" : "#bae6fd"
+    );
+
+    if (target.kind === "supply_crate") {
+      this.breakSupplyCrate(target);
+      return;
+    }
+
+    this.applyDamageToTarget(target, total, true);
   }
 
   step(rawDt: number, input: SimInput = {}): void {
@@ -1166,6 +1796,7 @@ export class VanHelsingSimulation {
     if (this.hurtFlash > 0) this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.4);
     if (this.cameraShake > 0) this.cameraShake = Math.max(0, this.cameraShake - dt * 3.8);
     if (this.recoilKick > 0) this.recoilKick = Math.max(0, this.recoilKick - dt * 6.5);
+    if (this.howlPulseTimer > 0) this.howlPulseTimer = Math.max(0, this.howlPulseTimer - dt);
 
     this.updateVfxPools(dt);
 
@@ -1185,12 +1816,15 @@ export class VanHelsingSimulation {
       return;
     }
 
-    // View & loadout actions
+    // View, transform & loadout actions
     if (input.toggleView) this.toggleViewMode();
     if (input.cyclePreset) this.cycleTpsPreset();
     if (input.hint) this.triggerHint();
-    if (input.selectWeapon) this.equipWeapon(input.selectWeapon);
-    if (input.swapLoadout) this.swapPrimarySecondary();
+    if (input.transform) this.triggerWerewolfTransform();
+    if (this.form === "human") {
+      if (input.selectWeapon) this.equipWeapon(input.selectWeapon);
+      if (input.swapLoadout) this.swapPrimarySecondary();
+    }
 
     // Look & vertical pitch
     if (input.turnDelta) {
@@ -1200,18 +1834,64 @@ export class VanHelsingSimulation {
       this.pitch = clamp(this.pitch + clamp(input.pitchDelta, -0.5, 0.5), PITCH_MIN, PITCH_MAX);
     }
 
-    // Smooth ADS blend
-    const adsTarget = input.ads && !this.grapple.active ? 1 : 0;
-    const adsStep = dt / ADS_BLEND_DURATION;
-    if (this.adsBlend < adsTarget) this.adsBlend = Math.min(1, this.adsBlend + adsStep);
-    else if (this.adsBlend > adsTarget) this.adsBlend = Math.max(0, this.adsBlend - adsStep);
+    // Werewolf form duration, passive Ward regen & Blood Moon surge in Act 5
+    if (this.pounceCooldown > 0) this.pounceCooldown = Math.max(0, this.pounceCooldown - dt);
+    if (this.howlCooldown > 0) this.howlCooldown = Math.max(0, this.howlCooldown - dt);
+    if (this.sunlightCooldown > 0) this.sunlightCooldown = Math.max(0, this.sunlightCooldown - dt);
 
-    // Grapple cooldown & active parabolic aerial swing
-    if (this.grapple.cooldown > 0) {
-      this.grapple.cooldown = Math.max(0, this.grapple.cooldown - dt);
+    if (this.form === "werewolf") {
+      this.ward = Math.min(this.maxWard, this.ward + 8.0 * dt);
+      if (!this.lunarMedallionUnlocked || this.stage !== "campaign_complete") {
+        this.werewolfTimer = Math.max(0, this.werewolfTimer - dt);
+        if (this.werewolfTimer <= 0) {
+          this.form = "human";
+          this.showToast(trFmt(this.locale, "toastWerewolfRevert"));
+        }
+      }
+    } else if (this.stage === "act5_dracula_phase2" && this.werewolfUnlocked) {
+      // Ambient Blood Moon surge keeps Phase 2 fun and impossible to soft-lock!
+      this.addLunarRage(14.0 * dt);
     }
 
-    if (this.grapple.active) {
+    // Smooth ADS blend (Human only; Right-Click/Shift triggers Predator Pounce in Werewolf form!)
+    if (this.form === "werewolf") {
+      this.adsBlend = Math.max(0, this.adsBlend - dt / ADS_BLEND_DURATION);
+      if (input.ads) {
+        this.triggerPredatorPounce();
+      }
+    } else {
+      const adsTarget = input.ads && !this.grapple.active ? 1 : 0;
+      const adsStep = dt / ADS_BLEND_DURATION;
+      if (this.adsBlend < adsTarget) this.adsBlend = Math.min(1, this.adsBlend + adsStep);
+      else if (this.adsBlend > adsTarget) this.adsBlend = Math.max(0, this.adsBlend - adsStep);
+    }
+
+    // Grapple cooldown & active aerial motion (Paris Grapple OR Werewolf Predator Pounce!)
+    if (this.grapple.cooldown > 0) this.grapple.cooldown = Math.max(0, this.grapple.cooldown - dt);
+
+    if (this.pounceActiveTimer > 0) {
+      const total = 0.34;
+      this.pounceActiveTimer = Math.max(0, this.pounceActiveTimer - dt);
+      const t = clamp(1 - this.pounceActiveTimer / total, 0, 1);
+      this.x = this.pounceStartX + (this.pounceEndX - this.pounceStartX) * t;
+      this.z = this.pounceStartZ + (this.pounceEndZ - this.pounceStartZ) * t;
+      this.y = Math.sin(t * Math.PI) * 2.5;
+      this.speed = 22;
+      if (this.pounceActiveTimer === 0) {
+        this.y = 0;
+        this.spawnImpact(this.x, 0.3, this.z, 3.6, 0xe0f2fe);
+        const pounceDmg = this.upgrades.silver_firepower === 3 ? 102 : this.upgrades.silver_firepower === 2 ? 82 : 65;
+        for (const target of this.targets) {
+          if (target.zone !== this.zone || !target.alive || !target.visible) continue;
+          if (target.kind === "belfry_bell") continue;
+          if (Math.hypot(target.x - this.x, target.z - this.z) <= 4.4 + target.radius) {
+            this.shotsFired += 1;
+            this.shotsHit += 1;
+            this.applyWerewolfMeleeHit(target, pounceDmg, true);
+          }
+        }
+      }
+    } else if (this.grapple.active) {
       this.grapple.elapsed += dt;
       const t = clamp(this.grapple.elapsed / this.grapple.duration, 0, 1);
       const ease = t * t * (3 - 2 * t);
@@ -1228,7 +1908,6 @@ export class VanHelsingSimulation {
         this.spawnImpact(this.x, 0.15, this.z, 2.2, 0x93c5fd);
       }
     } else {
-      // Ground movement relative to yaw
       const fwdIn = clamp(input.forward ?? 0, -1, 1);
       const strafeIn = clamp(input.strafe ?? 0, -1, 1);
       const mag = Math.hypot(fwdIn, strafeIn);
@@ -1242,7 +1921,9 @@ export class VanHelsingSimulation {
       const rightZ = -Math.sin(this.yaw);
 
       const moveSpeed =
-        MOVE_SPEED_HUMAN + (MOVE_SPEED_ADS - MOVE_SPEED_HUMAN) * this.adsBlend;
+        this.form === "werewolf"
+          ? MOVE_SPEED_WOLF
+          : MOVE_SPEED_HUMAN + (MOVE_SPEED_ADS - MOVE_SPEED_HUMAN) * this.adsBlend;
       const vx = (horizFwdX * f + rightX * s) * moveSpeed;
       const vz = (horizFwdZ * f + rightZ * s) * moveSpeed;
       this.speed = Math.hypot(vx, vz);
@@ -1266,9 +1947,7 @@ export class VanHelsingSimulation {
     if (this.bellCooldown > 0) this.bellCooldown = Math.max(0, this.bellCooldown - dt);
     if (this.crossbowReloadTimer > 0) {
       this.crossbowReloadTimer = Math.max(0, this.crossbowReloadTimer - dt);
-      if (this.crossbowReloadTimer === 0) {
-        this.crossbowAmmo = this.crossbowMaxDrum;
-      }
+      if (this.crossbowReloadTimer === 0) this.crossbowAmmo = this.crossbowMaxDrum;
     }
 
     // Ward regeneration out of combat
@@ -1277,21 +1956,51 @@ export class VanHelsingSimulation {
       this.ward = Math.min(this.maxWard, this.ward + this.wardRegenRate * dt);
     }
 
-    // Zone triggers & AI
-    if (this.zone === "paris_notre_dame") {
-      this.updateParisZone(dt);
-    } else {
-      this.updateVaticanZone(dt);
+    // Solar burn DoT & grounded timers across active targets
+    this.updateTargetStatuses(dt);
+
+    // Zone-specific encounters, AI, hazards & projectiles
+    switch (this.zone) {
+      case "paris_notre_dame":
+        this.updateParisZone(dt);
+        break;
+      case "vatican_sanctuary":
+        this.updateVaticanZone(dt);
+        break;
+      case "transylvania_hub":
+        this.updateTransylvaniaZone(dt);
+        break;
+      case "windmill_lab":
+        this.updateWindmillZone(dt);
+        break;
+      case "carriage_crypt":
+        this.updateCarriageZone(dt);
+        break;
+      case "castle_gallery":
+        this.updateCastleGalleryZone(dt);
+        break;
+      case "dracula_spire":
+        this.updateDraculaSpireZone(dt);
+        break;
     }
+
+    this.updateAllies(dt);
+    this.updateHazardsAndProjectiles(dt);
 
     // Update 3D soft-lock target, grapple anchor candidate & edge danger alerts
     this.updateAimTarget();
     this.updateGrappleAnchor();
     this.updateEdgeWarnings();
 
-    // Interactions, grapple & firing
+    // Context action key [F]: Werewolf Howl | Paris Grapple | Human Quick Sunlight Flash!
     if (input.grapple) {
-      this.triggerGrapple();
+      if (this.form === "werewolf") {
+        this.triggerBloodMoonHowl();
+      } else if (this.zone === "paris_notre_dame") {
+        this.triggerGrapple();
+      } else if (this.unlockedWeapons.includes("sunlight_bomb")) {
+        this.fireSunlightBomb();
+      }
     }
     if (input.interact) {
       this.handleInteract();
@@ -1301,28 +2010,122 @@ export class VanHelsingSimulation {
     }
   }
 
+  private updateTargetStatuses(dt: number): void {
+    for (const t of this.targets) {
+      if (t.zone !== this.zone || !t.alive || !t.visible) continue;
+      if (t.groundedTimer > 0) {
+        t.groundedTimer = Math.max(0, t.groundedTimer - dt);
+        t.y = Math.max(0.55, t.y - dt * 8.0);
+      }
+      if (t.burnTimer > 0) {
+        t.burnTimer = Math.max(0, t.burnTimer - dt);
+        if (t.kind !== "dracula_boss" || !t.aegisActive) {
+          t.hp = Math.max(1, t.hp - 14 * dt);
+        }
+      }
+    }
+  }
+
+  private updateAllies(dt: number): void {
+    const anna = this.allies.find((a) => a.id === "anna" && a.zone === this.zone && a.visible);
+    if (!anna) return;
+    if (anna.fireCooldown > 0) {
+      anna.fireCooldown = Math.max(0, anna.fireCooldown - dt);
+      return;
+    }
+    // Find an active enemy to support Van Helsing against (never steal last-hit on boss!)
+    const target = this.targets.find(
+      (t) =>
+        t.zone === this.zone &&
+        t.alive &&
+        t.visible &&
+        t.hp > 25 &&
+        t.kind !== "belfry_bell" &&
+        t.kind !== "supply_crate" &&
+        t.kind !== "gargoyle_dummy" &&
+        !t.aegisActive
+    );
+    if (!target) return;
+
+    anna.yaw = Math.atan2(anna.x - target.x, anna.z - target.z);
+    anna.fireCooldown = 2.6;
+    target.hp = Math.max(12, target.hp - 10);
+    target.hitFlash = 0.65;
+    this.pushEvent("ally_shot", anna.x, 1.5, anna.z);
+    this.tracers.push({
+      id: this.nextId++,
+      weapon: "ally_bolt",
+      startX: anna.x,
+      startY: 1.5,
+      startZ: anna.z,
+      endX: target.x,
+      endY: target.y + 1.2,
+      endZ: target.z,
+      age: 0,
+      duration: 0.22,
+      boomerang: false,
+      colorHex: 0xfda4af
+    });
+  }
+
   private updateVfxPools(dt: number): void {
     for (let i = this.tracers.length - 1; i >= 0; i -= 1) {
       this.tracers[i].age += dt;
-      if (this.tracers[i].age >= this.tracers[i].duration) {
-        this.tracers.splice(i, 1);
-      }
+      if (this.tracers[i].age >= this.tracers[i].duration) this.tracers.splice(i, 1);
     }
     for (let i = this.impactBursts.length - 1; i >= 0; i -= 1) {
       this.impactBursts[i].age += dt;
-      if (this.impactBursts[i].age >= this.impactBursts[i].duration) {
-        this.impactBursts.splice(i, 1);
-      }
+      if (this.impactBursts[i].age >= this.impactBursts[i].duration) this.impactBursts.splice(i, 1);
     }
     for (let i = this.floatingPopups.length - 1; i >= 0; i -= 1) {
       this.floatingPopups[i].age += dt;
       this.floatingPopups[i].y += dt * 1.15;
-      if (this.floatingPopups[i].age >= this.floatingPopups[i].duration) {
-        this.floatingPopups.splice(i, 1);
-      }
+      if (this.floatingPopups[i].age >= this.floatingPopups[i].duration) this.floatingPopups.splice(i, 1);
     }
     for (const t of this.targets) {
       if (t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt * 5.0);
+    }
+  }
+
+  private updateHazardsAndProjectiles(dt: number): void {
+    for (let i = this.hazardRings.length - 1; i >= 0; i -= 1) {
+      const ring = this.hazardRings[i];
+      ring.elapsed += dt;
+      if (ring.elapsed >= ring.duration && !ring.triggered) {
+        ring.triggered = true;
+        this.pushEvent("hyde_slam", ring.x, 0.2, ring.z);
+        this.cameraShake = Math.max(this.cameraShake, 0.85);
+        this.spawnImpact(ring.x, 0.35, ring.z, ring.radius, 0xef4444);
+        for (const t of this.targets) {
+          if (t.kind === "supply_crate" && t.alive && Math.hypot(t.x - ring.x, t.z - ring.z) <= ring.radius + 1.0) {
+            this.breakSupplyCrate(t);
+          }
+        }
+        if (!this.grappleActive && Math.hypot(this.x - ring.x, this.z - ring.z) <= ring.radius) {
+          this.damagePlayer(20);
+        }
+      }
+      if (ring.elapsed >= ring.duration + 0.22) this.hazardRings.splice(i, 1);
+    }
+
+    for (let i = this.enemyProjectiles.length - 1; i >= 0; i -= 1) {
+      const p = this.enemyProjectiles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      if (!p.colorHex) p.vy -= 5.4 * dt;
+
+      if (Math.hypot(p.x - this.x, p.z - this.z) < 1.1 && Math.abs(p.y - (this.y + 1.2)) < 1.35) {
+        this.damagePlayer(p.damage);
+        this.spawnImpact(p.x, p.y, p.z, 1.5, p.colorHex ?? 0xf97316);
+        this.enemyProjectiles.splice(i, 1);
+        continue;
+      }
+      if (p.life <= 0 || p.y <= 0.1) {
+        this.spawnImpact(p.x, 0.2, p.z, 1.2, p.colorHex ?? 0x94a3b8);
+        this.enemyProjectiles.splice(i, 1);
+      }
     }
   }
 
@@ -1348,55 +2151,9 @@ export class VanHelsingSimulation {
       this.engageHyde();
       return;
     }
-
     const hyde = this.findTarget("paris_mr_hyde");
     if (hyde && hyde.alive && this.stage === "defeat_hyde") {
       this.updateHydeBoss(hyde, dt);
-    }
-
-    // Update hazard rings
-    for (let i = this.hazardRings.length - 1; i >= 0; i -= 1) {
-      const ring = this.hazardRings[i];
-      ring.elapsed += dt;
-      if (ring.elapsed >= ring.duration && !ring.triggered) {
-        ring.triggered = true;
-        this.pushEvent("hyde_slam", ring.x, 0.2, ring.z);
-        this.cameraShake = Math.max(this.cameraShake, 0.85);
-        this.spawnImpact(ring.x, 0.35, ring.z, ring.radius, 0xef4444);
-        // Hyde slam also shatters nearby wooden supply crates!
-        for (const t of this.targets) {
-          if (t.kind === "supply_crate" && t.alive && Math.hypot(t.x - ring.x, t.z - ring.z) <= ring.radius + 1.0) {
-            this.breakSupplyCrate(t);
-          }
-        }
-        if (!this.grapple.active && Math.hypot(this.x - ring.x, this.z - ring.z) <= ring.radius) {
-          this.damagePlayer(22);
-        }
-      }
-      if (ring.elapsed >= ring.duration + 0.22) {
-        this.hazardRings.splice(i, 1);
-      }
-    }
-
-    // Update Hyde's thrown boulders
-    for (let i = this.enemyProjectiles.length - 1; i >= 0; i -= 1) {
-      const p = this.enemyProjectiles[i];
-      p.life -= dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.z += p.vz * dt;
-      p.vy -= 5.4 * dt;
-
-      if (Math.hypot(p.x - this.x, p.z - this.z) < 1.05 && Math.abs(p.y - 1.2) < 1.3) {
-        this.damagePlayer(p.damage);
-        this.spawnImpact(p.x, p.y, p.z, 1.4, 0xf97316);
-        this.enemyProjectiles.splice(i, 1);
-        continue;
-      }
-      if (p.life <= 0 || p.y <= 0.1) {
-        this.spawnImpact(p.x, 0.2, p.z, 1.2, 0x94a3b8);
-        this.enemyProjectiles.splice(i, 1);
-      }
     }
   }
 
@@ -1446,7 +2203,6 @@ export class VanHelsingSimulation {
 
     if (hyde.hydeState === "boulder_hurl") {
       if (hyde.stateTimer <= 0) {
-        // Throw arcing stone boulder toward player
         const flightTime = clamp(dist / 15.5, 0.55, 1.35);
         this.enemyProjectiles.push({
           id: this.nextId++,
@@ -1467,16 +2223,9 @@ export class VanHelsingSimulation {
       return;
     }
 
-    // Stalk / enraged charge movement
     const speed = hyde.enraged ? 4.8 : 3.5;
     if (dist > 2.4) {
-      const next = resolveCircleWorldCollision(
-        "paris_notre_dame",
-        hyde.x + (dx / dist) * speed * dt,
-        hyde.z + (dz / dist) * speed * dt,
-        1.25,
-        false
-      );
+      const next = resolveCircleWorldCollision("paris_notre_dame", hyde.x + (dx / dist) * speed * dt, hyde.z + (dz / dist) * speed * dt, 1.25, false);
       hyde.x = next.x;
       hyde.z = next.z;
     } else if (hyde.cooldown <= 0) {
@@ -1495,16 +2244,7 @@ export class VanHelsingSimulation {
         hyde.leapTargetX = this.x;
         hyde.leapTargetZ = this.z;
         hyde.stateTimer = 0.45;
-        this.hazardRings.push({
-          id: this.nextId++,
-          zone: "paris_notre_dame",
-          x: this.x,
-          z: this.z,
-          radius: 3.6,
-          elapsed: 0,
-          duration: 1.2,
-          triggered: false
-        });
+        this.hazardRings.push({ id: this.nextId++, zone: "paris_notre_dame", x: this.x, z: this.z, radius: 3.6, elapsed: 0, duration: 1.2, triggered: false });
       }
     }
   }
@@ -1514,7 +2254,6 @@ export class VanHelsingSimulation {
       this.carlGreeted = true;
       this.openScript("carl_welcome", undefined, "carl");
     }
-
     const dummy = this.findTarget("vatican_gargoyle_dummy");
     if (dummy && !dummy.alive) {
       dummy.stateTimer -= dt;
@@ -1525,15 +2264,279 @@ export class VanHelsingSimulation {
     }
   }
 
+  private updateTransylvaniaZone(dt: number): void {
+    if (this.stage === "act1_meet_anna" && Math.hypot(this.x - VILLAGE_ANNA_POS.x, this.z - VILLAGE_ANNA_POS.z) <= 13.5) {
+      this.stage = "act1_defeat_marishka";
+      this.pushEvent("vampire_screech", 0, 9.0, -8.0);
+      this.openScript("anna_village_intro");
+      return;
+    }
+    const marishka = this.findTarget("act1_marishka");
+    if (marishka && marishka.alive && this.stage === "act1_defeat_marishka") {
+      this.updateAerialVampire(marishka, dt, 12.5, 0.92);
+    }
+  }
+
+  private updateAerialVampire(v: WorldTarget, dt: number, orbitRadius: number, orbitSpeed: number): void {
+    if (v.stunTimer > 0 || v.groundedTimer > 0) {
+      v.stunTimer = Math.max(0, v.stunTimer - dt);
+      v.hydeState = "grounded";
+      v.y = Math.max(0.65, v.y - dt * 9.0);
+      return;
+    }
+
+    v.stateTimer -= dt;
+    if (v.hydeState === "dive_slash") {
+      const total = 0.72;
+      const t = clamp(1 - v.stateTimer / total, 0, 1);
+      v.x = v.leapStartX + (v.leapTargetX - v.leapStartX) * t;
+      v.z = v.leapStartZ + (v.leapTargetZ - v.leapStartZ) * t;
+      v.y = v.leapStartY * (1 - t) + 1.5 * t;
+      if (v.stateTimer <= 0) {
+        if (!this.grappleActive && Math.hypot(this.x - v.x, this.z - v.z) <= 3.1) {
+          this.damagePlayer(15);
+        }
+        v.hydeState = "orbit_high";
+        v.stateTimer = 2.6;
+      }
+      return;
+    }
+
+    if (v.hydeState === "dive_telegraph") {
+      if (v.stateTimer <= 0) {
+        v.hydeState = "dive_slash";
+        v.leapStartX = v.x;
+        v.leapStartY = v.y;
+        v.leapStartZ = v.z;
+        v.stateTimer = 0.72;
+        this.pushEvent("vampire_screech", v.x, v.y, v.z);
+      }
+      return;
+    }
+
+    // Orbit smoothly high above the square so vertical pitch aiming shines!
+    v.orbitAngle += orbitSpeed * dt;
+    const targetX = Math.cos(v.orbitAngle) * orbitRadius;
+    const targetZ = Math.sin(v.orbitAngle) * orbitRadius - 4.0;
+    const targetY = v.baseAltitude + Math.sin(this.elapsed * 2.4 + v.orbitAngle) * 1.4;
+    v.x += (targetX - v.x) * Math.min(1, dt * 3.0);
+    v.z += (targetZ - v.z) * Math.min(1, dt * 3.0);
+    v.y += (targetY - v.y) * Math.min(1, dt * 3.0);
+
+    if (v.stateTimer <= 0) {
+      v.hydeState = "dive_telegraph";
+      v.leapTargetX = this.x;
+      v.leapTargetZ = this.z;
+      v.stateTimer = 0.55;
+      this.hazardRings.push({ id: this.nextId++, zone: v.zone, x: this.x, z: this.z, radius: 3.1, elapsed: 0, duration: 1.25, triggered: false });
+    }
+  }
+
+  private updateWindmillZone(dt: number): void {
+    if (this.stage !== "act2_clear_windmill") return;
+    let aliveCount = 0;
+    for (const t of this.targets) {
+      if (t.zone !== "windmill_lab" || !t.alive) continue;
+      aliveCount += 1;
+      if (t.kind === "dwergi") this.updateGroundMinion(t, dt, 3.8, 10);
+      else if (t.kind === "velkan_boss") this.updateVelkanWolf(t, dt);
+    }
+    if (aliveCount === 0) {
+      this.stage = "act2_wake_monster";
+      this.showToast(trFmt(this.locale, "toastWindmillCleared"));
+    }
+  }
+
+  private updateGroundMinion(t: WorldTarget, dt: number, spd: number, dmg: number): void {
+    if (t.stunTimer > 0) {
+      t.stunTimer = Math.max(0, t.stunTimer - dt);
+      return;
+    }
+    const dx = this.x - t.x;
+    const dz = this.z - t.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 2.2) {
+      const next = resolveCircleWorldCollision(t.zone, t.x + (dx / dist) * spd * dt, t.z + (dz / dist) * spd * dt, t.radius, true);
+      t.x = next.x;
+      t.z = next.z;
+    } else if (t.cooldown <= 0) {
+      this.damagePlayer(dmg);
+      t.cooldown = 1.5;
+    }
+    if (t.cooldown > 0) t.cooldown = Math.max(0, t.cooldown - dt);
+  }
+
+  private updateVelkanWolf(v: WorldTarget, dt: number): void {
+    if (v.stunTimer > 0) {
+      v.stunTimer = Math.max(0, v.stunTimer - dt);
+      return;
+    }
+    v.stateTimer -= dt;
+    const dx = this.x - v.x;
+    const dz = this.z - v.z;
+    const dist = Math.hypot(dx, dz);
+    const spd = v.groundedTimer > 0 ? 2.6 : 5.4;
+
+    if (dist > 2.3) {
+      const zig = Math.sin(this.elapsed * 4.5) * 1.4;
+      const nx = (dx / dist) * spd + (-dz / dist) * zig;
+      const nz = (dz / dist) * spd + (dx / dist) * zig;
+      const next = resolveCircleWorldCollision(v.zone, v.x + nx * dt, v.z + nz * dt, 1.2, true);
+      v.x = next.x;
+      v.z = next.z;
+    } else if (v.cooldown <= 0) {
+      this.damagePlayer(15);
+      v.cooldown = 1.25;
+      this.pushEvent("werewolf_claw", v.x, 1.2, v.z);
+    }
+    if (v.cooldown > 0) v.cooldown = Math.max(0, v.cooldown - dt);
+
+    if (v.stateTimer <= 0 && dist < 13) {
+      v.stateTimer = 3.2;
+      this.pushEvent("hyde_roar", v.x, 1.5, v.z);
+      this.hazardRings.push({ id: this.nextId++, zone: v.zone, x: this.x, z: this.z, radius: 3.3, elapsed: 0, duration: 1.15, triggered: false });
+    }
+  }
+
+  private updateCarriageZone(dt: number): void {
+    if (this.stage === "act3_defend_carriage") {
+      let broodAlive = 0;
+      for (const t of this.targets) {
+        if (t.zone !== "carriage_crypt" || t.kind !== "vampire_brood" || !t.alive) continue;
+        broodAlive += 1;
+        this.updateAerialVampire(t, dt, 10.5, 1.45);
+      }
+      if (broodAlive === 0) {
+        this.stage = "act3_velkan_ambush";
+        const velkan = this.findTarget("act3_velkan_ambush");
+        if (velkan) {
+          velkan.visible = true;
+          velkan.x = 0;
+          velkan.z = -9.5;
+        }
+        this.pushEvent("hyde_roar", 0, 1.5, -9.5);
+        this.showToast(trFmt(this.locale, "toastVelkanArrives"));
+      }
+      return;
+    }
+    if (this.stage === "act3_velkan_ambush") {
+      const velkan = this.findTarget("act3_velkan_ambush");
+      if (velkan && velkan.alive && velkan.visible) {
+        this.updateVelkanWolf(velkan, dt);
+      }
+    }
+  }
+
+  private updateCastleGalleryZone(dt: number): void {
+    const aliveCoils = this.targets.filter((t) => t.zone === "castle_gallery" && t.kind === "lightning_coil" && t.alive);
+    const brides = this.targets.filter((t) => t.zone === "castle_gallery" && (t.kind === "aleera_boss" || t.kind === "verona_boss") && t.alive);
+
+    for (const b of brides) {
+      if (aliveCoils.length > 0 && b.hp < b.maxHp) {
+        b.hp = Math.min(b.maxHp, b.hp + 12 * dt);
+      }
+      this.updateAerialVampire(b, dt, b.kind === "aleera_boss" ? 11.5 : 14.0, b.kind === "aleera_boss" ? 0.95 : -0.88);
+    }
+
+    if (this.stage === "act4_destroy_coils" && aliveCoils.length === 0) {
+      this.stage = "act4_defeat_brides";
+      this.showToast(trFmt(this.locale, "toastAllCoilsDestroyed"));
+    }
+  }
+
+  private updateDraculaSpireZone(dt: number): void {
+    if (this.stage === "act5_cure_race") {
+      this.cureTimer = Math.max(0, this.cureTimer - dt);
+      const elapsedCure = SPIRE_CURE_DURATION - this.cureTimer;
+      const expectedChime = Math.min(12, Math.floor((elapsedCure / SPIRE_CURE_DURATION) * 12) + 1);
+      if (expectedChime > this.cureChime) {
+        this.cureChime = expectedChime;
+        this.pushEvent("clock_chime", 0, 12, -20);
+        this.cameraShake = Math.max(this.cameraShake, 0.35);
+      }
+      if (this.cureTimer <= 0) {
+        // Friendly Midnight Clock rewind (zero permadeath!)
+        this.cureTimer = SPIRE_CURE_DURATION;
+        this.cureChime = 1;
+        this.x = 0;
+        this.z = 11.0;
+        this.yaw = 0;
+        this.pushEvent("ward_reset", this.x, 1.0, this.z);
+        this.showToast(trFmt(this.locale, "toastCureMissed"));
+      }
+      return;
+    }
+
+    const drac = this.findTarget("act5_dracula");
+    if (!drac || !drac.alive) return;
+
+    if (drac.stunTimer > 0) {
+      drac.stunTimer = Math.max(0, drac.stunTimer - dt);
+    }
+
+    if (drac.bossPhase === 2) {
+      if (drac.aegisVulnerableTimer > 0) {
+        drac.aegisVulnerableTimer = Math.max(0, drac.aegisVulnerableTimer - dt);
+        if (drac.aegisVulnerableTimer === 0) {
+          drac.aegisActive = true;
+        }
+      }
+      // Winged Hellbeast Dracula hovers menacingly above the blood-moon ring (lowers when Aegis shattered!)
+      drac.orbitAngle += 0.78 * dt;
+      const r = drac.aegisActive ? 11.0 : 5.5;
+      const tx = Math.cos(drac.orbitAngle) * r;
+      const tz = Math.sin(drac.orbitAngle) * r - 2.0;
+      const ty = drac.aegisActive ? 4.8 + Math.sin(this.elapsed * 2.6) * 1.1 : 1.1;
+      drac.x += (tx - drac.x) * Math.min(1, dt * 2.4);
+      drac.z += (tz - drac.z) * Math.min(1, dt * 2.4);
+      drac.y += (ty - drac.y) * Math.min(1, dt * 3.5);
+    } else {
+      // Phase 1: Aristocratic Count Dracula glides and teleports between columns casting crimson bolts
+      drac.orbitAngle += 0.55 * dt;
+      const tx = Math.sin(drac.orbitAngle) * 10.5;
+      const tz = -8.5 + Math.cos(drac.orbitAngle * 1.3) * 5.0;
+      drac.x += (tx - drac.x) * Math.min(1, dt * 2.2);
+      drac.z += (tz - drac.z) * Math.min(1, dt * 2.2);
+      drac.y = 0;
+    }
+
+    drac.stateTimer -= dt;
+    if (drac.stateTimer <= 0 && drac.stunTimer <= 0) {
+      drac.stateTimer = drac.bossPhase === 2 ? 2.4 : 2.8;
+      const dx = this.x - drac.x;
+      const dy = this.y + 1.2 - (drac.y + 2.0);
+      const dz = this.z - drac.z;
+      const d = Math.max(1, Math.hypot(dx, dy, dz));
+      const spd = drac.bossPhase === 2 ? 16.5 : 14.0;
+      this.enemyProjectiles.push({
+        id: this.nextId++,
+        zone: "dracula_spire",
+        x: drac.x,
+        y: drac.y + 2.0,
+        z: drac.z,
+        vx: (dx / d) * spd,
+        vy: (dy / d) * spd,
+        vz: (dz / d) * spd,
+        life: 2.2,
+        damage: drac.bossPhase === 2 ? 18 : 14,
+        colorHex: 0xf43f5e
+      });
+      if (drac.bossPhase === 2) {
+        this.hazardRings.push({ id: this.nextId++, zone: "dracula_spire", x: this.x, z: this.z, radius: 3.8, elapsed: 0, duration: 1.3, triggered: false });
+      }
+      this.pushEvent("vampire_screech", drac.x, drac.y + 2.0, drac.z);
+    }
+  }
+
   private damagePlayer(amount: number): void {
-    this.ward = Math.max(0, this.ward - amount);
+    const taken = this.form === "werewolf" ? Math.round(amount * 0.72) : amount;
+    this.ward = Math.max(0, this.ward - taken);
     this.outOfCombatTimer = 0;
     this.hurtFlash = 1;
     this.cameraShake = Math.max(this.cameraShake, 0.7);
     this.pushEvent("player_hit", this.x, this.y, this.z);
 
     if (this.ward <= 0) {
-      // Friendly Holy Ward reset (never permadeath)
       this.ward = this.maxWard;
       const b = ZONE_BOUNDS[this.zone];
       this.x = b.spawnX;
@@ -1554,8 +2557,7 @@ export class VanHelsingSimulation {
     const fwdZ = horizFwdZ * cosP;
 
     const eyeY = this.y + this.eyeHeight;
-    const spec = WEAPON_SPECS[this.activeWeapon];
-    const maxRange = spec.range * 1.25;
+    const maxRange = this.form === "werewolf" ? 15 : WEAPON_SPECS[this.activeWeapon].range * 1.25;
     const cone = this.softLockConeRad;
 
     let bestId: string | null = null;
@@ -1563,7 +2565,7 @@ export class VanHelsingSimulation {
 
     for (const t of this.targets) {
       if (t.zone !== this.zone || !t.visible || !t.alive) continue;
-      const aimY = t.kind === "hyde_boss" ? t.y + 1.65 : t.y;
+      const aimY = t.kind === "hyde_boss" || t.kind === "dracula_boss" || t.kind === "velkan_boss" ? t.y + 1.65 : t.y;
       const dx = t.x - this.x;
       const dy = aimY - eyeY;
       const dz = t.z - this.z;
@@ -1572,7 +2574,7 @@ export class VanHelsingSimulation {
 
       const dot = clamp((dx * fwdX + dy * fwdY + dz * fwdZ) / dist, -1, 1);
       const angle = Math.acos(dot);
-      const angularAllowance = cone + Math.atan2(t.radius * 0.85, dist);
+      const angularAllowance = cone + Math.atan2(t.radius * 0.9, dist);
       if (angle > angularAllowance) continue;
 
       const score = angle * 2.4 + (dist / maxRange) * 0.45;
@@ -1586,7 +2588,7 @@ export class VanHelsingSimulation {
   }
 
   private updateGrappleAnchor(): void {
-    if (this.zone !== "paris_notre_dame" || this.grapple.active || this.grapple.cooldown > 0) {
+    if (this.zone !== "paris_notre_dame" || this.grapple.active || this.grapple.cooldown > 0 || this.form === "werewolf") {
       this.activeGrappleAnchor = null;
       return;
     }
@@ -1603,7 +2605,6 @@ export class VanHelsingSimulation {
       if (dist < 3.4 || dist > 26) continue;
       const dot = clamp((dx * horizFwdX + dz * horizFwdZ) / dist, -1, 1);
       const angle = Math.acos(dot);
-      // Favor anchors in front of player, but keep fallback anchors available when evading
       const score = angle * 3.0 + (dist / 26) * 0.6;
       if (score < bestScore) {
         bestScore = score;
@@ -1623,9 +2624,7 @@ export class VanHelsingSimulation {
       return false;
     }
 
-    const evadedHazard = this.hazardRings.some(
-      (r) => Math.hypot(this.x - r.x, this.z - r.z) <= r.radius + 0.8
-    );
+    const evadedHazard = this.hazardRings.some((r) => Math.hypot(this.x - r.x, this.z - r.z) <= r.radius + 0.8);
 
     this.grapple = {
       active: true,
@@ -1670,117 +2669,291 @@ export class VanHelsingSimulation {
     let back = 0;
     let underfoot = 0;
 
-    if (this.zone === "paris_notre_dame") {
-      const horizFwdX = -Math.sin(this.yaw);
-      const horizFwdZ = -Math.cos(this.yaw);
-      const rightX = Math.cos(this.yaw);
-      const rightZ = -Math.sin(this.yaw);
+    const horizFwdX = -Math.sin(this.yaw);
+    const horizFwdZ = -Math.cos(this.yaw);
+    const rightX = Math.cos(this.yaw);
+    const rightZ = -Math.sin(this.yaw);
 
-      const addDir = (tx: number, tz: number, weight: number) => {
-        const dx = tx - this.x;
-        const dz = tz - this.z;
-        const d = Math.hypot(dx, dz);
-        if (d < 0.01) return;
-        const fDot = (dx * horizFwdX + dz * horizFwdZ) / d;
-        const rDot = (dx * rightX + dz * rightZ) / d;
-        if (fDot < -0.35) back = Math.max(back, weight);
-        else if (rDot < -0.3) left = Math.max(left, weight);
-        else if (rDot > 0.3) right = Math.max(right, weight);
-      };
+    const addDir = (tx: number, tz: number, weight: number) => {
+      const dx = tx - this.x;
+      const dz = tz - this.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.01) return;
+      const fDot = (dx * horizFwdX + dz * horizFwdZ) / d;
+      const rDot = (dx * rightX + dz * rightZ) / d;
+      if (fDot < -0.35) back = Math.max(back, weight);
+      else if (rDot < -0.3) left = Math.max(left, weight);
+      else if (rDot > 0.3) right = Math.max(right, weight);
+    };
 
-      for (const ring of this.hazardRings) {
-        const d = Math.hypot(this.x - ring.x, this.z - ring.z);
-        if (d <= ring.radius + 0.6) {
-          underfoot = Math.max(underfoot, clamp(0.45 + (ring.elapsed / ring.duration) * 0.55, 0, 1));
-        } else if (d < 10) {
-          addDir(ring.x, ring.z, 0.7);
-        }
+    for (const ring of this.hazardRings) {
+      const d = Math.hypot(this.x - ring.x, this.z - ring.z);
+      if (d <= ring.radius + 0.6) {
+        underfoot = Math.max(underfoot, clamp(0.45 + (ring.elapsed / ring.duration) * 0.55, 0, 1));
+      } else if (d < 12) {
+        addDir(ring.x, ring.z, 0.7);
       }
+    }
 
-      for (const p of this.enemyProjectiles) {
-        const d = Math.hypot(p.x - this.x, p.z - this.z);
-        if (d < 14) {
-          addDir(p.x, p.z, clamp(1 - d / 14, 0.35, 1));
-        }
-      }
+    for (const p of this.enemyProjectiles) {
+      const d = Math.hypot(p.x - this.x, p.z - this.z);
+      if (d < 14) addDir(p.x, p.z, clamp(1 - d / 14, 0.35, 1));
+    }
 
-      const hyde = this.findTarget("paris_mr_hyde");
-      if (hyde && hyde.alive && this.stage === "defeat_hyde") {
-        const d = Math.hypot(hyde.x - this.x, hyde.z - this.z);
-        if (d < 12) {
-          addDir(hyde.x, hyde.z, clamp(1 - d / 12, 0.25, 0.95));
-        }
-      }
+    for (const t of this.targets) {
+      if (t.zone !== this.zone || !t.alive || !t.visible) continue;
+      if (t.kind === "belfry_bell" || t.kind === "supply_crate" || t.kind === "gargoyle_dummy" || t.kind === "lightning_coil") continue;
+      if (t.kind === "hyde_boss" && this.stage !== "defeat_hyde") continue;
+      const d = Math.hypot(t.x - this.x, t.z - this.z);
+      if (d < 12) addDir(t.x, t.z, clamp(1 - d / 12, 0.25, 0.95));
     }
 
     this.edgeWarnings = { left, right, back, underfoot };
   }
 
   private handleInteract(): void {
-    if (this.zone !== "vatican_sanctuary") return;
-
-    if (Math.hypot(this.x - VATICAN_CONFESSION_POS.x, this.z - VATICAN_CONFESSION_POS.z) <= 3.3) {
-      this.openConfession();
-      return;
-    }
-
-    if (Math.hypot(this.x - VATICAN_ALTAR_POS.x, this.z - VATICAN_ALTAR_POS.z) <= 3.8) {
-      if (!this.confessed) {
-        this.showToast(trFmt(this.locale, "promptAltarNeedConfess"));
+    if (this.zone === "vatican_sanctuary") {
+      if (Math.hypot(this.x - VATICAN_CONFESSION_POS.x, this.z - VATICAN_CONFESSION_POS.z) <= 3.3) {
+        this.openConfession();
         return;
       }
-      this.openDialogue(
-        MISSION_LINES,
-        () => {
-          const firstTime = !this.missionAccepted;
-          this.missionAccepted = true;
-          this.armoryUnlocked = true;
-          if (firstTime) {
-            this.essence += 45;
-          }
-          this.recomputeVaticanStage();
-          this.pushEvent("mission_scroll");
-          this.showToast(trFmt(this.locale, "toastMissionAccepted"));
-        },
-        "altar"
-      );
-      return;
-    }
-
-    if (!this.armoryUnlocked) return;
-
-    for (const rack of WEAPON_RACKS) {
-      if (Math.hypot(this.x - rack.x, this.z - rack.z) <= 3.1) {
-        this.openArmory(rack.weaponId);
-        return;
-      }
-    }
-
-    if (Math.hypot(this.x - VATICAN_CARL_POS.x, this.z - VATICAN_CARL_POS.z) <= 3.3) {
-      this.openArmory();
-      return;
-    }
-
-    if (Math.hypot(this.x - VATICAN_DEPART_POS.x, this.z - VATICAN_DEPART_POS.z) <= 3.5) {
-      if (this.stage === "vatican_depart") {
-        if (!this.completedActs.includes("vatican")) {
-          this.completedActs.push("vatican");
+      if (Math.hypot(this.x - VATICAN_ALTAR_POS.x, this.z - VATICAN_ALTAR_POS.z) <= 3.8) {
+        if (!this.confessed) {
+          this.showToast(trFmt(this.locale, "promptAltarNeedConfess"));
+          return;
         }
-        this.stage = "phase1_complete";
-        this.openNarration("nar_act1_transylvania", () => {
-          this.phase = "victory_finale";
-        });
-      } else if (this.stage === "phase1_complete") {
-        this.replayParisHyde();
+        this.openDialogue(
+          MISSION_LINES,
+          () => {
+            const firstTime = !this.missionAccepted;
+            this.missionAccepted = true;
+            this.armoryUnlocked = true;
+            if (firstTime) this.essence += 45;
+            this.recomputeVaticanStage();
+            this.pushEvent("mission_scroll");
+            this.showToast(trFmt(this.locale, "toastMissionAccepted"));
+          },
+          "altar"
+        );
+        return;
+      }
+      if (!this.armoryUnlocked) return;
+      for (const rack of WEAPON_RACKS) {
+        if (Math.hypot(this.x - rack.x, this.z - rack.z) <= 3.1) {
+          this.openArmory(rack.weaponId);
+          return;
+        }
+      }
+      if (Math.hypot(this.x - VATICAN_CARL_POS.x, this.z - VATICAN_CARL_POS.z) <= 3.3) {
+        this.openArmory();
+        return;
+      }
+      if (Math.hypot(this.x - VATICAN_DEPART_POS.x, this.z - VATICAN_DEPART_POS.z) <= 3.5) {
+        if (this.stage === "vatican_depart" || this.completedActs.includes("vatican")) {
+          const firstDepart = !this.completedActs.includes("vatican");
+          if (firstDepart) this.completedActs.push("vatican");
+          this.enterTransylvaniaHub(firstDepart);
+        }
+      }
+      return;
+    }
+
+    if (this.zone === "transylvania_hub") {
+      if (Math.hypot(this.x - VILLAGE_CARL_WORKSHOP_POS.x, this.z - VILLAGE_CARL_WORKSHOP_POS.z) <= 3.6) {
+        this.openArmory();
+        return;
+      }
+      if (Math.hypot(this.x - VILLAGE_COACH_POS.x, this.z - VILLAGE_COACH_POS.z) <= 4.0) {
+        this.chapterSelectRequested = true;
+        return;
+      }
+      if (Math.hypot(this.x - VILLAGE_NORTH_GATE_POS.x, this.z - VILLAGE_NORTH_GATE_POS.z) <= 4.2) {
+        if (this.stage === "act1_depart_windmill") {
+          this.enterWindmillLab(true);
+        } else if (this.completedActs.includes("act5_spire")) {
+          this.enterDraculaSpire(true);
+        }
+      }
+      return;
+    }
+
+    if (this.zone === "windmill_lab") {
+      if (this.stage === "act2_wake_monster") {
+        let flipped = false;
+        if (!this.dynamo1On && Math.hypot(this.x - WINDMILL_SWITCH_1_POS.x, this.z - WINDMILL_SWITCH_1_POS.z) <= 3.5) {
+          this.dynamo1On = true;
+          flipped = true;
+        } else if (!this.dynamo2On && Math.hypot(this.x - WINDMILL_SWITCH_2_POS.x, this.z - WINDMILL_SWITCH_2_POS.z) <= 3.5) {
+          this.dynamo2On = true;
+          flipped = true;
+        }
+        if (flipped) {
+          const done = (this.dynamo1On ? 1 : 0) + (this.dynamo2On ? 1 : 0);
+          this.pushEvent("mission_scroll", this.x, 1.5, this.z);
+          this.spawnImpact(WINDMILL_MONSTER_POS.x, 2.0, WINDMILL_MONSTER_POS.z, 4.5, 0x38bdf8);
+          if (done >= 2) {
+            this.monsterAwakened = true;
+            this.stage = "act2_depart_carriage";
+            if (!this.completedActs.includes("act2_windmill")) this.completedActs.push("act2_windmill");
+            if (!this.unlockedWeapons.includes("sunlight_bomb")) {
+              this.unlockedWeapons.push("sunlight_bomb");
+            }
+            this.essence += 110;
+            this.showToast(trFmt(this.locale, "toastSunlightUnlocked"));
+            this.openScript("monster_awakened");
+          } else {
+            this.showToast(trFmt(this.locale, "toastDynamoSwitch", { done }));
+          }
+          return;
+        }
+      }
+      if (this.stage === "act2_depart_carriage" && Math.hypot(this.x - WINDMILL_EXIT_POS.x, this.z - WINDMILL_EXIT_POS.z) <= 4.0) {
+        this.enterCarriageCrypt(true);
+      }
+      return;
+    }
+
+    if (this.zone === "carriage_crypt") {
+      if (this.stage === "act3_depart_castle" && Math.hypot(this.x - CARRIAGE_EXIT_POS.x, this.z - CARRIAGE_EXIT_POS.z) <= 4.0) {
+        this.enterCastleGallery(true);
+      }
+      return;
+    }
+
+    if (this.zone === "castle_gallery") {
+      if (this.stage === "act4_depart_spire" && Math.hypot(this.x - CASTLE_SPIRE_GATE_POS.x, this.z - CASTLE_SPIRE_GATE_POS.z) <= 4.2) {
+        this.enterDraculaSpire(true);
+      }
+      return;
+    }
+
+    if (this.zone === "dracula_spire" && this.stage === "act5_cure_race") {
+      if (Math.hypot(this.x - SPIRE_CURE_PEDESTAL_POS.x, this.z - SPIRE_CURE_PEDESTAL_POS.z) <= 4.0) {
+        this.completeCureRace();
       }
     }
   }
 
-  triggerPrimaryFire(): boolean {
-    if (this.phase !== "explore" || this.fireCooldown > 0) return false;
-    const weapon = this.activeWeapon;
-    const spec = WEAPON_SPECS[weapon];
+  private completeCureRace(): void {
+    this.form = "human";
+    this.werewolfTimer = 0;
+    this.cureTimer = 0;
+    this.lunarMedallionUnlocked = true;
+    this.werewolfUnlocked = true;
+    this.lunarRage = 100;
+    this.essence += 160;
+    if (!this.completedActs.includes("act5_spire")) this.completedActs.push("act5_spire");
+    this.stage = "campaign_complete";
+    this.pushEvent("cure_injected", SPIRE_CURE_PEDESTAL_POS.x, 1.8, SPIRE_CURE_PEDESTAL_POS.z);
+    this.spawnImpact(SPIRE_CURE_PEDESTAL_POS.x, 1.8, SPIRE_CURE_PEDESTAL_POS.z, 7.5, 0x4ade80);
+    this.showToast(trFmt(this.locale, "toastCureSuccess"));
+    this.openNarration("nar_epilogue", () => {
+      this.phase = "victory_finale";
+    });
+  }
 
+  fireSunlightBomb(): boolean {
+    if (this.phase !== "explore" || this.form === "werewolf") return false;
+    if (!this.unlockedWeapons.includes("sunlight_bomb")) return false;
+    if (this.sunlightCooldown > 0) return false;
+
+    this.sunlightCooldown = this.sunlightCooldownDuration;
+    this.fireCooldown = Math.max(this.fireCooldown, 0.35);
+    this.recoilKick = 0.75;
+    this.cameraShake = Math.max(this.cameraShake, 0.48);
+    this.shotsFired += 1;
+    this.pushEvent("fire_sunlight", this.x, this.y + 1.5, this.z);
+
+    const horizFwdX = -Math.sin(this.yaw);
+    const horizFwdZ = -Math.cos(this.yaw);
+    const cosP = Math.cos(this.pitch);
+    const fwdX = horizFwdX * cosP;
+    const fwdY = Math.sin(this.pitch);
+    const fwdZ = horizFwdZ * cosP;
+
+    const locked = this.aimTargetId ? this.findTarget(this.aimTargetId) : undefined;
+    const cx = locked && locked.alive && locked.zone === this.zone ? locked.x : this.x + fwdX * 14.0;
+    const cy = locked && locked.alive && locked.zone === this.zone ? locked.y + 1.0 : Math.max(1.0, this.y + this.eyeHeight + fwdY * 14.0);
+    const cz = locked && locked.alive && locked.zone === this.zone ? locked.z : this.z + fwdZ * 14.0;
+
+    const radius = this.sunlightRadius;
+    const dmg = this.getWeaponDamage("sunlight_bomb");
+
+    this.tracers.push({
+      id: this.nextId++,
+      weapon: "sunlight_bomb",
+      startX: this.x + horizFwdX * 0.6,
+      startY: this.y + this.eyeHeight - 0.15,
+      startZ: this.z + horizFwdZ * 0.6,
+      endX: cx,
+      endY: cy,
+      endZ: cz,
+      age: 0,
+      duration: 0.24,
+      boomerang: false,
+      colorHex: 0xfef08a
+    });
+
+    this.pushEvent("sunlight_burst", cx, cy, cz);
+    this.spawnImpact(cx, cy, cz, radius, 0xfef08a);
+
+    let hitAny = false;
+    for (const t of this.targets) {
+      if (t.zone !== this.zone || !t.alive || !t.visible) continue;
+      if (t.kind === "belfry_bell") continue;
+      const dist = Math.hypot(t.x - cx, (t.y - cy) * 0.6, t.z - cz);
+      if (dist > radius + t.radius) continue;
+
+      hitAny = true;
+      t.hitFlash = 1;
+      if (t.kind === "dracula_boss" && t.aegisActive) {
+        this.pushEvent("aegis_block", t.x, t.y + 1.8, t.z);
+        this.spawnPopup(t.x, t.y + 3.0, t.z, trFmt(this.locale, "popAegisBlock"), "#fca5a5");
+        this.showToast(trFmt(this.locale, "toastAegisBlocked"));
+        continue;
+      }
+
+      t.burnTimer = 3.0;
+      const isFlyingVampire =
+        t.kind === "marishka_boss" ||
+        t.kind === "vampire_brood" ||
+        t.kind === "aleera_boss" ||
+        t.kind === "verona_boss";
+      if (isFlyingVampire) {
+        t.groundedTimer = 4.0;
+        t.stunTimer = Math.max(t.stunTimer, 1.8);
+        t.y = Math.min(t.y, 1.0);
+        this.spawnPopup(t.x, t.y + 2.4, t.z, trFmt(this.locale, "popSunlightGround"), "#fef08a");
+      } else if (t.kind === "velkan_boss") {
+        t.groundedTimer = 3.0;
+      }
+
+      if (t.kind === "supply_crate") {
+        this.breakSupplyCrate(t);
+      } else {
+        this.addLunarRage(10);
+        this.applyDamageToTarget(t, dmg, false);
+      }
+    }
+    if (hitAny) {
+      this.shotsHit += 1;
+      this.hitMarkerTimer = 0.22;
+      this.hitMarkerCrit = true;
+    }
+    return true;
+  }
+
+  triggerPrimaryFire(): boolean {
+    if (this.phase !== "explore") return false;
+    if (this.form === "werewolf") return this.triggerWerewolfClawCombo();
+    if (this.fireCooldown > 0) return false;
+
+    const weapon = this.activeWeapon;
+    if (weapon === "sunlight_bomb") {
+      return this.fireSunlightBomb();
+    }
+
+    const spec = WEAPON_SPECS[weapon];
     if (weapon === "gas_crossbow") {
       if (this.crossbowReloadTimer > 0) return false;
       if (this.crossbowAmmo <= 0) {
@@ -1796,16 +2969,16 @@ export class VanHelsingSimulation {
     }
 
     this.fireCooldown = spec.cadence;
-    this.recoilKick = weapon === "gas_crossbow" ? 0.52 : weapon === "tojo_blades" ? 0.85 : 0.72;
+    this.recoilKick = weapon === "gas_crossbow" ? 0.52 : weapon === "silver_stake" ? 0.98 : weapon === "tojo_blades" ? 0.85 : 0.72;
     this.recoilHand = -this.recoilHand;
-    this.cameraShake = Math.max(this.cameraShake, weapon === "gas_crossbow" ? 0.16 : 0.28);
+    this.cameraShake = Math.max(this.cameraShake, weapon === "silver_stake" ? 0.45 : weapon === "gas_crossbow" ? 0.16 : 0.28);
     this.shotsFired += 1;
 
     if (weapon === "revolvers") this.pushEvent("fire_revolvers", this.x, this.y, this.z);
     else if (weapon === "tojo_blades") this.pushEvent("fire_tojo", this.x, this.y, this.z);
+    else if (weapon === "silver_stake") this.pushEvent("fire_stake", this.x, this.y, this.z);
     else this.pushEvent("fire_crossbow", this.x, this.y, this.z);
 
-    // Compute ray start & end
     const horizFwdX = -Math.sin(this.yaw);
     const horizFwdZ = -Math.cos(this.yaw);
     const rightX = Math.cos(this.yaw);
@@ -1827,7 +3000,7 @@ export class VanHelsingSimulation {
 
     if (target && target.alive && target.zone === this.zone) {
       endX = target.x;
-      endY = target.kind === "hyde_boss" ? target.y + 1.65 : target.y;
+      endY = target.kind === "hyde_boss" || target.kind === "dracula_boss" || target.kind === "velkan_boss" ? target.y + 1.65 : target.y;
       endZ = target.z;
       this.shotsHit += 1;
       this.applyHitToTarget(target, weapon);
@@ -1843,7 +3016,7 @@ export class VanHelsingSimulation {
       endY,
       endZ,
       age: 0,
-      duration: spec.boomerang ? 0.58 : 0.16,
+      duration: spec.boomerang ? 0.58 : weapon === "silver_stake" ? 0.24 : 0.16,
       boomerang: Boolean(spec.boomerang),
       colorHex: spec.colorHex
     });
@@ -1861,9 +3034,7 @@ export class VanHelsingSimulation {
     if (target.kind === "belfry_bell") {
       this.pushEvent("bell_toll", target.x, target.y, target.z);
       this.spawnImpact(target.x, target.y, target.z, 3.8, 0xfacc15);
-      if (this.stage === "reach_belfry") {
-        this.engageHyde();
-      }
+      if (this.stage === "reach_belfry") this.engageHyde();
       const hyde = this.findTarget("paris_mr_hyde");
       if (hyde && hyde.alive && this.bellCooldown <= 0) {
         this.bellCooldown = 10.0;
@@ -1877,60 +3048,44 @@ export class VanHelsingSimulation {
       return;
     }
 
-    let dmg = this.getWeaponDamage(weapon);
-    if (isAdsCrit) dmg = Math.round(dmg * spec.adsCritMult);
-    if (target.kind === "hyde_boss" && target.stunTimer > 0) {
-      dmg = Math.round(dmg * 1.4);
+    // Hellbeast Dracula Immortal Shadow Aegis blocks ALL human weapons!
+    if (target.kind === "dracula_boss" && target.aegisActive) {
+      this.pushEvent("aegis_block", target.x, target.y + 1.8, target.z);
+      this.spawnImpact(target.x, target.y + 1.8, target.z, 2.2, 0xf43f5e);
+      this.spawnPopup(target.x, target.y + 3.0, target.z, trFmt(this.locale, "popAegisBlock"), "#fca5a5");
+      this.addLunarRage(12);
+      this.showToast(trFmt(this.locale, "toastAegisBlocked"));
+      return;
     }
 
-    // Boomerang Tojo blades deal an extra 50% return cleave hit!
+    let dmg = this.getWeaponDamage(weapon);
+    if (isAdsCrit) dmg = Math.round(dmg * spec.adsCritMult);
+    if (target.stunTimer > 0) dmg = Math.round(dmg * 1.4);
+    if (weapon === "silver_stake" && target.kind === "lightning_coil") dmg = Math.round(dmg * 1.35);
+    if ((target.kind === "marishka_boss" || target.kind === "aleera_boss" || target.kind === "verona_boss") && target.hydeState === "dive_slash") {
+      dmg = Math.round(dmg * 1.5);
+    }
+
     const returnBonus = spec.boomerang ? Math.round(dmg * 0.5) : 0;
     const totalDmg = dmg + returnBonus;
 
     this.pushEvent(isAdsCrit ? "hit_crit" : "hit_enemy", target.x, target.y + 1.2, target.z);
-    this.spawnImpact(target.x, target.kind === "hyde_boss" ? target.y + 1.6 : target.y, target.z, isAdsCrit ? 2.1 : 1.35, spec.colorHex);
+    this.spawnImpact(target.x, target.y + 1.2, target.z, isAdsCrit ? 2.2 : 1.35, spec.colorHex);
+    this.addLunarRage(weapon === "revolvers" ? 14 : weapon === "silver_stake" ? 18 : 8);
 
     if (spec.boomerang) {
-      this.spawnPopup(
-        target.x,
-        target.y + 2.4,
-        target.z,
-        trFmt(this.locale, "popReturnHit", { dmg: totalDmg }),
-        "#93c5fd"
-      );
+      this.spawnPopup(target.x, target.y + 2.4, target.z, trFmt(this.locale, "popReturnHit", { dmg: totalDmg }), "#93c5fd");
+    } else if (weapon === "silver_stake") {
+      this.spawnPopup(target.x, target.y + 2.4, target.z, trFmt(this.locale, "popStakePierce", { dmg: totalDmg }), "#e0f2fe");
     } else if (isAdsCrit) {
-      this.spawnPopup(
-        target.x,
-        target.y + 2.4,
-        target.z,
-        trFmt(this.locale, "popCrit", { dmg: totalDmg }),
-        "#fde047"
-      );
+      this.spawnPopup(target.x, target.y + 2.4, target.z, trFmt(this.locale, "popCrit", { dmg: totalDmg }), "#fde047");
     } else {
       this.spawnPopup(target.x, target.y + 2.2, target.z, String(totalDmg), "#f8fafc");
     }
 
-    if (target.kind === "hyde_boss") {
-      if (this.stage === "reach_belfry") {
-        this.engageHyde();
-      }
-      target.hp = Math.max(0, target.hp - totalDmg);
-      if (!target.enraged && target.hp > 0 && target.hp <= target.maxHp * 0.5) {
-        target.enraged = true;
-        this.pushEvent("hyde_roar", target.x, target.y, target.z);
-        this.showToast(trFmt(this.locale, "toastHydeEnraged"));
-      }
-      if (target.hp <= 0) {
-        this.onHydeDefeated(target);
-      }
-      return;
-    }
-
     if (target.kind === "supply_crate") {
       target.hp = Math.max(0, target.hp - totalDmg);
-      if (target.hp <= 0) {
-        this.breakSupplyCrate(target);
-      }
+      if (target.hp <= 0) this.breakSupplyCrate(target);
       return;
     }
 
@@ -1948,6 +3103,129 @@ export class VanHelsingSimulation {
         target.stateTimer = 2.0;
         this.spawnImpact(target.x, target.y, target.z, 3.0, 0xfde68a);
       }
+      return;
+    }
+
+    this.applyDamageToTarget(target, totalDmg, false);
+  }
+
+  private applyDamageToTarget(target: WorldTarget, totalDmg: number, isWerewolfHit: boolean): void {
+    if (target.kind === "hyde_boss" && this.stage === "reach_belfry") {
+      this.engageHyde();
+    }
+
+    target.hp = Math.max(0, target.hp - totalDmg);
+
+    // Mr. Hyde enrage & defeat
+    if (target.kind === "hyde_boss") {
+      if (!target.enraged && target.hp > 0 && target.hp <= target.maxHp * 0.5) {
+        target.enraged = true;
+        this.pushEvent("hyde_roar", target.x, target.y, target.z);
+        this.showToast(trFmt(this.locale, "toastHydeEnraged"));
+      }
+      if (target.hp <= 0) this.onHydeDefeated(target);
+      return;
+    }
+
+    // Count Dracula 3-phase boss state transitions!
+    if (target.kind === "dracula_boss") {
+      if (target.bossPhase === 1 && target.hp <= 500) {
+        target.bossPhase = 2;
+        target.hp = Math.max(500, target.hp);
+        target.aegisActive = true;
+        target.aegisVulnerableTimer = 0;
+        target.y = 4.6;
+        target.enraged = true;
+        this.stage = "act5_dracula_phase2";
+        this.werewolfUnlocked = true;
+        this.lunarRage = 100; // Blood Moon surge enables immediate Silver Moon Werewolf transformation!
+        this.pushEvent("vampire_screech", target.x, target.y, target.z);
+        this.spawnImpact(target.x, target.y, target.z, 6.5, 0xf43f5e);
+        this.openScript("dracula_hellbeast_shift");
+        return;
+      }
+
+      // Only Werewolf attacks can land the lethal finisher on Hellbeast Dracula!
+      if (target.bossPhase === 2 && target.hp <= 0) {
+        if (!isWerewolfHit) {
+          target.hp = 10;
+          target.aegisActive = true;
+          this.showToast(trFmt(this.locale, "toastAegisBlocked"));
+          return;
+        }
+        target.alive = false;
+        target.visible = false;
+        target.bossPhase = 3;
+        this.hazardRings = [];
+        this.enemyProjectiles = [];
+        this.stage = "act5_cure_race";
+        this.cureTimer = SPIRE_CURE_DURATION;
+        this.cureChime = 1;
+        this.pushEvent("hyde_defeated", target.x, target.y, target.z);
+        this.pushEvent("clock_chime", 0, 12, -20);
+        this.spawnImpact(target.x, target.y + 1.5, target.z, 8.5, 0xe0f2fe);
+        this.openScript("dracula_cure_race");
+      }
+      return;
+    }
+
+    if (target.hp > 0) return;
+
+    // Enemy / Coil / Mini-Boss defeat handlers
+    target.alive = false;
+    target.visible = false;
+    this.spawnImpact(target.x, target.y + 1.2, target.z, 3.8, 0xfde047);
+
+    if (target.kind === "marishka_boss") {
+      this.hazardRings = [];
+      this.essence += 110;
+      if (!this.completedActs.includes("act1_village")) this.completedActs.push("act1_village");
+      this.stage = "act1_depart_windmill";
+      this.pushEvent("hyde_defeated", target.x, target.y, target.z);
+      this.showToast(trFmt(this.locale, "toastMarishkaDefeated"));
+      this.openScript("marishka_defeated");
+    } else if (target.kind === "dwergi") {
+      this.essence += 18;
+    } else if (target.kind === "vampire_brood") {
+      this.essence += 15;
+    } else if (target.kind === "velkan_boss") {
+      this.hazardRings = [];
+      if (this.zone === "windmill_lab") {
+        this.essence += 45;
+      } else if (this.zone === "carriage_crypt") {
+        this.essence += 115;
+        this.werewolfUnlocked = true;
+        this.lunarRage = Math.max(this.lunarRage, 55);
+        if (!this.completedActs.includes("act3_carriage")) this.completedActs.push("act3_carriage");
+        this.stage = "act3_depart_castle";
+        this.pushEvent("hyde_defeated", target.x, target.y, target.z);
+        this.showToast(trFmt(this.locale, "toastWerewolfUnlocked"));
+        this.openScript("werewolf_bite_twist");
+      }
+    } else if (target.kind === "lightning_coil") {
+      this.essence += 25;
+      this.pushEvent("coil_shatter", target.x, target.y, target.z);
+      const left = this.targets.filter((t) => t.zone === "castle_gallery" && t.kind === "lightning_coil" && t.alive).length;
+      if (left > 0) this.showToast(trFmt(this.locale, "toastCoilDestroyed", { left }));
+    } else if (target.kind === "aleera_boss" || target.kind === "verona_boss") {
+      this.essence += 55;
+      const otherAlive = this.targets.some(
+        (t) => t.zone === "castle_gallery" && (t.kind === "aleera_boss" || t.kind === "verona_boss") && t.alive
+      );
+      if (!otherAlive) {
+        this.hazardRings = [];
+        this.essence += 75;
+        if (!this.completedActs.includes("act4_castle")) this.completedActs.push("act4_castle");
+        if (!this.unlockedWeapons.includes("silver_stake")) {
+          this.unlockedWeapons.push("silver_stake");
+          this.primarySlot = "silver_stake";
+          this.activeWeapon = "silver_stake";
+        }
+        this.stage = "act4_depart_spire";
+        this.pushEvent("hyde_defeated", target.x, target.y, target.z);
+        this.showToast(trFmt(this.locale, "toastStakeUnlocked"));
+        this.openScript("brides_defeated");
+      }
     }
   }
 
@@ -1957,9 +3235,7 @@ export class VanHelsingSimulation {
     this.hazardRings = [];
     this.enemyProjectiles = [];
     this.essence += 90;
-    if (!this.completedActs.includes("act0_paris")) {
-      this.completedActs.push("act0_paris");
-    }
+    if (!this.completedActs.includes("act0_paris")) this.completedActs.push("act0_paris");
     if (!this.unlockedWeapons.includes("tojo_blades")) {
       this.unlockedWeapons.push("tojo_blades");
       this.secondarySlot = "tojo_blades";

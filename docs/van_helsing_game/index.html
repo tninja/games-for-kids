@@ -29,7 +29,8 @@
         </div>
         <div class="title-actions">
           <button id="btnContinue" class="primary-btn gold-btn" type="button" hidden>Continue Hunt</button>
-          <button id="btnStart" class="primary-btn crimson-btn" type="button">Begin Paris Prologue</button>
+          <button id="btnStart" class="primary-btn crimson-btn" type="button">Begin Complete Campaign</button>
+          <button id="btnChapterSelect" class="primary-btn" type="button">Chapter Select</button>
           <button id="btnTitleLang" class="primary-btn small-btn" type="button">EN / ZH</button>
         </div>
       </div>
@@ -64,6 +65,11 @@
           <div class="bar-track"><div id="drumBarFill" class="bar-fill drum-fill"></div></div>
           <span id="drumText" class="stat-val">24/24</span>
         </div>
+        <div id="lunarRow" class="stat-bar-row" hidden>
+          <span id="lunarLabel" class="stat-label lunar-label">BLOOD MOON</span>
+          <div class="bar-track"><div id="lunarBarFill" class="bar-fill lunar-fill"></div></div>
+          <span id="lunarText" class="stat-val">0%</span>
+        </div>
         <div class="meta-row">
           <span id="zoneBadge" class="badge-pill zone-paris">PARIS: NOTRE-DAME</span>
           <span id="essenceBadge" class="badge-pill essence-pill">ESSENCE: 0</span>
@@ -76,6 +82,7 @@
       </div>
       <div class="hud-right">
         <button id="btnLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+        <button id="btnHudChapters" class="mini-btn accent-btn" type="button">Chapters</button>
         <button id="btnViewMode" class="mini-btn view-btn" type="button">View: 3P (V)</button>
         <button id="btnCamPreset" class="mini-btn" type="button">3P: Normal (C)</button>
         <button id="btnHint" class="mini-btn accent-btn" type="button">Hint (H)</button>
@@ -155,7 +162,23 @@
       </div>
     </section>
 
-    <!-- Phase 1 Completion / Victory Overlay -->
+    <!-- Chapter Select / Fast-Travel Coach Modal -->
+    <section id="chapterScreen" class="overlay-screen" hidden>
+      <div class="overlay-card chapter-card">
+        <div class="confession-header">
+          <div id="chapterPill" class="pill">2004 MOVIE CAMPAIGN - DIRECT CHAPTER SELECT</div>
+          <button id="btnChaptersLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+        </div>
+        <h2 id="chapterHeading">Choose Your Destination</h2>
+        <p id="chapterLead" class="lead compact-lead"></p>
+        <div id="chapterGrid" class="chapter-grid"></div>
+        <div class="title-actions">
+          <button id="btnCloseChapters" class="primary-btn gold-btn" type="button">Close</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Campaign Completion / Victory Overlay -->
     <section id="victoryScreen" class="overlay-screen" hidden>
       <div class="overlay-card victory-card">
         <div id="victoryPill" class="pill">PHASE 1 COMPLETE</div>
@@ -163,8 +186,10 @@
         <p id="victoryLead" class="lead"></p>
         <div id="victoryStats" class="controls-tip"></div>
         <div class="title-actions">
-          <button id="btnFreeRoamVatican" class="primary-btn gold-btn" type="button">Free Roam Vatican &amp; Armory</button>
-          <button id="btnReplayParis" class="primary-btn crimson-btn" type="button">Replay Paris vs. Mr. Hyde</button>
+          <button id="btnFreeRoamHub" class="primary-btn gold-btn" type="button">Free Roam Transylvania</button>
+          <button id="btnReplayDracula" class="primary-btn crimson-btn" type="button">Boss Replay: Dracula</button>
+          <button id="btnFreeRoamVatican" class="primary-btn small-btn" type="button">Vatican Secret Armory</button>
+          <button id="btnReplayParis" class="primary-btn small-btn" type="button">Replay Paris vs. Hyde</button>
           <button id="btnVictoryLang" class="primary-btn small-btn" type="button">EN / ZH</button>
         </div>
       </div>
@@ -179,6 +204,7 @@
       </div>
       <div class="touch-actions">
         <button id="btnTouchInteract" class="touch-btn touch-interact" type="button" hidden>USE</button>
+        <button id="btnTouchWolf" class="touch-btn touch-wolf" type="button" hidden>WOLF</button>
         <button id="btnTouchGrapple" class="touch-btn touch-grapple" type="button" hidden>HOOK</button>
         <button id="btnTouchHint" class="touch-btn touch-hint" type="button">HINT</button>
         <button id="btnTouchView" class="touch-btn touch-view" type="button">1P/3P</button>

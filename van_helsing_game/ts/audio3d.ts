@@ -96,6 +96,57 @@ export class VanHelsingAudio3D {
           this.playNoiseBurst(0.06, 2600, 0.25);
           this.playTone(520, 180, 0.08, "square", 0.16);
           break;
+        case "fire_sunlight":
+          this.playTone(580, 1120, 0.22, "sine", 0.2);
+          break;
+        case "sunlight_burst":
+          this.playNoiseBurst(0.32, 2200, 0.34);
+          this.playTone(880, 1760, 0.42, "triangle", 0.26);
+          break;
+        case "fire_stake":
+          this.playNoiseBurst(0.18, 820, 0.48);
+          this.playTone(180, 48, 0.24, "sawtooth", 0.34);
+          break;
+        case "ally_shot":
+          this.playTone(620, 320, 0.07, "triangle", 0.11);
+          break;
+        case "werewolf_transform":
+          this.playTone(165, 520, 0.55, "sawtooth", 0.32);
+          this.playTone(520, 310, 0.72, "triangle", 0.28);
+          break;
+        case "werewolf_claw":
+          this.playNoiseBurst(0.14, 1750, 0.36);
+          this.playTone(340, 120, 0.14, "sawtooth", 0.22);
+          break;
+        case "werewolf_pounce":
+          this.playNoiseBurst(0.22, 920, 0.38);
+          this.playTone(220, 88, 0.26, "sawtooth", 0.28);
+          break;
+        case "werewolf_howl":
+          this.playTone(220, 660, 0.45, "sawtooth", 0.32);
+          this.playTone(660, 440, 0.65, "triangle", 0.28);
+          break;
+        case "aegis_block":
+          this.playTone(980, 340, 0.18, "square", 0.22);
+          break;
+        case "aegis_shatter":
+          this.playNoiseBurst(0.4, 2800, 0.44);
+          this.playTone(1240, 220, 0.48, "triangle", 0.3);
+          break;
+        case "vampire_screech":
+          this.playTone(1380, 740, 0.32, "sawtooth", 0.2);
+          break;
+        case "coil_shatter":
+          this.playNoiseBurst(0.34, 1900, 0.42);
+          this.playTone(720, 140, 0.38, "sawtooth", 0.26);
+          break;
+        case "clock_chime":
+          this.playTone(146.83, 145.5, 1.5, "sine", 0.4);
+          this.playTone(293.66, 292.0, 1.2, "triangle", 0.2);
+          break;
+        case "cure_injected":
+          this.playTone(523.25, 1046.5, 0.65, "sine", 0.28);
+          break;
         case "reload_crossbow":
           this.playTone(260, 440, 0.25, "sine", 0.14);
           break;

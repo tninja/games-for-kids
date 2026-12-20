@@ -8,6 +8,10 @@ export type VanHelsingMusicTheme =
   | "vatican_nave"
   | "confession"
   | "armory"
+  | "transylvania_village"
+  | "vampire_brides"
+  | "castle_dracula"
+  | "dracula_werewolf"
   | "victory";
 
 interface ThemeSpec {
@@ -158,6 +162,94 @@ export const MUSIC_TRACKS: Record<VanHelsingMusicTheme, ThemeSpec> = {
     arpOffsets: [0, 3, 7, 12, 7, 3, 10, 7],
     percussion: "clockwork"
   },
+  transylvania_village: {
+    bpm: 96,
+    style: "orchestra",
+    volume: 0.76,
+    padChords: [
+      [45, 52, 57, 60], // Am
+      [41, 48, 53, 57], // F
+      [40, 47, 52, 56], // E (Carpathian Phrygian!)
+      [45, 52, 57, 60]  // Am
+    ],
+    bass: [
+      33, 0, 0, 40, 33, 0, 36, 0,  29, 0, 0, 36, 29, 0, 33, 0,
+      28, 0, 35, 0, 32, 0, 35, 0,  33, 0, 40, 0, 33, 0, 0, 0
+    ],
+    melody: [
+      69, 0, 72, 76, 0, 77, 76, 0,  72, 0, 69, 65, 0, 69, 72, 0,
+      71, 0, 68, 64, 0, 68, 71, 0,  69, 0, 76, 72, 0, 69, 0, 0
+    ],
+    arpOffsets: [0, 7, 12, 15, 12, 7, 3, 7],
+    percussion: "light",
+    bellBar0: 57
+  },
+  vampire_brides: {
+    bpm: 142,
+    style: "orchestra",
+    volume: 0.86,
+    padChords: [
+      [52, 59, 64, 67], // Em
+      [48, 55, 60, 64], // C
+      [45, 52, 57, 60], // Am
+      [47, 54, 59, 63]  // B7
+    ],
+    bass: [
+      40, 40, 47, 40, 43, 40, 47, 40,  36, 36, 43, 36, 40, 36, 43, 36,
+      33, 33, 40, 33, 36, 33, 40, 33,  35, 35, 42, 35, 47, 42, 39, 35
+    ],
+    melody: [
+      76, 0, 79, 83, 0, 79, 76, 74,  72, 0, 76, 79, 0, 76, 72, 71,
+      69, 0, 72, 76, 0, 72, 69, 67,  71, 0, 75, 78, 83, 0, 78, 75
+    ],
+    arpOffsets: [0, 3, 7, 12, 15, 12, 7, 3],
+    percussion: "driving"
+  },
+  castle_dracula: {
+    bpm: 108,
+    style: "organ",
+    volume: 0.82,
+    padChords: [
+      [45, 52, 57, 60], // Am
+      [46, 53, 58, 62], // Bb (Neapolitan gothic dread!)
+      [43, 50, 55, 58], // Gm
+      [40, 47, 52, 56]  // E7
+    ],
+    bass: [
+      33, 0, 33, 40, 0, 33, 36, 0,  34, 0, 34, 41, 0, 34, 38, 0,
+      31, 0, 31, 38, 0, 31, 34, 0,  28, 0, 32, 35, 40, 0, 35, 32
+    ],
+    melody: [
+      69, 0, 0, 72, 76, 0, 72, 0,  70, 0, 0, 74, 77, 0, 74, 0,
+      67, 0, 70, 74, 0, 70, 67, 0,  68, 0, 71, 76, 80, 0, 76, 0
+    ],
+    arpOffsets: [0, 7, 12, 15],
+    percussion: "light",
+    bellBar0: 57
+  },
+  dracula_werewolf: {
+    bpm: 148,
+    enrageBpm: 162,
+    style: "orchestra",
+    volume: 0.92,
+    padChords: [
+      [50, 57, 62, 65], // Dm
+      [48, 55, 60, 63], // Cm
+      [46, 53, 58, 62], // Bb
+      [45, 52, 57, 61]  // A7
+    ],
+    bass: [
+      38, 38, 45, 38, 50, 38, 45, 38,  36, 36, 43, 36, 48, 36, 43, 36,
+      34, 34, 41, 34, 46, 34, 41, 34,  33, 33, 40, 33, 45, 40, 37, 33
+    ],
+    melody: [
+      74, 77, 81, 0, 86, 0, 81, 77,  75, 79, 84, 0, 79, 0, 75, 72,
+      70, 74, 77, 0, 82, 0, 77, 74,  73, 76, 81, 85, 88, 0, 85, 81
+    ],
+    arpOffsets: [0, 7, 12, 15, 19, 24, 19, 12],
+    percussion: "driving",
+    bellBar0: 50
+  },
   victory: {
     bpm: 108,
     style: "orchestra",
@@ -204,6 +296,21 @@ export function resolveMusicTheme(sim: VanHelsingSimulation): {
     }
     return { theme: "vatican_nave", enraged: false };
   }
+  if (sim.zone === "transylvania_hub") {
+    if (sim.stage === "act1_defeat_marishka") {
+      return { theme: "vampire_brides", enraged: false };
+    }
+    return { theme: "transylvania_village", enraged: false };
+  }
+  if (sim.zone === "windmill_lab" || sim.zone === "carriage_crypt") {
+    return { theme: "vampire_brides", enraged: false };
+  }
+  if (sim.zone === "castle_gallery") {
+    return { theme: sim.stage === "act4_defeat_brides" ? "vampire_brides" : "castle_dracula", enraged: false };
+  }
+  if (sim.zone === "dracula_spire") {
+    return { theme: "dracula_werewolf", enraged: sim.stage === "act5_cure_race" };
+  }
 
   // Paris Notre-Dame
   const hyde = sim.findTarget("paris_mr_hyde");
@@ -227,6 +334,14 @@ export function getMusicTrackTitleKey(theme: VanHelsingMusicTheme, enraged: bool
       return "trackConfession";
     case "armory":
       return "trackArmory";
+    case "transylvania_village":
+      return "trackVillage";
+    case "vampire_brides":
+      return "trackBrides";
+    case "castle_dracula":
+      return "trackCastle";
+    case "dracula_werewolf":
+      return enraged ? "trackDraculaCure" : "trackDracula";
     case "victory":
       return "trackVictory";
   }

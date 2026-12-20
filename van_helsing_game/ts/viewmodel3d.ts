@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { WeaponId } from "./types";
+import type { FormId, WeaponId } from "./types";
 
 export class FirstPersonViewmodel3D {
   readonly root = new THREE.Group();
@@ -12,14 +12,21 @@ export class FirstPersonViewmodel3D {
   private tojoDisc: THREE.Group;
   private crossbowGroup = new THREE.Group();
   private crossbowDrum: THREE.Group;
+  private sunlightGroup = new THREE.Group();
+  private sunlightOrb!: THREE.Mesh;
+  private stakeGroup = new THREE.Group();
+  private stakeBolt!: THREE.Mesh;
+  private werewolfClawsGroup = new THREE.Group();
+  private leftWolfArm = new THREE.Group();
+  private rightWolfArm = new THREE.Group();
   private muzzleFlash: THREE.Mesh;
   private muzzleLight: THREE.PointLight;
 
   constructor() {
-    // Dedicated camera-space rim & fill lights so metallic 1P weapons always gleam vividly
-    const keyLight = new THREE.PointLight(0xe0f2fe, 2.4, 3.2);
+    // Dedicated camera-space rim & fill lights so metallic 1P weapons & silver claws always gleam vividly
+    const keyLight = new THREE.PointLight(0xe0f2fe, 2.5, 3.4);
     keyLight.position.set(0.15, 0.35, -0.1);
-    const warmFill = new THREE.PointLight(0xffcf82, 1.35, 3.0);
+    const warmFill = new THREE.PointLight(0xffcf82, 1.4, 3.0);
     warmFill.position.set(-0.35, -0.05, -0.2);
     this.root.add(keyLight, warmFill);
 
@@ -28,7 +35,7 @@ export class FirstPersonViewmodel3D {
       metalness: 0.9,
       roughness: 0.18,
       emissive: 0x1e293b,
-      emissiveIntensity: 0.16
+      emissiveIntensity: 0.18
     });
     const darkSteelMat = new THREE.MeshStandardMaterial({
       color: 0x2b3444,
@@ -56,26 +63,41 @@ export class FirstPersonViewmodel3D {
       emissiveIntensity: 1.1,
       roughness: 0.18
     });
+    const solarMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 1.35,
+      roughness: 0.15,
+      metalness: 0.2
+    });
+    const wolfFurMat = new THREE.MeshStandardMaterial({
+      color: 0x525d73,
+      roughness: 0.82,
+      metalness: 0.15,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.28
+    });
+    const wolfClawMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      emissive: 0x7dd3fc,
+      emissiveIntensity: 0.52,
+      metalness: 0.92,
+      roughness: 0.14
+    });
 
-    // 1. Sculpted Dual Silver Revolvers (1888 engraved octagonal barrels + fluted cylinders + brass guards)
+    // 1. Sculpted Dual Silver Revolvers
     const buildRevolver = (side: number): { group: THREE.Group; cyl: THREE.Mesh } => {
       const g = new THREE.Group();
-
-      // Gloved wrist & hand
       const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.054, 0.18, 10), gloveMat);
       cuff.rotation.x = Math.PI * 0.42;
       cuff.position.set(side * 0.015, -0.12, 0.14);
       const hand = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.085, 0.1), gloveMat);
       hand.position.set(0, -0.06, 0.05);
-
-      // Carved walnut grip & brass pommel
       const grip = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.14, 0.075), walnutMat);
       grip.position.set(0, -0.08, 0.055);
       grip.rotation.x = 0.32;
       const pommel = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.022, 0.08), brassMat);
       pommel.position.set(0, -0.145, 0.075);
-
-      // Frame & fluted silver 6-shot cylinder
       const frame = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.068, 0.15), darkSteelMat);
       frame.position.set(0, 0.008, -0.02);
       const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.084, 8), silverMat);
@@ -83,8 +105,6 @@ export class FirstPersonViewmodel3D {
       cyl.position.set(0, 0.014, -0.025);
       const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.016, 0.12), brassMat);
       brassTrim.position.set(0, 0.046, -0.03);
-
-      // Octagonal gleaming silver barrel + ejector rod + front blade sight
       const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.31, 8), silverMat);
       barrel.rotation.x = Math.PI * 0.5;
       barrel.position.set(0, 0.028, -0.22);
@@ -101,7 +121,6 @@ export class FirstPersonViewmodel3D {
       const guard = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.006, 6, 12), brassMat);
       guard.rotation.y = Math.PI * 0.5;
       guard.position.set(0, -0.035, -0.035);
-
       g.add(cuff, hand, grip, pommel, frame, cyl, brassTrim, barrel, underLug, topRib, frontSight, hammer, guard);
       return { group: g, cyl };
     };
@@ -118,7 +137,7 @@ export class FirstPersonViewmodel3D {
     this.rightRevolver.rotation.y = 0.07;
     this.revolversGroup.add(this.leftRevolver, this.rightRevolver);
 
-    // 2. Sculpted Tojo Spinning Saw-Blades (steampunk gauntlet + 8-tooth serrated silver disc)
+    // 2. Sculpted Tojo Spinning Saw-Blades
     const gauntlet = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.095, 0.34), gloveMat);
     gauntlet.position.set(0, -0.045, 0.02);
     const railL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.03, 0.32), brassMat);
@@ -150,7 +169,7 @@ export class FirstPersonViewmodel3D {
     this.tojoGroup.position.set(0.24, -0.21, -0.44);
     this.tojoGroup.rotation.y = 0.06;
 
-    // 3. Sculpted Automatic Gas-Propelled Crossbow (curved steel limbs, glowing gas cylinder, 24-bolt brass drum!)
+    // 3. Sculpted Automatic Gas-Propelled Crossbow
     const stock = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.092, 0.5), walnutMat);
     stock.position.set(0, -0.042, -0.03);
     const foreGrip = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.1, 0.09), gloveMat);
@@ -162,7 +181,6 @@ export class FirstPersonViewmodel3D {
     const brassRailR = brassRailL.clone();
     brassRailR.position.x = 0.032;
 
-    // Swept dual-stage steel bow prod limbs + brass pulley cams + silver bowstring
     const buildLimb = (side: number): THREE.Group => {
       const lg = new THREE.Group();
       const inner = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.032, 0.038), darkSteelMat);
@@ -179,8 +197,6 @@ export class FirstPersonViewmodel3D {
     const bowstring = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.58, 6), silverMat);
     bowstring.rotation.z = Math.PI * 0.5;
     bowstring.position.set(0, 0.028, -0.19);
-
-    // Glowing pressurized gas canister & brass manifold
     const gasTube = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.22, 12), gasGlowMat);
     gasTube.rotation.x = Math.PI * 0.5;
     gasTube.position.set(-0.078, -0.015, -0.14);
@@ -189,12 +205,9 @@ export class FirstPersonViewmodel3D {
     gasCapF.position.set(-0.078, -0.015, -0.25);
     const gasCapB = gasCapF.clone();
     gasCapB.position.z = -0.03;
-
-    // Sight ring aligned cleanly above track
     const sightRing = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.005, 6, 16), brassMat);
     sightRing.position.set(0, 0.068, -0.34);
 
-    // Rotating 24-bolt brass drum packed with silver arrows
     this.crossbowDrum = new THREE.Group();
     this.crossbowDrum.position.set(0, -0.072, -0.19);
     const drumCore = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.16, 14), brassMat);
@@ -237,6 +250,80 @@ export class FirstPersonViewmodel3D {
     this.crossbowGroup.position.set(0.22, -0.21, -0.45);
     this.crossbowGroup.rotation.y = 0.05;
 
+    // 4. Sunlight Flash Bomb / Holy Water Phial (faceted golden crystal flask + brass filigree cage)
+    const phialHand = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.09, 0.14), gloveMat);
+    phialHand.position.set(0, -0.09, 0.05);
+    this.sunlightOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 1), solarMat);
+    this.sunlightOrb.position.set(0, 0.035, -0.06);
+    const cageRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.009, 6, 18), brassMat);
+    cageRing1.position.copy(this.sunlightOrb.position);
+    const cageRing2 = cageRing1.clone();
+    cageRing2.rotation.y = Math.PI * 0.5;
+    const stopper = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.055, 8), brassMat);
+    stopper.position.set(0, 0.145, -0.06);
+    this.sunlightGroup.add(phialHand, this.sunlightOrb, cageRing1, cageRing2, stopper);
+    this.sunlightGroup.position.set(-0.22, -0.19, -0.42);
+
+    // 5. Silver Stake Heavy Launcher (mahogany stock, twin brass rails, glowing inscribed silver stake)
+    const stakeStock = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.52), walnutMat);
+    stakeStock.position.set(0, -0.045, 0.02);
+    const sRailL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.036, 0.56), brassMat);
+    sRailL.position.set(-0.055, 0.03, -0.2);
+    const sRailR = sRailL.clone();
+    sRailR.position.x = 0.055;
+    const breechCollar = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.014, 8, 16), brassMat);
+    breechCollar.position.set(0, 0.03, -0.38);
+    this.stakeBolt = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.62, 8), wolfClawMat);
+    this.stakeBolt.rotation.x = -Math.PI * 0.5;
+    this.stakeBolt.position.set(0, 0.03, -0.34);
+    this.stakeGroup.add(stakeStock, sRailL, sRailR, breechCollar, this.stakeBolt);
+    this.stakeGroup.position.set(0.24, -0.21, -0.46);
+
+    // 6. Silver Moon Werewolf Claws (muscular dark-silver furred forearms + spiked cuffs + fierce curved silver talons!)
+    const darkFurMat = new THREE.MeshStandardMaterial({
+      color: 0x2b3344,
+      roughness: 0.88,
+      metalness: 0.12
+    });
+    const buildWolfClawArm = (side: number): THREE.Group => {
+      const g = new THREE.Group();
+      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.34, 6, 10), darkFurMat);
+      forearm.rotation.x = Math.PI * 0.44;
+      forearm.position.set(side * 0.05, -0.14, 0.08);
+      // Jagged silver fur hackles along the muscular forearm
+      for (let t = 0; t < 4; t += 1) {
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.14, 5), wolfFurMat);
+        tuft.position.set(side * (0.075 - t * 0.012), -0.09 + t * 0.02, 0.08 - t * 0.065);
+        tuft.rotation.z = -side * 0.72;
+        tuft.rotation.x = 0.25;
+        g.add(tuft);
+      }
+      const paw = new THREE.Mesh(new THREE.IcosahedronGeometry(0.086, 1), darkFurMat);
+      paw.scale.set(1.18, 0.65, 1.32);
+      paw.position.set(0, -0.04, -0.11);
+      g.add(forearm, paw);
+
+      // 4 Long fierce curved razor-silver werewolf claws angled dynamically inward!
+      for (let i = -1; i <= 2; i += 1) {
+        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.017, 0.065, 4, 6), wolfFurMat);
+        finger.rotation.x = Math.PI * 0.48;
+        finger.position.set((i - 0.5) * 0.046, -0.025, -0.185);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.019, 0.24, 6), wolfClawMat);
+        claw.rotation.x = -Math.PI * 0.56;
+        claw.rotation.z = -side * 0.14 - (i - 0.5) * 0.1;
+        claw.position.set((i - 0.5) * 0.052, 0.005, -0.29);
+        g.add(finger, claw);
+      }
+      return g;
+    };
+    this.leftWolfArm = buildWolfClawArm(-1);
+    this.rightWolfArm = buildWolfClawArm(1);
+    this.leftWolfArm.position.set(-0.32, -0.2, -0.38);
+    this.leftWolfArm.rotation.set(0.12, -0.2, -0.22);
+    this.rightWolfArm.position.set(0.32, -0.2, -0.38);
+    this.rightWolfArm.rotation.set(0.12, 0.2, 0.22);
+    this.werewolfClawsGroup.add(this.leftWolfArm, this.rightWolfArm);
+
     // Additive muzzle star flash + dynamic muzzle flash light
     this.muzzleFlash = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.075, 0),
@@ -254,6 +341,9 @@ export class FirstPersonViewmodel3D {
       this.revolversGroup,
       this.tojoGroup,
       this.crossbowGroup,
+      this.sunlightGroup,
+      this.stakeGroup,
+      this.werewolfClawsGroup,
       this.muzzleFlash,
       this.muzzleLight
     );
@@ -261,6 +351,7 @@ export class FirstPersonViewmodel3D {
 
   update(
     weapon: WeaponId,
+    form: FormId,
     dt: number,
     walkBob: number,
     speed: number,
@@ -275,16 +366,36 @@ export class FirstPersonViewmodel3D {
     this.root.visible = visible && alpha > 0.02;
     if (!this.root.visible) return;
 
-    this.revolversGroup.visible = weapon === "revolvers";
-    this.tojoGroup.visible = weapon === "tojo_blades";
-    this.crossbowGroup.visible = weapon === "gas_crossbow";
+    const isWolf = form === "werewolf";
+    this.werewolfClawsGroup.visible = isWolf;
+    this.revolversGroup.visible = !isWolf && weapon === "revolvers";
+    this.tojoGroup.visible = !isWolf && weapon === "tojo_blades";
+    this.crossbowGroup.visible = !isWolf && weapon === "gas_crossbow";
+    this.sunlightGroup.visible = !isWolf && weapon === "sunlight_bomb";
+    this.stakeGroup.visible = !isWolf && weapon === "silver_stake";
 
     const moveFactor = Math.min(1, speed / 5.5) * (1 - adsBlend * 0.65);
-    const bobX = reducedMotion ? 0 : Math.cos(walkBob) * 0.015 * moveFactor;
-    const bobY = reducedMotion ? 0 : Math.abs(Math.sin(walkBob)) * 0.016 * moveFactor;
-    const tuckY = -(1 - alpha) * 0.26 - (reloading ? 0.1 : 0);
+    const bobX = reducedMotion ? 0 : Math.cos(walkBob) * 0.016 * moveFactor;
+    const bobY = reducedMotion ? 0 : Math.abs(Math.sin(walkBob)) * 0.018 * moveFactor;
+    const tuckY = -(1 - alpha) * 0.26 - (!isWolf && reloading ? 0.1 : 0);
 
     this.root.position.set(bobX, bobY + tuckY, 0);
+
+    if (isWolf) {
+      // Dramatic alternating diagonal Silver Moon Werewolf claw slashes!
+      const slashL = recoilHand < 0 ? recoilKick : recoilKick * 0.18;
+      const slashR = recoilHand > 0 ? recoilKick : recoilKick * 0.18;
+      this.leftWolfArm.position.set(-0.34 + slashL * 0.28, -0.22 + slashL * 0.14, -0.4 - slashL * 0.18);
+      this.leftWolfArm.rotation.set(slashL * 0.45, -slashL * 0.55, -slashL * 0.5);
+      this.rightWolfArm.position.set(0.34 - slashR * 0.28, -0.22 + slashR * 0.14, -0.4 - slashR * 0.18);
+      this.rightWolfArm.rotation.set(slashR * 0.45, slashR * 0.55, slashR * 0.5);
+      this.muzzleFlash.visible = false;
+      this.muzzleLight.intensity = recoilKick > 0.25 ? recoilKick * 5 : 0;
+      this.muzzleLight.color.setHex(0x7dd3fc);
+      return;
+    }
+
+    this.muzzleLight.color.setHex(0xfde047);
 
     if (weapon === "revolvers") {
       const adsIn = adsBlend * 0.11;
@@ -302,6 +413,16 @@ export class FirstPersonViewmodel3D {
       this.tojoGroup.position.set(0.24 - adsBlend * 0.13, -0.21 + adsBlend * 0.06, -0.44 + recoilKick * 0.09);
       this.tojoGroup.rotation.x = recoilKick * 0.26;
       this.muzzleFlash.position.set(0.24 - adsBlend * 0.13, -0.17 + adsBlend * 0.06, -0.74);
+    } else if (weapon === "sunlight_bomb") {
+      this.sunlightOrb.rotation.y += dt * 2.2;
+      this.sunlightGroup.position.set(-0.2 + adsBlend * 0.12, -0.19 + recoilKick * 0.12, -0.42 - recoilKick * 0.16);
+      this.sunlightGroup.rotation.x = -recoilKick * 0.65;
+      this.muzzleFlash.position.set(-0.2 + adsBlend * 0.12, -0.14, -0.58);
+    } else if (weapon === "silver_stake") {
+      this.stakeGroup.position.set(0.24 - adsBlend * 0.18, -0.21 + adsBlend * 0.07, -0.46 + recoilKick * 0.12);
+      this.stakeGroup.rotation.x = recoilKick * 0.24;
+      this.stakeBolt.position.z = -0.34 + recoilKick * 0.16;
+      this.muzzleFlash.position.set(0.24 - adsBlend * 0.18, -0.16 + adsBlend * 0.07, -0.88);
     } else {
       this.crossbowDrum.rotation.z += dt * (reloading ? 10 : recoilKick > 0.08 ? 30 : 0.9);
       this.crossbowGroup.position.set(0.22 - adsBlend * 0.16, -0.21 + adsBlend * 0.075, -0.45 + recoilKick * 0.05);

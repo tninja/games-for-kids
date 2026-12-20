@@ -70,7 +70,15 @@ function isLocaleId(val: unknown): val is LocaleId {
 }
 
 function isActId(val: unknown): val is ActId {
-  return val === "act0_paris" || val === "vatican";
+  return (
+    val === "act0_paris" ||
+    val === "vatican" ||
+    val === "act1_village" ||
+    val === "act2_windmill" ||
+    val === "act3_carriage" ||
+    val === "act4_castle" ||
+    val === "act5_spire"
+  );
 }
 
 function isWeaponId(val: unknown): val is WeaponId {

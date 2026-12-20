@@ -3,27 +3,42 @@ import { computeDualViewCameraPose } from "./camera3d";
 import type { VanHelsingSimulation } from "./game";
 import { HunterStrideController, type HunterAnimRig } from "./locomotion3d";
 import {
+  buildAnnaValerious,
   buildArmoryPortcullis,
   buildBelfryBell,
   buildCandelabra,
   buildCardinalJinette,
   buildConfessionalBooth,
+  buildCurePedestalRig,
+  buildDraculaRig,
+  buildDwergiTinkerRig,
+  buildFrankensteinMonster,
   buildFriarCarl,
   buildGargoyleTarget,
   buildGothicBrazier,
   buildGrappleAnchorVisual,
+  buildLightningCoilRig,
   buildMrHydeRig,
   buildRooftopGargoyle,
   buildSupplyCrate,
+  buildVampireBrideRig,
   buildVanHelsingRig,
   buildWeaponRackPedestal,
+  buildWerewolfRig,
   type ConfessionalBoothRig,
-  type HydeRig
+  type DraculaRig,
+  type HydeRig,
+  type VampireBrideRig,
+  type WerewolfRig
 } from "./models3d";
 import {
+  createBloodMoonSkyTexture,
   createBlueprintParchmentTexture,
+  createClockDialTexture,
+  createCobblestoneTexture,
   createConfessionalLatticeTexture,
   createCrimsonCarpetTexture,
+  createFrozenMirrorTexture,
   createGothicEnvTexture,
   createGothicStoneTexture,
   createRoseWindowTexture,
@@ -35,16 +50,28 @@ import {
 import type { CameraPose, SimEvent, WeaponId, ZoneId } from "./types";
 import { FirstPersonViewmodel3D } from "./viewmodel3d";
 import {
+  CARRIAGE_COACH_POS,
+  CARRIAGE_EXIT_POS,
+  CASTLE_COIL_POSITIONS,
+  CASTLE_PORTAL_POS,
+  CASTLE_SPIRE_GATE_POS,
   PARIS_BELL_POS,
   PARIS_CRATE_SPAWNS,
   PARIS_GRAPPLE_ANCHORS,
+  SPIRE_CURE_PEDESTAL_POS,
   VATICAN_ALTAR_POS,
   VATICAN_CARL_POS,
   VATICAN_CONFESSION_POS,
   VATICAN_DEPART_POS,
   VATICAN_GARGOYLE_POS,
+  VILLAGE_CARL_WORKSHOP_POS,
+  VILLAGE_COACH_POS,
+  VILLAGE_NORTH_GATE_POS,
   WEAPON_RACKS,
   WEAPON_SPECS,
+  WINDMILL_EXIT_POS,
+  WINDMILL_SWITCH_1_POS,
+  WINDMILL_SWITCH_2_POS,
   WORLD_COLLIDERS
 } from "./world";
 
@@ -92,17 +119,43 @@ export class VanHelsingRenderer3D {
   private lightningLight = new THREE.DirectionalLight(0xe0f2fe, 0);
   private heroRimLight = new THREE.PointLight(0xd8e9ff, 3.6, 11, 1.5);
 
-  // Player & 1P viewmodel
+  // Player & 1P viewmodel (Human Hunter + Playable Silver Moon Werewolf!)
   private heroRig: HunterAnimRig;
+  private wolfHeroRig: WerewolfRig;
   private strideCtrl = new HunterStrideController();
   private viewmodel = new FirstPersonViewmodel3D();
 
   // Zone groups & animated props
   private parisGroup = new THREE.Group();
   private vaticanGroup = new THREE.Group();
+  private transylvaniaGroup = new THREE.Group();
+  private windmillGroup = new THREE.Group();
+  private carriageGroup = new THREE.Group();
+  private castleGalleryGroup = new THREE.Group();
+  private draculaSpireGroup = new THREE.Group();
   private skyDome: THREE.Mesh | null = null;
+  private bloodSkyDome: THREE.Mesh | null = null;
   private hydeRig: HydeRig;
   private bellGroup: THREE.Group;
+
+  // Phase 2 animated landmarks, allies & boss rigs
+  private windmillBlades: THREE.Group | null = null;
+  private dynamoSwitch1Mat: THREE.MeshBasicMaterial | null = null;
+  private dynamoSwitch2Mat: THREE.MeshBasicMaterial | null = null;
+  private icePortalMesh: THREE.Mesh | null = null;
+  private clockHandGroup: THREE.Group | null = null;
+  private curePedestal: { group: THREE.Group; vial: THREE.Mesh; beam: THREE.Mesh } | null = null;
+  private annaRig: THREE.Group;
+  private carlFieldRig: THREE.Group;
+  private monsterRig: THREE.Group;
+  private marishkaRig: VampireBrideRig;
+  private aleeraRig: VampireBrideRig;
+  private veronaRig: VampireBrideRig;
+  private velkanRig: WerewolfRig;
+  private draculaRig: DraculaRig;
+  private dwergiRigs: THREE.Group[] = [];
+  private broodRigs: VampireBrideRig[] = [];
+  private coilVisuals = new Map<string, { group: THREE.Group; orb: THREE.Mesh; light: THREE.PointLight }>();
   private bellSwing = 0;
   private rainLines: THREE.LineSegments | null = null;
   private rainVel: Float32Array = new Float32Array(0);
@@ -203,17 +256,71 @@ export class VanHelsingRenderer3D {
     this.camera.add(this.viewmodel.root);
     this.scene.add(this.camera);
 
-    // Build 3P Van Helsing hero rig
+    // Build 3P Van Helsing hero rig + Playable 3P Silver Moon Werewolf rig
     this.heroRig = buildVanHelsingRig();
-    this.scene.add(this.heroRig.root);
+    this.wolfHeroRig = buildWerewolfRig(true);
+    this.wolfHeroRig.root.visible = false;
+    this.scene.add(this.heroRig.root, this.wolfHeroRig.root);
 
-    // Build both gothic worlds
+    // Build Phase 2 reusable 3D allies & boss rigs
+    this.annaRig = buildAnnaValerious();
+    this.carlFieldRig = buildFriarCarl();
+    this.monsterRig = buildFrankensteinMonster();
+    this.annaRig.visible = false;
+    this.carlFieldRig.visible = false;
+    this.monsterRig.visible = false;
+
+    this.marishkaRig = buildVampireBrideRig(0xbe123c, 1.08);
+    this.aleeraRig = buildVampireBrideRig(0xd97706, 1.05);
+    this.veronaRig = buildVampireBrideRig(0x7e22ce, 1.08);
+    this.velkanRig = buildWerewolfRig(false);
+    this.draculaRig = buildDraculaRig();
+    this.marishkaRig.root.visible = false;
+    this.aleeraRig.root.visible = false;
+    this.veronaRig.root.visible = false;
+    this.velkanRig.root.visible = false;
+    this.draculaRig.root.visible = false;
+
+    this.scene.add(
+      this.annaRig,
+      this.carlFieldRig,
+      this.monsterRig,
+      this.marishkaRig.root,
+      this.aleeraRig.root,
+      this.veronaRig.root,
+      this.velkanRig.root,
+      this.draculaRig.root
+    );
+
+    for (let i = 0; i < 3; i += 1) {
+      const dw = buildDwergiTinkerRig();
+      dw.visible = false;
+      this.dwergiRigs.push(dw);
+      this.scene.add(dw);
+    }
+    for (let i = 0; i < 4; i += 1) {
+      const br = buildVampireBrideRig(0x881337, 0.56);
+      br.root.visible = false;
+      this.broodRigs.push(br);
+      this.scene.add(br.root);
+    }
+
+    // Build all 7 gothic worlds (Phase 1 + Phase 2!)
     this.hydeRig = buildMrHydeRig();
     this.bellGroup = buildBelfryBell();
     this.gargoyleGroup = buildGargoyleTarget();
     this.buildParisScene();
     this.buildVaticanScene();
-    this.scene.add(this.parisGroup, this.vaticanGroup);
+    this.buildPhase2Scenes();
+    this.scene.add(
+      this.parisGroup,
+      this.vaticanGroup,
+      this.transylvaniaGroup,
+      this.windmillGroup,
+      this.carriageGroup,
+      this.castleGalleryGroup,
+      this.draculaSpireGroup
+    );
 
     // Build dynamic VFX pools
     const tracerGeom = new THREE.CylinderGeometry(0.036, 0.036, 1.6, 6);
@@ -894,26 +1001,309 @@ export class VanHelsingRenderer3D {
     this.vaticanGroup.add(archGroup);
   }
 
+  private buildArchGate(colorHex: number, x: number, z: number): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.78 });
+    const pL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 4.8, 1.0), stoneMat);
+    pL.position.set(-2.0, 2.4, 0);
+    const pR = pL.clone();
+    pR.position.x = 2.0;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.85, 1.1), stoneMat);
+    top.position.set(0, 5.0, 0);
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 4.4),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.34, side: THREE.DoubleSide })
+    );
+    glow.position.y = 2.25;
+    const light = new THREE.PointLight(colorHex, 7.5, 16, 1.4);
+    light.position.set(0, 3.2, 1.4);
+    g.add(pL, pR, top, glow, light);
+    return g;
+  }
+
+  private buildPhase2Scenes(): void {
+    const cobbleTex = createCobblestoneTexture();
+    const stoneTex = createGothicStoneTexture(false);
+    const warmStoneTex = createGothicStoneTexture(true);
+    const iceTex = createFrozenMirrorTexture();
+    const bloodSkyTex = createBloodMoonSkyTexture();
+    const stormSkyTex = createStormSkyDomeTexture();
+    const clockDialTex = createClockDialTexture();
+    const warmWindowMat = new THREE.MeshBasicMaterial({ color: 0xffd27d });
+
+    const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x4c566a, map: stoneTex, roughness: 0.8 });
+    const villageWallMat = new THREE.MeshStandardMaterial({ color: 0x6b5b4d, map: warmStoneTex, roughness: 0.78 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x262c3d, roughness: 0.72 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.85, roughness: 0.24 });
+
+    // --- ACT 1: TRANSYLVANIA VILLAGE SQUARE ---
+    const villageFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(66, 62),
+      new THREE.MeshStandardMaterial({ color: 0x62708a, map: cobbleTex, roughness: 0.68, metalness: 0.12 })
+    );
+    villageFloor.rotation.x = -Math.PI * 0.5;
+    villageFloor.receiveShadow = true;
+    this.transylvaniaGroup.add(villageFloor);
+    const vSky = new THREE.Mesh(
+      new THREE.SphereGeometry(110, 22, 14),
+      new THREE.MeshBasicMaterial({ map: stormSkyTex, side: THREE.BackSide, fog: false })
+    );
+    this.transylvaniaGroup.add(vSky);
+
+    for (const col of WORLD_COLLIDERS) {
+      if (col.zone !== "transylvania_hub") continue;
+      const w = col.maxX - col.minX;
+      const d = col.maxZ - col.minZ;
+      const cx = (col.minX + col.maxX) * 0.5;
+      const cz = (col.minZ + col.maxZ) * 0.5;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), col.id === "village_well" ? darkStoneMat : villageWallMat);
+      body.position.set(cx, col.height * 0.5, cz);
+      this.transylvaniaGroup.add(body);
+      if (col.height >= 6) {
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.74, 4.8, 4), roofMat);
+        roof.rotation.y = Math.PI * 0.25;
+        roof.position.set(cx, col.height + 2.4, cz);
+        this.transylvaniaGroup.add(roof);
+        // Warm glowing village cottage windows facing the central square!
+        const faceSign = cx < 0 ? 1 : -1;
+        for (const wy of [2.6, 5.0]) {
+          for (const wz of [-2.2, 2.2]) {
+            const win = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.5), warmWindowMat);
+            win.position.set(cx + faceSign * (w * 0.5 + 0.04), wy, cz + wz);
+            win.rotation.y = faceSign > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+            this.transylvaniaGroup.add(win);
+          }
+        }
+      }
+    }
+    // Carl's Field Workshop lantern stall + Fast-Travel Coach + North Windmill Gate
+    const workshopTent = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8, 2.4), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.8 }));
+    workshopTent.position.set(VILLAGE_CARL_WORKSHOP_POS.x - 1.4, 1.4, VILLAGE_CARL_WORKSHOP_POS.z);
+    const wsLight = new THREE.PointLight(0xffcb66, 9.0, 16, 1.4);
+    wsLight.position.set(VILLAGE_CARL_WORKSHOP_POS.x, 3.0, VILLAGE_CARL_WORKSHOP_POS.z);
+    const coachBody = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 2.3), new THREE.MeshStandardMaterial({ color: 0x261d1c, roughness: 0.65 }));
+    coachBody.position.set(VILLAGE_COACH_POS.x, 1.6, VILLAGE_COACH_POS.z + 1.8);
+    const coachLamp = new THREE.PointLight(0xfde047, 8.5, 16, 1.4);
+    coachLamp.position.set(VILLAGE_COACH_POS.x, 3.1, VILLAGE_COACH_POS.z + 0.6);
+    this.transylvaniaGroup.add(
+      workshopTent,
+      wsLight,
+      coachBody,
+      coachLamp,
+      this.buildArchGate(0x22c55e, VILLAGE_NORTH_GATE_POS.x, VILLAGE_NORTH_GATE_POS.z)
+    );
+    for (const [bx, bz] of [[-7, -7], [7, -7], [-7, 9], [7, 9]] as [number, number][]) {
+      const br = buildGothicBrazier();
+      br.group.position.set(bx, 0, bz);
+      this.transylvaniaGroup.add(br.group);
+    }
+
+    // --- ACT 2: FRANKENSTEIN WINDMILL & LAB ---
+    const wmFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(54, 54),
+      new THREE.MeshStandardMaterial({ color: 0x4b586e, map: cobbleTex, roughness: 0.72 })
+    );
+    wmFloor.rotation.x = -Math.PI * 0.5;
+    this.windmillGroup.add(wmFloor);
+    for (const col of WORLD_COLLIDERS) {
+      if (col.zone !== "windmill_lab") continue;
+      const w = col.maxX - col.minX;
+      const d = col.maxZ - col.minZ;
+      const cx = (col.minX + col.maxX) * 0.5;
+      const cz = (col.minZ + col.maxZ) * 0.5;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), darkStoneMat);
+      m.position.set(cx, col.height * 0.5, cz);
+      this.windmillGroup.add(m);
+    }
+    // Giant Rotating Windmill Blades with latticed canvas sails + glowing lightning rod spire!
+    this.windmillBlades = new THREE.Group();
+    this.windmillBlades.position.set(0, 11.5, -17.8);
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0x7c4a24, roughness: 0.78 });
+    const sailMat = new THREE.MeshStandardMaterial({
+      color: 0xd6ccb8,
+      roughness: 0.9,
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide
+    });
+    for (let i = 0; i < 4; i += 1) {
+      const bladeWrap = new THREE.Group();
+      bladeWrap.rotation.z = (i * Math.PI) / 2;
+      const spar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 9.2, 0.2), bladeMat);
+      spar.position.y = 4.6;
+      const sail = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 7.2), sailMat);
+      sail.position.set(0.92, 5.2, 0.06);
+      bladeWrap.add(spar, sail);
+      this.windmillBlades.add(bladeWrap);
+    }
+    const wmRoof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 5.5, 8), roofMat);
+    wmRoof.position.set(0, 17.6, -21.1);
+    const wmRod = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 4.5, 8), goldMat);
+    wmRod.position.set(0, 21.8, -21.1);
+    this.windmillGroup.add(this.windmillBlades, wmRoof, wmRod);
+
+    // 2 Interactive Tesla Dynamo Switches
+    this.dynamoSwitch1Mat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    this.dynamoSwitch2Mat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const buildDynamo = (x: number, z: number, mat: THREE.MeshBasicMaterial) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.4, 1.1), goldMat);
+      ped.position.y = 0.7;
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), mat);
+      orb.position.y = 1.95;
+      const l = new THREE.PointLight(0x38bdf8, 8.0, 14, 1.4);
+      l.position.y = 2.2;
+      g.add(ped, orb, l);
+      return g;
+    };
+    this.windmillGroup.add(
+      buildDynamo(WINDMILL_SWITCH_1_POS.x, WINDMILL_SWITCH_1_POS.z, this.dynamoSwitch1Mat),
+      buildDynamo(WINDMILL_SWITCH_2_POS.x, WINDMILL_SWITCH_2_POS.z, this.dynamoSwitch2Mat),
+      this.buildArchGate(0x22c55e, WINDMILL_EXIT_POS.x, WINDMILL_EXIT_POS.z)
+    );
+
+    // --- ACT 3: MIDNIGHT GORGE & ARMORED COACH ---
+    const gorgeFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(62, 34),
+      new THREE.MeshStandardMaterial({ color: 0x475569, map: cobbleTex, roughness: 0.74 })
+    );
+    gorgeFloor.rotation.x = -Math.PI * 0.5;
+    this.carriageGroup.add(gorgeFloor);
+    for (const col of WORLD_COLLIDERS) {
+      if (col.zone !== "carriage_crypt") continue;
+      const w = col.maxX - col.minX;
+      const d = col.maxZ - col.minZ;
+      const cx = (col.minX + col.maxX) * 0.5;
+      const cz = (col.minZ + col.maxZ) * 0.5;
+      const mat = col.id === "carriage_coach_body" ? new THREE.MeshStandardMaterial({ color: 0x451a12, roughness: 0.6 }) : darkStoneMat;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), mat);
+      m.position.set(cx, col.height * 0.5, cz);
+      this.carriageGroup.add(m);
+    }
+    const coachLight = new THREE.PointLight(0xffb84d, 10.0, 22, 1.3);
+    coachLight.position.set(CARRIAGE_COACH_POS.x, 4.2, CARRIAGE_COACH_POS.z + 2.5);
+    this.carriageGroup.add(coachLight, this.buildArchGate(0x38bdf8, CARRIAGE_EXIT_POS.x, CARRIAGE_EXIT_POS.z));
+
+    // --- ACT 4: ICE MIRROR PORTAL & CASTLE DRACULA GALLERY ---
+    const iceFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 52),
+      new THREE.MeshStandardMaterial({ color: 0x6488b0, map: stoneTex, roughness: 0.25, metalness: 0.35 })
+    );
+    iceFloor.rotation.x = -Math.PI * 0.5;
+    this.castleGalleryGroup.add(iceFloor);
+    for (const col of WORLD_COLLIDERS) {
+      if (col.zone !== "castle_gallery") continue;
+      const w = col.maxX - col.minX;
+      const d = col.maxZ - col.minZ;
+      const cx = (col.minX + col.maxX) * 0.5;
+      const cz = (col.minZ + col.maxZ) * 0.5;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), darkStoneMat);
+      m.position.set(cx, col.height * 0.5, cz);
+      this.castleGalleryGroup.add(m);
+    }
+    // Swirling Ice Mirror Portal behind entry!
+    this.icePortalMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(3.8, 28),
+      new THREE.MeshBasicMaterial({ map: iceTex, side: THREE.DoubleSide })
+    );
+    this.icePortalMesh.position.set(CASTLE_PORTAL_POS.x, 4.0, CASTLE_PORTAL_POS.z + 1.8);
+    const iceLight = new THREE.PointLight(0x38bdf8, 12.0, 24, 1.3);
+    iceLight.position.set(CASTLE_PORTAL_POS.x, 4.2, CASTLE_PORTAL_POS.z - 1.5);
+    this.castleGalleryGroup.add(
+      this.icePortalMesh,
+      iceLight,
+      this.buildArchGate(0xf43f5e, CASTLE_SPIRE_GATE_POS.x, CASTLE_SPIRE_GATE_POS.z)
+    );
+    for (const c of CASTLE_COIL_POSITIONS) {
+      const coil = buildLightningCoilRig();
+      coil.group.position.set(c.x, 0, c.z);
+      this.castleGalleryGroup.add(coil.group);
+      this.coilVisuals.set(c.id, coil);
+    }
+
+    // --- ACT 5 FINALE: CASTLE DRACULA BLOOD-MOON SPIRE ---
+    this.bloodSkyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(118, 28, 18),
+      new THREE.MeshBasicMaterial({ map: bloodSkyTex, side: THREE.BackSide, fog: false })
+    );
+    this.draculaSpireGroup.add(this.bloodSkyDome);
+
+    const spireFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(26, 40),
+      new THREE.MeshStandardMaterial({ color: 0x3b3248, map: stoneTex, roughness: 0.45, metalness: 0.22 })
+    );
+    spireFloor.rotation.x = -Math.PI * 0.5;
+    spireFloor.receiveShadow = true;
+    const ritualRing = new THREE.Mesh(
+      new THREE.RingGeometry(8.5, 9.2, 40),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+    );
+    ritualRing.rotation.x = -Math.PI * 0.5;
+    ritualRing.position.y = 0.04;
+    this.draculaSpireGroup.add(spireFloor, ritualRing);
+
+    for (const col of WORLD_COLLIDERS) {
+      if (col.zone !== "dracula_spire") continue;
+      const w = col.maxX - col.minX;
+      const d = col.maxZ - col.minZ;
+      const cx = (col.minX + col.maxX) * 0.5;
+      const cz = (col.minZ + col.maxZ) * 0.5;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, col.height, d), darkStoneMat);
+      m.position.set(cx, col.height * 0.5, cz);
+      this.draculaSpireGroup.add(m);
+    }
+
+    // Towering Gothic Stone Clocktower + Roman Numeral Midnight Dial overlooking the Blood-Moon Spire!
+    const clockTowerBody = new THREE.Mesh(new THREE.BoxGeometry(11.5, 24.0, 5.2), darkStoneMat);
+    clockTowerBody.position.set(0, 12.0, -25.8);
+    const clockSpire = new THREE.Mesh(new THREE.ConeGeometry(7.2, 11.0, 4), roofMat);
+    clockSpire.rotation.y = Math.PI * 0.25;
+    clockSpire.position.set(0, 29.5, -25.8);
+    const clockFace = new THREE.Mesh(
+      new THREE.CircleGeometry(4.4, 32),
+      new THREE.MeshBasicMaterial({ map: clockDialTex, color: 0xfff8dc })
+    );
+    clockFace.position.set(0, 12.4, -23.08);
+    const clockRim = new THREE.Mesh(new THREE.TorusGeometry(4.55, 0.36, 10, 32), goldMat);
+    clockRim.position.set(0, 12.4, -23.0);
+    const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.3, 0.14), new THREE.MeshBasicMaterial({ color: 0x1c120d }));
+    hourHand.position.set(0, 13.45, -22.86);
+    this.clockHandGroup = new THREE.Group();
+    this.clockHandGroup.position.set(0, 12.4, -22.8);
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.6, 0.14), new THREE.MeshBasicMaterial({ color: 0x991b1b }));
+    hand.position.y = 1.65;
+    const handHub = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), goldMat);
+    this.clockHandGroup.add(hand, handHub);
+    const clockLight = new THREE.PointLight(0xf43f5e, 12.0, 34, 1.2);
+    clockLight.position.set(0, 11.8, -18.2);
+    this.draculaSpireGroup.add(clockTowerBody, clockSpire, clockFace, clockRim, hourHand, this.clockHandGroup, clockLight);
+
+    // Emerald-silver Cure Serum Pedestal at North Spire rim (lights up vividly during Phase 3 Cure Race!)
+    this.curePedestal = buildCurePedestalRig();
+    this.curePedestal.group.position.set(SPIRE_CURE_PEDESTAL_POS.x, 0, SPIRE_CURE_PEDESTAL_POS.z);
+    this.draculaSpireGroup.add(this.curePedestal.group);
+
+    for (const [bx, bz] of [[-8, 12], [8, 12], [-14, -4], [14, -4]] as [number, number][]) {
+      const br = buildGothicBrazier();
+      br.group.position.set(bx, 0, bz);
+      this.draculaSpireGroup.add(br.group);
+    }
+  }
+
   private syncZoneAtmosphere(zone: ZoneId): void {
     if (this.activeZone === zone) return;
     this.activeZone = zone;
     this.parisGroup.visible = zone === "paris_notre_dame";
     this.vaticanGroup.visible = zone === "vatican_sanctuary";
+    this.transylvaniaGroup.visible = zone === "transylvania_hub";
+    this.windmillGroup.visible = zone === "windmill_lab";
+    this.carriageGroup.visible = zone === "carriage_crypt";
+    this.castleGalleryGroup.visible = zone === "castle_gallery";
+    this.draculaSpireGroup.visible = zone === "dracula_spire";
 
-    if (zone === "paris_notre_dame") {
-      this.scene.background = new THREE.Color(0x13203b);
-      this.scene.fog = new THREE.FogExp2(0x182744, 0.0115);
-      this.scene.environment = this.parisEnvMap;
-      this.hemiLight.color.setHex(0x88b4f0);
-      this.hemiLight.groundColor.setHex(0x2d3a54);
-      this.hemiLight.intensity = 1.45;
-      this.dirLight.color.setHex(0xdcecff);
-      this.dirLight.intensity = 1.95;
-      this.fillLight.color.setHex(0xffb45e);
-      this.fillLight.intensity = 0.65;
-      this.heroRimLight.color.setHex(0xd0e6ff);
-      this.heroRimLight.intensity = 4.2;
-    } else {
+    if (zone === "vatican_sanctuary") {
       this.scene.background = new THREE.Color(0x281e17);
       this.scene.fog = new THREE.FogExp2(0x2a1f18, 0.0085);
       this.scene.environment = this.vaticanEnvMap;
@@ -926,6 +1316,45 @@ export class VanHelsingRenderer3D {
       this.fillLight.intensity = 0.45;
       this.heroRimLight.color.setHex(0xffdca0);
       this.heroRimLight.intensity = 3.6;
+    } else if (zone === "dracula_spire") {
+      this.scene.background = new THREE.Color(0x1f0912);
+      this.scene.fog = new THREE.FogExp2(0x290b17, 0.0105);
+      this.scene.environment = this.parisEnvMap;
+      this.hemiLight.color.setHex(0xff8fa3);
+      this.hemiLight.groundColor.setHex(0x2f1826);
+      this.hemiLight.intensity = 1.45;
+      this.dirLight.color.setHex(0xffc2d1);
+      this.dirLight.intensity = 1.8;
+      this.fillLight.color.setHex(0x7dd3fc);
+      this.fillLight.intensity = 0.7;
+      this.heroRimLight.color.setHex(0xbae6fd);
+      this.heroRimLight.intensity = 4.6;
+    } else if (zone === "castle_gallery") {
+      this.scene.background = new THREE.Color(0x0d1b36);
+      this.scene.fog = new THREE.FogExp2(0x112447, 0.0105);
+      this.scene.environment = this.parisEnvMap;
+      this.hemiLight.color.setHex(0x93c5fd);
+      this.hemiLight.groundColor.setHex(0x24344d);
+      this.hemiLight.intensity = 1.5;
+      this.dirLight.color.setHex(0xe0f2fe);
+      this.dirLight.intensity = 1.75;
+      this.fillLight.color.setHex(0x38bdf8);
+      this.fillLight.intensity = 0.8;
+      this.heroRimLight.color.setHex(0xe0f2fe);
+      this.heroRimLight.intensity = 4.2;
+    } else {
+      this.scene.background = new THREE.Color(0x13203b);
+      this.scene.fog = new THREE.FogExp2(0x182744, 0.011);
+      this.scene.environment = this.parisEnvMap;
+      this.hemiLight.color.setHex(0x88b4f0);
+      this.hemiLight.groundColor.setHex(0x2d3a54);
+      this.hemiLight.intensity = 1.45;
+      this.dirLight.color.setHex(0xdcecff);
+      this.dirLight.intensity = 1.95;
+      this.fillLight.color.setHex(0xffb45e);
+      this.fillLight.intensity = 0.65;
+      this.heroRimLight.color.setHex(0xd0e6ff);
+      this.heroRimLight.intensity = 4.2;
     }
   }
 
@@ -962,6 +1391,10 @@ export class VanHelsingRenderer3D {
         this.spawnDebrisBurst(x, 0.2, z, 8, 0x93c5fd, 0x64748b, 4.6);
       } else if (ev.kind === "hit_crit" || ev.kind === "hit_enemy") {
         this.spawnDebrisBurst(x, y, z, 6, 0xfef08a, 0xbae6fd, 5.2);
+      } else if (ev.kind === "coil_shatter" || ev.kind === "aegis_shatter") {
+        this.spawnDebrisBurst(x, y, z, 18, 0x38bdf8, 0xfef08a, 8.6);
+      } else if (ev.kind === "sunlight_burst") {
+        this.spawnDebrisBurst(x, y, z, 14, 0xfef08a, 0xf59e0b, 7.4);
       }
     }
   }
@@ -1123,26 +1556,50 @@ export class VanHelsingRenderer3D {
     // Subtle hero rim light follows Van Helsing so his leather hat & trenchcoat always pop cleanly
     this.heroRimLight.position.set(sim.x + Math.sin(sim.yaw) * 1.8, sim.y + 2.8, sim.z + Math.cos(sim.yaw) * 1.8);
 
-    // Sync 3P Van Helsing hero rig
-    this.heroRig.root.visible = pose.heroVisible;
-    this.heroRig.root.position.set(sim.x, sim.y, sim.z);
-    this.heroRig.root.rotation.y = sim.yaw;
-    this.strideCtrl.update(
-      this.heroRig,
-      dt,
-      sim.speed,
-      sim.adsBlend,
-      sim.recoilKick,
-      sim.pitch,
-      sim.activeWeapon,
-      sim.elapsed,
-      sim.zone === "paris_notre_dame" ? 0.9 : 0.1,
-      sim.grappleActive
-    );
+    // Sync 3P Hero Rig (Human Van Helsing OR Towering 2.3m Silver Moon Werewolf!)
+    const isWolf = sim.form === "werewolf";
+    this.heroRig.root.visible = pose.heroVisible && !isWolf;
+    this.wolfHeroRig.root.visible = pose.heroVisible && isWolf;
 
-    // Sync 1P 3D camera-space weapon viewmodel
+    if (isWolf) {
+      this.wolfHeroRig.root.position.set(sim.x, sim.y, sim.z);
+      this.wolfHeroRig.root.rotation.y = sim.yaw;
+      const moveAmt = Math.min(1, sim.speed / 7.5);
+      const stride = Math.sin(sim.elapsed * 11.5) * moveAmt;
+      this.wolfHeroRig.leftLeg.rotation.x = stride * 0.55;
+      this.wolfHeroRig.rightLeg.rotation.x = -stride * 0.55;
+      const slashL = sim.recoilHand < 0 ? sim.recoilKick : 0;
+      const slashR = sim.recoilHand > 0 ? sim.recoilKick : 0;
+      this.wolfHeroRig.leftArm.rotation.x = -0.35 - slashL * 1.4 + stride * 0.35;
+      this.wolfHeroRig.rightArm.rotation.x = -0.35 - slashR * 1.4 - stride * 0.35;
+      this.wolfHeroRig.body.rotation.x = sim.pounceActiveTimer > 0 ? -0.45 : -0.14 * moveAmt;
+      this.wolfHeroRig.howlRing.visible = sim.howlPulseTimer > 0;
+      if (sim.howlPulseTimer > 0) {
+        const p = 1 - sim.howlPulseTimer / 0.65;
+        this.wolfHeroRig.howlRing.scale.setScalar(1 + p * 12);
+        (this.wolfHeroRig.howlRing.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.85;
+      }
+    } else {
+      this.heroRig.root.position.set(sim.x, sim.y, sim.z);
+      this.heroRig.root.rotation.y = sim.yaw;
+      this.strideCtrl.update(
+        this.heroRig,
+        dt,
+        sim.speed,
+        sim.adsBlend,
+        sim.recoilKick,
+        sim.pitch,
+        sim.activeWeapon,
+        sim.elapsed,
+        sim.zone === "paris_notre_dame" || sim.zone === "dracula_spire" ? 0.9 : 0.15,
+        sim.grappleActive
+      );
+    }
+
+    // Sync 1P 3D camera-space weapon OR giant Silver Moon Werewolf Claws viewmodel!
     this.viewmodel.update(
       sim.activeWeapon,
+      sim.form,
       dt,
       sim.walkBob,
       sim.speed,
@@ -1157,9 +1614,10 @@ export class VanHelsingRenderer3D {
 
     if (sim.zone === "paris_notre_dame") {
       this.updateParisVisuals(sim, dt);
-    } else {
+    } else if (sim.zone === "vatican_sanctuary") {
       this.updateVaticanVisuals(sim, dt);
     }
+    this.updatePhase2Visuals(sim, dt);
 
     this.updateDynamicVfx(sim, dt);
 
@@ -1357,8 +1815,153 @@ export class VanHelsingRenderer3D {
     }
 
     if (this.departPortalMat) {
-      const ready = sim.stage === "vatican_depart" || sim.stage === "phase1_complete";
+      const ready = sim.stage === "vatican_depart" || sim.completedActs.includes("vatican");
       this.departPortalMat.opacity = ready ? 0.48 + Math.sin(sim.elapsed * 3.5) * 0.14 : 0.1;
+    }
+  }
+
+  private updatePhase2Visuals(sim: VanHelsingSimulation, dt: number): void {
+    // Allies (Anna Valerious, Friar Carl in field, Frankenstein's Monster)
+    const anna = sim.allies.find((a) => a.id === "anna" && a.zone === sim.zone && a.visible);
+    this.annaRig.visible = Boolean(anna);
+    if (anna) {
+      this.annaRig.position.set(anna.x, anna.y, anna.z);
+      this.annaRig.rotation.y = anna.yaw;
+    }
+
+    const carl = sim.allies.find((a) => a.id === "carl" && a.zone === sim.zone && a.visible);
+    this.carlFieldRig.visible = Boolean(carl);
+    if (carl) {
+      this.carlFieldRig.position.set(carl.x, carl.y, carl.z);
+      this.carlFieldRig.rotation.y = carl.yaw;
+    }
+
+    const monster = sim.allies.find((a) => a.id === "monster" && a.zone === sim.zone && a.visible);
+    this.monsterRig.visible = Boolean(monster);
+    if (monster) {
+      this.monsterRig.position.set(monster.x, monster.y + (sim.monsterAwakened ? Math.sin(sim.elapsed * 3) * 0.08 : 0), monster.z);
+    }
+
+    // Windmill blades & Dynamo switch colors
+    if (this.windmillBlades && sim.zone === "windmill_lab") {
+      this.windmillBlades.rotation.z -= dt * (sim.monsterAwakened ? 1.4 : 0.45);
+    }
+    if (this.dynamoSwitch1Mat) this.dynamoSwitch1Mat.color.setHex(sim.dynamo1On ? 0x4ade80 : 0x38bdf8);
+    if (this.dynamoSwitch2Mat) this.dynamoSwitch2Mat.color.setHex(sim.dynamo2On ? 0x4ade80 : 0x38bdf8);
+    if (this.icePortalMesh && sim.zone === "castle_gallery") {
+      this.icePortalMesh.rotation.z += dt * 0.5;
+    }
+
+    // Sync Vampire Brides (Marishka, Aleera, Verona)
+    const syncBride = (id: string, rig: VampireBrideRig) => {
+      const t = sim.findTarget(id);
+      if (t && t.zone === sim.zone && t.alive && t.visible) {
+        rig.root.visible = true;
+        rig.root.position.set(t.x, t.y, t.z);
+        rig.root.rotation.y = Math.atan2(sim.x - t.x, sim.z - t.z);
+        const flap = t.groundedTimer > 0 ? 0.12 : Math.sin(sim.elapsed * 11) * 0.58;
+        rig.leftWing.rotation.y = flap;
+        rig.rightWing.rotation.y = -flap;
+        rig.body.rotation.z = t.hitFlash * 0.28;
+      } else {
+        rig.root.visible = false;
+      }
+    };
+    syncBride("act1_marishka", this.marishkaRig);
+    syncBride("act4_aleera", this.aleeraRig);
+    syncBride("act4_verona", this.veronaRig);
+
+    // Sync Dwergi Tinkers
+    const dwergis = sim.targets.filter((t) => t.zone === sim.zone && t.kind === "dwergi" && t.alive);
+    for (let i = 0; i < this.dwergiRigs.length; i += 1) {
+      const d = dwergis[i];
+      const rig = this.dwergiRigs[i];
+      if (d) {
+        rig.visible = true;
+        rig.position.set(d.x, d.y + Math.abs(Math.sin(sim.elapsed * 8 + i)) * 0.14, d.z);
+        rig.rotation.y = Math.atan2(sim.x - d.x, sim.z - d.z);
+      } else {
+        rig.visible = false;
+      }
+    }
+
+    // Sync Vampire Brood Swarms
+    const broods = sim.targets.filter((t) => t.zone === sim.zone && t.kind === "vampire_brood" && t.alive);
+    for (let i = 0; i < this.broodRigs.length; i += 1) {
+      const b = broods[i];
+      const rig = this.broodRigs[i];
+      if (b) {
+        rig.root.visible = true;
+        rig.root.position.set(b.x, b.y, b.z);
+        rig.root.rotation.y = Math.atan2(sim.x - b.x, sim.z - b.z);
+        const flap = Math.sin(sim.elapsed * 16 + i) * 0.72;
+        rig.leftWing.rotation.y = flap;
+        rig.rightWing.rotation.y = -flap;
+      } else {
+        rig.root.visible = false;
+      }
+    }
+
+    // Sync Velkan Werewolf mini-boss (Act 2 & Act 3)
+    const velkan = sim.targets.find((t) => t.zone === sim.zone && t.kind === "velkan_boss" && t.alive && t.visible);
+    if (velkan) {
+      this.velkanRig.root.visible = true;
+      this.velkanRig.root.position.set(velkan.x, velkan.y, velkan.z);
+      this.velkanRig.root.rotation.y = Math.atan2(velkan.x - sim.x, velkan.z - sim.z);
+      const stride = Math.sin(sim.elapsed * 10);
+      this.velkanRig.leftLeg.rotation.x = stride * 0.5;
+      this.velkanRig.rightLeg.rotation.x = -stride * 0.5;
+      this.velkanRig.leftArm.rotation.x = -0.35 + stride * 0.45;
+      this.velkanRig.rightArm.rotation.x = -0.35 - stride * 0.45;
+    } else {
+      this.velkanRig.root.visible = false;
+    }
+
+    // Sync Castle Gallery Lightning Hatchery Coils
+    for (const [cid, cv] of this.coilVisuals) {
+      const coil = sim.findTarget(cid);
+      const alive = Boolean(coil && coil.zone === sim.zone && coil.alive);
+      cv.group.visible = alive;
+      if (alive) {
+        cv.orb.rotation.y += dt * 3.0;
+        cv.light.intensity = 10 + Math.sin(sim.elapsed * 14) * 3.0;
+      }
+    }
+
+    // Sync Act 5 Blood Moon Sky, Midnight Clocktower Hand, Cure Serum Pedestal & Count Dracula / Hellbeast!
+    if (this.bloodSkyDome && sim.zone === "dracula_spire") {
+      this.bloodSkyDome.position.set(this.camera.position.x, 0, this.camera.position.z);
+    }
+    if (this.clockHandGroup && sim.zone === "dracula_spire") {
+      this.clockHandGroup.rotation.z = -(sim.cureChime / 12) * Math.PI * 2;
+    }
+    if (this.curePedestal && sim.zone === "dracula_spire") {
+      const activeCure = sim.stage === "act5_cure_race";
+      this.curePedestal.vial.position.y = 1.95 + Math.sin(sim.elapsed * 3.2) * 0.1;
+      this.curePedestal.beam.visible = activeCure;
+    }
+
+    const drac = sim.findTarget("act5_dracula");
+    if (drac && drac.zone === sim.zone && drac.alive && drac.visible) {
+      this.draculaRig.root.visible = true;
+      this.draculaRig.root.position.set(drac.x, drac.y, drac.z);
+      this.draculaRig.root.rotation.y = Math.atan2(sim.x - drac.x, sim.z - drac.z);
+      const isHellbeast = drac.bossPhase >= 2;
+      this.draculaRig.humanGroup.visible = !isHellbeast;
+      this.draculaRig.hellbeastGroup.visible = isHellbeast;
+      this.draculaRig.aegisSphere.visible = drac.aegisActive;
+      if (drac.aegisActive) {
+        this.draculaRig.aegisSphere.rotation.y += dt * 1.4;
+        this.draculaRig.aegisSphere.rotation.x += dt * 0.7;
+      }
+      if (isHellbeast) {
+        const flap = Math.sin(sim.elapsed * 8.5) * 0.52;
+        this.draculaRig.leftWing.rotation.y = flap;
+        this.draculaRig.rightWing.rotation.y = -flap;
+      }
+      this.draculaRig.bossLight.color.setHex(drac.aegisActive ? 0xf43f5e : isHellbeast ? 0xfde047 : 0xbe123c);
+    } else {
+      this.draculaRig.root.visible = false;
     }
   }
 

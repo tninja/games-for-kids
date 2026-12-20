@@ -21,11 +21,25 @@ export type WeaponId =
   | "sunlight_bomb"
   | "silver_stake";
 
-export type ZoneId = "paris_notre_dame" | "vatican_sanctuary";
+export type ZoneId =
+  | "paris_notre_dame"
+  | "vatican_sanctuary"
+  | "transylvania_hub"
+  | "windmill_lab"
+  | "carriage_crypt"
+  | "castle_gallery"
+  | "dracula_spire";
 
-export type ActId = "act0_paris" | "vatican";
+export type ActId =
+  | "act0_paris"
+  | "vatican"
+  | "act1_village"
+  | "act2_windmill"
+  | "act3_carriage"
+  | "act4_castle"
+  | "act5_spire";
 
-export type Phase1Stage =
+export type CampaignStage =
   | "reach_belfry"
   | "defeat_hyde"
   | "vatican_confess"
@@ -33,12 +47,35 @@ export type Phase1Stage =
   | "vatican_armory"
   | "vatican_test_dummy"
   | "vatican_depart"
-  | "phase1_complete";
+  | "act1_meet_anna"
+  | "act1_defeat_marishka"
+  | "act1_depart_windmill"
+  | "act2_clear_windmill"
+  | "act2_wake_monster"
+  | "act2_depart_carriage"
+  | "act3_defend_carriage"
+  | "act3_velkan_ambush"
+  | "act3_depart_castle"
+  | "act4_destroy_coils"
+  | "act4_defeat_brides"
+  | "act4_depart_spire"
+  | "act5_dracula_phase1"
+  | "act5_dracula_phase2"
+  | "act5_cure_race"
+  | "campaign_complete";
+
+// Alias kept for backwards compatibility with Phase 1 references
+export type Phase1Stage = CampaignStage;
 
 export type NarrationId =
   | "nar_act0_paris"
   | "nar_vatican"
-  | "nar_act1_transylvania";
+  | "nar_act1_transylvania"
+  | "nar_act2_windmill"
+  | "nar_act3_carriage"
+  | "nar_act4_portal"
+  | "nar_act5_spire"
+  | "nar_epilogue";
 
 export type UpgradeTrack =
   | "silver_firepower"
@@ -92,6 +129,8 @@ export interface WeaponSpec {
   reloadTime: number;
   projectileSpeed: number;
   boomerang?: boolean;
+  aoeRadius?: [number, number, number];
+  piercing?: boolean;
   colorHex: number;
 }
 
@@ -107,8 +146,34 @@ export interface UpgradeSpec {
   costs: [number, number];
 }
 
-export type TargetKind = "hyde_boss" | "belfry_bell" | "gargoyle_dummy" | "supply_crate";
-export type HydeState = "perched" | "stalk" | "leap_telegraph" | "leap_air" | "boulder_hurl" | "enraged_charge" | "stunned";
+export type TargetKind =
+  | "hyde_boss"
+  | "belfry_bell"
+  | "gargoyle_dummy"
+  | "supply_crate"
+  | "marishka_boss"
+  | "dwergi"
+  | "velkan_boss"
+  | "vampire_brood"
+  | "lightning_coil"
+  | "aleera_boss"
+  | "verona_boss"
+  | "dracula_boss";
+
+export type HydeState =
+  | "perched"
+  | "stalk"
+  | "leap_telegraph"
+  | "leap_air"
+  | "boulder_hurl"
+  | "enraged_charge"
+  | "stunned"
+  | "orbit_high"
+  | "dive_telegraph"
+  | "dive_slash"
+  | "grounded"
+  | "teleport_cast"
+  | "hellbeast_hover";
 
 export interface WorldTarget {
   id: string;
@@ -124,8 +189,12 @@ export interface WorldTarget {
   visible: boolean;
   hitFlash: number;
   stunTimer: number;
+  burnTimer: number;
+  groundedTimer: number;
   cooldown: number;
   stateTimer: number;
+  orbitAngle: number;
+  baseAltitude: number;
   hydeState: HydeState;
   leapStartX: number;
   leapStartY: number;
@@ -133,6 +202,20 @@ export interface WorldTarget {
   leapTargetX: number;
   leapTargetZ: number;
   enraged: boolean;
+  bossPhase: 1 | 2 | 3;
+  aegisActive: boolean;
+  aegisVulnerableTimer: number;
+}
+
+export interface AllyState {
+  id: "anna" | "carl" | "monster";
+  zone: ZoneId;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  visible: boolean;
+  fireCooldown: number;
 }
 
 export interface HazardRing {
@@ -157,11 +240,12 @@ export interface EnemyProjectile {
   vz: number;
   life: number;
   damage: number;
+  colorHex?: number;
 }
 
 export interface TracerBolt {
   id: number;
-  weapon: WeaponId;
+  weapon: WeaponId | "ally_bolt";
   startX: number;
   startY: number;
   startZ: number;
@@ -270,6 +354,7 @@ export interface SimInput {
   ads?: boolean;
   interact?: boolean;
   grapple?: boolean;
+  transform?: boolean;
   toggleView?: boolean;
   cyclePreset?: boolean;
   hint?: boolean;
@@ -281,7 +366,21 @@ export type SimEventKind =
   | "fire_revolvers"
   | "fire_tojo"
   | "fire_crossbow"
+  | "fire_sunlight"
+  | "sunlight_burst"
+  | "fire_stake"
   | "reload_crossbow"
+  | "ally_shot"
+  | "werewolf_transform"
+  | "werewolf_claw"
+  | "werewolf_pounce"
+  | "werewolf_howl"
+  | "aegis_block"
+  | "aegis_shatter"
+  | "vampire_screech"
+  | "coil_shatter"
+  | "clock_chime"
+  | "cure_injected"
   | "hit_enemy"
   | "hit_crit"
   | "crate_break"
