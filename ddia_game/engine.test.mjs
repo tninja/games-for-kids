@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -127,6 +127,49 @@ const {
   deployCh4,
   completeCh4Synthesis,
   ch4Capacity,
+  ch5LeafTopics,
+  ch5MissionTopics,
+  ch5Summary,
+  topicToCh5Tab,
+  initialFormatsJson,
+  initialProtobufAvro,
+  initialDataflowDb,
+  initialServicesRpc,
+  initialWorkflowsEvents,
+  simulateFormatsJson,
+  qualifiesFormatsJson,
+  simulateProtobufAvro,
+  qualifiesProtobufAvro,
+  simulateDataflowDb,
+  qualifiesDataflowDb,
+  simulateServicesRpc,
+  qualifiesServicesRpc,
+  simulateWorkflowsEvents,
+  qualifiesWorkflowsEvents,
+  runCodecAudit,
+  deployCh5,
+  completeCh5Synthesis,
+  ch6ExtraLeafTopics,
+  ch6MissionTopics,
+  ch6Sidebars,
+  ch6Summary,
+  topicToCh6Tab,
+  initialLeaderOps,
+  initialLagGuarantees,
+  initialMultiLeader,
+  initialLeaderless,
+  simulateLeaderOps,
+  qualifiesLeaderOps,
+  simulateLagGuarantees,
+  qualifiesLagGuarantees,
+  simulateMultiLeader,
+  qualifiesMultiLeader,
+  simulateLeaderless,
+  qualifiesLeaderless,
+  runReplicationAudit,
+  deployCh6Extra,
+  completeCh6Synthesis,
+  chapterLearningStats,
   takeTurn,
   isChapterFinished,
   finishedChapters,
@@ -181,6 +224,19 @@ test("bilingual index preserves nested and standalone leaves, summaries and side
   for (const id of ch4Leaves) assert.ok(topicToCh4Tab(id));
   for (const sb of ch4Sidebars) assert.ok(topicToCh4Tab(sb));
   assert.equal(topicToCh4Tab(ch4Summary), "synthesis");
+  // Every Chapter 5 leaf topic (18 total) and summary maps cleanly.
+  const ch5Leaves = leaves.filter((row) => row[0] === 5).map((row) => row[2]);
+  assert.deepEqual(new Set(ch5Leaves), new Set(ch5LeafTopics));
+  assert.equal(ch5Leaves.length, 18);
+  for (const id of ch5Leaves) assert.ok(topicToCh5Tab(id));
+  assert.equal(topicToCh5Tab(ch5Summary), "synthesis");
+  // Every Chapter 6 leaf topic (30 total), sidebar (4), and summary maps cleanly.
+  const ch6Leaves = leaves.filter((row) => row[0] === 6).map((row) => row[2]);
+  assert.deepEqual(new Set(ch6Leaves), new Set([engine.topic, ...ch6ExtraLeafTopics]));
+  assert.equal(ch6Leaves.length, 30);
+  for (const id of ch6Leaves) assert.ok(topicToCh6Tab(id));
+  for (const sb of ch6Sidebars) assert.ok(topicToCh6Tab(sb));
+  assert.equal(topicToCh6Tab(ch6Summary), "synthesis");
 });
 
 test("Figure 6-3 reproduces an old snapshot after acknowledgment, even if A catches up in transit", () => {
@@ -414,6 +470,46 @@ test("Chapter 4 deterministic simulators model LSM/Bloom, B-Tree/WAL, covering/R
   assert.equal(runStorageAudit({ ...deps, search_vector: vGood }).passed, true);
 });
 
+test("Chapter 5 & Chapter 6 deterministic simulators validate encoding evolution and full replication pillars", () => {
+  // Chapter 5: 5 missions + Codec Audit
+  assert.equal(qualifiesFormatsJson(initialFormatsJson), false);
+  const fGood = { format: "json_schema_or_bin", stringifyBigInt: true, crossLangFleet: true };
+  assert.equal(qualifiesFormatsJson(fGood), true);
+  assert.equal(qualifiesProtobufAvro(initialProtobufAvro), false);
+  const pGood = { engine: "proto_or_avro_registry", defaultNewFields: true, rollingUpgrade: true };
+  assert.equal(qualifiesProtobufAvro(pGood), true);
+  assert.equal(qualifiesDataflowDb(initialDataflowDb), false);
+  const dGood = { mode: "preserve_unknown_fields", archiveLatestSchema: true, mixedVersionWriters: true };
+  assert.equal(qualifiesDataflowDb(dGood), true);
+  assert.equal(qualifiesServicesRpc(initialServicesRpc), false);
+  const rGood = { mode: "rest_or_grpc_mesh", idempotentRetryTimeout: true, versionedContract: true };
+  assert.equal(qualifiesServicesRpc(rGood), true);
+  assert.equal(qualifiesWorkflowsEvents(initialWorkflowsEvents), false);
+  const wGood = { mode: "durable_wf_and_broker", schemaCheckedTopic: true, workerCrashDrill: true };
+  assert.equal(qualifiesWorkflowsEvents(wGood), true);
+  assert.equal(
+    runCodecAudit({ formats_json: fGood, protobuf_avro: pGood, dataflow_db: dGood, services_rpc: rGood, workflows_events: wGood }).passed,
+    true,
+  );
+
+  // Chapter 6 extra pillars + Replication Audit
+  assert.equal(qualifiesLeaderOps(initialLeaderOps), false);
+  const lGood = { syncMode: "semi_sync", logFormat: "logical_row", fenceSplitBrain: true };
+  assert.equal(qualifiesLeaderOps(lGood), true);
+  assert.equal(qualifiesLagGuarantees(initialLagGuarantees), false);
+  const gGood = { policy: "sticky_plus_causal", partitionedCausal: true, lagSkewStress: true };
+  assert.equal(qualifiesLagGuarantees(gGood), true);
+  assert.equal(qualifiesMultiLeader(initialMultiLeader), false);
+  const mGood = { topology: "all_to_all", conflictStrategy: "crdt_auto_merge", offlineEdits: true };
+  assert.equal(qualifiesMultiLeader(mGood), true);
+  assert.equal(qualifiesLeaderless(initialLeaderless), false);
+  const qGood = { quorumMode: "strict_quorum_repair", versionVectors: true, nodeOutageDrill: true };
+  assert.equal(qualifiesLeaderless(qGood), true);
+  const ch6Deps = { leader_ops: lGood, lag_guarantees: gGood, multi_leader: mGood, leaderless: qGood };
+  assert.equal(runReplicationAudit(false, ch6Deps).passed, false);
+  assert.equal(runReplicationAudit(true, ch6Deps).passed, true);
+});
+
 test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and v1-to-v2 save migration work", () => {
   const world = freshWorld();
   assert.equal(world.version, 2);
@@ -565,19 +661,53 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(world.masteredTopics.length, 67);
   assert.deepEqual(finishedChapters(world), [1, 2, 3, 4]);
 
-  // Field-note island scout badge persistence (Island 5 Captain's Decision)
-  assert.equal(isIslandScouted(world, 5), false);
-  assert.equal(recordIslandDecision(world, 5, 2), false);
-  assert.equal(isIslandScouted(world, 5), false);
-  assert.equal(recordIslandDecision(world, 5, 1), true);
-  assert.equal(isIslandScouted(world, 5), true);
+  // Sail from Island 4 to Island 5 (1 turn) and complete Chapter 5 (18 leaf topics)
+  assert.equal(startVoyage(world, 5), true);
+  assert.equal(isDockedAt(world, 5), true);
+  assert.equal(
+    deployCh5(world, { mission: "formats_json", config: { format: "json_schema_or_bin", stringifyBigInt: true, crossLangFleet: true } }),
+    false,
+  );
+  for (const [cpId, ans] of Object.entries(engine.ch5CheckpointAnswers)) {
+    assert.equal(recordCheckpoint(world, cpId, ans), true);
+  }
+  assert.equal(
+    deployCh5(world, { mission: "formats_json", config: { format: "json_schema_or_bin", stringifyBigInt: true, crossLangFleet: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh5(world, { mission: "protobuf_avro", config: { engine: "proto_or_avro_registry", defaultNewFields: true, rollingUpgrade: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh5(world, { mission: "dataflow_db", config: { mode: "preserve_unknown_fields", archiveLatestSchema: true, mixedVersionWriters: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh5(world, { mission: "services_rpc", config: { mode: "rest_or_grpc_mesh", idempotentRetryTimeout: true, versionedContract: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh5(world, { mission: "workflows_events", config: { mode: "durable_wf_and_broker", schemaCheckedTopic: true, workerCrashDrill: true } }),
+    true,
+  );
+  assert.equal(completeCh5Synthesis(world), true);
+  assert.equal(world.masteredTopics.length, 85);
+  assert.deepEqual(finishedChapters(world), [1, 2, 3, 4, 5]);
 
-  // Manual turn step updates queues deterministically
+  // Field-note island scout badge persistence (Island 7 Captain's Decision)
+  assert.equal(isIslandScouted(world, 7), false);
+  assert.equal(recordIslandDecision(world, 7, 1), false);
+  assert.equal(isIslandScouted(world, 7), false);
+  assert.equal(recordIslandDecision(world, 7, 2), true);
+  assert.equal(isIslandScouted(world, 7), true);
+
+  // Manual turn step updates turn counter deterministically
   const prevTurn = world.seconds;
   takeTurn(world);
   assert.equal(world.seconds, prevTurn + 1);
 
-  // Sail from Island 4 to Island 6 (1 turn) and complete Chapter 6
+  // Sail from Island 5 to Island 6 (1 turn) and complete all 5 pillars of Chapter 6 (30 leaf topics)
   assert.equal(startVoyage(world, 6), true);
   assert.equal(isDockedAt(world, 6), true);
   assert.equal(deploy(world, byPosition), false);
@@ -585,15 +715,42 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   world.witnessed = true;
   assert.equal(deploy(world, initial), false);
   assert.equal(deploy(world, byPosition), true);
-  assert.equal(world.masteredTopics.length, 68);
-  assert.deepEqual(finishedChapters(world), [1, 2, 3, 4, 6]);
+  for (const [cpId, ans] of Object.entries(engine.ch6ExtraCheckpointAnswers)) {
+    assert.equal(recordCheckpoint(world, cpId, ans), true);
+  }
+  assert.equal(
+    deployCh6Extra(world, { mission: "leader_ops", config: { syncMode: "semi_sync", logFormat: "logical_row", fenceSplitBrain: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh6Extra(world, { mission: "lag_guarantees", config: { policy: "sticky_plus_causal", partitionedCausal: true, lagSkewStress: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh6Extra(world, { mission: "multi_leader", config: { topology: "all_to_all", conflictStrategy: "crdt_auto_merge", offlineEdits: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh6Extra(world, { mission: "leaderless", config: { quorumMode: "strict_quorum_repair", versionVectors: true, nodeOutageDrill: true } }),
+    true,
+  );
+  assert.equal(completeCh6Synthesis(world), true);
+  assert.equal(world.masteredTopics.length, 115);
+  assert.deepEqual(finishedChapters(world), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(chapterLearningStats(world, 6), {
+    mastered: 30,
+    totalTopics: 30,
+    pillarsDone: 5,
+    pillarsTotal: 5,
+    finished: true,
+  });
 
   // Round-trip v2 save & reject tampered v2 saves
   world.speed = 0;
   const restored = restore(JSON.stringify(world));
   advance(restored, false);
   assert.deepEqual(restored, world);
-  // Older v2 save without Chapter 3-4 / decisionsSolved fields backfills cleanly
+  // Older v2 save without Chapter 3-6 / decisionsSolved fields backfills cleanly
   const legacyV2 = structuredClone(freshWorld());
   delete legacyV2.ch3Backlog;
   delete legacyV2.ch3Delivered;
@@ -603,6 +760,10 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   delete legacyV2.ch4Delivered;
   delete legacyV2.ch4Deployments;
   delete legacyV2.ch4SynthesisPassed;
+  delete legacyV2.ch5Deployments;
+  delete legacyV2.ch5SynthesisPassed;
+  delete legacyV2.ch6Deployments;
+  delete legacyV2.ch6SynthesisPassed;
   delete legacyV2.decisionsSolved;
   assert.deepEqual(restore(JSON.stringify(legacyV2)), freshWorld());
   for (const broken of [
@@ -662,7 +823,9 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     ch1 = resource("ch1"),
     ch2 = resource("ch2"),
     ch3 = resource("ch3"),
-    ch4 = resource("ch4");
+    ch4 = resource("ch4"),
+    ch5 = resource("ch5"),
+    ch6 = resource("ch6");
   const { entries } = resource("catalog");
   const bilingual = (pair) => assert.ok(pair?.length === 2 && pair.every((text) => text?.trim()));
   for (const [chapter, level, id, en] of entries) {
@@ -740,5 +903,33 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch4.tabs[m]);
     bilingual(ch4.missions[m].title);
     bilingual(ch4.missions[m].brief);
+  }
+  for (const [id, cp] of Object.entries(ch5.checkpoints)) {
+    assert.equal(cp.length, 10, "Ch5 checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch5 checkpoint: " + id);
+  }
+  for (const [k, pair] of Object.entries(ch5.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(ch5MissionTopics)) {
+    bilingual(ch5.tabs[m]);
+    bilingual(ch5.missions[m].title);
+    bilingual(ch5.missions[m].brief);
+  }
+  for (const [id, cp] of Object.entries(ch6.checkpoints)) {
+    assert.equal(cp.length, 10, "Ch6 checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch6 checkpoint: " + id);
+  }
+  for (const [k, pair] of Object.entries(ch6.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(ch6MissionTopics)) {
+    bilingual(ch6.tabs[m]);
+    bilingual(ch6.missions[m].title);
+    bilingual(ch6.missions[m].brief);
   }
 });

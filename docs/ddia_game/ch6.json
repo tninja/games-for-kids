@@ -1,0 +1,292 @@
+{
+  "tabs": {
+    "ryw": ["1. Read-Your-Writes", "1. 读己之写"],
+    "leader_ops": ["2. Failover & Logs", "2. 故障转移与日志"],
+    "lag_guarantees": ["3. Lag Guarantees", "3. 延迟一致性"],
+    "multi_leader": ["4. Multi-Leader", "4. 多主与冲突"],
+    "leaderless": ["5. Leaderless", "5. 无主与法定人数"],
+    "synthesis": ["★ Ch. 6 Audit", "★ 第 6 章验收"]
+  },
+  "common": {
+    "workbenchTitle": ["Chapter 6 · Replication Isle Workbench", "第 6 章 · 复制岛完整工作台"],
+    "deployMission": ["Deploy to Replication Isle", "部署到复制岛"],
+    "returnToDeploy": ["Travel to Replication Isle to deploy (1 turn)", "前往复制岛并部署（1 回合）"],
+    "passMission": ["All targets met! Deploy this replication pillar to master its Chapter 6 topics.", "指标全部达标！部署到复制岛即可掌握本关对应的第 6 章主题。"],
+    "previewMission": ["All targets met. Travel to Replication Isle (1 turn) to deploy it.", "指标已达标，前往复制岛（1 回合）即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Replication Isle” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到复制岛」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Travel to Replication Isle” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往复制岛并部署」即可 1 回合停靠并部署 →"],
+    "guideSynthNeed": ["Complete the highlighted Chapter 6 tab first so all 5 replication pillars can be verified together ↓", "请先点击高亮的第 6 章任务标签完成并部署，集齐 5 项后再做综合验收 ↓"],
+    "guideSynthReady": ["All 5 replication pillars passed! Click “Certify Replication Isle” to complete Chapter 6 →", "5 项复制支柱全部通过验收！点击右侧高亮按钮认证第 6 章通关 →"],
+    "guideSynthDone": ["Chapter 6 is certified! All 30 Replication topics are now mastered →", "第 6 章已认证通关！本章全部 30 个复制主题已掌握 →"],
+    "openFullCh6": ["Open full Ch. 6 workbench (5 pillars)", "打开第 6 章完整工作台（5 大支柱）"]
+  },
+  "checkpoints": {
+    "cp6_semisync": [
+      "Synchronous vs Asynchronous: Why do production databases rarely make ALL followers synchronous, preferring semi-synchronous (one sync follower + async rest)?",
+      "同步与异步复制：为什么生产数据库很少把所有从节点都设为同步，而更常用半同步（1 个同步从节点 + 其余异步）？",
+      "If any single synchronous follower stalls or crashes, all writes block; semi-sync keeps an up-to-date backup without halting on one slow replica",
+      "只要任意一个同步从节点卡顿或宕机，全部写入就会阻塞；半同步既能保有一份最新副本，又不会因单个慢节点停摆",
+      "Because asynchronous followers cannot serve read queries at all",
+      "因为异步从节点根本无法提供任何读取服务",
+      "Correct! Semi-synchronous replication guarantees at least two nodes have every committed write while staying available during single-follower outages.",
+      "判断正确！半同步复制保证每笔提交至少落盘两份，同时单从节点故障时仍可切换继续写入。",
+      "Asynchronous followers serve reads constantly; the issue with all-synchronous replication is write availability.",
+      "异步从节点可以正常承担读取；全同步的真正隐患是单节点故障拖垮全局写入可用性。"
+    ],
+    "cp6_logical_log": [
+      "Replication Logs: Why is logical (row-based) log replication usually preferred over raw WAL shipping for zero-downtime upgrades and CDC?",
+      "复制日志实现：为什么做不停机跨版本升级或变更数据捕获（CDC）时，通常优先选择逻辑（基于行）日志而非物理 WAL 传送？",
+      "Because physical WAL files cannot record INSERT statements",
+      "因为物理 WAL 文件无法记录 INSERT 语句",
+      "Physical WAL bytes are tightly coupled to storage-engine versions, whereas logical row logs decouple storage layout so followers can run newer versions or external consumers",
+      "物理 WAL 字节与存储引擎版本强耦合，而逻辑行日志解耦了底层布局，允许从节点跑不同版本或接入外部系统",
+      "Physical WAL logs record all changes, but only as low-level disk byte offsets tied to one engine version.",
+      "物理 WAL 当然记录所有变更，但它绑定具体版本的底层字节偏移，跨版本升级困难。",
+      "Correct! Logical row logs also avoid non-deterministic functions like NOW() or RAND() that break statement-based replication.",
+      "判断正确！逻辑行日志还能避开基于语句复制中 NOW()、RAND() 等非确定性函数导致的副本漂移。"
+    ],
+    "cp6_monotonic": [
+      "Monotonic Reads: A user refreshes a forum thread and sees a brand-new comment, then refreshes again and the comment disappears. What happened?",
+      "单调读取：用户刷新帖子看到了新评论，再刷新一次那条评论居然消失了。发生了什么？",
+      "The first read hit an up-to-date follower and the second hit a lagging follower—making time appear to move backward; pinning the user to one replica prevents it",
+      "第一次读命中较新的从节点，第二次路由到了落后的从节点，导致“时光倒流”；让同一用户固定读同一副本即可避免",
+      "The database permanently deleted the comment between the two refreshes",
+      "数据库在两次刷新之间永久删除了那条评论",
+      "Correct! Monotonic reads guarantee that once a user sees data at a point in time, subsequent reads will never see an older snapshot.",
+      "判断正确！单调读取保证用户一旦读到较新状态，后续读取绝不会倒退回更旧的快照。",
+      "The comment is still on the leader; jumping between replicas with different replication lag caused the regression.",
+      "评论仍在主节点上；在不同延迟的从节点之间来回跳转才造成了时光倒流假象。"
+    ],
+    "cp6_prefix": [
+      "Consistent Prefix Reads: Observer reads an answer before the question that caused it because question and answer live on differently lagging partitions. What fixes this?",
+      "一致前缀读取：由于提问与回答落在延迟不同的分片上，旁观者先看到回答、后看到提问。怎样解决？",
+      "Making all reads hit a random follower with shorter timeout",
+      "让所有读取用更短超时随机挑选从节点",
+      "Ensuring causally related writes go to the same partition or tracking causal dependencies explicitly so reads apply writes in causal order",
+      "确保存在因果关系的写入落入同一分片，或显式追踪因果依赖以按因果顺序呈现读取",
+      "Random followers can still observe different partitions out of causal order.",
+      "随机挑选从节点依然会看到不同分片的乱序状态。",
+      "Correct! Consistent prefix reads ensure that if writes happen in a causal sequence, readers observe them in that same sequence.",
+      "判断正确！一致前缀读取确保按因果顺序发生的写入，在读取端也按同样的因果顺序出现。"
+    ],
+    "cp6_lww_loss": [
+      "Multi-Leader Conflicts: Two regions concurrently update the same cart item. Why is Last Write Wins (LWW) using wall-clock timestamps risky?",
+      "多主冲突解决：两个地域并发修改了同一条记录。为什么按墙钟时间戳做“最后写入获胜（LWW）”存在风险？",
+      "LWW silently discards one of the concurrent writes even though both were acknowledged as successful, and clock skew can drop the genuinely newer update",
+      "LWW 会静默丢弃其中一笔已向用户确认成功的并发写入，且时钟偏差还可能误删真正更新的写入",
+      "LWW requires locking all continents synchronously before every write",
+      "LWW 要求每次写入前同步锁住全球所有大洲的数据中心",
+      "Correct! LWW achieves convergence at the cost of silent data loss; CRDTs or application merge functions preserve concurrent intent.",
+      "判断正确！LWW 以静默丢数据为代价换取收敛；CRDT 或自定义合并逻辑才能保留双方意图。",
+      "LWW does not lock globally—its danger is silent data loss on concurrent updates.",
+      "LWW 并不会全局加锁，它的真正隐患是在并发写入时静默丢弃已确认的数据。"
+    ],
+    "cp6_crdt_topo": [
+      "Multi-Leader Topologies & Sync Engines: Why is an all-to-all topology more resilient than a circular or star topology, and how do local-first sync engines merge offline edits?",
+      "多主拓扑与同步引擎：为什么全互联拓扑比环形/星形更具容错性？本地优先同步引擎如何自动合并离线编辑？",
+      "Circular topologies never need conflict resolution and never fail",
+      "环形拓扑永远不需要冲突解决，也永远不会出现单点中断",
+      "In circular/star topologies, one failed node blocks replication between other nodes; all-to-all removes relay SPOFs, and CRDTs/OT automatically converge concurrent edits",
+      "环形或星形拓扑中单个节点故障就会阻断其他节点间的复制流；全互联消除了中继单点，配合 CRDT/OT 可自动收敛并发编辑",
+      "In a circular or star topology, one downed node halts the replication chain for other leaders.",
+      "在环形或星形拓扑中，哪怕一个中继节点宕机也会卡断其他主节点间的同步链路。",
+      "Correct! All-to-all avoids relay bottlenecks (though causal ordering like version vectors is still needed), and CRDTs power offline-first collaboration.",
+      "判断正确！全互联避免了中继单点（仍需版本向量保序），而 CRDT 正是离线优先协作应用的核心。"
+    ],
+    "cp6_quorum_math": [
+      "Leaderless Quorums: With n = 3 replicas, what does w + r > n (such as w = 2, r = 2) guarantee in a strict quorum?",
+      "无主法定人数：在 n = 3 个副本下，严格法定人数要求 w + r > n（如 w = 2、r = 2）保证什么？",
+      "The set of nodes written to and the set of nodes read from overlap by at least one node, so reads observe the latest write (with read repair catching up stragglers)",
+      "写入节点集合与读取节点集合至少重叠 1 个节点，因此读取能看到最新写入（配合读修复追平落后副本）",
+      "Writes succeed even if all 3 replicas are permanently offline",
+      "即使全部 3 个副本都永久离线，写入依然能够成功",
+      "Correct! Overlap ensures at least one responding replica has the latest value—though sloppy quorums or concurrent writes can still introduce edge cases.",
+      "判断正确！读写集合交集保证了至少一个节点持有最新值——不过宽松法定人数或并发写仍需留意边界条件。",
+      "A quorum of w = 2 still needs at least 2 live replicas; it cannot write when all 3 are down.",
+      "w = 2 至少需要 2 个存活副本，全节点宕机时无法达成法定人数。"
+    ],
+    "cp6_version_vec": [
+      "Detecting Concurrency: Why do leaderless databases use version vectors (per-replica version counters) instead of a single wall-clock timestamp?",
+      "检测并发写入：为什么无主数据库使用版本向量（按副本追踪版本号）而不是单一墙钟时间戳？",
+      "Because version vectors encrypt network packets automatically",
+      "因为版本向量能自动加密网络数据包",
+      "Version vectors capture the happens-before relationship across multiple replicas, distinguishing causal overwrites from truly concurrent sibling writes",
+      "版本向量在多副本间捕捉 happens-before 因果关系，从而准确区分“因果覆盖”与必须合并的“真正并发兄弟版本”",
+      "Version vectors are for causal tracking, not packet encryption.",
+      "版本向量用于因果追踪而非网络加密。",
+      "Correct! Without a leader to serialize writes, version vectors let replicas safely detect and preserve concurrent siblings.",
+      "判断正确！在没有主节点统一排序的情况下，版本向量让多副本能准确识别并保留并发兄弟版本。"
+    ]
+  },
+  "diagrams": {
+    "leader": ["Leader", "主节点"],
+    "syncF": ["Sync Follower", "同步从节点"],
+    "asyncF": ["Async Follower", "异步从节点"],
+    "logPipe": ["Replication Log", "复制日志流"],
+    "userRead": ["Client Session", "客户端会话"],
+    "repA": ["Replica A (Fresh)", "副本 A（较新）"],
+    "repB": ["Replica B (Lag)", "副本 B（延迟）"],
+    "regionW": ["Region West", "西部主节点"],
+    "regionE": ["Region East", "东部主节点"],
+    "regionS": ["Region South", "南部主节点"],
+    "merge": ["Conflict Merge", "冲突解决"],
+    "coord": ["Coordinator", "客户端/协调器"],
+    "qNodes": ["Replicas (n=3)", "三副本 (n=3)"],
+    "vv": ["Version Vector", "版本向量"]
+  },
+  "missions": {
+    "leader_ops": {
+      "title": ["Single-Leader Failover, Sync Modes & Replication Logs", "单主复制：同步模式、故障转移与复制日志"],
+      "source": ["Chapter 6  /  Single-Leader Replication  /  Sync/Async, Outages & Logs", "第 6 章  /  单主复制  /  同步异步、故障转移与复制日志实现"],
+      "brief": [
+        "Configure the main trading ledger so a sudden leader crash loses zero committed orders, a single slow follower does not halt writes, split-brain is fenced, and followers can perform zero-downtime rolling upgrades.",
+        "配置主账本的复制机制：主节点突然宕机时不丢失已提交订单、单个从节点变慢不阻塞全局写入、阻断脑裂双主，且允许从节点不停机滚动升级。"
+      ],
+      "targets": ["Target · Write availability ≥ 99%, Failover data loss = 0, Rolling upgrade safe = Yes, Split-brain fenced = Yes", "目标 · 写入可用性 ≥ 99%，切主丢单 = 0，支持滚动升级 = 是，阻断脑裂 = 是"],
+      "assumptions": ["Deterministic single-leader outage model. All-async risks losing unreplicated writes on failover; all-sync stalls writes when any follower pauses; semi-sync + logical row log + split-brain fencing satisfies all four invariants.", "确定性单主故障模型。全异步在切主时易丢未同步提交；全同步在单从节点卡顿时阻塞全部写入；半同步 + 逻辑行日志 + 脑裂隔离同时满足四项要求。"],
+      "metrics": {
+        "writeAvailabilityPct": ["Write availability", "写入可用性"],
+        "failoverDataLoss": ["Lost orders on failover", "切主丢单数"],
+        "rollingUpgradeSafe": ["Rolling upgrade", "不停机升级"],
+        "splitBrainBlocked": ["Split-brain fenced", "阻断脑裂"]
+      },
+      "controls": {
+        "syncMode": ["Replication durability mode", "复制同步模式"],
+        "sync_all_async": ["All asynchronous followers", "全部异步复制"],
+        "sync_all_async_info": ["Fast writes, but sudden leader failover discards unreplicated commits.", "写入最快，但主节点突然故障转移会丢失尚未追平的已提交订单。"],
+        "sync_all_sync": ["All synchronous followers", "全部同步复制"],
+        "sync_all_sync_info": ["Zero data loss, yet any single follower hiccup halts all writes.", "零丢失，但只要任意一个从节点卡顿就会让全库写入停摆。"],
+        "sync_semi_sync": ["Semi-synchronous (1 sync + async rest)", "半同步（1 个同步从节点 + 其余异步）"],
+        "sync_semi_sync_info": ["At least two nodes hold every commit, and another follower can take over if the sync one stalls.", "每笔提交至少双副本持久化，单个从节点故障时仍可保持高可用。"],
+        "logFormat": ["Replication log format", "复制日志格式"],
+        "log_statement_sql": ["Statement-based SQL log", "基于语句的 SQL 日志"],
+        "log_statement_sql_info": ["Breaks on NOW(), RAND(), and non-deterministic triggers.", "遇到 NOW()、RAND() 等非确定性函数会导致主从数据漂移。"],
+        "log_physical_wal": ["Physical WAL byte shipping", "物理 WAL 字节传送"],
+        "log_physical_wal_info": ["Exact byte copy, but tightly coupled to engine version—blocking rolling upgrades.", "逐字节复制与存储引擎版本强绑定，无法跨版本不停机升级。"],
+        "log_logical_row": ["Logical (row-based) replication log", "逻辑（基于行）复制日志"],
+        "log_logical_row_info": ["Decouples storage format for rolling upgrades and clean CDC streams.", "解耦底层存储版本，支持不停机滚动升级和外部 CDC 消费。"],
+        "fenceSplitBrain": ["Fence former leader (STONITH / epoch token) to prevent split-brain", "启用旧主隔离（STONITH / 任期令牌）防止双主脑裂"]
+      },
+      "advice": {
+        "asyncLoss": ["All-async replication lost 37 committed orders during failover! Switch to Semi-synchronous.", "全异步复制在切主时丢失了 37 笔已确认订单！请切换为半同步复制。"],
+        "syncBlocks": ["All-sync blocked writes whenever one follower stalled! Switch to Semi-synchronous.", "全同步复制在单个从节点卡顿时阻塞了写入！请切换为半同步复制。"],
+        "needLogical": ["Statement or physical WAL logs break determinism or rolling upgrades. Switch to Logical row-based logs.", "语句日志或物理 WAL 会导致漂移或阻碍跨版本升级。请切换为逻辑（基于行）日志。"],
+        "needFence": ["Enable split-brain fencing so a returning old leader cannot accept conflicting writes.", "请开启旧主脑裂隔离，防止复活的旧主继续接受冲突写入。"]
+      }
+    },
+    "lag_guarantees": {
+      "title": ["Monotonic Reads & Consistent Prefix Reads", "复制延迟保障：单调读取与一致前缀读取"],
+      "source": ["Chapter 6  /  Problems with Replication Lag  /  Monotonic & Prefix Reads", "第 6 章  /  复制延迟问题  /  单调读取、一致前缀读取与解决方案"],
+      "brief": [
+        "Even after solving read-your-writes, readers jumping across followers see comments vanish ('moving backward in time') and see answers arrive before questions across skewed partitions.",
+        "即便解决了读己之写，在延迟不同的副本间跳读仍会出现“时光倒流”（单调性破坏），跨分片延迟还会让读者先看到回答、后看到提问（因果前缀破坏）。"
+      ],
+      "targets": ["Target · Time-travel glitches = 0, Causal inversions = 0, Read P99 < 60 ms (under lag skew)", "目标 · 时光倒流 = 0，因果乱序 = 0，读 P99 < 60 ms（开启分片延迟偏斜）"],
+      "assumptions": ["Deterministic session & partition skew model. Random replica routing triggers monotonic regressions; sticky replica routing prevents time-travel; pairing sticky sessions with causal/same-partition ordering eliminates answer-before-question inversions.", "确定性会话与分片偏斜模型。随机路由引发单调倒退；按用户固定副本可消除时光倒流；配合因果分片/令牌排序可消除先见回答后见提问的因果乱序。"],
+      "metrics": {
+        "timeTravelGlitches": ["Time-travel glitches", "时光倒流次数"],
+        "causalInversions": ["Causal inversions", "因果乱序次数"],
+        "readP99Ms": ["Read P99", "读取 P99"],
+        "monotonicSafe": ["Monotonic safe", "满足单调读"]
+      },
+      "controls": {
+        "policy": ["Session & causal read routing", "会话与因果读取路由"],
+        "policy_random_replica": ["Random load-balanced follower", "每次随机轮询从节点"],
+        "policy_random_replica_info": ["Users jump from a fresh replica to a lagging one and see updates disappear.", "用户在快慢副本间来回跳转，刚刚看见的记录突然消失。"],
+        "policy_sticky_replica": ["Sticky per-user replica (Monotonic reads)", "按用户固定副本（保证单调读取）"],
+        "policy_sticky_replica_info": ["Eliminates time-travel for one stream, but cross-partition answers can still precede questions.", "消除同一流的时光倒流，但跨分片的问答因果仍可能乱序。"],
+        "policy_sticky_plus_causal": ["Sticky replica + Causal token ordering", "固定副本 + 因果前缀排序"],
+        "policy_sticky_plus_causal_info": ["Guarantees both monotonic reads and consistent causal prefix across replicas.", "同时保证单调读取与一致前缀读取，杜绝先见果后见因。"],
+        "partitionedCausal": ["Co-locate causally linked threads on same partition / track causal sequence", "将因果相关对话路由至同分片 / 追踪因果顺序"],
+        "lagSkewStress": ["Stress: skewed multi-AZ replica lag", "压测：跨可用区副本延迟不均"]
+      },
+      "advice": {
+        "enableSkew": ["Enable the skewed replica-lag stress test to verify guarantees under real drift.", "请开启「跨可用区副本延迟不均」压测以检验一致性。"],
+        "randomBad": ["Random replica routing caused 148 time-travel glitches! Switch to Sticky replica + Causal ordering.", "随机轮询产生了 148 次时光倒流！请切换为「固定副本 + 因果前缀排序」。"],
+        "needCausal": ["Monotonic reads pass, but answers still appear before questions! Use Sticky + Causal ordering and enable causal partition routing.", "单调读已满足，但仍存在因果乱序！请选择「固定副本 + 因果前缀排序」并开启因果同分片/序列追踪。"]
+      }
+    },
+    "multi_leader": {
+      "title": ["Multi-Leader Topologies, Sync Engines & Conflict Resolution", "多主复制拓扑、本地优先同步与冲突解决"],
+      "source": ["Chapter 6  /  Multi-Leader Replication  /  Topologies, Sync & Conflicts", "第 6 章  /  多主复制  /  拓扑结构、同步引擎与冲突处理"],
+      "brief": [
+        "Three continents plus offline-first ships edit shared cargo manifests concurrently. Eliminate single-node replication bottlenecks and prevent Last-Write-Wins from silently erasing concurrent edits.",
+        "三大洲港口与离线优先商船会并发编辑同一份货单。消除复制拓扑中的单点中继瓶颈，并防止 LWW 静默丢弃并发写入。"
+      ],
+      "targets": ["Target · Relay SPOFs = 0, Dropped concurrent writes = 0, Offline sync = Yes, Causal order = Yes", "目标 · 中继单点 = 0，丢失并发写 = 0，支持离线同步 = 是，收敛一致 = 是"],
+      "assumptions": ["Deterministic multi-region & offline sync model. Circular/star topologies break when one relay node fails; LWW discards concurrent writes silently; all-to-all topology + CRDT automatic merge keeps every region and offline client convergent without data loss.", "确定性跨地域与离线同步模型。环形/星形拓扑存在中继单点故障；LWW 会静默覆盖并发更新；全互联拓扑配合 CRDT 自动合并可实现零丢单收敛。"],
+      "metrics": {
+        "relaySpof": ["Relay SPOFs", "中继单点故障"],
+        "droppedConcurrentWrites": ["Dropped writes", "静默丢失并发写"],
+        "offlineSyncReady": ["Offline sync", "本地优先同步"],
+        "causalOrderOk": ["Convergent", "无损收敛"]
+      },
+      "controls": {
+        "topology": ["Multi-leader replication topology", "多主复制拓扑结构"],
+        "topo_circular_ring": ["Circular ring (A → B → C → A)", "环形拓扑（A → B → C → A）"],
+        "topo_circular_ring_info": ["If one node goes down, replication stops between the remaining regions.", "任意一个节点宕机都会中断其余地域间的复制流。"],
+        "topo_star_hub": ["Star hub (central root relays all)", "星形拓扑（中心根转发）"],
+        "topo_star_hub_info": ["The central hub is a single point of failure for cross-region sync.", "中心根成为跨地域同步的单点瓶颈。"],
+        "topo_all_to_all": ["All-to-all mesh (direct peer links)", "全互联拓扑（各主节点直连）"],
+        "topo_all_to_all_info": ["Avoids relay single points of failure across regions.", "消除中继单点故障，各地域直接同步。"],
+        "conflictStrategy": ["Write conflict resolution", "并发冲突解决策略"],
+        "conflict_lww_timestamp": ["Last Write Wins (wall-clock LWW)", "最后写入获胜（墙钟时间戳 LWW）"],
+        "conflict_lww_timestamp_info": ["Simple to converge, but silently drops concurrent acknowledged writes.", "虽能收敛，但会静默丢弃并发且已确认成功的写入。"],
+        "conflict_crdt_auto_merge": ["CRDT / Automatic conflict merge", "CRDT / 自动无冲突合并"],
+        "conflict_crdt_auto_merge_info": ["Preserves concurrent offline and multi-region edits deterministically.", "确定性地保留并自动合并跨地域与离线并发编辑。"],
+        "offlineEdits": ["Workload: offline-first ships + concurrent multi-region edits", "负载：离线优先商船 + 跨地域并发编辑"]
+      },
+      "advice": {
+        "enableOffline": ["Enable the offline-first & multi-region concurrent workload to test conflict handling.", "请开启「离线优先商船 + 跨地域并发编辑」负载以检验冲突处理。"],
+        "topoSpof": ["Circular and star topologies suffer relay SPOFs. Switch to All-to-all mesh.", "环形与星形拓扑都存在中继单点故障。请切换为全互联拓扑。"],
+        "lwwLost": ["LWW silently dropped 84 concurrent writes! Switch to CRDT / Automatic conflict merge.", "LWW 静默丢弃了 84 笔并发写入！请切换为 CRDT / 自动无冲突合并。"]
+      }
+    },
+    "leaderless": {
+      "title": ["Leaderless Quorums, Read Repair & Version Vectors", "无主复制：法定人数、读修复与版本向量"],
+      "source": ["Chapter 6  /  Leaderless Replication  /  Quorums, Read Repair & Version Vectors", "第 6 章  /  无主复制  /  法定人数、读修复与版本向量"],
+      "brief": [
+        "In a 3-replica Dynamo-style cluster where any node can go down during writes, tune w/r quorums, read repair, and version vectors so reads never miss acknowledged writes and concurrent siblings are safely tracked.",
+        "在 3 副本无主（Dynamo 风格）集群中，写入期间随时可能有节点宕机。配置 w/r 法定人数、读修复与版本向量，保证不读漏最新写入且准确捕捉并发兄弟版本。"
+      ],
+      "targets": ["Target · Stale quorum reads = 0, Lost sibling writes = 0, Survives outage = Yes, Causal tracking = Yes", "目标 · 法定人数旧读 = 0，丢失兄弟版本 = 0，单节点宕机可用 = 是，因果追踪 = 是"],
+      "assumptions": ["Deterministic n=3 leaderless model. w=1,r=1 fails w+r>n; sloppy quorums with hinted handoff allow writes during partitions yet can serve stale reads before handoff returns; strict w=2,r=2 + read repair + version vectors satisfies quorum overlap and happens-before tracking.", "确定性 n=3 无主模型。w=1,r=1 不满足 w+r>n；宽松法定人数虽提升可用性但在提示移交完成前可能读旧；严格 w=2,r=2 + 读修复 + 版本向量同时满足读写重叠与因果追踪。"],
+      "metrics": {
+        "staleQuorumReads": ["Stale reads", "旧读次数"],
+        "lostSiblingWrites": ["Lost siblings", "丢失并发版本"],
+        "availabilityOnOutage": ["Outage available", "单点宕机可用"],
+        "causalTrackingOk": ["Version vectors", "因果版本追踪"]
+      },
+      "controls": {
+        "quorumMode": ["Quorum & repair configuration (n = 3)", "法定人数与修复策略（n = 3）"],
+        "q_eventual_w1_r1": ["w = 1, r = 1 (no quorum overlap)", "w = 1, r = 1（读写无交集）"],
+        "q_eventual_w1_r1_info": ["Fastest, but readers routinely hit replicas that missed the write.", "最快，但读取经常命中未收到最新写入的副本。"],
+        "q_sloppy_hinted": ["Sloppy quorum + Hinted handoff", "宽松法定人数 + 提示移交"],
+        "q_sloppy_hinted_info": ["Accepts writes on temporary nodes during partitions, but reads can miss them until handoff completes.", "网络分区时借用临时节点写，但在移交完成前读取仍可能读到旧值。"],
+        "q_strict_quorum_repair": ["Strict quorum (w = 2, r = 2) + Read repair & Anti-entropy", "严格法定人数（w = 2, r = 2）+ 读修复与反熵"],
+        "q_strict_quorum_repair_info": ["w + r > n guarantees overlap on every read, while read repair heals lagging nodes.", "w + r > n 保证读写集合必有交集，同时靠读修复与反熵追平落后副本。"],
+        "versionVectors": ["Track per-replica Version Vectors (detect concurrent siblings)", "启用版本向量（准确区分因果覆盖与并发兄弟版本）"],
+        "nodeOutageDrill": ["Drill: 1 of 3 replicas offline + concurrent clients", "演练：3 副本中 1 台宕机 + 多客户端并发写入"]
+      },
+      "advice": {
+        "enableDrill": ["Enable the 1-node-offline + concurrent-client drill to validate leaderless resilience.", "请开启「3 副本中 1 台宕机 + 并发写入」演练以验证容错性。"],
+        "needStrictQuorum": ["Non-overlapping or sloppy quorums produced stale reads! Switch to Strict quorum (w=2, r=2) + Read repair.", "无交集或宽松法定人数产生了旧读！请切换为严格法定人数（w=2, r=2）+ 读修复。"],
+        "needVV": ["Without version vectors, concurrent writes silently overwrite siblings! Enable Version Vectors.", "没有版本向量时，并发写入会静默覆盖兄弟版本！请开启版本向量。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Replication Isle Full Chapter 6 Audit", "复制岛第 6 章全景验收"],
+      "source": ["Chapter 6  /  Summary  /  Single-Leader, Multi-Leader & Leaderless", "第 6 章  /  总结  /  单主、多主与无主复制全景"],
+      "brief": [
+        "Verify all five Chapter 6 replication pillars together: Read-Your-Writes (Fig. 6-3), Single-Leader Failover & Logs, Lag Guarantees, Multi-Leader CRDTs, and Leaderless Quorums.",
+        "把第 6 章的五大复制支柱合在一起验收：读己之写（图 6-3）、单主故障转移与日志、延迟一致性、多主 CRDT 冲突解决与无主法定人数。"
+      ],
+      "run": ["Re-run replication audit", "重新执行全景验收"],
+      "complete": ["Certify Replication Isle (Complete Chapter 6)", "认证复制岛（完成第 6 章全部 30 主题）"],
+      "needAll": ["Complete all 5 Chapter 6 pillars (including Read-Your-Writes) first.", "请先完成并部署第 6 章全部 5 项复制支柱（含读己之写）。"],
+      "passedMsg": ["All 5 replication pillars passed! Ready to certify Chapter 6.", "第 6 章全部 5 项复制支柱已达标，可以认证通关！"],
+      "failedMsg": ["One or more pillars are not yet deployed or passing.", "仍有复制支柱尚未部署或未达标，请点击标红标签完成。"],
+      "certified": ["Chapter 6 certified! All 30 Replication leaf topics are now mastered.", "第 6 章已认证通关！本章全部 30 个末级主题已掌握。"]
+    }
+  }
+}

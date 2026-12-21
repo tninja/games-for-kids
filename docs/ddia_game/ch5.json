@@ -1,0 +1,385 @@
+{
+  "harbor": {
+    "name": ["Codec Reef", "编码礁"],
+    "tag": ["Chapter 5 · Codec Reef", "第 5 章 · 编码礁"],
+    "title": ["Evolve Schemas Without Breaking Old or New Nodes", "零停机滚动升级中的数据编码与演化"],
+    "doneTitle": ["Codec Reef Passed Rolling Upgrade Audit", "编码礁已通过滚动升级全链验收"],
+    "brief": [
+      "Real systems upgrade gradually, so old and new code run side-by-side. Experiment with JSON vs binary schemas, Protobuf field tags & Avro writer/reader schemas, database unknown-field preservation, REST/RPC meshes, and durable workflows.",
+      "真实系统都是灰度滚动升级的，新旧代码必然长期共存。在编码礁动手演练 JSON 与二进制编码、Protobuf 字段标签与 Avro 模式演化、数据库未知字段保留、REST/RPC 服务网格与持久化工作流。"
+    ],
+    "doneBrief": [
+      "All five encoding and dataflow pillars are certified! Travel freely to Replication Isle (Ch. 6) or review any earlier island.",
+      "五大编码与数据流支柱已全部通过验收！随时可前往复制岛（第 6 章）或复盘前面章节。"
+    ],
+    "clue": [
+      "Tap the five Codec Reef stations to inspect how your deployed encoders and dataflows preserve forward and backward compatibility.",
+      "点击编码礁的五处站点，查看当前部署的编解码器与数据流如何保障前向和后向兼容。"
+    ],
+    "openWorkbench": ["Open Chapter 5 workbench", "进入第 5 章工作台"],
+    "enterHarbor": ["Inspect Codec Reef harbor", "进入编码礁港口"],
+    "sailTo5": ["Sail to Codec Reef (Ch. 5)", "前往编码礁（第 5 章）"],
+    "roles": {
+      "fmt": [
+        "Wire Desk · JSON & Binary",
+        "报务台 · JSON 与二进制",
+        "Replaces unsafe language-specific serialization with schema-validated compact encodings and safe 64-bit IDs.",
+        "摒弃不安全的语言特定序列化，改用带模式校验的紧凑编码与安全的 64 位整数传输。"
+      ],
+      "proto": [
+        "Tag Vault · Protobuf & Avro",
+        "标签库 · Protobuf 与 Avro",
+        "Evolves compact binary records via stable field tags or Avro writer/reader schemas stored in a registry.",
+        "借助永不复用的字段标签或注册中心管理的 Avro 写/读模式实现零停机双向兼容演化。"
+      ],
+      "db": [
+        "Archive Pier · DB Dataflow",
+        "归档码头 · 数据库数据流",
+        "Preserves unknown fields written by newer nodes when older code updates a row, and snapshots archives cleanly.",
+        "在旧版代码改写新版记录时保留未知字段不丢失，并以统一最新模式写入长期归档。"
+      ],
+      "rpc": [
+        "Mesh Gate · REST & RPC",
+        "网格闸口 · REST 与 RPC",
+        "Treats network calls as fallible with timeouts, idempotent retries, service discovery, and versioned APIs.",
+        "正视网络调用与本地调用的本质差异，配备超时、幂等重试、服务发现网格与版本契约。"
+      ],
+      "wf": [
+        "Flow Tower · Workflows & Brokers",
+        "编排塔 · 工作流与消息代理",
+        "Combines durable execution workflows with schema-checked message brokers so worker crashes resume cleanly.",
+        "结合持久化执行工作流与带模式校验的消息代理，让进程崩溃后从检查点无损续跑。"
+      ]
+    }
+  },
+  "tabs": {
+    "formats_json": ["1. JSON & Binary", "1. JSON 与二进制"],
+    "protobuf_avro": ["2. Proto & Avro", "2. Proto 与 Avro"],
+    "dataflow_db": ["3. DB Dataflow", "3. 数据库数据流"],
+    "services_rpc": ["4. REST & RPC", "4. 服务与 RPC"],
+    "workflows_events": ["5. Workflows/Events", "5. 工作流与事件"],
+    "synthesis": ["★ Upgrade Audit", "★ 滚动升级验收"]
+  },
+  "common": {
+    "workbenchTitle": ["Chapter 5 · Codec Reef Encoding Workbench", "第 5 章 · 编码礁编码与演化工作台"],
+    "deployMission": ["Deploy to Codec Reef", "部署到编码礁"],
+    "returnToDeploy": ["Travel to Codec Reef to deploy (1 turn)", "前往编码礁并部署（1 回合）"],
+    "passMission": ["All targets met! Deploy this encoding strategy to Codec Reef and master its Chapter 5 topics.", "指标全部达标！部署到编码礁即可掌握本关对应的第 5 章主题。"],
+    "previewMission": ["All targets met. Travel to Codec Reef (1 turn) to deploy it.", "指标已达标，前往编码礁（1 回合）即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Codec Reef” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到编码礁」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Travel to Codec Reef” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往编码礁并部署」即可 1 回合停靠并部署 →"],
+    "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 dataflows can be audited together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项后再做滚动升级验收 ↓"],
+    "guideSynthReady": ["All 5 encoding pillars passed! Click “Certify Codec Reef” to complete Chapter 5 →", "5 项编码与数据流支柱全部通过验收！点击右侧高亮按钮认证第 5 章通关 →"],
+    "guideSynthDone": ["Chapter 5 is certified! Sail onward to Replication Isle (Ch. 6) →", "第 5 章已认证通关！可启航前往复制岛（第 6 章）→"]
+  },
+  "checkpoints": {
+    "cp5_lang_pickle": [
+      "Language-Specific Formats: Why should you avoid Java Serializable or Python pickle for data shared across services or kept long-term?",
+      "语言特定格式：为什么跨服务通信或长期存储时应避免使用 Java Serializable 或 Python pickle？",
+      "They lock data to one language, struggle with schema versioning, and can execute arbitrary code when decoding untrusted bytes",
+      "它们绑定单一编程语言、难以处理版本演化，且反序列化不可信数据时存在远程代码执行安全隐患",
+      "Because they cannot serialize integers or strings in memory",
+      "因为它们连内存里的整数和字符串都无法序列化",
+      "Correct! Language-built-in serializers are handy for temporary in-process caches, not cross-service or long-lived data.",
+      "判断正确！语言内置序列化只适合临时进程内缓存，不适合跨语言服务或长期数据持久化。",
+      "They can serialize basic types—their real flaws are language lock-in, brittle versioning, and deserialization security risks.",
+      "它们能序列化基本类型，真正的问题在于语言绑定、版本脆弱与反序列化漏洞。"
+    ],
+    "cp5_json_numbers": [
+      "JSON Pitfalls: A 64-bit order ID (greater than 2^53) is sent as a JSON number to a JavaScript browser client. What goes wrong?",
+      "JSON 陷阱：一个超过 2^53 的 64 位订单 ID 以 JSON 数字发送给浏览器端 JavaScript，会发生什么？",
+      "JSON refuses to parse any number with more than 5 digits",
+      "JSON 拒绝解析超过 5 位数的任何数字",
+      "IEEE 754 double-precision floats lose precision above 2^53, silently corrupting the ID unless it is also encoded as a string",
+      "JavaScript 的 IEEE 754 双精度浮点数超过 2^53 会丢失精度，导致订单 ID 被静默改写，需改用字符串传递",
+      "JSON allows arbitrarily long digit sequences in syntax, but JavaScript Number loses precision above 2^53.",
+      "JSON 语法本身不限制位数，但 JavaScript 的双精度浮点数在超过 2^53 后会丢精度。",
+      "Correct! That is why APIs like X/Twitter return large 64-bit IDs as strings alongside or instead of JSON numbers.",
+      "判断正确！因此大型 API 通常会把 64 位雪花 ID 编码为字符串传输。"
+    ],
+    "cp5_field_tags": [
+      "Protobuf Evolution: During a rolling upgrade, you rename a field from user_name to full_name while keeping its numeric tag = 1, and add a new optional field with tag = 4. Is this safe?",
+      "Protobuf 演化：滚动升级时你把字段名从 user_name 改为 full_name（数字标签仍为 1），并新增标签为 4 的可选字段。这样做安全吗？",
+      "Yes! Encoded bytes store numeric tags, not field names; old readers skip unknown tag 4 (forward) and new readers handle missing optional tag 4 (backward)",
+      "安全！二进制流只存数字标签不存字段名；旧代码会跳过未知标签 4（前向兼容），新代码能处理缺省的可选标签 4（后向兼容）",
+      "No, renaming a field always corrupts all previously encoded binary messages",
+      "不安全，修改字段名一定会损坏此前编码的所有二进制消息",
+      "Correct! Never reuse a retired tag number or make a newly added field required—that preserves both forward and backward compatibility.",
+      "判断正确！只要不复用废弃标签号、不把新增字段设为必填，就能同时保持前向和后向兼容。",
+      "Protobuf binary payloads never include field names—only numeric tags identify each field.",
+      "Protobuf 二进制载荷里根本不包含字段名，仅靠数字标签识别每个字段。"
+    ],
+    "cp5_avro_schemas": [
+      "Avro Writer & Reader Schemas: Avro binary records contain no field names and no numeric field tags. How does an Avro decoder know which bytes belong to which field?",
+      "Avro 写模式与读模式：Avro 二进制数据既没有字段名也没有字段标签号。解码器如何知道每个字节对应哪个字段？",
+      "It guesses field types using machine learning heuristics on the raw bytes",
+      "它靠机器学习启发式算法猜测原始字节的类型",
+      "It resolves the exact writer's schema (from the file header, schema registry ID, or handshake) against the reader's schema by matching field names",
+      "它先获取精确的写入端模式（来自文件头、Schema Registry 版本号或握手），再按字段名与读取端模式对齐解析",
+      "Avro never guesses—it strictly pairs the writer's schema with the reader's schema.",
+      "Avro 从不靠猜，必须把精确的写入端模式与读取端模式配对解析。",
+      "Correct! Because Avro omits tags, it excels at dynamically generated database-dump schemas as long as the writer's schema is known.",
+      "判断正确！正因无需手动维护标签号，Avro 非常适合从数据库表动态生成模式，只要记录写入端模式版本即可。"
+    ],
+    "cp5_db_unknown_fields": [
+      "Dataflow Through Databases: A newer app instance writes a row containing a new field. Later, an older app instance reads that row, edits another field, and writes it back. What can go wrong?",
+      "通过数据库传递数据：新版服务写入了带新字段的记录；随后尚未升级的旧版服务读出该记录、修改别的字段再写回。可能出什么问题？",
+      "If the older app decodes into a fixed model object and re-encodes without preserving unknown fields, the new field gets silently wiped out",
+      "如果旧版服务反序列化到固定模型对象再写回时丢弃了未知字段，新版字段会被静默擦除",
+      "Databases automatically upgrade every older app binary before allowing the write",
+      "数据库会在允许写入前自动把旧版应用程序二进制升级到最新版",
+      "Correct! Preserving unknown fields (or updating only changed columns) prevents older code from clobbering newer fields during rolling upgrades.",
+      "判断正确！保留未知字段（或只局部更新修改列）才能防止旧代码在灰度期间抹掉新字段。",
+      "Databases do not upgrade application binaries—your decoding layer must preserve unknown fields.",
+      "数据库不会帮你升级应用代码，解码层或局部更新逻辑必须主动保护未知字段。"
+    ],
+    "cp5_archival": [
+      "Archival Storage: When dumping a database snapshot into an analytical warehouse or Parquet archive, why re-encode all rows with the latest schema?",
+      "归档存储：把数据库全量快照导出到分析仓库或 Parquet 归档时，为什么常统一用最新模式重新编码？",
+      "Because archival files can only hold 10 rows at a time",
+      "因为归档文件一次最多只能存放 10 行数据",
+      "Since the entire dump is written at once and immutable, encoding it with one consistent latest schema makes downstream analytics and compression much simpler",
+      "因为全量快照是一次性写入且不可变的，统一按最新模式编码可大幅简化后续分析读取与列式压缩",
+      "Archives store millions or billions of rows—unifying the schema avoids handling dozens of historical formats on every scan.",
+      "归档动辄存储数亿行数据，统一模式能避免分析时每次都处理几十种历史版本格式。",
+      "Correct! Database tables carry mixed historical schemas over time, whereas fresh snapshots can standardize on one clean schema.",
+      "判断正确！在线库长期积累混合版本，而一次性离线快照正好借机统一为单一干净模式。"
+    ],
+    "cp5_rpc_vs_local": [
+      "RPC Reality: Why is trying to make a Remote Procedure Call (RPC) look completely identical to a local function call fundamentally flawed?",
+      "RPC 的本质差异：为什么试图把远程过程调用（RPC）伪装得和本地函数调用一模一样，在根本上是有缺陷的？",
+      "Network calls are unpredictable: requests or responses can vanish, time out without knowing if the action ran, or suffer huge latency variance—requiring timeouts and idempotence",
+      "网络调用充满不确定性：请求或响应可能丢失、超时后无法确定对方是否已执行、延迟剧烈波动，必须显式处理超时与幂等",
+      "Because RPC frameworks cannot pass string arguments over TCP",
+      "因为 RPC 框架无法通过 TCP 传递字符串参数",
+      "Correct! Modern gRPC/REST embrace explicit async futures, timeouts, retries with idempotency keys, and service discovery.",
+      "判断正确！现代 gRPC 与 REST 都显式拥抱超时、幂等重试、异步流与服务发现，不再假装它是本地调用。",
+      "Passing strings over TCP is trivial; the real gap is partial network failure and unpredictable latency.",
+      "经 TCP 传字符串轻而易举，真正的鸿沟在于网络部分故障和不可预测的延迟。"
+    ],
+    "cp5_rpc_compat": [
+      "Service Upgrades: In a typical client-server REST/RPC deployment where servers are updated before clients, what compatibility direction is required on requests and responses?",
+      "服务升级兼容性：在通常先升级服务端、后升级客户端（尤其是移动端）的 REST/RPC 部署中，对请求和响应各需要什么兼容方向？",
+      "Only servers ever need to read JSON; clients never parse responses",
+      "只有服务端需要读数据，客户端永远不需要解析响应",
+      "Backward compatibility on requests (new servers read old clients) and forward compatibility on responses (old clients read new servers)",
+      "请求需要后向兼容（新服务端读懂旧客户端），响应需要前向兼容（旧客户端读懂新服务端）",
+      "Clients must parse responses from newly deployed servers without crashing.",
+      "旧客户端必须能安全解析新服务端返回的响应而不崩溃。",
+      "Correct! And because old mobile apps may stay in the wild for years, public APIs often also version endpoints explicitly.",
+      "判断正确！而且旧版移动端可能数年不更新，因此对外 API 往往还需显式版本管理。"
+    ],
+    "cp5_durable_workflow": [
+      "Durable Execution & Workflows: A multi-step order workflow charges a card, reserves cargo, and emails a receipt—then the worker crashes after step 2. How does a durable workflow engine (like Temporal) recover?",
+      "持久化执行与工作流：多步骤订单流程依次扣款、锁定舱位、发回执，进程在第 2 步后崩溃。像 Temporal 这样的持久化工作流引擎如何恢复？",
+      "It persists each completed activity's result in an event log, replays deterministic workflow code on a fresh worker, and resumes straight at step 3 without re-charging the card",
+      "它把每个已完成活动的结果记入事件日志，在健康工作节点上确定性重放流程代码，直接从第 3 步续跑而不重复扣款",
+      "It restarts from step 1 and charges the customer's card again",
+      "它从第 1 步重新执行，再向客户扣一次款",
+      "Correct! Durable execution separates deterministic orchestration from external side-effect activities recorded in the log.",
+      "判断正确！持久化执行把确定性编排逻辑与记录结果的外部副作用活动分离，实现崩溃无损续跑。",
+      "Re-running step 1 without recorded results risks duplicate charges!",
+      "不记录已完成步骤的结果就直接重跑第 1 步，会导致重复扣款事故！"
+    ],
+    "cp5_broker_decouple": [
+      "Message Brokers: Compared to direct synchronous RPC, what key resilience benefit does an asynchronous message broker provide?",
+      "消息代理：相比直接同步 RPC，异步消息代理带来了哪项关键韧性优势？",
+      "It guarantees that network cables can never be unplugged",
+      "它保证机房网线永远不会被拔断",
+      "It buffers messages when a consumer is temporarily down or overloaded, decouples sender from recipient location, and fans out one event to multiple consumers",
+      "在消费者短暂宕机或过载时缓冲消息，解耦发送方与接收方地址，并允许把同一事件扇出给多个下游消费者",
+      "Brokers cannot stop physical outages, but they absorb temporary consumer unavailability gracefully.",
+      "消息代理挡不住物理断网，但能优雅吸收下游消费者的短暂不可用。",
+      "Correct! Remember that event schemas still need forward/backward compatibility checks in rolling upgrades.",
+      "判断正确！同时别忘了：消息主题里的事件模式同样要在滚动升级中做好前向/后向兼容校验。"
+    ]
+  },
+  "diagrams": {
+    "encoder": ["Wire Encoder", "线上编码器"],
+    "fleet": ["Multi-Lang Fleet", "多语言服务群"],
+    "writer": ["Writer Schema v2", "写入端模式 v2"],
+    "registry": ["Schema Registry", "模式注册中心"],
+    "reader": ["Reader Schema v1", "读取端模式 v1"],
+    "oldCode": ["Old App (v1)", "旧版应用 v1"],
+    "dbStore": ["Shared Database", "共享数据库"],
+    "archive": ["Parquet Archive", "统一模式归档"],
+    "client": ["Client v1", "旧客户端 v1"],
+    "mesh": ["Service Mesh / LB", "服务网格 / 负载均衡"],
+    "server": ["Server v2", "新服务端 v2"],
+    "wfEngine": ["Durable Workflow", "持久化工作流引擎"],
+    "broker": ["Message Broker", "消息代理主题"],
+    "actors": ["Consumers / Actors", "消费者 / 参与者"]
+  },
+  "missions": {
+    "formats_json": {
+      "title": ["Language Formats, JSON Schema & Binary Variants", "语言特定格式、JSON 模式与二进制变体"],
+      "source": ["Chapter 5  /  Formats for Encoding Data  /  Language Formats & JSON/Binary", "第 5 章  /  数据编码格式  /  语言特定格式与 JSON/二进制变体"],
+      "brief": [
+        "Orders flow across Python, Java, Go, and browser JS services with 64-bit snowflake IDs. Replace fragile pickle serialization with a compact, schema-validated, cross-language encoding that keeps 64-bit IDs exact.",
+        "订单需在 Python、Java、Go 与浏览器 JS 之间流转且携带 64 位雪花 ID。替换脆弱的语言特定序列化，改用跨语言、安全、紧凑且不丢精度的模式化编码。"
+      ],
+      "targets": ["Target · Cross-language = Yes, RCE-safe = Yes, 64-bit ID exact = Yes, Payload ≤ 80 B", "目标 · 跨语言互通 = 是，无反序列化漏洞 = 是，64 位 ID 精确 = 是，载荷 ≤ 80 字节"],
+      "assumptions": ["Deterministic wire-size and safety model. Language-specific pickle/Java serialization fails cross-language and security checks; raw JSON numbers lose >2^53 precision in JS and are verbose; schema-driven binary or validated compact encoding with stringified big ints meets all goals.", "确定性载荷与安全模型。语言特定序列化无法跨语言且存在反序列化风险；纯 JSON 冗长且在 JS 中丢失超过 2^53 的整数精度；模式化二进制或带 64 位字符串保护的紧凑编码满足全部目标。"],
+      "metrics": {
+        "crossLangSafe": ["Cross-language", "跨语言互通"],
+        "rceSecurityOk": ["RCE-safe decode", "反序列化安全"],
+        "idPrecisionOk": ["64-bit ID exact", "64 位 ID 精确"],
+        "payloadBytes": ["Payload size", "单条载荷大小"]
+      },
+      "controls": {
+        "format": ["Encoding format", "数据编码格式"],
+        "fmt_lang_pickle": ["Language-specific (Python pickle / Java Serializable)", "语言特定格式（pickle / Java Serializable）"],
+        "fmt_lang_pickle_info": ["Tied to one language and vulnerable to arbitrary code execution on decode.", "绑定单一语言，且解码不可信字节存在远程代码执行漏洞。"],
+        "fmt_plain_json_unvalidated": ["Plain JSON without schema", "无模式校验的纯文本 JSON"],
+        "fmt_plain_json_unvalidated_info": ["Human-readable and cross-language, yet verbose (148 B) and no schema guard.", "跨语言易读，但字段名重复导致体积偏大（148 字节）且缺乏模式约束。"],
+        "fmt_json_schema_or_bin": ["Schema-validated compact binary (MessagePack/CBOR + Schema)", "模式校验的紧凑二进制（Schema + 紧凑编码）"],
+        "fmt_json_schema_or_bin_info": ["Cross-language, RCE-safe, and cuts wire size to 54 bytes.", "跨语言且解码安全，同时把单条载荷压降至 54 字节。"],
+        "stringifyBigInt": ["Encode >2^53 IDs safely (int64 typed field / JSON string)", "对 64 位大整数做安全编码（定长 int64 / 字符串防精度丢失）"],
+        "crossLangFleet": ["Workload: polyglot Python + Go + JS fleet", "场景：Python + Go + 浏览器 JS 多语言协同"]
+      },
+      "advice": {
+        "enablePoly": ["Enable the multi-language fleet scenario to test real cross-service encoding.", "请开启多语言协同场景以检验跨服务互通性。"],
+        "noPickle": ["Language-specific pickle fails cross-language and security checks! Switch to schema-validated compact binary.", "语言特定序列化不跨语言且存在安全风险！请切换为模式校验紧凑二进制。"],
+        "jsonTooBig": ["Plain JSON exceeds the 80 B compact budget and lacks schema validation. Switch to schema-validated compact binary.", "纯 JSON 体积超 80 字节且缺少模式约束。请切换为模式校验紧凑二进制。"],
+        "needBigInt": ["64-bit order IDs still lose precision in JS! Enable safe 64-bit ID encoding.", "64 位订单 ID 在 JS 端仍会丢失精度！请开启 64 位安全编码。"]
+      }
+    },
+    "protobuf_avro": {
+      "title": ["Protobuf Field Tags, Avro Schemas & Evolution Rules", "Protobuf 字段标签、Avro 写/读模式与演化规则"],
+      "source": ["Chapter 5  /  Protocol Buffers, Avro & The Merits of Schemas", "第 5 章  /  Protocol Buffers、Avro 与模式的优点"],
+      "brief": [
+        "Roll out v2 order records across 50 servers one by one. Compare broken tag reuse, untagged Avro without a writer-schema registry, and proper Protobuf tags / Avro + Schema Registry with defaults for new fields.",
+        "在 50 台服务器上逐台灰度发布 v2 订单结构。对比错误复用字段标签、缺少写入端模式的裸 Avro，以及规范的 Protobuf 标签 / Avro + Schema Registry 与新增字段默认值。"
+      ],
+      "targets": ["Target · Backward compat = Yes, Forward compat = Yes, Writer schema resolved = Yes, Payload ≤ 40 B", "目标 · 后向兼容 = 是，前向兼容 = 是，写入模式可解析 = 是，载荷 ≤ 40 字节"],
+      "assumptions": ["Deterministic rolling-upgrade schema model. Reusing a field tag corrupts old/new decoding; Avro without a schema registry or file header cannot locate the writer's schema; stable Protobuf tags or Avro + Registry with optional/default new fields achieves 32 B payloads and full bidirectional compatibility.", "确定性滚动升级模式模型。复用标签号破坏解码；缺少模式注册中心的裸 Avro 无法定位写入端模式；稳定标签或 Avro + 注册中心并给新增字段设默认值，可实现 32 字节载荷与双向兼容。"],
+      "metrics": {
+        "backwardCompatOk": ["Backward compat", "后向兼容"],
+        "forwardCompatOk": ["Forward compat", "前向兼容"],
+        "schemaResolved": ["Schema resolved", "模式可解析"],
+        "payloadBytes": ["Binary payload", "二进制载荷"]
+      },
+      "controls": {
+        "engine": ["Schema evolution discipline", "模式演化方案"],
+        "eng_reuse_field_tag": ["Protobuf · Reuse retired tag #2 for new field", "Protobuf · 复用已废弃的标签 #2"],
+        "eng_reuse_field_tag_info": ["Old and new nodes misinterpret each other's bytes on tag #2!", "新旧节点对标签 #2 的类型理解冲突，直接导致数据错乱！"],
+        "eng_avro_no_registry": ["Avro binary · Omit writer schema / registry ID", "裸 Avro 二进制 · 不带写入端模式 ID"],
+        "eng_avro_no_registry_info": ["Without field tags or a writer schema ID, decoders cannot parse bytes.", "既无标签号又找不到写入端模式，解码器根本无法解析字节流。"],
+        "eng_proto_or_avro_registry": ["Protobuf (unique tags) / Avro + Schema Registry", "Protobuf（唯一标签）或 Avro + Schema Registry"],
+        "eng_proto_or_avro_registry_info": ["Compact 32 B binary with guaranteed forward and backward evolution.", "32 字节极简二进制，配合注册中心或唯一标签稳健双向演化。"],
+        "defaultNewFields": ["Make newly added fields optional / give Avro default values", "新增字段一律设为可选或提供 Avro 默认值"],
+        "rollingUpgrade": ["Scenario: zero-downtime rolling upgrade (v1 & v2 live)", "场景：v1 与 v2 同时在线的零停机滚动升级"]
+      },
+      "advice": {
+        "enableRoll": ["Enable the rolling-upgrade scenario to verify mixed-version compatibility.", "请开启滚动升级场景以检验新旧版本共存兼容性。"],
+        "tagConflict": ["Reusing a field tag breaks both forward and backward compatibility! Switch to unique tags / Avro + Registry.", "复用字段标签会同时破坏前向与后向兼容！请切换为唯一标签 / Avro + 模式注册中心。"],
+        "missingWriter": ["Avro cannot decode without knowing the exact writer's schema! Add a Schema Registry.", "缺少写入端模式时 Avro 无法解码！请启用 Schema Registry。"],
+        "needDefault": ["New code fails reading old records unless new fields are optional or have defaults! Enable defaults.", "新代码读旧记录时因缺少新字段会报错！请开启新增字段可选/默认值。"]
+      }
+    },
+    "dataflow_db": {
+      "title": ["Dataflow Through Databases & Archival Storage", "通过数据库传递数据与归档存储"],
+      "source": ["Chapter 5  /  Modes of Dataflow  /  Dataflow Through Databases", "第 5 章  /  数据流模式  /  通过数据库传递数据与归档"],
+      "brief": [
+        "Data outlives code: a v2 server adds a 'customs_tag' field to a row, then a v1 server updates the row's status and writes it back. Protect unknown fields during mixed-version writes and standardize historical archives.",
+        "数据的寿命远长于代码：v2 服务写入了新字段 customs_tag，尚未升级的 v1 服务读出该行改状态再写回。保护未知字段不被旧代码抹除，并规范离线归档模式。"
+      ],
+      "targets": ["Target · Lost fields = 0, Archive readable = Yes, Zero-downtime rewrite = Yes", "目标 · 丢失新字段 = 0，归档统一可读 = 是，零停机共存 = 是"],
+      "assumptions": ["Deterministic mixed-version database model. Re-encoding into a rigid v1 struct strips unknown v2 fields; preserving unknown fields (or partial column updates) prevents data loss; re-encoding immutable warehouse snapshots with the latest schema keeps archives clean.", "确定性混合版本数据库模型。旧代码反序列化为固定结构体再整行覆盖会抹除未知字段；保留未知字段可零丢数；将离线不可变归档按最新模式统一编码可简化长期分析。"],
+      "metrics": {
+        "lostFieldsCount": ["Lost new fields", "被抹除的新字段"],
+        "archiveReadable": ["Archive unified", "归档模式统一"],
+        "zeroDowntimeRewrite": ["Mixed-v safe", "混合版本安全"]
+      },
+      "controls": {
+        "mode": ["Old-code update behavior on newer rows", "旧版代码改写新版记录的方式"],
+        "mode_drop_unknown_fields": ["Decode into v1 struct & overwrite full row", "解码为 v1 结构体并整行覆写"],
+        "mode_drop_unknown_fields_info": ["Silently strips unknown v2 fields when v1 writes the row back!", "旧版代码写回时静默丢弃新版写入的未知字段！"],
+        "mode_preserve_unknown_fields": ["Preserve unknown fields / partial column UPDATE", "保留未知字段或仅做局部列 UPDATE"],
+        "mode_preserve_unknown_fields_info": ["Keeps newer fields intact even while v1 and v2 run side by side.", "即便 v1 与 v2 并存改写，也能完整保留新字段不丢失。"],
+        "archiveLatestSchema": ["Encode immutable warehouse / Parquet archives with one latest schema", "导出不可变分析归档时统一按最新模式编码"],
+        "mixedVersionWriters": ["Scenario: v1 and v2 writers share the same database", "场景：v1 与 v2 服务同时读写同一数据库"]
+      },
+      "advice": {
+        "enableMixed": ["Enable the mixed-version writers scenario to test database dataflow safety.", "请开启「v1 与 v2 同时读写」场景以检验数据库数据流。"],
+        "droppedFields": ["19 new v2 fields were wiped out by v1 rewrites! Switch to preserving unknown fields.", "19 个新版字段被旧代码覆写抹掉了！请切换为保留未知字段 / 局部列更新。"],
+        "needArchive": ["Unify immutable analytical dumps with the latest schema so archives stay readable for years.", "请开启「归档统一按最新模式编码」，确保历史数据长期可读易分析。"]
+      }
+    },
+    "services_rpc": {
+      "title": ["Dataflow Through Services: REST, RPC & Service Meshes", "通过服务传递数据：REST、RPC 与服务网格"],
+      "source": ["Chapter 5  /  Dataflow Through Services  /  REST, RPC & Service Discovery", "第 5 章  /  通过服务传递数据  /  Web 服务、RPC 陷阱与服务网格"],
+      "brief": [
+        "Hardcoded hostnames and 'transparent' RPC wrappers hang forever when a downstream node drops packets, and break old mobile clients when API responses change. Build a resilient REST/gRPC service mesh.",
+        "硬编码地址和伪装成本地调用的 RPC 在下游丢包时会无限挂起，响应格式一改就会让旧版移动端崩溃。构建带服务发现、超时幂等与版本契约的 REST/gRPC 服务网格。"
+      ],
+      "targets": ["Target · Partial-failure safe = Yes, Service mesh = Yes, API evolution safe = Yes, P99 < 60 ms", "目标 · 部分故障安全 = 是，服务网格发现 = 是，API 演化安全 = 是，P99 < 60 ms"],
+      "assumptions": ["Deterministic RPC failure model. Naive transparent RPC lacks discovery and hangs on packet loss; REST/gRPC with service discovery + bounded timeouts + idempotency keys + versioned forward/backward contracts keeps P99 at 38 ms.", "确定性 RPC 故障模型。朴素透明 RPC 在丢包时长时间阻塞；现代 REST/gRPC 配合服务网格、有界超时、幂等重试与版本化契约把 P99 稳定在 38 ms。"],
+      "metrics": {
+        "partialFailureSafe": ["Timeout & idempotent", "超时与幂等安全"],
+        "discoveryMeshOk": ["Service discovery", "服务发现网格"],
+        "apiEvolutionSafe": ["API compat", "API 版本契约"],
+        "rpcP99Ms": ["Service P99", "调用 P99"]
+      },
+      "controls": {
+        "mode": ["Service communication architecture", "服务间通信架构"],
+        "mode_naive_transparent_rpc": ["Naive transparent RPC + hardcoded host IPs", "朴素透明 RPC + 硬编码主机 IP"],
+        "mode_naive_transparent_rpc_info": ["Hides network failures behind local-call syntax and stalls on dead hosts (410 ms).", "把网络故障藏在本地调用语法背后，节点失联时严重阻塞（410 ms）。"],
+        "mode_rest_or_grpc_mesh": ["Explicit REST / gRPC + Load Balancer & Service Mesh", "显式 REST / gRPC + 负载均衡与服务网格"],
+        "mode_rest_or_grpc_mesh_info": ["Routes dynamically around failed instances with explicit network error semantics.", "动态感知健康实例并显式处理网络异常语义。"],
+        "idempotentRetryTimeout": ["Enforce strict timeouts + idempotency keys on retries", "配置严格超时与幂等键重试（防重复扣款）"],
+        "versionedContract": ["Enforce backward-compat requests, forward-compat responses & API versioning", "强制请求后向兼容、响应前向兼容与 API 版本契约"]
+      },
+      "advice": {
+        "naiveBad": ["Naive transparent RPC stalls on network failures and lacks service discovery! Switch to REST/gRPC + Service Mesh.", "朴素透明 RPC 掩盖网络故障且缺乏服务发现！请切换为显式 REST/gRPC + 服务网格。"],
+        "needIdem": ["Retries without timeouts and idempotency keys cause hangs and duplicate side effects! Enable timeouts + idempotency.", "缺少超时与幂等键会导致超时挂起或重复副作用！请开启超时与幂等重试。"],
+        "needVer": ["Old clients break when responses evolve! Enable API compatibility and versioning.", "响应演化会冲垮旧客户端！请开启 API 兼容性与版本契约。"]
+      }
+    },
+    "workflows_events": {
+      "title": ["Durable Execution Workflows, Message Brokers & Actors", "持久化执行工作流、消息代理与分布式参与者"],
+      "source": ["Chapter 5  /  Durable Execution Workflows & Event-Driven Architectures", "第 5 章  /  持久化执行工作流与事件驱动架构"],
+      "brief": [
+        "A 4-step customs clearance workflow crashes mid-flight while downstream billing and analytics services subscribe to cargo events. Combine durable execution with a schema-checked message broker.",
+        "4 步清关流程在中途遇到工作节点崩溃，同时下游计费与分析服务都在订阅货运事件。结合持久化工作流与带模式校验的消息代理实现无损续跑与异步解耦。"
+      ],
+      "targets": ["Target · Resumed steps = 100%, Broker decoupled = Yes, Schema-safe events = Yes (under crash drill)", "目标 · 崩溃无损续跑 = 100%，异步解耦 = 是，事件模式安全 = 是（开启节点崩溃演练）"],
+      "assumptions": ["Deterministic crash-resume model. Synchronous RPC chains lose mid-flight state on crash; ad-hoc brokers without durable execution replay lose workflow state; durable execution + schema-checked broker resumes 100% cleanly.", "确定性崩溃续跑模型。同步调用链崩溃即丢失中间进度；仅靠零散消息队列缺乏确定性编排续跑；持久化执行工作流 + 带模式校验消息代理实现 100% 无损续跑。"],
+      "metrics": {
+        "resumedStepsPct": ["Crash resume", "崩溃续跑率"],
+        "brokerDecoupled": ["Async decoupled", "异步缓冲解耦"],
+        "schemaSafeEvents": ["Schema-checked", "事件模式校验"]
+      },
+      "controls": {
+        "mode": ["Async orchestration & messaging", "异步编排与事件传递"],
+        "mode_sync_chain_fragile": ["Synchronous chained RPC calls (no broker)", "同步链式 RPC（无消息代理）"],
+        "mode_sync_chain_fragile_info": ["If step 3 crashes or a consumer is down, the whole chain fails and loses progress.", "第 3 步崩溃或任一下游宕机就会让整条链路失败并丢失进度。"],
+        "mode_broker_only_nondet": ["Message broker only (ad-hoc handlers, no durable replay)", "仅用消息代理（零散回调，无持久化编排）"],
+        "mode_broker_only_nondet_info": ["Decouples consumers, but multi-step crash recovery leaves half-finished sagas.", "虽能异步缓冲，但多步长流程崩溃后易残留半成品状态。"],
+        "mode_durable_wf_and_broker": ["Durable Execution Workflow + Message Broker / Actors", "持久化执行工作流 + 消息代理 / 参与者"],
+        "mode_durable_wf_and_broker_info": ["Records activity results for 100% deterministic resume and fans out events asynchronously.", "记录活动结果实现 100% 确定性续跑，并通过代理异步扇出事件。"],
+        "schemaCheckedTopic": ["Validate event compatibility via Schema Registry on broker topics", "在消息主题启用 Schema Registry 事件兼容校验"],
+        "workerCrashDrill": ["Drill: worker crashes mid-workflow + consumer temporarily offline", "演练：流程中途工作节点崩溃 + 下游消费者短暂离线"]
+      },
+      "advice": {
+        "enableDrill": ["Enable the worker-crash & offline-consumer drill to test async durability.", "请开启「工作节点崩溃 + 消费者短暂离线」演练以检验异步韧性。"],
+        "needDurable": ["Synchronous chains or ad-hoc handlers cannot resume multi-step workflows 100% cleanly! Switch to Durable Execution + Broker.", "同步链或零散回调无法 100% 无损续跑多步流程！请切换为持久化工作流 + 消息代理。"],
+        "needSchema": ["Unchecked event topics break consumers on rolling upgrades! Enable Schema Registry validation.", "未做模式校验的事件主题会在滚动升级时冲垮消费者！请开启主题模式校验。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Codec Reef Rolling-Upgrade Audit", "编码礁滚动升级全链验收"],
+      "source": ["Chapter 5  /  Summary  /  Compatibility Across Storage, Services & Events", "第 5 章  /  总结  /  贯穿存储、服务与事件的双向兼容"],
+      "brief": [
+        "Verify all five encoding and dataflow pillars together under a live zero-downtime v1→v2 rolling upgrade across databases, RPC meshes, and event brokers.",
+        "在数据库、RPC 服务网格与事件代理并行的真实 v1→v2 零停机滚动升级中，联合验收全部五项编码与数据流支柱。"
+      ],
+      "run": ["Re-run rolling-upgrade audit", "重新执行滚动升级验收"],
+      "complete": ["Certify Codec Reef (Complete Chapter 5)", "认证编码礁（完成第 5 章）"],
+      "needAll": ["Deploy all 5 encoding & dataflow pillars first.", "请先完成并部署全部 5 项编码与数据流支柱。"],
+      "passedMsg": ["All 5 pillars passed zero-downtime upgrade! Ready to certify Chapter 5.", "5 项支柱全部通过零停机升级验收！可以认证第 5 章通关。"],
+      "failedMsg": ["One or more pillars failed mixed-version checks.", "有支柱在混合版本检验中未达标，请返回标红标签调优。"],
+      "certified": ["Chapter 5 certified! All 18 Chapter 5 leaf topics are now mastered.", "第 5 章已认证通关！本章全部 18 个末级主题已掌握。"]
+    }
+  }
+}

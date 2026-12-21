@@ -1226,6 +1226,26 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 75%;
   top: 61%;
 }
+.ch5role-fmt {
+  left: 22%;
+  top: 40%;
+}
+.ch5role-proto {
+  left: 49%;
+  top: 26%;
+}
+.ch5role-db {
+  left: 74%;
+  top: 38%;
+}
+.ch5role-rpc {
+  left: 34%;
+  top: 61%;
+}
+.ch5role-wf {
+  left: 75%;
+  top: 61%;
+}
 .pin.scouted {
   background: #e1f2eb;
   color: var(--ink);

@@ -100,6 +100,55 @@ import {
   type SearchVectorConfig,
   type SecondaryConfig,
 } from "./ch4";
+import {
+  ch5CheckpointAnswers,
+  ch5LeafTopics,
+  ch5MissionCheckpoints,
+  ch5Missions,
+  ch5MissionTopics,
+  emptyCh5Deployments,
+  isValidDataflowDbConfig,
+  isValidFormatsJsonConfig,
+  isValidProtobufAvroConfig,
+  isValidServicesRpcConfig,
+  isValidWorkflowsEventsConfig,
+  qualifiesDataflowDb,
+  qualifiesFormatsJson,
+  qualifiesProtobufAvro,
+  qualifiesServicesRpc,
+  qualifiesWorkflowsEvents,
+  runCodecAudit,
+  type Ch5Deployments,
+  type Ch5MissionId,
+  type DataflowDbConfig,
+  type FormatsJsonConfig,
+  type ProtobufAvroConfig,
+  type ServicesRpcConfig,
+  type WorkflowsEventsConfig,
+} from "./ch5";
+import {
+  ch6ExtraCheckpointAnswers,
+  ch6ExtraLeafTopics,
+  ch6MissionCheckpoints,
+  ch6Missions,
+  ch6MissionTopics,
+  emptyCh6Deployments,
+  isValidLagGuaranteesConfig,
+  isValidLeaderlessConfig,
+  isValidLeaderOpsConfig,
+  isValidMultiLeaderConfig,
+  qualifiesLagGuarantees,
+  qualifiesLeaderless,
+  qualifiesLeaderOps,
+  qualifiesMultiLeader,
+  runReplicationAudit,
+  type Ch6Deployments,
+  type Ch6MissionId,
+  type LagGuaranteesConfig,
+  type LeaderlessConfig,
+  type LeaderOpsConfig,
+  type MultiLeaderConfig,
+} from "./ch6";
 
 export const topic = "sec_replication_ryw";
 export const policies = ["near", "primary", "wait", "position"] as const;
@@ -201,20 +250,24 @@ export function qualifies(report: Report) {
   return report.failures === 0 && report.p99 < 100 && report.leaderPercent <= 50;
 }
 
-export type PlayableIsland = 1 | 2 | 3 | 4 | 6;
-export const playableIslands: readonly PlayableIsland[] = [1, 2, 3, 4, 6];
+export type PlayableIsland = 1 | 2 | 3 | 4 | 5 | 6;
+export const playableIslands: readonly PlayableIsland[] = [1, 2, 3, 4, 5, 6];
 export const playableLeafTopics: readonly string[] = [
   ...ch1LeafTopics,
   ...ch2LeafTopics,
   ...ch3LeafTopics,
   ...ch4LeafTopics,
+  ...ch5LeafTopics,
   topic,
+  ...ch6ExtraLeafTopics,
 ];
 export const allCheckpointAnswers: Record<string, number> = {
   ...checkpointAnswers,
   ...ch2CheckpointAnswers,
   ...ch3CheckpointAnswers,
   ...ch4CheckpointAnswers,
+  ...ch5CheckpointAnswers,
+  ...ch6ExtraCheckpointAnswers,
 };
 
 export interface World {
@@ -249,6 +302,10 @@ export interface World {
   ch3SynthesisPassed: boolean;
   ch4Deployments: Ch4Deployments;
   ch4SynthesisPassed: boolean;
+  ch5Deployments: Ch5Deployments;
+  ch5SynthesisPassed: boolean;
+  ch6Deployments: Ch6Deployments;
+  ch6SynthesisPassed: boolean;
   decisionsSolved: number[];
 }
 
@@ -285,6 +342,10 @@ export function freshWorld(): World {
     ch3SynthesisPassed: false,
     ch4Deployments: emptyCh4Deployments(),
     ch4SynthesisPassed: false,
+    ch5Deployments: emptyCh5Deployments(),
+    ch5SynthesisPassed: false,
+    ch6Deployments: emptyCh6Deployments(),
+    ch6SynthesisPassed: false,
     decisionsSolved: [],
   };
 }
@@ -334,13 +395,58 @@ export function ch4Capacity(world: World) {
   return 1 + ch4DeployedCount(world) + (world.ch4SynthesisPassed ? 1 : 0);
 }
 
+export function ch5DeployedCount(world: World) {
+  return ch5Missions.filter((m) => world.ch5Deployments[m] !== null).length;
+}
+
+export function ch6DeployedCount(world: World) {
+  return (world.deployment !== null ? 1 : 0) + ch6Missions.filter((m) => world.ch6Deployments[m] !== null).length;
+}
+
 export function isChapterFinished(world: World, chapter: number) {
   if (chapter === 1) return world.ch1SynthesisPassed;
   if (chapter === 2) return world.ch2SynthesisPassed;
   if (chapter === 3) return world.ch3SynthesisPassed;
   if (chapter === 4) return world.ch4SynthesisPassed;
-  if (chapter === 6) return world.deployment !== null;
+  if (chapter === 5) return world.ch5SynthesisPassed;
+  if (chapter === 6) return world.ch6SynthesisPassed;
   return false;
+}
+
+export function chapterLearningStats(world: World, chapter: PlayableIsland) {
+  const topics =
+    chapter === 1
+      ? ch1LeafTopics
+      : chapter === 2
+        ? ch2LeafTopics
+        : chapter === 3
+          ? ch3LeafTopics
+          : chapter === 4
+            ? ch4LeafTopics
+            : chapter === 5
+              ? ch5LeafTopics
+              : [topic, ...ch6ExtraLeafTopics];
+  const mastered = topics.filter((id) => world.masteredTopics.includes(id)).length;
+  const pillarsDone =
+    chapter === 1
+      ? ch1DeployedCount(world)
+      : chapter === 2
+        ? ch2DeployedCount(world)
+        : chapter === 3
+          ? ch3DeployedCount(world)
+          : chapter === 4
+            ? ch4DeployedCount(world)
+            : chapter === 5
+              ? ch5DeployedCount(world)
+              : ch6DeployedCount(world);
+  const pillarsTotal = chapter === 1 ? 4 : 5;
+  return {
+    mastered,
+    totalTopics: topics.length,
+    pillarsDone,
+    pillarsTotal,
+    finished: isChapterFinished(world, chapter),
+  };
 }
 
 export function finishedChapters(world: World) {
@@ -443,6 +549,14 @@ export function ch3MissionCheckpointsComplete(world: World, mission: Ch3MissionI
 
 export function ch4MissionCheckpointsComplete(world: World, mission: Ch4MissionId) {
   return ch4MissionCheckpoints[mission].every((id) => world.ch1Checkpoints.includes(id));
+}
+
+export function ch5MissionCheckpointsComplete(world: World, mission: Ch5MissionId) {
+  return ch5MissionCheckpoints[mission].every((id) => world.ch1Checkpoints.includes(id));
+}
+
+export function ch6MissionCheckpointsComplete(world: World, mission: Ch6MissionId) {
+  return ch6MissionCheckpoints[mission].every((id) => world.ch1Checkpoints.includes(id));
 }
 
 export function recordCheckpoint(world: World, id: string, choice: number) {
@@ -637,6 +751,92 @@ export function completeCh4Synthesis(world: World) {
   return true;
 }
 
+export type Ch5MissionConfig =
+  | { mission: "formats_json"; config: FormatsJsonConfig }
+  | { mission: "protobuf_avro"; config: ProtobufAvroConfig }
+  | { mission: "dataflow_db"; config: DataflowDbConfig }
+  | { mission: "services_rpc"; config: ServicesRpcConfig }
+  | { mission: "workflows_events"; config: WorkflowsEventsConfig };
+
+export function deployCh5(world: World, payload: Ch5MissionConfig) {
+  if (!isDockedAt(world, 5)) return false;
+  if (!ch5MissionCheckpointsComplete(world, payload.mission)) return false;
+  const next: Ch5Deployments = { ...world.ch5Deployments };
+  if (payload.mission === "formats_json") {
+    if (!qualifiesFormatsJson(payload.config)) return false;
+    next.formats_json = { ...payload.config };
+  } else if (payload.mission === "protobuf_avro") {
+    if (!qualifiesProtobufAvro(payload.config)) return false;
+    next.protobuf_avro = { ...payload.config };
+  } else if (payload.mission === "dataflow_db") {
+    if (!qualifiesDataflowDb(payload.config)) return false;
+    next.dataflow_db = { ...payload.config };
+  } else if (payload.mission === "services_rpc") {
+    if (!qualifiesServicesRpc(payload.config)) return false;
+    next.services_rpc = { ...payload.config };
+  } else {
+    if (!qualifiesWorkflowsEvents(payload.config)) return false;
+    next.workflows_events = { ...payload.config };
+  }
+  world.ch5Deployments = next;
+  if (world.ch5SynthesisPassed && !runCodecAudit(world.ch5Deployments).passed) {
+    world.ch5SynthesisPassed = false;
+  }
+  markExplored(world, ch5MissionTopics[payload.mission]);
+  addUnique(world.masteredTopics, ch5MissionTopics[payload.mission]);
+  takeTurn(world);
+  return true;
+}
+
+export function completeCh5Synthesis(world: World) {
+  if (!isDockedAt(world, 5)) return false;
+  if (!runCodecAudit(world.ch5Deployments).passed) return false;
+  world.ch5SynthesisPassed = true;
+  takeTurn(world);
+  return true;
+}
+
+export type Ch6ExtraMissionConfig =
+  | { mission: "leader_ops"; config: LeaderOpsConfig }
+  | { mission: "lag_guarantees"; config: LagGuaranteesConfig }
+  | { mission: "multi_leader"; config: MultiLeaderConfig }
+  | { mission: "leaderless"; config: LeaderlessConfig };
+
+export function deployCh6Extra(world: World, payload: Ch6ExtraMissionConfig) {
+  if (!isDockedAt(world, 6)) return false;
+  if (!ch6MissionCheckpointsComplete(world, payload.mission)) return false;
+  const next: Ch6Deployments = { ...world.ch6Deployments };
+  if (payload.mission === "leader_ops") {
+    if (!qualifiesLeaderOps(payload.config)) return false;
+    next.leader_ops = { ...payload.config };
+  } else if (payload.mission === "lag_guarantees") {
+    if (!qualifiesLagGuarantees(payload.config)) return false;
+    next.lag_guarantees = { ...payload.config };
+  } else if (payload.mission === "multi_leader") {
+    if (!qualifiesMultiLeader(payload.config)) return false;
+    next.multi_leader = { ...payload.config };
+  } else {
+    if (!qualifiesLeaderless(payload.config)) return false;
+    next.leaderless = { ...payload.config };
+  }
+  world.ch6Deployments = next;
+  if (world.ch6SynthesisPassed && !runReplicationAudit(world.deployment !== null, world.ch6Deployments).passed) {
+    world.ch6SynthesisPassed = false;
+  }
+  markExplored(world, ch6MissionTopics[payload.mission]);
+  addUnique(world.masteredTopics, ch6MissionTopics[payload.mission]);
+  takeTurn(world);
+  return true;
+}
+
+export function completeCh6Synthesis(world: World) {
+  if (!isDockedAt(world, 6)) return false;
+  if (!runReplicationAudit(world.deployment !== null, world.ch6Deployments).passed) return false;
+  world.ch6SynthesisPassed = true;
+  takeTurn(world);
+  return true;
+}
+
 function validCh6Config(d: unknown): d is Config {
   const c = d as Config;
   return (
@@ -711,6 +911,10 @@ export function restore(raw: string): World {
   if (w.ch4Delivered === undefined) w.ch4Delivered = 0;
   if (w.ch4Deployments === undefined) w.ch4Deployments = emptyCh4Deployments();
   if (w.ch4SynthesisPassed === undefined) w.ch4SynthesisPassed = false;
+  if (w.ch5Deployments === undefined) w.ch5Deployments = emptyCh5Deployments();
+  if (w.ch5SynthesisPassed === undefined) w.ch5SynthesisPassed = false;
+  if (w.ch6Deployments === undefined) w.ch6Deployments = emptyCh6Deployments();
+  if (w.ch6SynthesisPassed === undefined) w.ch6SynthesisPassed = false;
   if (w.decisionsSolved === undefined) w.decisionsSolved = [];
 
   const d = w.deployment;
@@ -718,7 +922,9 @@ export function restore(raw: string): World {
   const ch2 = w.ch2Deployments;
   const ch3 = w.ch3Deployments;
   const ch4 = w.ch4Deployments;
-  const validIsland = (n: unknown): n is PlayableIsland => n === 1 || n === 2 || n === 3 || n === 4 || n === 6;
+  const ch5 = w.ch5Deployments;
+  const ch6 = w.ch6Deployments;
+  const validIsland = (n: unknown): n is PlayableIsland => n === 1 || n === 2 || n === 3 || n === 4 || n === 5 || n === 6;
   const uniqueStrings = (arr: unknown, allowed: readonly string[]) =>
     Array.isArray(arr) &&
     arr.every((x) => typeof x === "string" && allowed.includes(x)) &&
@@ -751,13 +957,16 @@ export function restore(raw: string): World {
     (w.sailingTo !== null && (w.voyage < 1 || w.voyage >= crossing)) ||
     (w.sailingTo === null &&
       ((w.location === 6 && w.voyage !== crossing) ||
-        ((w.location === 1 || w.location === 2 || w.location === 3 || w.location === 4) && w.voyage !== 0))) ||
+        ((w.location === 1 || w.location === 2 || w.location === 3 || w.location === 4 || w.location === 5) &&
+          w.voyage !== 0))) ||
     typeof w.prefaceSeen !== "boolean" ||
     typeof w.witnessed !== "boolean" ||
     typeof w.ch1SynthesisPassed !== "boolean" ||
     typeof w.ch2SynthesisPassed !== "boolean" ||
     typeof w.ch3SynthesisPassed !== "boolean" ||
     typeof w.ch4SynthesisPassed !== "boolean" ||
+    typeof w.ch5SynthesisPassed !== "boolean" ||
+    typeof w.ch6SynthesisPassed !== "boolean" ||
     !uniqueStrings(w.exploredTopics, playableLeafTopics) ||
     !uniqueStrings(w.masteredTopics, playableLeafTopics) ||
     !(w.masteredTopics as string[]).every((id) => (w.exploredTopics as string[]).includes(id)) ||
@@ -771,7 +980,11 @@ export function restore(raw: string): World {
     !ch3 ||
     typeof ch3 !== "object" ||
     !ch4 ||
-    typeof ch4 !== "object"
+    typeof ch4 !== "object" ||
+    !ch5 ||
+    typeof ch5 !== "object" ||
+    !ch6 ||
+    typeof ch6 !== "object"
   )
     throw new Error("Invalid voyage");
 
@@ -872,6 +1085,52 @@ export function restore(raw: string): World {
       throw new Error("Invalid voyage");
   }
   if (w.ch4SynthesisPassed && !runStorageAudit(ch4).passed) throw new Error("Invalid voyage");
+
+  if (ch5.formats_json !== null && (!isValidFormatsJsonConfig(ch5.formats_json) || !qualifiesFormatsJson(ch5.formats_json)))
+    throw new Error("Invalid voyage");
+  if (ch5.protobuf_avro !== null && (!isValidProtobufAvroConfig(ch5.protobuf_avro) || !qualifiesProtobufAvro(ch5.protobuf_avro)))
+    throw new Error("Invalid voyage");
+  if (ch5.dataflow_db !== null && (!isValidDataflowDbConfig(ch5.dataflow_db) || !qualifiesDataflowDb(ch5.dataflow_db)))
+    throw new Error("Invalid voyage");
+  if (ch5.services_rpc !== null && (!isValidServicesRpcConfig(ch5.services_rpc) || !qualifiesServicesRpc(ch5.services_rpc)))
+    throw new Error("Invalid voyage");
+  if (
+    ch5.workflows_events !== null &&
+    (!isValidWorkflowsEventsConfig(ch5.workflows_events) || !qualifiesWorkflowsEvents(ch5.workflows_events))
+  )
+    throw new Error("Invalid voyage");
+
+  for (const m of ch5Missions) {
+    const deployed = ch5[m] !== null;
+    const allMastered = ch5MissionTopics[m].every((id) => (w.masteredTopics as string[]).includes(id));
+    const anyMastered = ch5MissionTopics[m].some((id) => (w.masteredTopics as string[]).includes(id));
+    if (deployed !== allMastered || anyMastered !== allMastered) throw new Error("Invalid voyage");
+    if (deployed && !ch5MissionCheckpoints[m].every((id) => (w.ch1Checkpoints as string[]).includes(id)))
+      throw new Error("Invalid voyage");
+  }
+  if (w.ch5SynthesisPassed && !runCodecAudit(ch5).passed) throw new Error("Invalid voyage");
+
+  if (ch6.leader_ops !== null && (!isValidLeaderOpsConfig(ch6.leader_ops) || !qualifiesLeaderOps(ch6.leader_ops)))
+    throw new Error("Invalid voyage");
+  if (
+    ch6.lag_guarantees !== null &&
+    (!isValidLagGuaranteesConfig(ch6.lag_guarantees) || !qualifiesLagGuarantees(ch6.lag_guarantees))
+  )
+    throw new Error("Invalid voyage");
+  if (ch6.multi_leader !== null && (!isValidMultiLeaderConfig(ch6.multi_leader) || !qualifiesMultiLeader(ch6.multi_leader)))
+    throw new Error("Invalid voyage");
+  if (ch6.leaderless !== null && (!isValidLeaderlessConfig(ch6.leaderless) || !qualifiesLeaderless(ch6.leaderless)))
+    throw new Error("Invalid voyage");
+
+  for (const m of ch6Missions) {
+    const deployed = ch6[m] !== null;
+    const allMastered = ch6MissionTopics[m].every((id) => (w.masteredTopics as string[]).includes(id));
+    const anyMastered = ch6MissionTopics[m].some((id) => (w.masteredTopics as string[]).includes(id));
+    if (deployed !== allMastered || anyMastered !== allMastered) throw new Error("Invalid voyage");
+    if (deployed && !ch6MissionCheckpoints[m].every((id) => (w.ch1Checkpoints as string[]).includes(id)))
+      throw new Error("Invalid voyage");
+  }
+  if (w.ch6SynthesisPassed && !runReplicationAudit(d !== null, ch6).passed) throw new Error("Invalid voyage");
 
   return w as World;
 }
