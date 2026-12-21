@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -103,6 +103,31 @@ const {
   deployCh3,
   completeCh3Synthesis,
   ch3Capacity,
+  ch4LeafTopics,
+  ch4MissionTopics,
+  ch4Sidebars,
+  ch4Summary,
+  topicToCh4Tab,
+  initialLsm,
+  initialBtree,
+  initialSecondary,
+  initialColumnOlap,
+  initialSearchVector,
+  simulateLsm,
+  qualifiesLsm,
+  simulateBtree,
+  qualifiesBtree,
+  simulateSecondary,
+  qualifiesSecondary,
+  simulateColumnOlap,
+  qualifiesColumnOlap,
+  simulateSearchVector,
+  qualifiesSearchVector,
+  runStorageAudit,
+  deployCh4,
+  completeCh4Synthesis,
+  ch4Capacity,
+  takeTurn,
   isChapterFinished,
   finishedChapters,
   isIslandScouted,
@@ -149,6 +174,13 @@ test("bilingual index preserves nested and standalone leaves, summaries and side
   for (const id of ch3Leaves) assert.ok(topicToCh3Tab(id));
   for (const sb of ch3Sidebars) assert.ok(topicToCh3Tab(sb));
   assert.equal(topicToCh3Tab(ch3Summary), "synthesis");
+  // Every Chapter 4 leaf topic (21 total), sidebar (2), and summary maps cleanly.
+  const ch4Leaves = leaves.filter((row) => row[0] === 4).map((row) => row[2]);
+  assert.deepEqual(new Set(ch4Leaves), new Set(ch4LeafTopics));
+  assert.equal(ch4Leaves.length, 21);
+  for (const id of ch4Leaves) assert.ok(topicToCh4Tab(id));
+  for (const sb of ch4Sidebars) assert.ok(topicToCh4Tab(sb));
+  assert.equal(topicToCh4Tab(ch4Summary), "synthesis");
 });
 
 test("Figure 6-3 reproduces an old snapshot after acknowledgment, even if A catches up in transit", () => {
@@ -332,6 +364,56 @@ test("Chapter 3 deterministic simulators model relational/doc hybrid, locality, 
   assert.equal(runRegistryShowcase({ ...deps, dataframes: dGood }).passed, true);
 });
 
+test("Chapter 4 deterministic simulators model LSM/Bloom, B-Tree/WAL, covering/RAM, column/SIMD, and BM25/HNSW", () => {
+  // M1: LSM-Tree & Bloom filter
+  assert.equal(qualifiesLsm(initialLsm), false);
+  const lNoBloom = simulateLsm({ layout: "sstable_leveled", bloomFilter: false, missingKeyBurst: true });
+  assert.ok(lNoBloom.missingReadP99 >= 25);
+  const lGood = { layout: "sstable_leveled", bloomFilter: true, missingKeyBurst: true };
+  assert.equal(qualifiesLsm(lGood), true);
+  assert.deepEqual(simulateLsm(lGood), simulateLsm(lGood));
+
+  // M2: B-Tree vs LSM-Tree + crash safety
+  assert.equal(qualifiesBtree(initialBtree), false);
+  const bLsm = simulateBtree({ mode: "lsm_heavy_compaction", readHeavyMix: true, crashDrill: true });
+  assert.ok(bLsm.writeAmpX < 3 && !bLsm.tailPredictable);
+  const bGood = { mode: "btree_wal_cow", readHeavyMix: true, crashDrill: true };
+  assert.equal(qualifiesBtree(bGood), true);
+
+  // M3: Secondary / Covering index + In-Memory durability
+  assert.equal(qualifiesSecondary(initialSecondary), false);
+  const sCluster = simulateSecondary({ mode: "clustered_full_copy", hotDashboardQuery: true, persistWal: true });
+  assert.ok(sCluster.writeOverheadX > 2);
+  const sGood = { mode: "covering_plus_mem", hotDashboardQuery: true, persistWal: true };
+  assert.equal(qualifiesSecondary(sGood), true);
+
+  // M4: Column-Oriented Storage, RLE Compression & Vectorized SIMD
+  assert.equal(qualifiesColumnOlap(initialColumnOlap), false);
+  const cRow = simulateColumnOlap(initialColumnOlap);
+  const cGood = { mode: "cloud_col_sorted_vec", materializedCube: true, wideTableScan: true };
+  const cGoodRep = simulateColumnOlap(cGood);
+  assert.ok(cRow.scannedGb > 30 && cGoodRep.scannedGb <= 1.5 && cGoodRep.dashboardMs < 25);
+  assert.equal(qualifiesColumnOlap(cGood), true);
+
+  // M5: Full-Text BM25 + HNSW Vector ANN + Hybrid Reranking
+  assert.equal(qualifiesSearchVector(initialSearchVector), false);
+  const vInv = simulateSearchVector({ mode: "inverted_only", semanticQueries: true, rerankHybrid: false });
+  assert.ok(vInv.semanticRecallPct < 60);
+  const vGood = { mode: "hybrid_bm25_hnsw", semanticQueries: true, rerankHybrid: true };
+  assert.equal(qualifiesSearchVector(vGood), true);
+
+  // Synthesis Engine Audit
+  const deps = {
+    lsm_log: lGood,
+    btree_compare: bGood,
+    secondary_mem: sGood,
+    column_olap: cGood,
+    search_vector: null,
+  };
+  assert.equal(runStorageAudit(deps).passed, false);
+  assert.equal(runStorageAudit({ ...deps, search_vector: vGood }).passed, true);
+});
+
 test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and v1-to-v2 save migration work", () => {
   const world = freshWorld();
   assert.equal(world.version, 2);
@@ -385,9 +467,10 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(isChapterFinished(world, 1), true);
   assert.deepEqual(finishedChapters(world), [1]);
 
-  // Sail from Island 1 to Island 2 and complete Chapter 2 (15 leaf topics)
+  // Sail from Island 1 to Island 2 (instant 1-turn travel) and complete Chapter 2 (15 leaf topics)
+  const turnBeforeCh2 = world.seconds;
   assert.equal(startVoyage(world, 2), true);
-  advance(world, false);
+  assert.equal(world.seconds, turnBeforeCh2 + 1);
   assert.equal(isDockedAt(world, 2), true);
   assert.equal(deployCh2(world, { mission: "timelines", config: { mode: "hybrid_celeb", pushOnline: true, celebSpike: true } }), false);
   for (const [cpId, ans] of Object.entries(engine.ch2CheckpointAnswers)) {
@@ -403,9 +486,8 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(world.masteredTopics.length, 27);
   assert.deepEqual(finishedChapters(world), [1, 2]);
 
-  // Sail from Island 2 to Island 3 and complete Chapter 3 (19 leaf topics)
+  // Sail from Island 2 to Island 3 (1 turn) and complete Chapter 3 (19 leaf topics)
   assert.equal(startVoyage(world, 3), true);
-  advance(world, false);
   assert.equal(isDockedAt(world, 3), true);
   assert.equal(
     deployCh3(world, { mission: "relational_doc", config: { mode: "hybrid_rel_json", starWarehouse: true, manyToManyLoad: true } }),
@@ -445,37 +527,82 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(world.masteredTopics.length, 46);
   assert.deepEqual(finishedChapters(world), [1, 2, 3]);
 
-  // Field-note island scout badge persistence (e.g., Island 4 Captain's Decision)
-  assert.equal(isIslandScouted(world, 4), false);
-  assert.equal(recordIslandDecision(world, 4, 1), false);
-  assert.equal(isIslandScouted(world, 4), false);
-  assert.equal(recordIslandDecision(world, 4, 2), true);
-  assert.equal(isIslandScouted(world, 4), true);
+  // Sail from Island 3 to Island 4 (1 turn) and complete Chapter 4 (21 leaf topics)
+  assert.equal(startVoyage(world, 4), true);
+  assert.equal(isDockedAt(world, 4), true);
+  assert.equal(
+    deployCh4(world, { mission: "lsm_log", config: { layout: "sstable_leveled", bloomFilter: true, missingKeyBurst: true } }),
+    false,
+  );
+  for (const [cpId, ans] of Object.entries(engine.ch4CheckpointAnswers)) {
+    assert.equal(recordCheckpoint(world, cpId, ans), true);
+  }
+  assert.equal(
+    deployCh4(world, { mission: "lsm_log", config: { layout: "sstable_leveled", bloomFilter: true, missingKeyBurst: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh4(world, { mission: "btree_compare", config: { mode: "btree_wal_cow", readHeavyMix: true, crashDrill: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh4(world, { mission: "secondary_mem", config: { mode: "covering_plus_mem", hotDashboardQuery: true, persistWal: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh4(world, {
+      mission: "column_olap",
+      config: { mode: "cloud_col_sorted_vec", materializedCube: true, wideTableScan: true },
+    }),
+    true,
+  );
+  assert.equal(
+    deployCh4(world, { mission: "search_vector", config: { mode: "hybrid_bm25_hnsw", semanticQueries: true, rerankHybrid: true } }),
+    true,
+  );
+  assert.equal(completeCh4Synthesis(world), true);
+  assert.equal(ch4Capacity(world), 7);
+  assert.equal(world.masteredTopics.length, 67);
+  assert.deepEqual(finishedChapters(world), [1, 2, 3, 4]);
 
-  // Sail from Island 3 to Island 6 and complete Chapter 6
+  // Field-note island scout badge persistence (Island 5 Captain's Decision)
+  assert.equal(isIslandScouted(world, 5), false);
+  assert.equal(recordIslandDecision(world, 5, 2), false);
+  assert.equal(isIslandScouted(world, 5), false);
+  assert.equal(recordIslandDecision(world, 5, 1), true);
+  assert.equal(isIslandScouted(world, 5), true);
+
+  // Manual turn step updates queues deterministically
+  const prevTurn = world.seconds;
+  takeTurn(world);
+  assert.equal(world.seconds, prevTurn + 1);
+
+  // Sail from Island 4 to Island 6 (1 turn) and complete Chapter 6
   assert.equal(startVoyage(world, 6), true);
-  assert.equal(deploy(world, byPosition), false);
-  advance(world, false);
   assert.equal(isDockedAt(world, 6), true);
   assert.equal(deploy(world, byPosition), false);
   markExplored(world, [engine.topic]);
   world.witnessed = true;
   assert.equal(deploy(world, initial), false);
   assert.equal(deploy(world, byPosition), true);
-  assert.equal(world.masteredTopics.length, 47);
-  assert.deepEqual(finishedChapters(world), [1, 2, 3, 6]);
+  assert.equal(world.masteredTopics.length, 68);
+  assert.deepEqual(finishedChapters(world), [1, 2, 3, 4, 6]);
 
   // Round-trip v2 save & reject tampered v2 saves
   world.speed = 0;
   const restored = restore(JSON.stringify(world));
   advance(restored, false);
   assert.deepEqual(restored, world);
-  // Older v2 save without Chapter 3 / decisionsSolved fields backfills cleanly
+  // Older v2 save without Chapter 3-4 / decisionsSolved fields backfills cleanly
   const legacyV2 = structuredClone(freshWorld());
   delete legacyV2.ch3Backlog;
   delete legacyV2.ch3Delivered;
   delete legacyV2.ch3Deployments;
   delete legacyV2.ch3SynthesisPassed;
+  delete legacyV2.ch4Backlog;
+  delete legacyV2.ch4Delivered;
+  delete legacyV2.ch4Deployments;
+  delete legacyV2.ch4SynthesisPassed;
   delete legacyV2.decisionsSolved;
   assert.deepEqual(restore(JSON.stringify(legacyV2)), freshWorld());
   for (const broken of [
@@ -534,7 +661,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     labels = resource("labels"),
     ch1 = resource("ch1"),
     ch2 = resource("ch2"),
-    ch3 = resource("ch3");
+    ch3 = resource("ch3"),
+    ch4 = resource("ch4");
   const { entries } = resource("catalog");
   const bilingual = (pair) => assert.ok(pair?.length === 2 && pair.every((text) => text?.trim()));
   for (const [chapter, level, id, en] of entries) {
@@ -599,4 +727,18 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
   }
   bilingual(ch3.common.scoutBadge);
   bilingual(ch3.common.scoutHint);
+  for (const [id, cp] of Object.entries(ch4.checkpoints)) {
+    assert.equal(cp.length, 10, "Ch4 checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch4 checkpoint: " + id);
+  }
+  for (const [k, pair] of Object.entries(ch4.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(ch4MissionTopics)) {
+    bilingual(ch4.tabs[m]);
+    bilingual(ch4.missions[m].title);
+    bilingual(ch4.missions[m].brief);
+  }
 });

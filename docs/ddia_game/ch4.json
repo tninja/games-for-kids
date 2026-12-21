@@ -1,0 +1,397 @@
+{
+  "harbor": {
+    "name": ["Index Isle", "索引岛"],
+    "tag": ["Chapter 4 · Index Isle", "第 4 章 · 索引岛"],
+    "title": ["How Storage Engines Write and Find Data", "揭开存储引擎写入与检索的底层机制"],
+    "doneTitle": ["Index Isle Passed Storage Engine Audit", "索引岛已通过存储引擎联合评审"],
+    "brief": [
+      "What actually happens on disk and in memory when a database stores and queries records? Experiment with LSM-Trees & Bloom filters, B-Trees & WAL, covering & in-memory indexes, column compression & vectorization, and full-text + vector search.",
+      "数据库写入和查询时，磁盘与内存里究竟发生了什么？在索引岛依次动手比较 LSM-Tree 与布隆过滤器、B 树与 WAL、覆盖索引与内存引擎、列式压缩与向量化执行，以及全文检索与向量搜索。"
+    ],
+    "doneBrief": [
+      "All five storage and indexing pillars are certified! Travel freely to any other island to review or continue the voyage.",
+      "五大存储与索引引擎支柱已全部通过联合评审！随时可以前往其他岛屿继续学习或复盘。"
+    ],
+    "clue": [
+      "Tap the five Index Isle vaults to see how your deployed storage engines handle writes, crashes, hot lookups, analytics scans, and hybrid search.",
+      "点击索引岛的五处存储站，查看当前部署的引擎如何处理高频写入、崩溃恢复、热表查询、分析扫描与混合搜索。"
+    ],
+    "economy": [
+      "Turn-based port throughput: 1 crate/turn initially, +1/turn per deployed engine (5 total), and +1/turn after certification (up to 7/turn).",
+      "回合制吞吐模型：初始每回合处理 1 单，每部署一项引擎提升 1 单/回合（共 5 项），通过评审后再加 1 单/回合（最高 7 单/回合）。"
+    ],
+    "openWorkbench": ["Open Chapter 4 workbench", "进入第 4 章工作台"],
+    "enterHarbor": ["Inspect Index Isle harbor", "进入索引岛港口"],
+    "sailTo4": ["Sail to Index Isle (Ch. 4)", "前往索引岛（第 4 章）"],
+    "roles": {
+      "lsm": [
+        "Append Wharf · LSM & SSTables",
+        "追加码头 · LSM 与 SSTable",
+        "Buffers writes in a sorted MemTable + WAL, flushes immutable SSTables, and uses Bloom filters and leveled compaction.",
+        "用有序 MemTable 与 WAL 承接高速写入，刷盘为不可变 SSTable，并配合布隆过滤器与分层合并控制读放大与空间。"
+      ],
+      "btree": [
+        "Page Vault · B-Trees & WAL",
+        "页式金库 · B 树与 WAL",
+        "Overwrites fixed-size pages in place with a Write-Ahead Log for crash recovery and predictable point/range read latency.",
+        "在磁盘上按固定大小页就地更新，依靠预写日志（WAL）保障页分裂崩溃恢复，提供稳定的低延迟读取。"
+      ],
+      "sec": [
+        "Fast Counter · Covering & Memory",
+        "快查柜台 · 覆盖索引与内存",
+        "Serves hot lookups straight from a composite covering index and durable in-memory cache without random heap hops.",
+        "利用多列覆盖索引与带持久日志的内存引擎直接返回热点查询，避免随机回表开销。"
+      ],
+      "col": [
+        "Column Silo · OLAP & Vectorized",
+        "列式粮仓 · 列压缩与向量化",
+        "Stores sorted columns in cloud object storage with RLE compression, SIMD vectorization, and materialized rollups.",
+        "在云对象存储中按列排序并做游程压缩，结合 SIMD 向量化执行与物化视图，把全表扫描压缩到数百毫秒。"
+      ],
+      "vec": [
+        "Search Tower · Full-Text & Vector",
+        "检索灯塔 · 全文与向量索引",
+        "Combines BM25 inverted indexes, R-Tree geo filters, and HNSW vector ANN search for exact and semantic queries.",
+        "融合 BM25 倒排索引、R 树地理过滤与 HNSW 近似最近邻向量索引，同时兼顾关键词精确匹配与语义相似召回。"
+      ]
+    }
+  },
+  "tabs": {
+    "lsm_log": ["1. LSM & Bloom", "1. LSM 与布隆"],
+    "btree_compare": ["2. B-Tree vs LSM", "2. B 树与对比"],
+    "secondary_mem": ["3. Indexes & RAM", "3. 覆盖与内存"],
+    "column_olap": ["4. Column & SIMD", "4. 列存与向量化"],
+    "search_vector": ["5. Text & Vector", "5. 全文与向量"],
+    "synthesis": ["★ Engine Audit", "★ 引擎评审"]
+  },
+  "common": {
+    "workbenchTitle": ["Chapter 4 · Index Isle Storage Workbench", "第 4 章 · 索引岛存储引擎工作台"],
+    "deployMission": ["Deploy to Index Isle", "部署到索引岛"],
+    "returnToDeploy": ["Travel to Index Isle to deploy (1 turn)", "前往索引岛并部署（1 回合）"],
+    "passMission": ["All targets met! Deploy this storage engine to Index Isle and master its Chapter 4 topics.", "指标全部达标！部署到索引岛即可掌握本关对应的第 4 章主题。"],
+    "previewMission": ["All targets met. Travel to Index Isle (1 turn) to deploy it.", "指标已达标，前往索引岛（1 回合）即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Index Isle” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到索引岛」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Travel to Index Isle” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往索引岛并部署」即可 1 回合停靠并部署 →"],
+    "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 storage engines can be audited together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项引擎后再做联合评审 ↓"],
+    "guideSynthReady": ["All 5 engines passed the audit! Click “Certify Index Isle” to complete Chapter 4 →", "5 项存储与索引引擎全部通过评审！点击右侧高亮按钮认证第 4 章通关 →"],
+    "guideSynthDone": ["Chapter 4 is certified! Sail to Replication Isle (Ch. 6) or review any chapter →", "第 4 章已认证通关！可前往第 6 章复制岛或复盘其他章节 →"]
+  },
+  "checkpoints": {
+    "cp4_sstable_memtable": [
+      "Log-Structured Storage: Why does an LSM-Tree buffer incoming writes in a sorted in-memory MemTable (backed by a WAL) before flushing SSTables?",
+      "日志结构存储：为什么 LSM-Tree 要先在内存的有序 MemTable（配合 WAL）里缓冲写入，再刷盘成 SSTable？",
+      "It turns random writes into fast sequential flushes, supports range scans on sorted keys, and stays crash-safe via the WAL",
+      "能把随机写转为高速顺序刷盘，按键有序以支持范围扫描，并通过 WAL 保障崩溃不丢数据",
+      "Because disks cannot store unsorted bytes unless an in-memory tree compresses them first",
+      "因为磁盘在没有内存树预压缩之前根本无法存储无序字节",
+      "Correct! Sorted SSTable segments allow efficient mergesort compaction and sparse in-memory indexes.",
+      "判断正确！有序 SSTable 让后台归并合并变得高效，并且只需稀疏内存索引就能定位键范围。",
+      "Disks can store any bytes; the MemTable + WAL exists to keep writes sequential, sorted for range queries, and crash-durable.",
+      "磁盘可以存任何字节；MemTable 加 WAL 的核心目的是顺序高效写入、支持范围查询并保证崩溃恢复。"
+    ],
+    "cp4_bloom_missing": [
+      "Bloom Filters: In an LSM-Tree, looking up a key that does not exist in the database can be slow. Why?",
+      "布隆过滤器：在 LSM-Tree 中，查询一个“根本不存在”的键往往很慢，原因是什么？",
+      "Because LSM-Trees must lock the entire database globally before returning null",
+      "因为 LSM-Tree 在返回空值前必须对整个数据库加全局排他锁",
+      "Without a Bloom filter, the engine must check the MemTable and every SSTable segment down to the oldest level before knowing the key is absent",
+      "没有布隆过滤器时，引擎必须从 MemTable 一直查到最旧层级的每个 SSTable 才能确认键不存在",
+      "Without a Bloom filter, a missing key triggers disk checks across every level; a Bloom filter rejects absent keys in memory with zero false negatives.",
+      "没有布隆过滤器时，不存在的键会穿透所有层级；布隆过滤器可在内存中直接排除不存在的键（无假阴性）。",
+      "Correct! A tiny in-memory Bloom filter saves expensive disk reads on missing keys.",
+      "判断正确！极小的内存布隆过滤器就能拦截绝大多数不存在键的磁盘查询。"
+    ],
+    "cp4_btree_wal": [
+      "B-Tree Reliability: Why must a B-Tree record every page modification to a Write-Ahead Log (WAL) before overwriting pages in place?",
+      "B 树可靠性：为什么 B 树在就地覆写磁盘页之前，必须先把变更记录到预写日志（WAL）？",
+      "If power fails midway through a page split, the WAL lets the database recover a consistent tree instead of leaving dangling pointers",
+      "若在页分裂写盘中途断电，WAL 能让数据库恢复出一致的 B 树，避免留下悬空指针或损坏页",
+      "Because B-Tree pages are read-only and can never be modified on disk",
+      "因为 B 树页是只读的，永远不能在磁盘上修改",
+      "Correct! In-place overwrites (and copy-on-write alternatives like LMDB) solve crash consistency across multi-page splits.",
+      "判断正确！就地覆写配合 WAL（或像 LMDB 那样用写时复制）才能保证多页分裂时崩溃仍保持一致。",
+      "B-Trees do overwrite fixed-size pages in place; the WAL exists precisely to make those overwrites crash-safe.",
+      "B 树恰恰是在固定页上就地更新的，WAL 正是为了让这种就地更新在断电崩溃后可安全恢复。"
+    ],
+    "cp4_btree_vs_lsm": [
+      "B-Trees vs LSM-Trees: As a rule of thumb, what is a key trade-off between B-Trees and LSM-Trees?",
+      "B 树与 LSM 树对比：作为经验法则，两者的核心权衡是什么？",
+      "B-Trees always use less disk space and have higher write throughput than LSM-Trees",
+      "B 树总是比 LSM 树占用更少磁盘空间，且写入吞吐永远更高",
+      "LSM-Trees usually win on write throughput and disk compression, while B-Trees tend to give faster, more predictable reads and a single location per key for locks",
+      "LSM 树通常写入吞吐更高、磁盘占用更省，而 B 树往往读取更快更稳，且每个键位置唯一便于加事务锁",
+      "In practice, LSM-Trees compress better and sustain higher write rates, whereas B-Trees shine on predictable reads and transaction locking.",
+      "实际上 LSM 树压缩更好、持续写入吞吐更高；而 B 树读取更稳定、无后台合并抖动，且单键单位置便于加锁。",
+      "Correct! Understanding read tail latency, write amplification, and space usage helps you pick the right engine.",
+      "判断正确！理解读尾延迟、写放大与空间占用，就能按负载选出合适的存储引擎。"
+    ],
+    "cp4_concat_index": [
+      "Multicolumn Indexes: You create a concatenated B-Tree index on (port_id, status). Which query can use this index efficiently?",
+      "多列索引：你在 (port_id, status) 上建了联合 B 树索引。哪类查询能高效走这个索引？",
+      "Filtering by port_id alone, or by both port_id and status—but not by status alone",
+      "仅按 port_id 过滤，或同时按 port_id 和 status 过滤——但无法高效支持仅按 status 过滤",
+      "Only queries that filter by status alone without mentioning port_id",
+      "只能支持仅按 status 过滤、不提 port_id 的查询",
+      "Correct! Just like a paper phone book sorted by (surname, given name), the leading column must be constrained first.",
+      "判断正确！就像按（姓、名）排序的电话簿，必须先限定前导列才能走有序索引。",
+      "Because keys are sorted by port_id first, status values are scattered across all ports unless port_id is specified.",
+      "因为索引先按 port_id 排序，不指定 port_id 时同一个 status 分散在各处，无法直接区间扫描。"
+    ],
+    "cp4_inmemory_speed": [
+      "In-Memory Databases: Why can an in-memory database outperform a disk-based database even when the entire disk dataset fits in OS page cache?",
+      "内存数据库：即使磁盘数据库的热数据已全部缓存在操作系统页缓存中，为什么内存数据库仍常更快？",
+      "Because in-memory databases skip ACID durability and never write anything to disk",
+      "因为内存数据库永远不写任何持久化日志，完全放弃恢复能力",
+      "They avoid the CPU overhead of encoding internal data structures into disk-friendly page formats and enable specialized structures like priority queues or sets",
+      "它们省去了把内存数据结构编码/解码为磁盘页格式的 CPU 开销，并能提供队列、集合等专用数据结构",
+      "Many in-memory databases (like Redis/VoltDB) do write append-only logs or snapshots; their speed edge comes from avoiding disk-format serialization.",
+      "不少内存库（如 Redis/VoltDB）也会写追加日志或快照；真正的速度优势在于省去磁盘格式编解码开销。",
+      "Correct! Avoiding disk-format serialization overhead is the real reason in-memory engines feel so fast.",
+      "判断正确！避免磁盘页格式序列化与反序列化，才是内存引擎快人一步的根本原因。"
+    ],
+    "cp4_column_rle": [
+      "Column Compression: Why does choosing a good sort order (e.g., sorting by date_key, product_id) supercharge column-oriented storage?",
+      "列压缩与排序：为什么在列式存储中选好排序键（如按 date_key、product_id 排序）能大幅提升压缩率？",
+      "Sorting groups identical values together into long runs, allowing run-length encoding and bitmap compression to shrink columns dramatically",
+      "排序让相同值连续聚集在一起，使游程编码（RLE）和位图压缩能把列体积大幅压小",
+      "Sorting makes single-row random updates in place instant on cloud object storage",
+      "排序能让云对象存储上的单行随机就地更新变成瞬间完成",
+      "Correct! Sorted columns compress tightly and let queries skip irrelevant row groups via min/max metadata.",
+      "判断正确！排序列压缩极紧，还能借助最小/最大值元数据直接跳过无关数据块。",
+      "Object storage files like Parquet are immutable; sorting is for compression and block skipping, while writes batch through an LSM-like layer.",
+      "Parquet 等对象存储文件是不可变的；排序是为了压缩与块裁剪，写入则通常先走类 LSM 批量合并。"
+    ],
+    "cp4_vectorized_cpu": [
+      "Analytical Query Execution: Once column storage cuts disk reads by 40×, why do modern OLAP engines add vectorized execution or JIT compilation?",
+      "分析查询执行：列式存储把磁盘读取削减 40 倍后，现代 OLAP 引擎为何还要引入向量化执行或 JIT 编译？",
+      "To convert columnar files back into JSON rows for easier debugging",
+      "为了把列式文件重新转成 JSON 行，方便人工调试",
+      "To process tight batches of column values in CPU cache/SIMD registers and eliminate per-row virtual function and branch overhead",
+      "在 CPU 缓存和 SIMD 寄存器中按紧致列批次处理数据，消除逐行解释执行的虚函数与分支开销",
+      "Converting to JSON would add massive CPU overhead; vectorization keeps data in compact typed arrays.",
+      "转成 JSON 会带来巨大 CPU 开销；向量化恰恰是保持紧凑定长数组以压榨 CPU 吞吐。",
+      "Correct! Columnar I/O plus vectorized/compiled execution removes both the disk bottleneck and the CPU bottleneck.",
+      "判断正确！列式减 I/O + 向量化/编译减 CPU，双管齐下才成就现代分析引擎的高速扫描。"
+    ],
+    "cp4_inverted_index": [
+      "Full-Text Search: How does a full-text engine like Lucene quickly find all shipping notes containing multiple keywords plus typo tolerance?",
+      "全文检索：像 Lucene 这样的全文搜索引擎，如何快速找出同时包含多个关键词且允许拼写误差的航运记录？",
+      "By maintaining an inverted index (term → document posting lists) plus finite-state automata for fuzzy edit-distance matches",
+      "维护倒排索引（词项 → 文档倒排表），并借助有限状态自动机支持模糊编辑距离匹配",
+      "By scanning every row sequentially with SQL LIKE '%word%' across the primary B-Tree",
+      "在主键 B 树上逐行执行 SQL LIKE '%word%' 顺序扫描",
+      "Correct! Inverted indexes (stored as immutable LSM-like segments in Lucene) power fast multi-term and fuzzy search.",
+      "判断正确！倒排索引（在 Lucene 中同样以类 LSM 不可变分段存储）支撑了高效的多词与模糊检索。",
+      "SQL LIKE with a leading wildcard cannot use a standard B-Tree and degrades into a full table scan.",
+      "带前导通配符的 SQL LIKE 无法利用普通 B 树，会退化为昂贵的全表扫描。"
+    ],
+    "cp4_vector_ann": [
+      "Vector Embeddings: Why do semantic search databases use ANN indexes (such as HNSW or DiskANN) instead of exact brute-force scans or standard B-Trees?",
+      "向量嵌入检索：为什么语义搜索数据库使用 HNSW、DiskANN 等近似最近邻（ANN）索引，而不用暴力精确扫描或普通 B 树？",
+      "Because vector databases cannot compute cosine similarity on floating-point numbers",
+      "因为向量数据库无法对浮点数计算余弦相似度",
+      "Standard B-Trees fail in high dimensions and brute-force scans compare every vector; ANN navigates a proximity graph to find near-optimal matches in milliseconds",
+      "普通 B 树在高维空间失效，暴力扫描要逐一比对全部向量；ANN 通过邻近图在毫秒内以极高召回率找到最相似结果",
+      "Vector databases compute cosine/dot-product distances constantly—the challenge is avoiding checking millions of vectors per query.",
+      "向量库正是在不断计算余弦/点积相似度——真正的难题是避免每次查询都比对数百万条向量。",
+      "Correct! Combining ANN vector recall with BM25 lexical search and reranking delivers both semantic understanding and exact matches.",
+      "判断正确！把 ANN 向量语义召回与 BM25 词法精确检索做混合重排，能兼顾语义与精确匹配。"
+    ]
+  },
+  "diagrams": {
+    "memtable": ["MemTable + WAL", "有序 MemTable + WAL"],
+    "sstable": ["Immutable SSTables", "不可变 SSTable 分层"],
+    "bloom": ["Bloom Filter", "布隆过滤器"],
+    "btreePage": ["B-Tree Pages", "固定大小 B 树页"],
+    "walLog": ["Crash WAL", "预写日志 WAL"],
+    "secIndex": ["Secondary Index", "多列/覆盖索引"],
+    "heapFile": ["Heap File", "堆文件回表"],
+    "memCache": ["In-Memory Engine", "内存热引擎"],
+    "colStore": ["Sorted Column Store", "排序列存 + RLE"],
+    "simd": ["Vectorized SIMD", "向量化/JIT 执行"],
+    "cube": ["Materialized Cube", "物化汇总视图"],
+    "inverted": ["BM25 Inverted Index", "BM25 倒排索引"],
+    "hnsw": ["HNSW Vector ANN", "HNSW 向量近邻图"],
+    "rerank": ["Hybrid Rerank", "混合重排结果"]
+  },
+  "missions": {
+    "lsm_log": {
+      "title": ["Log-Structured Storage, SSTables & Bloom Filters", "日志结构存储、SSTable 与布隆过滤器"],
+      "source": ["Chapter 4  /  OLTP Storage  /  Log-Structured Storage & Embedded Engines", "第 4 章  /  OLTP 存储  /  日志结构存储与嵌入式引擎"],
+      "brief": [
+        "High-velocity cargo telemetry arrives nonstop, while inspectors frequently look up tracking IDs that do not exist yet and scan key ranges. Compare append-only hash logs, size-tiered SSTables, and leveled LSM compaction with Bloom filters.",
+        "高并发货箱遥测持续涌入，同时稽核员既要做键范围扫描，又频繁查询尚不存在的运单号。对比纯追加哈希日志、分级合并 SSTable 与分层合并 LSM-Tree + 布隆过滤器。"
+      ],
+      "targets": ["Target · Write ≥ 25k/s, Missing-key P99 < 25 ms, Space amp ≤ 1.4×, Range scan = Yes (under missing-key burst)", "目标 · 写入 ≥ 25k/s，空键查询 P99 < 25 ms，空间放大 ≤ 1.4×，支持范围扫描（开启空键查询风暴）"],
+      "assumptions": ["Simulated 1,000-lookup deterministic workload. Hash indexes keep all keys in RAM and cannot scan ranges; size-tiered compaction leaves more overlapping segments; leveled compaction + Bloom filters bound both space and missing-key latency.", "基于 1,000 次确定性查询模拟。哈希索引需全量键驻留内存且不支持范围扫描；分级合并重叠段更多导致空间放大偏高；分层合并配布隆过滤器可同时压低空间与空键延迟。"],
+      "metrics": {
+        "writeThroughputK": ["Write throughput", "写入吞吐"],
+        "missingReadP99": ["Missing-key P99", "空键查 P99"],
+        "spaceAmpX": ["Space amplification", "空间放大"],
+        "rangeScanOk": ["Range scan", "支持范围扫描"]
+      },
+      "controls": {
+        "layout": ["Log-structured layout", "日志存储布局"],
+        "layout_append_hash": ["Append log + Hash index (Bitcask-style)", "追加日志 + 哈希索引（Bitcask 风格）"],
+        "layout_append_hash_info": ["Fast point lookups & writes, but cannot do sorted range scans and bloats space.", "点查与写入很快，但不支持有序范围扫描且旧段空间放大高。"],
+        "layout_sstable_size_tiered": ["LSM-Tree · Size-tiered compaction", "LSM-Tree · 大小分级合并"],
+        "layout_sstable_size_tiered_info": ["Very high write throughput, but multiple overlapping SSTables keep space amp > 2×.", "写入吞吐极高，但多个重叠 SSTable 导致空间放大超过 2 倍。"],
+        "layout_sstable_leveled": ["LSM-Tree · Leveled compaction (RocksDB-style)", "LSM-Tree · 分层合并（RocksDB 风格）"],
+        "layout_sstable_leveled_info": ["Non-overlapping sorted levels bound space amplification and keep range scans crisp.", "每层键范围互不重叠，严格压低空间放大并保持高效范围扫描。"],
+        "bloomFilter": ["Enable per-SSTable Bloom filters", "为每层 SSTable 开启布隆过滤器"],
+        "missingKeyBurst": ["Workload: 60% missing-key lookups + range scans", "负载：60% 不存在键查询 + 范围扫描"]
+      },
+      "advice": {
+        "enableBurst": ["Enable the missing-key & range-scan workload to verify real LSM stress.", "请开启「60% 不存在键查询 + 范围扫描」负载，验证真实压力下的表现。"],
+        "hashNoRange": ["A hash index cannot scan key ranges efficiently. Switch to sorted SSTables (leveled LSM).", "哈希索引无法高效扫描键范围。请切换为有序 SSTable（分层合并 LSM）。"],
+        "spaceHigh": ["Size-tiered compaction leaves > 2× space amplification. Switch to Leveled compaction.", "大小分级合并的空间放大超过 2 倍。请切换到分层合并以收紧空间。"],
+        "needBloom": ["Missing keys are scanning every SSTable level! Enable Bloom filters to reject absent keys in memory.", "不存在的键穿透了全部 SSTable 层级！请开启布隆过滤器在内存中直接拦截。"]
+      }
+    },
+    "btree_compare": {
+      "title": ["B-Trees, WAL Recovery & B-Tree vs LSM-Tree", "B 树、WAL 崩溃恢复与 B 树/LSM 对比"],
+      "source": ["Chapter 4  /  B-Trees & Comparing B-Trees and LSM-Trees (+ SSD Sidebar)", "第 4 章  /  B 树、B 树与 LSM 树对比（含 SSD 顺序/随机写侧栏）"],
+      "brief": [
+        "The billing ledger serves 85% point/range reads with strict row-level locks—and must survive sudden power loss mid-page-split. Toggle the workload to see when LSM wins writes vs when a WAL-protected B-Tree wins predictable reads.",
+        "账单总账承受 85% 点查/范围读和严格单键事务锁，且必须在页分裂写盘中途断电后无损恢复。切换负载可直观对比何时 LSM 胜出、何时带 WAL 的 B 树更稳。"
+      ],
+      "targets": ["Target · Read P99 < 15 ms, Write amp ≤ 4×, Crash-safe = Yes, Predictable tail = Yes (read-heavy + crash drill)", "目标 · 读 P99 < 15 ms，写放大 ≤ 4×，崩溃安全 = 是，尾延迟稳定 = 是（读多写少 + 断电演练）"],
+      "assumptions": ["Simulated 1,000-read deterministic workload. Unchecked read-heavy mix demonstrates LSM's low write amp; under read-heavy mix + power-loss drill, B-Tree + WAL avoids compaction read spikes and prevents page-split corruption.", "基于 1,000 次读取模拟。关闭读多写少负载可观察 LSM 的低写放大优势；开启读多写少与断电演练后，带 WAL 的 B 树既避开合并读抖动，又保障页分裂崩溃可恢复。"],
+      "metrics": {
+        "readP99Ms": ["Read P99", "读取 P99"],
+        "writeAmpX": ["Write amp", "写入放大"],
+        "crashSafe": ["Crash-safe", "崩溃可恢复"],
+        "tailPredictable": ["Predictable tail", "尾延迟稳定"]
+      },
+      "controls": {
+        "mode": ["OLTP engine strategy", "OLTP 存储引擎策略"],
+        "mode_btree_no_wal": ["B-Tree (in-place pages, no WAL)", "B 树（就地覆写，无 WAL）"],
+        "mode_btree_no_wal_info": ["Fast reads, but a crash during page split corrupts pointers on disk.", "读取很快，但页分裂中途断电会直接损坏磁盘指针。"],
+        "mode_lsm_heavy_compaction": ["LSM-Tree under heavy compaction", "后台高频合并的 LSM-Tree"],
+        "mode_lsm_heavy_compaction_info": ["Lowest write amp, yet background compaction causes read P99 spikes.", "写入放大最低，但后台归并抢占 I/O 会拖高读尾延迟。"],
+        "mode_btree_wal_cow": ["B-Tree + WAL (crash-safe pages)", "B 树 + 预写日志 WAL"],
+        "mode_btree_wal_cow_info": ["Each key lives in one place for locking; WAL guarantees clean crash recovery and steady reads.", "每键位置唯一便于加锁，WAL 保障断电无损恢复且读取稳定。"],
+        "readHeavyMix": ["Workload: 85% reads + row-level locks", "负载：85% 读取 + 行级事务锁"],
+        "crashDrill": ["Fault: sudden power loss during page split", "演练：页分裂写盘中途突然断电"]
+      },
+      "advice": {
+        "enableDrill": ["Enable both the read-heavy workload and the crash drill to verify production resilience.", "请同时开启「85% 读取负载」与「页分裂断电演练」，检验真实生产要求。"],
+        "noWalUnsafe": ["Power loss during a B-Tree page split corrupted the tree! Switch to B-Tree + WAL.", "页分裂中途断电导致无 WAL 的 B 树损坏！请切换为 B 树 + WAL。"],
+        "lsmTail": ["Background compaction spiked read P99 on this read-heavy ledger. Switch to B-Tree + WAL.", "在读多写少账本上，LSM 后台合并导致读 P99 飙升。请换用 B 树 + WAL。"]
+      }
+    },
+    "secondary_mem": {
+      "title": ["Multicolumn, Covering Indexes & In-Memory Engines", "多列索引、覆盖索引与内存数据库"],
+      "source": ["Chapter 4  /  Multicolumn Indexes, Index Values & In-Memory Storage", "第 4 章  /  多列与辅助索引、索引存值与内存存储"],
+      "brief": [
+        "Port dispatchers query (port_id, status) thousands of times per second to read crate counts. Compare secondary-to-heap lookups, full clustered duplication, and a composite covering index backed by an in-memory engine with WAL.",
+        "港口调度台每秒数千次按 (port_id, status) 查货箱数。对比回表辅助索引、每索引全行复制的聚簇副本，以及复合覆盖索引 + 带 WAL 的内存引擎。"
+      ],
+      "targets": ["Target · Lookup P99 < 8 ms, Heap hops = 0, Write overhead ≤ 1.3×, Crash recoverable = Yes", "目标 · 查询 P99 < 8 ms，回表次数 = 0，写入开销 ≤ 1.3×，重启可恢复 = 是"],
+      "assumptions": ["Simulated 1,000-lookup deterministic model. Heap lookups add extra random I/O; copying full rows into every index hurts write overhead; a covering index + durable in-memory cache answers in RAM with zero heap hops.", "基于 1,000 次查询模拟。辅助索引回表增加随机 I/O；全行复制放大写入开销；覆盖索引配合带日志的内存热引擎可零回表毫秒返回。"],
+      "metrics": {
+        "lookupP99Ms": ["Lookup P99", "查询 P99"],
+        "heapHops": ["Heap hops", "回表次数"],
+        "writeOverheadX": ["Write overhead", "写入开销"],
+        "durableRestart": ["Crash durable", "重启可恢复"]
+      },
+      "controls": {
+        "mode": ["Index & memory architecture", "索引与内存架构"],
+        "mode_heap_lookup_only": ["Secondary index → Heap file", "辅助索引 → 回查堆文件"],
+        "mode_heap_lookup_only_info": ["Low write overhead, but every query follows a pointer to the heap file.", "写入开销低，但每次查询都要多跳一次堆文件。"],
+        "mode_clustered_full_copy": ["Duplicate full rows into every secondary index", "在每个辅助索引里复制整行"],
+        "mode_clustered_full_copy_info": ["Fast reads, yet every row update must rewrite multiple full-row copies.", "读取虽快，但每次更新都要重写多份整行副本，写开销翻倍。"],
+        "mode_covering_plus_mem": ["Covering index (port, status INCLUDE crates) + In-Memory", "覆盖索引（含 crates 列）+ 内存热引擎"],
+        "mode_covering_plus_mem_info": ["Answers queries directly from the index/RAM without disk-format decoding or heap hops.", "直接从覆盖索引与内存结构返回，零回表且免去磁盘页反序列化开销。"],
+        "hotDashboardQuery": ["Workload: high-QPS (port, status) dispatch queries", "负载：高频 (port, status) 调度查询"],
+        "persistWal": ["Write async append-only log / snapshots for restart", "开启异步追加日志与快照以支持重启恢复"]
+      },
+      "advice": {
+        "enableHot": ["Enable the high-QPS dispatch workload to test hot lookup performance.", "请开启高频调度查询负载，检验热点查询性能。"],
+        "heapSlow": ["Following pointers to the heap file keeps P99 high and heap hops > 0. Use a covering index + memory engine.", "回表查询导致延迟偏高且回表次数 > 0。请改用覆盖索引 + 内存引擎。"],
+        "writeTooHeavy": ["Duplicating full rows in every secondary index drives write overhead to 2.8×. Include only needed columns in a covering index.", "每个辅助索引都存整行导致写入开销高达 2.8 倍。改用仅含必需列的覆盖索引。"],
+        "needDurability": ["In-memory state without an append-only log or snapshot is lost on restart! Enable durability logging.", "纯内存状态没有追加日志或快照会在重启时丢失！请开启持久化日志。"]
+      }
+    },
+    "column_olap": {
+      "title": ["Cloud Warehouses, Column Storage & Vectorization", "云数据仓库、列式压缩与向量化执行"],
+      "source": ["Chapter 4  /  Data Storage for Analytics  /  Column Storage, SIMD & Data Cubes", "第 4 章  /  分析型数据存储  /  云数仓、列存压缩、向量化与物化视图"],
+      "brief": [
+        "Analysts sum 3 columns across 100 million rows in a 100-column cargo fact table stored in cloud object storage. Compare row-oriented scans, unsorted columnar loops, and sorted RLE-compressed columns + vectorized execution + materialized cubes.",
+        "分析师要在云对象存储的 100 列、1 亿行货运事实表中汇总其中 3 列。对比行式扫描、未压缩逐行循环列存，以及排序 RLE 压缩列存 + SIMD 向量化 + 物化汇总视图。"
+      ],
+      "targets": ["Target · Scanned ≤ 1.5 GB, Scan < 400 ms, Compression ≥ 6×, Dashboard < 25 ms (wide-table scan)", "目标 · 扫描量 ≤ 1.5 GB，扫描耗时 < 400 ms，压缩率 ≥ 6×，看板 < 25 ms（百列宽表）"],
+      "assumptions": ["Deterministic analytical cost model over 100M rows × 100 columns. Column pruning reads only 3 columns; sorting unlocks RLE/bitmap compression; vectorized SIMD removes per-row interpreter overhead; materialized rollups serve recurring dashboards in milliseconds.", "基于 1 亿行 × 100 列分析模型。列裁剪只读 3 列；排序激活 RLE/位图压缩；向量化 SIMD 消除逐行解释开销；物化视图让高频看板在毫秒级返回。"],
+      "metrics": {
+        "scannedGb": ["Data scanned", "扫描数据量"],
+        "scanMs": ["Ad-hoc scan", "即席扫描耗时"],
+        "compressionRatioX": ["Compression", "列压缩倍数"],
+        "dashboardMs": ["Dashboard query", "看板查询耗时"]
+      },
+      "controls": {
+        "mode": ["Analytical storage & execution", "分析存储与执行引擎"],
+        "mode_row_oriented_scan": ["Row-oriented storage (reads all 100 columns)", "行式存储（被迫读完全部 100 列）"],
+        "mode_row_oriented_scan_info": ["Must load 42 GB of unused columns from disk just to sum 3 fields.", "仅为汇总 3 列就得把 42 GB 无关列全部读入内存。"],
+        "mode_col_uncompressed_rowloop": ["Columnar (unsorted, row-at-a-time interpreter)", "列式存储（未排序 + 逐行解释循环）"],
+        "mode_col_uncompressed_rowloop_info": ["Reads only 3 columns, yet weak compression and CPU loop overhead keep scans > 1 s.", "只读 3 列大幅减少了 I/O，但未排序压缩弱且逐行 CPU 解释仍耗时超 1 秒。"],
+        "mode_cloud_col_sorted_vec": ["Cloud columnar + Sorted RLE + Vectorized SIMD", "云列存 + 排序 RLE 压缩 + SIMD 向量化"],
+        "mode_cloud_col_sorted_vec_info": ["Cuts I/O to 0.9 GB via sorted compression and crunches tight column batches in CPU cache.", "排序压缩把扫描压至 0.9 GB，并用紧致列批次在 CPU 缓存中极速聚合。"],
+        "materializedCube": ["Add materialized daily rollup / data cube for recurring BI", "为高频看板增加按日物化汇总视图 / 数据立方体"],
+        "wideTableScan": ["Workload: 100-column fact table (3 columns queried)", "负载：100 列宽表（仅聚合 3 列）"]
+      },
+      "advice": {
+        "enableWide": ["Enable the 100-column wide-table workload to measure true analytical compression.", "请开启 100 列宽表负载，检验真实分析扫描的压缩与加速效果。"],
+        "rowTooBig": ["Row-oriented storage scans all 100 columns (42 GB)! Switch to cloud sorted columnar + SIMD.", "行式存储扫描了全部 100 列（42 GB）！请切换为云列存 + 排序 RLE + 向量化执行。"],
+        "needSortVec": ["Unsorted columnar with row-at-a-time loops is still CPU-bound. Upgrade to Sorted RLE + Vectorized SIMD.", "未排序且逐行循环的列存仍受 CPU 解释拖累。请升级为排序 RLE + SIMD 向量化。"],
+        "needCube": ["Ad-hoc scans are fast (210 ms), but repeated BI dashboards want < 25 ms. Add a materialized rollup view.", "即席扫描已很快（210 ms），但高频固定看板要求 < 25 ms。请开启物化汇总视图。"]
+      }
+    },
+    "search_vector": {
+      "title": ["Multidimensional, Full-Text & Vector Embeddings", "多维、全文检索与向量语义搜索"],
+      "source": ["Chapter 4  /  Multidimensional, Full-Text Search & Vector Embeddings", "第 4 章  /  多维索引、全文搜索与向量嵌入"],
+      "brief": [
+        "Merchants search harbor logs by geo region, exact SKU code, AND natural-language meaning (finding 'oolong chest' when searching 'tea crate'). Compare SQL LIKE scans, inverted-index-only search, and hybrid BM25 + HNSW vector ANN + reranking.",
+        "商人们需要同时按地理区域、精确货号以及自然语言语义搜索日志（搜「茶箱」也能召回「乌龙木柜」）。对比 SQL LIKE 全扫、纯倒排索引与 BM25 + HNSW 向量近邻混合重排。"
+      ],
+      "targets": ["Target · Query P99 < 45 ms, Semantic recall ≥ 92%, Exact keyword = Yes, Geo+Text = Yes", "目标 · 查询 P99 < 45 ms，语义召回 ≥ 92%，精确词匹配 = 是，地理+文本组合 = 是"],
+      "assumptions": ["Simulated 1,000-query hybrid search mix. SQL LIKE + brute-force vector scan times out; pure inverted indexes miss semantic synonyms; hybrid BM25 + HNSW ANN + R-Tree geo filter with score reranking balances latency, exactness, and meaning.", "基于 1,000 次混合检索模拟。SQL LIKE 加暴力向量扫耗时严重超时；纯倒排索引漏掉同义语义；BM25 + HNSW 向量近邻 + R 树地理过滤并做混合重排，兼顾速度、精确词与语义。"],
+      "metrics": {
+        "queryP99Ms": ["Query P99", "查询 P99"],
+        "semanticRecallPct": ["Semantic recall", "语义召回率"],
+        "exactKeywordOk": ["Exact keyword", "精确关键词"],
+        "geoTextOk": ["Geo + Text", "地理+文本组合"]
+      },
+      "controls": {
+        "mode": ["Search & vector index engine", "检索与向量索引架构"],
+        "mode_sql_like_scan": ["SQL LIKE '%term%' + Brute-force vector scan", "SQL LIKE 模糊扫 + 暴力向量全扫"],
+        "mode_sql_like_scan_info": ["Full-table scan on every query; hundreds of milliseconds even on modest catalogs.", "每次查询都退化为全表扫描，延迟飙升至数百毫秒。"],
+        "mode_inverted_only": ["Full-Text Inverted Index only (BM25)", "仅用全文倒排索引（BM25）"],
+        "mode_inverted_only_info": ["Blazing fast for exact words & typos, but misses paraphrases that share no words.", "精确关键词与模糊拼写极快，但召回不了字面不同但语义相近的描述。"],
+        "mode_hybrid_bm25_hnsw": ["Hybrid BM25 Inverted + HNSW Vector ANN + R-Tree", "混合 BM25 倒排 + HNSW 向量 ANN + R 树"],
+        "mode_hybrid_bm25_hnsw_info": ["Combines exact keyword postings, geo bounding boxes, and high-dimensional ANN semantic recall.", "同时利用精确词倒排表、地理多维框过滤与高维向量近似近邻图检索。"],
+        "semanticQueries": ["Workload: Geo + exact SKU + semantic meaning queries", "负载：地理区域 + 精确货号 + 语义相似混合查询"],
+        "rerankHybrid": ["Enable lexical + vector hybrid score reranking", "开启词法与向量分数融合重排"]
+      },
+      "advice": {
+        "enableSem": ["Enable the hybrid semantic workload to evaluate real search quality.", "请开启混合语义查询负载，检验真实检索质量。"],
+        "sqlSlow": ["SQL LIKE + brute-force scan cannot scale (> 400 ms). Switch to Hybrid BM25 + HNSW ANN.", "SQL LIKE 加暴力扫描延迟超 400 ms。请切换为混合 BM25 + HNSW 向量索引。"],
+        "invMissSem": ["Pure inverted indexes only hit 44% semantic recall on paraphrases. Add HNSW vector ANN.", "纯倒排索引对同义语义的召回率只有 44%。请升级为混合 BM25 + HNSW 向量索引。"],
+        "needRerank": ["Almost there (86% recall)! Enable hybrid reranking to fuse BM25 and vector scores above 92%.", "就差一步（召回率 86%）！开启混合分数重排，把召回率提升至 92% 以上。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Index Isle Storage Engine Audit", "索引岛存储引擎联合评审"],
+      "source": ["Chapter 4  /  Summary  /  OLTP, Analytics & Multidimensional Retrieval", "第 4 章  /  总结  /  OLTP、分析与多维检索全景"],
+      "brief": [
+        "Run all five deployed storage and indexing pillars together under simultaneous write bursts, power-loss checks, hot lookups, 100-column analytical scans, and hybrid semantic search.",
+        "把已部署的五套存储与索引引擎同时投入综合压力评审：高并发写入、断电恢复、高频调度查询、百列分析扫描与混合语义检索。"
+      ],
+      "run": ["Re-run storage audit", "重新执行联合评审"],
+      "complete": ["Certify Index Isle (Complete Chapter 4)", "认证索引岛（完成第 4 章）"],
+      "needAll": ["Deploy all 5 storage pillars first to unlock the joint audit.", "请先完成并部署全部 5 项存储与索引支柱，再执行联合评审。"],
+      "passedMsg": ["Every storage pillar passed! Index Isle is ready for certification.", "全部 5 项存储与索引支柱通过评审！索引岛可以认证通关。"],
+      "failedMsg": ["One or more engines fell short under joint stress. Revisit the red pillar.", "有存储引擎在联合评审中未达标，请回到标红的支柱调优。"],
+      "certified": ["Chapter 4 certified! All 21 Chapter 4 leaf topics are now mastered.", "第 4 章已认证通关！本章全部 21 个末级主题已掌握。"]
+    }
+  }
+}

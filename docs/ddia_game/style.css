@@ -1206,6 +1206,26 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 75%;
   top: 62%;
 }
+.ch4role-lsm {
+  left: 22%;
+  top: 40%;
+}
+.ch4role-btree {
+  left: 49%;
+  top: 26%;
+}
+.ch4role-sec {
+  left: 74%;
+  top: 38%;
+}
+.ch4role-col {
+  left: 34%;
+  top: 61%;
+}
+.ch4role-vec {
+  left: 75%;
+  top: 61%;
+}
 .pin.scouted {
   background: #e1f2eb;
   color: var(--ink);
