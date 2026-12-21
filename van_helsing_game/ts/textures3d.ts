@@ -711,3 +711,104 @@ export function createTimberPlasterTexture(): THREE.CanvasTexture | null {
   }
   return finalizeTexture(c, 1, 1);
 }
+
+/**
+ * Generates a tangent-space normal map for rain-slicked gothic slate flagstones
+ * so directional moon & lightning streaks carve crisp physical mortar depth.
+ */
+export function createWetSlateNormalTexture(): THREE.CanvasTexture | null {
+  const pair = makeCanvas(512, 512);
+  if (!pair) {
+    return null;
+  }
+  const [c, ctx] = pair;
+  ctx.fillStyle = "rgb(128, 128, 255)";
+  ctx.fillRect(0, 0, 512, 512);
+
+  const rows = 8;
+  const cols = 4;
+  const rw = 512 / cols;
+  const rh = 512 / rows;
+  for (let r = 0; r < rows; r += 1) {
+    const offset = (r % 2) * (rw * 0.5);
+    for (let col = -1; col <= cols; col += 1) {
+      const x = col * rw + offset;
+      const y = r * rh;
+      ctx.fillStyle = "rgb(128, 198, 232)";
+      ctx.fillRect(x + 3, y + 3, rw - 6, 6);
+      ctx.fillStyle = "rgb(128, 58, 232)";
+      ctx.fillRect(x + 3, y + rh - 9, rw - 6, 6);
+      ctx.fillStyle = "rgb(64, 128, 232)";
+      ctx.fillRect(x + 3, y + 3, 5, rh - 6);
+      ctx.fillStyle = "rgb(192, 128, 232)";
+      ctx.fillRect(x + rw - 8, y + 3, 5, rh - 6);
+    }
+  }
+  return finalizeTexture(c, 7, 6, false);
+}
+
+/**
+ * Generates a wet-puddle roughness map (dark = mirror-slick rainwater puddles,
+ * light = matte damp slate stone) for realistic stormy moonlight specular glare.
+ */
+export function createWetSlateRoughnessTexture(): THREE.CanvasTexture | null {
+  const pair = makeCanvas(512, 512);
+  if (!pair) {
+    return null;
+  }
+  const [c, ctx] = pair;
+  ctx.fillStyle = "rgb(156, 156, 156)";
+  ctx.fillRect(0, 0, 512, 512);
+
+  const rows = 8;
+  const rh = 512 / rows;
+  ctx.fillStyle = "rgb(210, 210, 210)";
+  for (let r = 0; r < rows; r += 1) {
+    ctx.fillRect(0, r * rh, 512, 4);
+  }
+
+  const puddles: [number, number, number, number][] = [
+    [130, 150, 96, 42],
+    [360, 310, 108, 46],
+    [220, 420, 86, 36],
+    [410, 92, 74, 34]
+  ];
+  for (const [px, py, rx, ry] of puddles) {
+    const g = ctx.createRadialGradient(px, py, 8, px, py, rx);
+    g.addColorStop(0.0, "rgb(24, 24, 24)");
+    g.addColorStop(0.7, "rgb(68, 68, 68)");
+    g.addColorStop(1.0, "rgba(156, 156, 156, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(px, py, rx, ry, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return finalizeTexture(c, 7, 6, false);
+}
+
+export function createGothicStoneNormalTexture(): THREE.CanvasTexture | null {
+  const pair = makeCanvas(512, 512);
+  if (!pair) {
+    return null;
+  }
+  const [c, ctx] = pair;
+  ctx.fillStyle = "rgb(128, 128, 255)";
+  ctx.fillRect(0, 0, 512, 512);
+  const rh = 51.2;
+  for (let r = 0; r < 10; r += 1) {
+    const off = (r % 2) * 42;
+    for (let k = -1; k < 7; k += 1) {
+      const x = k * 86 + off;
+      const y = r * rh;
+      ctx.fillStyle = "rgb(128, 188, 236)";
+      ctx.fillRect(x + 3, y + 3, 80, 5);
+      ctx.fillStyle = "rgb(128, 68, 236)";
+      ctx.fillRect(x + 3, y + rh - 8, 80, 5);
+      ctx.fillStyle = "rgb(74, 128, 236)";
+      ctx.fillRect(x + 3, y + 3, 4, rh - 6);
+      ctx.fillStyle = "rgb(182, 128, 236)";
+      ctx.fillRect(x + 79, y + 3, 4, rh - 6);
+    }
+  }
+  return finalizeTexture(c, 3, 3, false);
+}

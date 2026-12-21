@@ -305,6 +305,12 @@ export function resolveMusicTheme(sim: VanHelsingSimulation): {
   if (sim.zone === "windmill_lab" || sim.zone === "carriage_crypt") {
     return { theme: "vampire_brides", enraged: false };
   }
+  if (sim.zone === "budapest_ballroom") {
+    return {
+      theme: sim.stage === "act3b_ballroom_breakout" ? "vampire_brides" : "castle_dracula",
+      enraged: false
+    };
+  }
   if (sim.zone === "castle_gallery") {
     return { theme: sim.stage === "act4_defeat_brides" ? "vampire_brides" : "castle_dracula", enraged: false };
   }
@@ -347,7 +353,41 @@ export function getMusicTrackTitleKey(theme: VanHelsingMusicTheme, enraged: bool
   }
 }
 
+type MusicStemId =
+  | "title_overture"
+  | "paris_prowl"
+  | "paris_hyde"
+  | "vatican_sanctum"
+  | "transylvania_hunt"
+  | "dracula_finale";
+
+const THEME_TO_STEM: Record<VanHelsingMusicTheme, MusicStemId> = {
+  title: "title_overture",
+  paris_prowl: "paris_prowl",
+  paris_hyde: "paris_hyde",
+  vatican_nave: "vatican_sanctum",
+  confession: "vatican_sanctum",
+  armory: "vatican_sanctum",
+  transylvania_village: "transylvania_hunt",
+  vampire_brides: "transylvania_hunt",
+  castle_dracula: "dracula_finale",
+  dracula_werewolf: "dracula_finale",
+  victory: "title_overture"
+};
+
+function getMusicAudioContextCtor(): (new () => AudioContext) | null {
+  if (typeof globalThis === "undefined") {
+    return null;
+  }
+  const g = globalThis as typeof globalThis & {
+    AudioContext?: new () => AudioContext;
+    webkitAudioContext?: new () => AudioContext;
+  };
+  return g.AudioContext ?? g.webkitAudioContext ?? null;
+}
+
 export class VanHelsingSoundtrack3D {
+  readonly usesOrchestralStems = true;
   private ctx: AudioContext | null = null;
   private bus: GainNode | null = null;
   private duckGain: GainNode | null = null;
@@ -356,6 +396,12 @@ export class VanHelsingSoundtrack3D {
   private reverb: ConvolverNode | null = null;
   private rainGain: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
+
+  private stemCache = new Map<MusicStemId, AudioBuffer>();
+  private stemLoading = new Set<MusicStemId>();
+  private activeStemId: MusicStemId | null = null;
+  private activeStemSource: AudioBufferSourceNode | null = null;
+  private activeStemGain: GainNode | null = null;
 
   private activeTheme: VanHelsingMusicTheme = "title";
   private enraged = false;
@@ -376,12 +422,14 @@ export class VanHelsingSoundtrack3D {
   }
 
   unlock(): void {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") {
+      return;
+    }
     if (!this.ctx) {
-      const AudioCtor =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtor) return;
+      const AudioCtor = getMusicAudioContextCtor();
+      if (!AudioCtor) {
+        return;
+      }
       try {
         this.ctx = new AudioCtor();
         const comp = this.ctx.createDynamicsCompressor();
@@ -414,6 +462,7 @@ export class VanHelsingSoundtrack3D {
 
         this.nextStepTime = this.ctx.currentTime + 0.08;
         this.timerId = setInterval(() => this.scheduler(), 45);
+        void this.ensureStemLoaded(THEME_TO_STEM[this.activeTheme]);
       } catch {
         this.ctx = null;
       }
@@ -423,10 +472,88 @@ export class VanHelsingSoundtrack3D {
     }
   }
 
+  private async ensureStemLoaded(stemId: MusicStemId): Promise<void> {
+    if (!this.ctx || this.stemCache.has(stemId) || this.stemLoading.has(stemId)) {
+      return;
+    }
+    this.stemLoading.add(stemId);
+    try {
+      const res = await fetch(`assets/audio/music/${stemId}.mp3`);
+      if (!res.ok) {
+        return;
+      }
+      const decoded = await this.ctx.decodeAudioData(await res.arrayBuffer());
+      this.stemCache.set(stemId, decoded);
+      if (THEME_TO_STEM[this.activeTheme] === stemId) {
+        this.crossfadeToStem(stemId);
+      }
+    } catch {
+      // Keeps fallback scheduler active if offline/non-HTTP
+    } finally {
+      this.stemLoading.delete(stemId);
+    }
+  }
+
+  private crossfadeToStem(stemId: MusicStemId): void {
+    if (!this.ctx || !this.duckGain) {
+      return;
+    }
+    const buf = this.stemCache.get(stemId);
+    if (!buf) {
+      void this.ensureStemLoaded(stemId);
+      return;
+    }
+    if (this.activeStemId === stemId && this.activeStemSource) {
+      const rate = this.enraged ? 1.07 : 1.0;
+      this.activeStemSource.playbackRate.setTargetAtTime(rate, this.ctx.currentTime, 0.25);
+      return;
+    }
+
+    const now = this.ctx.currentTime;
+    if (this.activeStemSource && this.activeStemGain) {
+      const prevSrc = this.activeStemSource;
+      const prevGain = this.activeStemGain;
+      prevGain.gain.cancelScheduledValues(now);
+      prevGain.gain.setValueAtTime(prevGain.gain.value, now);
+      prevGain.gain.linearRampToValueAtTime(0.0001, now + 0.95);
+      setTimeout(() => {
+        try {
+          prevSrc.stop();
+        } catch {
+          // Ignore stopped source
+        }
+      }, 1050);
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.playbackRate.value = this.enraged ? 1.07 : 1.0;
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(1.15, now + 0.95);
+    src.connect(g);
+    g.connect(this.duckGain);
+    src.start(now);
+
+    this.activeStemId = stemId;
+    this.activeStemSource = src;
+    this.activeStemGain = g;
+  }
+
   dispose(): void {
     if (this.timerId !== null) {
       clearInterval(this.timerId);
       this.timerId = null;
+    }
+    if (this.activeStemSource) {
+      try {
+        this.activeStemSource.stop();
+      } catch {
+        // Ignore stopped source
+      }
+      this.activeStemSource = null;
     }
   }
 
@@ -453,8 +580,11 @@ export class VanHelsingSoundtrack3D {
     this.enraged = resolved.enraged;
     this.volumeScale = sim.musicVolumeMultiplier;
     if (changed) {
-      if (themeChanged) this.stepIdx = 0;
+      if (themeChanged) {
+        this.stepIdx = 0;
+      }
       this.syncGain();
+      this.crossfadeToStem(THEME_TO_STEM[this.activeTheme]);
     }
     // Gentle rain ambience bed only on stormy Paris rooftop
     if (this.rainGain && this.ctx) {
@@ -524,7 +654,12 @@ export class VanHelsingSoundtrack3D {
   }
 
   private scheduler(): void {
-    if (!this.ctx || this.ctx.state !== "running" || this.muted || this.audioMasterMuted) return;
+    if (!this.ctx || this.ctx.state !== "running" || this.muted || this.audioMasterMuted) {
+      return;
+    }
+    if (this.activeStemSource) {
+      return;
+    }
     const track = MUSIC_TRACKS[this.activeTheme];
     const bpm = this.enraged && track.enrageBpm ? track.enrageBpm : track.bpm;
     const stepSec = 60 / bpm / 2; // eighth note
@@ -625,9 +760,16 @@ export class VanHelsingSoundtrack3D {
     if (bassMidi > 0) {
       const hz = midiHz(bassMidi);
       const isClock = track.style === "clockwork";
-      const dur = isClock ? stepSec * 0.65 : track.style === "organ" ? stepSec * 3.4 : stepSec * 1.1;
+      let dur = stepSec * 1.1;
+      let cutoff = 540;
+      if (isClock) {
+        dur = stepSec * 0.65;
+        cutoff = 680;
+      } else if (track.style === "organ") {
+        dur = stepSec * 3.4;
+        cutoff = 420;
+      }
       const wave: OscillatorType = track.style === "organ" ? "triangle" : "sawtooth";
-      const cutoff = isClock ? 680 : track.style === "organ" ? 420 : 540;
       this.playVoice(hz, time, dur, wave, isClock ? 0.14 : 0.15, cutoff, 0.018, 0, 0.35);
     }
 

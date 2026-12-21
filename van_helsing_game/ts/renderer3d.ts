@@ -1,6 +1,10 @@
 import * as THREE from "three";
+import { VanHelsingModelLoader3D } from "./assetLoader3d";
+import { sampleBoomerangPosition } from "./ballistics";
 import { computeDualViewCameraPose } from "./camera3d";
 import type { VanHelsingSimulation } from "./game";
+import { VanHelsingPostFx3D } from "./postfx3d";
+import { computeMirrorReflectionZ } from "./setpieces";
 import { HunterStrideController, type HunterAnimRig } from "./locomotion3d";
 import {
   buildAnnaValerious,
@@ -45,22 +49,29 @@ import {
   createCrimsonCarpetTexture,
   createFrozenMirrorTexture,
   createGothicEnvTexture,
+  createGothicStoneNormalTexture,
   createGothicStoneTexture,
   createRoseWindowTexture,
   createStainedLancetTexture,
   createStormSkyDomeTexture,
   createTimberPlasterTexture,
   createVaticanMarbleTexture,
+  createWetSlateNormalTexture,
+  createWetSlateRoughnessTexture,
   createWetSlateTexture
 } from "./textures3d";
 import type { CameraPose, SimEvent, WeaponId, ZoneId } from "./types";
 import { FirstPersonViewmodel3D } from "./viewmodel3d";
 import {
+  BUDAPEST_EXIT_POS,
+  BUDAPEST_MIRROR_POS,
   CARRIAGE_COACH_POS,
   CARRIAGE_CRATE_SPAWNS,
   CARRIAGE_EXIT_POS,
+  CARRIAGE_NITRO_POS,
   CASTLE_COIL_POSITIONS,
   CASTLE_CRATE_SPAWNS,
+  CASTLE_MURAL_POS,
   CASTLE_PORTAL_POS,
   CASTLE_SPIRE_GATE_POS,
   PARIS_BELL_POS,
@@ -83,6 +94,7 @@ import {
   WINDMILL_EXIT_POS,
   WINDMILL_SWITCH_1_POS,
   WINDMILL_SWITCH_2_POS,
+  WALKABLE_SURFACES,
   WORLD_COLLIDERS
 } from "./world";
 
@@ -142,6 +154,7 @@ export class VanHelsingRenderer3D {
   private transylvaniaGroup = new THREE.Group();
   private windmillGroup = new THREE.Group();
   private carriageGroup = new THREE.Group();
+  private budapestGroup = new THREE.Group();
   private castleGalleryGroup = new THREE.Group();
   private draculaSpireGroup = new THREE.Group();
   private skyDome: THREE.Mesh | null = null;
@@ -197,6 +210,14 @@ export class VanHelsingRenderer3D {
   private impactMeshes: THREE.Mesh[] = [];
   private guideWisps: THREE.Mesh[] = [];
   private crateVisuals = new Map<string, THREE.Group>();
+  private postFx: VanHelsingPostFx3D;
+  readonly modelLoader = new VanHelsingModelLoader3D();
+  private carriageCoachMesh: THREE.Group | null = null;
+  private carriageScrollProps: THREE.Object3D[] = [];
+  private nitroBarrelGroup: THREE.Group | null = null;
+  private muralShrineRing: THREE.Mesh | null = null;
+  private ballroomGuestMeshes = new Map<string, THREE.Group>();
+  private ballroomMirrorMeshes = new Map<string, THREE.Group>();
   private grappleVisuals: { id: string; group: THREE.Group; ringMat: THREE.MeshBasicMaterial }[] = [];
   private grappleCable: THREE.Line;
   private lightningBolt: THREE.Line;
@@ -225,6 +246,7 @@ export class VanHelsingRenderer3D {
       }
     }
     this.webglAvailable = glOk;
+    this.postFx = new VanHelsingPostFx3D(this.renderer, this.scene, this.camera);
 
     // Generate procedural PBR reflection maps so silver, brass, and wet slate gleam vividly
     if (this.renderer && glOk) {
@@ -325,15 +347,20 @@ export class VanHelsingRenderer3D {
     this.buildParisScene();
     this.buildVaticanScene();
     this.buildPhase2Scenes();
+    this.buildBudapestBallroomScene();
     this.scene.add(
       this.parisGroup,
       this.vaticanGroup,
       this.transylvaniaGroup,
       this.windmillGroup,
       this.carriageGroup,
+      this.budapestGroup,
       this.castleGalleryGroup,
       this.draculaSpireGroup
     );
+
+    // Optional skeletal .glb override hook (zero 404s when manifest.json is {})
+    void this.initOptionalGlbOverrides();
 
     // Build dynamic VFX pools
     const tracerGeom = new THREE.CylinderGeometry(0.036, 0.036, 1.6, 6);
@@ -472,12 +499,19 @@ export class VanHelsingRenderer3D {
     );
     this.parisGroup.add(this.skyDome);
 
-    // Rain-slicked Notre-Dame slate rooftop floor (moody wet dark slate, not washed-out grey)
+    const slateNormal = createWetSlateNormalTexture();
+    const slateRough = createWetSlateRoughnessTexture();
+    const stoneNormal = createGothicStoneNormalTexture();
+
+    // Rain-slicked Notre-Dame slate rooftop floor with tangent-space normals & wet puddle roughness!
     const floorMat = new THREE.MeshStandardMaterial({
       color: 0x3b4d6b,
       map: slateTex,
-      roughness: 0.42,
-      metalness: 0.22
+      normalMap: slateNormal,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: slateRough,
+      roughness: 0.68,
+      metalness: 0.28
     });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(46, 38), floorMat);
     floor.rotation.x = -Math.PI * 0.5;
@@ -497,9 +531,44 @@ export class VanHelsingRenderer3D {
     const stoneMat = new THREE.MeshStandardMaterial({
       color: 0x717d96,
       map: stoneTex,
+      normalMap: stoneNormal,
+      normalScale: new THREE.Vector2(0.95, 0.95),
       roughness: 0.78,
       metalness: 0.08
     });
+
+    // Multi-tier Notre-Dame Elevated West/East Gargoyle Galleries & Sloped Stone Ramps (matching WALKABLE_SURFACES!)
+    for (const surf of WALKABLE_SURFACES) {
+      if (surf.zone !== "paris_notre_dame") continue;
+      const sw = surf.maxX - surf.minX;
+      const sd = surf.maxZ - surf.minZ;
+      const sx = (surf.minX + surf.maxX) * 0.5;
+      const sz = (surf.minZ + surf.maxZ) * 0.5;
+      if (surf.rampAxis === "flat") {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(sw, surf.startY, sd), stoneMat);
+        deck.position.set(sx, surf.startY * 0.5, sz);
+        deck.castShadow = true;
+        deck.receiveShadow = true;
+        this.parisGroup.add(deck);
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.2, 0.18, sd + 0.2), floorMat);
+        rim.position.set(sx, surf.startY + 0.04, sz);
+        rim.receiveShadow = true;
+        this.parisGroup.add(rim);
+      } else {
+        // Stepped gothic stone ramp climbing smoothly from y=0 to y=3.1m
+        const steps = 10;
+        const stepD = sd / steps;
+        for (let k = 0; k < steps; k += 1) {
+          const frac = (k + 0.5) / steps;
+          const h = Math.max(0.24, surf.startY + (surf.endY - surf.startY) * frac);
+          const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(sw, h, stepD + 0.06), stoneMat);
+          stepMesh.position.set(sx, h * 0.5, surf.minZ + (k + 0.5) * stepD);
+          stepMesh.castShadow = true;
+          stepMesh.receiveShadow = true;
+          this.parisGroup.add(stepMesh);
+        }
+      }
+    }
     const darkStoneMat = new THREE.MeshStandardMaterial({
       color: 0x4b5468,
       map: stoneTex,
@@ -1374,10 +1443,11 @@ export class VanHelsingRenderer3D {
       const cx = (col.minX + col.maxX) * 0.5;
       const cz = (col.minZ + col.maxZ) * 0.5;
       if (col.id === "carriage_coach_body") {
-        // Sculpted 4-wheel Armored Valerious Stagecoach barricade in center of gorge bridge!
+        // Sculpted 4-wheel Armored Valerious Stagecoach moving at 18 m/s down the Midnight Gorge!
         const armoredCoach = buildStagecoachRig();
         armoredCoach.scale.set(1.22, 1.15, 1.25);
         armoredCoach.position.set(cx, 0, cz);
+        this.carriageCoachMesh = armoredCoach;
         this.carriageGroup.add(armoredCoach);
         continue;
       }
@@ -1411,8 +1481,27 @@ export class VanHelsingRenderer3D {
     ] as [number, number, number][]) {
       const tree = buildCarpathianPine(sc);
       tree.position.set(px, 0, pz);
+      this.carriageScrollProps.push(tree);
       this.carriageGroup.add(tree);
     }
+
+    // Glowing Nitroglycerin Decoy Barrel on the gorge bridge span!
+    const nitroGroup = new THREE.Group();
+    nitroGroup.position.set(CARRIAGE_NITRO_POS.x, CARRIAGE_NITRO_POS.y, CARRIAGE_NITRO_POS.z);
+    const barrelMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.62, 1.45, 12),
+      new THREE.MeshStandardMaterial({
+        color: 0xb91c1c,
+        emissive: 0xf97316,
+        emissiveIntensity: 0.9,
+        roughness: 0.4
+      })
+    );
+    const nitroLight = new THREE.PointLight(0xf97316, 10.0, 16, 1.4);
+    nitroLight.position.y = 0.8;
+    nitroGroup.add(barrelMesh, nitroLight);
+    this.nitroBarrelGroup = nitroGroup;
+    this.carriageGroup.add(nitroGroup);
     for (const c of CARRIAGE_CRATE_SPAWNS) {
       const crate = buildSupplyCrate();
       crate.position.set(c.x, 0, c.z);
@@ -1612,6 +1701,139 @@ export class VanHelsingRenderer3D {
     }
   }
 
+  private async initOptionalGlbOverrides(): Promise<void> {
+    const manifest = await this.modelLoader.loadManifest("assets/models/manifest.json");
+    await this.modelLoader.applyOverrides(manifest, {
+      van_helsing: { container: this.heroRig.root, defaultHeight: 1.85 },
+      silver_werewolf: { container: this.wolfHeroRig.root, defaultHeight: 2.3 },
+      anna: { container: this.annaRig, defaultHeight: 1.72 },
+      carl: { container: this.carlFieldRig, defaultHeight: 1.75 },
+      monster: { container: this.monsterRig, defaultHeight: 2.45 },
+      hyde: { container: this.hydeRig.root, defaultHeight: 2.4 },
+      marishka: { container: this.marishkaRig.root, defaultHeight: 2.0 },
+      aleera: { container: this.aleeraRig.root, defaultHeight: 2.0 },
+      verona: { container: this.veronaRig.root, defaultHeight: 2.0 },
+      dracula: { container: this.draculaRig.root, defaultHeight: 2.35 }
+    });
+  }
+
+  private buildBudapestBallroomScene(): void {
+    const marbleFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 34),
+      new THREE.MeshStandardMaterial({ color: 0x451a24, roughness: 0.22, metalness: 0.28 })
+    );
+    marbleFloor.rotation.x = -Math.PI * 0.5;
+    this.budapestGroup.add(marbleFloor);
+
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0b840, metalness: 0.88, roughness: 0.22 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x2f1822, roughness: 0.72 });
+
+    // Grand Gilded Ballroom Columns & Overhead Crystal Chandeliers
+    for (const [cx, cz] of [[-13.5, -8.5], [13.5, -8.5], [-13.5, 6.5], [13.5, 6.5]] as [number, number][]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 9.5, 12), wallMat);
+      col.position.set(cx, 4.75, cz);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 8, 16), goldMat);
+      ring.rotation.x = Math.PI * 0.5;
+      ring.position.set(cx, 8.8, cz);
+      this.budapestGroup.add(col, ring);
+    }
+    for (const cz of [-6.0, 4.0]) {
+      const chand = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.12, 8, 20), goldMat);
+      chand.rotation.x = Math.PI * 0.5;
+      chand.position.set(0, 8.4, cz);
+      const light = new THREE.PointLight(0xffd28a, 14.0, 32, 1.2);
+      light.position.set(0, 7.6, cz);
+      this.budapestGroup.add(chand, light);
+    }
+
+    // Colossal Gilded Wall Mirror at North Wall (z = -14.8): glass sheen + gilded frame + deep mirror chamber!
+    const mirrorChamber = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 26),
+      new THREE.MeshStandardMaterial({ color: 0x261018, roughness: 0.35 })
+    );
+    mirrorChamber.rotation.x = -Math.PI * 0.5;
+    mirrorChamber.position.set(0, 0.01, BUDAPEST_MIRROR_POS.z - 12);
+    const mirrorGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 9.2),
+      new THREE.MeshStandardMaterial({
+        color: 0x93c5fd,
+        metalness: 0.72,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.24
+      })
+    );
+    mirrorGlass.position.set(0, 4.6, BUDAPEST_MIRROR_POS.z);
+    const frameTop = new THREE.Mesh(new THREE.BoxGeometry(25.2, 0.7, 0.5), goldMat);
+    frameTop.position.set(0, 9.3, BUDAPEST_MIRROR_POS.z);
+    const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 9.6, 0.5), goldMat);
+    frameL.position.set(-12.3, 4.6, BUDAPEST_MIRROR_POS.z);
+    const frameR = frameL.clone();
+    frameR.position.x = 12.3;
+    this.budapestGroup.add(mirrorChamber, mirrorGlass, frameTop, frameL, frameR);
+
+    // Build 8 Masquerade Waltzer Rigs + 4 Reflected Human Rigs behind the giant mirror glass!
+    const makeBallroomDancer = (gownHex: number, isReflection: boolean): THREE.Group => {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color: gownHex,
+        roughness: 0.45,
+        transparent: isReflection,
+        opacity: isReflection ? 0.65 : 1.0
+      });
+      const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.56, 1.35, 14), mat);
+      skirt.position.y = 0.68;
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.55, 10), mat);
+      torso.position.y = 1.48;
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0xebd0bd, roughness: 0.55 })
+      );
+      head.position.y = 1.92;
+      const mask = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.1), goldMat);
+      mask.position.set(0, 1.94, 0.14);
+      g.add(skirt, torso, head, mask);
+      return g;
+    };
+
+    const guestIds: [string, number, boolean][] = [
+      ["ball_guest_human_1", 0x991b1b, true],
+      ["ball_guest_vamp_1", 0x4c1d95, false],
+      ["ball_guest_human_2", 0x1d4ed8, true],
+      ["ball_guest_vamp_2", 0x881337, false],
+      ["ball_guest_human_3", 0x065f46, true],
+      ["ball_guest_vamp_3", 0x701a75, false],
+      ["ball_guest_human_4", 0x92400e, true],
+      ["ball_guest_vamp_4", 0x9f1239, false]
+    ];
+    for (const [gid, hex, castsRefl] of guestIds) {
+      const dancer = makeBallroomDancer(hex, false);
+      this.ballroomGuestMeshes.set(gid, dancer);
+      this.budapestGroup.add(dancer);
+      if (castsRefl) {
+        const refl = makeBallroomDancer(hex, true);
+        this.ballroomMirrorMeshes.set(gid, refl);
+        this.budapestGroup.add(refl);
+      }
+    }
+
+    // Valerious 3-Ring Latin Mural Shrine inside Castle Gallery Entry (x=-6.8, z=17.5)
+    const muralPed = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 1.8, 12), wallMat);
+    muralPed.position.set(CASTLE_MURAL_POS.x, 0.9, CASTLE_MURAL_POS.z);
+    const muralRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.05, 0.11, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    muralRing.position.set(CASTLE_MURAL_POS.x, 2.5, CASTLE_MURAL_POS.z);
+    const muralLight = new THREE.PointLight(0xfacc15, 8.0, 14, 1.4);
+    muralLight.position.set(CASTLE_MURAL_POS.x, 2.8, CASTLE_MURAL_POS.z);
+    this.muralShrineRing = muralRing;
+    this.castleGalleryGroup.add(muralPed, muralRing, muralLight);
+
+    this.budapestGroup.add(this.buildArchGate(0x38bdf8, BUDAPEST_EXIT_POS.x, BUDAPEST_EXIT_POS.z));
+    this.budapestGroup.visible = false;
+  }
+
   private syncZoneAtmosphere(zone: ZoneId): void {
     if (this.activeZone === zone) return;
     this.activeZone = zone;
@@ -1620,10 +1842,24 @@ export class VanHelsingRenderer3D {
     this.transylvaniaGroup.visible = zone === "transylvania_hub";
     this.windmillGroup.visible = zone === "windmill_lab";
     this.carriageGroup.visible = zone === "carriage_crypt";
+    this.budapestGroup.visible = zone === "budapest_ballroom";
     this.castleGalleryGroup.visible = zone === "castle_gallery";
     this.draculaSpireGroup.visible = zone === "dracula_spire";
 
-    if (zone === "vatican_sanctuary") {
+    if (zone === "budapest_ballroom") {
+      this.scene.background = new THREE.Color(0x210d16);
+      this.scene.fog = new THREE.FogExp2(0x260f19, 0.011);
+      this.scene.environment = this.vaticanEnvMap;
+      this.hemiLight.color.setHex(0xffd6a5);
+      this.hemiLight.groundColor.setHex(0x3a1822);
+      this.hemiLight.intensity = 1.4;
+      this.dirLight.color.setHex(0xffe4b5);
+      this.dirLight.intensity = 1.65;
+      this.fillLight.color.setHex(0xf43f5e);
+      this.fillLight.intensity = 0.65;
+      this.heroRimLight.color.setHex(0xfde68a);
+      this.heroRimLight.intensity = 4.0;
+    } else if (zone === "vatican_sanctuary") {
       this.scene.background = new THREE.Color(0x281e17);
       this.scene.fog = new THREE.FogExp2(0x2a1f18, 0.0085);
       this.scene.environment = this.vaticanEnvMap;
@@ -1686,6 +1922,7 @@ export class VanHelsingRenderer3D {
     if (this.renderer) {
       this.renderer.setSize(this.width, this.height, false);
     }
+    this.postFx.resize(this.width, this.height);
   }
 
   projectWorldToScreen(wx: number, wy: number, wz: number): ProjectedPoint {
@@ -1709,7 +1946,9 @@ export class VanHelsingRenderer3D {
         this.spawnDebrisBurst(x, 0.25, z, 16, 0x64748b, 0x94a3b8, 8.0);
       } else if (ev.kind === "grapple_land") {
         this.spawnDebrisBurst(x, 0.2, z, 8, 0x93c5fd, 0x64748b, 4.6);
-      } else if (ev.kind === "hit_crit" || ev.kind === "hit_enemy") {
+      } else if (ev.kind === "headshot_crit" || ev.kind === "stake_finisher" || ev.kind === "target_stagger") {
+        this.spawnDebrisBurst(x, y, z, 14, 0xfde047, 0xe0f2fe, 7.6);
+      } else if (ev.kind === "hit_crit" || ev.kind === "hit_enemy" || ev.kind === "wing_cripple") {
         this.spawnDebrisBurst(x, y, z, 6, 0xfef08a, 0xbae6fd, 5.2);
       } else if (ev.kind === "coil_shatter" || ev.kind === "aegis_shatter") {
         this.spawnDebrisBurst(x, y, z, 18, 0x38bdf8, 0xfef08a, 8.6);
@@ -1769,9 +2008,7 @@ export class VanHelsingRenderer3D {
       this.viewmodel.root.visible = false;
       this.updateParisVisuals(sim, dt);
       this.updateDynamicVfx(sim, dt);
-      if (this.renderer && this.webglAvailable) {
-        this.renderer.render(this.scene, this.camera);
-      }
+      this.flushFrame(sim);
       return;
     }
 
@@ -1858,15 +2095,16 @@ export class VanHelsingRenderer3D {
       this.viewmodel.root.visible = false;
       this.updateVaticanVisuals(sim, dt);
       this.updateDynamicVfx(sim, dt);
-      if (this.renderer && this.webglAvailable) {
-        this.renderer.render(this.scene, this.camera);
-      }
+      this.flushFrame(sim);
       return;
     }
 
     this.cinematicInitialized = false;
     this.camera.position.set(pose.posX, pose.posY, pose.posZ);
     this.camera.lookAt(pose.lookX, pose.lookY, pose.lookZ);
+    if (pose.rollRad) {
+      this.camera.rotateZ(pose.rollRad);
+    }
     if (Math.abs(this.camera.fov - pose.fov) > 0.05) {
       this.camera.fov = pose.fov;
       this.camera.updateProjectionMatrix();
@@ -1937,11 +2175,27 @@ export class VanHelsingRenderer3D {
     } else if (sim.zone === "vatican_sanctuary") {
       this.updateVaticanVisuals(sim, dt);
     }
+    this.modelLoader.update(dt);
     this.updatePhase2Visuals(sim, dt);
 
     this.updateDynamicVfx(sim, dt);
 
-    if (this.renderer && this.webglAvailable) {
+    this.flushFrame(sim);
+  }
+
+  private flushFrame(sim: VanHelsingSimulation): void {
+    if (!this.renderer || !this.webglAvailable) {
+      return;
+    }
+    const drewPost = this.postFx.render({
+      hurtFlash: sim.hurtFlash,
+      reflexStrength: sim.reflexStrength,
+      bloomBoost: sim.bloomBoost + (this.lightningLight.intensity > 8 ? 0.45 : 0),
+      monochrome: 0,
+      elapsed: sim.elapsed,
+      reducedMotion: sim.reducedMotion
+    });
+    if (!drewPost) {
       this.renderer.render(this.scene, this.camera);
     }
   }
@@ -2047,9 +2301,10 @@ export class VanHelsingRenderer3D {
       const walkSwing = hyde.hydeState === "stalk" ? Math.sin(sim.elapsed * 6.5) * 0.55 : 0;
       this.hydeRig.leftArm.rotation.x = slamRaise + walkSwing;
       this.hydeRig.rightArm.rotation.x = slamRaise - walkSwing;
-      this.hydeRig.eyeMat.color.setHex(
-        hyde.stunTimer > 0 ? 0xfacc15 : hyde.enraged ? 0xef4444 : 0xfbbf24
-      );
+      let hydeEyeHex = 0xfbbf24;
+      if (hyde.stunTimer > 0) hydeEyeHex = 0xfacc15;
+      else if (hyde.enraged) hydeEyeHex = 0xef4444;
+      this.hydeRig.eyeMat.color.setHex(hydeEyeHex);
       this.hydeRig.faceLight.color.setHex(hyde.enraged ? 0xff4433 : 0xffaa44);
       this.hydeRig.faceLight.intensity = hyde.enraged ? 6.5 : 4.2;
       this.hydeRig.auraRing.scale.setScalar(hyde.enraged ? 1.25 : 1.0);
@@ -2176,6 +2431,47 @@ export class VanHelsingRenderer3D {
     if (this.dynamoSwitch2Mat) this.dynamoSwitch2Mat.color.setHex(sim.dynamo2On ? 0x4ade80 : 0x38bdf8);
     if (this.icePortalMesh && sim.zone === "castle_gallery") {
       this.icePortalMesh.rotation.z += dt * 0.5;
+    }
+    if (this.muralShrineRing && sim.zone === "castle_gallery") {
+      this.muralShrineRing.rotation.z += dt * (sim.muralAuraActive ? 1.8 : 0.45);
+      (this.muralShrineRing.material as THREE.MeshBasicMaterial).color.setHex(
+        sim.muralAuraActive ? 0x4ade80 : 0xfacc15
+      );
+    }
+
+    // High-speed Midnight Gorge coach motion, scrolling pines & Nitroglycerin Decoy Barrel!
+    if (sim.zone === "carriage_crypt") {
+      if (this.carriageCoachMesh) {
+        this.carriageCoachMesh.position.y = sim.carriageChase.suspensionBob;
+      }
+      const scrollX = (sim.carriageChase.distanceTraveled * 0.65) % 58;
+      for (let i = 0; i < this.carriageScrollProps.length; i += 1) {
+        const base = ((i * 15 - scrollX) % 58 + 58) % 58 - 29;
+        this.carriageScrollProps[i].position.x = base;
+      }
+      if (this.nitroBarrelGroup) {
+        const nb = sim.findTarget("act3_nitro_barrel");
+        this.nitroBarrelGroup.visible = Boolean(nb && nb.alive && nb.visible);
+        this.nitroBarrelGroup.rotation.y += dt * 2.2;
+      }
+    }
+
+    // Live 3D Budapest Masquerade Ballroom: ONLY human dancers cast reflections across the colossal mirror!
+    if (sim.zone === "budapest_ballroom") {
+      for (const g of sim.budapestMirror.guests) {
+        const mesh = this.ballroomGuestMeshes.get(g.id);
+        if (mesh) {
+          mesh.visible = g.alive;
+          mesh.position.set(g.x, 0, g.z);
+          mesh.rotation.y = g.orbitAngle + Math.PI * 0.5;
+        }
+        const mirrorMesh = this.ballroomMirrorMeshes.get(g.id);
+        if (mirrorMesh) {
+          mirrorMesh.visible = g.alive && g.castsReflection;
+          mirrorMesh.position.set(g.x, 0, computeMirrorReflectionZ(g.z, BUDAPEST_MIRROR_POS.z));
+          mirrorMesh.rotation.y = -(g.orbitAngle + Math.PI * 0.5);
+        }
+      }
     }
 
     // Sync destructible Supply Crates & Grapple Anchors across BOTH Paris & Transylvania Village!
@@ -2321,7 +2617,10 @@ export class VanHelsingRenderer3D {
         this.draculaRig.leftWing.rotation.y = flap;
         this.draculaRig.rightWing.rotation.y = -flap;
       }
-      this.draculaRig.bossLight.color.setHex(drac.aegisActive ? 0xf43f5e : isHellbeast ? 0xfde047 : 0xbe123c);
+      let dracHex = 0xbe123c;
+      if (drac.aegisActive) dracHex = 0xf43f5e;
+      else if (isHellbeast) dracHex = 0xfde047;
+      this.draculaRig.bossLight.color.setHex(dracHex);
     } else {
       this.draculaRig.root.visible = false;
     }
@@ -2330,18 +2629,32 @@ export class VanHelsingRenderer3D {
   private updateDynamicVfx(sim: VanHelsingSimulation, dt: number): void {
     let tracerIdx = 0;
     let bladeShown = false;
+    const activeBlade = sim.activeBlades[0];
+    if (activeBlade) {
+      const bpos = sampleBoomerangPosition(activeBlade, sim.x, sim.y, sim.z);
+      this.bladeMesh.position.set(bpos.x, bpos.y, bpos.z);
+      this.bladeMesh.rotation.z += dt * 38;
+      let bladeHex = 0xbae6fd;
+      if (activeBlade.catchReady) bladeHex = 0xfde047;
+      else if (activeBlade.empowered) bladeHex = 0xf97316;
+      (this.bladeMesh.material as THREE.MeshBasicMaterial).color.setHex(bladeHex);
+      this.bladeMesh.visible = true;
+      bladeShown = true;
+    }
     for (const tr of sim.tracers) {
       const p = Math.min(1, tr.age / tr.duration);
       if (tr.boomerang) {
-        const tri = p <= 0.5 ? p * 2 : (1 - p) * 2;
-        this.bladeMesh.position.set(
-          tr.startX + (tr.endX - tr.startX) * tri,
-          tr.startY + (tr.endY - tr.startY) * tri,
-          tr.startZ + (tr.endZ - tr.startZ) * tri
-        );
-        this.bladeMesh.rotation.z += dt * 32;
-        this.bladeMesh.visible = true;
-        bladeShown = true;
+        if (!bladeShown) {
+          const tri = p <= 0.5 ? p * 2 : (1 - p) * 2;
+          this.bladeMesh.position.set(
+            tr.startX + (tr.endX - tr.startX) * tri,
+            tr.startY + (tr.endY - tr.startY) * tri,
+            tr.startZ + (tr.endZ - tr.startZ) * tri
+          );
+          this.bladeMesh.rotation.z += dt * 32;
+          this.bladeMesh.visible = true;
+          bladeShown = true;
+        }
       } else if (tracerIdx < this.tracerMeshes.length) {
         const m = this.tracerMeshes[tracerIdx++];
         m.position.set(

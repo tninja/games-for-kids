@@ -2,6 +2,7 @@ import type {
   ActId,
   GrappleAnchor,
   UpgradeSpec,
+  WalkableSurface,
   WeaponId,
   WeaponRackSpec,
   WeaponSpec,
@@ -73,6 +74,15 @@ export const ZONE_BOUNDS: Record<ZoneId, ZoneBounds> = {
     spawnZ: 9.2,
     spawnYaw: 0
   },
+  budapest_ballroom: {
+    minX: -18.5,
+    maxX: 18.5,
+    minZ: -13.6,
+    maxZ: 15.0,
+    spawnX: 0,
+    spawnZ: 11.5,
+    spawnYaw: 0
+  },
   castle_gallery: {
     minX: -28.0,
     maxX: 28.0,
@@ -99,6 +109,7 @@ export const ACT_ORDER: readonly ActId[] = [
   "act1_village",
   "act2_windmill",
   "act3_carriage",
+  "act3b_budapest",
   "act4_castle",
   "act5_spire"
 ];
@@ -108,12 +119,28 @@ export const PARIS_BELL_POS = { x: 0, y: 7.4, z: -13.0 };
 export const PARIS_HYDE_LEDGE = { x: 0, y: 3.1, z: -13.2 };
 export const PARIS_HYDE_ARENA_SPAWN = { x: 0, y: 0, z: -7.8 };
 
+// Multi-tier walkable stone galleries, ramps, and belfry ledges for true 3D verticality!
+export const WALKABLE_SURFACES: readonly WalkableSurface[] = [
+  // West & East Notre-Dame Elevated Gargoyle Balconies (y = 3.1m) + South Stone Ramps (y = 0 -> 3.1m)
+  { id: "paris_west_gallery", zone: "paris_notre_dame", minX: -19.8, maxX: -13.6, minZ: -11.5, maxZ: 6.5, startY: 3.1, endY: 3.1, rampAxis: "flat" },
+  { id: "paris_west_ramp", zone: "paris_notre_dame", minX: -19.2, maxX: -14.2, minZ: 6.5, maxZ: 13.5, startY: 3.1, endY: 0.0, rampAxis: "z" },
+  { id: "paris_east_gallery", zone: "paris_notre_dame", minX: 13.6, maxX: 19.8, minZ: -11.5, maxZ: 6.5, startY: 3.1, endY: 3.1, rampAxis: "flat" },
+  { id: "paris_east_ramp", zone: "paris_notre_dame", minX: 14.2, maxX: 19.2, minZ: 6.5, maxZ: 13.5, startY: 3.1, endY: 0.0, rampAxis: "z" },
+  // Elevated North Belfry Dais (y = 3.1m) + flanking stone stairways
+  { id: "paris_belfry_deck", zone: "paris_notre_dame", minX: -7.0, maxX: 7.0, minZ: -16.6, maxZ: -12.4, startY: 3.1, endY: 3.1, rampAxis: "flat" },
+  { id: "paris_belfry_stairs_w", zone: "paris_notre_dame", minX: -13.6, maxX: -7.0, minZ: -15.8, maxZ: -12.6, startY: 3.1, endY: 3.1, rampAxis: "flat" },
+  { id: "paris_belfry_stairs_e", zone: "paris_notre_dame", minX: 7.0, maxX: 13.6, minZ: -15.8, maxZ: -12.6, startY: 3.1, endY: 3.1, rampAxis: "flat" },
+  // Moving Midnight Stagecoach Roof Deck (y = 3.1m) + boarding ramp in Act 3 Gorge!
+  { id: "carriage_roof_deck", zone: "carriage_crypt", minX: -3.5, maxX: 3.5, minZ: -2.0, maxZ: 2.0, startY: 3.1, endY: 3.1, rampAxis: "flat" },
+  { id: "carriage_board_ramp", zone: "carriage_crypt", minX: -2.2, maxX: 2.2, minZ: 2.0, maxZ: 5.5, startY: 3.1, endY: 0.0, rampAxis: "z" }
+];
+
 export const PARIS_GRAPPLE_ANCHORS: readonly GrappleAnchor[] = [
-  { id: "grapple_nw", zone: "paris_notre_dame", x: -8.0, y: 5.2, z: -6.0, landX: -5.4, landZ: -4.2 },
-  { id: "grapple_ne", zone: "paris_notre_dame", x: 8.0, y: 5.2, z: -6.0, landX: 5.4, landZ: -4.2 },
-  { id: "grapple_sw", zone: "paris_notre_dame", x: -8.0, y: 5.2, z: 6.0, landX: -5.4, landZ: 4.2 },
-  { id: "grapple_se", zone: "paris_notre_dame", x: 8.0, y: 5.2, z: 6.0, landX: 5.4, landZ: 4.2 },
-  { id: "grapple_belfry", zone: "paris_notre_dame", x: 0, y: 6.4, z: -12.6, landX: 0, landZ: -10.4 }
+  { id: "grapple_nw", zone: "paris_notre_dame", x: -15.8, y: 5.4, z: -6.0, landX: -16.2, landZ: -5.5, landY: 3.1 },
+  { id: "grapple_ne", zone: "paris_notre_dame", x: 15.8, y: 5.4, z: -6.0, landX: 16.2, landZ: -5.5, landY: 3.1 },
+  { id: "grapple_sw", zone: "paris_notre_dame", x: -15.8, y: 5.2, z: 4.0, landX: -16.2, landZ: 3.5, landY: 3.1 },
+  { id: "grapple_se", zone: "paris_notre_dame", x: 15.8, y: 5.2, z: 4.0, landX: 16.2, landZ: 3.5, landY: 3.1 },
+  { id: "grapple_belfry", zone: "paris_notre_dame", x: 0, y: 6.4, z: -12.6, landX: 0, landZ: -14.2, landY: 3.1 }
 ];
 
 export const PARIS_CRATE_SPAWNS: readonly { id: string; x: number; z: number }[] = [
@@ -161,9 +188,17 @@ export const WINDMILL_CRATE_SPAWNS: readonly { id: string; x: number; z: number 
   { id: "windmill_crate_3", x: 0, z: -4.5 }
 ];
 
-// Act 3 Midnight Carriage & Crypt landmarks
+// Act 3 Midnight Carriage & Two-Coach Decoy Bridge landmarks
 export const CARRIAGE_COACH_POS = { x: 0, z: 0 };
+export const CARRIAGE_NITRO_POS = { x: 13.5, y: 2.2, z: -1.5 };
 export const CARRIAGE_EXIT_POS = { x: 0, z: -12.8 };
+
+// Act 3B Budapest Vampire Masquerade Mirror Ballroom landmarks
+export const BUDAPEST_MIRROR_POS = { x: 0, y: 3.5, z: -14.8 };
+export const BUDAPEST_EXIT_POS = { x: 0, z: 13.6 };
+
+// Valerious Mural 3-Ring Latin Cipher Shrine inside Castle Gallery Entry
+export const CASTLE_MURAL_POS = { x: -6.8, z: 17.5 };
 export const CARRIAGE_CRATE_SPAWNS: readonly { id: string; x: number; z: number }[] = [
   { id: "carriage_crate_1", x: -8.5, z: 4.5 },
   { id: "carriage_crate_2", x: 8.5, z: 4.5 },
@@ -324,6 +359,12 @@ export const WORLD_COLLIDERS: readonly WorldCollider[] = [
   { id: "carriage_arch_w", zone: "carriage_crypt", minX: -17.0, maxX: -14.0, minZ: -4.5, maxZ: -1.5, height: 6.0 },
   { id: "carriage_arch_e", zone: "carriage_crypt", minX: 14.0, maxX: 17.0, minZ: -4.5, maxZ: -1.5, height: 6.0 },
 
+  // Act 3B Budapest Masquerade Ballroom gilded columns
+  { id: "ballroom_col_nw", zone: "budapest_ballroom", minX: -14.5, maxX: -12.5, minZ: -9.5, maxZ: -7.5, height: 9.0 },
+  { id: "ballroom_col_ne", zone: "budapest_ballroom", minX: 12.5, maxX: 14.5, minZ: -9.5, maxZ: -7.5, height: 9.0 },
+  { id: "ballroom_col_sw", zone: "budapest_ballroom", minX: -14.5, maxX: -12.5, minZ: 5.5, maxZ: 7.5, height: 9.0 },
+  { id: "ballroom_col_se", zone: "budapest_ballroom", minX: 12.5, maxX: 14.5, minZ: 5.5, maxZ: 7.5, height: 9.0 },
+
   // Act 4 Castle Dracula Ice Gallery pillars
   { id: "castle_col_nw", zone: "castle_gallery", minX: -11.0, maxX: -8.4, minZ: -12.5, maxZ: -9.9, height: 9.5 },
   { id: "castle_col_ne", zone: "castle_gallery", minX: 8.4, maxX: 11.0, minZ: -12.5, maxZ: -9.9, height: 9.5 },
@@ -355,12 +396,43 @@ export function clampToZoneBounds(zone: ZoneId, x: number, z: number, margin = 0
   };
 }
 
+export function getWalkableElevation(
+  zone: ZoneId,
+  x: number,
+  z: number,
+  currentY: number
+): number {
+  let bestY = 0;
+  for (const s of WALKABLE_SURFACES) {
+    if (s.zone !== zone) {
+      continue;
+    }
+    if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) {
+      continue;
+    }
+    let surfY = s.startY;
+    if (s.rampAxis === "x" && s.maxX > s.minX) {
+      const t = (x - s.minX) / (s.maxX - s.minX);
+      surfY = s.startY + (s.endY - s.startY) * t;
+    } else if (s.rampAxis === "z" && s.maxZ > s.minZ) {
+      const t = (z - s.minZ) / (s.maxZ - s.minZ);
+      surfY = s.startY + (s.endY - s.startY) * t;
+    }
+    // Step up gently onto ramps/ledges within 1.15m of feet, or land from above
+    if (surfY <= currentY + 1.15 && surfY > bestY) {
+      bestY = surfY;
+    }
+  }
+  return bestY;
+}
+
 export function resolveCircleWorldCollision(
   zone: ZoneId,
   x: number,
   z: number,
   radius: number,
-  armoryUnlocked: boolean
+  armoryUnlocked: boolean,
+  entityY = 0
 ): { x: number; z: number } {
   let nx = x;
   let nz = z;
@@ -368,6 +440,10 @@ export function resolveCircleWorldCollision(
 
   for (let pass = 0; pass < 2; pass += 1) {
     for (const c of cols) {
+      // Allow standing & traversing cleanly atop colliders when elevated above them
+      if (entityY >= c.height - 0.35) {
+        continue;
+      }
       const closestX = Math.max(c.minX, Math.min(c.maxX, nx));
       const closestZ = Math.max(c.minZ, Math.min(c.maxZ, nz));
       const dx = nx - closestX;

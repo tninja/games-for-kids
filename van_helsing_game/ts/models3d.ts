@@ -1179,35 +1179,84 @@ export function buildWerewolfRig(silverHero = true): WerewolfRig {
   return { root, body, leftArm, rightArm, leftLeg, rightLeg, auraRing, howlRing, moonLight };
 }
 
+function buildSculptedBatWing(side: number, wingMat: THREE.Material, sparMat: THREE.Material, scale = 1.0): THREE.Group {
+  const wg = new THREE.Group();
+  wg.scale.setScalar(scale);
+  // Sculpted scalloped gothic bat-wing membrane via ExtrudeGeometry!
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.quadraticCurveTo(side * 0.72, 0.62, side * 1.45, 0.55);
+  shape.quadraticCurveTo(side * 1.98, 0.48, side * 2.35, 0.15);
+  shape.quadraticCurveTo(side * 1.88, -0.28, side * 1.52, -0.56);
+  shape.quadraticCurveTo(side * 1.15, -0.34, side * 0.85, -0.78);
+  shape.quadraticCurveTo(side * 0.42, -0.46, 0, -0.68);
+  shape.closePath();
+
+  const membrane = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: false }),
+    wingMat
+  );
+  membrane.position.z = -0.018;
+  const upperSpar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.048, 1.52, 6), sparMat);
+  upperSpar.rotation.z = -side * 1.24;
+  upperSpar.position.set(side * 0.72, 0.28, 0.01);
+  const outerSpar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 1.18, 6), sparMat);
+  outerSpar.rotation.z = -side * 1.82;
+  outerSpar.position.set(side * 1.85, 0.36, 0.01);
+  const clawTip = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.16, 5), sparMat);
+  clawTip.position.set(side * 1.45, 0.64, 0.01);
+  wg.add(membrane, upperSpar, outerSpar, clawTip);
+  return wg;
+}
+
 export function buildAnnaValerious(): THREE.Group {
   const g = new THREE.Group();
-  const coatMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.55, metalness: 0.14 });
-  const corsetMat = new THREE.MeshStandardMaterial({ color: 0x261a24, roughness: 0.6 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6c4ac, roughness: 0.58 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1412, roughness: 0.72 });
-  const silverMat = new THREE.MeshStandardMaterial({ color: 0xeaf2ff, metalness: 0.9, roughness: 0.18 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.25 });
+  const coatMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.48, metalness: 0.16 });
+  const corsetMat = new THREE.MeshStandardMaterial({ color: 0x261a24, roughness: 0.56, metalness: 0.2 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6c4ac, roughness: 0.55 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1412, roughness: 0.68 });
+  const silverMat = new THREE.MeshStandardMaterial({ color: 0xeaf2ff, metalness: 0.92, roughness: 0.16 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.88, roughness: 0.22 });
 
-  const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.96, 12), coatMat);
-  skirt.position.y = 0.48;
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.62, 10), corsetMat);
-  torso.position.y = 1.18;
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.032, 6, 14), goldMat);
+  // Tailored gothic flared crimson velvet skirt + hourglass corset via LatheGeometry!
+  const skirtPts = [
+    new THREE.Vector2(0.46, 0.0),
+    new THREE.Vector2(0.39, 0.26),
+    new THREE.Vector2(0.28, 0.62),
+    new THREE.Vector2(0.18, 0.94),
+    new THREE.Vector2(0.23, 1.24),
+    new THREE.Vector2(0.19, 1.46)
+  ];
+  const gown = new THREE.Mesh(new THREE.LatheGeometry(skirtPts, 18), coatMat);
+  const corset = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.175, 0.48, 14), corsetMat);
+  corset.position.y = 1.18;
+  const collar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.18, 0.18, 12, 1, true, Math.PI * 0.18, Math.PI * 1.64),
+    coatMat
+  );
+  collar.position.y = 1.48;
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 8, 18), goldMat);
   belt.rotation.x = Math.PI * 0.5;
   belt.position.y = 0.95;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), skinMat);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 12), skinMat);
   head.position.y = 1.68;
-  const hair = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.28, 5, 10), hairMat);
-  hair.position.set(0, 1.56, 0.08);
-  const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.42, 4, 8), coatMat);
+  const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.168, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+  hairCrown.position.set(0, 1.71, 0.02);
+  const hairCascades = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.34, 6, 12), hairMat);
+  hairCascades.position.set(0, 1.5, 0.11);
+  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.42, 4, 8), coatMat);
+  armL.position.set(-0.27, 1.24, -0.02);
+  armL.rotation.z = 0.18;
+  const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.42, 4, 8), coatMat);
   armR.position.set(0.28, 1.32, -0.18);
   armR.rotation.x = 1.25;
   const bow = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.04, 0.06), silverMat);
   bow.position.set(0.28, 1.35, -0.52);
-  const aura = new THREE.PointLight(0xfda4af, 5.0, 10, 1.5);
+  const aura = new THREE.PointLight(0xfda4af, 5.2, 10, 1.5);
   aura.position.set(0, 1.9, -0.4);
 
-  g.add(skirt, torso, belt, head, hair, armR, bow, aura);
+  g.add(gown, corset, collar, belt, head, hairCrown, hairCascades, armL, armR, bow, aura);
   return g;
 }
 
@@ -1278,41 +1327,35 @@ export function buildVampireBrideRig(accentHex: number, scale = 1.0): VampireBri
   });
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
 
-  const gown = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.45, 10), gownMat);
-  gown.position.y = 0.72;
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.42, 5, 8), skinMat);
-  torso.position.y = 1.48;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), skinMat);
+  // Flowing sculpted LatheGeometry gothic vampire silk gown + pale fangs + sculpted bat wings!
+  const gownPts = [
+    new THREE.Vector2(0.58, 0.0),
+    new THREE.Vector2(0.46, 0.45),
+    new THREE.Vector2(0.32, 0.92),
+    new THREE.Vector2(0.19, 1.28),
+    new THREE.Vector2(0.24, 1.56)
+  ];
+  const gown = new THREE.Mesh(new THREE.LatheGeometry(gownPts, 16), gownMat);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.42, 6, 10), skinMat);
+  torso.position.y = 1.5;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), skinMat);
   head.position.y = 1.92;
+  const crownHair = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.21, 0.32, 5, 10),
+    new THREE.MeshStandardMaterial({ color: 0x160f1a, roughness: 0.7 })
+  );
+  crownHair.position.set(0, 1.84, -0.09);
   const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), eyeMat);
   eyeL.position.set(-0.08, 1.95, 0.19);
   const eyeR = eyeL.clone();
   eyeR.position.x = 0.08;
-  body.add(gown, torso, head, eyeL, eyeR);
+  body.add(gown, torso, head, crownHair, eyeL, eyeR);
 
-  const buildWing = (side: number): THREE.Group => {
-    const wg = new THREE.Group();
-    wg.position.set(side * 0.24, 1.62, -0.14);
-    const sparMat = new THREE.MeshStandardMaterial({ color: 0x3b1828, roughness: 0.55 });
-    const upperSpar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.55, 6), sparMat);
-    upperSpar.rotation.z = -side * 1.15;
-    upperSpar.position.set(side * 0.72, 0.34, 0);
-    const outerSpar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 1.25, 6), sparMat);
-    outerSpar.rotation.z = -side * 1.82;
-    outerSpar.position.set(side * 1.85, 0.42, 0);
-    const web1 = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.35, 3), wingMat);
-    web1.scale.set(1.0, 1.0, 0.08);
-    web1.rotation.z = side * 0.42;
-    web1.position.set(side * 0.82, -0.05, -0.03);
-    const web2 = new THREE.Mesh(new THREE.ConeGeometry(0.82, 1.48, 3), wingMat);
-    web2.scale.set(1.0, 1.0, 0.08);
-    web2.rotation.z = side * 0.85;
-    web2.position.set(side * 1.62, 0.06, -0.03);
-    wg.add(upperSpar, outerSpar, web1, web2);
-    return wg;
-  };
-  const leftWing = buildWing(-1);
-  const rightWing = buildWing(1);
+  const sparMat = new THREE.MeshStandardMaterial({ color: 0x3b1828, roughness: 0.5 });
+  const leftWing = buildSculptedBatWing(-1, wingMat, sparMat, 1.0);
+  leftWing.position.set(-0.22, 1.62, -0.14);
+  const rightWing = buildSculptedBatWing(1, wingMat, sparMat, 1.0);
+  rightWing.position.set(0.22, 1.62, -0.14);
   body.add(leftWing, rightWing);
 
   const glowLight = new THREE.PointLight(accentHex, 6.0, 14, 1.4);

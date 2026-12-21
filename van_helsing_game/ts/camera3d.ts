@@ -72,6 +72,8 @@ export interface CameraSimState {
   reducedMotion: boolean;
   armoryUnlocked: boolean;
   grappleActive?: boolean;
+  dodgeActive?: boolean;
+  dodgeStrafeDir?: number;
 }
 
 function lerp(a: number, b: number, t: number): number {
@@ -160,11 +162,15 @@ export function computeDualViewCameraPose(sim: CameraSimState): CameraPose {
   const look1Y = pos1Y + fwd3Y * 18 + (sim.reducedMotion ? 0 : sim.recoilKick * 0.14);
   const look1Z = pos1Z + fwd3Z * 18;
   const grappleFovBoost = !sim.reducedMotion && sim.grappleActive ? 9 : 0;
+  const dodgeFovBoost = !sim.reducedMotion && sim.dodgeActive ? 5 : 0;
+  const rollRad =
+    !sim.reducedMotion && sim.dodgeActive ? (sim.dodgeStrafeDir ?? 1) * 0.14 : 0;
   const baseFov1 = sim.form === "werewolf" ? FPV_FOV_WOLF : FPV_FOV_HUMAN;
   const fov1 =
     lerp(baseFov1, FPV_FOV_ADS, sim.adsBlend) +
     (sim.reducedMotion ? 0 : sim.recoilKick * 1.4) +
-    grappleFovBoost;
+    grappleFovBoost +
+    dodgeFovBoost;
 
   // 3P over-the-shoulder back-follow camera (christmas_game / constantine_game heritage)
   const preset = CAMERA_PRESETS[sim.tpsPreset];
@@ -189,7 +195,7 @@ export function computeDualViewCameraPose(sim: CameraSimState): CameraPose {
   const look3X = sim.x + fwd3X * 18;
   const look3Y = sim.y + eyeH + fwd3Y * 18;
   const look3Z = sim.z + fwd3Z * 18;
-  const fov3 = lerp(preset.fov, ADS_CAMERA_TARGET.fov, sim.adsBlend) + grappleFovBoost;
+  const fov3 = lerp(preset.fov, ADS_CAMERA_TARGET.fov, sim.adsBlend) + grappleFovBoost + dodgeFovBoost;
 
   // Camera shake (suppressed under reducedMotion)
   const shakeMag = sim.reducedMotion ? 0 : sim.cameraShake * 0.14;
@@ -207,7 +213,12 @@ export function computeDualViewCameraPose(sim: CameraSimState): CameraPose {
   const distanceFromHero = Math.hypot(posX - sim.x, posZ - sim.z);
   const heroVisible = u > 0.25 && distanceFromHero > 1.1;
   const viewmodelVisible = u < 0.75;
-  const viewmodelAlpha = u <= 0.35 ? 1 : u >= 0.75 ? 0 : 1 - (u - 0.35) / 0.4;
+  let viewmodelAlpha = 1;
+  if (u >= 0.75) {
+    viewmodelAlpha = 0;
+  } else if (u > 0.35) {
+    viewmodelAlpha = 1 - (u - 0.35) / 0.4;
+  }
 
   return {
     posX,
@@ -222,6 +233,7 @@ export function computeDualViewCameraPose(sim: CameraSimState): CameraPose {
     viewmodelVisible,
     viewmodelAlpha,
     distanceFromHero,
-    clipped: u > 0.15 && safe3.clipped
+    clipped: u > 0.15 && safe3.clipped,
+    rollRad
   };
 }

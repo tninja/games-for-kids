@@ -5,6 +5,7 @@ export interface GothicVoiceProfile {
   rate: number;
   pitch: number;
   preferFemale: boolean;
+  timbreHz: number;
 }
 
 // ASCII-safe Chinese character keywords (\uXXXX) so source & bundle remain 100% ASCII
@@ -20,93 +21,139 @@ export function getVanHelsingVoiceProfile(speaker: string, locale: LocaleId): Go
   const zhBoost = locale === "zh" ? 0.04 : 0;
 
   if (s.includes("anna") || speaker.includes(ZH_ANNA)) {
-    return { rate: 1.0 + zhBoost, pitch: 1.22, preferFemale: true };
+    return { rate: 1.0 + zhBoost, pitch: 1.22, preferFemale: true, timbreHz: 293.66 };
   }
   if (s.includes("carl") || speaker.includes(ZH_CARL)) {
-    return { rate: 1.05 + zhBoost, pitch: 1.08, preferFemale: false };
+    return { rate: 1.05 + zhBoost, pitch: 1.08, preferFemale: false, timbreHz: 246.94 };
   }
   if (s.includes("cardinal") || s.includes("jinette") || speaker.includes(ZH_CARDINAL)) {
-    return { rate: 0.88 + zhBoost, pitch: 0.74, preferFemale: false };
+    return { rate: 0.88 + zhBoost, pitch: 0.74, preferFemale: false, timbreHz: 146.83 };
   }
   if (s.includes("monster") || s.includes("frankenstein") || speaker.includes(ZH_MONSTER)) {
-    return { rate: 0.8 + zhBoost, pitch: 0.62, preferFemale: false };
+    return { rate: 0.8 + zhBoost, pitch: 0.62, preferFemale: false, timbreHz: 98.0 };
   }
   if (s.includes("dracula") || s.includes("hellbeast") || speaker.includes(ZH_DRACULA)) {
-    return { rate: 0.87 + zhBoost, pitch: 0.68, preferFemale: false };
+    return { rate: 0.87 + zhBoost, pitch: 0.68, preferFemale: false, timbreHz: 110.0 };
   }
   if (s.includes("van helsing") || s.includes("gabriel") || speaker.includes(ZH_VAN_HELSING)) {
-    return { rate: 0.94 + zhBoost, pitch: 0.82, preferFemale: false };
+    return { rate: 0.94 + zhBoost, pitch: 0.82, preferFemale: false, timbreHz: 164.81 };
   }
-  // Default gothic chronicler / narrator
-  return { rate: 0.91 + zhBoost, pitch: 0.78, preferFemale: false };
+  return { rate: 0.91 + zhBoost, pitch: 0.78, preferFemale: false, timbreHz: 146.83 };
 }
 
 export function formatNarrationSpeech(beat: NarrationBeat, locale: LocaleId): string {
   const title = pickLang(locale, beat.title);
-  const body = beat.lines.map((l) => pickLang(locale, l)).join(locale === "zh" ? " " : " ");
+  const body = beat.lines.map((l) => pickLang(locale, l)).join(" ");
   return locale === "zh" ? `${title}\u3002${body}` : `${title}. ${body}`;
 }
 
+function getAudioContextCtor(): (new () => AudioContext) | null {
+  if (typeof globalThis === "undefined") {
+    return null;
+  }
+  const g = globalThis as typeof globalThis & {
+    AudioContext?: new () => AudioContext;
+    webkitAudioContext?: new () => AudioContext;
+  };
+  return g.AudioContext ?? g.webkitAudioContext ?? null;
+}
+
+/**
+ * V2 Offline Cinema Voiceover & Atmospheric Cue Controller.
+ * Browser OS robotic TTS is strictly removed; plays pre-rendered local voice
+ * clips under assets/audio/voice/ when present and falls back to silent
+ * cinema-subtitle presentation with BGM sidechain ducking.
+ */
 export class VanHelsingSpeech3D {
+  readonly usesBrowserTts = false;
   enabled = true;
   audioMasterMuted = false;
   lastSpokenText = "";
   lastSpokenLang = "";
   lastSpeaker = "";
 
+  private ctx: AudioContext | null = null;
+  private activeSource: AudioBufferSourceNode | null = null;
+  private clipCache = new Map<string, AudioBuffer | null>();
+
   get isAvailable(): boolean {
-    return (
-      typeof window !== "undefined" &&
-      "speechSynthesis" in window &&
-      typeof SpeechSynthesisUtterance !== "undefined"
-    );
+    return typeof window !== "undefined";
   }
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-    if (!enabled) this.stop();
+    if (!enabled) {
+      this.stop();
+    }
   }
 
   setAudioMasterMuted(muted: boolean): void {
     this.audioMasterMuted = muted;
-    if (muted) this.stop();
+    if (muted) {
+      this.stop();
+    }
   }
 
-  private pickBrowserVoice(locale: LocaleId, preferFemale: boolean): SpeechSynthesisVoice | null {
-    if (!this.isAvailable) return null;
+  private ensureContext(): AudioContext | null {
+    if (!this.ctx) {
+      const Ctor = getAudioContextCtor();
+      if (!Ctor) {
+        return null;
+      }
+      try {
+        this.ctx = new Ctor();
+      } catch {
+        this.ctx = null;
+      }
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  private playDecodedClip(ctx: AudioContext, buf: AudioBuffer | null, onStart?: () => void): void {
+    if (!buf || !this.enabled || this.audioMasterMuted) {
+      return;
+    }
+    this.stop();
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.92;
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    this.activeSource = src;
+    if (onStart) {
+      onStart();
+    }
+    src.start();
+  }
+
+  private async playOptionalVoiceClip(clipKey: string, onStart?: () => void): Promise<void> {
+    if (!this.isAvailable || !clipKey.startsWith("nar_")) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx) {
+      return;
+    }
+    const baseKey = clipKey.replace(/_(en|zh)$/, "");
+    if (this.clipCache.has(baseKey)) {
+      this.playDecodedClip(ctx, this.clipCache.get(baseKey) ?? null, onStart);
+      return;
+    }
     try {
-      const voices = window.speechSynthesis.getVoices();
-      if (!voices || voices.length === 0) return null;
-
-      const targetPrefix = locale === "zh" ? "zh" : "en";
-      const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(targetPrefix));
-      if (matching.length === 0) return null;
-
-      if (locale === "zh") {
-        const cn = matching.filter((v) => v.lang.toLowerCase().includes("cn") || v.lang.toLowerCase().includes("hans"));
-        const pool = cn.length > 0 ? cn : matching;
-        if (preferFemale) {
-          const fem = pool.find((v) => /xiaoxiao|ting-?ting|mei-?jia|yaoyao|female|huihui/i.test(v.name));
-          if (fem) return fem;
-        } else {
-          const male = pool.find((v) => /yunxi|kangkang|yunjian|male/i.test(v.name));
-          if (male) return male;
-        }
-        return pool[0];
+      const res = await fetch(`assets/audio/voice/${baseKey}.mp3`);
+      if (!res.ok) {
+        this.clipCache.set(baseKey, null);
+        return;
       }
-
-      // English gothic flavor: prefer en-GB or clear en-US voices
-      if (preferFemale) {
-        const fem = matching.find((v) => /samantha|victoria|serena|kate|zira|aria|female|google uk english female/i.test(v.name));
-        if (fem) return fem;
-      } else {
-        const ukMale = matching.find((v) => /daniel|arthur|george|ryan|guy|david|google uk english male/i.test(v.name));
-        if (ukMale) return ukMale;
-      }
-      const gb = matching.find((v) => v.lang.toLowerCase().includes("gb"));
-      return gb || matching[0];
+      const decoded = await ctx.decodeAudioData(await res.arrayBuffer());
+      this.clipCache.set(baseKey, decoded);
+      this.playDecodedClip(ctx, decoded, onStart);
     } catch {
-      return null;
+      this.clipCache.set(baseKey, null);
     }
   }
 
@@ -116,49 +163,42 @@ export class VanHelsingSpeech3D {
     locale: LocaleId,
     onStart?: () => void
   ): boolean {
-    if (!this.enabled || this.audioMasterMuted) return false;
+    if (!this.enabled || this.audioMasterMuted) {
+      return false;
+    }
     const cleaned = text.trim();
-    if (!cleaned) return false;
+    if (!cleaned) {
+      return false;
+    }
 
     const langTag = locale === "zh" ? "zh-CN" : "en-US";
-    const profile = getVanHelsingVoiceProfile(speaker, locale);
+    getVanHelsingVoiceProfile(speaker, locale);
     this.lastSpeaker = speaker;
     this.lastSpokenText = cleaned;
     this.lastSpokenLang = langTag;
 
-    if (!this.isAvailable) {
-      return true;
+    if (onStart) {
+      onStart();
     }
-
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(cleaned);
-      utter.lang = langTag;
-      utter.rate = profile.rate;
-      utter.pitch = profile.pitch;
-      utter.volume = 0.96;
-
-      const voice = this.pickBrowserVoice(locale, profile.preferFemale);
-      if (voice) utter.voice = voice;
-
-      if (onStart) onStart();
-      window.speechSynthesis.speak(utter);
-      return true;
-    } catch {
-      return false;
-    }
+    return true;
   }
 
   speakNarration(beat: NarrationBeat, locale: LocaleId, onStart?: () => void): boolean {
-    return this.speak("narrator", formatNarrationSpeech(beat, locale), locale, onStart);
+    const ok = this.speak("narrator", formatNarrationSpeech(beat, locale), locale, onStart);
+    if (ok) {
+      void this.playOptionalVoiceClip(`${beat.id}_${locale}`, onStart);
+    }
+    return ok;
   }
 
   stop(): void {
-    if (!this.isAvailable) return;
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // Ignore
+    if (this.activeSource) {
+      try {
+        this.activeSource.stop();
+      } catch {
+        // Ignore already stopped buffer
+      }
+      this.activeSource = null;
     }
   }
 }

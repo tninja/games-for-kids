@@ -965,7 +965,225 @@ h2 {
   border-color: #38bdf8;
 }
 
+.touch-ally {
+  background: rgba(136, 19, 55, 0.88);
+  border-color: #fda4af;
+  color: #fff1f2;
+}
+
+.ally-btn {
+  border-color: rgba(253, 164, 175, 0.72);
+  background: rgba(136, 19, 55, 0.42);
+  color: #ffe4e6;
+}
+
+/* V2 Phase 2: Dark Gothic Illustrated Storyboard & Painted Bust Portrait Frames */
+.storyboard-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  border: 1.5px solid rgba(217, 169, 78, 0.65);
+  background: #090c14;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+}
+
+.storyboard-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.02);
+  animation: vhKenBurns 18s ease-in-out infinite alternate;
+}
+
+.storyboard-frame.monochrome .storyboard-img {
+  filter: grayscale(100%) contrast(1.18) brightness(0.95);
+}
+
+.storyboard-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0) 48%, rgba(8, 10, 16, 0.78) 100%);
+}
+
+@keyframes vhKenBurns {
+  0% {
+    transform: scale(1.0);
+  }
+  100% {
+    transform: scale(1.07);
+  }
+}
+
+.dialogue-body-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.dialogue-text-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.portrait-frame {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(217, 169, 78, 0.8);
+  background: #0d1220;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.68), 0 0 18px rgba(250, 204, 21, 0.18);
+}
+
+.portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.relic-pill {
+  color: #fde68a;
+  border-color: rgba(250, 204, 21, 0.58);
+  background: rgba(120, 53, 15, 0.55);
+}
+
+/* V2 Phase 4: Bottom-Center Interactive Gothic 5-Weapon Hotbar */
+.weapon-hotbar {
+  position: absolute;
+  left: 50%;
+  bottom: max(48px, calc(env(safe-area-inset-bottom) + 42px));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(10, 14, 24, 0.84);
+  border: 1.5px solid rgba(212, 175, 55, 0.5);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  z-index: 16;
+  pointer-events: auto;
+}
+
+.hotbar-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(18, 24, 40, 0.9);
+  color: #cbd5e1;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hotbar-slot.active {
+  border-color: #facc15;
+  background: linear-gradient(180deg, rgba(180, 83, 9, 0.55), rgba(30, 20, 14, 0.92));
+  color: #fef9c3;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.32);
+}
+
+.hotbar-slot.locked {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Valerious 3-Ring Concentric Latin Mural Cipher Dial */
+.mural-card {
+  width: min(560px, 94vw);
+  text-align: center;
+}
+
+.mural-dial-stage {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 14px auto 18px;
+}
+
+.mural-pointer {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 14px solid #facc15;
+}
+
+.mural-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  border: 3px solid rgba(212, 175, 55, 0.78);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 5px;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+  box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.16);
+}
+
+.mural-ring.outer {
+  width: 210px;
+  height: 210px;
+  margin: -105px 0 0 -105px;
+  background: rgba(15, 23, 42, 0.8);
+}
+
+.mural-ring.mid {
+  width: 146px;
+  height: 146px;
+  margin: -73px 0 0 -73px;
+  background: rgba(24, 32, 54, 0.86);
+}
+
+.mural-ring.inner {
+  width: 82px;
+  height: 82px;
+  margin: -41px 0 0 -41px;
+  background: rgba(34, 42, 68, 0.92);
+}
+
+.mural-ring.aligned {
+  border-color: #4ade80;
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.48);
+}
+
+.mural-glyph {
+  font-family: Georgia, serif;
+  font-weight: 900;
+  font-size: 16px;
+  color: #fde68a;
+}
+
 @media (max-width: 780px) {
+  .weapon-hotbar {
+    display: none;
+  }
+  .portrait-frame {
+    width: 68px;
+    height: 68px;
+  }
+  .dialogue-body-row {
+    gap: 10px;
+  }
   .case-steps,
   .hud-center {
     display: none;

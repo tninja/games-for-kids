@@ -5,6 +5,7 @@ export type GamePhase =
   | "dialogue"
   | "confession"
   | "armory"
+  | "ritual_puzzle"
   | "victory_finale";
 
 export type ViewMode = "fpv" | "tps";
@@ -13,6 +14,9 @@ export type MouseSensId = "low" | "med" | "high";
 export type MusicVolumeId = "soft" | "normal" | "loud";
 export type FormId = "human" | "werewolf";
 export type LocaleId = "en" | "zh";
+export type DifficultyMode = "hunter_standard" | "story_assist";
+export type CrossbowBoltKind = "steel" | "holy_water" | "greek_fire";
+export type HitboxZone = "body" | "head" | "wings" | "heart" | "armor_limb" | "coil_core";
 
 export type WeaponId =
   | "revolvers"
@@ -27,6 +31,7 @@ export type ZoneId =
   | "transylvania_hub"
   | "windmill_lab"
   | "carriage_crypt"
+  | "budapest_ballroom"
   | "castle_gallery"
   | "dracula_spire";
 
@@ -36,6 +41,7 @@ export type ActId =
   | "act1_village"
   | "act2_windmill"
   | "act3_carriage"
+  | "act3b_budapest"
   | "act4_castle"
   | "act5_spire";
 
@@ -56,6 +62,9 @@ export type CampaignStage =
   | "act3_defend_carriage"
   | "act3_velkan_ambush"
   | "act3_depart_castle"
+  | "act3b_mirror_recon"
+  | "act3b_ballroom_breakout"
+  | "act3b_depart_castle"
   | "act4_destroy_coils"
   | "act4_defeat_brides"
   | "act4_depart_spire"
@@ -68,14 +77,25 @@ export type CampaignStage =
 export type Phase1Stage = CampaignStage;
 
 export type NarrationId =
+  | "nar_prologue_1887"
   | "nar_act0_paris"
   | "nar_vatican"
   | "nar_act1_transylvania"
   | "nar_act2_windmill"
   | "nar_act3_carriage"
+  | "nar_budapest_ball"
   | "nar_act4_portal"
   | "nar_act5_spire"
-  | "nar_epilogue";
+  | "nar_epilogue"
+  | "nar_epilogue_redemption";
+
+export type EndingId = "canon_bittersweet" | "sacred_redemption";
+
+export interface RelicFlags {
+  vaticanTornScroll: boolean;
+  valeriousCrestShard: boolean;
+  blessedRosarium: boolean;
+}
 
 export type UpgradeTrack =
   | "silver_firepower"
@@ -118,6 +138,18 @@ export interface WorldCollider {
   armoryGate?: boolean;
 }
 
+export interface WalkableSurface {
+  id: string;
+  zone: ZoneId;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  startY: number;
+  endY: number;
+  rampAxis: "flat" | "x" | "z";
+}
+
 export interface WeaponSpec {
   id: WeaponId;
   phase1Playable: boolean;
@@ -155,6 +187,8 @@ export type TargetKind =
   | "dwergi"
   | "velkan_boss"
   | "vampire_brood"
+  | "nitro_barrel"
+  | "ballroom_vampire"
   | "lightning_coil"
   | "aleera_boss"
   | "verona_boss"
@@ -205,6 +239,31 @@ export interface WorldTarget {
   bossPhase: 1 | 2 | 3;
   aegisActive: boolean;
   aegisVulnerableTimer: number;
+  stagger: number;
+  maxStagger: number;
+  wingDamage: number;
+  holySealTimer: number;
+}
+
+export interface ActiveBoomerangBlade {
+  id: number;
+  zone: ZoneId;
+  startX: number;
+  startY: number;
+  startZ: number;
+  apexX: number;
+  apexY: number;
+  apexZ: number;
+  sideX: number;
+  sideZ: number;
+  elapsed: number;
+  duration: number;
+  damage: number;
+  empowered: boolean;
+  catchReady: boolean;
+  caught: boolean;
+  hitOutboundIds: string[];
+  hitReturnIds: string[];
 }
 
 export interface AllyState {
@@ -316,6 +375,7 @@ export interface CameraPose {
   viewmodelAlpha: number;
   distanceFromHero: number;
   clipped: boolean;
+  rollRad?: number;
 }
 
 export interface GrappleAnchor {
@@ -326,6 +386,7 @@ export interface GrappleAnchor {
   z: number;
   landX: number;
   landZ: number;
+  landY?: number;
 }
 
 export interface GrappleState {
@@ -352,12 +413,16 @@ export interface SimInput {
   pitchDelta?: number;
   fire?: boolean;
   ads?: boolean;
+  dodge?: boolean;
   interact?: boolean;
   grapple?: boolean;
+  gadget?: boolean;
+  cycleAmmo?: boolean;
   transform?: boolean;
   toggleView?: boolean;
   cyclePreset?: boolean;
   hint?: boolean;
+  allySkill?: boolean;
   selectWeapon?: WeaponId | null;
   swapLoadout?: boolean;
 }
@@ -371,6 +436,11 @@ export type SimEventKind =
   | "fire_stake"
   | "reload_crossbow"
   | "ally_shot"
+  | "ally_synergy"
+  | "relic_found"
+  | "bridge_detonate"
+  | "vampire_unmasked"
+  | "mural_solved"
   | "werewolf_transform"
   | "werewolf_claw"
   | "werewolf_pounce"
@@ -383,6 +453,16 @@ export type SimEventKind =
   | "cure_injected"
   | "hit_enemy"
   | "hit_crit"
+  | "headshot_crit"
+  | "wing_cripple"
+  | "target_stagger"
+  | "stake_finisher"
+  | "blade_catch"
+  | "ammo_switch"
+  | "dodge_roll"
+  | "perfect_dodge"
+  | "encounter_reset"
+  | "wall_ricochet"
   | "crate_break"
   | "grapple_launch"
   | "grapple_land"
@@ -433,4 +513,8 @@ export interface SaveDataV1 {
   confessed: boolean;
   missionAccepted: boolean;
   dummyTested: boolean;
+  difficulty?: DifficultyMode;
+  crossbowBolt?: CrossbowBoltKind;
+  relics?: RelicFlags;
+  unlockedEndings?: EndingId[];
 }

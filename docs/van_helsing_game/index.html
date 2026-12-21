@@ -30,6 +30,7 @@
         <div class="title-actions">
           <button id="btnContinue" class="primary-btn gold-btn" type="button" hidden>Continue Hunt</button>
           <button id="btnStart" class="primary-btn crimson-btn" type="button">Begin Complete Campaign</button>
+          <button id="btnPrologue1887" class="primary-btn small-btn" type="button">1887 B&amp;W Prologue</button>
           <button id="btnChapterSelect" class="primary-btn" type="button">Chapter Select</button>
           <button id="btnTitleLang" class="primary-btn small-btn" type="button">EN / ZH</button>
         </div>
@@ -39,6 +40,10 @@
     <!-- Pre-Scene Gothic Narration Intertitle -->
     <section id="narrationScreen" class="overlay-screen narration-backdrop" hidden>
       <div class="overlay-card narration-card">
+        <div id="narrationArtFrame" class="storyboard-frame">
+          <img id="narrationArtImg" class="storyboard-img" alt="Gothic Chronicle Illustration" />
+          <div class="storyboard-vignette"></div>
+        </div>
         <div id="narrationStamp" class="pill narration-stamp">PARIS, 1888 - NOTRE-DAME</div>
         <h2 id="narrationTitle" class="narration-title">Prologue</h2>
         <div id="narrationLines" class="narration-lines"></div>
@@ -75,6 +80,7 @@
         <div class="meta-row">
           <span id="zoneBadge" class="badge-pill zone-paris">PARIS: NOTRE-DAME</span>
           <span id="essenceBadge" class="badge-pill essence-pill">ESSENCE: 0</span>
+          <span id="relicBadge" class="badge-pill relic-pill">RELICS: 0/3</span>
           <span id="weaponBadge" class="badge-pill weapon-pill">1: REVOLVERS</span>
         </div>
         <div id="caseStepsList" class="case-steps"></div>
@@ -85,6 +91,9 @@
       <div class="hud-right">
         <button id="btnLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
         <button id="btnHudChapters" class="mini-btn accent-btn" type="button">Chapters</button>
+        <button id="btnAllySkill" class="mini-btn ally-btn" type="button" hidden>Q: Anna Snare</button>
+        <button id="btnDifficulty" class="mini-btn accent-btn" type="button">Mode: Hunter</button>
+        <button id="btnBoltType" class="mini-btn accent-btn" type="button" hidden>STEEL BOLTS (X)</button>
         <button id="btnViewMode" class="mini-btn view-btn" type="button">View: 3P (V)</button>
         <button id="btnCamPreset" class="mini-btn" type="button">3P: Normal (C)</button>
         <button id="btnHint" class="mini-btn accent-btn" type="button">Hint (H)</button>
@@ -96,6 +105,30 @@
         <button id="btnAudioMute" class="mini-btn" type="button">Audio: On</button>
       </div>
     </header>
+
+    <!-- V2 Phase 4: Interactive Gothic 5-Weapon Hotbar (1-5) -->
+    <nav id="weaponHotbar" class="weapon-hotbar" aria-label="Arsenal Hotbar" hidden></nav>
+
+    <!-- Valerious Castle 3-Ring Latin Mural Cipher Modal -->
+    <section id="muralOverlay" class="overlay-screen" hidden>
+      <div class="overlay-card mural-card">
+        <div id="muralPill" class="pill">VALERIOUS CASTLE - ANCIENT LATIN CIPHER</div>
+        <h2 id="muralTitle">Align the Three Valerious Mural Rings</h2>
+        <p id="muralLead" class="lead compact-lead"></p>
+        <div class="mural-dial-stage">
+          <div id="muralRing0" class="mural-ring outer"><span class="mural-glyph">+</span></div>
+          <div id="muralRing1" class="mural-ring mid"><span class="mural-glyph">D</span></div>
+          <div id="muralRing2" class="mural-ring inner"><span class="mural-glyph">W</span></div>
+          <div class="mural-pointer" aria-hidden="true"></div>
+        </div>
+        <div class="title-actions" style="justify-content:center;">
+          <button id="btnMuralRing0" class="primary-btn small-btn" type="button">Outer Ring</button>
+          <button id="btnMuralRing1" class="primary-btn small-btn" type="button">Middle Ring</button>
+          <button id="btnMuralRing2" class="primary-btn small-btn" type="button">Inner Ring</button>
+          <button id="btnCloseMural" class="primary-btn gold-btn small-btn" type="button">Return</button>
+        </div>
+      </div>
+    </section>
 
     <!-- Context Prompt, Tactical Tip Bar, CS Mouse Aim Hint, Now Playing Ribbon & Toast -->
     <div id="interactPrompt" class="interact-prompt" hidden></div>
@@ -114,8 +147,15 @@
             <button id="btnConfessionLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
           </div>
         </div>
-        <div id="confessionSpeaker" class="dialogue-speaker"></div>
-        <p id="confessionText" class="dialogue-text"></p>
+        <div class="dialogue-body-row">
+          <div id="confessionPortraitFrame" class="portrait-frame">
+            <img id="confessionPortraitImg" class="portrait-img" alt="Character Portrait" />
+          </div>
+          <div class="dialogue-text-col">
+            <div id="confessionSpeaker" class="dialogue-speaker"></div>
+            <p id="confessionText" class="dialogue-text"></p>
+          </div>
+        </div>
         <div class="dialogue-footer">
           <span id="confessionProgress" class="dialogue-hint">1 / 4</span>
           <button id="btnConfessionNext" class="primary-btn gold-btn small-btn" type="button">Continue Confession</button>
@@ -126,14 +166,21 @@
     <!-- Standard Dialogue Overlay -->
     <section id="dialogueOverlay" class="dialogue-overlay" hidden>
       <div class="dialogue-card">
-        <div class="confession-header">
-          <div id="dialogueSpeaker" class="dialogue-speaker"></div>
-          <div style="display:flex;gap:6px;">
-            <button id="btnDialogueVoice" class="mini-btn accent-btn" type="button">Voice: On (T)</button>
-            <button id="btnDialogueLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+        <div class="dialogue-body-row">
+          <div id="dialoguePortraitFrame" class="portrait-frame">
+            <img id="dialoguePortraitImg" class="portrait-img" alt="Character Portrait" />
+          </div>
+          <div class="dialogue-text-col">
+            <div class="confession-header">
+              <div id="dialogueSpeaker" class="dialogue-speaker"></div>
+              <div style="display:flex;gap:6px;">
+                <button id="btnDialogueVoice" class="mini-btn accent-btn" type="button">Voice: On (T)</button>
+                <button id="btnDialogueLang" class="mini-btn accent-btn" type="button">EN / ZH</button>
+              </div>
+            </div>
+            <p id="dialogueText" class="dialogue-text"></p>
           </div>
         </div>
-        <p id="dialogueText" class="dialogue-text"></p>
         <div class="dialogue-footer">
           <span id="dialogueHint" class="dialogue-hint">Space / Enter / Click to continue</span>
           <button id="btnDialogueNext" class="primary-btn gold-btn small-btn" type="button">Continue</button>
@@ -213,11 +260,13 @@
       </div>
       <div class="touch-actions">
         <button id="btnTouchInteract" class="touch-btn touch-interact" type="button" hidden>USE</button>
+        <button id="btnTouchAlly" class="touch-btn touch-ally" type="button" hidden>ALLY [Q]</button>
         <button id="btnTouchWolf" class="touch-btn touch-wolf" type="button" hidden>WOLF</button>
         <button id="btnTouchGrapple" class="touch-btn touch-grapple" type="button" hidden>HOOK</button>
         <button id="btnTouchHint" class="touch-btn touch-hint" type="button">HINT</button>
         <button id="btnTouchView" class="touch-btn touch-view" type="button">1P/3P</button>
         <button id="btnTouchWeapon" class="touch-btn touch-weapon" type="button">SWAP</button>
+        <button id="btnTouchDodge" class="touch-btn touch-hint" type="button">DODGE</button>
         <button id="btnTouchAds" class="touch-btn touch-ads" type="button">ADS</button>
         <button id="btnTouchFire" class="touch-btn touch-fire" type="button">FIRE</button>
       </div>

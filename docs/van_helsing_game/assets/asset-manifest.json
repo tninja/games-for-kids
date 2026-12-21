@@ -1,0 +1,226 @@
+{
+  "generatedAt": "2026-12-20",
+  "license": "CC0-1.0 / Original Procedural Physical-Modeling DSP Synthesis (Zero external or GPL samples)",
+  "sfx": {
+    "revolver_shot": {
+      "bytes": 13581,
+      "durationSec": 0.72
+    },
+    "crossbow_bolt": {
+      "bytes": 8179,
+      "durationSec": 0.42
+    },
+    "tojo_whir": {
+      "bytes": 13717,
+      "durationSec": 0.58
+    },
+    "sunlight_blast": {
+      "bytes": 18921,
+      "durationSec": 1.05
+    },
+    "silver_stake": {
+      "bytes": 12353,
+      "durationSec": 0.82
+    },
+    "bell_cathedral": {
+      "bytes": 21901,
+      "durationSec": 2.4
+    },
+    "thunder_storm": {
+      "bytes": 28936,
+      "durationSec": 1.95
+    },
+    "hyde_roar": {
+      "bytes": 15842,
+      "durationSec": 0.92
+    },
+    "vampire_shriek": {
+      "bytes": 12717,
+      "durationSec": 0.68
+    },
+    "werewolf_howl": {
+      "bytes": 22829,
+      "durationSec": 1.35
+    },
+    "dodge_whoosh": {
+      "bytes": 6694,
+      "durationSec": 0.38
+    },
+    "weakpoint_crit": {
+      "bytes": 8806,
+      "durationSec": 0.46
+    }
+  },
+  "music": {
+    "title_overture": {
+      "bytes": 205458,
+      "durationSec": 10.21
+    },
+    "paris_prowl": {
+      "bytes": 175306,
+      "durationSec": 8.57
+    },
+    "paris_hyde": {
+      "bytes": 134858,
+      "durationSec": 6.86
+    },
+    "vatican_sanctum": {
+      "bytes": 246691,
+      "durationSec": 12.63
+    },
+    "transylvania_hunt": {
+      "bytes": 151399,
+      "durationSec": 7.62
+    },
+    "dracula_finale": {
+      "bytes": 128964,
+      "durationSec": 6.49
+    }
+  },
+  "storyboards": {
+    "sb_act0_paris": {
+      "path": "assets/storyboards/sb_act0_paris.jpg",
+      "bytes": 117010,
+      "dimensions": "960x540"
+    },
+    "sb_act1_transylvania": {
+      "path": "assets/storyboards/sb_act1_transylvania.jpg",
+      "bytes": 75265,
+      "dimensions": "960x540"
+    },
+    "sb_act2_windmill": {
+      "path": "assets/storyboards/sb_act2_windmill.jpg",
+      "bytes": 101979,
+      "dimensions": "960x540"
+    },
+    "sb_act3_carriage": {
+      "path": "assets/storyboards/sb_act3_carriage.jpg",
+      "bytes": 85949,
+      "dimensions": "960x540"
+    },
+    "sb_act4_portal": {
+      "path": "assets/storyboards/sb_act4_portal.jpg",
+      "bytes": 114576,
+      "dimensions": "960x540"
+    },
+    "sb_act5_spire": {
+      "path": "assets/storyboards/sb_act5_spire.jpg",
+      "bytes": 99325,
+      "dimensions": "960x540"
+    },
+    "sb_budapest_ball": {
+      "path": "assets/storyboards/sb_budapest_ball.jpg",
+      "bytes": 105832,
+      "dimensions": "960x540"
+    },
+    "sb_epilogue": {
+      "path": "assets/storyboards/sb_epilogue.jpg",
+      "bytes": 88330,
+      "dimensions": "960x540"
+    },
+    "sb_prologue_1887": {
+      "path": "assets/storyboards/sb_prologue_1887.jpg",
+      "bytes": 75089,
+      "dimensions": "960x540"
+    },
+    "sb_vatican": {
+      "path": "assets/storyboards/sb_vatican.jpg",
+      "bytes": 108450,
+      "dimensions": "960x540"
+    }
+  },
+  "portraits": {
+    "portrait_anna": {
+      "path": "assets/portraits/portrait_anna.jpg",
+      "bytes": 22890,
+      "dimensions": "320x320"
+    },
+    "portrait_carl": {
+      "path": "assets/portraits/portrait_carl.jpg",
+      "bytes": 22896,
+      "dimensions": "320x320"
+    },
+    "portrait_dracula": {
+      "path": "assets/portraits/portrait_dracula.jpg",
+      "bytes": 18406,
+      "dimensions": "320x320"
+    },
+    "portrait_hyde": {
+      "path": "assets/portraits/portrait_hyde.jpg",
+      "bytes": 19372,
+      "dimensions": "320x320"
+    },
+    "portrait_jinette": {
+      "path": "assets/portraits/portrait_jinette.jpg",
+      "bytes": 22397,
+      "dimensions": "320x320"
+    },
+    "portrait_monster": {
+      "path": "assets/portraits/portrait_monster.jpg",
+      "bytes": 27149,
+      "dimensions": "320x320"
+    },
+    "portrait_van_helsing": {
+      "path": "assets/portraits/portrait_van_helsing.jpg",
+      "bytes": 19722,
+      "dimensions": "320x320"
+    }
+  },
+  "voice": {
+    "nar_prologue_1887": {
+      "path": "assets/audio/voice/nar_prologue_1887.mp3",
+      "bytes": 44109,
+      "durationSec": 3.6
+    },
+    "nar_act0_paris": {
+      "path": "assets/audio/voice/nar_act0_paris.mp3",
+      "bytes": 41949,
+      "durationSec": 3.4
+    },
+    "nar_vatican": {
+      "path": "assets/audio/voice/nar_vatican.mp3",
+      "bytes": 44109,
+      "durationSec": 3.6
+    },
+    "nar_act1_transylvania": {
+      "path": "assets/audio/voice/nar_act1_transylvania.mp3",
+      "bytes": 41949,
+      "durationSec": 3.4
+    },
+    "nar_act2_windmill": {
+      "path": "assets/audio/voice/nar_act2_windmill.mp3",
+      "bytes": 41949,
+      "durationSec": 3.4
+    },
+    "nar_act3_carriage": {
+      "path": "assets/audio/voice/nar_act3_carriage.mp3",
+      "bytes": 39357,
+      "durationSec": 3.2
+    },
+    "nar_budapest_ball": {
+      "path": "assets/audio/voice/nar_budapest_ball.mp3",
+      "bytes": 44109,
+      "durationSec": 3.6
+    },
+    "nar_act4_portal": {
+      "path": "assets/audio/voice/nar_act4_portal.mp3",
+      "bytes": 44109,
+      "durationSec": 3.6
+    },
+    "nar_act5_spire": {
+      "path": "assets/audio/voice/nar_act5_spire.mp3",
+      "bytes": 46701,
+      "durationSec": 3.8
+    },
+    "nar_epilogue": {
+      "path": "assets/audio/voice/nar_epilogue.mp3",
+      "bytes": 49293,
+      "durationSec": 4
+    },
+    "nar_epilogue_redemption": {
+      "path": "assets/audio/voice/nar_epilogue_redemption.mp3",
+      "bytes": 51453,
+      "durationSec": 4.2
+    }
+  }
+}

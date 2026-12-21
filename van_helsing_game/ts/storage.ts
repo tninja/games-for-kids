@@ -1,8 +1,12 @@
 import type {
   ActId,
+  CrossbowBoltKind,
+  DifficultyMode,
+  EndingId,
   LocaleId,
   MouseSensId,
   MusicVolumeId,
+  RelicFlags,
   SaveDataV1,
   TpsPreset,
   UpgradeLevels,
@@ -41,7 +45,15 @@ export function createDefaultSaveData(): SaveDataV1 {
     reducedMotion: false,
     confessed: false,
     missionAccepted: false,
-    dummyTested: false
+    dummyTested: false,
+    difficulty: "hunter_standard",
+    crossbowBolt: "steel",
+    relics: {
+      vaticanTornScroll: false,
+      valeriousCrestShard: false,
+      blessedRosarium: false
+    },
+    unlockedEndings: []
   };
 }
 
@@ -70,6 +82,18 @@ function isLocaleId(val: unknown): val is LocaleId {
   return val === "en" || val === "zh";
 }
 
+function isDifficultyMode(val: unknown): val is DifficultyMode {
+  return val === "hunter_standard" || val === "story_assist";
+}
+
+function isCrossbowBoltKind(val: unknown): val is CrossbowBoltKind {
+  return val === "steel" || val === "holy_water" || val === "greek_fire";
+}
+
+function isEndingId(val: unknown): val is EndingId {
+  return val === "canon_bittersweet" || val === "sacred_redemption";
+}
+
 function isActId(val: unknown): val is ActId {
   return (
     val === "act0_paris" ||
@@ -77,6 +101,7 @@ function isActId(val: unknown): val is ActId {
     val === "act1_village" ||
     val === "act2_windmill" ||
     val === "act3_carriage" ||
+    val === "act3b_budapest" ||
     val === "act4_castle" ||
     val === "act5_spire"
   );
@@ -154,7 +179,17 @@ export function parseSaveData(raw: string | null | undefined): SaveDataV1 | null
       reducedMotion: Boolean(parsed.reducedMotion),
       confessed: Boolean(parsed.confessed),
       missionAccepted: Boolean(parsed.missionAccepted),
-      dummyTested: Boolean(parsed.dummyTested)
+      dummyTested: Boolean(parsed.dummyTested),
+      difficulty: isDifficultyMode(parsed.difficulty) ? parsed.difficulty : "hunter_standard",
+      crossbowBolt: isCrossbowBoltKind(parsed.crossbowBolt) ? parsed.crossbowBolt : "steel",
+      relics: {
+        vaticanTornScroll: Boolean((parsed.relics as Partial<RelicFlags> | undefined)?.vaticanTornScroll),
+        valeriousCrestShard: Boolean((parsed.relics as Partial<RelicFlags> | undefined)?.valeriousCrestShard),
+        blessedRosarium: Boolean((parsed.relics as Partial<RelicFlags> | undefined)?.blessedRosarium)
+      },
+      unlockedEndings: Array.isArray(parsed.unlockedEndings)
+        ? parsed.unlockedEndings.filter(isEndingId)
+        : []
     };
   } catch {
     return null;

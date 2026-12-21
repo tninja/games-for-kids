@@ -126,11 +126,19 @@ function drawBossTopBar(ctx: CanvasRenderingContext2D, w: number, sim: VanHelsin
   const by = 104;
   const pct = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
   const showAegisPill = boss.kind === "dracula_boss" && boss.bossPhase >= 2;
-  const boxH = showAegisPill ? 54 : 34;
+  const boxH = showAegisPill ? 62 : 44;
+
+  let borderCol = "rgba(212, 175, 55, 0.72)";
+  if (boss.aegisActive) borderCol = "#f43f5e";
+  else if (boss.enraged) borderCol = "#ef4444";
+
+  let labelCol = "#f8fafc";
+  if (boss.stunTimer > 0) labelCol = "#fde047";
+  else if (boss.enraged) labelCol = "#fca5a5";
 
   ctx.save();
   ctx.fillStyle = "rgba(10, 14, 24, 0.86)";
-  ctx.strokeStyle = boss.aegisActive ? "#f43f5e" : boss.enraged ? "#ef4444" : "rgba(212, 175, 55, 0.72)";
+  ctx.strokeStyle = borderCol;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.roundRect(bx - 12, by - 18, bw + 24, boxH, 8);
@@ -138,7 +146,7 @@ function drawBossTopBar(ctx: CanvasRenderingContext2D, w: number, sim: VanHelsin
   ctx.stroke();
 
   ctx.font = "bold 11px system-ui, sans-serif";
-  ctx.fillStyle = boss.stunTimer > 0 ? "#fde047" : boss.enraged ? "#fca5a5" : "#f8fafc";
+  ctx.fillStyle = labelCol;
   ctx.textAlign = "left";
   ctx.fillText(sim.getTargetLabel(boss), bx, by - 4);
   ctx.textAlign = "right";
@@ -146,8 +154,18 @@ function drawBossTopBar(ctx: CanvasRenderingContext2D, w: number, sim: VanHelsin
 
   ctx.fillStyle = "rgba(30, 41, 59, 0.9)";
   ctx.fillRect(bx, by + 2, bw, 8);
-  ctx.fillStyle = boss.aegisActive ? "#f43f5e" : boss.enraged ? "#ef4444" : "#f59e0b";
+  let hpColor = "#f59e0b";
+  if (boss.aegisActive) hpColor = "#f43f5e";
+  else if (boss.enraged) hpColor = "#ef4444";
+  ctx.fillStyle = hpColor;
   ctx.fillRect(bx, by + 2, bw * pct, 8);
+
+  // V2 Stagger Meter bar beneath Boss HP (turns bright gold when ready for [E] Silver Heart Finisher!)
+  const stagPct = Math.max(0, Math.min(1, boss.stagger / Math.max(1, boss.maxStagger)));
+  ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+  ctx.fillRect(bx, by + 13, bw, 5);
+  ctx.fillStyle = boss.stunTimer > 0 || stagPct >= 0.99 ? "#fde047" : "#38bdf8";
+  ctx.fillRect(bx, by + 13, bw * (boss.stunTimer > 0 ? 1 : stagPct), 5);
 
   if (showAegisPill) {
     ctx.font = "bold 10.5px system-ui, sans-serif";
@@ -156,7 +174,7 @@ function drawBossTopBar(ctx: CanvasRenderingContext2D, w: number, sim: VanHelsin
     ctx.fillText(
       tr(sim.locale, boss.aegisActive ? "aegisShieldTag" : "aegisBrokenTag"),
       bx + bw * 0.5,
-      by + 26
+      by + 33
     );
   }
   ctx.restore();
@@ -252,12 +270,19 @@ function drawCrosshair(
   const cy = h * 0.5;
   const locked = sim.aimTargetId !== null;
   const isWolf = sim.form === "werewolf";
-  const radius = (isWolf ? 18 : locked ? 16 : 12) - sim.adsBlend * 4 + sim.recoilKick * 8;
+  let baseRadius = 12;
+  if (isWolf) baseRadius = 18;
+  else if (locked) baseRadius = 16;
+  const radius = baseRadius - sim.adsBlend * 4 + sim.recoilKick * 8;
+
+  let ringColor = "rgba(226, 232, 240, 0.86)";
+  if (isWolf) ringColor = "#7dd3fc";
+  else if (locked) ringColor = "#facc15";
 
   ctx.save();
   ctx.translate(cx, cy);
 
-  ctx.strokeStyle = isWolf ? "#7dd3fc" : locked ? "#facc15" : "rgba(226, 232, 240, 0.86)";
+  ctx.strokeStyle = ringColor;
   ctx.lineWidth = locked || isWolf ? 2.4 : 1.7;
   ctx.beginPath();
   ctx.arc(0, 0, Math.max(5, radius), 0, Math.PI * 2);
@@ -273,7 +298,10 @@ function drawCrosshair(
     ctx.stroke();
   }
 
-  ctx.fillStyle = isWolf ? "#e0f2fe" : locked ? "#fde047" : "#f8fafc";
+  let dotColor = "#f8fafc";
+  if (isWolf) dotColor = "#e0f2fe";
+  else if (locked) dotColor = "#fde047";
+  ctx.fillStyle = dotColor;
   ctx.beginPath();
   ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
   ctx.fill();
@@ -317,7 +345,7 @@ function drawObjectiveWaypoint(
   const isLiveBoss = Boolean(sim.activeBossTarget) && sim.stage !== "act4_destroy_coils";
   const proj = renderer.projectWorldToScreen(wp.x, wp.y + (isLiveBoss ? 0.55 : 0.35), wp.z);
   const dist = Math.max(1, Math.round(Math.hypot(wp.x - sim.x, wp.z - sim.z)));
-  const color = "#" + wp.colorHex.toString(16).padStart(6, "0");
+  const color = `#${wp.colorHex.toString(16).padStart(6, "0")}`;
 
   ctx.save();
   if (proj.inFront && proj.x > 40 && proj.x < w - 40 && proj.y > 70 && proj.y < h - 70) {
@@ -383,14 +411,10 @@ function drawTargetHealthBars(
     if (t.id === topBossId) continue;
     if ((t.kind === "belfry_bell" || t.kind === "supply_crate") && sim.aimTargetId !== t.id) continue;
 
-    const topY =
-      t.kind === "gargoyle_dummy"
-        ? 0.65
-        : t.kind === "supply_crate"
-          ? t.y + 1.05
-          : t.kind === "lightning_coil"
-            ? t.y + 2.4
-            : t.y + 2.1;
+    let topY = t.y + 2.1;
+    if (t.kind === "gargoyle_dummy") topY = 0.65;
+    else if (t.kind === "supply_crate") topY = t.y + 1.05;
+    else if (t.kind === "lightning_coil") topY = t.y + 2.4;
     const proj = renderer.projectWorldToScreen(t.x, topY, t.z);
     if (!proj.visible) continue;
 
@@ -497,14 +521,10 @@ function drawMiniRadar(
   // Active targets across all zones
   for (const t of sim.targets) {
     if (!t.alive || !t.visible || t.zone !== sim.zone) continue;
-    const col =
-      t.kind === "belfry_bell"
-        ? "#facc15"
-        : t.kind === "lightning_coil"
-          ? "#38bdf8"
-          : t.kind === "supply_crate"
-            ? "#4ade80"
-            : "#ef4444";
+    let col = "#ef4444";
+    if (t.kind === "belfry_bell") col = "#facc15";
+    else if (t.kind === "lightning_coil") col = "#38bdf8";
+    else if (t.kind === "supply_crate") col = "#4ade80";
     dot(t.x, t.z, col, t.kind.includes("boss") ? 4.6 : 3.2);
   }
 

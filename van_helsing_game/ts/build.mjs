@@ -5,7 +5,9 @@ import { build } from "esbuild";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(directory, "../..");
-const webDir = path.join(directory, "../web");
+const gameDir = path.resolve(directory, "..");
+const webDir = path.join(gameDir, "web");
+const assetsSrcDir = path.join(gameDir, "assets");
 const destination = path.join(root, "docs/van_helsing_game");
 const check = process.argv.includes("--check");
 
@@ -37,6 +39,26 @@ const outputs = new Map([
   ["style.css", fs.readFileSync(path.join(webDir, "style.css"))]
 ]);
 
+function collectAssets(baseDir, relPrefix = "") {
+  if (!fs.existsSync(baseDir)) {
+    return;
+  }
+  const entries = fs.readdirSync(baseDir, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
+  for (const entry of entries) {
+    const absPath = path.join(baseDir, entry.name);
+    const relPath = relPrefix ? path.posix.join(relPrefix, entry.name) : entry.name;
+    if (entry.isDirectory()) {
+      collectAssets(absPath, relPath);
+    } else if (entry.isFile()) {
+      outputs.set(path.posix.join("assets", relPath), fs.readFileSync(absPath));
+    }
+  }
+}
+
+collectAssets(assetsSrcDir);
+
 for (const [name, content] of outputs) {
   const target = path.join(destination, name);
   if (check) {
@@ -51,6 +73,6 @@ for (const [name, content] of outputs) {
 
 console.log(
   check
-    ? "Van Helsing 3D bundle, page, and styles are in sync."
-    : "Built docs/van_helsing_game (" + bundle.length + " bytes)."
+    ? "Van Helsing 3D bundle, page, styles, and audio assets are in sync."
+    : "Built docs/van_helsing_game (" + bundle.length + " bytes + " + (outputs.size - 3) + " static assets)."
 );
