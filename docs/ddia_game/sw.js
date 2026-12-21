@@ -1,5 +1,5 @@
 const prefix = "ddia:" + self.registration.scope + ":";
-const name = prefix + "f9a3b3c97c94a411";
+const name = prefix + "14635dea855cc27f";
 const files = ["index.html","style.css","app.js","worker.js"];
 self.addEventListener("install", (event) => {
   event.waitUntil(

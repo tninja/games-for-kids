@@ -1166,6 +1166,26 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 74%;
   top: 52%;
 }
+.ch2role-feed {
+  left: 22%;
+  top: 40%;
+}
+.ch2role-slo {
+  left: 49%;
+  top: 25%;
+}
+.ch2role-chaos {
+  left: 74%;
+  top: 37%;
+}
+.ch2role-scale {
+  left: 34%;
+  top: 63%;
+}
+.ch2role-ops {
+  left: 75%;
+  top: 62%;
+}
 @media (max-width: 560px) {
   .diagram svg {
     display: none;

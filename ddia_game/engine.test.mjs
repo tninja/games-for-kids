@@ -7,7 +7,7 @@ import { build } from "esbuild";
 // Use the same ES2020 target on Node versions without built-in TypeScript.
 const { outputFiles } = await build({
   stdin: {
-    contents: 'export * from "./engine"; export * from "./lesson"; export * from "./ch1";',
+    contents: 'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -54,6 +54,30 @@ const {
   qualifiesCompliance,
   runTradeFair,
   ch1Capacity,
+  ch2LeafTopics,
+  ch2MissionTopics,
+  ch2Sidebars,
+  ch2Summary,
+  topicToCh2Tab,
+  initialTimelines,
+  initialPerformance,
+  initialReliability,
+  initialScalability,
+  initialMaintainability,
+  simulateTimelines,
+  qualifiesTimelines,
+  simulatePerformance,
+  qualifiesPerformance,
+  simulateReliability,
+  qualifiesReliability,
+  simulateScalability,
+  qualifiesScalability,
+  simulateMaintainability,
+  qualifiesMaintainability,
+  runMarketDay,
+  deployCh2,
+  completeCh2Synthesis,
+  ch2Capacity,
 } = engine;
 const byPosition = { ...initial, policy: "position" };
 
@@ -82,6 +106,13 @@ test("bilingual index preserves nested and standalone leaves, summaries and side
   for (const id of ch1Leaves) assert.ok(topicToWorkbench(id));
   assert.equal(topicToWorkbench(ch1Sidebar), "analytics");
   assert.equal(topicToWorkbench(ch1Summary), "synthesis");
+  // Every Chapter 2 leaf topic (15 total), sidebar (4), and summary maps cleanly.
+  const ch2Leaves = leaves.filter((row) => row[0] === 2).map((row) => row[2]);
+  assert.deepEqual(new Set(ch2Leaves), new Set(ch2LeafTopics));
+  assert.equal(ch2Leaves.length, 15);
+  for (const id of ch2Leaves) assert.ok(topicToCh2Tab(id));
+  for (const sb of ch2Sidebars) assert.ok(topicToCh2Tab(sb));
+  assert.equal(topicToCh2Tab(ch2Summary), "synthesis");
 });
 
 test("Figure 6-3 reproduces an old snapshot after acknowledgment, even if A catches up in transit", () => {
@@ -175,6 +206,47 @@ test("Chapter 1 deterministic simulators model trade-offs, counter-examples, and
   assert.equal(runTradeFair({ ...deployments, compliance: gGood }).passed, true);
 });
 
+test("Chapter 2 deterministic simulators model fan-out, tail latency, reliability, 10x scaling, and maintainability", () => {
+  // M1: Timelines
+  assert.equal(qualifiesTimelines(initialTimelines), false);
+  const tPure = simulateTimelines({ mode: "fanout_write", pushOnline: true, celebSpike: true });
+  assert.ok(tPure.writeFanoutK > 10000 && tPure.celebDelaySec > 10);
+  const tGood = { mode: "hybrid_celeb", pushOnline: true, celebSpike: true };
+  assert.equal(qualifiesTimelines(tGood), true);
+  assert.deepEqual(simulateTimelines(tGood), simulateTimelines(tGood));
+
+  // M2: Performance, tail amplification & metastable failure
+  const pStorm = simulatePerformance(initialPerformance);
+  assert.equal(pStorm.recovered, false);
+  assert.ok(pStorm.p99Ms > pStorm.meanMs);
+  const pGood = { guard: "hedged_backoff", backendCalls: 5, clientMeasure: true, overloadSpike: true };
+  assert.equal(qualifiesPerformance(pGood), true);
+
+  // M3: Reliability & fault tolerance
+  assert.equal(qualifiesReliability(initialReliability), false);
+  const rSingleAz = simulateReliability({ redundancy: "single_az_raid", chaosDrills: true, gradualRollback: true, azOutage: true });
+  assert.equal(rSingleAz.spofCount, 1);
+  const rGood = { redundancy: "multi_az_roll", chaosDrills: true, gradualRollback: true, azOutage: true };
+  assert.equal(qualifiesReliability(rGood), true);
+
+  // M4: Scalability counter-example at 1x vs shared-nothing at 10x
+  const s1Mem = simulateScalability({ arch: "shared_memory", loadX: 1, decoupleQueues: false });
+  const s1Out = simulateScalability({ arch: "shared_nothing", loadX: 1, decoupleQueues: true });
+  assert.ok(s1Mem.costPerUnit < s1Out.costPerUnit && s1Mem.linearEfficiencyPct > s1Out.linearEfficiencyPct);
+  const sGood = { arch: "shared_nothing", loadX: 10, decoupleQueues: true };
+  assert.equal(qualifiesScalability(sGood), true);
+
+  // M5: Maintainability
+  assert.equal(qualifiesMaintainability(initialMaintainability), false);
+  const mGood = { style: "clean_modular", observability: true, reversibleDeploy: true };
+  assert.equal(qualifiesMaintainability(mGood), true);
+
+  // Synthesis Market Day drill
+  const deps = { timelines: tGood, performance: pGood, reliability: rGood, scalability: sGood, maintainability: null };
+  assert.equal(runMarketDay(deps).passed, false);
+  assert.equal(runMarketDay({ ...deps, maintainability: mGood }).passed, true);
+});
+
 test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and v1-to-v2 save migration work", () => {
   const world = freshWorld();
   assert.equal(world.version, 2);
@@ -226,7 +298,24 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(completeCh1Synthesis(world), true);
   assert.equal(ch1Capacity(world), 6);
 
-  // Sail from Island 1 to Island 6 and complete Chapter 6
+  // Sail from Island 1 to Island 2 and complete Chapter 2 (15 leaf topics)
+  assert.equal(startVoyage(world, 2), true);
+  advance(world, false);
+  assert.equal(isDockedAt(world, 2), true);
+  assert.equal(deployCh2(world, { mission: "timelines", config: { mode: "hybrid_celeb", pushOnline: true, celebSpike: true } }), false);
+  for (const [cpId, ans] of Object.entries(engine.ch2CheckpointAnswers)) {
+    assert.equal(recordCheckpoint(world, cpId, ans), true);
+  }
+  assert.equal(deployCh2(world, { mission: "timelines", config: { mode: "hybrid_celeb", pushOnline: true, celebSpike: true } }), true);
+  assert.equal(deployCh2(world, { mission: "performance", config: { guard: "hedged_backoff", backendCalls: 5, clientMeasure: true, overloadSpike: true } }), true);
+  assert.equal(deployCh2(world, { mission: "reliability", config: { redundancy: "multi_az_roll", chaosDrills: true, gradualRollback: true, azOutage: true } }), true);
+  assert.equal(deployCh2(world, { mission: "scalability", config: { arch: "shared_nothing", loadX: 10, decoupleQueues: true } }), true);
+  assert.equal(deployCh2(world, { mission: "maintainability", config: { style: "clean_modular", observability: true, reversibleDeploy: true } }), true);
+  assert.equal(completeCh2Synthesis(world), true);
+  assert.equal(ch2Capacity(world), 7);
+  assert.equal(world.masteredTopics.length, 27);
+
+  // Sail from Island 2 to Island 6 and complete Chapter 6
   assert.equal(startVoyage(world, 6), true);
   assert.equal(deploy(world, byPosition), false);
   advance(world, false);
@@ -236,7 +325,7 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   world.witnessed = true;
   assert.equal(deploy(world, initial), false);
   assert.equal(deploy(world, byPosition), true);
-  assert.equal(world.masteredTopics.length, 13);
+  assert.equal(world.masteredTopics.length, 28);
 
   // Round-trip v2 save & reject tampered v2 saves
   world.speed = 0;
@@ -296,7 +385,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
   const notes = resource("notes"),
     decisions = resource("decisions"),
     labels = resource("labels"),
-    ch1 = resource("ch1");
+    ch1 = resource("ch1"),
+    ch2 = resource("ch2");
   const { entries } = resource("catalog");
   const bilingual = (pair) => assert.ok(pair?.length === 2 && pair.every((text) => text?.trim()));
   for (const [chapter, level, id, en] of entries) {
@@ -331,4 +421,18 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
   }
   bilingual(ch1.preface.title);
   bilingual(ch1.preface.guideTitle);
+  for (const [id, cp] of Object.entries(ch2.checkpoints)) {
+    assert.equal(cp.length, 10, "Ch2 checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch2 checkpoint: " + id);
+  }
+  for (const [k, pair] of Object.entries(ch2.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(ch2MissionTopics)) {
+    bilingual(ch2.tabs[m]);
+    bilingual(ch2.missions[m].title);
+    bilingual(ch2.missions[m].brief);
+  }
 });

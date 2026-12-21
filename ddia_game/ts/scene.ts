@@ -19,10 +19,17 @@ export const islands = [
   [105, 524],
 ];
 
+const docks: Record<PlayableIsland, [number, number]> = {
+  1: [210, 368],
+  2: [176, 174],
+  6: [576, 368],
+};
+
 const ink = 0x233f41,
   paper = 0xffedbb,
   rust = 0xbe4828,
-  teal = 0x1e6b6b;
+  teal = 0x1e6b6b,
+  amber = 0xd48a29;
 
 function line(g: Graphics, xy: number[], color = ink, width = 2, alpha = 1) {
   g.poly(xy, false).stroke({ color, width, alpha, cap: "round", join: "round" });
@@ -91,7 +98,6 @@ function tower(g: Graphics, x: number, y: number, s: number, accent = rust) {
   line(g, point([-16, -53, 16, -53]), ink, 4 * s);
 }
 
-// Isometric storehouse with a gabled roof, shaded facade and plank doors.
 function house(g: Graphics, x: number, y: number, s: number, roof = rust) {
   const p = (v: number[]) => v.map((a, i) => (i % 2 ? y : x) + a * s);
   shape(g, p([-34, -17, 0, 0, 0, -26, -17, -54, -34, -43]), paper);
@@ -106,7 +112,7 @@ function house(g: Graphics, x: number, y: number, s: number, roof = rust) {
 }
 
 function island(g: Graphics, x: number, y: number, n: number) {
-  const s = n === 6 ? 1.33 : n === 1 ? 1.24 : 0.72 + (n % 4) * 0.06;
+  const s = n === 6 ? 1.33 : n === 1 ? 1.24 : n === 2 ? 1.16 : 0.72 + (n % 4) * 0.06;
   const rim = (scale: number, dy: number) => {
     const points: number[] = [];
     for (let i = 0; i < 30; i++) {
@@ -147,8 +153,9 @@ function island(g: Graphics, x: number, y: number, n: number) {
     tree(g, x + i * s, y + (i % 3) * 6 * s, (0.78 + (i % 3) * 0.15) * s);
   if (n === 6 || n === 10) tower(g, x + 12 * s, y + 6, 0.8 * s);
   else if (n === 1) tower(g, x + 16 * s, y + 4, 0.72 * s, teal);
+  else if (n === 2) tower(g, x + 15 * s, y + 5, 0.74 * s, amber);
   else if (n % 3 !== 2) house(g, x + 12 * s, y + 9, 0.61 * s);
-  if (n === 1 || n === 6) {
+  if (n === 1 || n === 2 || n === 6) {
     house(g, x - 17 * s, y + 9, 0.48 * s);
     for (let i = 0; i < 6; i++)
       shape(
@@ -169,6 +176,21 @@ function island(g: Graphics, x: number, y: number, n: number) {
   }
 }
 
+function dashedLane(g: Graphics, a: [number, number], b: [number, number], arch: number, alpha = 0.75) {
+  const steps = 36;
+  for (let i = 0; i < steps; i++) {
+    const t0 = i / steps,
+      t1 = (i + 0.45) / steps;
+    const pt = (t: number) => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t - arch * Math.sin(t * Math.PI),
+    ];
+    const [x0, y0] = pt(t0);
+    const [x1, y1] = pt(t1);
+    line(g, [x0, y0, x1, y1], ink, 2.8, alpha);
+  }
+}
+
 function boat(g: Graphics) {
   g.ellipse(0, 4, 49, 7).fill({ color: 0x286775, alpha: 0.5 });
   shape(g, [-42, -14, 42, -14, 24, 4, -26, 4], 0x754332, 2.8);
@@ -180,7 +202,6 @@ function boat(g: Graphics) {
   line(g, [-48, 6, -23, 6, -14, 9, 22, 7, 43, 3], 0xe5fff2, 3);
 }
 
-// Replication Isle isometric harbor (Chapter 6).
 function replicationPort(g: Graphics) {
   shape(g, [-130, 100, 460, -195, 1100, 125, 1100, 232, 340, 612, -130, 377], 0x956c4b);
   shape(g, [-130, 70, 460, -225, 1100, 95, 1100, 195, 340, 575, -130, 340], 0xffdb91);
@@ -211,34 +232,47 @@ function replicationPort(g: Graphics) {
   ]) {
     line(g, [x - 5, y, x, y - 10, x + 5, y], ink, 4);
     line(g, [x, y - 10, x, y - 20], rust, 10);
-    g.circle(x, y - 26, 7)
-      .fill(paper)
-      .stroke({ color: ink, width: 2 });
+    g.circle(x, y - 26, 7).fill(paper).stroke({ color: ink, width: 2 });
   }
 }
 
-// Ledger Cove isometric harbor (Chapter 1) with distinct coastal cove & districts.
 function ledgerPort(g: Graphics) {
   shape(g, [-100, 150, 520, -160, 1120, 130, 1120, 250, 420, 580, -100, 340], 0x8d674a);
   shape(g, [-100, 120, 520, -190, 1120, 100, 1120, 215, 420, 545, -100, 305], 0xf7d794);
   shape(g, [-100, 82, 520, -225, 1120, 62, 1120, 178, 420, 505, -100, 265], 0xb8cf7c);
-  // Central trade road and east analytics avenue.
   line(g, [140, 330, 830, 40], 0xf0d897, 34);
   line(g, [260, 80, 740, 325], 0xf0d897, 28);
   for (let i = 0; i < 18; i++) tree(g, 60 + ((i * 151) % 860), 65 + ((i * 83) % 130), 1.45 + (i % 3) * 0.22);
-  // Wooden quay extending into Ledger Cove.
   for (let i = 0; i < 15; i++) {
     const x = 440 + i * 13,
       y = 432 + i * 6.2;
     shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb9824c);
   }
-  // Counting House (OLTP), Analytics Pier (OLAP), Guild & Audit Hall.
   house(g, 255, 255, 2.25, rust);
   house(g, 520, 185, 2.0, teal);
   house(g, 742, 315, 1.9, 0x3b6f6a);
   house(g, 415, 365, 1.7, 0xa85532);
-  // Cloud Beacon overlooking the eastern bay.
   tower(g, 835, 218, 2.1, teal);
+}
+
+// Signal Shoal isometric harbor (Chapter 2) with northern broadcast beacon and shipyard.
+function signalPort(g: Graphics) {
+  shape(g, [-120, 130, 480, -180, 1120, 145, 1120, 255, 380, 595, -120, 355], 0x896449);
+  shape(g, [-120, 98, 480, -212, 1120, 112, 1120, 218, 380, 560, -120, 320], 0xf5d68f);
+  shape(g, [-120, 62, 480, -245, 1120, 76, 1120, 182, 380, 520, -120, 282], 0xa6c57a);
+  line(g, [120, 310, 860, 60], 0xf0d897, 30);
+  line(g, [290, 65, 760, 345], 0xf0d897, 28);
+  for (let i = 0; i < 16; i++) tree(g, 55 + ((i * 163) % 880), 60 + ((i * 79) % 120), 1.4 + (i % 3) * 0.2);
+  for (let i = 0; i < 15; i++) {
+    const x = 470 + i * 13,
+      y = 420 + i * 6.2;
+    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb57c45);
+  }
+  house(g, 210, 245, 2.05, amber);
+  tower(g, 490, 225, 2.0, amber);
+  house(g, 735, 225, 2.0, rust);
+  house(g, 330, 380, 1.9, teal);
+  house(g, 745, 375, 1.85, 0x3b6f6a);
 }
 
 function drawCrates(g: Graphics, backlog: number) {
@@ -257,55 +291,62 @@ export async function createScene(canvas: HTMLCanvasElement) {
   await app.init({ canvas, width: 1000, height: 640, resolution: 1.5, antialias: true, autoDensity: false });
   const chart = new Container(),
     harbor6 = new Container(),
-    harbor1 = new Container();
+    harbor1 = new Container(),
+    harbor2 = new Container();
   const water = new Graphics(),
     map = new Graphics(),
     town6 = new Graphics(),
-    town1 = new Graphics();
+    town1 = new Graphics(),
+    town2 = new Graphics();
   const cargo6 = new Graphics(),
     cargo1 = new Graphics(),
+    cargo2 = new Graphics(),
     ch1Overlay = new Graphics(),
+    ch2Overlay = new Graphics(),
     ship = new Graphics();
 
   sea(water);
-  for (let i = 0; i < 48; i++) {
-    const x = 219 + i * 7.5;
-    line(
-      map,
-      [x, 365 - 51 * Math.sin((i * Math.PI) / 48), x + 3.5, 365 - 51 * Math.sin(((i + 0.45) * Math.PI) / 48)],
-      ink,
-      3,
-    );
-  }
+  dashedLane(map, docks[1], docks[6], 51, 0.85);
+  dashedLane(map, docks[1], docks[2], 22, 0.85);
+  dashedLane(map, docks[2], docks[6], 42, 0.55);
   islands.forEach(([x, y], i) => island(map, x, y, i + 1));
   replicationPort(town6);
   ledgerPort(town1);
+  signalPort(town2);
   boat(ship);
 
   chart.addChild(map);
   harbor6.addChild(town6, cargo6);
   harbor1.addChild(town1, ch1Overlay, cargo1);
+  harbor2.addChild(town2, ch2Overlay, cargo2);
 
   water.cacheAsTexture({ resolution: 1.5, antialias: true });
   map.cacheAsTexture({ resolution: 1.5, antialias: true });
   town6.cacheAsTexture({ resolution: 1.5, antialias: true });
   town1.cacheAsTexture({ resolution: 1.5, antialias: true });
-  app.stage.addChild(water, chart, harbor6, harbor1, ship);
+  town2.cacheAsTexture({ resolution: 1.5, antialias: true });
+  app.stage.addChild(water, chart, harbor6, harbor1, harbor2, ship);
 
-  let progress = 0,
-    target = 0,
-    count6 = -1,
+  let shipX = docks[1][0],
+    shipY = docks[1][1],
+    targetX = docks[1][0],
+    targetY = docks[1][1];
+  let count6 = -1,
     count1 = -1,
-    overlayKey = "";
+    count2 = -1,
+    overlay1Key = "",
+    overlay2Key = "";
 
   app.ticker.maxFPS = 30;
   app.ticker.add((tick) => {
-    progress += (target - progress) * Math.min(1, tick.deltaMS / 220);
+    const k = Math.min(1, tick.deltaMS / 220);
+    shipX += (targetX - shipX) * k;
+    shipY += (targetY - shipY) * k;
     const bob = Math.sin(performance.now() / 620);
-    const inHarbor = harbor6.visible || harbor1.visible;
+    const inHarbor = harbor6.visible || harbor1.visible || harbor2.visible;
     ship.position.set(
-      inHarbor ? (harbor1.visible ? 555 : 618) : 226 + progress * 345,
-      (inHarbor ? (harbor1.visible ? 525 : 510) : 378 - 51 * Math.sin(progress * Math.PI)) + bob * 3,
+      inHarbor ? (harbor1.visible ? 555 : harbor2.visible ? 580 : 618) : shipX,
+      (inHarbor ? (harbor1.visible ? 525 : harbor2.visible ? 518 : 510) : shipY) + bob * 3,
     );
     ship.rotation = bob * 0.035;
   });
@@ -314,12 +355,20 @@ export async function createScene(canvas: HTMLCanvasElement) {
     chart.visible = view === "map";
     harbor6.visible = view === "port" && activeIsland === 6;
     harbor1.visible = view === "port" && activeIsland === 1;
+    harbor2.visible = view === "port" && activeIsland === 2;
 
-    if (world.sailingTo === 6) target = world.voyage / crossing;
-    else if (world.sailingTo === 1) target = 1 - world.voyage / crossing;
-    else target = world.location === 6 ? 1 : 0;
+    if (world.sailingTo !== null) {
+      const a = docks[world.location];
+      const b = docks[world.sailingTo];
+      const frac = world.voyage / crossing;
+      const arch = world.location === 1 && world.sailingTo === 2 ? 22 : world.location === 2 && world.sailingTo === 1 ? 22 : 46;
+      targetX = a[0] + (b[0] - a[0]) * frac;
+      targetY = a[1] + (b[1] - a[1]) * frac - arch * Math.sin(frac * Math.PI);
+    } else {
+      [targetX, targetY] = docks[world.location];
+    }
 
-    if (!chart.visible && !harbor6.visible && !harbor1.visible) app.stop();
+    if (!chart.visible && !harbor6.visible && !harbor1.visible && !harbor2.visible) app.stop();
     else app.start();
 
     const stacks6 = Math.min(20, Math.ceil(world.backlog / 5));
@@ -332,28 +381,41 @@ export async function createScene(canvas: HTMLCanvasElement) {
       count1 = stacks1;
       drawCrates(cargo1, world.ch1Backlog);
     }
+    const stacks2 = Math.min(20, Math.ceil(world.ch2Backlog / 5));
+    if (count2 !== stacks2) {
+      count2 = stacks2;
+      drawCrates(cargo2, world.ch2Backlog);
+    }
 
-    const nextKey = JSON.stringify([world.ch1Deployments, world.ch1SynthesisPassed]);
-    if (overlayKey !== nextKey) {
-      overlayKey = nextKey;
+    const next1Key = JSON.stringify([world.ch1Deployments, world.ch1SynthesisPassed]);
+    if (overlay1Key !== next1Key) {
+      overlay1Key = next1Key;
       ch1Overlay.clear();
-      // Visual indicators on Ledger Cove reflect deployed Chapter 1 architecture.
-      if (world.ch1Deployments.analytics) {
-        line(ch1Overlay, [295, 225, 480, 175], 0x0b6863, 4, 0.9);
-      }
+      if (world.ch1Deployments.analytics) line(ch1Overlay, [295, 225, 480, 175], 0x0b6863, 4, 0.9);
       if (world.ch1Deployments.cloud) {
         ch1Overlay.circle(835, 88, 22).fill({ color: 0xffdf70, alpha: 0.45 });
         ch1Overlay.circle(835, 88, 12).fill({ color: 0xfff5c0, alpha: 0.85 });
       }
-      if (world.ch1Deployments.distributed) {
-        line(ch1Overlay, [555, 195, 710, 295], 0x0b6863, 3.5, 0.85);
-      }
-      if (world.ch1Deployments.compliance) {
+      if (world.ch1Deployments.distributed) line(ch1Overlay, [555, 195, 710, 295], 0x0b6863, 3.5, 0.85);
+      if (world.ch1Deployments.compliance)
         ch1Overlay.circle(742, 232, 13).fill(0x0b6863).stroke({ color: paper, width: 2.5 });
+      if (world.ch1SynthesisPassed) line(ch1Overlay, [255, 240, 835, 200], 0xf2ab44, 2.5, 0.65);
+    }
+
+    const next2Key = JSON.stringify([world.ch2Deployments, world.ch2SynthesisPassed]);
+    if (overlay2Key !== next2Key) {
+      overlay2Key = next2Key;
+      ch2Overlay.clear();
+      if (world.ch2Deployments.timelines) line(ch2Overlay, [245, 225, 465, 195], 0x0b6863, 4, 0.9);
+      if (world.ch2Deployments.performance) {
+        ch2Overlay.circle(490, 95, 24).fill({ color: 0xffdf70, alpha: 0.48 });
+        ch2Overlay.circle(490, 95, 12).fill({ color: 0xfff5c0, alpha: 0.9 });
       }
-      if (world.ch1SynthesisPassed) {
-        line(ch1Overlay, [255, 240, 835, 200], 0xf2ab44, 2.5, 0.65);
-      }
+      if (world.ch2Deployments.reliability) line(ch2Overlay, [515, 205, 700, 205], 0x0b6863, 3.5, 0.85);
+      if (world.ch2Deployments.scalability) line(ch2Overlay, [365, 345, 715, 345], 0x0b6863, 3.5, 0.85);
+      if (world.ch2Deployments.maintainability)
+        ch2Overlay.circle(745, 292, 13).fill(0x0b6863).stroke({ color: paper, width: 2.5 });
+      if (world.ch2SynthesisPassed) line(ch2Overlay, [210, 230, 745, 215], 0xf2ab44, 2.5, 0.7);
     }
   };
 }

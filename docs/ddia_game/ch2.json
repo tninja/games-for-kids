@@ -1,0 +1,458 @@
+{
+  "harbor": {
+    "name": ["Signal Shoal", "信号礁"],
+    "tag": ["Chapter 2 · Signal Shoal", "第 2 章 · 信号礁"],
+    "title": ["Define Signal Shoal’s Nonfunctional Targets", "为信号礁制定非功能指标"],
+    "doneTitle": ["Signal Shoal Passed Market Day", "信号礁已通过集市日大考"],
+    "brief": [
+      "“Fast and reliable” means nothing without a workload and percentile target. Tame celebrity timeline fan-out, tail-latency amplification, retry storms, faults, 10× load growth, and long-term maintainability.",
+      "“又快又稳”必须落到具体负载参数与分位指标上。在信号礁依次应对名人广播扇出、尾延迟放大与重试风暴、故障容错、10 倍负载扩展以及长期可维护性挑战。"
+    ],
+    "doneBrief": [
+      "All five nonfunctional pillars are deployed and certified under Market Day load. Sail on to Replication Isle (Chapter 6) or revisit Ledger Cove (Chapter 1).",
+      "五大非功能支柱已全部部署并通过集市日综合大考！随时可以扬帆前往第 6 章复制岛，或回访第 1 章账簿湾。"
+    ],
+    "clue": [
+      "Tap each Signal Shoal station to inspect how your deployed design handles timeline fan-out, P99 SLOs, fault drills, 10× scaling, and safe operations.",
+      "点击信号礁的五处站点，查看当前部署方案如何应对时间线扇出、P99 服务目标、故障演练、10 倍扩展与安全运维。"
+    ],
+    "economy": [
+      "2 orders arrive each second. Signal Shoal clears 1/s initially, +1/s per deployed pillar (5 total), and +1/s after Market Day certification (up to 7/s).",
+      "每秒到港 2 单。信号礁初始每秒处理 1 单，每部署一项支柱提升 1 单/秒（共 5 项），通过集市日认证后再加 1 单/秒（最高 7 单/秒）。"
+    ],
+    "openWorkbench": ["Open Chapter 2 workbench", "进入第 2 章工作台"],
+    "enterHarbor": ["Inspect Signal Shoal harbor", "进入信号礁港口"],
+    "sailTo2": ["Sail to Signal Shoal (Ch. 2)", "驶向信号礁（第 2 章）"],
+    "sailingTo2": ["Sailing to Signal Shoal…", "正在驶向信号礁…"],
+    "roles": {
+      "feed": [
+        "Notice Board · Home Timelines",
+        "港务公告栏 · 首页时间线",
+        "Broadcasts shipping notices to followers. Naive SQL joins collapse under polling, while pure fan-out on write chokes on celebrity captains.",
+        "向关注者播报航运公告。轮询加联表查询会压垮数据库，而纯写时扇出又会被百万粉丝的明星船长拖垮。"
+      ],
+      "slo": [
+        "Signal Tower · P99 & SLOs",
+        "信号塔 · 尾延迟与 SLO",
+        "Measures client-side response time percentiles (P50/P99) and guards against parallel tail amplification and metastable retry storms.",
+        "从客户端视角测量响应时间分位数（P50/P99），防住并行调用的尾延迟放大与亚稳态重试风暴。"
+      ],
+      "chaos": [
+        "Drydock · Fault Tolerance",
+        "干船坞 · 容错与混沌演练",
+        "Separates isolated component faults from whole-service failures via multi-AZ redundancy, deliberate fault injection, and fast rollback.",
+        "通过多可用区冗余、主动故障注入与快速回滚，把单点故障隔绝在用户可见的服务失效之外。"
+      ],
+      "scale": [
+        "Shipyard · 10× Scalability",
+        "造船厂 · 10 倍可扩展性",
+        "Compares scaling up (shared-memory), shared-disk lock contention, and scaling out (shared-nothing) when trade jumps an order of magnitude.",
+        "在货运量暴涨一个数量级时，对比纵向扩展（共享内存）、共享磁盘锁竞争与横向扩展（无共享架构）。"
+      ],
+      "ops": [
+        "Guild Control · Maintainability",
+        "港务中枢 · 可维护性",
+        "Balances operability, clean abstractions against “big ball of mud” complexity, and reversible evolvable deployments for future shifts.",
+        "围绕可操作性、抵御“大泥球”的清晰抽象与可回退的可进化性，降低长期维护成本。"
+      ]
+    }
+  },
+  "tabs": {
+    "timelines": ["1. Timelines", "1. 时间线扇出"],
+    "performance": ["2. P99 & SLO", "2. 性能与尾延迟"],
+    "reliability": ["3. Reliability", "3. 可靠与容错"],
+    "scalability": ["4. Scalability", "4. 可扩展性"],
+    "maintainability": ["5. Maintain.", "5. 可维护性"],
+    "synthesis": ["★ Market Day", "★ 集市日大考"]
+  },
+  "common": {
+    "workbenchTitle": ["Chapter 2 · Signal Shoal NFR Workbench", "第 2 章 · 信号礁非功能需求工作台"],
+    "deployMission": ["Deploy to Signal Shoal", "部署到信号礁"],
+    "returnToDeploy": ["Return to Signal Shoal to deploy", "返回信号礁后即可部署"],
+    "passMission": ["All targets met! Deploy this design to Signal Shoal and master its Chapter 2 topics.", "指标全部达标！部署到信号礁即可掌握本关对应的第 2 章主题。"],
+    "previewMission": ["All targets met. Sail to Signal Shoal to deploy it.", "指标已达标，驶向信号礁后即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Signal Shoal” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到信号礁」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Return to Signal Shoal” to sail back and deploy →", "指标已达标！请点击右侧「返回信号礁后即可部署」驶往 2 号岛 →"],
+    "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 nonfunctional pillars can be tested together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项支柱后再做集市日大考 ↓"],
+    "guideSynthReady": ["All 5 pillars survived Market Day! Click “Certify Signal Shoal” to complete Chapter 2 →", "5 项支柱全部通过集市日压测！点击右侧高亮按钮认证第 2 章通关 →"],
+    "guideSynthDone": ["Chapter 2 is certified! Sail to Replication Isle (Ch. 6) or revisit Ledger Cove (Ch. 1) →", "第 2 章已认证通关！可启航第 6 章复制岛或回访第 1 章账簿湾 →"],
+    "sourceBack": ["Chapter 2 · Field Guide", "第 2 章 · 返回目录"]
+  },
+  "checkpoints": {
+    "cp2_polling": [
+      "Home Timelines (Fig. 2-1): With 10 million online users polling a 200-followee SQL JOIN every 5 seconds, why does the relational query struggle?",
+      "首页时间线（图 2-1）：1,000 万在线用户每 5 秒轮询一次关联 200 个关注对象的 SQL JOIN，为什么数据库会不堪重负？",
+      "Because SQL cannot sort posts by timestamp",
+      "因为 SQL 无法按时间戳对帖子排序",
+      "Because 2M timeline queries/sec × 200 followed accounts triggers ~400M per-sender lookups/sec",
+      "因为每秒 200 万次轮询 × 200 个关注对象会产生约每秒 4 亿次按发送者查找",
+      "SQL easily sorts by timestamp—the bottleneck is the sheer read amplification of repeated polling joins.",
+      "SQL 按时间戳排序毫无问题，真正的瓶颈是高频轮询联表带来的巨量读取放大。",
+      "Exactly! Precomputing (materializing) home timelines trades extra write fan-out to cut read work dramatically.",
+      "正确！通过物化（预计算）首页时间线，用适度写入扇出换取读取开销的指数级下降。"
+    ],
+    "cp2_celebrity": [
+      "Fan-Out Trade-Off (Fig. 2-2): A celebrity captain has 100 million followers. How does a hybrid timeline architecture handle their posts?",
+      "扇出权衡（图 2-2）：一位明星船长拥有上亿粉丝，混合时间线架构如何处理他的新公告？",
+      "Store celebrity posts separately and merge them into followers’ materialized timelines on read",
+      "把明星公告单独存放，在粉丝读取预制时间线时再动态合并",
+      "Drop 99% of the celebrity’s posts so followers never see them",
+      "直接丢弃 99% 的明星公告，避免写入粉丝收件箱",
+      "Correct! Regular accounts use fan-out-on-write, while celebrity accounts merge on read to prevent massive write spikes.",
+      "正确！普通账号走写时扇出，明星账号走读时合并，兼顾读取速度与写入稳定性。",
+      "DDIA notes you may sample writes for a user who follows too many accounts, but dropping a celebrity’s posts for millions of fans is unacceptable.",
+      "原书指出可对关注过多账号的读端做抽样，但绝不能随意丢弃明星发给百万粉丝的帖子。"
+    ],
+    "cp2_tail_amp": [
+      "Tail Latency Amplification (Fig. 2-6): One user page fires 5 parallel backend calls. Each call has a 1% chance of being slow. What happens to the user’s page?",
+      "尾延迟放大（图 2-6）：一次用户请求并行调用 5 个后端服务，每个调用有 1% 概率变慢。最终页面体验会怎样？",
+      "The page stays fast as long as 4 of the 5 calls finish quickly",
+      "只要 5 个调用里有 4 个很快，用户页面就能立刻返回",
+      "The page waits for the slowest call, so the chance of a slow page jumps nearly 5× (~4.9%)",
+      "页面必须等最慢的那个调用返回，整页变慢的概率放大近 5 倍（约 4.9%）",
+      "Unless the result is optional, an end-user request waiting on 5 parallel calls is only as fast as its slowest dependency.",
+      "只要页面依赖全部 5 个结果，整体响应时间就会被最慢的那一次调用拖住。",
+      "Exactly! That is tail latency amplification—why high percentiles (P99/P99.9) matter far more than the mean.",
+      "正确！这就是尾延迟放大，也是高分位数（P99/P99.9）比均值重要得多的核心原因。"
+    ],
+    "cp2_metastable": [
+      "Metastable Failure (Sidebar): A congested server slows down, causing clients to time out and retry immediately. Even after traffic subsides, the system stays stuck overloaded. What breaks this cycle?",
+      "亚稳态故障（侧栏）：服务接近过载变慢，客户端超时后立即重试引发重试风暴；即使外部流量回落系统仍无法自愈。什么措施能打破循环？",
+      "Randomized exponential backoff, circuit breakers, and server-side load shedding / backpressure",
+      "随机指数退避、断路器，以及服务端主动负载削减或反压",
+      "Reducing client timeouts even shorter so retries fire faster",
+      "把客户端超时调得更短，让重试发得更频繁",
+      "Correct! Backoff + circuit breakers + load shedding drain queues and let the service recover out of the metastable state.",
+      "正确！指数退避、断路器与负载削减能清空积压队列，把系统拉出亚稳态死循环。",
+      "Shorter timeouts without backoff trigger even more duplicate requests, making the retry storm worse!",
+      "不加退避地缩短超时只会制造更多重复请求，把重试风暴越推越烈！"
+    ],
+    "cp2_fault_vs_failure": [
+      "Fault vs Failure: One hard drive dies inside a multi-disk redundant cluster, while users see zero interruption. What occurred?",
+      "故障（Fault）与失效（Failure）：多盘冗余集群坏了一块硬盘，但用户请求完全不受影响。这属于什么？",
+      "A component fault that the fault-tolerant system absorbed without becoming a service failure",
+      "一次组件故障（Fault），被容错系统吸收而没有演变为整体服务失效（Failure）",
+      "A total system failure because every broken part counts as a failure",
+      "一次整体系统失效（Failure），只要坏了零件就算系统失效",
+      "Exactly! Fault tolerance prevents individual faults from escalating into user-visible SLO failures—and chaos drills verify it works.",
+      "正确！容错的目标就是防止单点故障升级为违反 SLO 的整体失效，而混沌演练用于验证接管真的有效。",
+      "DDIA carefully distinguishes faults (one part breaks) from failures (the whole service stops meeting its SLO).",
+      "原书明确区分故障（局部组件出错）与失效（整体系统不再满足用户所需的 SLO）。"
+    ],
+    "cp2_postmortem": [
+      "Humans & Reliability: An operator’s config mistake triggers an outage. What does DDIA recommend for building long-term reliability?",
+      "人类与可靠性：一位运维工程师的配置失误引发了中断。原书建议如何提升长期可靠性？",
+      "Punish the operator and rely solely on reminding staff to be more careful",
+      "严厉追责个人，仅靠口头提醒大家下次更小心",
+      "Run a blameless postmortem and improve testing, gradual rollouts, observability, and fast rollback",
+      "开展无指责事后复盘，完善测试、灰度发布、可观测性与快速回滚机制",
+      "Blaming individuals hides systemic flaws in the sociotechnical system and discourages sharing full incident details.",
+      "归咎个人会掩盖社会技术系统的深层缺陷，还让人不敢如实分享事故细节。",
+      "Correct! Blameless postmortems reveal missing guardrails—like reversible rollbacks and safe defaults.",
+      "正确！无指责复盘能暴露缺失的工程护栏，推动建设灰度发布与一键回滚能力。"
+    ],
+    "cp2_load_linear": [
+      "Scalability & Shared-Memory: Why does doubling CPU/RAM on a single high-end server (vertical scaling) often fail to achieve linear scalability?",
+      "可扩展性与共享内存：为什么把单台服务器的 CPU 和内存翻倍（纵向扩展）往往达不到线性扩展？",
+      "High-end hardware costs super-linearly and internal contention prevents handling a full 2× load",
+      "高端硬件价格呈超线性飙升，且机内争用使其往往扛不住完整的 2 倍负载",
+      "Because multiple threads on one machine cannot share RAM",
+      "因为同一台机器上的多线程无法共享内存",
+      "Exactly! That is why large systems move to shared-nothing horizontal scaling or specialized storage-compute cloud tiers.",
+      "正确！因此大规模系统往往转向无共享横向扩展，或采用专用 API 的云原生存算分离架构。",
+      "Sharing RAM is literally the definition of a shared-memory architecture; the limits are super-linear cost and single-box bottlenecks.",
+      "共享 RAM 正是共享内存架构的定义；真正的瓶颈是超线性成本与单机极限。"
+    ],
+    "cp2_magic_sauce": [
+      "Principles for Scalability: Is there a universal “magic scaling sauce” architecture that handles 100k tiny 1 kB requests/sec and 3 giant 2 GB requests/min equally well?",
+      "可扩展性原则：是否存在一种通用的“万能扩展秘方”，能同时优雅胜任每秒 10 万次 1 kB 小请求与每分钟 3 次 2 GB 大请求？",
+      "Yes — both equal 100 MB/s so the exact same architecture works best for both",
+      "存在——两者都是 100 MB/s，同一套架构都能达到最佳效果",
+      "No — scalable architectures are workload-specific and typically need rethinking every 10× order of magnitude",
+      "不存在——可扩展架构高度依赖具体负载特征，且负载每增长一个数量级往往都需要重新设计",
+      "Same average byte rate hides totally different concurrency, queueing, and storage bottlenecks!",
+      "相同的平均字节吞吐背后，并发数、排队特性与存储瓶颈完全不同！",
+      "Correct! Measure your real load parameters first, avoid premature complexity, and design for the next ~10× growth.",
+      "正确！先摸清真实负载参数，不过度超前复杂化，通常重点面向下一个 10 倍量级演进。"
+    ],
+    "cp2_abstraction": [
+      "Simplicity & Complexity: What is one of our strongest tools for preventing a growing data system from turning into a “big ball of mud”?",
+      "简洁性与复杂性：防止不断膨胀的数据系统沦为“大泥球（Big Ball of Mud）”的最有力工具之一是什么？",
+      "Clean, reusable abstractions (like SQL, transactions, indexes, and event logs) that hide messy implementation details",
+      "清晰可复用的抽象（如 SQL、事务、索引与事件日志），把繁杂实现细节隐藏在简洁接口之后",
+      "Copying and pasting custom low-level code separately into every service",
+      "在每个服务里各自复制粘贴一套定制底层实现",
+      "Correct! Good abstractions reduce accidental complexity and spread quality improvements to every application built on top.",
+      "正确！良好抽象能显著降低偶然复杂性，而且抽象层的质量改进能惠及所有上层应用。",
+      "Duplicating low-level logic multiplies hidden assumptions and makes every bug fix harder.",
+      "到处复制底层逻辑会成倍放大隐藏假设，让每次排障与修复成本激增。"
+    ],
+    "cp2_irreversible": [
+      "Evolvability & Operability: Why does minimizing irreversibility make large data systems far easier to evolve?",
+      "可进化性与可操作性：为什么尽量减少“不可逆操作”能让大型数据系统更容易演进？",
+      "Because reversible systems never need monitoring or documentation",
+      "因为可逆系统不再需要任何监控或文档",
+      "Because being able to roll back safely lowers the stakes of migrations, schema changes, and feature rollouts",
+      "因为能够安全回退大幅降低了数据库迁移、架构变更与新功能上线的风险",
+      "Monitoring and clear operational models remain vital—reversibility specifically reduces the blast radius of change.",
+      "监控与清晰运维模型依然不可或缺；可逆性的核心价值在于大幅缩小变更失败的爆炸半径。",
+      "Exactly! Reversible changes, loose coupling, and good defaults with manual overrides keep systems healthy over years.",
+      "正确！可回退变更、松耦合以及“合理默认 + 允许人工覆盖”让系统多年后依然易于演进。"
+    ]
+  },
+  "missions": {
+    "timelines": {
+      "title": ["Mission 1 · Social Network Home Timelines", "任务 1 · 社交网络首页时间线"],
+      "source": ["Chapter 2 / Case Study: Home Timelines (Fig. 2-1, Fig. 2-2)", "第 2 章 / 案例研究：社交网络首页时间线（图 2-1、图 2-2）"],
+      "brief": [
+        "Ten million sailors check their harbor feed while celebrity captains broadcast to millions. Compare live SQL polling joins, pure fan-out-on-write, and a hybrid celebrity merge-on-read design.",
+        "1,000 万船员同时刷新港务动态，而明星船长一呼百应。对比直接 SQL 联表轮询、纯写时扇出与“普通写时扇出 + 明星读时合并”的混合方案。"
+      ],
+      "targets": [
+        "Targets (Celebrity Spike ON) · Read P99 < 80 ms, Write Fan-Out ≤ 2,000k/s, Celebrity Delivery ≤ 5 s",
+        "达标目标（开启明星发帖冲击）· 读取 P99 < 80 ms，写入扇出 ≤ 2,000k/s，明星送达 ≤ 5 秒"
+      ],
+      "assumptions": [
+        "Simulated 1,000 timeline reads (seed 601) modeled on DDIA’s 5,800 posts/s & 200 avg followers case study. Polling SQL JOINs trigger 400M lookups/s; pure fan-out-on-write explodes during celebrity posts (24.5M writes/s, 38 s queue delay); hybrid materialization + push keeps reads fast and write fan-out bounded.",
+        "基于原书每秒 5,800 帖、平均 200 粉丝的案例设定，固定种子（601）模拟 1,000 次时间线读取。轮询 SQL JOIN 产生 4 亿次/秒查找；纯写时扇出在明星发帖时写入暴增且延迟达 38 秒；混合架构配在线推送兼顾读 P99 与写扇出上限。"
+      ],
+      "controls": {
+        "mode": ["Timeline materialization strategy", "时间线物化策略"],
+        "mode_pull_join": ["SQL JOIN on every read (Fig. 2-1)", "每次读取现场执行 SQL JOIN（图 2-1）"],
+        "mode_fanout_write": ["Pure fan-out on write for everyone (Fig. 2-2)", "全体账号纯写时扇出到粉丝缓存（图 2-2）"],
+        "mode_hybrid_celeb": ["Hybrid: fan-out normal + merge celebrities on read", "混合方案：普通写时扇出 + 明星读时合并"],
+        "mode_pull_join_info": ["Simple writes, but 2M reads/s × 200 followees crushes read P99.", "写入简单，但高频联表合并把读取 P99 直接打爆。"],
+        "mode_fanout_write_info": ["Fast cached reads, yet a celebrity posting to millions causes massive write storms.", "读取直接命中缓存很快，但明星发帖会引发千万级写入扇出积压。"],
+        "mode_hybrid_celeb_info": ["Materializes normal feeds in cache while merging celebrity posts on read.", "普通动态预写入缓存，明星动态单独存放并在读取时即时合并。"],
+        "pushOnline": ["Push updates to online clients (instead of 5 s polling)", "向在线客户端主动推送（替代每 5 秒轮询）"],
+        "celebSpike": ["Include celebrity account burst (10M+ followers)", "开启明星大号爆发发帖冲击"]
+      },
+      "metrics": {
+        "readP99": ["Read P99", "读取 P99"],
+        "writeFanoutK": ["Write Fan-Out", "写入扇出"],
+        "celebDelaySec": ["Delivery Delay", "送达延迟"],
+        "dbLookupsM": ["DB Lookups", "库查找量"]
+      },
+      "advice": {
+        "enableSpike": ["Re-enable the celebrity burst to verify your timeline handles skewed follower distributions.", "请重新开启明星爆发冲击，验证方案能否扛住极端粉丝分布。"],
+        "pullSlow": ["SQL JOIN on read creates massive read amplification! Materialize home timelines instead.", "读时 SQL JOIN 造成了巨量读取放大！请改用物化时间线策略。"],
+        "celebStorm": ["Pure fan-out-on-write choked on celebrity followers! Switch to the hybrid celebrity merge-on-read design.", "纯写时扇出被明星海量粉丝拖垮！请改用“普通写时扇出 + 明星读时合并”混合方案。"],
+        "needPush": ["5-second polling adds unnecessary delivery delay. Enable server push for online followers.", "每 5 秒轮询拖慢了送达时效，请开启在线主动推送。"]
+      }
+    },
+    "performance": {
+      "title": ["Mission 2 · Describing Performance & Tail Latency", "任务 2 · 描述性能、尾延迟与重试风暴"],
+      "source": ["Chapter 2 / Describing Performance (Fig. 2-3 to 2-6, Sidebars)", "第 2 章 / 描述性能（图 2-3 至 2-6、侧栏）"],
+      "brief": [
+        "Every harbor page fans out to 5 parallel backend services. An overload spike triggers a metastable retry storm while a low mean hides broken P99. Measure from the client and tame tail latency.",
+        "每次港务页面加载都会并行调用 5 个后端服务。突发过载诱发了亚稳态重试风暴，而低平均值掩盖了飙升的 P99。请从客户端实测并遏制尾延迟与重试风暴。"
+      ],
+      "targets": [
+        "Targets (5 Parallel Calls + Spike) · Client-Measured P99 < 200 ms, Recovers from Overload",
+        "达标目标（5 路并行 + 过载冲击）· 客户端实测 P99 < 200 ms，且过载后能恢复"
+      ],
+      "assumptions": [
+        "Simulated 1,000 multi-call requests (seed 602). Blind immediate retries keep queues saturated past request #400 (metastable failure). Backoff + load shedding breaks the retry loop; hedged requests + backoff further shave parallel tail amplification across 5 calls. Mean stays much lower than P99.",
+        "固定种子（602）模拟 1,000 次多路并行请求。无退避盲目重试在第 400 次请求后陷入亚稳态过载死循环；指数退避 + 负载削减打破重试风暴，配合对冲/保护机制进一步压低 5 路并行的尾延迟放大。"
+      ],
+      "controls": {
+        "guard": ["Overload & tail-latency defense", "过载与尾延迟防护策略"],
+        "guard_blind_retry": ["Immediate blind retries (no shedding)", "超时立即盲目重试（无负载削减）"],
+        "guard_backoff_shed": ["Exponential backoff + circuit breaker + load shedding", "指数退避 + 断路器 + 服务端负载削减"],
+        "guard_hedged_backoff": ["Backoff + load shedding + hedged tail protection", "退避 + 负载削减 + 尾部对冲保护"],
+        "guard_blind_retry_info": ["Triggers a metastable retry storm—queues stay jammed even after load drops.", "触发亚稳态重试风暴——即使外部流量回落，队列也无法自行恢复。"],
+        "guard_backoff_shed_info": ["Breaks the retry loop and recovers cleanly, though 5-way parallel outliers still lift P99.", "成功打破重试风暴并恢复，但 5 路并行慢调用仍会把 P99 推到边界附近。"],
+        "guard_hedged_backoff_info": ["Combines metastable protection with tail-latency mitigation across parallel calls.", "同时阻断重试风暴并削平多路并行调用的尾部毛刺。"],
+        "backendCalls": ["Parallel backend calls per page", "单页并行调用后端数"],
+        "calls_1": ["1 backend call", "1 个后端调用"],
+        "calls_5": ["5 parallel backend calls (Fig. 2-6)", "5 路并行调用（图 2-6 尾延迟放大）"],
+        "clientMeasure": ["Measure response time on client side (incl. queueing)", "在客户端测量端到端响应时间（含排队延迟）"],
+        "overloadSpike": ["Inject transient overload spike", "注入瞬时过载冲击"]
+      },
+      "metrics": {
+        "meanMs": ["Mean", "均值"],
+        "p50Ms": ["Median (P50)", "中位数 P50"],
+        "p99Ms": ["Tail (P99)", "尾延迟 P99"],
+        "recovered": ["Recovery", "过载自愈"]
+      },
+      "advice": {
+        "enableStress": ["Switch back to 5 parallel calls with the overload spike enabled to pass Signal Shoal’s SLO.", "请切回「5 路并行调用」并开启过载冲击，验证完整 SLO 达标。"],
+        "metastable": ["Blind retries trapped the service in a metastable failure! Enable exponential backoff and load shedding.", "盲目重试让系统陷入了亚稳态过载！请切换带指数退避与负载削减的策略。"],
+        "tailHigh": ["Retry storm is gone, yet 5-way tail amplification keeps P99 above 200 ms. Add hedged tail protection.", "重试风暴已解除，但 5 路并行尾延迟放大仍使 P99 偏高，试试叠加尾部对冲保护。"],
+        "needClient": ["Server-side service time ignores queueing and head-of-line blocking! Measure response time on the client side.", "只在服务端测服务时间会漏掉排队与队头阻塞！请开启客户端端到端测量。"]
+      }
+    },
+    "reliability": {
+      "title": ["Mission 3 · Reliability & Fault Tolerance", "任务 3 · 可靠性与容错能力"],
+      "source": ["Chapter 2 / Reliability and Fault Tolerance (Sidebar: Horizon)", "第 2 章 / 可靠性与容错（侧栏：地平线丑闻）"],
+      "brief": [
+        "Hardware fails daily at scale, software bugs strike all nodes at once, and operator config edits cause the most outages. Eliminate single points of failure and verify recovery with chaos drills.",
+        "大规模环境下硬件故障已成常态，软件缺陷常导致多节点齐崩，而人为配置变更则是首要故障源。请消除单点故障，并用混沌演练与灰度回滚验证容错机制。"
+      ],
+      "targets": [
+        "Targets (AZ Outage ON) · SPOFs = 0, Availability ≥ 99.5%, Rollback ≤ 10 min, Chaos Drills ON",
+        "达标目标（开启可用区中断）· 单点故障 = 0，可用性 ≥ 99.5%，回滚 ≤ 10 分钟，开启混沌演练"
+      ],
+      "assumptions": [
+        "Simulated 1,000 mixed faults (seed 603): hardware/AZ outages, correlated software bugs, and human configuration mistakes. Single-AZ RAID cannot survive a whole availability-zone outage; multi-AZ rolling upgrades eliminate SPOFs; chaos fault injection + gradual rollback catch error-handling bugs before production outages.",
+        "固定种子（603）模拟 1,000 次混合故障（硬件/可用区中断、相关性软件 Bug、人为配置失误）。单可用区 RAID 无法扛住整区中断；多可用区滚动升级消除单点，配合混沌注入与灰度回滚把缺陷拦截在演练阶段。"
+      ],
+      "controls": {
+        "redundancy": ["Fault-tolerance topology", "容错冗余拓扑"],
+        "redundancy_single_box": ["Single server (no redundancy)", "单台服务器（无冗余）"],
+        "redundancy_single_az_raid": ["Single AZ + RAID + dual power", "单可用区 + RAID + 双电源"],
+        "redundancy_multi_az_roll": ["Multi-AZ software fault tolerance + rolling upgrades", "多可用区软件容错 + 滚动升级"],
+        "redundancy_single_box_info": ["Any disk, power, or OS patch reboot causes total service downtime.", "任意磁盘故障或打补丁重启都会直接导致全站中断。"],
+        "redundancy_single_az_raid_info": ["Absorbs single-disk faults, but an entire AZ power/network outage still takes the harbor down.", "能扛单块硬盘损坏，但整座可用区断电或断网仍构成单点故障。"],
+        "redundancy_multi_az_roll_info": ["Survives whole-machine and AZ outages and patches nodes one by one without planned downtime.", "可承受整机与单可用区中断，并支持逐台滚动升级零计划停机。"],
+        "chaosDrills": ["Run deliberate fault injection / chaos drills", "定期执行主动故障注入 / 混沌工程演练"],
+        "gradualRollback": ["Enable gradual rollouts + fast config rollback", "启用灰度发布与快速配置回滚"],
+        "azOutage": ["Inject full Availability Zone outage", "注入整座可用区故障"]
+      },
+      "metrics": {
+        "availabilityPct": ["Availability", "可用性"],
+        "spofCount": ["SPOFs", "单点故障数"],
+        "rollbackMin": ["Rollback Time", "回滚耗时"],
+        "incidentsSurvived": ["Faults Absorbed", "故障吸收率"]
+      },
+      "advice": {
+        "enableOutage": ["Re-enable the AZ outage test to prove your redundancy truly has zero single points of failure.", "请重新开启可用区故障测试，证明容错方案没有单点瓶颈。"],
+        "removeSpof": ["A single machine or single AZ leaves a single point of failure! Upgrade to multi-AZ software fault tolerance.", "单机或单可用区仍存在单点故障！请升级为多可用区软件容错。"],
+        "needRollback": ["Operator config changes and correlated software bugs take 68 min to recover! Enable gradual rollouts and fast rollback.", "配置失误与软件缺陷恢复耗时高达 68 分钟！请开启灰度发布与快速回滚。"],
+        "needChaos": ["Untested failover often fails when you need it most. Enable deliberate fault injection / chaos drills.", "从未演练过的容错接管在真故障时往往失灵！请开启混沌工程演练。"]
+      }
+    },
+    "scalability": {
+      "title": ["Mission 4 · Scalability Architectures", "任务 4 · 可扩展性架构"],
+      "source": ["Chapter 2 / Scalability (Shared-Memory vs Disk vs Nothing)", "第 2 章 / 可扩展性（共享内存 / 共享磁盘 / 无共享）"],
+      "brief": [
+        "Traffic grows 10× from 10k to 100k req/s. Compare vertical scaling (shared-memory), shared-disk (NAS/SAN), and horizontal shared-nothing—and flip load back to 1× to see why simple vertical scaling wins small loads.",
+        "业务量暴涨 10 倍（1 万 → 10 万 req/s）。对比纵向扩展（共享内存）、共享磁盘（NAS/SAN）与横向无共享架构——也可切回 1× 负载，验证小流量下为何单机更省心。"
+      ],
+      "targets": [
+        "Targets (10× Load) · P99 < 100 ms, Linear Efficiency ≥ 88%, Cost/Unit ≤ 15",
+        "达标目标（10× 负载）· P99 < 100 ms，线性扩展效率 ≥ 88%，单位成本 ≤ 15"
+      ],
+      "assumptions": [
+        "Simulated 1,000 requests under 1× (10k/s) or 10× (100k/s) load (seed 604). At 1×, shared-memory is cheapest and fastest; at 10×, high-end single boxes cost super-linearly (34/unit) and saturate, shared-disk hits SAN lock contention, while shared-nothing + decoupled independent components scale near-linearly (94%).",
+        "固定种子（604）模拟 1×（1 万/s）与 10×（10 万/s）负载。1× 时共享内存最便宜最快；10× 时高端单机成本超线性飙升且过载，共享磁盘受 SAN 锁竞争牵制，无共享架构配合独立解耦队列可实现接近线性的 94% 扩展效率。"
+      ],
+      "controls": {
+        "arch": ["Scaling architecture", "扩展架构模式"],
+        "arch_shared_memory": ["Vertical scale-up (Shared-memory single box)", "纵向扩展（共享内存单机）"],
+        "arch_shared_disk": ["Shared-disk cluster (NAS / SAN)", "共享磁盘集群（NAS / SAN）"],
+        "arch_shared_nothing": ["Horizontal scale-out (Shared-nothing nodes)", "横向扩展（无共享多节点）"],
+        "arch_shared_memory_info": ["Best at 1× small load, but 10× high-end hardware costs super-linearly and bottlenecks.", "1× 小流量时最省钱最快，但 10× 时高端单机价格飙升且遇到机内瓶颈。"],
+        "arch_shared_disk_info": ["Adds compute nodes over shared storage, yet disk locking and contention cap scaling.", "多机共享磁盘阵列，但锁开销与磁盘争用限制了线性扩展。"],
+        "arch_shared_nothing_info": ["Independent CPU/RAM/disk per node—scales near-linearly at 10× when components stay decoupled.", "每节点独立 CPU/内存/磁盘，组件解耦后在 10× 负载下接近线性扩展。"],
+        "loadX": ["Traffic load multiplier", "负载增长倍数"],
+        "load_1": ["1× baseline (10k req/s)", "1× 初始负载（1 万 req/s）"],
+        "load_10": ["10× growth (100k req/s)", "10× 量级增长（10 万 req/s）"],
+        "decoupleQueues": ["Break bottlenecks into independent decoupled components", "拆分为可独立运行的解耦组件/队列"]
+      },
+      "metrics": {
+        "throughputK": ["Effective Thru.", "有效吞吐"],
+        "p99Ms": ["Load P99", "负载 P99"],
+        "linearEfficiencyPct": ["Linear Eff.", "线性效率"],
+        "costPerUnit": ["Cost / Unit", "单位成本"]
+      },
+      "advice": {
+        "smallLoadCounter": ["See how shared-memory wins at 1× load (cost 10, 98% efficiency)! Switch back to 10× growth to test order-of-magnitude scaling.", "看到了吗？1× 小流量下共享内存单机成本最低、效率最高！验证完请切回「10× 量级增长」完成本关。"],
+        "needOut": ["Single-box vertical scaling or shared-disk lock contention cannot stay linear at 10× load. Switch to shared-nothing horizontal scaling.", "10× 负载下纵向单机或共享磁盘锁竞争无法线性扩展，请切换为无共享横向扩展架构。"],
+        "needDecouple": ["Shared-nothing nodes still bottleneck on coupled work! Break the system into independent decoupled components.", "节点虽已横向拆开，但组件仍耦合排队！请开启「拆分为独立解耦组件」。"]
+      }
+    },
+    "maintainability": {
+      "title": ["Mission 5 · Maintainability (Operability, Simplicity, Evolvability)", "任务 5 · 可维护性（可操作、简洁、可进化）"],
+      "source": ["Chapter 2 / Maintainability", "第 2 章 / 可维护性"],
+      "brief": [
+        "Most software cost happens after launch. Escape the “big ball of mud” by combining clean abstractions, observability with manual overrides, and reversible migrations so future shifts can evolve safely.",
+        "软件的大部分成本发生在上线之后的长期维护。通过清晰抽象、可观测性与人工覆盖能力以及可回退迁移，摆脱“大泥球”，让下一班工程师能安全演进系统。"
+      ],
+      "targets": [
+        "Targets · Onboarding ≤ 10 d, Change Lead ≤ 10 h, Diagnose ≤ 15 min, Reversible Rollback ON",
+        "达标目标 · 新人上手 ≤ 10 天，变更耗时 ≤ 10 小时，故障定位 ≤ 15 分钟，支持安全回退"
+      ],
+      "assumptions": [
+        "Deterministic maintainability model (seed 605). “Big ball of mud” couples modules (45d onboarding, 56h changes). Over-rigid manual procedures slow delivery (24h). Clean reusable abstractions + runtime observability + reversible migrations keep onboarding, diagnosis, and safe changes fast.",
+        "确定性可维护性模型（605）。“大泥球”代码紧耦合（上手 45 天、变更 56 小时）；僵化人工流程拖慢交付；清晰复用抽象 + 可观测性 + 可逆变更让新人上手、排障与安全迭代全面达标。"
+      ],
+      "controls": {
+        "style": ["Code & abstraction discipline", "代码与抽象架构"],
+        "style_ad_hoc_mud": ["Ad-hoc “Big Ball of Mud” (tight coupling)", "临时堆砌的“大泥球”（紧耦合）"],
+        "style_manual_strict": ["Heavy manual runbooks + rigid bespoke layers", "繁重人工手册 + 僵化定制层"],
+        "style_clean_modular": ["Clean reusable abstractions + loose coupling", "清晰可复用抽象 + 松耦合模块"],
+        "style_ad_hoc_mud_info": ["Hidden assumptions everywhere—new engineers need 45 days and every edit risks regressions.", "处处都是隐藏假设——新人要摸索 45 天，改一处动全身。"],
+        "style_manual_strict_info": ["More predictable than mud, yet rigid coupling and manual chores slow every schema evolution.", "比大泥球有序，但过度僵化与手工流程拖慢每次需求演进。"],
+        "style_clean_modular_info": ["Hides complexity behind clean abstractions (SQL/logs/APIs) with sane defaults and manual overrides.", "用清晰抽象（如 SQL/日志/标准接口）封装复杂性，默认好用且支持人工接管。"],
+        "observability": ["Expose key metrics, runtime observability & operational docs", "暴露核心指标、可观测性与清晰运维模型"],
+        "reversibleDeploy": ["Minimize irreversibility (reversible schema & traffic rollback)", "最小化不可逆操作（可回退迁移与流量回滚）"]
+      },
+      "metrics": {
+        "onboardingDays": ["Onboarding", "新人上手"],
+        "changeLeadHrs": ["Change Lead", "变更周期"],
+        "incidentDiagnoseMin": ["Diagnose Time", "排障定位"],
+        "rollbackSafe": ["Reversible", "可安全回退"]
+      },
+      "advice": {
+        "cleanMud": ["Tightly coupled “big ball of mud” or rigid layers keep onboarding and change time too high! Adopt clean reusable abstractions.", "紧耦合的大泥球或僵化定制层让上手与变更周期居高不下！请改用清晰可复用的松耦合抽象。"],
+        "needObs": ["Without runtime metrics and observability, diagnosing production issues takes over an hour! Enable observability.", "缺少运行指标与可观测性会让线上定位耗时超过 1 小时！请开启可观测性与运维模型。"],
+        "needRev": ["Irreversible migrations make every change high-stakes! Enable reversible schema & traffic rollback.", "不可逆变更让每次升级都如履薄冰！请开启可回退迁移与流量回滚。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Chapter 2 Summary · Market Day Nonfunctional Drill", "第 2 章总结 · 信号礁集市日综合大考"],
+      "source": ["Chapter 2 / Summary", "第 2 章 / 总结"],
+      "brief": [
+        "Run your five deployed Signal Shoal architectures together under full Market Day pressure: celebrity post storm, 5-way overload spike, full AZ outage, 10× traffic surge, and a live emergency tariff change.",
+        "把你在任务 1–5 实际部署的五大非功能设计放入集市日极限压测：明星发帖爆发、5 路过载冲击、整区可用区故障、10 倍流量暴涨与线上紧急变更。"
+      ],
+      "run": ["Run Market Day drill", "启动集市日综合大考"],
+      "complete": ["Certify Signal Shoal (Chapter 2 Complete)", "认证信号礁（第 2 章通关）"],
+      "needAll": ["Deploy all 5 Chapter 2 missions first before certifying Signal Shoal.", "请先完成并部署任务 1–5，再来认证第 2 章集市日大考。"],
+      "passedMsg": ["All five nonfunctional pillars passed Market Day together! Signal Shoal is certified—sail on to Replication Isle (Ch. 6) anytime.", "五大非功能支柱全部通过集市日综合压测！信号礁已获认证，随时可以启航第 6 章复制岛。"],
+      "failedMsg": ["Some deployed pillars failed under combined Market Day load. Click any flagged card to refine and redeploy.", "部分已部署支柱未能扛住混合压测，请点击标红卡片返回调优并重新部署。"],
+      "certified": ["Chapter 2 Certified · Ready for Storm Strait (Ch. 6)", "第 2 章已认证 · 可启航风暴海域（第 6 章）"]
+    }
+  },
+  "diagrams": {
+    "postsStream": ["5,800 posts/s", "5,800 帖/秒"],
+    "celebBurst": ["+ Celebrity 10M+", "+ 明星千万粉丝"],
+    "normalStream": ["Normal followers", "常规粉丝分布"],
+    "fanoutPath": ["Fan-Out / Materialize", "扇出与物化路径"],
+    "pullSql": ["Live SQL JOIN", "现场 SQL 联表"],
+    "pureFanout": ["Pure Fan-Out Write", "纯写时扇出"],
+    "hybridFanout": ["Hybrid: Write + Celeb Read", "混合：写扇出 + 明星读合并"],
+    "homeFeed": ["10M Home Timelines", "千万首页时间线"],
+    "pushMode": ["Server Push", "在线主动推送"],
+    "pollMode": ["5s Polling", "5 秒轮询"],
+    "pageReq": ["User Page Request", "用户页面请求"],
+    "parallel5": ["5 Parallel Calls", "5 路并行调用"],
+    "single1": ["1 Backend Call", "1 路调用"],
+    "queueGate": ["Queue & Retry Guard", "队列与重试防护"],
+    "retryStorm": ["Metastable Storm!", "亚稳态重试风暴！"],
+    "protectedQ": ["Backoff + Shedding", "退避 + 负载削减"],
+    "hedgedQ": ["Backoff + Hedged", "退避 + 尾部对冲"],
+    "clientSlo": ["Client-Side SLO", "客户端 SLO 视图"],
+    "serverBlind": ["Server-Only Blind", "仅服务端测量（盲区）"],
+    "faultsIn": ["1,000 Mixed Faults", "1,000 次混合故障"],
+    "azOut": ["AZ Outage + Bugs", "整区故障 + 软件/人为"],
+    "diskBugs": ["Disk + Bugs + Human", "硬件 + 软件 + 人为"],
+    "redundancyBox": ["Fault Tolerance Tier", "容错冗余层"],
+    "spofWarn": ["SPOF Exposed", "存在单点故障"],
+    "noSpof": ["Zero SPOF · Multi-AZ", "零单点 · 多可用区"],
+    "drillsOps": ["Chaos + Rollback", "演练与回滚护栏"],
+    "loadIn": ["Workload Growth", "业务负载量级"],
+    "scaleArch": ["Scaling Architecture", "扩展架构层"],
+    "sharedMem": ["Shared-Memory", "共享内存单机"],
+    "sharedDisk": ["Shared-Disk NAS/SAN", "共享磁盘集群"],
+    "sharedNothing": ["Shared-Nothing", "无共享多节点"],
+    "efficiency": ["Linear Efficiency", "线性扩展效率"],
+    "maintPillars": ["Maintainability Pillars", "可维护性三大支柱"],
+    "operability": ["Operability", "可操作性"],
+    "simplicity": ["Simplicity", "简洁性"],
+    "evolvability": ["Evolvability", "可进化性"],
+    "okBadge": ["Healthy", "达标"],
+    "badBadge": ["At Risk", "风险"]
+  }
+}
