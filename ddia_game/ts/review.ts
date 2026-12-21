@@ -5,6 +5,7 @@ import ch4Data from "../../docs/ddia_game/ch4.json";
 import ch5Data from "../../docs/ddia_game/ch5.json";
 import ch6Data from "../../docs/ddia_game/ch6.json";
 import ch7Data from "../../docs/ddia_game/ch7.json";
+import ch8Data from "../../docs/ddia_game/ch8.json";
 import reviewData from "../../docs/ddia_game/review.json";
 import { ch6Checkpoints, missionCheckpoints, missions, prefaceCheckpoints } from "./ch1";
 import { ch2MissionCheckpoints, ch2Missions } from "./ch2";
@@ -13,6 +14,7 @@ import { ch4MissionCheckpoints, ch4Missions } from "./ch4";
 import { ch5MissionCheckpoints, ch5Missions } from "./ch5";
 import { ch6MissionCheckpoints, ch6Missions } from "./ch6";
 import { ch7MissionCheckpoints, ch7Missions } from "./ch7";
+import { ch8MissionCheckpoints, ch8Missions } from "./ch8";
 import { allCheckpointAnswers, recordReviewAnswer, type World } from "./engine";
 
 export type ReviewDeckMode = "missed" | "mastered" | "unseen" | "all";
@@ -39,6 +41,7 @@ function buildAllReviewCards(): ReviewCard[] {
   const c5 = ch5Data.checkpoints as Record<string, string[]>;
   const c6 = ch6Data.checkpoints as Record<string, string[]>;
   const c7 = ch7Data.checkpoints as Record<string, string[]>;
+  const c8 = ch8Data.checkpoints as Record<string, string[]>;
 
   for (const id of prefaceCheckpoints) {
     cards.push({ id, chapter: 0, labAction: "reopenPreface", anchor: "preface", cp: c1[id] });
@@ -79,6 +82,11 @@ function buildAllReviewCards(): ReviewCard[] {
   for (const m of ch7Missions) {
     for (const id of ch7MissionCheckpoints[m]) {
       cards.push({ id, chapter: 7, labAction: "ch7go-" + m, anchor: "ch_sharding", cp: c7[id] });
+    }
+  }
+  for (const m of ch8Missions) {
+    for (const id of ch8MissionCheckpoints[m]) {
+      cards.push({ id, chapter: 8, labAction: "ch8go-" + m, anchor: "ch_transactions", cp: c8[id] });
     }
   }
   return cards;
@@ -206,7 +214,7 @@ export function renderReviewHtml(world: World, zh: boolean, readButton: (ch: num
     })
     .join("");
 
-  const chapterButtons = [-1, 0, 1, 2, 3, 4, 5, 6, 7]
+  const chapterButtons = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
     .map((ch) =>
       btn("revCh-" + ch, esc(ch === -1 ? p(r.chAll) : chapterName(ch)), chapterFilter === ch ? "active" : ""),
     )

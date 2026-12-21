@@ -1330,6 +1330,29 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 38%;
   top: 61%;
 }
+.ch8role-acid {
+  left: 22%;
+  top: 40%;
+}
+.ch8role-lost {
+  left: 49%;
+  top: 26%;
+}
+.ch8role-skew {
+  left: 74%;
+  top: 38%;
+}
+.ch8role-ssi {
+  left: 34%;
+  top: 61%;
+}
+.ch8role-dist {
+  left: 75%;
+  top: 61%;
+}
+.guide-filters {
+  margin: 10px 0 4px;
+}
 .quick-jump {
   display: flex;
   align-items: center;

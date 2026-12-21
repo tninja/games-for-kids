@@ -59,6 +59,7 @@ import {
   ch5DeployedCount,
   ch6DeployedCount,
   ch7DeployedCount,
+  ch8DeployedCount,
   chapterLearningStats,
   completeCh1Synthesis,
   deploy,
@@ -188,6 +189,24 @@ import {
   syncCh7FromWorld,
   type Ch7Role,
 } from "./ch7view";
+import { ch8MissionTopics, ch8Sidebars, ch8Summary, topicToCh8Tab, type Ch8Tab } from "./ch8";
+import {
+  certifyCurrentCh8,
+  ch8AnchorForTab,
+  ch8RoleInfoHtml,
+  ch8Tab,
+  deployCurrentCh8,
+  handleCh8Input,
+  handleCh8Pick,
+  isolationHarborPins,
+  renderCh8WorkbenchHtml,
+  resetCh8History,
+  runCh8Simulation,
+  setCh8Role,
+  setCh8Tab,
+  syncCh8FromWorld,
+  type Ch8Role,
+} from "./ch8view";
 import {
   answerReviewCard,
   jumpToReviewCard,
@@ -208,6 +227,7 @@ import ch4Data from "../../docs/ddia_game/ch4.json";
 import ch5Data from "../../docs/ddia_game/ch5.json";
 import ch6Data from "../../docs/ddia_game/ch6.json";
 import ch7Data from "../../docs/ddia_game/ch7.json";
+import ch8Data from "../../docs/ddia_game/ch8.json";
 import decisions from "../../docs/ddia_game/decisions.json";
 import { stops, canServe, explanations } from "./lesson";
 import { openBook, bookCache } from "./reader";
@@ -225,6 +245,7 @@ import {
 } from "./workbench";
 
 type View = "map" | "port" | "lab" | "book" | "review";
+type GuideFilter = "all" | "playable" | "unmastered";
 type Key = keyof typeof labels;
 type Entry = [number, number, string, string, string];
 type Ch1Role = keyof typeof ch1Data.harbor.roles;
@@ -237,6 +258,7 @@ const main = el("main");
 const canvas = el("chart") as HTMLCanvasElement;
 
 let view: View = "map",
+  guideFilter: GuideFilter = "all",
   selected = 1,
   labChapter: PlayableIsland = 1;
 let world = freshWorld();
@@ -287,7 +309,7 @@ const persist = () =>
   });
 
 function activePlayableIsland(): PlayableIsland {
-  return selected >= 1 && selected <= 7 ? (selected as PlayableIsland) : world.location;
+  return selected >= 1 && selected <= 8 ? (selected as PlayableIsland) : world.location;
 }
 
 function stats(island: PlayableIsland) {
@@ -313,7 +335,7 @@ function renderQuickJump() {
       const n = ch[0];
       const finished = isChapterFinished(world, n);
       const scouted = isIslandScouted(world, n);
-      const isPlayable = n <= 7;
+      const isPlayable = n <= 8;
       const prefix = finished ? "★" : scouted ? "✓" : "";
       const cls =
         "qj-btn" +
@@ -337,7 +359,8 @@ function navigation() {
     isDockedAt(world, 4) ||
     isDockedAt(world, 5) ||
     isDockedAt(world, 6) ||
-    isDockedAt(world, 7);
+    isDockedAt(world, 7) ||
+    isDockedAt(world, 8);
   el("tabs").innerHTML = (["map", "port", "lab", "book", "review"] as const)
     .map((v) => {
       const label =
@@ -605,7 +628,9 @@ function voyage() {
   const showCh5 = harbor ? harborIsland === 5 : selected === 5;
   const showCh6 = harbor ? harborIsland === 6 : selected === 6;
   const showCh7 = harbor ? harborIsland === 7 : selected === 7;
-  const bookOnly = !harbor && !showCh1 && !showCh2 && !showCh3 && !showCh4 && !showCh5 && !showCh6 && !showCh7;
+  const showCh8 = harbor ? harborIsland === 8 : selected === 8;
+  const bookOnly =
+    !harbor && !showCh1 && !showCh2 && !showCh3 && !showCh4 && !showCh5 && !showCh6 && !showCh7 && !showCh8;
 
   if (showCh1) {
     const h = ch1Data.harbor;
@@ -778,10 +803,36 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("review", t("review"), "reference")
+          ? btn("isle-8", html(pair(ch8Data.harbor.sailTo8)), "reference")
           : btn("openCh7", html(pair(h.openWorkbench)), docked7 ? "" : "reference")
       }
       ${stats(7)}
+      <p class="fine">${t("clock")}</p>
+    </aside>`;
+  } else if (showCh8) {
+    const h = ch8Data.harbor;
+    const count = ch8DeployedCount(world);
+    const docked8 = isDockedAt(world, 8);
+    const primaryBtn = harbor
+      ? btn("openCh8", html(pair(h.openWorkbench)), "primary")
+      : docked8
+        ? btn("arrive-8", html(pair(h.enterHarbor)), "primary")
+        : btn("sail-8", html(pair(h.sailTo8)), "primary");
+    const doneBadge = world.ch8SynthesisPassed
+      ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
+      : "";
+    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+      <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
+      <h1>${html(pair(world.ch8SynthesisPassed ? h.doneTitle : h.title))}</h1>
+      <p>${html(pair(harbor ? h.clue : world.ch8SynthesisPassed ? h.doneBrief : h.brief))}</p>
+      ${harbor ? ch8RoleInfoHtml(isZh()) : ""}
+      ${primaryBtn}
+      ${
+        harbor
+          ? btn("review", t("review"), "reference")
+          : btn("openCh8", html(pair(h.openWorkbench)), docked8 ? "" : "reference")
+      }
+      ${stats(8)}
       <p class="fine">${t("clock")}</p>
     </aside>`;
   } else {
@@ -810,7 +861,9 @@ function voyage() {
               ? codecHarborPins(world, isZh())
               : showCh7
                 ? shardHarborPins(world, isZh())
-                : harborPins(false)
+                : showCh8
+                  ? isolationHarborPins(world, isZh())
+                  : harborPins(false)
     : islands
         .map(([x, y], i) => {
           const n = i + 1;
@@ -831,7 +884,9 @@ function voyage() {
                         ? ` ${ch6DeployedCount(world)}/5`
                         : !finished && n === 7 && ch7DeployedCount(world) > 0
                           ? ` ${ch7DeployedCount(world)}/4`
-                          : "";
+                          : !finished && n === 8 && ch8DeployedCount(world) > 0
+                            ? ` ${ch8DeployedCount(world)}/5`
+                            : "";
           const badge = finished
             ? `<span class="pin-star" aria-label="${html(pair(ch1Data.common.chapterDoneBadge))}">★</span>`
             : scouted
@@ -852,7 +907,9 @@ function voyage() {
                         ? html(pair(ch5Data.harbor.name))
                         : i === 6
                           ? html(pair(ch7Data.harbor.name))
-                          : "";
+                          : i === 7
+                            ? html(pair(ch8Data.harbor.name))
+                            : "";
           return `<button style="left:${x / 10}%;top:${(y + 39) / 6.4}%" class="pin ${
             selected === n ? "selected " : ""
           }${finished ? "finished" : scouted ? "scouted" : ""}" title="${nameOf(chapters[i]).replace(/"/g, "&quot;")}" data-action="isle-${n}">${badge}${String(
@@ -877,20 +934,156 @@ function guide(query = "", chapter = selected) {
       .join(" ")
       .toLowerCase()
       .includes(q);
-  const prefaceBlock = prefMatches
-    ? `<details ${q || chapter === 0 ? "open" : ""}><summary>${html(pair(pref.guideTitle))}
-        <small>${t("available")}</small></summary>
+  const prefMastered = prefaceCheckpoints.every((id) => world.ch1Checkpoints.includes(id));
+  const prefaceBlock =
+    prefMatches && (guideFilter !== "unmastered" || !prefMastered)
+      ? `<details ${q || chapter === 0 ? "open" : ""}><summary>${html(pair(pref.guideTitle))}
+        <small>${t(prefMastered ? "mastered" : "available")}</small></summary>
         <p class="intro">${html(pair(pref.guideNote))} ${readButton(0, "preface")}</p>
         <div class="entry depth1">${html(pair(pref.title))}
           ${btn("reopenPreface", html(pair(pref.reopen)) + " →", "primary")}</div>
       </details>`
-    : "";
+      : "";
 
   const rows = chapters
     .map((ch) => {
-      const children = entries.filter((row) => row[0] === ch[0] && row[1] && (match(ch) || match(row)));
+      const rawChildren = entries.filter((row) => row[0] === ch[0] && row[1] && (match(ch) || match(row)));
+      if (!rawChildren.length) return "";
+      const mapped = rawChildren.map((row) => {
+        const isCh6Playable = row[0] === 6 && row[2] === topic;
+        const ch1Mapped = row[0] === 1 ? topicToWorkbench(row[2]) : undefined;
+        const ch1Btn =
+          row[0] === 1 &&
+          ch1Mapped &&
+          (row[2] === ch1Sidebar ||
+            row[2] === ch1Summary ||
+            missionTopics[ch1Mapped === "synthesis" ? "analytics" : ch1Mapped].includes(row[2]));
+        const ch2Mapped = row[0] === 2 ? topicToCh2Tab(row[2]) : undefined;
+        const ch2Btn =
+          row[0] === 2 &&
+          ch2Mapped &&
+          ((ch2Sidebars as readonly string[]).includes(row[2]) ||
+            row[2] === ch2Summary ||
+            ch2MissionTopics[ch2Mapped === "synthesis" ? "timelines" : ch2Mapped].includes(row[2]));
+        const ch3Mapped = row[0] === 3 ? topicToCh3Tab(row[2]) : undefined;
+        const ch3Btn =
+          row[0] === 3 &&
+          ch3Mapped &&
+          ((ch3Sidebars as readonly string[]).includes(row[2]) ||
+            row[2] === ch3Summary ||
+            ch3MissionTopics[ch3Mapped === "synthesis" ? "relational_doc" : ch3Mapped].includes(row[2]));
+        const ch4Mapped = row[0] === 4 ? topicToCh4Tab(row[2]) : undefined;
+        const ch4Btn =
+          row[0] === 4 &&
+          ch4Mapped &&
+          ((ch4Sidebars as readonly string[]).includes(row[2]) ||
+            row[2] === ch4Summary ||
+            ch4MissionTopics[ch4Mapped === "synthesis" ? "lsm_log" : ch4Mapped].includes(row[2]));
+        const ch5Mapped = row[0] === 5 ? topicToCh5Tab(row[2]) : undefined;
+        const ch5Btn =
+          row[0] === 5 &&
+          ch5Mapped &&
+          (row[2] === ch5Summary ||
+            ch5MissionTopics[ch5Mapped === "synthesis" ? "formats_json" : ch5Mapped].includes(row[2]));
+        const ch6Mapped = row[0] === 6 && !isCh6Playable ? topicToCh6Tab(row[2]) : undefined;
+        const ch6Btn =
+          row[0] === 6 &&
+          ch6Mapped &&
+          ch6Mapped !== "ryw" &&
+          ((ch6Sidebars as readonly string[]).includes(row[2]) ||
+            row[2] === ch6Summary ||
+            ch6MissionTopics[ch6Mapped === "synthesis" ? "leader_ops" : ch6Mapped].includes(row[2]));
+        const ch7Mapped = row[0] === 7 ? topicToCh7Tab(row[2]) : undefined;
+        const ch7Btn =
+          row[0] === 7 &&
+          ch7Mapped &&
+          ((ch7Sidebars as readonly string[]).includes(row[2]) ||
+            row[2] === ch7Summary ||
+            ch7MissionTopics[ch7Mapped === "synthesis" ? "range_tenant" : ch7Mapped].includes(row[2]));
+        const ch8Mapped = row[0] === 8 ? topicToCh8Tab(row[2]) : undefined;
+        const ch8Btn =
+          row[0] === 8 &&
+          ch8Mapped &&
+          ((ch8Sidebars as readonly string[]).includes(row[2]) ||
+            row[2] === ch8Summary ||
+            ch8MissionTopics[ch8Mapped === "synthesis" ? "acid_read_snap" : ch8Mapped].includes(row[2]));
+        const hasBtn = Boolean(
+          isCh6Playable || ch1Btn || ch2Btn || ch3Btn || ch4Btn || ch5Btn || ch6Btn || ch7Btn || ch8Btn,
+        );
+        const isMastered =
+          isCh6Playable
+            ? world.masteredTopics.includes(topic)
+            : row[2] === ch1Summary
+              ? world.ch1SynthesisPassed
+              : row[2] === ch1Sidebar
+                ? world.ch1Checkpoints.includes("cp_backend")
+                : row[2] === ch2Summary
+                  ? world.ch2SynthesisPassed
+                  : row[2] === ch3Summary
+                    ? world.ch3SynthesisPassed
+                    : row[2] === ch4Summary
+                      ? world.ch4SynthesisPassed
+                      : row[2] === ch5Summary
+                        ? world.ch5SynthesisPassed
+                        : row[2] === ch6Summary
+                          ? world.ch6SynthesisPassed
+                          : row[2] === ch7Summary
+                            ? world.ch7SynthesisPassed
+                            : row[2] === ch8Summary
+                              ? world.ch8SynthesisPassed
+                              : row[2] === "sidebar_declarative"
+                                ? world.ch3Deployments.relational_doc !== null
+                                : row[2] === "sidebar_semantic_web"
+                                  ? world.ch3Deployments.graphs !== null
+                                  : row[2] === "sidebar_embedded"
+                                    ? world.ch4Deployments.lsm_log !== null
+                                    : row[2] === "sidebar_sequential"
+                                      ? world.ch4Deployments.btree_compare !== null
+                                      : row[2] === "sidebar_backup_replication" ||
+                                          row[2] === "sec_replication_object_storage"
+                                        ? world.ch6Deployments.leader_ops !== null
+                                        : row[2] === "sidebar_regions_zones"
+                                          ? world.ch6Deployments.lag_guarantees !== null
+                                          : row[2] === "sidebar_replication_concurrency"
+                                            ? world.ch6Deployments.leaderless !== null
+                                            : row[2] === "sidebar_sharding_sharding"
+                                              ? world.ch7Deployments.range_tenant !== null
+                                              : row[2] === "sidebar_partitioning_dwh"
+                                                ? world.ch7Deployments.hash_rebalance !== null
+                                                : row[2] === "sidebar_transactions_durability"
+                                                  ? world.ch8Deployments.acid_read_snap !== null
+                                                  : world.masteredTopics.includes(row[2]);
+        return {
+          row,
+          isCh6Playable,
+          ch1Mapped,
+          ch1Btn,
+          ch2Mapped,
+          ch2Btn,
+          ch3Mapped,
+          ch3Btn,
+          ch4Mapped,
+          ch4Btn,
+          ch5Mapped,
+          ch5Btn,
+          ch6Mapped,
+          ch6Btn,
+          ch7Mapped,
+          ch7Btn,
+          ch8Mapped,
+          ch8Btn,
+          hasBtn,
+          isMastered,
+        };
+      });
+      const children =
+        guideFilter === "playable"
+          ? mapped.filter((item) => item.hasBtn)
+          : guideFilter === "unmastered"
+            ? mapped.filter((item) => item.hasBtn && !item.isMastered)
+            : mapped;
       if (!children.length) return "";
-      const playableChapter = ch[0] >= 1 && ch[0] <= 7;
+      const playableChapter = ch[0] >= 1 && ch[0] <= 8;
       const chapterDone = isChapterFinished(world, ch[0]);
       const chapterScouted = isIslandScouted(world, ch[0]);
       const chapterStatus = chapterDone
@@ -909,105 +1102,38 @@ function guide(query = "", chapter = selected) {
                     ? `<small class="chapter-badge progress">${t("available")} · ${ch6DeployedCount(world)}/5</small>`
                     : ch[0] === 7 && ch7DeployedCount(world) > 0
                       ? `<small class="chapter-badge progress">${t("available")} · ${ch7DeployedCount(world)}/4</small>`
-                      : chapterScouted
-                        ? `<small class="chapter-badge scouted">${html(pair(ch3Data.common.scoutBadge))}</small>`
-                        : `<small>${t(playableChapter ? "available" : "later")}</small>`;
+                      : ch[0] === 8 && ch8DeployedCount(world) > 0
+                        ? `<small class="chapter-badge progress">${t("available")} · ${ch8DeployedCount(world)}/5</small>`
+                        : chapterScouted
+                          ? `<small class="chapter-badge scouted">${html(pair(ch3Data.common.scoutBadge))}</small>`
+                          : `<small>${t(playableChapter ? "available" : "later")}</small>`;
       return (
         `<details ${q || ch[0] === chapter ? "open" : ""}><summary>${ch[0]}. ${nameOf(ch)}
         ${chapterStatus}</summary>
         <p class="intro">${note(ch)} ${readButton(ch[0], ch[2])}</p>` +
         children
-          .map((row) => {
-            const isCh6Playable = row[0] === 6 && row[2] === topic;
-            const ch1Mapped = row[0] === 1 ? topicToWorkbench(row[2]) : undefined;
-            const ch1Btn =
-              row[0] === 1 &&
-              ch1Mapped &&
-              (row[2] === ch1Sidebar ||
-                row[2] === ch1Summary ||
-                missionTopics[ch1Mapped === "synthesis" ? "analytics" : ch1Mapped].includes(row[2]));
-            const ch2Mapped = row[0] === 2 ? topicToCh2Tab(row[2]) : undefined;
-            const ch2Btn =
-              row[0] === 2 &&
-              ch2Mapped &&
-              ((ch2Sidebars as readonly string[]).includes(row[2]) ||
-                row[2] === ch2Summary ||
-                ch2MissionTopics[ch2Mapped === "synthesis" ? "timelines" : ch2Mapped].includes(row[2]));
-            const ch3Mapped = row[0] === 3 ? topicToCh3Tab(row[2]) : undefined;
-            const ch3Btn =
-              row[0] === 3 &&
-              ch3Mapped &&
-              ((ch3Sidebars as readonly string[]).includes(row[2]) ||
-                row[2] === ch3Summary ||
-                ch3MissionTopics[ch3Mapped === "synthesis" ? "relational_doc" : ch3Mapped].includes(row[2]));
-            const ch4Mapped = row[0] === 4 ? topicToCh4Tab(row[2]) : undefined;
-            const ch4Btn =
-              row[0] === 4 &&
-              ch4Mapped &&
-              ((ch4Sidebars as readonly string[]).includes(row[2]) ||
-                row[2] === ch4Summary ||
-                ch4MissionTopics[ch4Mapped === "synthesis" ? "lsm_log" : ch4Mapped].includes(row[2]));
-            const ch5Mapped = row[0] === 5 ? topicToCh5Tab(row[2]) : undefined;
-            const ch5Btn =
-              row[0] === 5 &&
-              ch5Mapped &&
-              (row[2] === ch5Summary ||
-                ch5MissionTopics[ch5Mapped === "synthesis" ? "formats_json" : ch5Mapped].includes(row[2]));
-            const ch6Mapped = row[0] === 6 && !isCh6Playable ? topicToCh6Tab(row[2]) : undefined;
-            const ch6Btn =
-              row[0] === 6 &&
-              ch6Mapped &&
-              ch6Mapped !== "ryw" &&
-              ((ch6Sidebars as readonly string[]).includes(row[2]) ||
-                row[2] === ch6Summary ||
-                ch6MissionTopics[ch6Mapped === "synthesis" ? "leader_ops" : ch6Mapped].includes(row[2]));
-            const ch7Mapped = row[0] === 7 ? topicToCh7Tab(row[2]) : undefined;
-            const ch7Btn =
-              row[0] === 7 &&
-              ch7Mapped &&
-              ((ch7Sidebars as readonly string[]).includes(row[2]) ||
-                row[2] === ch7Summary ||
-                ch7MissionTopics[ch7Mapped === "synthesis" ? "range_tenant" : ch7Mapped].includes(row[2]));
-            const isMastered =
-              isCh6Playable
-                ? world.masteredTopics.includes(topic)
-                : row[2] === ch1Summary
-                  ? world.ch1SynthesisPassed
-                  : row[2] === ch1Sidebar
-                    ? world.ch1Checkpoints.includes("cp_backend")
-                    : row[2] === ch2Summary
-                      ? world.ch2SynthesisPassed
-                      : row[2] === ch3Summary
-                        ? world.ch3SynthesisPassed
-                        : row[2] === ch4Summary
-                          ? world.ch4SynthesisPassed
-                          : row[2] === ch5Summary
-                            ? world.ch5SynthesisPassed
-                            : row[2] === ch6Summary
-                              ? world.ch6SynthesisPassed
-                              : row[2] === ch7Summary
-                                ? world.ch7SynthesisPassed
-                                : row[2] === "sidebar_declarative"
-                                  ? world.ch3Deployments.relational_doc !== null
-                                  : row[2] === "sidebar_semantic_web"
-                                    ? world.ch3Deployments.graphs !== null
-                                    : row[2] === "sidebar_embedded"
-                                      ? world.ch4Deployments.lsm_log !== null
-                                      : row[2] === "sidebar_sequential"
-                                        ? world.ch4Deployments.btree_compare !== null
-                                        : row[2] === "sidebar_backup_replication" ||
-                                            row[2] === "sec_replication_object_storage"
-                                          ? world.ch6Deployments.leader_ops !== null
-                                          : row[2] === "sidebar_regions_zones"
-                                            ? world.ch6Deployments.lag_guarantees !== null
-                                            : row[2] === "sidebar_replication_concurrency"
-                                              ? world.ch6Deployments.leaderless !== null
-                                              : row[2] === "sidebar_sharding_sharding"
-                                                ? world.ch7Deployments.range_tenant !== null
-                                                : row[2] === "sidebar_partitioning_dwh"
-                                                  ? world.ch7Deployments.hash_rebalance !== null
-                                                  : world.masteredTopics.includes(row[2]);
-            return `<div class="entry depth${row[1]}" id="ch${row[0]}-${row[2]}">
+          .map(
+            ({
+              row,
+              isCh6Playable,
+              ch1Mapped,
+              ch1Btn,
+              ch2Mapped,
+              ch2Btn,
+              ch3Mapped,
+              ch3Btn,
+              ch4Mapped,
+              ch4Btn,
+              ch5Mapped,
+              ch5Btn,
+              ch6Mapped,
+              ch6Btn,
+              ch7Mapped,
+              ch7Btn,
+              ch8Mapped,
+              ch8Btn,
+              isMastered,
+            }) => `<div class="entry depth${row[1]}" id="ch${row[0]}-${row[2]}">
           ${row[1] === 4 ? t("side") + " · " : ""}${nameOf(row)}
           ${readButton(row[0], row[2])}
           ${row[1] === 1 && note(row) ? `<p class="note">${note(row)}</p>` : ""}
@@ -1018,14 +1144,18 @@ function guide(query = "", chapter = selected) {
           ${ch4Btn ? btn("ch4go-" + ch4Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
           ${ch5Btn ? btn("ch5go-" + ch5Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
           ${ch6Btn ? btn("ch6go-" + ch6Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
-          ${ch7Btn ? btn("ch7go-" + ch7Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}</div>`;
-          })
+          ${ch7Btn ? btn("ch7go-" + ch7Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
+          ${ch8Btn ? btn("ch8go-" + ch8Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}</div>`,
+          )
           .join("") +
         "</details>"
       );
     })
     .join("");
-  const terms = Object.entries(catalog.terms).filter((pairItem) => pairItem.join(" ").toLowerCase().includes(q));
+  const terms =
+    guideFilter === "all"
+      ? Object.entries(catalog.terms).filter((pairItem) => pairItem.join(" ").toLowerCase().includes(q))
+      : [];
   el("entries").innerHTML =
     prefaceBlock +
       rows +
@@ -1136,7 +1266,8 @@ function renderCheckpointGroup(
         (ch4Data.checkpoints as Record<string, string[]>)[id] ??
         (ch5Data.checkpoints as Record<string, string[]>)[id] ??
         (ch6Data.checkpoints as Record<string, string[]>)[id] ??
-        (ch7Data.checkpoints as Record<string, string[]>)[id];
+        (ch7Data.checkpoints as Record<string, string[]>)[id] ??
+        (ch8Data.checkpoints as Record<string, string[]>)[id];
       const verified = world.ch1Checkpoints.includes(id);
       const isNext = id === firstPending;
       const rightChoice = allCheckpointAnswers[id];
@@ -1738,6 +1869,19 @@ function renderCh7Workbench() {
   });
 }
 
+function renderCh8Workbench() {
+  main.innerHTML = renderCh8WorkbenchHtml({
+    world,
+    zh: isZh(),
+    entries,
+    readButton,
+    renderCheckpointGroup,
+    choiceCards,
+    focusWrap,
+    nextStepBanner,
+  });
+}
+
 function timeline() {
   const frame = frames[cursor];
   const positions = { C: 74, L: 270, A: 466, B: 662 };
@@ -1886,7 +2030,13 @@ function render() {
     view === "review" ? "book" : view === "lab" && labChapter === 6 && ch6Tab === "ryw" && guided ? "port tour" : view;
   if (view === "book") {
     main.innerHTML = `<section class="guide">${bookInfo()}${readerTools()}<h1>${t("chapters")}</h1><p>${t("coverage")}</p>
-      <input type="search" id="search" placeholder="${t("search")}" aria-label="${t("search")}"><div id="entries"></div></section>`;
+      <input type="search" id="search" placeholder="${t("search")}" aria-label="${t("search")}">
+      <div class="wb-tabs guide-filters" role="group" aria-label="${t("book")}">
+        ${btn("gfilter-all", t("filterAll"), guideFilter === "all" ? "active" : "")}
+        ${btn("gfilter-playable", t("filterPlayable"), guideFilter === "playable" ? "active" : "")}
+        ${btn("gfilter-unmastered", t("filterUnmastered"), guideFilter === "unmastered" ? "active" : "")}
+      </div>
+      <div id="entries"></div></section>`;
     guide();
   } else if (view === "review") {
     main.innerHTML = renderReviewHtml(world, isZh(), readButton);
@@ -1897,6 +2047,7 @@ function render() {
     else if (labChapter === 4) renderCh4Workbench();
     else if (labChapter === 5) renderCh5Workbench();
     else if (labChapter === 7) renderCh7Workbench();
+    else if (labChapter === 8) renderCh8Workbench();
     else if (ch6Tab !== "ryw") renderCh6ExtraWorkbench();
     else guided ? lesson() : laboratory();
   } else voyage();
@@ -2051,15 +2202,29 @@ function openCh7Tab(tab: Ch7Tab) {
   openView("lab");
 }
 
+function openCh8Tab(tab: Ch8Tab) {
+  selected = 8;
+  labChapter = 8;
+  setCh8Tab(tab);
+  if (tab !== "synthesis") {
+    markExplored(world, ch8MissionTopics[tab]);
+    persist();
+  }
+  runCh8Simulation(tab, world, isZh());
+  openView("lab");
+}
+
 function openView(next: View) {
   running = false;
   view = next;
   window.scrollTo(0, 0);
   if (view === "lab") {
-    if (selected >= 1 && selected <= 7) labChapter = selected as PlayableIsland;
+    if (selected >= 1 && selected <= 8) labChapter = selected as PlayableIsland;
     if (labChapter === 6) {
       if (ch6Tab === "ryw") markExplored(world, [topic]);
       else if (ch6Tab !== "synthesis") markExplored(world, ch6MissionTopics[ch6Tab]);
+    } else if (labChapter === 8 && ch8Tab !== "synthesis") {
+      markExplored(world, ch8MissionTopics[ch8Tab]);
     } else if (labChapter === 7 && ch7Tab !== "synthesis") {
       markExplored(world, ch7MissionTopics[ch7Tab]);
     } else if (labChapter === 5 && ch5Tab !== "synthesis") {
@@ -2076,7 +2241,7 @@ function openView(next: View) {
     persist();
   }
   if (view === "port") {
-    if (selected < 1 || selected > 7) selected = world.location;
+    if (selected < 1 || selected > 8) selected = world.location;
     if (!isDockedAt(world, selected as PlayableIsland)) selected = world.location;
     role = "C";
   }
@@ -2101,6 +2266,7 @@ function replaceVoyage(next: typeof world) {
   resetCh5History();
   resetCh6History();
   resetCh7History();
+  resetCh8History();
   cpFeedback = {};
   feedback = undefined;
   decision = undefined;
@@ -2111,6 +2277,7 @@ function replaceVoyage(next: typeof world) {
   syncCh5FromWorld(world);
   syncCh6FromWorld(world);
   syncCh7FromWorld(world);
+  syncCh8FromWorld(world);
   resetReviewState(world);
   reset();
   persist();
@@ -2203,18 +2370,38 @@ document.addEventListener("click", (event) => {
     el("markers").innerHTML = shardHarborPins(world, isZh());
     return;
   }
+  if (key.startsWith("ch8role-")) {
+    setCh8Role(key.slice(8) as Ch8Role);
+    el("ch8role").outerHTML = ch8RoleInfoHtml(isZh());
+    el("markers").innerHTML = isolationHarborPins(world, isZh());
+    return;
+  }
+  if (key.startsWith("gfilter-")) {
+    guideFilter = key.slice(8) as GuideFilter;
+    const searchEl = document.getElementById("search") as HTMLInputElement | null;
+    const q = searchEl?.value ?? "";
+    const host = document.querySelector(".guide-filters");
+    if (host) {
+      host.querySelectorAll("button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.action === key);
+      });
+    }
+    guide(q);
+    return;
+  }
   if (key.startsWith("qjump-")) {
     const n = Number(key.slice(6));
     decision = undefined;
     selected = n;
-    if (n <= 7 && (view === "lab" || view === "port")) {
+    if (n <= 8 && (view === "lab" || view === "port")) {
       if (n === 1) return openCh1Tab(ch1Tab);
       if (n === 2) return openCh2Tab(ch2Tab);
       if (n === 3) return openCh3Tab(ch3Tab);
       if (n === 4) return openCh4Tab(ch4Tab);
       if (n === 5) return openCh5Tab(ch5Tab);
       if (n === 6) return openCh6Tab(ch6Tab);
-      return openCh7Tab(ch7Tab);
+      if (n === 7) return openCh7Tab(ch7Tab);
+      return openCh8Tab(ch8Tab);
     }
     return openView("map");
   }
@@ -2225,6 +2412,7 @@ document.addEventListener("click", (event) => {
   if (key === "openCh5") return openCh5Tab(ch5Tab);
   if (key === "openCh6") return openCh6Tab(ch6Tab);
   if (key === "openCh7") return openCh7Tab(ch7Tab);
+  if (key === "openCh8") return openCh8Tab(ch8Tab);
   if (key.startsWith("ch1tab-")) return openCh1Tab(key.slice(7) as WorkbenchTab);
   if (key.startsWith("ch1go-")) return openCh1Tab(key.slice(6) as WorkbenchTab);
   if (key.startsWith("ch2tab-")) return openCh2Tab(key.slice(7) as Ch2Tab);
@@ -2239,6 +2427,8 @@ document.addEventListener("click", (event) => {
   if (key.startsWith("ch6go-")) return openCh6Tab(key.slice(6) as Ch6Tab);
   if (key.startsWith("ch7tab-")) return openCh7Tab(key.slice(7) as Ch7Tab);
   if (key.startsWith("ch7go-")) return openCh7Tab(key.slice(6) as Ch7Tab);
+  if (key.startsWith("ch8tab-")) return openCh8Tab(key.slice(7) as Ch8Tab);
+  if (key.startsWith("ch8go-")) return openCh8Tab(key.slice(6) as Ch8Tab);
   if (key === "ch1source") {
     selected = 1;
     const anchor = ch1AnchorForTab(ch1Tab);
@@ -2288,6 +2478,13 @@ document.addEventListener("click", (event) => {
     el("ch7-" + anchor)?.scrollIntoView({ block: "center" });
     return;
   }
+  if (key === "ch8source") {
+    selected = 8;
+    const anchor = ch8AnchorForTab(ch8Tab);
+    openView("book");
+    el("ch8-" + anchor)?.scrollIntoView({ block: "center" });
+    return;
+  }
   if (key === "ch1sim") {
     runCh1Simulation(ch1Tab);
     return;
@@ -2322,6 +2519,11 @@ document.addEventListener("click", (event) => {
     renderCh7Workbench();
     return;
   }
+  if (key === "ch8sim") {
+    runCh8Simulation(ch8Tab, world, isZh());
+    renderCh8Workbench();
+    return;
+  }
   if (key === "wbFocusNext") {
     const target = document.querySelector(".next-focus");
     if (target) {
@@ -2346,6 +2548,7 @@ document.addEventListener("click", (event) => {
     else if (view === "lab" && labChapter === 4) renderCh4Workbench();
     else if (view === "lab" && labChapter === 5) renderCh5Workbench();
     else if (view === "lab" && labChapter === 7) renderCh7Workbench();
+    else if (view === "lab" && labChapter === 8) renderCh8Workbench();
     else if (view === "lab" && labChapter === 6) {
       if (ch6Tab === "ryw") laboratory();
       else renderCh6ExtraWorkbench();
@@ -2486,6 +2689,27 @@ document.addEventListener("click", (event) => {
       return openView("port");
     }
     renderCh7Workbench();
+    return;
+  }
+  if (key.startsWith("ch8pick-")) {
+    const [, group, val] = key.split("-");
+    handleCh8Pick(group, val, world, isZh());
+    renderCh8Workbench();
+    return;
+  }
+  if (key === "ch8deploy") {
+    if (deployCurrentCh8(world)) {
+      persist();
+      return openCh8Tab(ch8Tab);
+    }
+    return;
+  }
+  if (key === "ch8certify") {
+    if (certifyCurrentCh8(world)) {
+      persist();
+      return openView("port");
+    }
+    renderCh8Workbench();
     return;
   }
   if (key.startsWith("ch6pick-")) {
@@ -2649,7 +2873,8 @@ document.addEventListener("click", (event) => {
     key === "sail-3" ||
     key === "sail-4" ||
     key === "sail-5" ||
-    key === "sail-7"
+    key === "sail-7" ||
+    key === "sail-8"
   ) {
     const target: PlayableIsland =
       key === "sail-1"
@@ -2664,7 +2889,9 @@ document.addEventListener("click", (event) => {
                 ? 5
                 : key === "sail-7"
                   ? 7
-                  : 6;
+                  : key === "sail-8"
+                    ? 8
+                    : 6;
     selected = target;
     startVoyage(world, target);
     persist();
@@ -2704,6 +2931,10 @@ document.addEventListener("click", (event) => {
   }
   if (key === "arrive-7") {
     selected = 7;
+    return openView("port");
+  }
+  if (key === "arrive-8") {
+    selected = 8;
     return openView("port");
   }
   if (key === "source") {
@@ -2803,6 +3034,11 @@ main.onchange = (event) => {
     renderCh7Workbench();
     return;
   }
+  if (field.id.startsWith("ch8-")) {
+    handleCh8Input(field, world, isZh());
+    renderCh8Workbench();
+    return;
+  }
   if (field.id.startsWith("ch1-")) {
     if (field.id === "ch1-a-mode") ch1Analytics.mode = field.value as AnalyticsMode;
     if (field.id === "ch1-a-cache") ch1Analytics.cache = field.checked;
@@ -2860,6 +3096,7 @@ async function start() {
   syncCh5FromWorld(world);
   syncCh6FromWorld(world);
   syncCh7FromWorld(world);
+  syncCh8FromWorld(world);
   reset();
   if (location.protocol !== "file:" && "Worker" in window) {
     worker = new Worker("worker.js");
