@@ -148,23 +148,36 @@ export class FirstPersonViewmodel3D {
     guardArch.rotation.x = Math.PI * 0.5;
     guardArch.position.set(0, 0.028, -0.1);
 
+    // Sculpted 12-tooth ExtrudeGeometry serrated silver Tojo Saw-Blade!
     this.tojoDisc = new THREE.Group();
     this.tojoDisc.position.set(0, 0.035, -0.17);
-    const discRing = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.018, 6, 16), silverMat);
-    discRing.rotation.x = Math.PI * 0.5;
-    const discPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.012, 16), darkSteelMat);
-    const discHub = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.034, 10), brassMat);
-    const rubyCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-    rubyCore.position.y = 0.015;
-    this.tojoDisc.add(discRing, discPlate, discHub, rubyCore);
-    for (let i = 0; i < 8; i += 1) {
-      const a = (i / 8) * Math.PI * 2;
-      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.062, 4), silverMat);
-      tooth.position.set(Math.cos(a) * 0.148, 0, Math.sin(a) * 0.148);
-      tooth.rotation.z = -Math.PI * 0.5;
-      tooth.rotation.y = -a + 0.3;
-      this.tojoDisc.add(tooth);
+    const sawShape = new THREE.Shape();
+    const teeth = 12;
+    for (let i = 0; i < teeth; i += 1) {
+      const a0 = (i / teeth) * Math.PI * 2;
+      const a1 = ((i + 0.45) / teeth) * Math.PI * 2;
+      const a2 = ((i + 0.72) / teeth) * Math.PI * 2;
+      const x0 = Math.cos(a0) * 0.115;
+      const y0 = Math.sin(a0) * 0.115;
+      if (i === 0) sawShape.moveTo(x0, y0);
+      else sawShape.lineTo(x0, y0);
+      sawShape.lineTo(Math.cos(a1) * 0.165, Math.sin(a1) * 0.165);
+      sawShape.lineTo(Math.cos(a2) * 0.125, Math.sin(a2) * 0.125);
     }
+    sawShape.closePath();
+    const sawMesh = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(sawShape, { depth: 0.012, bevelEnabled: false }),
+      silverMat
+    );
+    sawMesh.rotation.x = Math.PI * 0.5;
+    sawMesh.position.y = 0.006;
+    const discHub = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.034, 12), brassMat);
+    const rubyCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.025, 0),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    rubyCore.position.y = 0.018;
+    this.tojoDisc.add(sawMesh, discHub, rubyCore);
     this.tojoGroup.add(gauntlet, railL, railR, guardArch, this.tojoDisc);
     this.tojoGroup.position.set(0.24, -0.21, -0.44);
     this.tojoGroup.rotation.y = 0.06;
@@ -207,6 +220,16 @@ export class FirstPersonViewmodel3D {
     gasCapB.position.z = -0.03;
     const sightRing = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.005, 6, 16), brassMat);
     sightRing.position.set(0, 0.068, -0.34);
+    const gaugeRim = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 14), brassMat);
+    gaugeRim.rotation.z = Math.PI * 0.5;
+    gaugeRim.position.set(0.056, 0.026, -0.09);
+    const gaugeFace = new THREE.Mesh(
+      new THREE.CircleGeometry(0.021, 14),
+      new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+    );
+    gaugeFace.rotation.y = Math.PI * 0.5;
+    gaugeFace.position.set(0.064, 0.026, -0.09);
+    this.crossbowGroup.add(gaugeRim, gaugeFace);
 
     this.crossbowDrum = new THREE.Group();
     this.crossbowDrum.position.set(0, -0.072, -0.19);
@@ -308,10 +331,20 @@ export class FirstPersonViewmodel3D {
         const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.017, 0.065, 4, 6), wolfFurMat);
         finger.rotation.x = Math.PI * 0.48;
         finger.position.set((i - 0.5) * 0.046, -0.025, -0.185);
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.019, 0.24, 6), wolfClawMat);
-        claw.rotation.x = -Math.PI * 0.56;
-        claw.rotation.z = -side * 0.14 - (i - 0.5) * 0.1;
-        claw.position.set((i - 0.5) * 0.052, 0.005, -0.29);
+        // Sculpted curved ExtrudeGeometry razor-silver wolf talon!
+        const talonShape = new THREE.Shape();
+        talonShape.moveTo(0, 0);
+        talonShape.quadraticCurveTo(0.032, 0.12, 0.0, 0.25);
+        talonShape.quadraticCurveTo(-0.018, 0.13, -0.018, 0);
+        talonShape.closePath();
+        const claw = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(talonShape, { depth: 0.014, bevelEnabled: false }),
+          wolfClawMat
+        );
+        claw.rotation.x = -Math.PI * 0.54;
+        claw.rotation.y = Math.PI * 0.5;
+        claw.rotation.z = -side * 0.12 - (i - 0.5) * 0.09;
+        claw.position.set((i - 0.5) * 0.052, 0.01, -0.21);
         g.add(finger, claw);
       }
       return g;

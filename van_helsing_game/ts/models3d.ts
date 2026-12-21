@@ -300,9 +300,25 @@ export function buildMrHydeRig(): HydeRig {
   };
   body.add(buildLeg(-1), buildLeg(1));
 
-  // Massive hunched torso + torn Victorian coat tails & strained waistcoat
-  const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.56, 0.9, 12), vestMat);
-  abdomen.position.set(0, 1.52, 0.04);
+  // Massive hunched torso sculpted via LatheGeometry + crooked Victorian top hat!
+  const hydeTorsoPts = [
+    new THREE.Vector2(0.52, 0.0),
+    new THREE.Vector2(0.64, 0.35),
+    new THREE.Vector2(0.74, 0.72),
+    new THREE.Vector2(0.68, 0.95)
+  ];
+  const abdomen = new THREE.Mesh(new THREE.LatheGeometry(hydeTorsoPts, 16), vestMat);
+  abdomen.position.set(0, 1.08, 0.04);
+  const topHatPts = [
+    new THREE.Vector2(0.56, 0.0),
+    new THREE.Vector2(0.32, 0.04),
+    new THREE.Vector2(0.36, 0.52),
+    new THREE.Vector2(0.0, 0.54)
+  ];
+  const hydeHat = new THREE.Mesh(new THREE.LatheGeometry(topHatPts, 16), coatMat);
+  hydeHat.position.set(0.08, 3.06, 0.38);
+  hydeHat.rotation.set(-0.16, 0, -0.22);
+  body.add(hydeHat);
   const chest = new THREE.Mesh(new THREE.SphereGeometry(0.82, 14, 12), skinMat);
   chest.scale.set(1.08, 0.84, 0.78);
   chest.position.set(0, 2.08, 0.08);
@@ -1087,11 +1103,34 @@ export function buildWerewolfRig(silverHero = true): WerewolfRig {
 
   // Muscular hunched 2.3m lycan torso + torn leather breeches + jagged dorsal silver fur hackles + wolf tail
   const tornBreechesMat = new THREE.MeshStandardMaterial({ color: 0x1e202b, roughness: 0.78 });
-  const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.33, 0.58, 10), silverHero ? tornBreechesMat : furMat);
-  waist.position.set(0, 1.3, 0.02);
-  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.56, 12, 10), furMat);
-  chest.scale.set(1.16, 0.96, 0.88);
+  // Sculpted LatheGeometry heroic lupine torso + ExtrudeGeometry jagged dorsal silver mane crest!
+  const wolfTorsoPts = [
+    new THREE.Vector2(0.3, 0.0),
+    new THREE.Vector2(0.38, 0.36),
+    new THREE.Vector2(0.58, 0.78),
+    new THREE.Vector2(0.46, 1.08)
+  ];
+  const waist = new THREE.Mesh(new THREE.LatheGeometry(wolfTorsoPts, 14), silverHero ? tornBreechesMat : furMat);
+  waist.position.set(0, 1.02, 0.0);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 12), furMat);
+  chest.scale.set(1.18, 0.96, 0.9);
   chest.position.set(0, 1.8, -0.06);
+  const crestShape = new THREE.Shape();
+  crestShape.moveTo(0, 0);
+  crestShape.lineTo(0.28, 0.22);
+  crestShape.lineTo(0.1, 0.34);
+  crestShape.lineTo(0.34, 0.62);
+  crestShape.lineTo(0.08, 0.76);
+  crestShape.lineTo(0.26, 1.02);
+  crestShape.lineTo(0, 1.12);
+  crestShape.closePath();
+  const dorsalCrest = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(crestShape, { depth: 0.14, bevelEnabled: false }),
+    maneMat
+  );
+  dorsalCrest.rotation.y = Math.PI * 0.5;
+  dorsalCrest.position.set(-0.07, 1.28, 0.42);
+  body.add(dorsalCrest);
   const mane = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), maneMat);
   mane.scale.set(1.18, 0.82, 0.96);
   mane.position.set(0, 2.04, 0.08);
@@ -1416,12 +1455,27 @@ export function buildDraculaRig(): DraculaRig {
   });
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
 
-  // Phase 1: Aristocratic Count Dracula
+  // Phase 1: Aristocratic Count Dracula (sculpted LatheGeometry velvet cloak & ExtrudeGeometry spiked collar!)
   const humanGroup = new THREE.Group();
-  const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.05, 14), cloakMat);
-  cloak.position.y = 1.02;
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.32, 0.48, 12, 1, true), crimsonMat);
-  collar.position.set(0, 2.05, -0.08);
+  const cloakPts = [
+    new THREE.Vector2(0.82, 0.0),
+    new THREE.Vector2(0.64, 0.58),
+    new THREE.Vector2(0.44, 1.28),
+    new THREE.Vector2(0.34, 1.88),
+    new THREE.Vector2(0.48, 2.12)
+  ];
+  const cloak = new THREE.Mesh(new THREE.LatheGeometry(cloakPts, 18), cloakMat);
+  const collarShape = new THREE.Shape();
+  collarShape.moveTo(-0.46, 0);
+  collarShape.lineTo(-0.62, 0.58);
+  collarShape.quadraticCurveTo(0, 0.72, 0.62, 0.58);
+  collarShape.lineTo(0.46, 0);
+  collarShape.closePath();
+  const collar = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(collarShape, { depth: 0.06, bevelEnabled: false }),
+    crimsonMat
+  );
+  collar.position.set(0, 1.82, -0.26);
   const chest = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.36), crimsonMat);
   chest.position.y = 1.52;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), skinMat);
@@ -1486,38 +1540,11 @@ export function buildDraculaRig(): DraculaRig {
   bEyeR.position.x = 0.18;
   hellbeastGroup.add(hWaist, hChest, hLegL, hLegR, hArmL, hArmR, hHead, snout, earL, earR, bEyeL, bEyeR);
 
-  // Sculpted ribbed bat wings with dark bone wing-spars & sweeping membrane blades!
-  const buildGiantWing = (side: number): THREE.Group => {
-    const wg = new THREE.Group();
-    wg.position.set(side * 0.58, 2.28, -0.18);
-    const upperSpar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.4, 7), boneMat);
-    upperSpar.rotation.z = -side * 1.18;
-    upperSpar.position.set(side * 1.1, 0.52, 0);
-    const outerSpar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.2, 7), boneMat);
-    outerSpar.rotation.z = -side * 1.78;
-    outerSpar.position.set(side * 2.95, 0.68, 0);
-    const wingClaw = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.46, 5), fangMat);
-    wingClaw.position.set(side * 2.05, 1.25, 0.05);
-    wingClaw.rotation.z = -side * 0.4;
-
-    // 3 overlapping scalloped triangular bat-wing membrane webs
-    const web1 = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.1, 3), wingMat);
-    web1.scale.set(1.0, 1.0, 0.08);
-    web1.rotation.z = side * 0.45;
-    web1.position.set(side * 1.25, -0.1, -0.04);
-    const web2 = new THREE.Mesh(new THREE.ConeGeometry(1.25, 2.35, 3), wingMat);
-    web2.scale.set(1.0, 1.0, 0.08);
-    web2.rotation.z = side * 0.85;
-    web2.position.set(side * 2.55, 0.05, -0.04);
-    const fingerRib = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.1, 6), boneMat);
-    fingerRib.rotation.z = side * 0.68;
-    fingerRib.position.set(side * 2.0, -0.05, 0.02);
-
-    wg.add(upperSpar, outerSpar, wingClaw, web1, web2, fingerRib);
-    return wg;
-  };
-  const leftWing = buildGiantWing(-1);
-  const rightWing = buildGiantWing(1);
+  // Colossal ExtrudeGeometry scalloped bat wings for Hellbeast Dracula!
+  const leftWing = buildSculptedBatWing(-1, wingMat, boneMat, 1.65);
+  leftWing.position.set(-0.56, 2.28, -0.18);
+  const rightWing = buildSculptedBatWing(1, wingMat, boneMat, 1.65);
+  rightWing.position.set(0.56, 2.28, -0.18);
   hellbeastGroup.add(leftWing, rightWing);
 
   // Shimmering Translucent Crimson Arcane Immortal Shadow Aegis!

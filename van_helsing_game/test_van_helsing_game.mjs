@@ -33,6 +33,8 @@ const {
   PARIS_BELL_POS,
   PARIS_CRATE_SPAWNS,
   PARIS_GRAPPLE_ANCHORS,
+  PROLOGUE_ESCAPE_POS,
+  PROLOGUE_GRAPPLE_ANCHORS,
   SPEAKER_PORTRAITS,
   SPIRE_CURE_PEDESTAL_POS,
   STORYBOARD_FRAMES,
@@ -1508,13 +1510,14 @@ function advanceAllDialogue(sim) {
   assert.equal(saved.relics.blessedRosarium, true);
   assert.ok(saved.unlockedEndings.includes("sacred_redemption"));
 
-  // 1887 B&W Prologue Chronicle entry point works cleanly
+  // 1887 B&W Prologue opens narration then enters the playable 3-tier Burning Windmill Escape!
   const proSim = new VanHelsingSimulation();
   proSim.openPrologue1887();
   assert.equal(proSim.phase, "narration");
   assert.equal(proSim.activeNarrationId, "nar_prologue_1887");
   proSim.advanceNarration();
-  assert.equal(proSim.activeNarrationId, "nar_act0_paris");
+  assert.equal(proSim.phase, "explore");
+  assert.equal(proSim.zone, "prologue_1887");
   console.log("PASS 19: V2 Phase 2 Active Companion Synergy Skills [Q], 3 Sacred Relics, 1887 B&W Prologue & Dual Endings");
 }
 
@@ -1616,4 +1619,55 @@ function advanceAllDialogue(sim) {
   console.log("PASS 21: V2 11-slot skeletal .glb model pipeline & 11 synced offline gothic narration audio cues");
 }
 
-console.log("All 21 Van Helsing Complete V2 Overhaul test suites passed!");
+// Suite 22: Playable 1887 Monochrome Burning Windmill Escape (3-Tier Spiral y=9m), Silver-Ash Vampire Dissolve & docs/index.html V2 Card
+{
+  const sim = new VanHelsingSimulation();
+  const renderer = new VanHelsingRenderer3D(null);
+  sim.openPrologue1887();
+  assert.equal(sim.activeNarrationId, "nar_prologue_1887");
+  sim.advanceNarration();
+  assert.equal(sim.zone, "prologue_1887");
+  assert.equal(sim.stage, "prologue_escape_windmill");
+  assert.equal(sim.burningWindmill.active, true);
+  assert.equal(PROLOGUE_GRAPPLE_ANCHORS.length, 3);
+
+  // Verify 3 ascending spiral deck heights (y=3.0m -> 6.0m -> 9.0m) & rising fire floor
+  assert.equal(getWalkableElevation("prologue_1887", -9.5, -6.0, 3.0), 3.0, "Tier 1 deck must be at y=3.0m");
+  assert.equal(getWalkableElevation("prologue_1887", 9.5, -4.0, 6.0), 6.0, "Tier 2 deck must be at y=6.0m");
+  assert.equal(getWalkableElevation("prologue_1887", 0, -9.5, 9.0), 9.0, "Tier 3 rooftop escape deck must be at y=9.0m");
+
+  const fireStart = sim.burningWindmill.fireY;
+  for (let i = 0; i < 65; i += 1) sim.step(0.05, {});
+  assert.ok(sim.burningWindmill.fireY > fireStart + 1.0, "Burning Windmill fire floor must continuously rise");
+  renderer.render(sim, 0.016);
+
+  // Reach Tier 3 Rooftop Escape Beacon (y=9.0m) & interact [E] -> transitions seamlessly into Chapter I Paris Notre-Dame!
+  sim.x = PROLOGUE_ESCAPE_POS.x;
+  sim.y = PROLOGUE_ESCAPE_POS.y;
+  sim.z = PROLOGUE_ESCAPE_POS.z;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.burningWindmill.escaped, true, "Escaping burning windmill rooftop must mark prologue escaped");
+  assert.equal(sim.zone, "paris_notre_dame", "Escaping 1887 Burning Windmill must transition to Chapter I Paris Notre-Dame");
+  assert.equal(sim.activeNarrationId, "nar_act0_paris");
+
+  // Verify Silver-Ash Vampire Dissolve event emits on vampire defeat
+  const vSim = new VanHelsingSimulation();
+  vSim.jumpToChapter("act3_carriage", false);
+  advanceAllDialogue(vSim);
+  const b1 = vSim.findTarget("act3_brood_1");
+  vSim.x = b1.x;
+  vSim.z = b1.z + 5.0;
+  aimAt3D(vSim, b1.x, b1.y, b1.z);
+  vSim.activeWeapon = "silver_stake";
+  vSim.unlockedWeapons.push("silver_stake");
+  vSim.consumeEvents();
+  vSim.step(0.02, { fire: true });
+  assert.ok(vSim.consumeEvents().some((e) => e.kind === "vampire_dissolve"), "Slaying a vampire must emit vampire_dissolve Silver-Ash event");
+
+  // Verify docs/index.html launch card showcases V2 Overhaul features
+  const docsIdx = fs.readFileSync(path.join(rootDir, "docs/index.html"), "utf8");
+  assert.ok(docsIdx.includes("V2 OVERHAUL") && /Budapest\s+Mirror\s+Ballroom/.test(docsIdx), "docs/index.html must showcase V2 Overhaul highlights");
+  console.log("PASS 22: Playable 1887 B&W Burning Windmill 3-tier escape, Silver-Ash dissolve VFX & docs/index.html V2 card");
+}
+
+console.log("All 22 Van Helsing Complete V2 Overhaul test suites passed!");

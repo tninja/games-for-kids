@@ -302,6 +302,9 @@ export function resolveMusicTheme(sim: VanHelsingSimulation): {
     }
     return { theme: "transylvania_village", enraged: false };
   }
+  if (sim.zone === "prologue_1887") {
+    return { theme: "paris_hyde", enraged: true };
+  }
   if (sim.zone === "windmill_lab" || sim.zone === "carriage_crypt") {
     return { theme: "vampire_brides", enraged: false };
   }

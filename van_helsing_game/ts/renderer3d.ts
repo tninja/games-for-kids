@@ -77,6 +77,8 @@ import {
   PARIS_BELL_POS,
   PARIS_CRATE_SPAWNS,
   PARIS_GRAPPLE_ANCHORS,
+  PROLOGUE_ESCAPE_POS,
+  PROLOGUE_GRAPPLE_ANCHORS,
   SPIRE_CURE_PEDESTAL_POS,
   VATICAN_ALTAR_POS,
   VATICAN_CARL_POS,
@@ -153,6 +155,8 @@ export class VanHelsingRenderer3D {
   private vaticanGroup = new THREE.Group();
   private transylvaniaGroup = new THREE.Group();
   private windmillGroup = new THREE.Group();
+  private prologueGroup = new THREE.Group();
+  private prologueFirePlane: THREE.Mesh | null = null;
   private carriageGroup = new THREE.Group();
   private budapestGroup = new THREE.Group();
   private castleGalleryGroup = new THREE.Group();
@@ -348,7 +352,9 @@ export class VanHelsingRenderer3D {
     this.buildVaticanScene();
     this.buildPhase2Scenes();
     this.buildBudapestBallroomScene();
+    this.buildPrologue1887Scene();
     this.scene.add(
+      this.prologueGroup,
       this.parisGroup,
       this.vaticanGroup,
       this.transylvaniaGroup,
@@ -1834,9 +1840,84 @@ export class VanHelsingRenderer3D {
     this.budapestGroup.visible = false;
   }
 
+  private buildPrologue1887Scene(): void {
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.85 });
+    const timberMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.82 });
+
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(15.5, 24), stoneMat);
+    floor.rotation.x = -Math.PI * 0.5;
+    this.prologueGroup.add(floor);
+
+    const wall = new THREE.Mesh(
+      new THREE.CylinderGeometry(15.2, 15.6, 18, 24, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x374151, side: THREE.BackSide, roughness: 0.9 })
+    );
+    wall.position.y = 9.0;
+    this.prologueGroup.add(wall);
+
+    for (const s of WALKABLE_SURFACES) {
+      if (s.zone !== "prologue_1887") continue;
+      const w = s.maxX - s.minX;
+      const d = s.maxZ - s.minZ;
+      const cx = (s.minX + s.maxX) * 0.5;
+      const cz = (s.minZ + s.maxZ) * 0.5;
+      if (s.rampAxis === "flat") {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 0.35, d), timberMat);
+        deck.position.set(cx, s.startY - 0.18, cz);
+        this.prologueGroup.add(deck);
+      } else {
+        const steps = 10;
+        for (let k = 0; k < steps; k += 1) {
+          const frac = (k + 0.5) / steps;
+          const y = s.startY + (s.endY - s.startY) * frac;
+          const sm = new THREE.Mesh(
+            new THREE.BoxGeometry(
+              s.rampAxis === "x" ? w / steps + 0.12 : w,
+              0.3,
+              s.rampAxis === "z" ? d / steps + 0.12 : d
+            ),
+            timberMat
+          );
+          sm.position.set(
+            s.rampAxis === "x" ? s.minX + (k + 0.5) * (w / steps) : cx,
+            y - 0.15,
+            s.rampAxis === "z" ? s.minZ + (k + 0.5) * (d / steps) : cz
+          );
+          this.prologueGroup.add(sm);
+        }
+      }
+    }
+
+    const firePlane = new THREE.Mesh(
+      new THREE.CircleGeometry(14.8, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide
+      })
+    );
+    firePlane.rotation.x = -Math.PI * 0.5;
+    firePlane.position.y = -1.4;
+    this.prologueFirePlane = firePlane;
+    this.prologueGroup.add(firePlane);
+
+    const escGate = this.buildArchGate(0xe2e8f0, PROLOGUE_ESCAPE_POS.x, PROLOGUE_ESCAPE_POS.z);
+    escGate.position.y = PROLOGUE_ESCAPE_POS.y;
+    this.prologueGroup.add(escGate);
+    for (const a of PROLOGUE_GRAPPLE_ANCHORS) {
+      const gv = buildGrappleAnchorVisual();
+      gv.group.position.set(a.x, a.y, a.z);
+      this.prologueGroup.add(gv.group);
+      this.grappleVisuals.push({ id: a.id, group: gv.group, ringMat: gv.ringMat });
+    }
+    this.prologueGroup.visible = false;
+  }
+
   private syncZoneAtmosphere(zone: ZoneId): void {
     if (this.activeZone === zone) return;
     this.activeZone = zone;
+    this.prologueGroup.visible = zone === "prologue_1887";
     this.parisGroup.visible = zone === "paris_notre_dame";
     this.vaticanGroup.visible = zone === "vatican_sanctuary";
     this.transylvaniaGroup.visible = zone === "transylvania_hub";
@@ -1954,6 +2035,10 @@ export class VanHelsingRenderer3D {
         this.spawnDebrisBurst(x, y, z, 18, 0x38bdf8, 0xfef08a, 8.6);
       } else if (ev.kind === "sunlight_burst") {
         this.spawnDebrisBurst(x, y, z, 14, 0xfef08a, 0xf59e0b, 7.4);
+      } else if (ev.kind === "vampire_dissolve" || ev.kind === "hyde_defeated") {
+        this.spawnDebrisBurst(x, y, z, 22, 0xe2e8f0, 0xf43f5e, 6.2);
+      } else if (ev.kind === "fire_surge") {
+        this.spawnDebrisBurst(x, y, z, 12, 0xf97316, 0xfef08a, 5.5);
       }
     }
   }
@@ -2191,7 +2276,7 @@ export class VanHelsingRenderer3D {
       hurtFlash: sim.hurtFlash,
       reflexStrength: sim.reflexStrength,
       bloomBoost: sim.bloomBoost + (this.lightningLight.intensity > 8 ? 0.45 : 0),
-      monochrome: 0,
+      monochrome: sim.zone === "prologue_1887" ? 1.0 : 0.0,
       elapsed: sim.elapsed,
       reducedMotion: sim.reducedMotion
     });
@@ -2437,6 +2522,12 @@ export class VanHelsingRenderer3D {
       (this.muralShrineRing.material as THREE.MeshBasicMaterial).color.setHex(
         sim.muralAuraActive ? 0x4ade80 : 0xfacc15
       );
+    }
+
+    // 1887 Monochrome Burning Windmill rising roaring flames!
+    if (sim.zone === "prologue_1887" && this.prologueFirePlane) {
+      this.prologueFirePlane.position.y = sim.burningWindmill.fireY;
+      this.prologueFirePlane.rotation.z += dt * 0.35;
     }
 
     // High-speed Midnight Gorge coach motion, scrolling pines & Nitroglycerin Decoy Barrel!

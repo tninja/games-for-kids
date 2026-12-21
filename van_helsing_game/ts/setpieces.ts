@@ -38,6 +38,49 @@ export interface BudapestMirrorState {
   solarBreakoutTriggered: boolean;
 }
 
+export interface BurningWindmillState {
+  active: boolean;
+  fireY: number;
+  fireRiseRate: number;
+  beamTimer: number;
+  escaped: boolean;
+  highestTier: 0 | 1 | 2 | 3;
+}
+
+export function createInitialBurningWindmillState(): BurningWindmillState {
+  return {
+    active: false,
+    fireY: -1.4,
+    fireRiseRate: 0.36,
+    beamTimer: 2.2,
+    escaped: false,
+    highestTier: 0
+  };
+}
+
+export function stepBurningWindmill(
+  state: BurningWindmillState,
+  playerY: number,
+  dt: number
+): { spawnBeam: boolean; fireBurn: boolean } {
+  if (!state.active || state.escaped) {
+    return { spawnBeam: false, fireBurn: false };
+  }
+  state.fireY = Math.min(8.6, state.fireY + state.fireRiseRate * dt);
+  if (playerY >= 8.5) state.highestTier = 3;
+  else if (playerY >= 5.5 && state.highestTier < 2) state.highestTier = 2;
+  else if (playerY >= 2.5 && state.highestTier < 1) state.highestTier = 1;
+
+  state.beamTimer -= dt;
+  let spawnBeam = false;
+  if (state.beamTimer <= 0) {
+    state.beamTimer = 2.8;
+    spawnBeam = true;
+  }
+  const fireBurn = state.fireY >= playerY - 0.15;
+  return { spawnBeam, fireBurn };
+}
+
 export interface MuralPuzzleState {
   active: boolean;
   solved: boolean;

@@ -26,6 +26,7 @@ export type WeaponId =
   | "silver_stake";
 
 export type ZoneId =
+  | "prologue_1887"
   | "paris_notre_dame"
   | "vatican_sanctuary"
   | "transylvania_hub"
@@ -46,6 +47,7 @@ export type ActId =
   | "act5_spire";
 
 export type CampaignStage =
+  | "prologue_escape_windmill"
   | "reach_belfry"
   | "defeat_hyde"
   | "vatican_confess"
@@ -441,6 +443,8 @@ export type SimEventKind =
   | "bridge_detonate"
   | "vampire_unmasked"
   | "mural_solved"
+  | "vampire_dissolve"
+  | "fire_surge"
   | "werewolf_transform"
   | "werewolf_claw"
   | "werewolf_pounce"

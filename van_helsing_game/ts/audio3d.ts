@@ -68,6 +68,13 @@ const EVENT_FOLEY_MAP: Record<SimEventKind, readonly SampleLayerSpec[]> = {
     { clip: "sunlight_blast", gain: 0.76, rate: 1.15, jitter: 0.02 },
     { clip: "bell_cathedral", gain: 0.72, rate: 1.32, jitter: 0.01 }
   ],
+  vampire_dissolve: [
+    { clip: "vampire_shriek", gain: 0.65, rate: 0.76, jitter: 0.04, spatial: true },
+    { clip: "sunlight_blast", gain: 0.52, rate: 1.34, jitter: 0.03, spatial: true }
+  ],
+  fire_surge: [
+    { clip: "thunder_storm", gain: 0.68, rate: 1.25, jitter: 0.05 }
+  ],
   werewolf_transform: [
     { clip: "werewolf_howl", gain: 0.88, rate: 0.92, jitter: 0.02 },
     { clip: "thunder_storm", gain: 0.55, rate: 1.15, jitter: 0.03 }

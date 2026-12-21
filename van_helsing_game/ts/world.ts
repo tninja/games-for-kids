@@ -29,6 +29,15 @@ export interface ZoneBounds {
 }
 
 export const ZONE_BOUNDS: Record<ZoneId, ZoneBounds> = {
+  prologue_1887: {
+    minX: -14.5,
+    maxX: 14.5,
+    minZ: -14.5,
+    maxZ: 14.5,
+    spawnX: 0,
+    spawnZ: 11.2,
+    spawnYaw: 0
+  },
   paris_notre_dame: {
     minX: -21.0,
     maxX: 21.0,
@@ -132,7 +141,21 @@ export const WALKABLE_SURFACES: readonly WalkableSurface[] = [
   { id: "paris_belfry_stairs_e", zone: "paris_notre_dame", minX: 7.0, maxX: 13.6, minZ: -15.8, maxZ: -12.6, startY: 3.1, endY: 3.1, rampAxis: "flat" },
   // Moving Midnight Stagecoach Roof Deck (y = 3.1m) + boarding ramp in Act 3 Gorge!
   { id: "carriage_roof_deck", zone: "carriage_crypt", minX: -3.5, maxX: 3.5, minZ: -2.0, maxZ: 2.0, startY: 3.1, endY: 3.1, rampAxis: "flat" },
-  { id: "carriage_board_ramp", zone: "carriage_crypt", minX: -2.2, maxX: 2.2, minZ: 2.0, maxZ: 5.5, startY: 3.1, endY: 0.0, rampAxis: "z" }
+  { id: "carriage_board_ramp", zone: "carriage_crypt", minX: -2.2, maxX: 2.2, minZ: 2.0, maxZ: 5.5, startY: 3.1, endY: 0.0, rampAxis: "z" },
+  // 1887 Monochrome Burning Windmill 3-Tier Spiral Escape Tower (y = 0 -> 3.0m -> 6.0m -> 9.0m!)
+  { id: "pro_ramp_1", zone: "prologue_1887", minX: -12.0, maxX: -7.5, minZ: -2.0, maxZ: 9.0, startY: 3.0, endY: 0.0, rampAxis: "z" },
+  { id: "pro_deck_1", zone: "prologue_1887", minX: -13.0, maxX: -6.5, minZ: -11.0, maxZ: -2.0, startY: 3.0, endY: 3.0, rampAxis: "flat" },
+  { id: "pro_ramp_2", zone: "prologue_1887", minX: -6.5, maxX: 6.5, minZ: -12.5, maxZ: -7.5, startY: 3.0, endY: 6.0, rampAxis: "x" },
+  { id: "pro_deck_2", zone: "prologue_1887", minX: 6.5, maxX: 13.0, minZ: -11.5, maxZ: 3.5, startY: 6.0, endY: 6.0, rampAxis: "flat" },
+  { id: "pro_ramp_3", zone: "prologue_1887", minX: -3.5, maxX: 6.5, minZ: -2.5, maxZ: 3.5, startY: 9.0, endY: 6.0, rampAxis: "x" },
+  { id: "pro_deck_3", zone: "prologue_1887", minX: -6.0, maxX: 6.0, minZ: -12.5, maxZ: -2.5, startY: 9.0, endY: 9.0, rampAxis: "flat" }
+];
+
+export const PROLOGUE_ESCAPE_POS = { x: 0, y: 9.0, z: -9.5 };
+export const PROLOGUE_GRAPPLE_ANCHORS: readonly GrappleAnchor[] = [
+  { id: "pro_grapple_t1", zone: "prologue_1887", x: -9.5, y: 4.8, z: -6.0, landX: -9.5, landZ: -6.0, landY: 3.0 },
+  { id: "pro_grapple_t2", zone: "prologue_1887", x: 9.5, y: 7.8, z: -4.0, landX: 9.5, landZ: -4.0, landY: 6.0 },
+  { id: "pro_grapple_t3", zone: "prologue_1887", x: 0, y: 10.8, z: -7.5, landX: 0, landZ: -7.5, landY: 9.0 }
 ];
 
 export const PARIS_GRAPPLE_ANCHORS: readonly GrappleAnchor[] = [

@@ -44,6 +44,8 @@ var __VanHelsing3DGame = (() => {
     PARIS_BELL_POS: () => PARIS_BELL_POS,
     PARIS_CRATE_SPAWNS: () => PARIS_CRATE_SPAWNS,
     PARIS_GRAPPLE_ANCHORS: () => PARIS_GRAPPLE_ANCHORS,
+    PROLOGUE_ESCAPE_POS: () => PROLOGUE_ESCAPE_POS,
+    PROLOGUE_GRAPPLE_ANCHORS: () => PROLOGUE_GRAPPLE_ANCHORS,
     SPEAKER_PORTRAITS: () => SPEAKER_PORTRAITS,
     SPIRE_CURE_PEDESTAL_POS: () => SPIRE_CURE_PEDESTAL_POS,
     STORAGE_KEY: () => STORAGE_KEY,
@@ -38170,6 +38172,13 @@ void main() {
       { clip: "sunlight_blast", gain: 0.76, rate: 1.15, jitter: 0.02 },
       { clip: "bell_cathedral", gain: 0.72, rate: 1.32, jitter: 0.01 }
     ],
+    vampire_dissolve: [
+      { clip: "vampire_shriek", gain: 0.65, rate: 0.76, jitter: 0.04, spatial: true },
+      { clip: "sunlight_blast", gain: 0.52, rate: 1.34, jitter: 0.03, spatial: true }
+    ],
+    fire_surge: [
+      { clip: "thunder_storm", gain: 0.68, rate: 1.25, jitter: 0.05 }
+    ],
     werewolf_transform: [
       { clip: "werewolf_howl", gain: 0.88, rate: 0.92, jitter: 0.02 },
       { clip: "thunder_storm", gain: 0.55, rate: 1.15, jitter: 0.03 }
@@ -38723,6 +38732,33 @@ void main() {
   }
 
   // van_helsing_game/ts/setpieces.ts
+  function createInitialBurningWindmillState() {
+    return {
+      active: false,
+      fireY: -1.4,
+      fireRiseRate: 0.36,
+      beamTimer: 2.2,
+      escaped: false,
+      highestTier: 0
+    };
+  }
+  function stepBurningWindmill(state, playerY, dt) {
+    if (!state.active || state.escaped) {
+      return { spawnBeam: false, fireBurn: false };
+    }
+    state.fireY = Math.min(8.6, state.fireY + state.fireRiseRate * dt);
+    if (playerY >= 8.5) state.highestTier = 3;
+    else if (playerY >= 5.5 && state.highestTier < 2) state.highestTier = 2;
+    else if (playerY >= 2.5 && state.highestTier < 1) state.highestTier = 1;
+    state.beamTimer -= dt;
+    let spawnBeam = false;
+    if (state.beamTimer <= 0) {
+      state.beamTimer = 2.8;
+      spawnBeam = true;
+    }
+    const fireBurn = state.fireY >= playerY - 0.15;
+    return { spawnBeam, fireBurn };
+  }
   var BALLROOM_MIRROR_Z = -14.8;
   function createInitialCarriageState() {
     return {
@@ -38850,6 +38886,7 @@ void main() {
     statLunar: { en: "BLOOD MOON", zh: "\u8840\u6708\u72FC\u4EBA\u69FD" },
     statWerewolfTime: { en: "WEREWOLF FORM", zh: "\u94F6\u6708\u72FC\u4EBA\u5F62\u6001" },
     lunarReadyTag: { en: "READY [R]", zh: "\u5C31\u7EEA [R]" },
+    zonePrologue1887: { en: "1887: BURNING WINDMILL (B&W)", zh: "1887 \xB7 \u71C3\u70E7\u98CE\u8F66\u9003\u751F\uFF08\u9ED1\u767D\u80F6\u7247\uFF09" },
     zoneParis: { en: "PARIS: NOTRE-DAME", zh: "\u5DF4\u9ECE \xB7 \u5723\u6BCD\u9662\u949F\u697C" },
     zoneVatican: { en: "VATICAN SANCTUARY", zh: "\u68B5\u8482\u5188\u79D8\u5BC6\u5723\u6BBF" },
     zoneTransylvania: { en: "TRANSYLVANIA VILLAGE", zh: "\u7279\u5170\u897F\u74E6\u5C3C\u4E9A\u6751\u5E84" },
@@ -39123,6 +39160,13 @@ void main() {
     promptCastleSpireGate: { en: "Press E: Ascend to Castle Dracula Spire (Act V Finale)", zh: "\u6309 E\uFF1A\u767B\u4E0A\u5FB7\u53E4\u62C9\u57CE\u5821\u5854\u5C16\uFF08\u7EC8\u5E55\u51B3\u6218\uFF09" },
     promptCastleMural: { en: "Press E: Decipher Valerious 3-Ring Latin Mural (+25% Silver Aura)", zh: "\u6309 E\uFF1A\u7834\u8BD1\u74E6\u52D2\u91CC\u4E4C\u65AF\u4E09\u73AF\u58C1\u753B\uFF08\u6FC0\u6D3B +25% \u5723\u94F6\u589E\u5E45\uFF09" },
     promptBudapestExit: { en: "Press E: Escape via Canal to Valerious Ice Portal (Act IV)", zh: "\u6309 E\uFF1A\u4ECE\u8FD0\u6CB3\u7A81\u56F4\u524D\u5F80\u51B0\u955C\u4F20\u9001\u95E8\uFF08\u7B2C\u56DB\u5E55\uFF09" },
+    promptPrologueEscape: { en: "Press E: Leap From Burning Windmill Rooftop -> 1888 Paris!", zh: "\u6309 E\uFF1A\u8DC3\u51FA\u71C3\u70E7\u98CE\u8F66\u5854\u9876 -> \u8FDB\u5165 1888 \u5DF4\u9ECE\uFF01" },
+    objPrologueEscape: { en: "1887 BURNING WINDMILL! Climb the 3 spiral timber tiers (y=9m) or grapple [F] above the rising flames (Fire: {fire}m)!", zh: "1887 \u71C3\u70E7\u98CE\u8F66\u9003\u751F\uFF01\u6CBF\u4E09\u5C42\u87BA\u65CB\u6728\u9053\u6216\u7528\u6293\u94A9 [F] \u6500\u767B\u81F3 9 \u7C73\u5854\u9876\u9003\u79BB\u706B\u6D77\uFF08\u706B\u7EBF: {fire}\u7C73\uFF09\uFF01" },
+    tipPrologue1887: { en: "TIP: Sprint up the West/North/East spiral ramps or press [F] to grapple directly between burning tiers before the flames reach your feet!", zh: "\u63D0\u793A\uFF1A\u6CBF\u897F-\u5317-\u4E1C\u87BA\u65CB\u659C\u5761\u51B2\u523A\uFF0C\u6216\u5BF9\u51C6\u9AD8\u5904\u951A\u70B9\u6309 [F] \u6293\u94A9\u98DE\u8DC3\u76F4\u4E0A\u5854\u9876\u9003\u751F\u53E3\uFF01" },
+    wpPrologueEscapeLabel: { en: "WINDMILL ROOFTOP ESCAPE", zh: "\u71C3\u70E7\u98CE\u8F66\u5854\u9876\u9003\u751F\u53E3" },
+    wpPrologueEscapeTag: { en: "CLIMB TO y=9m & PRESS [E]", zh: "\u767B\u9876 9 \u7C73\u5E76\u6309 [E]" },
+    toastPrologueEscaped: { en: "Escaped the 1887 Burning Windmill! One year later, thunder cracks over Paris...", zh: "\u6210\u529F\u9003\u51FA 1887 \u71C3\u70E7\u98CE\u8F66\uFF01\u4E00\u5E74\u540E\uFF0C\u5DF4\u9ECE\u5723\u6BCD\u9662\u96F7\u9E23\u5927\u4F5C\u2026\u2026" },
+    toastFireBurn: { en: "THE RISING FLAMES SINGE YOUR BOOTS! Climb higher immediately!", zh: "\u70C8\u7130\u6B63\u4ECE\u811A\u4E0B\u55B7\u6D8C\uFF01\u7ACB\u523B\u5411\u66F4\u9AD8\u5C42\u6500\u767B\uFF01" },
     objBudapestRecon: { en: "Look into the giant gilded mirror at the north wall! Shoot the 4 masked dancers who cast NO reflection ({done}/4)!", zh: "\u89C2\u5BDF\u5317\u5899\u7684\u5DE8\u578B\u9540\u91D1\u955C\uFF01\u5C04\u51FB\u955C\u4E2D\u6CA1\u6709\u5012\u5F71\u7684 4 \u540D\u5047\u9762\u5438\u8840\u9B3C\u8D35\u65CF\uFF08{done}/4\uFF09\uFF01" },
     objBudapestBreakout: { en: "The masquerade is exposed! Defeat the unmasked Vampire Courtiers and escape south to the canal!", zh: "\u821E\u4F1A\u4F2A\u88C5\u5DF2\u88AB\u63ED\u7A7F\uFF01\u6D88\u706D\u73B0\u5F62\u7684\u5438\u8840\u9B3C\u8D35\u65CF\uFF0C\u51B2\u5411\u5357\u95E8\u8FD0\u6CB3\u7A81\u56F4\uFF01" },
     objBudapestDepart: { en: "Ballroom cleared! Exit south [E] to return to Valerious Castle and open the Ice Mirror Portal!", zh: "\u821E\u5385\u5DF2\u7A81\u56F4\uFF01\u4ECE\u5357\u95E8\u6309 [E] \u8FD4\u56DE\u74E6\u52D2\u91CC\u4E4C\u65AF\u53E4\u5821\u5F00\u542F\u51B0\u955C\u4E4B\u95E8\uFF01" },
@@ -40371,6 +40415,9 @@ void main() {
       }
       return { theme: "transylvania_village", enraged: false };
     }
+    if (sim.zone === "prologue_1887") {
+      return { theme: "paris_hyde", enraged: true };
+    }
     if (sim.zone === "windmill_lab" || sim.zone === "carriage_crypt") {
       return { theme: "vampire_brides", enraged: false };
     }
@@ -40839,6 +40886,15 @@ void main() {
   var VIEW_BLEND_DURATION = 0.22;
   var ADS_BLEND_DURATION = 0.16;
   var ZONE_BOUNDS = {
+    prologue_1887: {
+      minX: -14.5,
+      maxX: 14.5,
+      minZ: -14.5,
+      maxZ: 14.5,
+      spawnX: 0,
+      spawnZ: 11.2,
+      spawnYaw: 0
+    },
     paris_notre_dame: {
       minX: -21,
       maxX: 21,
@@ -40937,7 +40993,20 @@ void main() {
     { id: "paris_belfry_stairs_e", zone: "paris_notre_dame", minX: 7, maxX: 13.6, minZ: -15.8, maxZ: -12.6, startY: 3.1, endY: 3.1, rampAxis: "flat" },
     // Moving Midnight Stagecoach Roof Deck (y = 3.1m) + boarding ramp in Act 3 Gorge!
     { id: "carriage_roof_deck", zone: "carriage_crypt", minX: -3.5, maxX: 3.5, minZ: -2, maxZ: 2, startY: 3.1, endY: 3.1, rampAxis: "flat" },
-    { id: "carriage_board_ramp", zone: "carriage_crypt", minX: -2.2, maxX: 2.2, minZ: 2, maxZ: 5.5, startY: 3.1, endY: 0, rampAxis: "z" }
+    { id: "carriage_board_ramp", zone: "carriage_crypt", minX: -2.2, maxX: 2.2, minZ: 2, maxZ: 5.5, startY: 3.1, endY: 0, rampAxis: "z" },
+    // 1887 Monochrome Burning Windmill 3-Tier Spiral Escape Tower (y = 0 -> 3.0m -> 6.0m -> 9.0m!)
+    { id: "pro_ramp_1", zone: "prologue_1887", minX: -12, maxX: -7.5, minZ: -2, maxZ: 9, startY: 3, endY: 0, rampAxis: "z" },
+    { id: "pro_deck_1", zone: "prologue_1887", minX: -13, maxX: -6.5, minZ: -11, maxZ: -2, startY: 3, endY: 3, rampAxis: "flat" },
+    { id: "pro_ramp_2", zone: "prologue_1887", minX: -6.5, maxX: 6.5, minZ: -12.5, maxZ: -7.5, startY: 3, endY: 6, rampAxis: "x" },
+    { id: "pro_deck_2", zone: "prologue_1887", minX: 6.5, maxX: 13, minZ: -11.5, maxZ: 3.5, startY: 6, endY: 6, rampAxis: "flat" },
+    { id: "pro_ramp_3", zone: "prologue_1887", minX: -3.5, maxX: 6.5, minZ: -2.5, maxZ: 3.5, startY: 9, endY: 6, rampAxis: "x" },
+    { id: "pro_deck_3", zone: "prologue_1887", minX: -6, maxX: 6, minZ: -12.5, maxZ: -2.5, startY: 9, endY: 9, rampAxis: "flat" }
+  ];
+  var PROLOGUE_ESCAPE_POS = { x: 0, y: 9, z: -9.5 };
+  var PROLOGUE_GRAPPLE_ANCHORS = [
+    { id: "pro_grapple_t1", zone: "prologue_1887", x: -9.5, y: 4.8, z: -6, landX: -9.5, landZ: -6, landY: 3 },
+    { id: "pro_grapple_t2", zone: "prologue_1887", x: 9.5, y: 7.8, z: -4, landX: 9.5, landZ: -4, landY: 6 },
+    { id: "pro_grapple_t3", zone: "prologue_1887", x: 0, y: 10.8, z: -7.5, landX: 0, landZ: -7.5, landY: 9 }
   ];
   var PARIS_GRAPPLE_ANCHORS = [
     { id: "grapple_nw", zone: "paris_notre_dame", x: -15.8, y: 5.4, z: -6, landX: -16.2, landZ: -5.5, landY: 3.1 },
@@ -41649,6 +41718,8 @@ void main() {
       this.budapestMirror = createInitialBudapestState();
       this.muralPuzzle = createInitialMuralState();
       this.muralAuraActive = false;
+      this.burningWindmill = createInitialBurningWindmillState();
+      this.fireBurnCooldown = 0;
       // Dual-view camera & combat states
       this.form = "human";
       this.viewMode = "tps";
@@ -42003,6 +42074,10 @@ void main() {
     }
     get objectiveText() {
       switch (this.stage) {
+        case "prologue_escape_windmill":
+          return trFmt(this.locale, "objPrologueEscape", {
+            fire: Math.max(0, this.burningWindmill.fireY).toFixed(1)
+          });
         case "reach_belfry":
           return trFmt(this.locale, "objReachBelfry");
         case "defeat_hyde":
@@ -42062,6 +42137,8 @@ void main() {
     get activeTipText() {
       if (this.form === "werewolf") return trFmt(this.locale, "tipAct5Wolf");
       switch (this.stage) {
+        case "prologue_escape_windmill":
+          return trFmt(this.locale, "tipPrologue1887");
         case "reach_belfry":
           return trFmt(this.locale, "tipParisBelfry");
         case "defeat_hyde":
@@ -42119,6 +42196,16 @@ void main() {
       ];
     }
     get objectiveWaypoint() {
+      if (this.zone === "prologue_1887") {
+        return {
+          x: PROLOGUE_ESCAPE_POS.x,
+          y: PROLOGUE_ESCAPE_POS.y + 1.8,
+          z: PROLOGUE_ESCAPE_POS.z,
+          label: trFmt(this.locale, "wpPrologueEscapeLabel"),
+          tag: trFmt(this.locale, "wpPrologueEscapeTag"),
+          colorHex: 14870768
+        };
+      }
       if (this.zone === "paris_notre_dame") {
         if (this.stage === "reach_belfry") {
           return { x: 0, y: 3.4, z: -12.5, label: trFmt(this.locale, "wpBelfryLabel"), tag: trFmt(this.locale, "wpBelfryTag"), colorHex: 16436245 };
@@ -42230,6 +42317,12 @@ void main() {
       if (this.phase !== "explore") return null;
       if (this.finisherTarget) {
         return trFmt(this.locale, "promptFinisher");
+      }
+      if (this.zone === "prologue_1887") {
+        if (this.y >= 7.8 && Math.hypot(this.x - PROLOGUE_ESCAPE_POS.x, this.z - PROLOGUE_ESCAPE_POS.z) <= 4.5) {
+          return trFmt(this.locale, "promptPrologueEscape");
+        }
+        return null;
       }
       if (this.zone === "vatican_sanctuary") {
         if (Math.hypot(this.x - VATICAN_CONFESSION_POS.x, this.z - VATICAN_CONFESSION_POS.z) <= 3.3) {
@@ -43001,10 +43094,30 @@ void main() {
       this.initVaticanTargets();
       this.phase = "explore";
     }
+    enterPrologue1887(showNarration) {
+      this.currentAct = "act0_paris";
+      this.placeAtZoneSpawn("prologue_1887");
+      this.burningWindmill = createInitialBurningWindmillState();
+      this.burningWindmill.active = true;
+      this.fireBurnCooldown = 0;
+      this.stage = "prologue_escape_windmill";
+      this.allies = [
+        { id: "monster", zone: "prologue_1887", x: 0, y: 9, z: -11.5, yaw: 0, visible: true, fireCooldown: 99 }
+      ];
+      this.targets = [
+        makeTarget({ id: "pro_mob_1", zone: "prologue_1887", kind: "dwergi", x: -9.5, y: 3, z: -4.5, radius: 0.9, hp: 35, stateTimer: 1.8 }),
+        makeTarget({ id: "pro_mob_2", zone: "prologue_1887", kind: "dwergi", x: 9.5, y: 6, z: -3.5, radius: 0.9, hp: 35, stateTimer: 2.2 })
+      ];
+      if (showNarration) {
+        this.openNarration("nar_prologue_1887", () => {
+          this.phase = "explore";
+        });
+      } else {
+        this.phase = "explore";
+      }
+    }
     openPrologue1887() {
-      this.openNarration("nar_prologue_1887", () => {
-        this.startNewGame();
-      });
+      this.enterPrologue1887(true);
     }
     openBudapestBallChronicle(onDone) {
       this.openNarration("nar_budapest_ball", () => {
@@ -43853,6 +43966,9 @@ void main() {
       this.updateTargetStatuses(simDt);
       this.updateBoomerangBlades(dt);
       switch (this.zone) {
+        case "prologue_1887":
+          this.updatePrologue1887Zone(simDt);
+          break;
         case "paris_notre_dame":
           this.updateParisZone(simDt);
           break;
@@ -43889,7 +44005,7 @@ void main() {
       if (input.grapple) {
         if (this.form === "werewolf") {
           this.triggerBloodMoonHowl();
-        } else if (this.zone === "paris_notre_dame" || this.zone === "transylvania_hub" && this.activeGrappleAnchor !== null) {
+        } else if (this.zone === "prologue_1887" || this.zone === "paris_notre_dame" || this.zone === "transylvania_hub" && this.activeGrappleAnchor !== null) {
           this.triggerGrapple();
         } else if (this.unlockedWeapons.includes("sunlight_bomb")) {
           this.fireSunlightBomb();
@@ -44101,6 +44217,37 @@ void main() {
         hyde.stateTimer = 0.75;
         this.pushEvent("hyde_roar", hyde.x, hyde.y, hyde.z);
         this.openScript("paris_intro");
+      }
+    }
+    updatePrologue1887Zone(dt) {
+      if (this.fireBurnCooldown > 0) {
+        this.fireBurnCooldown = Math.max(0, this.fireBurnCooldown - dt);
+      }
+      const tick = stepBurningWindmill(this.burningWindmill, this.y, dt);
+      if (tick.spawnBeam) {
+        this.pushEvent("fire_surge", this.x, this.y + 4, this.z);
+        this.hazardRings.push({
+          id: this.nextId++,
+          zone: "prologue_1887",
+          x: this.x,
+          z: this.z,
+          radius: 3.1,
+          elapsed: 0,
+          duration: 1.35,
+          triggered: false
+        });
+      }
+      if (tick.fireBurn && this.fireBurnCooldown <= 0) {
+        this.fireBurnCooldown = 1.25;
+        this.damagePlayer(14);
+        this.showToast(trFmt(this.locale, "toastFireBurn"));
+      }
+      for (const t of this.targets) {
+        if (t.zone === "prologue_1887" && t.alive && t.kind === "dwergi") {
+          if (Math.abs(t.y - this.y) < 1.8) {
+            this.updateGroundMinion(t, dt, 3.4, 8, false);
+          }
+        }
       }
     }
     updateParisZone(dt) {
@@ -44678,12 +44825,14 @@ void main() {
       this.aimTargetId = bestId;
     }
     updateGrappleAnchor() {
-      const canGrappleZone = this.zone === "paris_notre_dame" || this.zone === "transylvania_hub";
+      const canGrappleZone = this.zone === "prologue_1887" || this.zone === "paris_notre_dame" || this.zone === "transylvania_hub";
       if (!canGrappleZone || this.grapple.active || this.grapple.cooldown > 0 || this.form === "werewolf") {
         this.activeGrappleAnchor = null;
         return;
       }
-      const anchors = this.zone === "paris_notre_dame" ? PARIS_GRAPPLE_ANCHORS : VILLAGE_GRAPPLE_ANCHORS;
+      let anchors = VILLAGE_GRAPPLE_ANCHORS;
+      if (this.zone === "prologue_1887") anchors = PROLOGUE_GRAPPLE_ANCHORS;
+      else if (this.zone === "paris_notre_dame") anchors = PARIS_GRAPPLE_ANCHORS;
       const horizFwdX = -Math.sin(this.yaw);
       const horizFwdZ = -Math.cos(this.yaw);
       let best = null;
@@ -44705,7 +44854,9 @@ void main() {
     }
     triggerGrapple() {
       if (this.phase !== "explore") return false;
-      if (this.zone !== "paris_notre_dame" && this.zone !== "transylvania_hub") return false;
+      if (this.zone !== "prologue_1887" && this.zone !== "paris_notre_dame" && this.zone !== "transylvania_hub") {
+        return false;
+      }
       if (this.grapple.active || this.grapple.cooldown > 0) return false;
       this.updateGrappleAnchor();
       const anchor = this.activeGrappleAnchor;
@@ -44792,6 +44943,16 @@ void main() {
     }
     handleInteract() {
       if (this.trySilverFinisher()) {
+        return;
+      }
+      if (this.zone === "prologue_1887") {
+        if (this.y >= 7.8 && Math.hypot(this.x - PROLOGUE_ESCAPE_POS.x, this.z - PROLOGUE_ESCAPE_POS.z) <= 4.5) {
+          this.burningWindmill.escaped = true;
+          this.burningWindmill.active = false;
+          this.essence += 40;
+          this.showToast(trFmt(this.locale, "toastPrologueEscaped"));
+          this.enterParisAct0(true);
+        }
         return;
       }
       if (this.zone === "vatican_sanctuary") {
@@ -45442,6 +45603,7 @@ void main() {
           this.stage = "act5_cure_race";
           this.cureTimer = SPIRE_CURE_DURATION;
           this.cureChime = 1;
+          this.pushEvent("vampire_dissolve", target.x, target.y + 1.5, target.z);
           this.pushEvent("hyde_defeated", target.x, target.y, target.z);
           this.pushEvent("clock_chime", 0, 12, -20);
           this.spawnImpact(target.x, target.y + 1.5, target.z, 8.5, 14742270);
@@ -45453,6 +45615,9 @@ void main() {
       target.alive = false;
       target.visible = false;
       this.spawnImpact(target.x, target.y + 1.2, target.z, 3.8, 16638023);
+      if (target.kind === "marishka_boss" || target.kind === "aleera_boss" || target.kind === "verona_boss" || target.kind === "vampire_brood" || target.kind === "ballroom_vampire") {
+        this.pushEvent("vampire_dissolve", target.x, target.y + 1.2, target.z);
+      }
       if (target.kind === "marishka_boss") {
         this.hazardRings = [];
         this.enemyProjectiles = [];
@@ -47379,8 +47544,24 @@ void main() {
       return lg;
     };
     body.add(buildLeg(-1), buildLeg(1));
-    const abdomen = new Mesh(new CylinderGeometry(0.66, 0.56, 0.9, 12), vestMat);
-    abdomen.position.set(0, 1.52, 0.04);
+    const hydeTorsoPts = [
+      new Vector2(0.52, 0),
+      new Vector2(0.64, 0.35),
+      new Vector2(0.74, 0.72),
+      new Vector2(0.68, 0.95)
+    ];
+    const abdomen = new Mesh(new LatheGeometry(hydeTorsoPts, 16), vestMat);
+    abdomen.position.set(0, 1.08, 0.04);
+    const topHatPts = [
+      new Vector2(0.56, 0),
+      new Vector2(0.32, 0.04),
+      new Vector2(0.36, 0.52),
+      new Vector2(0, 0.54)
+    ];
+    const hydeHat = new Mesh(new LatheGeometry(topHatPts, 16), coatMat);
+    hydeHat.position.set(0.08, 3.06, 0.38);
+    hydeHat.rotation.set(-0.16, 0, -0.22);
+    body.add(hydeHat);
     const chest = new Mesh(new SphereGeometry(0.82, 14, 12), skinMat);
     chest.scale.set(1.08, 0.84, 0.78);
     chest.position.set(0, 2.08, 0.08);
@@ -48040,11 +48221,33 @@ void main() {
     const leftLeg = makeLeg(-1);
     const rightLeg = makeLeg(1);
     const tornBreechesMat = new MeshStandardMaterial({ color: 1974315, roughness: 0.78 });
-    const waist = new Mesh(new CylinderGeometry(0.37, 0.33, 0.58, 10), silverHero ? tornBreechesMat : furMat);
-    waist.position.set(0, 1.3, 0.02);
-    const chest = new Mesh(new SphereGeometry(0.56, 12, 10), furMat);
-    chest.scale.set(1.16, 0.96, 0.88);
+    const wolfTorsoPts = [
+      new Vector2(0.3, 0),
+      new Vector2(0.38, 0.36),
+      new Vector2(0.58, 0.78),
+      new Vector2(0.46, 1.08)
+    ];
+    const waist = new Mesh(new LatheGeometry(wolfTorsoPts, 14), silverHero ? tornBreechesMat : furMat);
+    waist.position.set(0, 1.02, 0);
+    const chest = new Mesh(new SphereGeometry(0.56, 14, 12), furMat);
+    chest.scale.set(1.18, 0.96, 0.9);
     chest.position.set(0, 1.8, -0.06);
+    const crestShape = new Shape();
+    crestShape.moveTo(0, 0);
+    crestShape.lineTo(0.28, 0.22);
+    crestShape.lineTo(0.1, 0.34);
+    crestShape.lineTo(0.34, 0.62);
+    crestShape.lineTo(0.08, 0.76);
+    crestShape.lineTo(0.26, 1.02);
+    crestShape.lineTo(0, 1.12);
+    crestShape.closePath();
+    const dorsalCrest = new Mesh(
+      new ExtrudeGeometry(crestShape, { depth: 0.14, bevelEnabled: false }),
+      maneMat
+    );
+    dorsalCrest.rotation.y = Math.PI * 0.5;
+    dorsalCrest.position.set(-0.07, 1.28, 0.42);
+    body.add(dorsalCrest);
     const mane = new Mesh(new IcosahedronGeometry(0.62, 1), maneMat);
     mane.scale.set(1.18, 0.82, 0.96);
     mane.position.set(0, 2.04, 0.08);
@@ -48321,10 +48524,25 @@ void main() {
     });
     const eyeMat = new MeshBasicMaterial({ color: 16007006 });
     const humanGroup = new Group();
-    const cloak = new Mesh(new ConeGeometry(0.75, 2.05, 14), cloakMat);
-    cloak.position.y = 1.02;
-    const collar = new Mesh(new CylinderGeometry(0.45, 0.32, 0.48, 12, 1, true), crimsonMat);
-    collar.position.set(0, 2.05, -0.08);
+    const cloakPts = [
+      new Vector2(0.82, 0),
+      new Vector2(0.64, 0.58),
+      new Vector2(0.44, 1.28),
+      new Vector2(0.34, 1.88),
+      new Vector2(0.48, 2.12)
+    ];
+    const cloak = new Mesh(new LatheGeometry(cloakPts, 18), cloakMat);
+    const collarShape = new Shape();
+    collarShape.moveTo(-0.46, 0);
+    collarShape.lineTo(-0.62, 0.58);
+    collarShape.quadraticCurveTo(0, 0.72, 0.62, 0.58);
+    collarShape.lineTo(0.46, 0);
+    collarShape.closePath();
+    const collar = new Mesh(
+      new ExtrudeGeometry(collarShape, { depth: 0.06, bevelEnabled: false }),
+      crimsonMat
+    );
+    collar.position.set(0, 1.82, -0.26);
     const chest = new Mesh(new BoxGeometry(0.62, 0.78, 0.36), crimsonMat);
     chest.position.y = 1.52;
     const head = new Mesh(new SphereGeometry(0.23, 12, 10), skinMat);
@@ -48383,34 +48601,10 @@ void main() {
     const bEyeR = bEyeL.clone();
     bEyeR.position.x = 0.18;
     hellbeastGroup.add(hWaist, hChest, hLegL, hLegR, hArmL, hArmR, hHead, snout, earL, earR, bEyeL, bEyeR);
-    const buildGiantWing = (side) => {
-      const wg = new Group();
-      wg.position.set(side * 0.58, 2.28, -0.18);
-      const upperSpar = new Mesh(new CylinderGeometry(0.08, 0.11, 2.4, 7), boneMat);
-      upperSpar.rotation.z = -side * 1.18;
-      upperSpar.position.set(side * 1.1, 0.52, 0);
-      const outerSpar = new Mesh(new CylinderGeometry(0.06, 0.08, 2.2, 7), boneMat);
-      outerSpar.rotation.z = -side * 1.78;
-      outerSpar.position.set(side * 2.95, 0.68, 0);
-      const wingClaw = new Mesh(new ConeGeometry(0.09, 0.46, 5), fangMat);
-      wingClaw.position.set(side * 2.05, 1.25, 0.05);
-      wingClaw.rotation.z = -side * 0.4;
-      const web1 = new Mesh(new ConeGeometry(1.15, 2.1, 3), wingMat);
-      web1.scale.set(1, 1, 0.08);
-      web1.rotation.z = side * 0.45;
-      web1.position.set(side * 1.25, -0.1, -0.04);
-      const web2 = new Mesh(new ConeGeometry(1.25, 2.35, 3), wingMat);
-      web2.scale.set(1, 1, 0.08);
-      web2.rotation.z = side * 0.85;
-      web2.position.set(side * 2.55, 0.05, -0.04);
-      const fingerRib = new Mesh(new CylinderGeometry(0.045, 0.045, 2.1, 6), boneMat);
-      fingerRib.rotation.z = side * 0.68;
-      fingerRib.position.set(side * 2, -0.05, 0.02);
-      wg.add(upperSpar, outerSpar, wingClaw, web1, web2, fingerRib);
-      return wg;
-    };
-    const leftWing = buildGiantWing(-1);
-    const rightWing = buildGiantWing(1);
+    const leftWing = buildSculptedBatWing(-1, wingMat, boneMat, 1.65);
+    leftWing.position.set(-0.56, 2.28, -0.18);
+    const rightWing = buildSculptedBatWing(1, wingMat, boneMat, 1.65);
+    rightWing.position.set(0.56, 2.28, -0.18);
     hellbeastGroup.add(leftWing, rightWing);
     const aegisSphere = new Mesh(
       new SphereGeometry(2.65, 24, 18),
@@ -49456,21 +49650,33 @@ void main() {
       guardArch.position.set(0, 0.028, -0.1);
       this.tojoDisc = new Group();
       this.tojoDisc.position.set(0, 0.035, -0.17);
-      const discRing = new Mesh(new TorusGeometry(0.13, 0.018, 6, 16), silverMat);
-      discRing.rotation.x = Math.PI * 0.5;
-      const discPlate = new Mesh(new CylinderGeometry(0.115, 0.115, 0.012, 16), darkSteelMat);
-      const discHub = new Mesh(new CylinderGeometry(0.036, 0.036, 0.034, 10), brassMat);
-      const rubyCore = new Mesh(new OctahedronGeometry(0.024, 0), new MeshBasicMaterial({ color: 3718648 }));
-      rubyCore.position.y = 0.015;
-      this.tojoDisc.add(discRing, discPlate, discHub, rubyCore);
-      for (let i = 0; i < 8; i += 1) {
-        const a = i / 8 * Math.PI * 2;
-        const tooth = new Mesh(new ConeGeometry(0.024, 0.062, 4), silverMat);
-        tooth.position.set(Math.cos(a) * 0.148, 0, Math.sin(a) * 0.148);
-        tooth.rotation.z = -Math.PI * 0.5;
-        tooth.rotation.y = -a + 0.3;
-        this.tojoDisc.add(tooth);
+      const sawShape = new Shape();
+      const teeth = 12;
+      for (let i = 0; i < teeth; i += 1) {
+        const a0 = i / teeth * Math.PI * 2;
+        const a1 = (i + 0.45) / teeth * Math.PI * 2;
+        const a2 = (i + 0.72) / teeth * Math.PI * 2;
+        const x0 = Math.cos(a0) * 0.115;
+        const y0 = Math.sin(a0) * 0.115;
+        if (i === 0) sawShape.moveTo(x0, y0);
+        else sawShape.lineTo(x0, y0);
+        sawShape.lineTo(Math.cos(a1) * 0.165, Math.sin(a1) * 0.165);
+        sawShape.lineTo(Math.cos(a2) * 0.125, Math.sin(a2) * 0.125);
       }
+      sawShape.closePath();
+      const sawMesh = new Mesh(
+        new ExtrudeGeometry(sawShape, { depth: 0.012, bevelEnabled: false }),
+        silverMat
+      );
+      sawMesh.rotation.x = Math.PI * 0.5;
+      sawMesh.position.y = 6e-3;
+      const discHub = new Mesh(new CylinderGeometry(0.042, 0.042, 0.034, 12), brassMat);
+      const rubyCore = new Mesh(
+        new OctahedronGeometry(0.025, 0),
+        new MeshBasicMaterial({ color: 3718648 })
+      );
+      rubyCore.position.y = 0.018;
+      this.tojoDisc.add(sawMesh, discHub, rubyCore);
       this.tojoGroup.add(gauntlet, railL, railR, guardArch, this.tojoDisc);
       this.tojoGroup.position.set(0.24, -0.21, -0.44);
       this.tojoGroup.rotation.y = 0.06;
@@ -49510,6 +49716,16 @@ void main() {
       gasCapB.position.z = -0.03;
       const sightRing = new Mesh(new TorusGeometry(0.028, 5e-3, 6, 16), brassMat);
       sightRing.position.set(0, 0.068, -0.34);
+      const gaugeRim = new Mesh(new CylinderGeometry(0.026, 0.026, 0.014, 14), brassMat);
+      gaugeRim.rotation.z = Math.PI * 0.5;
+      gaugeRim.position.set(0.056, 0.026, -0.09);
+      const gaugeFace = new Mesh(
+        new CircleGeometry(0.021, 14),
+        new MeshBasicMaterial({ color: 16708551 })
+      );
+      gaugeFace.rotation.y = Math.PI * 0.5;
+      gaugeFace.position.set(0.064, 0.026, -0.09);
+      this.crossbowGroup.add(gaugeRim, gaugeFace);
       this.crossbowDrum = new Group();
       this.crossbowDrum.position.set(0, -0.072, -0.19);
       const drumCore = new Mesh(new CylinderGeometry(0.072, 0.072, 0.16, 14), brassMat);
@@ -49599,10 +49815,19 @@ void main() {
           const finger = new Mesh(new CapsuleGeometry(0.017, 0.065, 4, 6), wolfFurMat);
           finger.rotation.x = Math.PI * 0.48;
           finger.position.set((i - 0.5) * 0.046, -0.025, -0.185);
-          const claw = new Mesh(new ConeGeometry(0.019, 0.24, 6), wolfClawMat);
-          claw.rotation.x = -Math.PI * 0.56;
-          claw.rotation.z = -side * 0.14 - (i - 0.5) * 0.1;
-          claw.position.set((i - 0.5) * 0.052, 5e-3, -0.29);
+          const talonShape = new Shape();
+          talonShape.moveTo(0, 0);
+          talonShape.quadraticCurveTo(0.032, 0.12, 0, 0.25);
+          talonShape.quadraticCurveTo(-0.018, 0.13, -0.018, 0);
+          talonShape.closePath();
+          const claw = new Mesh(
+            new ExtrudeGeometry(talonShape, { depth: 0.014, bevelEnabled: false }),
+            wolfClawMat
+          );
+          claw.rotation.x = -Math.PI * 0.54;
+          claw.rotation.y = Math.PI * 0.5;
+          claw.rotation.z = -side * 0.12 - (i - 0.5) * 0.09;
+          claw.position.set((i - 0.5) * 0.052, 0.01, -0.21);
           g.add(finger, claw);
         }
         return g;
@@ -49734,6 +49959,8 @@ void main() {
       this.vaticanGroup = new Group();
       this.transylvaniaGroup = new Group();
       this.windmillGroup = new Group();
+      this.prologueGroup = new Group();
+      this.prologueFirePlane = null;
       this.carriageGroup = new Group();
       this.budapestGroup = new Group();
       this.castleGalleryGroup = new Group();
@@ -49890,7 +50117,9 @@ void main() {
       this.buildVaticanScene();
       this.buildPhase2Scenes();
       this.buildBudapestBallroomScene();
+      this.buildPrologue1887Scene();
       this.scene.add(
+        this.prologueGroup,
         this.parisGroup,
         this.vaticanGroup,
         this.transylvaniaGroup,
@@ -51208,9 +51437,78 @@ void main() {
       this.budapestGroup.add(this.buildArchGate(3718648, BUDAPEST_EXIT_POS.x, BUDAPEST_EXIT_POS.z));
       this.budapestGroup.visible = false;
     }
+    buildPrologue1887Scene() {
+      const stoneMat = new MeshStandardMaterial({ color: 4937059, roughness: 0.85 });
+      const timberMat = new MeshStandardMaterial({ color: 6044708, roughness: 0.82 });
+      const floor = new Mesh(new CircleGeometry(15.5, 24), stoneMat);
+      floor.rotation.x = -Math.PI * 0.5;
+      this.prologueGroup.add(floor);
+      const wall = new Mesh(
+        new CylinderGeometry(15.2, 15.6, 18, 24, 1, true),
+        new MeshStandardMaterial({ color: 3621201, side: BackSide, roughness: 0.9 })
+      );
+      wall.position.y = 9;
+      this.prologueGroup.add(wall);
+      for (const s of WALKABLE_SURFACES) {
+        if (s.zone !== "prologue_1887") continue;
+        const w = s.maxX - s.minX;
+        const d = s.maxZ - s.minZ;
+        const cx = (s.minX + s.maxX) * 0.5;
+        const cz = (s.minZ + s.maxZ) * 0.5;
+        if (s.rampAxis === "flat") {
+          const deck = new Mesh(new BoxGeometry(w, 0.35, d), timberMat);
+          deck.position.set(cx, s.startY - 0.18, cz);
+          this.prologueGroup.add(deck);
+        } else {
+          const steps = 10;
+          for (let k = 0; k < steps; k += 1) {
+            const frac = (k + 0.5) / steps;
+            const y = s.startY + (s.endY - s.startY) * frac;
+            const sm = new Mesh(
+              new BoxGeometry(
+                s.rampAxis === "x" ? w / steps + 0.12 : w,
+                0.3,
+                s.rampAxis === "z" ? d / steps + 0.12 : d
+              ),
+              timberMat
+            );
+            sm.position.set(
+              s.rampAxis === "x" ? s.minX + (k + 0.5) * (w / steps) : cx,
+              y - 0.15,
+              s.rampAxis === "z" ? s.minZ + (k + 0.5) * (d / steps) : cz
+            );
+            this.prologueGroup.add(sm);
+          }
+        }
+      }
+      const firePlane = new Mesh(
+        new CircleGeometry(14.8, 24),
+        new MeshBasicMaterial({
+          color: 16347926,
+          transparent: true,
+          opacity: 0.72,
+          side: DoubleSide
+        })
+      );
+      firePlane.rotation.x = -Math.PI * 0.5;
+      firePlane.position.y = -1.4;
+      this.prologueFirePlane = firePlane;
+      this.prologueGroup.add(firePlane);
+      const escGate = this.buildArchGate(14870768, PROLOGUE_ESCAPE_POS.x, PROLOGUE_ESCAPE_POS.z);
+      escGate.position.y = PROLOGUE_ESCAPE_POS.y;
+      this.prologueGroup.add(escGate);
+      for (const a of PROLOGUE_GRAPPLE_ANCHORS) {
+        const gv = buildGrappleAnchorVisual();
+        gv.group.position.set(a.x, a.y, a.z);
+        this.prologueGroup.add(gv.group);
+        this.grappleVisuals.push({ id: a.id, group: gv.group, ringMat: gv.ringMat });
+      }
+      this.prologueGroup.visible = false;
+    }
     syncZoneAtmosphere(zone) {
       if (this.activeZone === zone) return;
       this.activeZone = zone;
+      this.prologueGroup.visible = zone === "prologue_1887";
       this.parisGroup.visible = zone === "paris_notre_dame";
       this.vaticanGroup.visible = zone === "vatican_sanctuary";
       this.transylvaniaGroup.visible = zone === "transylvania_hub";
@@ -51324,6 +51622,10 @@ void main() {
           this.spawnDebrisBurst(x, y, z, 18, 3718648, 16707722, 8.6);
         } else if (ev.kind === "sunlight_burst") {
           this.spawnDebrisBurst(x, y, z, 14, 16707722, 16096779, 7.4);
+        } else if (ev.kind === "vampire_dissolve" || ev.kind === "hyde_defeated") {
+          this.spawnDebrisBurst(x, y, z, 22, 14870768, 16007006, 6.2);
+        } else if (ev.kind === "fire_surge") {
+          this.spawnDebrisBurst(x, y, z, 12, 16347926, 16707722, 5.5);
         }
       }
     }
@@ -51518,7 +51820,7 @@ void main() {
         hurtFlash: sim.hurtFlash,
         reflexStrength: sim.reflexStrength,
         bloomBoost: sim.bloomBoost + (this.lightningLight.intensity > 8 ? 0.45 : 0),
-        monochrome: 0,
+        monochrome: sim.zone === "prologue_1887" ? 1 : 0,
         elapsed: sim.elapsed,
         reducedMotion: sim.reducedMotion
       });
@@ -51724,6 +52026,10 @@ void main() {
         this.muralShrineRing.material.color.setHex(
           sim.muralAuraActive ? 4906624 : 16436245
         );
+      }
+      if (sim.zone === "prologue_1887" && this.prologueFirePlane) {
+        this.prologueFirePlane.position.y = sim.burningWindmill.fireY;
+        this.prologueFirePlane.rotation.z += dt * 0.35;
       }
       if (sim.zone === "carriage_crypt") {
         if (this.carriageCoachMesh) {
@@ -53616,6 +53922,7 @@ void main() {
       const zoneBadge = el("zoneBadge");
       if (zoneBadge) {
         const zoneMeta = {
+          prologue_1887: { key: "zonePrologue1887", cls: "zone-paris" },
           paris_notre_dame: { key: "zoneParis", cls: "zone-paris" },
           vatican_sanctuary: { key: "zoneVatican", cls: "zone-vatican" },
           transylvania_hub: { key: "zoneTransylvania", cls: "zone-transylvania" },

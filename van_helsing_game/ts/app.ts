@@ -54,6 +54,8 @@ import {
   PARIS_BELL_POS,
   PARIS_CRATE_SPAWNS,
   PARIS_GRAPPLE_ANCHORS,
+  PROLOGUE_ESCAPE_POS,
+  PROLOGUE_GRAPPLE_ANCHORS,
   SPIRE_CURE_PEDESTAL_POS,
   UPGRADE_SPECS,
   VATICAN_ALTAR_POS,
@@ -1516,6 +1518,7 @@ export class VanHelsingApp {
     const zoneBadge = el<HTMLElement>("zoneBadge");
     if (zoneBadge) {
       const zoneMeta: Record<string, { key: Parameters<typeof tr>[1]; cls: string }> = {
+        prologue_1887: { key: "zonePrologue1887", cls: "zone-paris" },
         paris_notre_dame: { key: "zoneParis", cls: "zone-paris" },
         vatican_sanctuary: { key: "zoneVatican", cls: "zone-vatican" },
         transylvania_hub: { key: "zoneTransylvania", cls: "zone-transylvania" },
@@ -1846,6 +1849,8 @@ export {
   PARIS_BELL_POS,
   PARIS_CRATE_SPAWNS,
   PARIS_GRAPPLE_ANCHORS,
+  PROLOGUE_ESCAPE_POS,
+  PROLOGUE_GRAPPLE_ANCHORS,
   SPEAKER_PORTRAITS,
   SPIRE_CURE_PEDESTAL_POS,
   STORAGE_KEY,

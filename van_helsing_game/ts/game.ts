@@ -13,12 +13,15 @@ import {
 } from "./narration";
 import {
   createInitialBudapestState,
+  createInitialBurningWindmillState,
   createInitialCarriageState,
   createInitialMuralState,
   rotateMuralRing,
   stepBudapestBallroom,
+  stepBurningWindmill,
   stepCarriageChase,
   type BudapestMirrorState,
+  type BurningWindmillState,
   type CarriageChaseState,
   type MuralPuzzleState
 } from "./setpieces";
@@ -82,6 +85,8 @@ import {
   PITCH_MAX,
   PITCH_MIN,
   PLAYER_RADIUS,
+  PROLOGUE_ESCAPE_POS,
+  PROLOGUE_GRAPPLE_ANCHORS,
   SPIRE_ANNA_POS,
   SPIRE_CARL_POS,
   SPIRE_CURE_DURATION,
@@ -216,6 +221,8 @@ export class VanHelsingSimulation {
   budapestMirror: BudapestMirrorState = createInitialBudapestState();
   muralPuzzle: MuralPuzzleState = createInitialMuralState();
   muralAuraActive = false;
+  burningWindmill: BurningWindmillState = createInitialBurningWindmillState();
+  private fireBurnCooldown = 0;
 
   // Dual-view camera & combat states
   form: FormId = "human";
@@ -622,6 +629,10 @@ export class VanHelsingSimulation {
 
   get objectiveText(): string {
     switch (this.stage) {
+      case "prologue_escape_windmill":
+        return trFmt(this.locale, "objPrologueEscape", {
+          fire: Math.max(0, this.burningWindmill.fireY).toFixed(1)
+        });
       case "reach_belfry":
         return trFmt(this.locale, "objReachBelfry");
       case "defeat_hyde":
@@ -682,6 +693,8 @@ export class VanHelsingSimulation {
   get activeTipText(): string {
     if (this.form === "werewolf") return trFmt(this.locale, "tipAct5Wolf");
     switch (this.stage) {
+      case "prologue_escape_windmill":
+        return trFmt(this.locale, "tipPrologue1887");
       case "reach_belfry":
         return trFmt(this.locale, "tipParisBelfry");
       case "defeat_hyde":
@@ -743,6 +756,17 @@ export class VanHelsingSimulation {
   }
 
   get objectiveWaypoint(): ObjectiveWaypoint | null {
+    if (this.zone === "prologue_1887") {
+      return {
+        x: PROLOGUE_ESCAPE_POS.x,
+        y: PROLOGUE_ESCAPE_POS.y + 1.8,
+        z: PROLOGUE_ESCAPE_POS.z,
+        label: trFmt(this.locale, "wpPrologueEscapeLabel"),
+        tag: trFmt(this.locale, "wpPrologueEscapeTag"),
+        colorHex: 0xe2e8f0
+      };
+    }
+
     if (this.zone === "paris_notre_dame") {
       if (this.stage === "reach_belfry") {
         return { x: 0, y: 3.4, z: -12.5, label: trFmt(this.locale, "wpBelfryLabel"), tag: trFmt(this.locale, "wpBelfryTag"), colorHex: 0xfacc15 };
@@ -864,6 +888,16 @@ export class VanHelsingSimulation {
 
     if (this.finisherTarget) {
       return trFmt(this.locale, "promptFinisher");
+    }
+
+    if (this.zone === "prologue_1887") {
+      if (
+        this.y >= 7.8 &&
+        Math.hypot(this.x - PROLOGUE_ESCAPE_POS.x, this.z - PROLOGUE_ESCAPE_POS.z) <= 4.5
+      ) {
+        return trFmt(this.locale, "promptPrologueEscape");
+      }
+      return null;
     }
 
     if (this.zone === "vatican_sanctuary") {
@@ -1693,10 +1727,31 @@ export class VanHelsingSimulation {
     this.phase = "explore";
   }
 
+  enterPrologue1887(showNarration: boolean): void {
+    this.currentAct = "act0_paris";
+    this.placeAtZoneSpawn("prologue_1887");
+    this.burningWindmill = createInitialBurningWindmillState();
+    this.burningWindmill.active = true;
+    this.fireBurnCooldown = 0;
+    this.stage = "prologue_escape_windmill";
+    this.allies = [
+      { id: "monster", zone: "prologue_1887", x: 0, y: 9.0, z: -11.5, yaw: 0, visible: true, fireCooldown: 99 }
+    ];
+    this.targets = [
+      makeTarget({ id: "pro_mob_1", zone: "prologue_1887", kind: "dwergi", x: -9.5, y: 3.0, z: -4.5, radius: 0.9, hp: 35, stateTimer: 1.8 }),
+      makeTarget({ id: "pro_mob_2", zone: "prologue_1887", kind: "dwergi", x: 9.5, y: 6.0, z: -3.5, radius: 0.9, hp: 35, stateTimer: 2.2 })
+    ];
+    if (showNarration) {
+      this.openNarration("nar_prologue_1887", () => {
+        this.phase = "explore";
+      });
+    } else {
+      this.phase = "explore";
+    }
+  }
+
   openPrologue1887(): void {
-    this.openNarration("nar_prologue_1887", () => {
-      this.startNewGame();
-    });
+    this.enterPrologue1887(true);
   }
 
   openBudapestBallChronicle(onDone?: () => void): void {
@@ -2697,6 +2752,9 @@ export class VanHelsingSimulation {
 
     // Zone-specific encounters, AI, hazards & projectiles (slowed during Hunter Reflex!)
     switch (this.zone) {
+      case "prologue_1887":
+        this.updatePrologue1887Zone(simDt);
+        break;
       case "paris_notre_dame":
         this.updateParisZone(simDt);
         break;
@@ -2739,6 +2797,7 @@ export class VanHelsingSimulation {
       if (this.form === "werewolf") {
         this.triggerBloodMoonHowl();
       } else if (
+        this.zone === "prologue_1887" ||
         this.zone === "paris_notre_dame" ||
         (this.zone === "transylvania_hub" && this.activeGrappleAnchor !== null)
       ) {
@@ -2978,6 +3037,38 @@ export class VanHelsingSimulation {
       hyde.stateTimer = 0.75;
       this.pushEvent("hyde_roar", hyde.x, hyde.y, hyde.z);
       this.openScript("paris_intro");
+    }
+  }
+
+  private updatePrologue1887Zone(dt: number): void {
+    if (this.fireBurnCooldown > 0) {
+      this.fireBurnCooldown = Math.max(0, this.fireBurnCooldown - dt);
+    }
+    const tick = stepBurningWindmill(this.burningWindmill, this.y, dt);
+    if (tick.spawnBeam) {
+      this.pushEvent("fire_surge", this.x, this.y + 4.0, this.z);
+      this.hazardRings.push({
+        id: this.nextId++,
+        zone: "prologue_1887",
+        x: this.x,
+        z: this.z,
+        radius: 3.1,
+        elapsed: 0,
+        duration: 1.35,
+        triggered: false
+      });
+    }
+    if (tick.fireBurn && this.fireBurnCooldown <= 0) {
+      this.fireBurnCooldown = 1.25;
+      this.damagePlayer(14);
+      this.showToast(trFmt(this.locale, "toastFireBurn"));
+    }
+    for (const t of this.targets) {
+      if (t.zone === "prologue_1887" && t.alive && t.kind === "dwergi") {
+        if (Math.abs(t.y - this.y) < 1.8) {
+          this.updateGroundMinion(t, dt, 3.4, 8, false);
+        }
+      }
     }
   }
 
@@ -3616,13 +3707,18 @@ export class VanHelsingSimulation {
   }
 
   private updateGrappleAnchor(): void {
-    const canGrappleZone = this.zone === "paris_notre_dame" || this.zone === "transylvania_hub";
+    const canGrappleZone =
+      this.zone === "prologue_1887" ||
+      this.zone === "paris_notre_dame" ||
+      this.zone === "transylvania_hub";
     if (!canGrappleZone || this.grapple.active || this.grapple.cooldown > 0 || this.form === "werewolf") {
       this.activeGrappleAnchor = null;
       return;
     }
 
-    const anchors = this.zone === "paris_notre_dame" ? PARIS_GRAPPLE_ANCHORS : VILLAGE_GRAPPLE_ANCHORS;
+    let anchors = VILLAGE_GRAPPLE_ANCHORS;
+    if (this.zone === "prologue_1887") anchors = PROLOGUE_GRAPPLE_ANCHORS;
+    else if (this.zone === "paris_notre_dame") anchors = PARIS_GRAPPLE_ANCHORS;
     const horizFwdX = -Math.sin(this.yaw);
     const horizFwdZ = -Math.cos(this.yaw);
     let best: GrappleAnchor | null = null;
@@ -3646,7 +3742,13 @@ export class VanHelsingSimulation {
 
   triggerGrapple(): boolean {
     if (this.phase !== "explore") return false;
-    if (this.zone !== "paris_notre_dame" && this.zone !== "transylvania_hub") return false;
+    if (
+      this.zone !== "prologue_1887" &&
+      this.zone !== "paris_notre_dame" &&
+      this.zone !== "transylvania_hub"
+    ) {
+      return false;
+    }
     if (this.grapple.active || this.grapple.cooldown > 0) return false;
     this.updateGrappleAnchor();
     const anchor = this.activeGrappleAnchor;
@@ -3744,6 +3846,19 @@ export class VanHelsingSimulation {
 
   private handleInteract(): void {
     if (this.trySilverFinisher()) {
+      return;
+    }
+    if (this.zone === "prologue_1887") {
+      if (
+        this.y >= 7.8 &&
+        Math.hypot(this.x - PROLOGUE_ESCAPE_POS.x, this.z - PROLOGUE_ESCAPE_POS.z) <= 4.5
+      ) {
+        this.burningWindmill.escaped = true;
+        this.burningWindmill.active = false;
+        this.essence += 40;
+        this.showToast(trFmt(this.locale, "toastPrologueEscaped"));
+        this.enterParisAct0(true);
+      }
       return;
     }
     if (this.zone === "vatican_sanctuary") {
@@ -4503,6 +4618,7 @@ export class VanHelsingSimulation {
         this.stage = "act5_cure_race";
         this.cureTimer = SPIRE_CURE_DURATION;
         this.cureChime = 1;
+        this.pushEvent("vampire_dissolve", target.x, target.y + 1.5, target.z);
         this.pushEvent("hyde_defeated", target.x, target.y, target.z);
         this.pushEvent("clock_chime", 0, 12, -20);
         this.spawnImpact(target.x, target.y + 1.5, target.z, 8.5, 0xe0f2fe);
@@ -4513,10 +4629,19 @@ export class VanHelsingSimulation {
 
     if (target.hp > 0) return;
 
-    // Enemy / Coil / Mini-Boss defeat handlers
+    // Enemy / Coil / Mini-Boss defeat handlers + Silver-Ash Vampire Dissolve VFX!
     target.alive = false;
     target.visible = false;
     this.spawnImpact(target.x, target.y + 1.2, target.z, 3.8, 0xfde047);
+    if (
+      target.kind === "marishka_boss" ||
+      target.kind === "aleera_boss" ||
+      target.kind === "verona_boss" ||
+      target.kind === "vampire_brood" ||
+      target.kind === "ballroom_vampire"
+    ) {
+      this.pushEvent("vampire_dissolve", target.x, target.y + 1.2, target.z);
+    }
 
     if (target.kind === "marishka_boss") {
       this.hazardRings = [];
