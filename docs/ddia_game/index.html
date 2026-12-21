@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#123f42" />
+    <title>Sea of Data</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="identity">
+        <svg width="50" height="50" viewBox="0 0 50 50" aria-hidden="true">
+          <circle cx="25" cy="25" r="23" fill="#15565a" />
+          <path fill="#ffcc79" d="M23 6 9 29H23ZM26 11V29H41Z" />
+          <path fill="#fff6de" d="M8 32H42L36 38H15Z" />
+          <path fill="none" stroke="#fff6de" d="M16 41Q20 38 24 41T34 41" />
+        </svg>
+        <div id="brand"></div>
+      </div>
+      <nav id="tabs"></nav>
+      <div id="tools"></div>
+    </header>
+    <div class="bar">
+      <div id="clock"></div>
+      <div id="progress"></div>
+    </div>
+    <main id="panel" class="map">
+      <div class="art">
+        <canvas id="chart"></canvas>
+        <div id="markers"></div>
+      </div>
+      <div id="main"></div>
+    </main>
+    <footer>
+      <span id="storage"></span><span>DDIA &nbsp; / &nbsp; 06 &nbsp; &middot; &nbsp; 2026</span>
+    </footer>
+    <dialog id="save">
+      <div id="manage"></div>
+      <input id="upload" type="file" accept=".json,application/json" hidden />
+    </dialog>
+  </body>
+</html>
