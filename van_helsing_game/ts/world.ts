@@ -173,6 +173,21 @@ export const PARIS_CRATE_SPAWNS: readonly { id: string; x: number; z: number }[]
   { id: "paris_crate_4", x: 12.2, z: -1.8 }
 ];
 
+// Physical 3D Collectible Sacred Relic Pedestals (explore & press [E] for +35 Essence + True Ending!)
+export interface WorldRelicPedestal {
+  key: "vaticanTornScroll" | "valeriousCrestShard" | "blessedRosarium";
+  zone: ZoneId;
+  x: number;
+  z: number;
+  accentHex: number;
+}
+
+export const WORLD_RELIC_PEDESTALS: readonly WorldRelicPedestal[] = [
+  { key: "vaticanTornScroll", zone: "vatican_sanctuary", x: 8.2, z: -13.2, accentHex: 0xfacc15 },
+  { key: "valeriousCrestShard", zone: "transylvania_hub", x: -13.2, z: -13.8, accentHex: 0xf43f5e },
+  { key: "blessedRosarium", zone: "windmill_lab", x: -11.5, z: -15.5, accentHex: 0x38bdf8 }
+];
+
 // Vatican Sanctuary landmarks
 export const VATICAN_CONFESSION_POS = { x: -6.2, z: -10.0 };
 export const VATICAN_ALTAR_POS = { x: 0, z: -15.2 };

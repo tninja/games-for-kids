@@ -75,6 +75,7 @@ import {
   WINDMILL_SWITCH_2_POS,
   WALKABLE_SURFACES,
   WORLD_COLLIDERS,
+  WORLD_RELIC_PEDESTALS,
   ZONE_BOUNDS,
   getWalkableElevation
 } from "./world";
@@ -1875,6 +1876,7 @@ export {
   VAN_HELSING_MODEL_SLOTS,
   WALKABLE_SURFACES,
   WORLD_COLLIDERS,
+  WORLD_RELIC_PEDESTALS,
   ZONE_BOUNDS,
   VanHelsingAudio3D,
   VanHelsingModelLoader3D,

@@ -27,6 +27,7 @@ import {
   buildMarketStall,
   buildMrHydeRig,
   buildRooftopGargoyle,
+  buildSacredRelicPedestal,
   buildStagecoachRig,
   buildSupplyCrate,
   buildVampireBrideRig,
@@ -37,6 +38,7 @@ import {
   type ConfessionalBoothRig,
   type DraculaRig,
   type HydeRig,
+  type SacredRelicRig,
   type VampireBrideRig,
   type WerewolfRig
 } from "./models3d";
@@ -97,7 +99,8 @@ import {
   WINDMILL_SWITCH_1_POS,
   WINDMILL_SWITCH_2_POS,
   WALKABLE_SURFACES,
-  WORLD_COLLIDERS
+  WORLD_COLLIDERS,
+  WORLD_RELIC_PEDESTALS
 } from "./world";
 
 interface DebrisChunk {
@@ -222,6 +225,7 @@ export class VanHelsingRenderer3D {
   private muralShrineRing: THREE.Mesh | null = null;
   private ballroomGuestMeshes = new Map<string, THREE.Group>();
   private ballroomMirrorMeshes = new Map<string, THREE.Group>();
+  private relicVisuals = new Map<string, SacredRelicRig>();
   private grappleVisuals: { id: string; group: THREE.Group; ringMat: THREE.MeshBasicMaterial }[] = [];
   private grappleCable: THREE.Line;
   private lightningBolt: THREE.Line;
@@ -353,6 +357,7 @@ export class VanHelsingRenderer3D {
     this.buildPhase2Scenes();
     this.buildBudapestBallroomScene();
     this.buildPrologue1887Scene();
+    this.buildSacredRelicPedestals();
     this.scene.add(
       this.prologueGroup,
       this.parisGroup,
@@ -1840,6 +1845,22 @@ export class VanHelsingRenderer3D {
     this.budapestGroup.visible = false;
   }
 
+  private buildSacredRelicPedestals(): void {
+    const zoneGroups: Partial<Record<ZoneId, THREE.Group>> = {
+      vatican_sanctuary: this.vaticanGroup,
+      transylvania_hub: this.transylvaniaGroup,
+      windmill_lab: this.windmillGroup
+    };
+    for (const rel of WORLD_RELIC_PEDESTALS) {
+      const grp = zoneGroups[rel.zone];
+      if (!grp) continue;
+      const rig = buildSacredRelicPedestal(rel.key, rel.accentHex);
+      rig.group.position.set(rel.x, 0, rel.z);
+      grp.add(rig.group);
+      this.relicVisuals.set(rel.key, rig);
+    }
+  }
+
   private buildPrologue1887Scene(): void {
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.85 });
     const timberMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.82 });
@@ -2522,6 +2543,22 @@ export class VanHelsingRenderer3D {
       (this.muralShrineRing.material as THREE.MeshBasicMaterial).color.setHex(
         sim.muralAuraActive ? 0x4ade80 : 0xfacc15
       );
+    }
+
+    // Animate physical 3D Sacred Relic Pedestals (float, spin & hide beam once claimed!)
+    for (const rel of WORLD_RELIC_PEDESTALS) {
+      const rig = this.relicVisuals.get(rel.key);
+      if (!rig || rel.zone !== sim.zone) continue;
+      const unclaimed = !sim.relics[rel.key];
+      rig.relicMesh.visible = unclaimed;
+      rig.beam.visible = unclaimed;
+      rig.ring.visible = unclaimed;
+      rig.light.intensity = unclaimed ? 9.5 + Math.sin(sim.elapsed * 4.5) * 2.2 : 0;
+      if (unclaimed) {
+        rig.relicMesh.rotation.y += dt * 1.4;
+        rig.relicMesh.position.y = 2.05 + Math.sin(sim.elapsed * 3.0) * 0.14;
+        rig.ring.rotation.z -= dt * 1.8;
+      }
     }
 
     // 1887 Monochrome Burning Windmill rising roaring flames!

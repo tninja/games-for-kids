@@ -77,6 +77,7 @@ var __VanHelsing3DGame = (() => {
     WINDMILL_SWITCH_1_POS: () => WINDMILL_SWITCH_1_POS,
     WINDMILL_SWITCH_2_POS: () => WINDMILL_SWITCH_2_POS,
     WORLD_COLLIDERS: () => WORLD_COLLIDERS,
+    WORLD_RELIC_PEDESTALS: () => WORLD_RELIC_PEDESTALS,
     ZONE_BOUNDS: () => ZONE_BOUNDS,
     computeDualViewCameraPose: () => computeDualViewCameraPose,
     computeMirrorReflectionZ: () => computeMirrorReflectionZ,
@@ -39161,6 +39162,8 @@ void main() {
     promptCastleMural: { en: "Press E: Decipher Valerious 3-Ring Latin Mural (+25% Silver Aura)", zh: "\u6309 E\uFF1A\u7834\u8BD1\u74E6\u52D2\u91CC\u4E4C\u65AF\u4E09\u73AF\u58C1\u753B\uFF08\u6FC0\u6D3B +25% \u5723\u94F6\u589E\u5E45\uFF09" },
     promptBudapestExit: { en: "Press E: Escape via Canal to Valerious Ice Portal (Act IV)", zh: "\u6309 E\uFF1A\u4ECE\u8FD0\u6CB3\u7A81\u56F4\u524D\u5F80\u51B0\u955C\u4F20\u9001\u95E8\uFF08\u7B2C\u56DB\u5E55\uFF09" },
     promptPrologueEscape: { en: "Press E: Leap From Burning Windmill Rooftop -> 1888 Paris!", zh: "\u6309 E\uFF1A\u8DC3\u51FA\u71C3\u70E7\u98CE\u8F66\u5854\u9876 -> \u8FDB\u5165 1888 \u5DF4\u9ECE\uFF01" },
+    promptRelicPickup: { en: "Press E: Claim Sacred Relic ({relic}) [+35 Essence]", zh: "\u6309 E\uFF1A\u62FE\u53D6\u5723\u7269\uFF08{relic}\uFF09[+35 \u7CBE\u534E]" },
+    popRelicPickup: { en: "SACRED RELIC CLAIMED! +35 ESSENCE", zh: "\u5DF2\u62FE\u53D6\u5723\u7269\uFF01+35 \u7CBE\u534E" },
     objPrologueEscape: { en: "1887 BURNING WINDMILL! Climb the 3 spiral timber tiers (y=9m) or grapple [F] above the rising flames (Fire: {fire}m)!", zh: "1887 \u71C3\u70E7\u98CE\u8F66\u9003\u751F\uFF01\u6CBF\u4E09\u5C42\u87BA\u65CB\u6728\u9053\u6216\u7528\u6293\u94A9 [F] \u6500\u767B\u81F3 9 \u7C73\u5854\u9876\u9003\u79BB\u706B\u6D77\uFF08\u706B\u7EBF: {fire}\u7C73\uFF09\uFF01" },
     tipPrologue1887: { en: "TIP: Sprint up the West/North/East spiral ramps or press [F] to grapple directly between burning tiers before the flames reach your feet!", zh: "\u63D0\u793A\uFF1A\u6CBF\u897F-\u5317-\u4E1C\u87BA\u65CB\u659C\u5761\u51B2\u523A\uFF0C\u6216\u5BF9\u51C6\u9AD8\u5904\u951A\u70B9\u6309 [F] \u6293\u94A9\u98DE\u8DC3\u76F4\u4E0A\u5854\u9876\u9003\u751F\u53E3\uFF01" },
     wpPrologueEscapeLabel: { en: "WINDMILL ROOFTOP ESCAPE", zh: "\u71C3\u70E7\u98CE\u8F66\u5854\u9876\u9003\u751F\u53E3" },
@@ -41021,6 +41024,11 @@ void main() {
     { id: "paris_crate_3", x: -12.2, z: -1.8 },
     { id: "paris_crate_4", x: 12.2, z: -1.8 }
   ];
+  var WORLD_RELIC_PEDESTALS = [
+    { key: "vaticanTornScroll", zone: "vatican_sanctuary", x: 8.2, z: -13.2, accentHex: 16436245 },
+    { key: "valeriousCrestShard", zone: "transylvania_hub", x: -13.2, z: -13.8, accentHex: 16007006 },
+    { key: "blessedRosarium", zone: "windmill_lab", x: -11.5, z: -15.5, accentHex: 3718648 }
+  ];
   var VATICAN_CONFESSION_POS = { x: -6.2, z: -10 };
   var VATICAN_ALTAR_POS = { x: 0, z: -15.2 };
   var VATICAN_CARL_POS = { x: -4.8, z: 10.6 };
@@ -42318,6 +42326,13 @@ void main() {
       if (this.finisherTarget) {
         return trFmt(this.locale, "promptFinisher");
       }
+      for (const rel of WORLD_RELIC_PEDESTALS) {
+        if (rel.zone === this.zone && !this.relics[rel.key] && Math.hypot(this.x - rel.x, this.z - rel.z) <= 3.6) {
+          return trFmt(this.locale, "promptRelicPickup", {
+            relic: this.getRelicDisplayName(rel.key)
+          });
+        }
+      }
       if (this.zone === "prologue_1887") {
         if (this.y >= 7.8 && Math.hypot(this.x - PROLOGUE_ESCAPE_POS.x, this.z - PROLOGUE_ESCAPE_POS.z) <= 4.5) {
           return trFmt(this.locale, "promptPrologueEscape");
@@ -43125,19 +43140,33 @@ void main() {
         else this.phase = "explore";
       });
     }
-    claimRelic(key) {
+    getRelicDisplayName(key) {
+      if (key === "valeriousCrestShard") return trFmt(this.locale, "relicCrestName");
+      if (key === "blessedRosarium") return trFmt(this.locale, "relicRosariumName");
+      return trFmt(this.locale, "relicScrollName");
+    }
+    claimRelic(key, fromWorldPedestal = false) {
       if (this.relics[key]) {
         return false;
       }
       this.relics[key] = true;
-      let nameKey = "relicScrollName";
-      if (key === "valeriousCrestShard") nameKey = "relicCrestName";
-      else if (key === "blessedRosarium") nameKey = "relicRosariumName";
+      if (fromWorldPedestal) {
+        this.essence += 35;
+        this.bloomBoost = Math.max(this.bloomBoost, 0.85);
+        this.spawnImpact(this.x, this.y + 1.5, this.z, 4.5, 16436245);
+        this.spawnPopup(
+          this.x,
+          this.y + 2.5,
+          this.z,
+          trFmt(this.locale, "popRelicPickup"),
+          "#fde047"
+        );
+      }
       this.pushEvent("relic_found", this.x, this.y + 1.6, this.z);
       this.showToast(
         trFmt(this.locale, "toastRelicFound", {
           count: this.relicCount,
-          relic: trFmt(this.locale, nameKey)
+          relic: this.getRelicDisplayName(key)
         })
       );
       return true;
@@ -44945,6 +44974,12 @@ void main() {
       if (this.trySilverFinisher()) {
         return;
       }
+      for (const rel of WORLD_RELIC_PEDESTALS) {
+        if (rel.zone === this.zone && !this.relics[rel.key] && Math.hypot(this.x - rel.x, this.z - rel.z) <= 3.6) {
+          this.claimRelic(rel.key, true);
+          return;
+        }
+      }
       if (this.zone === "prologue_1887") {
         if (this.y >= 7.8 && Math.hypot(this.x - PROLOGUE_ESCAPE_POS.x, this.z - PROLOGUE_ESCAPE_POS.z) <= 4.5) {
           this.burningWindmill.escaped = true;
@@ -46110,6 +46145,21 @@ void main() {
       else if (t.kind === "lightning_coil") col = "#38bdf8";
       else if (t.kind === "supply_crate") col = "#4ade80";
       dot(t.x, t.z, col, t.kind.includes("boss") ? 4.6 : 3.2);
+    }
+    for (const rel of WORLD_RELIC_PEDESTALS) {
+      if (rel.zone !== sim.zone || sim.relics[rel.key]) continue;
+      const p = toRadar(rel.x, rel.z);
+      ctx.fillStyle = "#fde047";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(p.rx, p.ry - 5.2);
+      ctx.lineTo(p.rx + 4.4, p.ry);
+      ctx.lineTo(p.rx, p.ry + 5.2);
+      ctx.lineTo(p.rx - 4.4, p.ry);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
     if (sim.zone === "vatican_sanctuary") {
       dot(VATICAN_CONFESSION_POS.x, VATICAN_CONFESSION_POS.z, "#f59e0b", 3.5);
@@ -48829,6 +48879,78 @@ void main() {
     g.add(trunk, c1, c2, c3);
     return g;
   }
+  function buildSacredRelicPedestal(kind, accentHex) {
+    const group = new Group();
+    const stoneMat = new MeshStandardMaterial({ color: 4937059, roughness: 0.78 });
+    const goldMat = new MeshStandardMaterial({
+      color: 16436245,
+      emissive: 9584654,
+      emissiveIntensity: 0.35,
+      metalness: 0.88,
+      roughness: 0.22
+    });
+    const glowMat = new MeshStandardMaterial({
+      color: accentHex,
+      emissive: accentHex,
+      emissiveIntensity: 1.25,
+      roughness: 0.18,
+      metalness: 0.5
+    });
+    const plinthPts = [
+      new Vector2(0.76, 0),
+      new Vector2(0.68, 0.18),
+      new Vector2(0.46, 0.34),
+      new Vector2(0.42, 1.18),
+      new Vector2(0.66, 1.34),
+      new Vector2(0.72, 1.46)
+    ];
+    const plinth = new Mesh(new LatheGeometry(plinthPts, 14), stoneMat);
+    const trim = new Mesh(new TorusGeometry(0.68, 0.045, 8, 20), goldMat);
+    trim.rotation.x = Math.PI * 0.5;
+    trim.position.y = 1.42;
+    const relicMesh = new Group();
+    relicMesh.position.y = 2.05;
+    if (kind === "vaticanTornScroll") {
+      const roll = new Mesh(new CylinderGeometry(0.14, 0.14, 0.62, 12), glowMat);
+      roll.rotation.z = Math.PI * 0.36;
+      const seal = new Mesh(new OctahedronGeometry(0.16, 0), goldMat);
+      seal.position.set(0, 0, 0.15);
+      relicMesh.add(roll, seal);
+    } else if (kind === "valeriousCrestShard") {
+      const shield = new Mesh(new OctahedronGeometry(0.32, 0), glowMat);
+      shield.scale.set(0.85, 1.25, 0.35);
+      const halo = new Mesh(new TorusGeometry(0.38, 0.032, 6, 18), goldMat);
+      relicMesh.add(shield, halo);
+    } else {
+      const crossV = new Mesh(new BoxGeometry(0.1, 0.56, 0.08), glowMat);
+      const crossH = new Mesh(new BoxGeometry(0.36, 0.1, 0.08), glowMat);
+      crossH.position.y = 0.1;
+      const beads = new Mesh(new TorusGeometry(0.34, 0.03, 6, 18), goldMat);
+      relicMesh.add(crossV, crossH, beads);
+    }
+    const ring = new Mesh(
+      new TorusGeometry(0.58, 0.03, 6, 24),
+      new MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.78 })
+    );
+    ring.rotation.x = Math.PI * 0.5;
+    ring.position.y = 2.02;
+    const beam = new Mesh(
+      new CylinderGeometry(0.36, 0.52, 7.5, 14, 1, true),
+      new MeshBasicMaterial({
+        color: accentHex,
+        transparent: true,
+        opacity: 0.22,
+        side: DoubleSide,
+        blending: AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    beam.position.y = 4.6;
+    const light = new PointLight(accentHex, 9.5, 15, 1.4);
+    light.position.y = 2.3;
+    group.add(plinth, trim, relicMesh, ring, beam, light);
+    return { group, relicMesh, beam, ring, light };
+  }
 
   // van_helsing_game/ts/textures3d.ts
   function makeCanvas(w, h) {
@@ -50007,6 +50129,7 @@ void main() {
       this.muralShrineRing = null;
       this.ballroomGuestMeshes = /* @__PURE__ */ new Map();
       this.ballroomMirrorMeshes = /* @__PURE__ */ new Map();
+      this.relicVisuals = /* @__PURE__ */ new Map();
       this.grappleVisuals = [];
       this.debrisPool = [];
       this.rainRipples = [];
@@ -50118,6 +50241,7 @@ void main() {
       this.buildPhase2Scenes();
       this.buildBudapestBallroomScene();
       this.buildPrologue1887Scene();
+      this.buildSacredRelicPedestals();
       this.scene.add(
         this.prologueGroup,
         this.parisGroup,
@@ -51437,6 +51561,21 @@ void main() {
       this.budapestGroup.add(this.buildArchGate(3718648, BUDAPEST_EXIT_POS.x, BUDAPEST_EXIT_POS.z));
       this.budapestGroup.visible = false;
     }
+    buildSacredRelicPedestals() {
+      const zoneGroups = {
+        vatican_sanctuary: this.vaticanGroup,
+        transylvania_hub: this.transylvaniaGroup,
+        windmill_lab: this.windmillGroup
+      };
+      for (const rel of WORLD_RELIC_PEDESTALS) {
+        const grp = zoneGroups[rel.zone];
+        if (!grp) continue;
+        const rig = buildSacredRelicPedestal(rel.key, rel.accentHex);
+        rig.group.position.set(rel.x, 0, rel.z);
+        grp.add(rig.group);
+        this.relicVisuals.set(rel.key, rig);
+      }
+    }
     buildPrologue1887Scene() {
       const stoneMat = new MeshStandardMaterial({ color: 4937059, roughness: 0.85 });
       const timberMat = new MeshStandardMaterial({ color: 6044708, roughness: 0.82 });
@@ -52026,6 +52165,20 @@ void main() {
         this.muralShrineRing.material.color.setHex(
           sim.muralAuraActive ? 4906624 : 16436245
         );
+      }
+      for (const rel of WORLD_RELIC_PEDESTALS) {
+        const rig = this.relicVisuals.get(rel.key);
+        if (!rig || rel.zone !== sim.zone) continue;
+        const unclaimed = !sim.relics[rel.key];
+        rig.relicMesh.visible = unclaimed;
+        rig.beam.visible = unclaimed;
+        rig.ring.visible = unclaimed;
+        rig.light.intensity = unclaimed ? 9.5 + Math.sin(sim.elapsed * 4.5) * 2.2 : 0;
+        if (unclaimed) {
+          rig.relicMesh.rotation.y += dt * 1.4;
+          rig.relicMesh.position.y = 2.05 + Math.sin(sim.elapsed * 3) * 0.14;
+          rig.ring.rotation.z -= dt * 1.8;
+        }
       }
       if (sim.zone === "prologue_1887" && this.prologueFirePlane) {
         this.prologueFirePlane.position.y = sim.burningWindmill.fireY;

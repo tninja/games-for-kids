@@ -14,7 +14,8 @@ import {
   WEAPON_RACKS,
   WINDMILL_EXIT_POS,
   WINDMILL_SWITCH_1_POS,
-  WINDMILL_SWITCH_2_POS
+  WINDMILL_SWITCH_2_POS,
+  WORLD_RELIC_PEDESTALS
 } from "./world";
 
 export function drawHudOverlay(
@@ -526,6 +527,23 @@ function drawMiniRadar(
     else if (t.kind === "lightning_coil") col = "#38bdf8";
     else if (t.kind === "supply_crate") col = "#4ade80";
     dot(t.x, t.z, col, t.kind.includes("boss") ? 4.6 : 3.2);
+  }
+
+  // Unclaimed physical 3D Sacred Relic Pedestals (shimmering gold diamond on radar!)
+  for (const rel of WORLD_RELIC_PEDESTALS) {
+    if (rel.zone !== sim.zone || sim.relics[rel.key]) continue;
+    const p = toRadar(rel.x, rel.z);
+    ctx.fillStyle = "#fde047";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(p.rx, p.ry - 5.2);
+    ctx.lineTo(p.rx + 4.4, p.ry);
+    ctx.lineTo(p.rx, p.ry + 5.2);
+    ctx.lineTo(p.rx - 4.4, p.ry);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   }
 
   // Zone landmarks

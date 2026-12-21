@@ -113,6 +113,7 @@ import {
   WINDMILL_MONSTER_POS,
   WINDMILL_SWITCH_1_POS,
   WINDMILL_SWITCH_2_POS,
+  WORLD_RELIC_PEDESTALS,
   ZONE_BOUNDS,
   getWalkableElevation,
   resolveCircleWorldCollision
@@ -888,6 +889,18 @@ export class VanHelsingSimulation {
 
     if (this.finisherTarget) {
       return trFmt(this.locale, "promptFinisher");
+    }
+
+    for (const rel of WORLD_RELIC_PEDESTALS) {
+      if (
+        rel.zone === this.zone &&
+        !this.relics[rel.key] &&
+        Math.hypot(this.x - rel.x, this.z - rel.z) <= 3.6
+      ) {
+        return trFmt(this.locale, "promptRelicPickup", {
+          relic: this.getRelicDisplayName(rel.key)
+        });
+      }
     }
 
     if (this.zone === "prologue_1887") {
@@ -1761,19 +1774,34 @@ export class VanHelsingSimulation {
     });
   }
 
-  claimRelic(key: keyof RelicFlags): boolean {
+  getRelicDisplayName(key: keyof RelicFlags): string {
+    if (key === "valeriousCrestShard") return trFmt(this.locale, "relicCrestName");
+    if (key === "blessedRosarium") return trFmt(this.locale, "relicRosariumName");
+    return trFmt(this.locale, "relicScrollName");
+  }
+
+  claimRelic(key: keyof RelicFlags, fromWorldPedestal = false): boolean {
     if (this.relics[key]) {
       return false;
     }
     this.relics[key] = true;
-    let nameKey: "relicScrollName" | "relicCrestName" | "relicRosariumName" = "relicScrollName";
-    if (key === "valeriousCrestShard") nameKey = "relicCrestName";
-    else if (key === "blessedRosarium") nameKey = "relicRosariumName";
+    if (fromWorldPedestal) {
+      this.essence += 35;
+      this.bloomBoost = Math.max(this.bloomBoost, 0.85);
+      this.spawnImpact(this.x, this.y + 1.5, this.z, 4.5, 0xfacc15);
+      this.spawnPopup(
+        this.x,
+        this.y + 2.5,
+        this.z,
+        trFmt(this.locale, "popRelicPickup"),
+        "#fde047"
+      );
+    }
     this.pushEvent("relic_found", this.x, this.y + 1.6, this.z);
     this.showToast(
       trFmt(this.locale, "toastRelicFound", {
         count: this.relicCount,
-        relic: trFmt(this.locale, nameKey)
+        relic: this.getRelicDisplayName(key)
       })
     );
     return true;
@@ -3847,6 +3875,16 @@ export class VanHelsingSimulation {
   private handleInteract(): void {
     if (this.trySilverFinisher()) {
       return;
+    }
+    for (const rel of WORLD_RELIC_PEDESTALS) {
+      if (
+        rel.zone === this.zone &&
+        !this.relics[rel.key] &&
+        Math.hypot(this.x - rel.x, this.z - rel.z) <= 3.6
+      ) {
+        this.claimRelic(rel.key, true);
+        return;
+      }
     }
     if (this.zone === "prologue_1887") {
       if (

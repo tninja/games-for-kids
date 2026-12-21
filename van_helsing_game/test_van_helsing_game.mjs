@@ -48,6 +48,7 @@ const {
   VILLAGE_NORTH_GATE_POS,
   VAN_HELSING_MODEL_SLOTS,
   WALKABLE_SURFACES,
+  WORLD_RELIC_PEDESTALS,
   WEAPON_RACKS,
   WINDMILL_EXIT_POS,
   WINDMILL_SWITCH_1_POS,
@@ -1670,4 +1671,43 @@ function advanceAllDialogue(sim) {
   console.log("PASS 22: Playable 1887 B&W Burning Windmill 3-tier escape, Silver-Ash dissolve VFX & docs/index.html V2 card");
 }
 
-console.log("All 22 Van Helsing Complete V2 Overhaul test suites passed!");
+// Suite 23: Physical 3D Collectible Sacred Relic Pedestals (Vatican, Transylvania, Windmill) + Bonus Essence + True Ending Unlock
+{
+  assert.equal(WORLD_RELIC_PEDESTALS.length, 3, "Must place all 3 physical 3D Sacred Relic pedestals in the world");
+  const sim = new VanHelsingSimulation();
+  const renderer = new VanHelsingRenderer3D(null);
+
+  // 1) Claim Torn Valerious Scroll physically from Vatican Archive Pedestal
+  sim.enterVaticanSanctuary(false);
+  const pScroll = WORLD_RELIC_PEDESTALS.find((r) => r.key === "vaticanTornScroll");
+  sim.x = pScroll.x;
+  sim.z = pScroll.z + 1.0;
+  assert.ok(sim.interactionPrompt && sim.interactionPrompt.includes("+35 Essence"), "Approaching 3D relic pedestal must show pickup prompt");
+  const e0 = sim.essence;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.relics.vaticanTornScroll, true, "Interacting with Vatican 3D pedestal must claim Torn Scroll");
+  assert.equal(sim.essence, e0 + 35, "Physical 3D relic discovery must award +35 bonus Essence");
+  renderer.render(sim, 0.016);
+
+  // 2) Claim Valerious Crest Shard physically in Transylvania Village
+  sim.enterTransylvaniaHub(false);
+  const pCrest = WORLD_RELIC_PEDESTALS.find((r) => r.key === "valeriousCrestShard");
+  sim.x = pCrest.x;
+  sim.z = pCrest.z + 1.0;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.relics.valeriousCrestShard, true);
+  renderer.render(sim, 0.016);
+
+  // 3) Claim Blessed Rosarium physically in Frankenstein Windmill Lab
+  sim.enterWindmillLab(false);
+  const pRos = WORLD_RELIC_PEDESTALS.find((r) => r.key === "blessedRosarium");
+  sim.x = pRos.x;
+  sim.z = pRos.z + 1.0;
+  sim.step(0.02, { interact: true });
+  assert.equal(sim.relics.blessedRosarium, true);
+  assert.equal(sim.relicCount, 3, "Exploring all 3 physical 3D pedestals must reach 3/3 Sacred Relics for True Ending");
+  renderer.render(sim, 0.016);
+  console.log("PASS 23: Physical 3D collectible Sacred Relic pedestals (Vatican, Village, Windmill), radar & +35 Essence");
+}
+
+console.log("All 23 Van Helsing Complete V2 Overhaul test suites passed!");

@@ -1793,3 +1793,97 @@ export function buildCarpathianPine(scale = 1.0): THREE.Group {
   g.add(trunk, c1, c2, c3);
   return g;
 }
+
+export interface SacredRelicRig {
+  group: THREE.Group;
+  relicMesh: THREE.Group;
+  beam: THREE.Mesh;
+  ring: THREE.Mesh;
+  light: THREE.PointLight;
+}
+
+/**
+ * Sculpted Gothic Stone Pedestal + Levitating Golden Sacred Relic + Vertical Sanctuary Light Beam!
+ */
+export function buildSacredRelicPedestal(
+  kind: "vaticanTornScroll" | "valeriousCrestShard" | "blessedRosarium",
+  accentHex: number
+): SacredRelicRig {
+  const group = new THREE.Group();
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.78 });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15,
+    emissive: 0x92400e,
+    emissiveIntensity: 0.35,
+    metalness: 0.88,
+    roughness: 0.22
+  });
+  const glowMat = new THREE.MeshStandardMaterial({
+    color: accentHex,
+    emissive: accentHex,
+    emissiveIntensity: 1.25,
+    roughness: 0.18,
+    metalness: 0.5
+  });
+
+  // Fluted gothic plinth via LatheGeometry
+  const plinthPts = [
+    new THREE.Vector2(0.76, 0.0),
+    new THREE.Vector2(0.68, 0.18),
+    new THREE.Vector2(0.46, 0.34),
+    new THREE.Vector2(0.42, 1.18),
+    new THREE.Vector2(0.66, 1.34),
+    new THREE.Vector2(0.72, 1.46)
+  ];
+  const plinth = new THREE.Mesh(new THREE.LatheGeometry(plinthPts, 14), stoneMat);
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.045, 8, 20), goldMat);
+  trim.rotation.x = Math.PI * 0.5;
+  trim.position.y = 1.42;
+
+  const relicMesh = new THREE.Group();
+  relicMesh.position.y = 2.05;
+  if (kind === "vaticanTornScroll") {
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.62, 12), glowMat);
+    roll.rotation.z = Math.PI * 0.36;
+    const seal = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), goldMat);
+    seal.position.set(0, 0, 0.15);
+    relicMesh.add(roll, seal);
+  } else if (kind === "valeriousCrestShard") {
+    const shield = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), glowMat);
+    shield.scale.set(0.85, 1.25, 0.35);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.032, 6, 18), goldMat);
+    relicMesh.add(shield, halo);
+  } else {
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.56, 0.08), glowMat);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.08), glowMat);
+    crossH.position.y = 0.1;
+    const beads = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 6, 18), goldMat);
+    relicMesh.add(crossV, crossH, beads);
+  }
+
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.58, 0.03, 6, 24),
+    new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.78 })
+  );
+  ring.rotation.x = Math.PI * 0.5;
+  ring.position.y = 2.02;
+
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.36, 0.52, 7.5, 14, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: accentHex,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  beam.position.y = 4.6;
+
+  const light = new THREE.PointLight(accentHex, 9.5, 15, 1.4);
+  light.position.y = 2.3;
+
+  group.add(plinth, trim, relicMesh, ring, beam, light);
+  return { group, relicMesh, beam, ring, light };
+}
