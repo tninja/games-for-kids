@@ -4,6 +4,7 @@ import catalog from "../../docs/ddia_game/catalog.json";
 // Only the local bilingual edition with matching anchors can be linked reliably.
 // Never mount book markup, styles, URLs or scripts in the game document.
 const chapterFile = /^OEBPS\/ch(\d\d)(?:_split_\d{3})?\.xhtml$/;
+const prefaceFile = /^OEBPS\/preface01\.xhtml$/;
 const illustration = /^OEBPS\/Images\/[\w.-]+\.png$/;
 const allowed = new Set(
   "p ul ol li dl dt dd em strong blockquote code pre sub sup br table tr td th caption h1 h2 h3 h5 h6 figure".split(
@@ -16,7 +17,7 @@ export function openBook(bytes: ArrayBuffer) {
   let total = 0;
   const files = unzipSync(new Uint8Array(bytes), {
     filter(file) {
-      if (!chapterFile.test(file.name) && !illustration.test(file.name)) return false;
+      if (!chapterFile.test(file.name) && !prefaceFile.test(file.name) && !illustration.test(file.name)) return false;
       total += file.originalSize;
       if (total > 40000000) throw new Error("Unexpected book size");
       return true;
@@ -25,7 +26,7 @@ export function openBook(bytes: ArrayBuffer) {
   const sections = new Map<string, Element[]>();
   const parser = new DOMParser();
   for (const path of Object.keys(files).sort()) {
-    const chapter = chapterFile.exec(path)?.[1];
+    const chapter = prefaceFile.test(path) ? "0" : chapterFile.exec(path)?.[1];
     if (!chapter) continue;
     const source = strFromU8(files[path]);
     if (/<!DOCTYPE/i.test(source)) throw new Error("Unexpected declaration");

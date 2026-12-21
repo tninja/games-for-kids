@@ -2,7 +2,12 @@ const prefix = "ddia:" + self.registration.scope + ":";
 const name = prefix + "BUILD_ID";
 const files = ASSET_LIST;
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(name).then((cache) => cache.addAll(files)));
+  event.waitUntil(
+    caches
+      .open(name)
+      .then((cache) => cache.addAll(files))
+      .then(() => self.skipWaiting()),
+  );
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(

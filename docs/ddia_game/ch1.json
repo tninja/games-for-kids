@@ -1,0 +1,564 @@
+{
+  "preface": {
+    "tag": ["Prologue · Preface", "启航序幕 · 序言"],
+    "title": ["Which database should you choose? “It depends.”", "该选哪一种数据库？答案是：“取决于具体情况。”"],
+    "thesis": [
+      "Tools come and go, but underlying principles endure. This voyage explores how data systems combine five core building blocks—databases, caches, search indexes, stream processing, and batch processing—and why every architecture is a trade-off.",
+      "工具层出不穷，底层原理历久弥新。这场航行将带你在实战中组合五类数据构件——数据库、缓存、搜索索引、流处理与批处理——并亲手验证：架构没有银弹，只有权衡。"
+    ],
+    "newIn2e": [
+      "Second Edition (2026) highlights: AI/ML data infrastructure (vector indexes, DataFrames, training pipelines), cloud-native architectures on object storage, sync engines & local-first software, durable execution workflows, formal/randomized testing, GraphQL, and privacy laws like GDPR.",
+      "第二版（2026 正式版）新增重点：面向 AI/ML 的数据基础设施（向量索引、DataFrame、训练数据管道）、基于对象存储的云原生架构、同步引擎与本地优先软件、持久化工作流、形式化与随机化测试、GraphQL 及 GDPR 等隐私法规。"
+    ],
+    "blocks": [
+      ["Databases", "数据库", "Store data so it can be found again", "持久化存储数据，便于日后查找"],
+      ["Caches", "缓存", "Remember expensive results to speed up reads", "缓存昂贵计算结果以加速读取"],
+      ["Search indexes", "搜索索引", "Filter and search records by keyword", "按关键词检索与筛选记录"],
+      ["Stream processing", "流处理", "React to events as soon as they occur", "在事件发生时实时响应处理"],
+      ["Batch processing", "批处理", "Periodically crunch accumulated datasets", "定期汇总处理大量累积数据"]
+    ],
+    "dismiss": ["Hide prologue", "收起序幕"],
+    "reopen": ["Preface prologue", "重看序言序幕"],
+    "guideTitle": ["Preface · Trade-Offs and Second Edition Scope", "序言 · 权衡之道与第二版新增内容"],
+    "guideNote": [
+      "No separate Part I divider precedes Chapter 1 in the second edition. Start here for the book’s guiding philosophy, then open Chapter 1 at Ledger Cove.",
+      "正式第二版在第 1 章前没有独立的“第一部分”导言页。序言奠定了全书“原理优先、以权衡为中心”的视角，随后直接进入第 1 章账簿湾。"
+    ],
+    "warmupTitle": ["Quick Warm-Up · Pick the Right Answer", "启航小测 · 选出你的判断"]
+  },
+  "harbor": {
+    "tag": ["Chapter 1 · Ledger Cove", "第 1 章 · 账簿湾"],
+    "title": ["Plan Ledger Cove’s Architecture", "规划账簿湾的数据架构"],
+    "doneTitle": ["Ledger Cove Ready for Trade Fair", "账簿湾已通过商贸节演练"],
+    "brief": [
+      "Your harbor begins with a single counting house. Growing trade brings monthly reports, festival spikes, five independent guilds, and merchant privacy requests. Balance all four trade-offs in the workbench.",
+      "你的港口从一本总账起步。贸易增长同时带来了月报扫描、节庆流量波峰、五支独立船队与商船隐私删除请求。进入工作台，依次完成四项架构权衡并部署到账簿湾。"
+    ],
+    "doneBrief": [
+      "All four trade-offs are deployed and verified together under Trade Fair Day load. Ledger Cove’s backlog is clearing—set sail for Replication Isle (Chapter 6) whenever you are ready.",
+      "四项架构权衡均已部署并通过商贸节综合演练，账簿湾积压正在快速清空。随时可以扬帆驶向第 6 章复制岛，或回到工作台尝试其他取舍。"
+    ],
+    "clue": [
+      "Tap each harbor district to inspect how your deployed architecture handles checkouts, analytics, cloud scaling, guild services, and privacy audits.",
+      "点击港口各处建筑，查看你当前部署的架构如何应对收银结账、报表分析、云端扩缩、多团队协作与隐私审计。"
+    ],
+    "economy": [
+      "2 orders arrive each second. Ledger Cove clears 1/s at baseline, +1/s for each deployed mission (4 total), and +1/s after passing Trade Fair Day (up to 6/s).",
+      "每秒到港 2 单。账簿湾初始每秒处理 1 单，每部署一项任务提升 1 单/秒（共 4 项），通过章末商贸节演练后再提升 1 单/秒（最高 6 单/秒）。"
+    ],
+    "openWorkbench": ["Open architecture workbench", "进入架构工作台"],
+    "enterHarbor": ["Inspect Ledger Cove harbor", "进入账簿湾港口"],
+    "sailTo6": ["Sail to Replication Isle (Ch. 6)", "驶向复制岛（第 6 章）"],
+    "sailTo1": ["Sail back to Ledger Cove (Ch. 1)", "返回账簿湾（第 1 章）"],
+    "sailingTo1": ["Returning to Ledger Cove…", "正在驶回账簿湾…"],
+    "roles": {
+      "front": [
+        "Merchant Ships · Frontend",
+        "商船与柜台 · 前端",
+        "Stateless web and mobile clients submit checkout orders and view results. Each client manages only one merchant’s session; shared state lives in backend data infrastructure.",
+        "商船和柜台相当于前端（Frontend），无状态后端处理完请求就会忘掉上下文，跨请求共享的数据必须存放在后端数据基础设施中。"
+      ],
+      "oltp": [
+        "Counting House · System of Record",
+        "主账房 · 记录系统（OLTP）",
+        "Authoritative source of truth for live point queries and order writes. Heavy analytical scans here block merchant checkouts.",
+        "权威事实来源（System of Record），专精低延迟单笔点查与写入。若直接在这里跑大表月报扫描，会拖慢所有收银结账。"
+      ],
+      "olap": [
+        "Analytics Pier · Warehouse & Lake",
+        "分析码头 · 数仓与数据湖",
+        "Read-only derived copies fed via ETL or streams. Separates BI reporting and raw ML feature files from live checkout traffic.",
+        "通过 ETL 或事件流生成的只读派生副本，把商业智能报表与机器学习原始数据从实时收银路径中隔离开。"
+      ],
+      "cloud": [
+        "Cloud Beacon · Hosting & Compute",
+        "云端灯塔 · 托管与存算分离",
+        "Controls whether Ledger Cove buys fixed local hardware or uses elastic cloud-native object storage with disaggregated compute and FinOps quotas.",
+        "决定账簿湾是自购固定硬件还是采用存算分离的云原生对象存储，并用 FinOps 配额防住突发账单与限额故障。"
+      ],
+      "audit": [
+        "Guild & Audit Hall · Services & GDPR",
+        "公会与审计署 · 服务边界与合规",
+        "Tracks how independent guilds avoid shared-database coupling, diagnose distributed timeouts with tracing, and honor Right-to-Erasure across every derived copy.",
+        "统筹多团队独立服务的边界与链路追踪，并在收到“被遗忘权”删除请求时审计所有派生副本、不可变日志与备份。"
+      ]
+    }
+  },
+  "tabs": {
+    "analytics": ["1. OLTP / OLAP", "1. 操作与分析"],
+    "cloud": ["2. Cloud / Self-Host", "2. 云与自托管"],
+    "distributed": ["3. Single / Dist.", "3. 单机与分布"],
+    "compliance": ["4. Law & Society", "4. 法律与社会"],
+    "synthesis": ["★ Trade Fair", "★ 商贸节演练"]
+  },
+  "common": {
+    "workbenchTitle": ["Chapter 1 · Ledger Cove Architecture Workbench", "第 1 章 · 账簿湾架构工作台"],
+    "checkpointTitle": ["Concept Checkpoints", "关键概念核验"],
+    "checkpointDone": ["Verified", "已核验"],
+    "checkpointTodo": ["Answer required before deploying", "部署前须先完成核验"],
+    "checkpointRight": ["Correct — recorded for this mission.", "判断正确，已记入本关核验。"],
+    "ch6QuizTitle": ["Replication Concept Check", "复制核心概念互动自测"],
+    "ch6QuizHint": ["Choose an answer to get immediate right/wrong feedback.", "点击选项立即查看对错判定与解析。"],
+    "correctBadge": ["Correct", "回答正确"],
+    "wrongBadge": ["Not quite — try again", "判断有误 — 可再试试"],
+    "decisionRight": ["Sound trade-off", "合理权衡"],
+    "decisionWrong": ["Risky pitfall", "存在隐患"],
+    "step1": ["1. Answer concepts", "1. 核验概念"],
+    "step2": ["2. Tune architecture", "2. 调优架构"],
+    "step3": ["3. Deploy to harbor", "3. 部署到港口"],
+    "nextStepTag": ["Next step", "下一步引导"],
+    "jumpNext": ["Show me ↓", "带我去这里 ↓"],
+    "pointerAnswer": ["Pick an answer ↓", "点击下方作答 ↓"],
+    "pointerTune": ["Adjust here ↓", "下一步调这里 ↓"],
+    "pointerDeploy": ["Click to deploy ↓", "点这里部署 ↓"],
+    "pointerCertify": ["Click to certify ↓", "点这里认证通关 ↓"],
+    "pointerTab": ["Finish this mission ↓", "先完成此关 ↓"],
+    "guideAnswer": ["Answer the highlighted concept question below (remaining: {n}).", "请先作答下方高亮的概念核验题（还差 {n} 题）。"],
+    "guideTune": ["Checkpoints done! Now adjust the highlighted architecture option on the right until all metrics turn green →", "概念核验已完成！请点击右侧高亮的架构选项或开关，直到全部指标变绿 →"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Ledger Cove” button to finish this mission and move on →", "全部达标！请点击右侧高亮的「部署到账簿湾」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Return to Ledger Cove” to sail back and deploy →", "指标已达标！请点击右侧「返回账簿湾后即可部署」驶回 1 号岛 →"],
+    "guideSynthNeed": ["Deploy the highlighted mission tab first so all 4 subsystems can be tested together ↓", "请先点击高亮的任务标签完成并部署，集齐 4 个子系统后再做商贸节演练 ↓"],
+    "guideSynthReady": ["All 4 subsystems passed! Click the highlighted “Certify Ledger Cove” button to complete Chapter 1 →", "4 个子系统全部通过综合压测！点击右侧高亮按钮认证第 1 章通关 →"],
+    "guideSynthDone": ["Chapter 1 is certified! Click “Sail to Replication Isle” to continue to Chapter 6 →", "第 1 章已认证通关！点击右侧「驶向复制岛」继续挑战第 6 章 →"],
+    "rerunSim": ["Re-run simulation", "重新模拟"],
+    "runSim": ["Run 1,000-trial simulation", "运行 1,000 次确定性模拟"],
+    "deployMission": ["Deploy to Ledger Cove", "部署到账簿湾"],
+    "deployedBadge": ["Deployed", "已部署"],
+    "returnToDeploy": ["Return to Ledger Cove to deploy", "返回账簿湾后即可部署"],
+    "completeCheckpoints": ["Complete the concept checkpoints above to unlock deployment.", "先完成上方的概念核验题，再部署到账簿湾。"],
+    "passMission": ["All targets met. Deploy this design to update Ledger Cove and master its topics.", "各项指标已达标！部署后将更新账簿湾并标记对应主题为已掌握。"],
+    "previewMission": ["All targets met. Sail back to Ledger Cove to deploy it.", "指标已达标，航行返回账簿湾后即可部署。"],
+    "compareEmpty": ["Adjust the controls to compare configurations side by side.", "调整右侧参数并比较不同架构方案的量化权衡。"],
+    "mappedTopics": ["Mapped leaf topics", "关联末级主题"],
+    "sourceBack": ["Chapter 1 · Field Guide", "第 1 章 · 返回目录"],
+    "modelTitle": ["Model assumptions (simulated)", "模型假设（游戏模拟参数）"],
+    "configCol": ["Configuration", "配置方案"],
+    "statusPass": ["PASS", "达标"],
+    "statusFail": ["MISS", "未达标"],
+    "low": ["Low", "低"],
+    "medium": ["Medium", "中"],
+    "high": ["High", "高"],
+    "yes": ["Ready", "满足"],
+    "no": ["Blocked", "受阻"],
+    "cleared": ["Erased", "已清除"],
+    "lingering": ["Retained", "残留"]
+  },
+  "checkpoints": {
+    "cp_pref_search": [
+      "Building Blocks: Merchants want to search 1 million manifests by cargo keyword and filter by origin port. Which building block is built specifically for this?",
+      "数据构件识别：商人想按货物关键词和出发港筛选 100 万份货单，哪类标准构件专为此设计？",
+      "A batch processing job run once a month",
+      "每月跑一次的批处理作业",
+      "A search index",
+      "搜索索引（Search index）",
+      "Batch processing crunches accumulated data periodically; interactive keyword filtering needs an index.",
+      "批处理适合定期离线汇总大量数据，实时按关键词检索需要专门的搜索索引。",
+      "Correct! Search indexes let users search by keyword or filter records in flexible ways.",
+      "正确！搜索索引专用于按关键词检索和多种条件筛选数据。"
+    ],
+    "cp_pref_tradeoff": [
+      "Preface Philosophy: Why does DDIA answer “Which database should I use?” with “It depends”?",
+      "序言核心思想：为什么本书对“该选哪种数据库？”的简短回答总是“取决于具体情况（It depends）”？",
+      "Because different data systems make different trade-offs, and no single approach fits every workload",
+      "因为不同数据系统做出不同权衡，没有任何一种方案适合所有场景",
+      "Because only the newest database technology is worth using",
+      "因为只有最新发布的数据库技术才值得使用",
+      "Exactly! Understanding enduring principles lets you weigh pros and cons for your specific workload.",
+      "正确！理解历久弥新的底层原理，才能针对具体业务负载评估利弊与取舍。",
+      "DDIA explicitly warns against chasing shiny new tools blindly; many foundational ideas are decades old.",
+      "本书特别提醒不要盲目追新，许多强大的底层原理源自数十年前的研究与实践。"
+    ],
+    "cp_backend": [
+      "Sidebar (Frontends & Backends): A stateless backend forgets each HTTP request once it replies. Where must shared merchant orders live between requests?",
+      "侧栏（前端与后端）：无状态后端处理完一次 HTTP 请求后会忘掉上下文。跨请求共享的订单状态应该存放在哪里？",
+      "Inside the stateless backend’s process memory",
+      "存在无状态后端进程的内存里",
+      "In backend data infrastructure (databases, caches, logs) or client storage",
+      "存在后端数据基础设施（数据库、缓存、日志）或客户端本地",
+      "Stateless application processes can restart or load-balance freely, so in-memory state would disappear.",
+      "无状态应用进程随时可能重启或切换到另一台实例，进程内存里的状态会丢失。",
+      "Correct. Separating stateless request handlers from shared data infrastructure lets you scale them independently.",
+      "正确。把无状态请求处理与共享数据基础设施分离，才能分别扩展并跨请求保存状态。"
+    ],
+    "cp_derived": [
+      "Systems of Record vs Derived Data: The analytics warehouse shows 412 tea crates, while the operational checkout ledger shows 415. Which value is authoritative?",
+      "记录系统与派生数据：分析数仓显示卖出 412 箱茶，而收银主账房记录为 415 箱。哪一份才是权威事实来源？",
+      "The operational checkout ledger (System of Record)",
+      "收银主账房（记录系统 / System of Record）",
+      "The analytics warehouse because it aggregates more tables",
+      "分析数仓，因为它汇总了更多表",
+      "Exactly. Derived systems like warehouses, caches, and indexes can be rebuilt from the canonical System of Record.",
+      "正确。数仓、缓存、索引都属于派生数据，丢失或不一致时应以规范的记录系统为准并重建。",
+      "A warehouse is a derived read-only copy that may lag behind ETL updates; by definition, the System of Record is canonical.",
+      "数仓只是经过 ETL 同步的只读派生副本，可能存在延迟；依定义，记录系统才是权威版本。"
+    ],
+    "cp_cloud_when": [
+      "Cloud vs Self-Hosting (Fig. 1-2): When is self-hosting on your own hardware often cheaper than renting managed cloud services?",
+      "云托管与自托管（图 1-2）：在什么条件下，自购硬件并自托管往往比租用托管云服务更划算？",
+      "When your team already knows how to operate the system and workload is steady/predictable",
+      "团队已具备运维经验，且系统负载长期稳定、可预测",
+      "When traffic is quiet all week except for 10× festival spikes",
+      "平时几乎空闲，只有节庆时才出现 10 倍流量波峰",
+      "Right. Predictable capacity lets owned hardware stay well utilized without paying cloud service margins.",
+      "正确。稳定负载能让自购硬件保持高利用率，无需为托管服务的溢价买单。",
+      "Highly spiky workloads leave owned peak hardware idle most of the time—that is where elastic cloud billing shines.",
+      "剧烈波动的负载会让按峰值采购的自有硬件长期闲置，这恰恰是云按量弹性的优势场景。"
+    ],
+    "cp_storage_compute": [
+      "Cloud Native & Storage-Compute Disaggregation: Why do modern cloud-native databases (like Snowflake or Aurora) avoid building solely on virtual block devices (e.g., EBS)?",
+      "云原生与存算分离：为何现代云原生数据库（如 Snowflake、Aurora）通常避免仅基于虚拟块设备（如 EBS）构建？",
+      "Virtual disks cannot be detached from a VM",
+      "虚拟磁盘无法从虚拟机上分离",
+      "Every 4 KiB block I/O becomes a network call sensitive to glitches, whereas object storage enables disaggregated durable scaling",
+      "虚拟块设备每次 4 KiB I/O 都是对抖动敏感的网络调用，而专用存储/对象存储能实现更高效的存算分离与持久扩展",
+      "Virtual block devices actually can be detached and reattached across VMs; the real issue is block-emulation network overhead.",
+      "虚拟块设备本身支持跨实例挂载与分离；真正的痛点在于块模拟层的网络开销与抖动敏感性。",
+      "Correct. Cloud-native systems layer on durable object storage or dedicated storage tiers so compute can scale independently.",
+      "正确。云原生系统构建在对象存储或专用存储层之上，让计算节点可以独立弹性伸缩且规避块模拟开销。"
+    ],
+    "cp_single_fast": [
+      "Single-Node vs Distributed: Why can a single-node engine (like DuckDB or SQLite) sometimes beat a 100-core distributed cluster?",
+      "单节点与分布式：为什么在某些工作负载下，单机引擎（如 DuckDB、SQLite）反而能跑赢上百核的分布式集群？",
+      "Because single-node engines ignore durability",
+      "因为单机引擎不做数据持久化",
+      "Because in-process calls avoid network latency, serialization, and cross-node coordination overhead",
+      "因为进程内调用避免了跨机网络延迟、序列化与分布式协调开销",
+      "Single-node databases like SQLite are fully durable; the speedup comes from keeping data and compute in one machine.",
+      "SQLite 等单机数据库同样支持严格持久化；真正快在把数据与计算留在同一进程内。",
+      "Exactly. Add machines only when capacity, availability, geography, or organization boundaries justify network failure complexity.",
+      "正确。只有当容量、容灾、地域或组织边界确实需要时，才值得引入分布式系统的部分失效复杂度。"
+    ],
+    "cp_hpc_cloud": [
+      "Cloud Computing vs Supercomputing (HPC): When one node crashes during work, how does an HPC supercomputer typically differ from a cloud online service?",
+      "云计算与超级计算（HPC）：当某个节点宕机时，超算与云端在线服务的典型应对方式有何不同？",
+      "HPC often stops the batch job, repairs the node, and restarts from a checkpoint; cloud services isolate the fault to stay online",
+      "超算常暂停整个作业、修好节点后从检查点重启；云服务则隔离故障并保持持续在线",
+      "Cloud services stop the whole cluster while HPC serves interactive user HTTP requests",
+      "云服务会停掉整个集群等待修复，而超算主打高可用在线 HTTP 服务",
+      "Correct. HPC optimizes for tightly coupled scientific batch jobs (RDMA/mesh), whereas cloud systems prioritize continuous availability across untrusted multitenant networks.",
+      "正确。超算面向高互信科学计算批处理（RDMA/网格拓扑），云系统则优先保障多租户网络下的持续高可用。"
+      ,"Reversed! Supercomputers run scientific batch jobs with checkpoints; online cloud services cannot stop the whole cluster when one node fails.",
+      "正好相反！超算以检查点批处理为主，而面向用户的云端在线服务不能因单节点故障而停掉整个集群。"
+    ],
+    "cp_erasure_hard": [
+      "Law & Society (GDPR Right to Erasure): Deleting a merchant’s row from the primary OLTP table is done. Why might their personal data still remain?",
+      "法律与社会（GDPR 被遗忘权）：已经从收银主表删除了某位商人的记录，为什么个人数据仍可能残留？",
+      "SQL DELETE commands never remove rows from relational tables",
+      "因为关系型数据库的 DELETE 语句从不真正删数据",
+      "Immutable append-only logs, backups, caches, warehouses, data lakes, and trained ML models may still hold copies",
+      "不可变只追加日志、备份、缓存、数仓、数据湖和已训练的机器学习模型中仍可能保留副本",
+      "Primary tables do delete rows, but modern architectures replicate and derive data across many downstream systems.",
+      "主表确实会删除行，但现代数据架构会把数据复制到日志、备份与各类派生系统中。",
+      "Exactly. Erasure and data minimization must cover the entire derived lineage, not only the System of Record.",
+      "正确。被遗忘权与数据最小化（Datensparsamkeit）必须覆盖完整的数据血缘，而不仅是主库。"
+    ],
+    "cp_minimization": [
+      "Data Minimization (Datensparsamkeit): Why might a team intentionally NOT store extra user location and IP history even when cloud storage is cheap?",
+      "数据最小化（Datensparsamkeit）：即使云存储很便宜，为什么工程团队仍应主动不存多余的用户位置与 IP 历史？",
+      "Because real storage cost includes breach liability, reputational harm, legal fines, and user safety risk under compulsion",
+      "因为真实存储成本还包括数据泄露责任、声誉损失、合规罚款以及强制调取带来的用户安全风险",
+      "Because object stores like S3 cannot hold log files larger than 1 GB",
+      "因为 S3 等对象存储无法存放超过 1 GB 的日志文件",
+      "Correct! Data minimization aligns with GDPR: collect only for a clear purpose and keep it no longer than necessary.",
+      "正确！数据最小化契合 GDPR 原则：仅因明确目的采集，且留存时间不超过必要期限。",
+      "Cloud object stores hold huge volumes cheaply—the real cost is legal, ethical, and security risk.",
+      "云对象存储本身可以廉价存放海量文件，真正昂贵的是泄露、合规与安全风险。"
+    ],
+    "cp_ch6_async": [
+      "Async Single-Leader Replication: When the main port sends receipt 41 to your ship, what is guaranteed about Follower A?",
+      "异步单主复制：当总港把回执 41 发给商船时，从节点 A 一定处于什么状态？",
+      "Follower A may still be at 40 because the leader acknowledges before followers finish copying",
+      "从节点 A 可能仍停留在 40，因为主节点不等从节点抄完就会先发回执",
+      "Follower A is guaranteed to already have entry 41",
+      "从节点 A 一定已经抄完了第 41 条",
+      "Correct! That gap between leader commit and follower apply is replication lag, which causes stale reads.",
+      "正确！主节点提交与从节点应用之间的时间差就是复制延迟，也是旧读的根源。",
+      "Only synchronous replication waits for a follower before acknowledging; asynchronous replication replies immediately.",
+      "只有同步复制会等从节点确认后再回复；异步复制会直接确认写入。"
+    ],
+    "cp_ch6_scope": [
+      "Read-Your-Writes Scope: You update your profile and refresh immediately with read-your-writes enabled. Who is guaranteed to see the new profile right away?",
+      "“读己之写”的边界：你刚修改个人资料并马上刷新，系统保证了“读己之写”。谁一定能立刻看到新资料？",
+      "Only your own session (carrying your write position/receipt); other users may still read a lagging follower briefly",
+      "只有你自己的会话（携带写入位置/回执）；其他用户短时间内仍可能读到滞后的副本",
+      "Every user across all continents simultaneously",
+      "全球所有用户都会在同一瞬间看到更新",
+      "Exactly! Read-your-writes protects the writer’s own view without forcing global linearizability on everyone.",
+      "正确！读己之写保护的是写入者自身体验，而不必为全体用户付出全局强一致的代价。",
+      "Making every other user see the write immediately is a much stronger guarantee (linearizability), not read-your-writes.",
+      "让所有其他用户立刻看到最新写入属于更强的线性一致性，超出了“读己之写”的保证范围。"
+    ],
+    "cp_ch6_storm": [
+      "Storm Trade-Off (Fig. 6-3): A 300 ms storm delays Follower A while Follower B already reached LSN 41. Why does routing by log position outperform waiting for A?",
+      "风暴权衡（图 6-3）：风暴让从节点 A 晚了 300 ms，而从节点 B 已追到 LSN 41。为何“按日志位置选路”优于“等待 A 追平”？",
+      "Because waiting for A returns stale entry 40 immediately",
+      "因为等待 A 追平会立刻返回旧记录 40",
+      "Because it serves fresh entry 41 from B (or the leader) without blocking on A’s 300 ms tail delay",
+      "因为它可以直接改由已追平的 B（或主节点）返回最新记录 41，避免被 A 的 300 ms 尾延迟卡住",
+      "Waiting for A still avoids stale reads, but it pays the full 300 ms storm delay in P99 latency.",
+      "等待 A 追平同样能避免旧读，但代价是把 300 ms 风暴延迟直接算进 P99 耗时里。",
+      "Correct! Carrying the client’s confirmed LSN lets routing pick any up-to-date replica and keeps leader load low.",
+      "正确！客户端带上已确认 LSN 后，路由就能挑中已追平的副本，同时把主节点负载控制在低位。"
+    ]
+  },
+  "missions": {
+    "analytics": {
+      "title": ["Mission 1 · Operational vs Analytical Systems", "任务 1 · 操作型与分析型系统"],
+      "source": ["Chapter 1 / Operational vs Analytical Systems (Table 1-1, Fig. 1-1)", "第 1 章 / 操作型与分析型系统（表 1-1、图 1-1）"],
+      "brief": [
+        "At noon, analysts scan millions of order rows on the checkout ledger while data scientists ask for raw manifest files and near-real-time fraud signals. Separate OLTP from analytics without losing clarity on the System of Record.",
+        "正午收银高峰时，分析师直接在收银总账上全表扫描跑月报，数据科学家又要求获取原始货单文件做特征工程并近实时回传反欺诈模型。请合理拆分操作型与分析型系统，同时保持记录系统清晰。"
+      ],
+      "targets": [
+        "Targets · Checkout P99 < 80 ms, Report Lag ≤ 5 min, ML/Raw Ready, Clear System of Record (under ML & real-time demand)",
+        "达标目标 · 结账 P99 < 80 ms，报表延迟 ≤ 5 分钟，满足 ML 原始数据需求，记录系统与派生边界清晰（需开启 ML/实时需求）"
+      ],
+      "assumptions": [
+        "Simulated 1,000 noon checkout point queries (seed 101). On-OLTP scans add 240–520 ms IO contention; optional read cache accelerates 62% of point lookups. Hourly batch ETL introduces 60 min lag; Data Lake + stream/reverse-ETL reaches 1 min lag and preserves raw files (sushi principle).",
+        "固定种子（101）模拟 1,000 次正午结账点查。同库扫描引入 240–520 ms 竞争延迟；开启只读缓存可加速 62% 点查。每小时批量 ETL 延迟 60 分钟；数据湖 + 流处理/反向 ETL 可将延迟降至 1 分钟并保留原始文件（寿司原则）。以上为模拟参数。"
+      ],
+      "controls": {
+        "mode": ["Analytical pipeline", "分析架构方案"],
+        "mode_oltp": ["Query OLTP checkout DB directly", "直接在收银 OLTP 库跑分析"],
+        "mode_warehouse": ["Separate Data Warehouse (hourly ETL)", "独立数据仓库（每小时批量 ETL）"],
+        "mode_lake_stream": ["Data Lake + Warehouse + Stream / Reverse-ETL", "数据湖 + 数仓 + 流同步 / 反向 ETL"],
+        "mode_oltp_info": ["Zero sync lag, but heavy analytical scans starve merchant checkouts and blur boundaries.", "无同步延迟，但大表扫描拖垮收银结账，且读写权限与模式难以隔离。"],
+        "mode_warehouse_info": ["Protects OLTP checkouts via Fig. 1-1 ETL, yet rigid relational tables and hourly batches limit ML feature engineering and real-time analytics.", "通过图 1-1 ETL 保护收银性能，但固定关系表与小时级批处理难以满足 ML 原始数据与近实时分析。"],
+        "mode_lake_stream_info": ["Preserves raw files in a Data Lake (sushi principle), feeds relational BI, and streams events + reverse-ETL back to products.", "数据湖按原始形态保留文件（寿司原则），兼顾数仓 BI 与秒级事件流/反向 ETL 回流。"],
+        "cache": ["Add operational read cache (derived view)", "开启操作型只读缓存（派生视图）"],
+        "mlNeed": ["Require raw ML features & near-real-time analytics", "开启 ML 原始特征与近实时分析需求"]
+      },
+      "metrics": {
+        "checkoutP99": ["Checkout P99", "结账 P99"],
+        "reportLagMin": ["Report Lag", "报表延迟"],
+        "mlReady": ["ML / Raw Files", "ML 原始数据"],
+        "lineageClear": ["SoR Clarity", "权威边界"]
+      },
+      "advice": {
+        "slowOltp": ["Analytical scans are blocking checkout point queries! Move analytics off the OLTP System of Record.", "分析扫描正在拖慢收银点查！请把分析负载移出 OLTP 记录系统。"],
+        "needLake": ["Checkout P99 is healthy, but hourly batch ETL lags too far and lacks raw files for ML feature engineering. Try a Data Lake + streaming pipeline.", "收银 P99 已达标，但小时级数仓延迟偏高且缺少 ML 所需的原始文件。试试升级到数据湖 + 流同步。"],
+        "enableDemand": ["Re-enable the ML & real-time analytics requirement to prove your architecture handles the full Ledger Cove workload.", "请重新开启 ML 与近实时需求开关，验证方案在完整业务需求下依然达标。"]
+      }
+    },
+    "cloud": {
+      "title": ["Mission 2 · Cloud vs Self-Hosting", "任务 2 · 云托管与自托管"],
+      "source": ["Chapter 1 / Cloud Versus Self-Hosting (Fig. 1-2, Table 1-2)", "第 1 章 / 云托管与自托管（图 1-2、表 1-2）"],
+      "brief": [
+        "Trade surges 10× during evening festivals and sits quiet overnight. Compare owning local RAID servers, renting IaaS VMs with virtual block disks, and layered cloud-native storage-compute disaggregation—and watch what happens when you flip the workload to steady.",
+        "港口的交易在晚间集市暴涨 10 倍，深夜又近乎空闲。比较自托管本地 RAID、IaaS 虚拟机 + 虚拟块存储与云原生对象存储存算分离；别忘了切到“稳态负载”看看何时自托管反而更便宜！"
+      ],
+      "targets": [
+        "Targets (Spiky Festival) · Cost ≤ $24k/mo, Spike P99 < 100 ms, Ops ≤ 16 h/wk, Quota Breaches = 0",
+        "达标目标（突发波峰场景）· 月成本 ≤ $24k，波峰 P99 < 100 ms，运维 ≤ 16 小时/周，配额触发 = 0"
+      ],
+      "assumptions": [
+        "Simulated 1,000 operating hours (seed 202). Spiky profile peaks 10× three hours daily; steady profile stays near 65% load. Self-hosting pays fixed peak capacity ($42k spiky vs $16k steady). IaaS virtual block disks incur network I/O overhead during glitches. Cloud-native scales compute down when idle but needs FinOps budgets/quotas to stop runaway spend—and carries higher vendor lock-in.",
+        "固定种子（202）模拟 1,000 小时运行。波峰模式每日晚间激增 10 倍，稳态模式维持约 65% 负载。自托管须按峰值采购固定硬件（波峰 $42k，稳态反而仅 $16k）。IaaS 虚拟块存储对网络抖动敏感。云原生闲时释放计算但需要 FinOps 配额防账单失控，且伴随更高的供应商锁定风险。"
+      ],
+      "controls": {
+        "hosting": ["Infrastructure tier", "基础设施形态"],
+        "hosting_self_hosted": ["Self-hosted hardware + local RAID", "自托管自有硬件 + 本地 RAID"],
+        "hosting_iaas_vm": ["IaaS VMs + virtual block disk (EBS)", "云虚拟机 IaaS + 虚拟块存储（EBS）"],
+        "hosting_cloud_native": ["Cloud-native (object store + disaggregated compute)", "云原生（对象存储 + 存算分离）"],
+        "hosting_self_hosted_info": ["Full control and lowest lock-in—cheapest on steady load, but expensive and heavy to operate for 10× spikes.", "掌控力最强、锁定最低；稳态负载下最省钱，但面对 10 倍波峰需按峰值买单且运维繁重。"],
+        "hosting_iaas_vm_info": ["Faster provisioning than bare metal, yet you still manage the DB and pay network latency on virtual block devices.", "比自购硬件开通更快，但仍要自行运维数据库，且虚拟块存储每次磁盘 I/O 都走网络。"],
+        "hosting_cloud_native_info": ["Layers on durable object storage so compute autoscales elastically; trades away vendor independence (higher lock-in).", "分层构建于对象存储之上，计算随波峰弹性伸缩；代价是更高的供应商锁定风险。"],
+        "workload": ["Workload pattern", "业务负载形态"],
+        "workload_spiky": ["Spiky festival trade (10× peaks)", "节庆突发波峰（10 倍波动）"],
+        "workload_steady": ["Steady predictable trade", "全年平稳可预测负载"],
+        "finops": ["Enable FinOps cost caps & quota planning", "启用 FinOps 成本上限与配额规划"],
+        "outage": ["Inject network / zone glitch", "注入网络抖动 / 可用区故障"]
+      },
+      "metrics": {
+        "monthlyCostK": ["Monthly TCO", "月度成本"],
+        "spikeP99": ["Peak P99", "波峰 P99"],
+        "opsHours": ["Ops Effort", "运维耗时"],
+        "quotaBreaches": ["Quota Hits", "配额告警"],
+        "lockInRisk": ["Lock-In", "锁定风险"]
+      },
+      "advice": {
+        "steadyCounter": ["Notice how self-hosting is cheaper on steady load ($16k vs $21k)! Switch back to Spiky festival trade to pass Ledger Cove’s mission target.", "注意到了吗？稳态负载下自托管反而更便宜（$16k 对比 $21k）！验证完请切回“节庆突发波峰”以完成本关达标。"],
+        "tooCostly": ["Monthly cost or ops effort is too high for spiky peaks. Try disaggregating storage and compute in a cloud-native tier.", "面对剧烈波峰，当前月度成本或运维负担偏高。试试存算分离的云原生方案。"],
+        "needFinops": ["Metered billing without cost guardrails caused runaway spend or quota breaches! Enable FinOps & quota planning.", "按量计费缺少护栏导致账单飙升或撞上云配额上限！请启用 FinOps 与配额规划。"],
+        "ebsSlow": ["Virtual block storage adds network I/O latency under spikes and glitches. Compare it with cloud-native object storage.", "虚拟块存储在波峰和抖动下增加了网络 I/O 延迟，对比一下云原生对象存储方案。"]
+      }
+    },
+    "distributed": {
+      "title": ["Mission 3 · Single-Node vs Distributed", "任务 3 · 单节点与分布式系统"],
+      "source": ["Chapter 1 / Distributed Versus Single-Node Systems", "第 1 章 / 分布式系统与单节点系统"],
+      "brief": [
+        "Ledger Cove now hosts five independent shipping guilds. Compare keeping one single-node monolith, splitting into microservices with a shared DB, isolating DB-per-service, or using serverless FaaS—and test 1 crew vs 5 crews to see when single-node wins.",
+        "账簿湾如今发展出 5 支独立船队公会。对比单机单体、共享库微服务、每服务独库微服务与无服务器 FaaS——也可以把团队切回“1 支小团队”，亲眼验证小团队为何单机更胜一筹。"
+      ],
+      "targets": [
+        "Targets (5 Guilds) · Request P99 < 100 ms, Delivery ≥ 20/wk, Incident MTTR ≤ 15 min, Low DB Coupling",
+        "达标目标（5 支独立公会）· 请求 P99 < 100 ms，周发布 ≥ 20 次，排障 MTTR ≤ 15 分钟，无共享库耦合"
+      ],
+      "assumptions": [
+        "Simulated 1,000 requests (seed 303). Single-node avoids network hops (P99 ~18–22 ms) and wins easily for 1 team, but bottlenecks 5 independent teams. Sharing one DB across microservices couples schemas and locks. Serverless FaaS adds cold-start tail latency. Distributed tracing (OpenTelemetry) cuts partial-failure diagnosis from 54 min to 12 min.",
+        "固定种子（303）模拟 1,000 次请求。单机免去网络跳数（P99 约 18–22 ms），1 支团队时速度和效率双赢，但 5 支团队时发布互相阻塞。共享库微服务导致表结构耦合与锁竞争。FaaS 存在冷启动尾延迟。分布式链路追踪（OpenTelemetry）可将排障 MTTR 从 54 分钟降至 12 分钟。"
+      ],
+      "controls": {
+        "topology": ["Service topology", "服务拆分拓扑"],
+        "topology_single_node": ["Single-node system (e.g., DuckDB / SQLite / monolith)", "单节点系统（如 DuckDB / SQLite / 单体）"],
+        "topology_shared_db_micro": ["Microservices sharing one database", "微服务但共享同一个数据库"],
+        "topology_isolated_micro": ["Microservices with database-per-service", "微服务 + 每服务独立数据库"],
+        "topology_serverless": ["Serverless / FaaS functions", "无服务器 / FaaS 函数"],
+        "topology_single_node_info": ["Fastest local calls and simplest operations—ideal for 1 small crew, but 5 guilds contend on releases.", "进程内调用最快、运维最简——1 支小团队时的首选，但 5 支团队并进时发布协调成瓶颈。"],
+        "topology_shared_db_micro_info": ["Worst of both worlds: pays network hop overhead while keeping schema coupling and cross-service query contention.", "两头不讨好：既付了网络调用代价，又因共享表结构导致团队互相牵制与查询争抢。"],
+        "topology_isolated_micro_info": ["Each guild owns its API and database independently—requires distributed tracing to handle partial failures.", "每个公会独立演进接口与专属数据库，需要配合链路追踪应对跨网络部分失效。"],
+        "topology_serverless_info": ["Autoscaling metered compute without managing VMs, but cold starts hurt tail P99 latency.", "无需管理虚拟机、按执行时长计费，但冷启动会抬高尾延迟 P99。"],
+        "teams": ["Organization size", "组织团队规模"],
+        "teams_1": ["1 small crew", "1 支小团队"],
+        "teams_5": ["5 independent guilds", "5 支独立公会"],
+        "tracing": ["Enable distributed tracing & observability", "启用分布式链路追踪与可观测性"],
+        "netFault": ["Inject cross-service timeout / partial failure", "注入跨服务网络超时 / 部分失效"]
+      },
+      "metrics": {
+        "requestP99": ["Request P99", "请求 P99"],
+        "teamDelivery": ["Deploys / wk", "周发布数"],
+        "mttrMin": ["Diagnosis MTTR", "排障耗时"],
+        "couplingRisk": ["DB Coupling", "库耦合风险"]
+      },
+      "advice": {
+        "smallTeamNote": ["With 1 small crew, single-node is faster AND ships twice as fast as microservices! Switch back to 5 independent guilds to meet Ledger Cove’s target.", "看出来了吗？只有 1 支小团队时，单节点既更快又比微服务交付高一倍！请切回“5 支独立公会”完成本关目标。"],
+        "needScaleTeams": ["Single-node keeps P99 low, but 5 independent guilds are bottlenecked waiting on one release queue. Microservices solve an organizational problem.", "单机 P99 很低，但 5 支独立公会挤在同一条发布队列上互相等待。微服务本质是解决组织协同问题。"],
+        "sharedDbBad": ["Sharing one database across services turns the internal schema into a brittle public API. Give each service its own database.", "跨服务共享数据库会让整张表结构变成难以演进的隐式接口。请改为每服务独库。"],
+        "coldStart": ["Serverless cold starts pushed P99 over 100 ms. Try isolated microservices with dedicated databases for predictable latency.", "无服务器冷启动把尾延迟推高过了 100 ms。试试每服务独库的微服务架构以获得稳定低延迟。"],
+        "needTracing": ["Distributed calls can fail or stall partially—without tracing, MTTR stays at 54 min! Enable observability/tracing.", "分布式调用可能发生部分超时与失败——缺少链路追踪时排障高达 54 分钟！请启用可观测性追踪。"]
+      }
+    },
+    "compliance": {
+      "title": ["Mission 4 · Data Systems, Law, and Society", "任务 4 · 数据系统、法律与社会"],
+      "source": ["Chapter 1 / Data Systems, Law, and Society", "第 1 章 / 数据系统、法律与社会"],
+      "brief": [
+        "Every store you deployed in Missions 1–3 now holds merchant data. A merchant invokes GDPR Right to Erasure while regulators audit breach risk. Apply data minimization and end-to-end erasure across the inherited lineage.",
+        "你在任务 1–3 部署的每一处存储如今都留有商船数据。一位商人发起 GDPR“被遗忘权”删除请求，同时监管审查数据泄露风险。请沿继承的数据血缘实施数据最小化与全链路清除。"
+      ],
+      "targets": [
+        "Targets · Erasure Coverage = 100%, Breach Exposure ≤ 30, Business Utility ≥ 85%, Data Minimization Enabled",
+        "达标目标 · 删除覆盖率 = 100%，泄露风险 ≤ 30，业务可用性 ≥ 85%，开启数据最小化"
+      ],
+      "assumptions": [
+        "Audits the exact inventory of stores inherited from Missions 1–3 (Primary Ledger, Append-only WAL, plus any deployed Cache, Warehouse, Data Lake, ML Model, Cloud Snapshots, and Service Logs). Primary-only DELETE leaves derived copies behind; tombstones + compaction clear mutable/derived stores; per-user crypto-shredding + ≤90-day retention clears immutable logs, snapshots, and ML retrain windows.",
+        "审计清单直接继承自你在任务 1–3 实际部署的存储节点（主账房、不可变 WAL，以及已开启的缓存、数仓、数据湖、ML 模型、云快照与服务日志）。仅删主库会遗留派生副本；墓碑 + 压缩可清理派生库；按用户密钥销毁（crypto-shredding）+ ≤90 天留存期限可覆盖不可变日志、快照与模型重训窗口。"
+      ],
+      "controls": {
+        "collection": ["Data collection principle", "数据采集原则"],
+        "collection_speculative": ["Speculative “big data” (store everything forever)", "投机式“大数据”（全量采集、长期囤积）"],
+        "collection_minimal": ["Data minimization (Datensparsamkeit)", "数据最小化（按明确目的按需采集）"],
+        "collection_speculative_info": ["Stores IP histories, locations, and unused fields—high breach, legal fine, and compulsion risk.", "囤积 IP 历史、行踪与无用字段——带来极高泄露、罚款与强制调取风险。"],
+        "collection_minimal_info": ["Collects only fields needed for an explicit voyage purpose and expires them promptly.", "仅采集航程明确所需的字段，并在目的完成后及时过期清除。"],
+        "erasure": ["Erasure propagation strategy", "删除传播与清除策略"],
+        "erasure_primary_only": ["Delete row in Primary Ledger only", "仅从主账房（记录系统）删除行"],
+        "erasure_tombstone_compact": ["Tombstone + log compaction + ETL propagation", "墓碑标记 + 日志压缩 + 派生管道同步删"],
+        "erasure_crypto_shred": ["Crypto-shredding + compaction + ML/backup expiry", "按用户密钥销毁 + 压缩 + 模型/备份过期"],
+        "erasure_primary_only_info": ["Fast locally, but leaves personal records alive inside WAL, backups, warehouse, lake, and ML models.", "主库操作简单，但个人数据仍完整残留在日志、备份、数仓、数据湖与模型中。"],
+        "erasure_tombstone_compact_info": ["Cleans active derived databases and data lakes, but immutable WAL backups and trained ML snapshots linger.", "能清理活跃派生库与数据湖，但不可变日志备份与已训练模型快照仍会残留。"],
+        "erasure_crypto_shred_info": ["Destroying per-subject keys renders immutable logs/backups unreadable while bounded retention cycles out ML datasets.", "销毁对应主体的加密密钥使不可变日志与备份不可读，配合有限留存周期清除模型数据。"],
+        "retentionDays": ["Retention window (TTL)", "数据留存期限（TTL）"]
+      },
+      "metrics": {
+        "erasureCoverage": ["Erasure Coverage", "删除覆盖率"],
+        "breachExposure": ["Breach Exposure", "泄露风险"],
+        "utilityScore": ["Business Utility", "业务可用性"]
+      },
+      "stores": {
+        "primary_ledger": ["Primary Ledger (SoR)", "主账房（记录系统）"],
+        "immutable_wal": ["Append-Only WAL & Backups", "不可变日志与备份"],
+        "read_cache": ["Operational Cache", "操作型缓存"],
+        "data_warehouse": ["Data Warehouse", "数据仓库"],
+        "data_lake": ["Raw Data Lake", "原始数据湖"],
+        "ml_model": ["Derived ML Model", "派生机器学习模型"],
+        "cloud_snapshots": ["Cloud Object Snapshots", "云对象存储快照"],
+        "service_logs": ["Multi-Guild Service Logs", "多公会服务日志"]
+      },
+      "advice": {
+        "lingering": ["Deleting only the primary record left copies inside immutable logs or derived stores! Upgrade erasure propagation and bound retention to ≤ 90 days.", "仅删主表让数据残留在不可变日志或派生副本中！请升级删除传播策略并把留存期控制在 90 天以内。"],
+        "speculative": ["Storing speculative personal data keeps breach and liability exposure too high. Adopt data minimization (Datensparsamkeit).", "投机式全量囤积数据导致泄露与合规风险超标。请切换为数据最小化原则。"],
+        "retentionLong": ["A long retention window keeps historical snapshots and ML training sets exposed. Reduce retention to 90 days or less.", "过长的留存期限会让历史快照与训练数据长期滞留。请将留存期缩短至 90 天以内。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Chapter 1 Summary · Trade Fair Day Drill", "第 1 章总结 · 账簿湾商贸节综合演练"],
+      "source": ["Chapter 1 / Summary", "第 1 章 / 总结"],
+      "brief": [
+        "Put all four deployed Ledger Cove decisions to the test at once: noon peak checkouts + ML analytics, a 10× festival spike with a cloud glitch, 5 independent guilds hitting a network timeout, and a merchant’s GDPR erasure audit.",
+        "把你在任务 1–4 实际部署的组合架构投入一次混合压力日：正午结账高峰 + ML 分析、10 倍节庆波峰 + 云抖动、5 支公会并发 + 网络超时，以及商船 GDPR 删除审计。"
+      ],
+      "run": ["Run Trade Fair Day drill", "启动商贸节综合演练"],
+      "complete": ["Certify Ledger Cove (Chapter 1 Complete)", "认证账簿湾（第 1 章通关）"],
+      "needAll": ["Deploy all 4 missions first before certifying Chapter 1.", "请先完成并部署任务 1–4，再来认证第 1 章商贸节演练。"],
+      "passedMsg": ["Your combined architecture survived Trade Fair Day! Ledger Cove is certified—set sail for Chapter 6 (Replication Isle) anytime.", "你的组合架构一次性通过了商贸节综合大考！账簿湾已获认证，随时可以扬帆前往第 6 章复制岛。"],
+      "failedMsg": ["One or more deployed subsystems did not survive the combined stress day. Jump to the flagged mission to refine and redeploy.", "部分已部署子系统未能扛住混合压力日，请点击未通过的板块返回调优并重新部署。"],
+      "goMission": ["Open mission", "前往调优"],
+      "certified": ["Chapter 1 Certified · Ready for Replication Isle", "第 1 章已认证 · 可启航第 6 章复制岛"]
+    }
+  },
+  "diagrams": {
+    "feBe": ["Frontend + Backend", "前端与无状态后端"],
+    "checkoutReq": ["Checkout requests", "收银点查请求"],
+    "oltpSor": ["OLTP Ledger (SoR)", "OLTP 主账房 (SoR)"],
+    "readCache": ["Read Cache (Derived)", "只读缓存（派生）"],
+    "hotReads": ["Speeds hot reads", "加速热点点查"],
+    "biOnOltp": ["BI + ML on OLTP", "分析师与 ML 直查"],
+    "scanContention": ["Scan contention!", "全表扫描竞争 I/O"],
+    "lakeDwh": ["Data Lake + DWH + Stream", "数据湖 + 数仓 + 流同步"],
+    "dwhEtl": ["Data Warehouse (ETL)", "独立数据仓库 (ETL)"],
+    "lag": ["Lag", "延迟"],
+    "mlReady": ["ML Ready", "支持原始特征"],
+    "noRawLake": ["No raw lake", "缺原始文件"],
+    "biMl": ["BI Reports & ML", "BI 看板与 ML 模型"],
+    "revEtlLive": ["Reverse-ETL live", "支持反向 ETL 回流"],
+    "batchReports": ["Batch reports", "批处理离线报表"],
+    "fullScan": ["Full scan", "全表扫描"],
+    "derivedLabel": ["Derived", "派生视图"],
+    "sorTitle": ["System of Record", "记录系统 (OLTP)"],
+    "analyticsPath": ["Analytics Path", "分析路径"],
+    "directOltp": ["Direct on OLTP", "同库直查（冲突）"],
+    "wh60m": ["Warehouse 60m ETL", "独立数仓 60m ETL"],
+    "lake1m": ["Data Lake + Stream 1m", "数据湖 + 流同步 1m"],
+    "spike10x": ["10× Festival Spike", "节庆 10× 波峰"],
+    "steadyLoad": ["Steady Load", "全年平稳负载"],
+    "glitchOn": ["Glitch injected", "已注入网络抖动"],
+    "normalNet": ["Normal network", "常规网络"],
+    "computeTier": ["Compute Tier", "计算层 (Compute)"],
+    "peakP99": ["Peak P99", "波峰 P99"],
+    "localRaid": ["Local Disk RAID", "本地磁盘 RAID"],
+    "ebsBlock": ["Virtual Block (EBS)", "虚拟块设备 (EBS)"],
+    "objStore": ["Object Store (S3/R2)", "对象存储 (S3/R2)"],
+    "disagg": ["Disaggregated durable", "存算分离 · 独立扩缩"],
+    "netBlockIo": ["Network block I/O", "网络块 I/O 开销"],
+    "fixedCap": ["Fixed capacity", "固定硬件容量"],
+    "opsFinops": ["Ops & FinOps", "运维与 FinOps"],
+    "disaggEdge": ["Disaggregated", "按需拉取块"],
+    "quotaHits": ["quota hits", "配额告警"],
+    "tierLabel": ["Tier", "架构层"],
+    "opsQuotas": ["Ops & Quotas", "运维与配额"],
+    "breaches": ["breaches", "次超限"],
+    "guilds5": ["5 Independent Guilds", "5 支独立公会"],
+    "crew1": ["1 Small Crew", "1 支小团队"],
+    "deploysWk": ["deploys/wk", "次发布/周"],
+    "singleProc": ["Single-Node In-Process", "单节点进程内调用"],
+    "microShared": ["Microservices (Shared DB)", "微服务（共享单库）"],
+    "microIso": ["Microservices (DB/Service)", "微服务（每服务独库）"],
+    "serverlessFaas": ["Serverless / FaaS", "无服务器 FaaS"],
+    "timeoutTag": [" · Timeout", " · 网络超时"],
+    "obsTracing": ["Observability & Tracing", "可观测性与链路追踪"],
+    "cloudVsHpc": ["Cloud vs HPC Contrast", "云在线 vs 超算 HPC"],
+    "faultIsoHa": ["Fault isolation · HA", "隔离故障 · 持续在线"],
+    "blindObs": ["Blind", "黑盒盲查"],
+    "mttr": ["MTTR", "排障 MTTR"],
+    "erased": ["Erased", "已清除"],
+    "retained": ["Retained", "残留"],
+    "derivedCopy": ["Derived / Copy", "派生 / 副本"],
+    "sorRole": ["System of Record", "记录系统"],
+    "inheritedAudited": ["Inherited stores audited", "当前继承存储数"],
+    "minOn": ["Data minimization ON", "数据最小化已开启"],
+    "specOn": ["Speculative collection", "投机式全量采集"],
+    "drillPass": ["PASS", "综合通过"],
+    "drillFail": ["FAIL", "压力未过"],
+    "notDeployed": ["Not deployed", "尚未部署"],
+    "tuneArrow": ["Tune →", "前往调优 →"]
+  }
+}

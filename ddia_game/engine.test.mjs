@@ -7,7 +7,7 @@ import { build } from "esbuild";
 // Use the same ES2020 target on Node versions without built-in TypeScript.
 const { outputFiles } = await build({
   stdin: {
-    contents: 'export * from "./engine"; export * from "./lesson";',
+    contents: 'export * from "./engine"; export * from "./lesson"; export * from "./ch1";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -18,7 +18,43 @@ const { outputFiles } = await build({
 const engine = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64")
 );
-const { initial, trace, benchmark, qualifies, freshWorld, advance, deploy, crossing, restore } = engine;
+const {
+  initial,
+  trace,
+  benchmark,
+  qualifies,
+  freshWorld,
+  advance,
+  deploy,
+  crossing,
+  restore,
+  startVoyage,
+  isDockedAt,
+  markExplored,
+  recordCheckpoint,
+  deployCh1,
+  completeCh1Synthesis,
+  ch1LeafTopics,
+  missionTopics,
+  ch1Sidebar,
+  ch1Summary,
+  topicToWorkbench,
+  initialAnalytics,
+  initialCloud,
+  initialDistributed,
+  initialCompliance,
+  simulateAnalytics,
+  qualifiesAnalytics,
+  simulateCloud,
+  qualifiesCloud,
+  simulateDistributed,
+  qualifiesDistributed,
+  inheritedStores,
+  simulateCompliance,
+  qualifiesCompliance,
+  runTradeFair,
+  ch1Capacity,
+} = engine;
 const byPosition = { ...initial, policy: "position" };
 
 test("bilingual index preserves nested and standalone leaves, summaries and sidebars", () => {
@@ -39,6 +75,13 @@ test("bilingual index preserves nested and standalone leaves, summaries and side
     leaves.filter((row) => row[2] === engine.topic).map((row) => row[0]),
     [6],
   );
+  // Every Chapter 1 leaf topic maps cleanly to the Chapter 1 workbench.
+  const ch1Leaves = leaves.filter((row) => row[0] === 1).map((row) => row[2]);
+  assert.deepEqual(new Set(ch1Leaves), new Set(ch1LeafTopics));
+  assert.equal(ch1Leaves.length, 12);
+  for (const id of ch1Leaves) assert.ok(topicToWorkbench(id));
+  assert.equal(topicToWorkbench(ch1Sidebar), "analytics");
+  assert.equal(topicToWorkbench(ch1Summary), "synthesis");
 });
 
 test("Figure 6-3 reproduces an old snapshot after acknowledgment, even if A catches up in transit", () => {
@@ -76,37 +119,162 @@ test("a fixed workload distinguishes safety, tail latency and leader costs", () 
   assert.equal(qualifies(benchmark({ ...initial, policy: "wait", lag: 30 })), true);
 });
 
-test("world time freezes in the lab; only a witnessed anomaly and safe deployment repair the dock", () => {
+test("Chapter 1 deterministic simulators model trade-offs, counter-examples, and M1-M3 to M4 lineage", () => {
+  // Mission 1: OLTP contention vs Warehouse batch ETL vs Data Lake + Stream
+  const aOltp = simulateAnalytics(initialAnalytics);
+  const aWh = simulateAnalytics({ mode: "warehouse", cache: false, mlNeed: true });
+  const aLake = simulateAnalytics({ mode: "lake_stream", cache: true, mlNeed: true });
+  assert.deepEqual(aLake, simulateAnalytics({ mode: "lake_stream", cache: true, mlNeed: true }));
+  assert.ok(aOltp.checkoutP99 >= 80);
+  assert.equal(qualifiesAnalytics(initialAnalytics, aOltp), false);
+  assert.ok(aWh.checkoutP99 < 80 && aWh.reportLagMin === 60 && !aWh.mlReady);
+  assert.equal(qualifiesAnalytics({ mode: "warehouse", cache: false, mlNeed: true }, aWh), false);
+  assert.equal(qualifiesAnalytics({ mode: "lake_stream", cache: true, mlNeed: true }, aLake), true);
+
+  // Mission 2: Self-hosting is cheaper on steady load; cloud-native + FinOps wins spiky peaks
+  const cSteadySelf = simulateCloud({ hosting: "self_hosted", workload: "steady", finops: false, outage: false });
+  const cSteadyCloud = simulateCloud({ hosting: "cloud_native", workload: "steady", finops: true, outage: false });
+  assert.ok(cSteadySelf.monthlyCostK < cSteadyCloud.monthlyCostK);
+  const cSpikyNoGuard = simulateCloud({ hosting: "cloud_native", workload: "spiky", finops: false, outage: false });
+  assert.ok(cSpikyNoGuard.quotaBreaches > 0 || cSpikyNoGuard.monthlyCostK > 24);
+  const cSpikyGood = { hosting: "cloud_native", workload: "spiky", finops: true, outage: true };
+  assert.equal(qualifiesCloud(cSpikyGood), true);
+  assert.equal(simulateCloud(cSpikyGood).lockInRisk, "high");
+
+  // Mission 3: Single-node beats microservices for 1 small crew; 5 guilds need isolated microservices + tracing
+  const dOneSingle = simulateDistributed({ topology: "single_node", teams: 1, tracing: false, netFault: false });
+  const dOneMicro = simulateDistributed({ topology: "isolated_micro", teams: 1, tracing: true, netFault: false });
+  assert.ok(dOneSingle.requestP99 < dOneMicro.requestP99 && dOneSingle.teamDelivery > dOneMicro.teamDelivery);
+  const dShared = { topology: "shared_db_micro", teams: 5, tracing: true, netFault: false };
+  assert.equal(qualifiesDistributed(dShared), false);
+  const dNoTrace = { topology: "isolated_micro", teams: 5, tracing: false, netFault: true };
+  assert.equal(qualifiesDistributed(dNoTrace), false);
+  const dGood = { topology: "isolated_micro", teams: 5, tracing: true, netFault: true };
+  assert.equal(qualifiesDistributed(dGood), true);
+
+  // Mission 4: Inherits derived stores from M1-M3 and enforces data minimization + end-to-end erasure
+  const deployments = {
+    analytics: { mode: "lake_stream", cache: true, mlNeed: true },
+    cloud: cSpikyGood,
+    distributed: dGood,
+    compliance: null,
+  };
+  const stores = inheritedStores(deployments);
+  for (const s of ["primary_ledger", "immutable_wal", "read_cache", "data_warehouse", "data_lake", "ml_model", "cloud_snapshots", "service_logs"]) {
+    assert.ok(stores.includes(s), "Missing inherited store: " + s);
+  }
+  const gPrimary = simulateCompliance(initialCompliance, deployments);
+  assert.ok(gPrimary.erasureCoverage < 50);
+  const gTomb = simulateCompliance({ collection: "minimal", erasure: "tombstone_compact", retentionDays: 365 }, deployments);
+  assert.ok(gTomb.erasureCoverage > gPrimary.erasureCoverage && gTomb.erasureCoverage < 100);
+  const gGood = { collection: "minimal", erasure: "crypto_shred", retentionDays: 90 };
+  assert.equal(qualifiesCompliance(gGood, deployments), true);
+
+  // Synthesis Trade Fair tests all four deployed subsystems together
+  assert.equal(runTradeFair(deployments).passed, false);
+  assert.equal(runTradeFair({ ...deployments, compliance: gGood }).passed, true);
+});
+
+test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and v1-to-v2 save migration work", () => {
   const world = freshWorld();
-  world.voyage = 1;
+  assert.equal(world.version, 2);
+  assert.equal(world.location, 1);
+  assert.equal(isDockedAt(world, 1), true);
+
+  // Clock freeze in lab
   world.speed = 5;
-  const before = structuredClone(world);
+  const beforeLab = structuredClone(world);
   advance(world, true);
-  assert.deepEqual(world, before);
-  world.explored = true;
+  assert.deepEqual(world, beforeLab);
+
+  // Chapter 1 requires concept checkpoints before deploying
+  const aGood = { mode: "lake_stream", cache: true, mlNeed: true };
+  assert.equal(deployCh1(world, { mission: "analytics", config: aGood }), false);
+  assert.equal(recordCheckpoint(world, "cp_backend", 0), false);
+  assert.equal(recordCheckpoint(world, "cp_backend", 1), true);
+  assert.equal(recordCheckpoint(world, "cp_derived", 0), true);
+  assert.equal(deployCh1(world, { mission: "analytics", config: aGood }), true);
+  assert.equal(world.masteredTopics.length, 4);
+  assert.equal(ch1Capacity(world), 2);
+
+  // Complete remaining Chapter 1 missions and Trade Fair synthesis
+  recordCheckpoint(world, "cp_cloud_when", 0);
+  recordCheckpoint(world, "cp_storage_compute", 1);
+  assert.equal(
+    deployCh1(world, { mission: "cloud", config: { hosting: "cloud_native", workload: "spiky", finops: true, outage: false } }),
+    true,
+  );
+  recordCheckpoint(world, "cp_single_fast", 1);
+  recordCheckpoint(world, "cp_hpc_cloud", 0);
+  assert.equal(
+    deployCh1(world, { mission: "distributed", config: { topology: "isolated_micro", teams: 5, tracing: true, netFault: false } }),
+    true,
+  );
+  recordCheckpoint(world, "cp_erasure_hard", 1);
+  recordCheckpoint(world, "cp_minimization", 0);
+  assert.equal(
+    deployCh1(world, { mission: "compliance", config: { collection: "minimal", erasure: "crypto_shred", retentionDays: 90 } }),
+    true,
+  );
+  // Preface and Chapter 6 interactive checkpoints also validate and persist
+  assert.equal(recordCheckpoint(world, "cp_pref_search", 0), false);
+  assert.equal(recordCheckpoint(world, "cp_pref_search", 1), true);
+  assert.equal(recordCheckpoint(world, "cp_ch6_async", 1), false);
+  assert.equal(recordCheckpoint(world, "cp_ch6_async", 0), true);
+  assert.equal(recordCheckpoint(world, "cp_ch6_storm", 1), true);
+  assert.equal(world.masteredTopics.length, 12);
+  assert.equal(completeCh1Synthesis(world), true);
+  assert.equal(ch1Capacity(world), 6);
+
+  // Sail from Island 1 to Island 6 and complete Chapter 6
+  assert.equal(startVoyage(world, 6), true);
   assert.equal(deploy(world, byPosition), false);
   advance(world, false);
-  assert.equal(world.voyage, crossing);
+  assert.equal(isDockedAt(world, 6), true);
   assert.equal(deploy(world, byPosition), false);
+  markExplored(world, [engine.topic]);
   world.witnessed = true;
   assert.equal(deploy(world, initial), false);
   assert.equal(deploy(world, byPosition), true);
-  advance(world, false);
-  assert.equal(world.backlog, 2);
-  assert.equal(world.mastered, true);
+  assert.equal(world.masteredTopics.length, 13);
+
+  // Round-trip v2 save & reject tampered v2 saves
   world.speed = 0;
   const restored = restore(JSON.stringify(world));
   advance(restored, false);
   assert.deepEqual(restored, world);
   for (const broken of [
     { speed: 999 },
-    { mastered: false },
+    { masteredTopics: [] },
     { deployment: { ...initial } },
     { voyage: 0 },
     { backlog: -1 },
     { language: "other" },
+    { ch1Checkpoints: [] },
   ])
     assert.throws(() => restore(JSON.stringify({ ...world, ...broken })), /Invalid voyage/);
+
+  // Backwards-compatible v1 -> v2 migration
+  const v1Save = {
+    version: 1,
+    language: "en",
+    seconds: 42,
+    speed: 2,
+    voyage: crossing,
+    backlog: 4,
+    delivered: 30,
+    explored: true,
+    witnessed: true,
+    mastered: true,
+    deployment: byPosition,
+  };
+  const migrated = restore(JSON.stringify(v1Save));
+  assert.equal(migrated.version, 2);
+  assert.equal(migrated.location, 6);
+  assert.equal(migrated.language, "en");
+  assert.deepEqual(migrated.masteredTopics, [engine.topic]);
+  assert.deepEqual(migrated.deployment, byPosition);
+  assert.throws(() => restore(JSON.stringify({ ...v1Save, mastered: false })), /Invalid voyage/);
 });
 
 test("the guided story separates writes, receipts and reads and tests delayed copies", () => {
@@ -123,11 +291,12 @@ test("the guided story separates writes, receipts and reads and tests delayed co
   assert.deepEqual([rerouted.from, rerouted.event, rerouted.time], ["B", "fresh", 246]);
 });
 
-test("each island has bilingual teaching material and its decision has feedback for both routes", () => {
+test("each island and Chapter 1 workbench asset has complete bilingual teaching material", () => {
   const resource = (file) => JSON.parse(readFileSync("docs/ddia_game/" + file + ".json", "utf8"));
   const notes = resource("notes"),
     decisions = resource("decisions"),
-    labels = resource("labels");
+    labels = resource("labels"),
+    ch1 = resource("ch1");
   const { entries } = resource("catalog");
   const bilingual = (pair) => assert.ok(pair?.length === 2 && pair.every((text) => text?.trim()));
   for (const [chapter, level, id, en] of entries) {
@@ -143,4 +312,23 @@ test("each island has bilingual teaching material and its decision has feedback 
     bilingual(labels[text]);
     bilingual(labels[engine.explanations[frame.event]]);
   }
+  for (const [id, cp] of Object.entries(ch1.checkpoints)) {
+    assert.equal(cp.length, 10, "Checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.checkpointAnswers, "Missing answer key for checkpoint: " + id);
+  }
+  for (const ch of Object.keys(decisions)) {
+    assert.ok(Number(ch) in engine.decisionAnswers, "Missing recommended answer for island decision: " + ch);
+  }
+  for (const [k, pair] of Object.entries(ch1.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(missionTopics)) {
+    bilingual(ch1.tabs[m]);
+    bilingual(ch1.missions[m].title);
+    bilingual(ch1.missions[m].brief);
+  }
+  bilingual(ch1.preface.title);
+  bilingual(ch1.preface.guideTitle);
 });

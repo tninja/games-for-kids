@@ -1,5 +1,5 @@
 import { Application, Container, Graphics } from "pixi.js";
-import { crossing, type World } from "./engine";
+import { crossing, type PlayableIsland, type World } from "./engine";
 
 // Chart coordinates are also used for the keyboard-accessible HTML markers.
 export const islands = [
@@ -21,7 +21,8 @@ export const islands = [
 
 const ink = 0x233f41,
   paper = 0xffedbb,
-  rust = 0xbe4828;
+  rust = 0xbe4828,
+  teal = 0x1e6b6b;
 
 function line(g: Graphics, xy: number[], color = ink, width = 2, alpha = 1) {
   g.poly(xy, false).stroke({ color, width, alpha, cap: "round", join: "round" });
@@ -78,24 +79,24 @@ function tree(g: Graphics, x: number, y: number, s: number) {
   }
 }
 
-function tower(g: Graphics, x: number, y: number, s: number) {
+function tower(g: Graphics, x: number, y: number, s: number, accent = rust) {
   const point = (arr: number[]) => arr.map((v, i) => (i % 2 ? y : x) + v * s);
   shape(g, point([-14, 0, -8, -54, 8, -54, 14, 0]), paper);
-  for (const i of [10, 30]) shape(g, point([-12, i - 50, 12, i - 50, 12, i - 41, -12, i - 41]), rust, 0);
+  for (const i of [10, 30]) shape(g, point([-12, i - 50, 12, i - 50, 12, i - 41, -12, i - 41]), accent, 0);
   shape(g, point([-12, -54, -12, -69, 12, -69, 12, -54]), 0xffc446);
   line(g, point([0, -69, 0, -54]), ink, 2 * s);
-  shape(g, point([-17, -69, 0, -84, 17, -69]), rust);
+  shape(g, point([-17, -69, 0, -84, 17, -69]), accent);
   line(g, point([0, -84, 0, -102]));
-  shape(g, point([0, -102, 22, -97, 0, -92]), rust, 1);
+  shape(g, point([0, -102, 22, -97, 0, -92]), accent, 1);
   line(g, point([-16, -53, 16, -53]), ink, 4 * s);
 }
 
 // Isometric storehouse with a gabled roof, shaded facade and plank doors.
-function house(g: Graphics, x: number, y: number, s: number) {
+function house(g: Graphics, x: number, y: number, s: number, roof = rust) {
   const p = (v: number[]) => v.map((a, i) => (i % 2 ? y : x) + a * s);
   shape(g, p([-34, -17, 0, 0, 0, -26, -17, -54, -34, -43]), paper);
   shape(g, p([0, 0, 40, -20, 40, -46, 0, -26]), 0xd2a765);
-  shape(g, p([-18, -54, 22, -74, 44, -46, 0, -24]), rust);
+  shape(g, p([-18, -54, 22, -74, 44, -46, 0, -24]), roof);
   shape(g, p([-40, -41, 0, -61, 22, -74, -18, -54]), 0xf39550);
   for (let i = 0; i < 4; i++)
     line(g, p([-12 + i * 10, -56 - i * 5, 5 + i * 10, -30 - i * 5]), 0x7f382a, 1.4 * s);
@@ -105,7 +106,7 @@ function house(g: Graphics, x: number, y: number, s: number) {
 }
 
 function island(g: Graphics, x: number, y: number, n: number) {
-  const s = n === 6 ? 1.33 : n === 1 ? 1.06 : 0.72 + (n % 4) * 0.06;
+  const s = n === 6 ? 1.33 : n === 1 ? 1.24 : 0.72 + (n % 4) * 0.06;
   const rim = (scale: number, dy: number) => {
     const points: number[] = [];
     for (let i = 0; i < 30; i++) {
@@ -145,9 +146,10 @@ function island(g: Graphics, x: number, y: number, n: number) {
   for (const i of [-41, -28, 32, 43, -11])
     tree(g, x + i * s, y + (i % 3) * 6 * s, (0.78 + (i % 3) * 0.15) * s);
   if (n === 6 || n === 10) tower(g, x + 12 * s, y + 6, 0.8 * s);
+  else if (n === 1) tower(g, x + 16 * s, y + 4, 0.72 * s, teal);
   else if (n % 3 !== 2) house(g, x + 12 * s, y + 9, 0.61 * s);
   if (n === 1 || n === 6) {
-    house(g, x - 17 * s, y + 9, 0.44 * s);
+    house(g, x - 17 * s, y + 9, 0.48 * s);
     for (let i = 0; i < 6; i++)
       shape(
         g,
@@ -178,7 +180,8 @@ function boat(g: Graphics) {
   line(g, [-48, 6, -23, 6, -14, 9, 22, 7, 43, 3], 0xe5fff2, 3);
 }
 
-function port(g: Graphics) {
+// Replication Isle isometric harbor (Chapter 6).
+function replicationPort(g: Graphics) {
   shape(g, [-130, 100, 460, -195, 1100, 125, 1100, 232, 340, 612, -130, 377], 0x956c4b);
   shape(g, [-130, 70, 460, -225, 1100, 95, 1100, 195, 340, 575, -130, 340], 0xffdb91);
   shape(g, [-130, 30, 460, -265, 1100, 55, 1100, 155, 340, 535, -130, 300], 0xacc978);
@@ -214,16 +217,56 @@ function port(g: Graphics) {
   }
 }
 
+// Ledger Cove isometric harbor (Chapter 1) with distinct coastal cove & districts.
+function ledgerPort(g: Graphics) {
+  shape(g, [-100, 150, 520, -160, 1120, 130, 1120, 250, 420, 580, -100, 340], 0x8d674a);
+  shape(g, [-100, 120, 520, -190, 1120, 100, 1120, 215, 420, 545, -100, 305], 0xf7d794);
+  shape(g, [-100, 82, 520, -225, 1120, 62, 1120, 178, 420, 505, -100, 265], 0xb8cf7c);
+  // Central trade road and east analytics avenue.
+  line(g, [140, 330, 830, 40], 0xf0d897, 34);
+  line(g, [260, 80, 740, 325], 0xf0d897, 28);
+  for (let i = 0; i < 18; i++) tree(g, 60 + ((i * 151) % 860), 65 + ((i * 83) % 130), 1.45 + (i % 3) * 0.22);
+  // Wooden quay extending into Ledger Cove.
+  for (let i = 0; i < 15; i++) {
+    const x = 440 + i * 13,
+      y = 432 + i * 6.2;
+    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb9824c);
+  }
+  // Counting House (OLTP), Analytics Pier (OLAP), Guild & Audit Hall.
+  house(g, 255, 255, 2.25, rust);
+  house(g, 520, 185, 2.0, teal);
+  house(g, 742, 315, 1.9, 0x3b6f6a);
+  house(g, 415, 365, 1.7, 0xa85532);
+  // Cloud Beacon overlooking the eastern bay.
+  tower(g, 835, 218, 2.1, teal);
+}
+
+function drawCrates(g: Graphics, backlog: number) {
+  g.clear();
+  const stacks = Math.min(20, Math.ceil(backlog / 5));
+  for (let i = 0; i < stacks; i++) {
+    const x = 315 + (i % 5) * 30,
+      y = 484 - (i % 5) * 15 - Math.floor(i / 5) * 25;
+    g.rect(x, y, 29, 25).fill(0xcc8143).stroke({ width: 2, color: ink });
+    line(g, [x, y, x + 29, y + 25, x + 29, y, x, y + 25], ink, 1.6);
+  }
+}
+
 export async function createScene(canvas: HTMLCanvasElement) {
   const app = new Application();
   await app.init({ canvas, width: 1000, height: 640, resolution: 1.5, antialias: true, autoDensity: false });
   const chart = new Container(),
-    harbor = new Container();
+    harbor6 = new Container(),
+    harbor1 = new Container();
   const water = new Graphics(),
     map = new Graphics(),
-    town = new Graphics();
-  const cargo = new Graphics(),
+    town6 = new Graphics(),
+    town1 = new Graphics();
+  const cargo6 = new Graphics(),
+    cargo1 = new Graphics(),
+    ch1Overlay = new Graphics(),
     ship = new Graphics();
+
   sea(water);
   for (let i = 0; i < 48; i++) {
     const x = 219 + i * 7.5;
@@ -235,43 +278,82 @@ export async function createScene(canvas: HTMLCanvasElement) {
     );
   }
   islands.forEach(([x, y], i) => island(map, x, y, i + 1));
-  port(town);
+  replicationPort(town6);
+  ledgerPort(town1);
   boat(ship);
+
   chart.addChild(map);
-  harbor.addChild(town, cargo);
-  // Keep static cartography out of the per-frame vector tessellation path.
+  harbor6.addChild(town6, cargo6);
+  harbor1.addChild(town1, ch1Overlay, cargo1);
+
   water.cacheAsTexture({ resolution: 1.5, antialias: true });
   map.cacheAsTexture({ resolution: 1.5, antialias: true });
-  town.cacheAsTexture({ resolution: 1.5, antialias: true });
-  app.stage.addChild(water, chart, harbor, ship);
+  town6.cacheAsTexture({ resolution: 1.5, antialias: true });
+  town1.cacheAsTexture({ resolution: 1.5, antialias: true });
+  app.stage.addChild(water, chart, harbor6, harbor1, ship);
+
   let progress = 0,
     target = 0,
-    count = -1;
+    count6 = -1,
+    count1 = -1,
+    overlayKey = "";
+
   app.ticker.maxFPS = 30;
   app.ticker.add((tick) => {
     progress += (target - progress) * Math.min(1, tick.deltaMS / 220);
     const bob = Math.sin(performance.now() / 620);
+    const inHarbor = harbor6.visible || harbor1.visible;
     ship.position.set(
-      harbor.visible ? 618 : 226 + progress * 345,
-      (harbor.visible ? 510 : 378 - 51 * Math.sin(progress * Math.PI)) + bob * 3,
+      inHarbor ? (harbor1.visible ? 555 : 618) : 226 + progress * 345,
+      (inHarbor ? (harbor1.visible ? 525 : 510) : 378 - 51 * Math.sin(progress * Math.PI)) + bob * 3,
     );
     ship.rotation = bob * 0.035;
   });
-  return (world: World, view: string) => {
+
+  return (world: World, view: string, activeIsland: PlayableIsland = 1) => {
     chart.visible = view === "map";
-    harbor.visible = view === "port";
-    target = world.voyage / crossing;
-    if (!chart.visible && !harbor.visible) app.stop();
+    harbor6.visible = view === "port" && activeIsland === 6;
+    harbor1.visible = view === "port" && activeIsland === 1;
+
+    if (world.sailingTo === 6) target = world.voyage / crossing;
+    else if (world.sailingTo === 1) target = 1 - world.voyage / crossing;
+    else target = world.location === 6 ? 1 : 0;
+
+    if (!chart.visible && !harbor6.visible && !harbor1.visible) app.stop();
     else app.start();
-    const stacks = Math.min(20, Math.ceil(world.backlog / 5));
-    if (count === stacks) return;
-    count = stacks;
-    cargo.clear();
-    for (let i = 0; i < stacks; i++) {
-      const x = 335 + (i % 5) * 30,
-        y = 484 - (i % 5) * 15 - Math.floor(i / 5) * 25;
-      cargo.rect(x, y, 29, 25).fill(0xcc8143).stroke({ width: 2, color: ink });
-      line(cargo, [x, y, x + 29, y + 25, x + 29, y, x, y + 25], ink, 1.6);
+
+    const stacks6 = Math.min(20, Math.ceil(world.backlog / 5));
+    if (count6 !== stacks6) {
+      count6 = stacks6;
+      drawCrates(cargo6, world.backlog);
+    }
+    const stacks1 = Math.min(20, Math.ceil(world.ch1Backlog / 5));
+    if (count1 !== stacks1) {
+      count1 = stacks1;
+      drawCrates(cargo1, world.ch1Backlog);
+    }
+
+    const nextKey = JSON.stringify([world.ch1Deployments, world.ch1SynthesisPassed]);
+    if (overlayKey !== nextKey) {
+      overlayKey = nextKey;
+      ch1Overlay.clear();
+      // Visual indicators on Ledger Cove reflect deployed Chapter 1 architecture.
+      if (world.ch1Deployments.analytics) {
+        line(ch1Overlay, [295, 225, 480, 175], 0x0b6863, 4, 0.9);
+      }
+      if (world.ch1Deployments.cloud) {
+        ch1Overlay.circle(835, 88, 22).fill({ color: 0xffdf70, alpha: 0.45 });
+        ch1Overlay.circle(835, 88, 12).fill({ color: 0xfff5c0, alpha: 0.85 });
+      }
+      if (world.ch1Deployments.distributed) {
+        line(ch1Overlay, [555, 195, 710, 295], 0x0b6863, 3.5, 0.85);
+      }
+      if (world.ch1Deployments.compliance) {
+        ch1Overlay.circle(742, 232, 13).fill(0x0b6863).stroke({ color: paper, width: 2.5 });
+      }
+      if (world.ch1SynthesisPassed) {
+        line(ch1Overlay, [255, 240, 835, 200], 0xf2ab44, 2.5, 0.65);
+      }
     }
   };
 }

@@ -1,8 +1,13 @@
 const prefix = "ddia:" + self.registration.scope + ":";
-const name = prefix + "8f80fc1d79f352b3";
+const name = prefix + "f9a3b3c97c94a411";
 const files = ["index.html","style.css","app.js","worker.js"];
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(name).then((cache) => cache.addAll(files)));
+  event.waitUntil(
+    caches
+      .open(name)
+      .then((cache) => cache.addAll(files))
+      .then(() => self.skipWaiting()),
+  );
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(

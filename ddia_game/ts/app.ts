@@ -1,19 +1,81 @@
 import {
+  analyticsModes,
+  ch1Sidebar,
+  ch1Summary,
+  ch6Checkpoints,
+  checkpointAnswers,
+  collectionModes,
+  decisionAnswers,
+  erasureModes,
+  hostingModes,
+  initialAnalytics,
+  initialCloud,
+  initialCompliance,
+  initialDistributed,
+  missionCheckpoints,
+  missions,
+  missionTopics,
+  prefaceCheckpoints,
+  qualifiesAnalytics,
+  qualifiesCloud,
+  qualifiesCompliance,
+  qualifiesDistributed,
+  retentionOptions,
+  runTradeFair,
+  simulateAnalytics,
+  simulateCloud,
+  simulateCompliance,
+  simulateDistributed,
+  teamSizes,
+  topicToWorkbench,
+  topologyModes,
+  workloadProfiles,
+  type AnalyticsConfig,
+  type AnalyticsMode,
+  type AnalyticsReport,
+  type CloudConfig,
+  type CloudReport,
+  type CollectionMode,
+  type ComplianceConfig,
+  type ComplianceReport,
+  type DistributedConfig,
+  type DistributedReport,
+  type ErasureMode,
+  type HostingMode,
+  type MissionId,
+  type RetentionDays,
+  type TeamSize,
+  type TopologyMode,
+  type TradeFairReport,
+  type WorkbenchTab,
+  type WorkloadProfile,
+} from "./ch1";
+import {
   advance,
   benchmark,
-  crossing,
+  ch1Capacity,
+  ch1DeployedCount,
+  completeCh1Synthesis,
   deploy,
+  deployCh1,
   freshWorld,
   initial,
+  isDockedAt,
+  markExplored,
+  missionCheckpointsComplete,
   policies,
   qualifies,
+  recordCheckpoint,
   restore,
   speeds,
+  startVoyage,
   topic,
   trace,
+  type PlayableIsland,
   type Policy,
   type Report,
 } from "./engine";
+import ch1Data from "../../docs/ddia_game/ch1.json";
 import decisions from "../../docs/ddia_game/decisions.json";
 import { stops, canServe, explanations } from "./lesson";
 import { openBook, bookCache } from "./reader";
@@ -22,18 +84,29 @@ import { createScene, islands } from "./scene";
 import { load, save } from "./store";
 import labels from "../../docs/ddia_game/labels.json";
 import catalog from "../../docs/ddia_game/catalog.json";
+import {
+  analyticsDiagram,
+  cloudDiagram,
+  complianceDiagram,
+  distributedDiagram,
+  synthesisSummaryGrid,
+} from "./workbench";
 
 type View = "map" | "port" | "lab" | "book";
 type Key = keyof typeof labels;
 type Entry = [number, number, string, string, string];
+type Ch1Role = keyof typeof ch1Data.harbor.roles;
+
 const entries = catalog.entries as Entry[];
 const chapters = entries.filter((row) => row[1] === 0);
 const el = (id: string) => document.getElementById(id)!;
 const html = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const main = el("main");
 const canvas = el("chart") as HTMLCanvasElement;
+
 let view: View = "map",
-  selected = 6;
+  selected = 1,
+  labChapter: PlayableIsland = 1;
 let world = freshWorld();
 let config = { ...initial };
 let scene: Awaited<ReturnType<typeof createScene>>;
@@ -45,10 +118,33 @@ let playTimer = 0;
 let report: Report | undefined;
 let history: { config: typeof config; result: Report }[] = [];
 let storageError = false;
-const t = (key: Key) => labels[key][world.language === "zh" ? 1 : 0];
-const nameOf = (row: Entry) => html(row[world.language === "zh" ? 4 : 3]);
+
+// Chapter 1 workbench state
+let ch1Tab: WorkbenchTab = "analytics";
+let ch1Role: Ch1Role = "front";
+let ch1Analytics: AnalyticsConfig = { ...initialAnalytics };
+let ch1Cloud: CloudConfig = { ...initialCloud };
+let ch1Distributed: DistributedConfig = { ...initialDistributed };
+let ch1Compliance: ComplianceConfig = { ...initialCompliance };
+let ch1AnalyticsRep: AnalyticsReport = simulateAnalytics(ch1Analytics);
+let ch1CloudRep: CloudReport = simulateCloud(ch1Cloud);
+let ch1DistributedRep: DistributedReport = simulateDistributed(ch1Distributed);
+let ch1ComplianceRep: ComplianceReport = simulateCompliance(ch1Compliance, world.ch1Deployments);
+let ch1TradeFairRep: TradeFairReport = runTradeFair(world.ch1Deployments);
+let ch1History: Record<MissionId, { label: string; summary: string; pass: boolean }[]> = {
+  analytics: [],
+  cloud: [],
+  distributed: [],
+  compliance: [],
+};
+let cpFeedback: Record<string, { choice: number; ok: boolean }> = {};
+let ch1ReqId = 0;
+
+const isZh = () => world.language === "zh";
+const pair = (p: readonly string[]) => p[isZh() ? 1 : 0];
+const t = (key: Key) => labels[key][isZh() ? 1 : 0];
+const nameOf = (row: Entry) => html(row[isZh() ? 4 : 3]);
 const done = () => cursor === frames.length - 1;
-const arrived = () => world.voyage === crossing;
 const btn = (action: string, label: string, style = "", disabled = false) =>
   `<button data-action="${action}" class="${style}" ${disabled ? "disabled" : ""}>${label}</button>`;
 const action = (key: Key, style = "", disabled = false) => btn(key, t(key), style, disabled);
@@ -58,20 +154,26 @@ const persist = () =>
     el("storage").textContent = t("unsaved");
   });
 
-function stats() {
+function activePlayableIsland(): PlayableIsland {
+  return selected === 6 ? 6 : selected === 1 ? 1 : world.location;
+}
+
+function stats(island: PlayableIsland) {
+  const cap = island === 1 ? ch1Capacity(world) : world.deployment ? (world.deployment.second ? 5 : 3) : 1;
   return `<div class="stats"><span>${t("queue")}<b id="queue"></b></span>
     <span>${t("delivery")}<b id="delivery"></b></span>
-    <span>${t("rate")}<b>${world.deployment ? (world.deployment.second ? 5 : 3) : 1}</b></span></div>`;
+    <span>${t("rate")}<b>${cap}</b></span></div>`;
 }
 
 function studying() {
-  return view === "lab" || view === "book" || (view === "map" && (selected !== 6 || !world.voyage));
+  return view === "lab" || view === "book" || (view === "map" && world.sailingTo === null && selected !== 1 && selected !== 6);
 }
 
 function navigation() {
   el("brand").innerHTML = `<strong>${t("title")}</strong><small>${t("edition")}</small>`;
+  const canHarbor = isDockedAt(world, 1) || isDockedAt(world, 6);
   el("tabs").innerHTML = (["map", "port", "lab", "book"] as const)
-    .map((v) => action(v, view === v ? "active" : "", v === "port" && !arrived()))
+    .map((v) => action(v, view === v ? "active" : "", v === "port" && !canHarbor))
     .join("");
   el("tools").innerHTML = action("language") + action("save") + action("newVoyage");
   el("clock").innerHTML =
@@ -82,11 +184,11 @@ function navigation() {
   el("progress").textContent =
     t("explored") +
     " " +
-    Number(world.explored) +
+    world.exploredTopics.length +
     " / 325   ·   " +
     t("mastered") +
     " " +
-    Number(world.mastered) +
+    world.masteredTopics.length +
     " / 325";
   el("storage").textContent = t(storageError ? "unsaved" : "local");
   el("storage").classList.toggle("warn", storageError);
@@ -94,11 +196,19 @@ function navigation() {
 }
 
 function refreshWorld() {
-  scene(world, view === "lab" && guided ? "port" : view);
+  const harborIsland: PlayableIsland =
+    view === "lab" && labChapter === 6 && guided
+      ? 6
+      : view === "port"
+        ? activePlayableIsland()
+        : world.location;
+  scene(world, view === "lab" && labChapter === 6 && guided ? "port" : view, harborIsland);
   el("time").textContent = Math.floor(world.seconds / 60) + ":" + String(world.seconds % 60).padStart(2, "0");
   if (el("queue")) {
-    el("queue").textContent = String(world.backlog);
-    el("delivery").textContent = String(world.delivered);
+    const showCh1 =
+      (view === "port" && harborIsland === 1) || (view === "map" && selected === 1);
+    el("queue").textContent = String(showCh1 ? world.ch1Backlog : world.backlog);
+    el("delivery").textContent = String(showCh1 ? world.ch1Delivered : world.delivered);
   }
 }
 
@@ -109,12 +219,36 @@ let guided = true;
 let stage = 0;
 let decision: number | undefined;
 let feedback: Key | undefined;
+let feedbackKind: "ok" | "wrong" = "ok";
+let lessonWrongPicks: string[] = [];
 let reader: ReturnType<typeof openBook> | undefined;
 let releaseImages: (() => void) | undefined;
 const notes: Record<string, string[]> = notesData;
-const note = (row: Entry) => notes[row[2]]?.[world.language === "zh" ? 1 : 0] ?? "";
+const note = (row: Entry) => notes[row[2]]?.[isZh() ? 1 : 0] ?? "";
 const bookInfo = () => `<div class="primer"><b>${t("bookTitle")}</b><p>${t("intro")}</p></div>`;
 const chapterInfo = () => `<div class="primer"><b>${t("chapter")}</b><p>${t("replication")}</p></div>`;
+
+function prologueBanner() {
+  if (world.prefaceSeen) return "";
+  const p = ch1Data.preface;
+  const blocks = p.blocks
+    .map(
+      (b) =>
+        `<div class="block-pill"><strong>${html(b[isZh() ? 1 : 0])}</strong>${html(b[isZh() ? 3 : 2])}</div>`,
+    )
+    .join("");
+  return `<section class="prologue">
+    <div class="prologue-head">
+      <small class="tag">${html(pair(p.tag))}</small>
+      <div>${readButton(0, "preface")} ${btn("dismissPreface", html(pair(p.dismiss)), "reference")}</div>
+    </div>
+    <h2>${html(pair(p.title))}</h2>
+    <p>${html(pair(p.thesis))}</p>
+    <p class="fine">${html(pair(p.newIn2e))}</p>
+    <div class="block-strip">${blocks}</div>
+    ${renderCheckpointGroup(prefaceCheckpoints, pair(p.warmupTitle), pair(ch1Data.common.ch6QuizHint))}
+  </section>`;
+}
 
 function harborPins(lesson: boolean) {
   const frame = stops[stage].frame;
@@ -152,15 +286,45 @@ function harborPins(lesson: boolean) {
   );
 }
 
+function ledgerHarborPins() {
+  const list: Ch1Role[] = ["front", "oltp", "olap", "cloud", "audit"];
+  const statusOf = (r: Ch1Role) => {
+    const dep = world.ch1Deployments;
+    if (r === "front") return "HTTP / UI";
+    if (r === "oltp") return dep.analytics ? `SoR${dep.analytics.cache ? " + Cache" : ""}` : "OLTP";
+    if (r === "olap") return dep.analytics ? dep.analytics.mode : "—";
+    if (r === "cloud") return dep.cloud ? dep.cloud.hosting : "local";
+    return dep.compliance ? "GDPR OK" : dep.distributed ? dep.distributed.topology : "—";
+  };
+  return list
+    .map((r) => {
+      const info = ch1Data.harbor.roles[r];
+      return btn(
+        "ch1role-" + r,
+        `<b>${html(info[isZh() ? 1 : 0])}</b><span>${html(statusOf(r))}</span>`,
+        `pin role ch1role-${r}` + (ch1Role === r ? " selected" : ""),
+      );
+    })
+    .join("");
+}
+
+function ch1RoleInfo() {
+  const info = ch1Data.harbor.roles[ch1Role];
+  return `<div class="primer" id="ch1role"><b>${html(info[isZh() ? 1 : 0])}</b><p>${html(info[isZh() ? 3 : 2])}</p></div>`;
+}
+
 function roleInfo() {
   return `<div class="primer" id="role"><b>${t(`role${role}`)} · ${t(role)}</b><p>${t(`about${role}`)}</p></div>`;
 }
 
 function lessonActions() {
   const { next } = stops[stage];
-  if (next === "predict") return action("canSee") + action("cannotSee");
-  if (next === "choose") return action("pickA") + action("pickL") + action("pickB");
-  if (next === "transfer") return action("myself") + action("everyone");
+  const cls = (act: Key) => (lessonWrongPicks.includes(act) ? "choice-wrong" : "");
+  const mark = (act: Key) => (lessonWrongPicks.includes(act) ? "✗ " : "") + t(act);
+  if (next === "predict") return btn("canSee", mark("canSee"), cls("canSee")) + btn("cannotSee", mark("cannotSee"), cls("cannotSee"));
+  if (next === "choose")
+    return btn("pickA", mark("pickA"), cls("pickA")) + btn("pickL", mark("pickL"), cls("pickL")) + btn("pickB", mark("pickB"), cls("pickB"));
+  if (next === "transfer") return btn("myself", mark("myself"), cls("myself")) + btn("everyone", mark("everyone"), cls("everyone"));
   if (next === "trial")
     return (
       `<p>${t("chooseRoute")}</p>` +
@@ -171,6 +335,7 @@ function lessonActions() {
 
 function lesson() {
   const { frame, text, next } = stops[stage];
+  const c = ch1Data.common;
   el("markers").innerHTML = harborPins(true);
   main.innerHTML = `<aside class="mission teaching">
     <small class="tag">${t("chapter")} · ${stage + 1}/${stops.length}</small>
@@ -178,19 +343,29 @@ function lesson() {
     <div class="lessonText" aria-live="polite">
     <b>${frame.time} ms · ${t(`role${stops[stage].role}`)}</b>
     <p>${t(text)}</p>
-    ${feedback ? `<p class="feedback">${t(feedback)}</p>` : ""}</div>
+    ${
+      feedback
+        ? `<p class="callout ${feedbackKind === "ok" ? "is-ok" : "is-wrong"}"><strong>${
+            feedbackKind === "ok" ? "✓ " + html(pair(c.correctBadge)) : "✗ " + html(pair(c.wrongBadge))
+          }</strong> · ${t(feedback)}</p>`
+        : ""
+    }</div>
     ${lessonActions()}
     <div class="lessonLinks">${stage ? action("previous", "reference") : ""}${action("sandbox", "reference")}${readButton(6, topic)}</div>
     </aside>
     <section class="legend">${roleInfo()}${stage === 0 ? chapterInfo() : `<div class="primer"><b>${t("displayLog")}</b><p>${t("progressNote")}</p></div>`}</section>`;
 }
 
-function progressLesson(next: number, message?: Key) {
+function progressLesson(next: number, message?: Key, kind: "ok" | "wrong" = "ok", wrongPick?: string) {
+  if (next !== stage) lessonWrongPicks = [];
+  else if (wrongPick && !lessonWrongPicks.includes(wrongPick)) lessonWrongPicks.push(wrongPick);
   stage = next;
   feedback = message;
+  feedbackKind = kind;
   role = stops[stage].role;
   if (stops[stage].frame.event === "stale" && !world.witnessed) {
     world.witnessed = true;
+    markExplored(world, [topic]);
     persist();
   }
   lesson();
@@ -200,12 +375,27 @@ function progressLesson(next: number, message?: Key) {
 function islandDecision() {
   const cards: Record<string, string[][]> = decisions;
   const card = cards[selected];
-  const text = (i: number) => card[i][world.language === "zh" ? 1 : 0];
+  const text = (i: number) => card[i][isZh() ? 1 : 0];
+  const rightIdx = decisionAnswers[selected];
+  const pickedOk = decision !== undefined && decision === rightIdx;
+  const c = ch1Data.common;
   return (
     `<b>${t("decision")}</b><p>${text(0)}</p>` +
-    [1, 2].map((i) => btn("decision-" + i, text(i), decision === i ? "chosen" : "")).join("") +
-    `<p class="feedback" aria-live="polite">${decision ? text(decision + 2) : ""}</p>` +
+    [1, 2]
+      .map((i) => {
+        const isPicked = decision === i;
+        const style = isPicked ? (i === rightIdx ? "choice-right" : "choice-wrong") : "";
+        const prefix = isPicked ? (i === rightIdx ? "✓ " : "✗ ") : "";
+        return btn("decision-" + i, prefix + text(i), style);
+      })
+      .join("") +
+    (decision
+      ? `<p class="callout ${pickedOk ? "is-ok" : "is-wrong"}" aria-live="polite"><strong>${
+          pickedOk ? "✓ " + html(pair(c.decisionRight)) : "✗ " + html(pair(c.decisionWrong))
+        }</strong> · ${text(decision + 2)}</p>`
+      : `<p class="fine" aria-live="polite">${html(pair(c.ch6QuizHint))}</p>`) +
     btn("chapter-" + selected, t("readMore"), "primary") +
+    btn("isle-1", html(pair(ch1Data.harbor.title)), "reference") +
     btn("isle-6", t("mission"), "reference")
   );
 }
@@ -228,7 +418,7 @@ picker.onchange = async () => {
     if (file.size > 24000000) throw new Error("Unexpected file size");
     const bytes = await file.arrayBuffer();
     reader = openBook(bytes);
-    if (view === "book") render();
+    if (view === "book" || view === "map" || view === "lab") render();
     await bookCache(bytes).catch(() => {
       if (el("bookStatus")) el("bookStatus").textContent = t("storeError");
     });
@@ -243,79 +433,726 @@ reading.onclose = () => {
 };
 
 function voyage() {
-  const bookOnly = selected !== 6 && view === "map";
   const harbor = view === "port";
-  const live = world.deployment;
-  const atSea = world.voyage > 0 && !arrived();
-  const next = harbor
-    ? action("enter", "primary")
-    : arrived()
-      ? action("arrive", "primary")
-      : atSea
-        ? action("sailing", "primary", true)
-        : action("sail", "primary");
-  main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission"><small class="tag">${bookOnly ? t("later") : t("route") + " · 01 → 06"}</small>
-    <h1>${bookOnly ? nameOf(chapters[selected - 1]) : t(live ? "success" : "mission")}</h1>
-    <p>${bookOnly ? note(chapters[selected - 1]) : t(live ? "fixed" : harbor ? "clue" : "brief")}</p>
-    ${
-      bookOnly
-        ? islandDecision()
-        : `<div class="route">${t("origin")} &nbsp; ⟶ &nbsp; ${t("island")}</div>
+  const harborIsland = activePlayableIsland();
+  const showCh1 = harbor ? harborIsland === 1 : selected === 1;
+  const showCh6 = harbor ? harborIsland === 6 : selected === 6;
+  const bookOnly = !harbor && !showCh1 && !showCh6;
+
+  if (showCh1) {
+    const h = ch1Data.harbor;
+    const count = ch1DeployedCount(world);
+    const docked1 = isDockedAt(world, 1);
+    const sailing1 = world.sailingTo === 1;
+    const primaryBtn = harbor
+      ? btn("openCh1", html(pair(h.openWorkbench)), "primary")
+      : docked1
+        ? btn("arrive-1", html(pair(h.enterHarbor)), "primary")
+        : sailing1
+          ? btn("sailing1", html(pair(h.sailingTo1)), "primary", true)
+          : btn("sail-1", html(pair(h.sailTo1)), "primary");
+    const secondaryBtn = harbor
+      ? btn("openCh1", html(pair(h.openWorkbench)), "reference")
+      : btn("openCh1", html(pair(h.openWorkbench)), docked1 ? "" : "reference");
+    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+      <small class="tag">${html(pair(h.tag))} · ${count}/4${world.ch1SynthesisPassed ? " ★" : ""}</small>
+      <h1>${html(pair(world.ch1SynthesisPassed ? h.doneTitle : h.title))}</h1>
+      <p>${html(pair(harbor ? h.clue : world.ch1SynthesisPassed ? h.doneBrief : h.brief))}</p>
+      <div class="route">${t("origin")} &nbsp; ⇄ &nbsp; ${t("island")}</div>
+      ${harbor ? ch1RoleInfo() : ""}
+      ${primaryBtn}
+      ${harbor ? btn("isle-6", html(pair(h.sailTo6)), "reference") : secondaryBtn}
+      ${stats(1)}
+      <p class="fine">${html(pair(h.economy))}</p>
+    </aside>`;
+  } else if (showCh6) {
+    const live = world.deployment;
+    const docked6 = isDockedAt(world, 6);
+    const sailing6 = world.sailingTo === 6;
+    const next = harbor
+      ? action("enter", "primary")
+      : docked6
+        ? action("arrive", "primary")
+        : sailing6
+          ? action("sailing", "primary", true)
+          : action("sail", "primary");
+    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+      <small class="tag">${t("route")} · 01 → 06</small>
+      <h1>${t(live ? "success" : "mission")}</h1>
+      <p>${t(live ? "fixed" : harbor ? "clue" : "brief")}</p>
+      <div class="route">${t("origin")} &nbsp; ⟶ &nbsp; ${t("island")}</div>
       ${live ? `<p>${t("policy")} · ${t(live.policy)} · ${live.lag} ms</p>` : ""}
       ${harbor ? roleInfo() : chapterInfo()}
-      ${next}${harbor ? action("sandbox", "reference") : ""}${stats()}<p class="fine">${t(harbor ? "economy" : "clock")}</p>`
-    }
+      ${next}${harbor ? action("sandbox", "reference") : ""}${stats(6)}<p class="fine">${t(harbor ? "economy" : "clock")}</p>
     </aside>`;
+  } else {
+    main.innerHTML = `${prologueBanner() || bookInfo()}<aside class="mission">
+      <small class="tag">${t("later")}</small>
+      <h1>${nameOf(chapters[selected - 1])}</h1>
+      <p>${note(chapters[selected - 1])}</p>
+      ${islandDecision()}
+    </aside>`;
+  }
+
   el("markers").innerHTML = harbor
-    ? harborPins(false)
+    ? showCh1
+      ? ledgerHarborPins()
+      : harborPins(false)
     : islands
         .map(
-          (
-            [x, y],
-            i,
-          ) => `<button style="left:${x / 10}%;top:${(y + 39) / 6.4}%" class="pin ${selected === i + 1 ? "selected" : ""}"
-      title="${nameOf(chapters[i]).replace(/"/g, "&quot;")}" data-action="isle-${i + 1}">${String(i + 1).padStart(2, "0")}
-      ${i === 5 ? t("island") : i === 0 ? t("origin") : ""}</button>`,
+          ([x, y], i) => `<button style="left:${x / 10}%;top:${(y + 39) / 6.4}%" class="pin ${
+            selected === i + 1 ? "selected" : ""
+          }" title="${nameOf(chapters[i]).replace(/"/g, "&quot;")}" data-action="isle-${i + 1}">${String(i + 1).padStart(
+            2,
+            "0",
+          )} ${i === 5 ? t("island") : i === 0 ? t("origin") : ""}</button>`,
         )
         .join("") +
       (["startSea", "dataSea", "stormSea", "endSea"] as const)
         .map((key, i) => `<span class="sea s${i}">${t(key)}</span>`)
         .join("");
+
+  if (bookOnly) refreshWorld();
 }
 
 function guide(query = "", chapter = selected) {
   const q = query.trim().toLowerCase();
   const match = (row: Entry) => row.slice(3).join(" ").toLowerCase().includes(q);
+  const pref = ch1Data.preface;
+  const prefMatches =
+    !q ||
+    [pref.tag[0], pref.tag[1], pref.guideTitle[0], pref.guideTitle[1], pref.thesis[0], pref.thesis[1]]
+      .join(" ")
+      .toLowerCase()
+      .includes(q);
+  const prefaceBlock = prefMatches
+    ? `<details ${q || chapter === 0 ? "open" : ""}><summary>${html(pair(pref.guideTitle))}
+        <small>${t("available")}</small></summary>
+        <p class="intro">${html(pair(pref.guideNote))} ${readButton(0, "preface")}</p>
+        <div class="entry depth1">${html(pair(pref.title))}
+          ${btn("reopenPreface", html(pair(pref.reopen)) + " →", "primary")}</div>
+      </details>`
+    : "";
+
   const rows = chapters
     .map((ch) => {
       const children = entries.filter((row) => row[0] === ch[0] && row[1] && (match(ch) || match(row)));
       if (!children.length) return "";
+      const playableChapter = ch[0] === 1 || ch[0] === 6;
       return (
         `<details ${q || ch[0] === chapter ? "open" : ""}><summary>${ch[0]}. ${nameOf(ch)}
-        <small>${t(ch[0] === 6 ? "available" : "later")}</small></summary>
+        <small>${t(playableChapter ? "available" : "later")}</small></summary>
         <p class="intro">${note(ch)} ${readButton(ch[0], ch[2])}</p>` +
         children
           .map((row) => {
-            const playable = row[2] === topic;
+            const isCh6Playable = row[0] === 6 && row[2] === topic;
+            const ch1Mapped = row[0] === 1 ? topicToWorkbench(row[2]) : undefined;
+            const ch1Btn =
+              row[0] === 1 &&
+              ch1Mapped &&
+              (row[2] === ch1Sidebar ||
+                row[2] === ch1Summary ||
+                missionTopics[ch1Mapped === "synthesis" ? "analytics" : ch1Mapped].includes(row[2]));
+            const isMastered =
+              isCh6Playable
+                ? world.masteredTopics.includes(topic)
+                : row[2] === ch1Summary
+                  ? world.ch1SynthesisPassed
+                  : row[2] === ch1Sidebar
+                    ? world.ch1Checkpoints.includes("cp_backend")
+                    : world.masteredTopics.includes(row[2]);
             return `<div class="entry depth${row[1]}" id="ch${row[0]}-${row[2]}">
           ${row[1] === 4 ? t("side") + " · " : ""}${nameOf(row)}
           ${readButton(row[0], row[2])}
           ${row[1] === 1 && note(row) ? `<p class="note">${note(row)}</p>` : ""}
-          ${playable ? btn("lab", t(world.mastered ? "mastered" : "available") + " →", "primary") : ""}</div>`;
+          ${isCh6Playable ? btn("lab6", t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
+          ${ch1Btn ? btn("ch1go-" + ch1Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}</div>`;
           })
           .join("") +
         "</details>"
       );
     })
     .join("");
-  const terms = Object.entries(catalog.terms).filter((pair) => pair.join(" ").toLowerCase().includes(q));
+  const terms = Object.entries(catalog.terms).filter((pairItem) => pairItem.join(" ").toLowerCase().includes(q));
   el("entries").innerHTML =
-    rows +
+    prefaceBlock +
+      rows +
       (terms.length
         ? `<details ${q ? "open" : ""}><summary>${t("terms")} · ${terms.length}</summary>` +
           terms.map(([a, b]) => `<div class="entry">${html(a)} · ${html(b)}</div>`).join("") +
           "</details>"
         : "") || t("empty");
+}
+
+function pushCh1History(mission: MissionId, label: string, summary: string, pass: boolean) {
+  ch1History[mission] = [
+    { label, summary, pass },
+    ...ch1History[mission].filter((item) => item.label !== label),
+  ].slice(0, 4);
+}
+
+function recordCurrentCh1Trial(mission: MissionId) {
+  const c = ch1Data.common;
+  if (mission === "analytics") {
+    const pass = qualifiesAnalytics(ch1Analytics, ch1AnalyticsRep);
+    pushCh1History(
+      mission,
+      `${ch1Analytics.mode}${ch1Analytics.cache ? "+cache" : ""}${ch1Analytics.mlNeed ? "+ML" : ""}`,
+      `P99 ${ch1AnalyticsRep.checkoutP99}ms · ${ch1AnalyticsRep.reportLagMin}m · ${pass ? pair(c.statusPass) : pair(c.statusFail)}`,
+      pass,
+    );
+  } else if (mission === "cloud") {
+    const pass = qualifiesCloud(ch1Cloud, ch1CloudRep);
+    pushCh1History(
+      mission,
+      `${ch1Cloud.hosting}/${ch1Cloud.workload}${ch1Cloud.finops ? "+FinOps" : ""}${ch1Cloud.outage ? "+glitch" : ""}`,
+      `$${ch1CloudRep.monthlyCostK}k · P99 ${ch1CloudRep.spikeP99}ms · ${ch1CloudRep.opsHours}h · ${pass ? pair(c.statusPass) : pair(c.statusFail)}`,
+      pass,
+    );
+  } else if (mission === "distributed") {
+    const pass = qualifiesDistributed(ch1Distributed, ch1DistributedRep);
+    pushCh1History(
+      mission,
+      `${ch1Distributed.topology}/${ch1Distributed.teams}t${ch1Distributed.tracing ? "+trace" : ""}${ch1Distributed.netFault ? "+fault" : ""}`,
+      `P99 ${ch1DistributedRep.requestP99}ms · ${ch1DistributedRep.teamDelivery}/wk · MTTR ${ch1DistributedRep.mttrMin}m · ${pass ? pair(c.statusPass) : pair(c.statusFail)}`,
+      pass,
+    );
+  } else {
+    const pass = qualifiesCompliance(ch1Compliance, world.ch1Deployments, ch1ComplianceRep);
+    pushCh1History(
+      mission,
+      `${ch1Compliance.collection}/${ch1Compliance.erasure}/${ch1Compliance.retentionDays}d`,
+      `${ch1ComplianceRep.erasureCoverage}% · Risk ${ch1ComplianceRep.breachExposure} · Util ${ch1ComplianceRep.utilityScore}% · ${pass ? pair(c.statusPass) : pair(c.statusFail)}`,
+      pass,
+    );
+  }
+}
+
+function runCh1Simulation(tab: WorkbenchTab) {
+  const id = ++ch1ReqId;
+  // Chapter 1 deterministic models complete in ~1 ms; run synchronously so UI updates
+  // immediately and never stalls if a browser serves a stale cached worker.js.
+  applyCh1Result(
+    id,
+    tab,
+    tab === "analytics"
+      ? simulateAnalytics(ch1Analytics)
+      : tab === "cloud"
+        ? simulateCloud(ch1Cloud)
+        : tab === "distributed"
+          ? simulateDistributed(ch1Distributed)
+          : tab === "compliance"
+            ? simulateCompliance(ch1Compliance, world.ch1Deployments)
+            : runTradeFair(world.ch1Deployments),
+  );
+}
+
+function applyCh1Result(id: number, kind: WorkbenchTab, result: unknown) {
+  if (id !== ch1ReqId) return;
+  if (kind === "analytics") ch1AnalyticsRep = result as AnalyticsReport;
+  else if (kind === "cloud") ch1CloudRep = result as CloudReport;
+  else if (kind === "distributed") ch1DistributedRep = result as DistributedReport;
+  else if (kind === "compliance") ch1ComplianceRep = result as ComplianceReport;
+  else ch1TradeFairRep = result as TradeFairReport;
+  if (kind !== "synthesis") recordCurrentCh1Trial(kind);
+  if (view === "lab" && labChapter === 1) renderCh1Workbench();
+}
+
+function ch1AnchorForTab(tab: WorkbenchTab) {
+  if (tab === "analytics") return "sec_introduction_analytics";
+  if (tab === "cloud") return "sec_introduction_cloud";
+  if (tab === "distributed") return "sec_introduction_distributed";
+  if (tab === "compliance") return "sec_introduction_compliance";
+  return ch1Summary;
+}
+
+function renderCheckpointGroup(
+  ids: readonly string[],
+  heading: string,
+  subtitle: string,
+  highlightNext = false,
+) {
+  const c = ch1Data.common;
+  const solvedCount = ids.filter((id) => world.ch1Checkpoints.includes(id)).length;
+  const firstPending = highlightNext ? ids.find((id) => !world.ch1Checkpoints.includes(id)) : undefined;
+  const items = ids
+    .map((id) => {
+      const cp = ch1Data.checkpoints[id as keyof typeof ch1Data.checkpoints];
+      const verified = world.ch1Checkpoints.includes(id);
+      const isNext = id === firstPending;
+      const rightChoice = checkpointAnswers[id];
+      const fb = cpFeedback[id];
+      const optButton = (idx: 0 | 1) => {
+        const label = html(cp[idx === 0 ? (isZh() ? 3 : 2) : isZh() ? 5 : 4]);
+        const isPicked = fb?.choice === idx;
+        const showRight = (isPicked && fb.ok) || (verified && idx === rightChoice && !fb);
+        const showWrong = isPicked && !fb.ok;
+        const style = showRight ? "choice-right" : showWrong ? "choice-wrong" : "";
+        const prefix = showRight ? "✓ " : showWrong ? "✗ " : "";
+        return btn(`cp-${id}-${idx}`, prefix + label, style);
+      };
+      const explain = fb
+        ? cp[fb.choice === 0 ? 6 + (isZh() ? 1 : 0) : 8 + (isZh() ? 1 : 0)]
+        : verified
+          ? cp[rightChoice === 0 ? 6 + (isZh() ? 1 : 0) : 8 + (isZh() ? 1 : 0)]
+          : "";
+      const calloutOk = fb ? fb.ok : verified;
+      return `<div class="cp-item ${isNext ? "next-focus" : ""}">
+        ${isNext ? `<span class="pointer-badge">${html(pair(c.pointerAnswer))}</span>` : ""}
+        <p><strong>${verified ? "✓ " : ""}${html(cp[isZh() ? 1 : 0])}</strong></p>
+        <div class="cp-opts">${optButton(0)}${optButton(1)}</div>
+        ${
+          explain
+            ? `<p class="callout ${calloutOk ? "is-ok" : "is-wrong"}" aria-live="polite"><strong>${
+                calloutOk ? "✓ " + html(pair(c.correctBadge)) : "✗ " + html(pair(c.wrongBadge))
+              }</strong> · ${html(explain)}</p>`
+            : ""
+        }
+      </div>`;
+    })
+    .join("");
+  return `<div class="checkpoints">
+    <div class="cp-head"><strong>${html(heading)}</strong><span class="chip ${
+      solvedCount === ids.length ? "done" : ""
+    }">${solvedCount} / ${ids.length} · ${html(subtitle)}</span></div>
+    ${items}
+  </div>`;
+}
+
+function renderCheckpoints(mission: MissionId, highlightNext = false) {
+  const ids = missionCheckpoints[mission];
+  const allDone = missionCheckpointsComplete(world, mission);
+  const c = ch1Data.common;
+  return renderCheckpointGroup(
+    ids,
+    pair(c.checkpointTitle),
+    pair(allDone ? c.checkpointDone : c.checkpointTodo),
+    highlightNext,
+  );
+}
+
+function choiceCards<T extends string>(
+  heading: string,
+  actionPrefix: string,
+  values: readonly T[],
+  current: T,
+  labelOf: (v: T) => string,
+  infoOf: (v: T) => string,
+  focus = false,
+) {
+  const c = ch1Data.common;
+  return `<div class="choice-group ${focus ? "next-focus" : ""}">
+    ${focus ? `<span class="pointer-badge">${html(pair(c.pointerTune))}</span>` : ""}
+    <span class="group-label">${html(heading)}</span><div class="option-cards">${values
+    .map(
+      (v) =>
+        `<button data-action="${actionPrefix}-${v}" class="option-card ${current === v ? "chosen" : ""}">
+          <strong>${current === v ? "● " : ""}${html(labelOf(v))}</strong>
+          <span>${html(infoOf(v))}</span>
+        </button>`,
+    )
+    .join("")}</div></div>`;
+}
+
+function focusWrap(inner: string, focus: boolean, badge: string) {
+  return focus ? `<div class="next-focus next-inline"><span class="pointer-badge">${html(badge)}</span>${inner}</div>` : inner;
+}
+
+function nextStepBanner(
+  activeStep: 1 | 2 | 3,
+  s1Done: boolean,
+  s2Done: boolean,
+  s3Done: boolean,
+  message: string,
+) {
+  const c = ch1Data.common;
+  const pill = (n: 1 | 2 | 3, label: string, isDone: boolean) =>
+    `<span class="step-pill ${isDone ? "done" : activeStep === n ? "current" : ""}">${
+      isDone ? "✓ " : activeStep === n ? "▶ " : ""
+    }${html(label)}</span>`;
+  return `<div class="step-guide" role="status" aria-live="polite">
+    <div class="step-rail">
+      ${pill(1, pair(c.step1), s1Done)}
+      <span class="step-arrow" aria-hidden="true">→</span>
+      ${pill(2, pair(c.step2), s2Done)}
+      <span class="step-arrow" aria-hidden="true">→</span>
+      ${pill(3, pair(c.step3), s3Done)}
+    </div>
+    <div class="step-prompt">
+      <span><strong class="step-tag">${html(pair(c.nextStepTag))}</strong> ${html(message)}</span>
+      ${btn("wbFocusNext", html(pair(c.jumpNext)), "jump-btn")}
+    </div>
+  </div>`;
+}
+
+function renderCh1Workbench() {
+  const zh = isZh();
+  const c = ch1Data.common;
+  const firstMissingMission = missions.find((id) => world.ch1Deployments[id] === null);
+  const tabsHtml = ([...missions, "synthesis"] as WorkbenchTab[])
+    .map((id) => {
+      const isDone = id === "synthesis" ? world.ch1SynthesisPassed : world.ch1Deployments[id] !== null;
+      const lbl = pair(ch1Data.tabs[id]) + (isDone ? " ✓" : "");
+      const focusTab = ch1Tab === "synthesis" && id === firstMissingMission;
+      return btn(
+        "ch1tab-" + id,
+        (focusTab ? "👉 " : "") + html(lbl),
+        (ch1Tab === id ? "active " : "") + (isDone ? "done " : "") + (focusTab ? "next-focus" : ""),
+      );
+    })
+    .join("");
+
+  const anchor = ch1AnchorForTab(ch1Tab);
+
+  if (ch1Tab === "synthesis") {
+    const s = ch1Data.missions.synthesis;
+    const allDeployed = ch1DeployedCount(world) === 4;
+    const docked1 = isDockedAt(world, 1);
+    const passed = ch1TradeFairRep.passed;
+    const statusText = !allDeployed
+      ? pair(s.needAll)
+      : passed
+        ? pair(s.passedMsg)
+        : pair(s.failedMsg);
+    const synthMsg = world.ch1SynthesisPassed
+      ? pair(c.guideSynthDone)
+      : !allDeployed || !passed
+        ? pair(c.guideSynthNeed)
+        : docked1
+          ? pair(c.guideSynthReady)
+          : pair(c.guideReturn);
+    const banner = nextStepBanner(
+      allDeployed && passed ? 3 : 2,
+      allDeployed,
+      passed,
+      world.ch1SynthesisPassed,
+      synthMsg,
+    );
+    const actionBlock = world.ch1SynthesisPassed
+      ? `<p class="feedback">${html(pair(s.certified))}</p>` +
+        focusWrap(btn("isle-6", html(pair(ch1Data.harbor.sailTo6)), "primary"), true, pair(c.nextStepTag))
+      : passed && !docked1
+        ? focusWrap(btn("sail-1", html(pair(c.returnToDeploy)), "primary"), true, pair(c.pointerDeploy))
+        : focusWrap(
+            btn("ch1certify", html(pair(s.complete)), "primary", !(passed && docked1)),
+            passed && docked1,
+            pair(c.pointerCertify),
+          );
+    main.innerHTML = `<section class="instrument">
+      ${btn("ch1source", html(pair(s.source)) + " ↗", "reference")}
+      <h1>${html(pair(s.title))}</h1>
+      ${readButton(1, ch1Summary)}
+      <div class="wb-tabs">${tabsHtml}</div>
+      ${banner}
+      <p>${html(pair(s.brief))}</p>
+      ${synthesisSummaryGrid(ch1TradeFairRep, zh)}
+      <div id="controls">${btn("ch1sim", html(pair(s.run)), "")}</div>
+    </section><aside>
+      <b>${html(pair(c.workbenchTitle))}</b>
+      <p class="callout ${passed ? "is-ok" : "is-wrong"}">${html(statusText)}</p>
+      ${actionBlock}
+    </aside>`;
+    return;
+  }
+
+  const m = ch1Tab;
+  const cpsOk = missionCheckpointsComplete(world, m);
+  const remainingCps = missionCheckpoints[m].filter((id) => !world.ch1Checkpoints.includes(id)).length;
+  const docked1 = isDockedAt(world, 1);
+  const topicChips = missionTopics[m]
+    .map((tid) => {
+      const row = entries.find((e) => e[0] === 1 && e[2] === tid);
+      const mastered = world.masteredTopics.includes(tid);
+      return `<span class="chip ${mastered ? "done" : ""}">${row ? nameOf(row) : tid}${mastered ? " ✓" : ""}</span>`;
+    })
+    .join("");
+
+  let diagramHtml = "";
+  let metricsHtml = "";
+  let controlsHtml = "";
+  let adviceText = "";
+  let targetsText = "";
+  let assumptionsText = "";
+  let titleText = "";
+  let sourceText = "";
+  let briefText = "";
+  let simPassed = false;
+
+  if (m === "analytics") {
+    const txt = ch1Data.missions.analytics;
+    titleText = pair(txt.title);
+    sourceText = pair(txt.source);
+    briefText = pair(txt.brief);
+    targetsText = pair(txt.targets);
+    assumptionsText = pair(txt.assumptions);
+    simPassed = qualifiesAnalytics(ch1Analytics, ch1AnalyticsRep);
+    const needTune = cpsOk && !simPassed;
+    const focusMl = needTune && !ch1Analytics.mlNeed;
+    const focusMode = needTune && ch1Analytics.mlNeed;
+    diagramHtml = analyticsDiagram(ch1Analytics, ch1AnalyticsRep, zh);
+    metricsHtml = `<div class="metrics-grid">
+      <div class="metric-card ${ch1AnalyticsRep.checkoutP99 < 80 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.checkoutP99))}</small><b>${ch1AnalyticsRep.checkoutP99} ms</b></div>
+      <div class="metric-card ${ch1AnalyticsRep.reportLagMin <= 5 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.reportLagMin))}</small><b>${ch1AnalyticsRep.reportLagMin} min</b></div>
+      <div class="metric-card ${ch1AnalyticsRep.mlReady ? "ok" : "bad"}"><small>${html(pair(txt.metrics.mlReady))}</small><b>${html(pair(ch1AnalyticsRep.mlReady ? c.yes : c.no))}</b></div>
+      <div class="metric-card ${ch1AnalyticsRep.lineageClear ? "ok" : "bad"}"><small>${html(pair(txt.metrics.lineageClear))}</small><b>${html(pair(ch1AnalyticsRep.lineageClear ? c.yes : c.no))}</b></div>
+    </div>`;
+    controlsHtml =
+      choiceCards(
+        pair(txt.controls.mode),
+        "ch1pick-amode",
+        analyticsModes,
+        ch1Analytics.mode,
+        (v) => pair(txt.controls[`mode_${v}` as keyof typeof txt.controls]),
+        (v) => pair(txt.controls[`mode_${v}_info` as keyof typeof txt.controls]),
+        focusMode,
+      ) +
+      `<label><input id="ch1-a-cache" type="checkbox" ${ch1Analytics.cache ? "checked" : ""}> ${html(pair(txt.controls.cache))}</label>` +
+      focusWrap(
+        `<label><input id="ch1-a-ml" type="checkbox" ${ch1Analytics.mlNeed ? "checked" : ""}> ${html(pair(txt.controls.mlNeed))}</label>`,
+        focusMl,
+        pair(c.pointerTune),
+      );
+    adviceText = !ch1Analytics.mlNeed
+      ? pair(txt.advice.enableDemand)
+      : ch1AnalyticsRep.checkoutP99 >= 80
+        ? pair(txt.advice.slowOltp)
+        : !simPassed
+          ? pair(txt.advice.needLake)
+          : pair(c.passMission);
+  } else if (m === "cloud") {
+    const txt = ch1Data.missions.cloud;
+    titleText = pair(txt.title);
+    sourceText = pair(txt.source);
+    briefText = pair(txt.brief);
+    targetsText = pair(txt.targets);
+    assumptionsText = pair(txt.assumptions);
+    simPassed = qualifiesCloud(ch1Cloud, ch1CloudRep);
+    const needTune = cpsOk && !simPassed;
+    const focusWorkload = needTune && ch1Cloud.workload !== "spiky";
+    const focusHosting = needTune && !focusWorkload && ch1Cloud.hosting !== "cloud_native";
+    const focusFinops = needTune && !focusWorkload && !focusHosting && !ch1Cloud.finops;
+    diagramHtml = cloudDiagram(ch1Cloud, ch1CloudRep, zh);
+    const lockLabel = pair(c[ch1CloudRep.lockInRisk]);
+    metricsHtml = `<div class="metrics-grid">
+      <div class="metric-card ${ch1CloudRep.monthlyCostK <= 24 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.monthlyCostK))}</small><b>$${ch1CloudRep.monthlyCostK}k</b></div>
+      <div class="metric-card ${ch1CloudRep.spikeP99 < 100 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.spikeP99))}</small><b>${ch1CloudRep.spikeP99} ms</b></div>
+      <div class="metric-card ${ch1CloudRep.opsHours <= 16 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.opsHours))}</small><b>${ch1CloudRep.opsHours} h</b></div>
+      <div class="metric-card ${ch1CloudRep.quotaBreaches === 0 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.quotaBreaches))}</small><b>${ch1CloudRep.quotaBreaches}</b></div>
+      <div class="metric-card"><small>${html(pair(txt.metrics.lockInRisk))}</small><b>${html(lockLabel)}</b></div>
+    </div>`;
+    controlsHtml =
+      choiceCards(
+        pair(txt.controls.hosting),
+        "ch1pick-chost",
+        hostingModes,
+        ch1Cloud.hosting,
+        (v) => pair(txt.controls[`hosting_${v}` as keyof typeof txt.controls]),
+        (v) => pair(txt.controls[`hosting_${v}_info` as keyof typeof txt.controls]),
+        focusHosting,
+      ) +
+      focusWrap(
+        `<label>${html(pair(txt.controls.workload))}<select id="ch1-c-workload">${workloadProfiles
+          .map(
+            (v) =>
+              `<option value="${v}" ${ch1Cloud.workload === v ? "selected" : ""}>${html(
+                pair(txt.controls[`workload_${v}` as keyof typeof txt.controls]),
+              )}</option>`,
+          )
+          .join("")}</select></label>`,
+        focusWorkload,
+        pair(c.pointerTune),
+      ) +
+      focusWrap(
+        `<label><input id="ch1-c-finops" type="checkbox" ${ch1Cloud.finops ? "checked" : ""}> ${html(pair(txt.controls.finops))}</label>`,
+        focusFinops,
+        pair(c.pointerTune),
+      ) +
+      `<label><input id="ch1-c-outage" type="checkbox" ${ch1Cloud.outage ? "checked" : ""}> ${html(pair(txt.controls.outage))}</label>`;
+    adviceText =
+      ch1Cloud.workload === "steady"
+        ? pair(txt.advice.steadyCounter)
+        : ch1CloudRep.quotaBreaches > 0 || (ch1Cloud.hosting === "cloud_native" && !ch1Cloud.finops)
+          ? pair(txt.advice.needFinops)
+          : ch1Cloud.hosting === "iaas_vm" && ch1CloudRep.spikeP99 >= 100
+            ? pair(txt.advice.ebsSlow)
+            : !simPassed
+              ? pair(txt.advice.tooCostly)
+              : pair(c.passMission);
+  } else if (m === "distributed") {
+    const txt = ch1Data.missions.distributed;
+    titleText = pair(txt.title);
+    sourceText = pair(txt.source);
+    briefText = pair(txt.brief);
+    targetsText = pair(txt.targets);
+    assumptionsText = pair(txt.assumptions);
+    simPassed = qualifiesDistributed(ch1Distributed, ch1DistributedRep);
+    const needTune = cpsOk && !simPassed;
+    const focusTeams = needTune && ch1Distributed.teams !== 5;
+    const focusTopo = needTune && !focusTeams && ch1Distributed.topology !== "isolated_micro";
+    const focusTrace = needTune && !focusTeams && !focusTopo && !ch1Distributed.tracing;
+    diagramHtml = distributedDiagram(ch1Distributed, ch1DistributedRep, zh);
+    metricsHtml = `<div class="metrics-grid">
+      <div class="metric-card ${ch1DistributedRep.requestP99 < 100 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.requestP99))}</small><b>${ch1DistributedRep.requestP99} ms</b></div>
+      <div class="metric-card ${ch1DistributedRep.teamDelivery >= 20 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.teamDelivery))}</small><b>${ch1DistributedRep.teamDelivery}/wk</b></div>
+      <div class="metric-card ${ch1DistributedRep.mttrMin <= 15 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.mttrMin))}</small><b>${ch1DistributedRep.mttrMin} min</b></div>
+      <div class="metric-card ${ch1DistributedRep.couplingRisk === "low" ? "ok" : "bad"}"><small>${html(pair(txt.metrics.couplingRisk))}</small><b>${html(pair(c[ch1DistributedRep.couplingRisk]))}</b></div>
+    </div>`;
+    controlsHtml =
+      choiceCards(
+        pair(txt.controls.topology),
+        "ch1pick-dtopo",
+        topologyModes,
+        ch1Distributed.topology,
+        (v) => pair(txt.controls[`topology_${v}` as keyof typeof txt.controls]),
+        (v) => pair(txt.controls[`topology_${v}_info` as keyof typeof txt.controls]),
+        focusTopo,
+      ) +
+      focusWrap(
+        `<label>${html(pair(txt.controls.teams))}<select id="ch1-d-teams">${teamSizes
+          .map(
+            (v) =>
+              `<option value="${v}" ${ch1Distributed.teams === v ? "selected" : ""}>${html(
+                pair(txt.controls[`teams_${v}` as keyof typeof txt.controls]),
+              )}</option>`,
+          )
+          .join("")}</select></label>`,
+        focusTeams,
+        pair(c.pointerTune),
+      ) +
+      focusWrap(
+        `<label><input id="ch1-d-tracing" type="checkbox" ${ch1Distributed.tracing ? "checked" : ""}> ${html(pair(txt.controls.tracing))}</label>`,
+        focusTrace,
+        pair(c.pointerTune),
+      ) +
+      `<label><input id="ch1-d-fault" type="checkbox" ${ch1Distributed.netFault ? "checked" : ""}> ${html(pair(txt.controls.netFault))}</label>`;
+    adviceText =
+      ch1Distributed.teams === 1
+        ? pair(txt.advice.smallTeamNote)
+        : ch1Distributed.topology === "shared_db_micro"
+          ? pair(txt.advice.sharedDbBad)
+          : ch1Distributed.topology === "serverless"
+            ? pair(txt.advice.coldStart)
+            : ch1Distributed.topology === "single_node"
+              ? pair(txt.advice.needScaleTeams)
+              : !ch1Distributed.tracing
+                ? pair(txt.advice.needTracing)
+                : pair(c.passMission);
+  } else {
+    const txt = ch1Data.missions.compliance;
+    titleText = pair(txt.title);
+    sourceText = pair(txt.source);
+    briefText = pair(txt.brief);
+    targetsText = pair(txt.targets);
+    assumptionsText = pair(txt.assumptions);
+    simPassed = qualifiesCompliance(ch1Compliance, world.ch1Deployments, ch1ComplianceRep);
+    const needTune = cpsOk && !simPassed;
+    const focusCol = needTune && ch1Compliance.collection !== "minimal";
+    const focusErasure = needTune && !focusCol && ch1Compliance.erasure !== "crypto_shred";
+    const focusTtl = needTune && !focusCol && !focusErasure && ch1Compliance.retentionDays > 90;
+    diagramHtml = complianceDiagram(
+      ch1Compliance,
+      ch1ComplianceRep,
+      txt.stores as Record<string, string[]>,
+      zh,
+    );
+    metricsHtml = `<div class="metrics-grid">
+      <div class="metric-card ${ch1ComplianceRep.erasureCoverage === 100 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.erasureCoverage))}</small><b>${ch1ComplianceRep.erasureCoverage}%</b></div>
+      <div class="metric-card ${ch1ComplianceRep.breachExposure <= 30 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.breachExposure))}</small><b>${ch1ComplianceRep.breachExposure}</b></div>
+      <div class="metric-card ${ch1ComplianceRep.utilityScore >= 85 ? "ok" : "bad"}"><small>${html(pair(txt.metrics.utilityScore))}</small><b>${ch1ComplianceRep.utilityScore}%</b></div>
+    </div>`;
+    controlsHtml =
+      choiceCards(
+        pair(txt.controls.collection),
+        "ch1pick-gcol",
+        collectionModes,
+        ch1Compliance.collection,
+        (v) => pair(txt.controls[`collection_${v}` as keyof typeof txt.controls]),
+        (v) => pair(txt.controls[`collection_${v}_info` as keyof typeof txt.controls]),
+        focusCol,
+      ) +
+      choiceCards(
+        pair(txt.controls.erasure),
+        "ch1pick-gerasure",
+        erasureModes,
+        ch1Compliance.erasure,
+        (v) => pair(txt.controls[`erasure_${v}` as keyof typeof txt.controls]),
+        (v) => pair(txt.controls[`erasure_${v}_info` as keyof typeof txt.controls]),
+        focusErasure,
+      ) +
+      focusWrap(
+        `<label>${html(pair(txt.controls.retentionDays))}<select id="ch1-g-ttl">${retentionOptions
+          .map((v) => `<option value="${v}" ${ch1Compliance.retentionDays === v ? "selected" : ""}>${v} d</option>`)
+          .join("")}</select></label>`,
+        focusTtl,
+        pair(c.pointerTune),
+      );
+    adviceText =
+      ch1Compliance.collection !== "minimal"
+        ? pair(txt.advice.speculative)
+        : ch1ComplianceRep.erasureCoverage < 100
+          ? pair(txt.advice.lingering)
+          : ch1Compliance.retentionDays > 90
+            ? pair(txt.advice.retentionLong)
+            : pair(c.passMission);
+  }
+
+  const canDeploy = simPassed && cpsOk && docked1;
+  const isDeployed = world.ch1Deployments[m] !== null;
+  const activeStep: 1 | 2 | 3 = !cpsOk ? 1 : !simPassed ? 2 : 3;
+  const guideMsg = !cpsOk
+    ? pair(c.guideAnswer).replace("{n}", String(remainingCps))
+    : !simPassed
+      ? pair(c.guideTune)
+      : docked1
+        ? pair(c.guideDeploy)
+        : pair(c.guideReturn);
+  const banner = nextStepBanner(activeStep, cpsOk, simPassed, isDeployed, guideMsg);
+  const finalAdvice = !cpsOk
+    ? pair(c.completeCheckpoints)
+    : simPassed && !docked1
+      ? pair(c.previewMission)
+      : adviceText;
+  const histRows = ch1History[m];
+  const compareHtml = histRows.length
+    ? `<table><thead><tr><th>${html(pair(c.configCol))}</th><th>${html(pair(c.statusPass))}</th></tr></thead><tbody>${histRows
+        .map(
+          (h) =>
+            `<tr><td>${html(h.label)}</td><td class="${h.pass ? "feedback" : "warn"}">${html(h.summary)}</td></tr>`,
+        )
+        .join("")}</tbody></table>`
+    : html(pair(c.compareEmpty));
+  const submitHtml =
+    simPassed && cpsOk && !docked1
+      ? focusWrap(btn("sail-1", html(pair(c.returnToDeploy)), "primary"), true, pair(c.pointerDeploy))
+      : focusWrap(
+          btn("ch1deploy", html(pair(c.deployMission)), "primary", !canDeploy),
+          canDeploy,
+          pair(c.pointerDeploy),
+        );
+
+  main.innerHTML = `<section class="instrument">
+    ${btn("ch1source", html(sourceText) + " ↗", "reference")}
+    <h1>${html(titleText)}</h1>
+    ${readButton(1, anchor)}
+    <div class="wb-tabs">${tabsHtml}</div>
+    ${banner}
+    <p>${html(briefText)}</p>
+    <div class="topic-chips"><small class="fine">${html(pair(c.mappedTopics))}:</small> ${topicChips}</div>
+    ${renderCheckpoints(m, !cpsOk)}
+    <div class="diagram">${diagramHtml}</div>
+    ${metricsHtml}
+    <div id="controls">${btn("ch1sim", html(pair(c.rerunSim)), "")}</div>
+    <details open><summary>${html(targetsText)}</summary><div id="compare">${compareHtml}</div></details>
+    <details><summary>${html(pair(c.modelTitle))}</summary><p class="fine">${html(assumptionsText)}</p></details>
+  </section><aside>
+    ${controlsHtml}
+    <hr>
+    <b>${html(pair(c.workbenchTitle))}</b>
+    <p id="help" class="callout ${simPassed && cpsOk ? "is-ok" : "is-wrong"}"><strong>${
+      simPassed && cpsOk ? "✓ " + html(pair(c.statusPass)) : "✗ " + html(pair(c.statusFail))
+    }</strong> · ${html(finalAdvice)}</p>
+    <div id="submit">${submitHtml}</div>
+  </aside>`;
 }
 
 function timeline() {
@@ -387,6 +1224,7 @@ function timeline() {
       .join("")}</tbody></table>`
     : t("trial");
   if (report) (el("measures") as HTMLDetailsElement).open = true;
+  const docked6 = isDockedAt(world, 6);
   const ok = report && qualifies(report) && world.witnessed && done();
   const advice = !world.witnessed
     ? "hint"
@@ -401,24 +1239,33 @@ function timeline() {
             : config.policy === "wait"
               ? "passWait"
               : "passRoute";
-  el("help").textContent = t(advice) + (ok ? " " + t(arrived() ? "pass" : "preview") : "");
-  el("submit").innerHTML = ok && !arrived() ? action("home", "primary") : action("deploy", "primary", !ok);
+  el("help").className = report ? (ok ? "callout is-ok" : "callout is-wrong") : "";
+  el("help").textContent = t(advice) + (ok ? " " + t(docked6 ? "pass" : "preview") : "");
+  el("submit").innerHTML = ok && !docked6 ? action("home", "primary") : action("deploy", "primary", !ok);
 }
 
 function laboratory() {
+  const c = ch1Data.common;
   main.innerHTML = `<section class="instrument">
     ${btn("source", t("source") + " ↗", "reference")}
-    <h1>${t("topic")} <small>${world.language === "zh" ? labels.topic[0] : t("mission")}</small></h1>
+    <h1>${t("topic")} <small>${isZh() ? labels.topic[0] : t("mission")}</small></h1>
     ${action("restart", "reference")} ${readButton(6, topic)}
     <p class="fine">${t("progressNote")}</p>
+    ${renderCheckpointGroup(ch6Checkpoints, pair(c.ch6QuizTitle), pair(c.ch6QuizHint))}
     <div id="timeline"></div>
     <p class="feedback" id="narration" aria-live="polite"></p>
     <strong id="result" aria-live="polite"></strong><div id="controls"></div>
     <details id="measures"><summary>${t("goals")}</summary><p class="fine">${t("latency")}</p></details><div id="compare"></div>
     <details><summary>${t("model")}</summary>${t("details")}</details>
     </section><aside>
-      <label>${t("policy")}<select id="policy">${policies.map((p) => `<option value="${p}" ${config.policy === p ? "selected" : ""}>${t(p)}</option>`).join("")}</select></label>
-      <p class="fine">${t(`${config.policy}Info`)}</p>
+      ${choiceCards(
+        t("policy"),
+        "ch6pick",
+        policies,
+        config.policy,
+        (p) => t(p),
+        (p) => t(`${p}Info`),
+      )}
       <label>${t("lag")} <output id="ms">${config.lag}</output> ms
         <input type="range" id="lag" min="20" max="300" step="10" value="${config.lag}"></label>
       <label><input id="second" type="checkbox" ${config.second ? "checked" : ""}> ${t("second")}</label>
@@ -428,16 +1275,18 @@ function laboratory() {
 }
 
 function render() {
-  document.documentElement.lang = world.language === "zh" ? "zh-CN" : "en";
+  document.documentElement.lang = isZh() ? "zh-CN" : "en";
   document.title = t("title") + " · DDIA";
   navigation();
-  el("panel").className = view === "lab" && guided ? "port tour" : view;
+  el("panel").className = view === "lab" && labChapter === 6 && guided ? "port tour" : view;
   if (view === "book") {
     main.innerHTML = `<section class="guide">${bookInfo()}${readerTools()}<h1>${t("chapters")}</h1><p>${t("coverage")}</p>
       <input type="search" id="search" placeholder="${t("search")}" aria-label="${t("search")}"><div id="entries"></div></section>`;
     guide();
-  } else if (view === "lab") guided ? lesson() : laboratory();
-  else voyage();
+  } else if (view === "lab") {
+    if (labChapter === 1) renderCh1Workbench();
+    else guided ? lesson() : laboratory();
+  } else voyage();
   refreshWorld();
 }
 
@@ -458,7 +1307,7 @@ function receive(id: number, result: Report) {
     { config: { ...config }, result },
     ...history.filter((h) => JSON.stringify(h.config) !== JSON.stringify(config)),
   ].slice(0, 4);
-  if (view === "lab" && !guided) timeline();
+  if (view === "lab" && labChapter === 6 && !guided) timeline();
 }
 function step() {
   clearTimeout(playTimer);
@@ -466,30 +1315,68 @@ function step() {
   const frame = frames[++cursor];
   if (frame.event === "stale") {
     world.witnessed = true;
+    markExplored(world, [topic]);
     persist();
   }
   if (done()) {
     running = false;
     const id = ++requestId;
-    if (worker) worker.postMessage({ id, config });
+    if (worker) worker.postMessage({ id, kind: "ch6", config });
     else receive(id, benchmark(config));
   }
   timeline();
   if (running)
     playTimer = window.setTimeout(() => {
-      if (running && view === "lab" && !guided) step();
+      if (running && view === "lab" && labChapter === 6 && !guided) step();
     }, 2400);
 }
+
+function syncCh1FromWorld() {
+  ch1Analytics = { ...(world.ch1Deployments.analytics ?? initialAnalytics) };
+  ch1Cloud = { ...(world.ch1Deployments.cloud ?? initialCloud) };
+  ch1Distributed = { ...(world.ch1Deployments.distributed ?? initialDistributed) };
+  ch1Compliance = { ...(world.ch1Deployments.compliance ?? initialCompliance) };
+  ch1AnalyticsRep = simulateAnalytics(ch1Analytics);
+  ch1CloudRep = simulateCloud(ch1Cloud);
+  ch1DistributedRep = simulateDistributed(ch1Distributed);
+  ch1ComplianceRep = simulateCompliance(ch1Compliance, world.ch1Deployments);
+  ch1TradeFairRep = runTradeFair(world.ch1Deployments);
+}
+
+function openCh1Tab(tab: WorkbenchTab) {
+  selected = 1;
+  labChapter = 1;
+  ch1Tab = tab;
+  if (tab !== "synthesis") {
+    markExplored(world, missionTopics[tab]);
+    persist();
+  }
+  if (tab === "compliance") {
+    ch1ComplianceRep = simulateCompliance(ch1Compliance, world.ch1Deployments);
+  }
+  if (tab === "synthesis") {
+    ch1TradeFairRep = runTradeFair(world.ch1Deployments);
+  }
+  openView("lab");
+}
+
 function openView(next: View) {
   running = false;
   view = next;
   window.scrollTo(0, 0);
   if (view === "lab") {
-    world.explored = true;
+    if (selected === 6) labChapter = 6;
+    else if (selected === 1) labChapter = 1;
+    if (labChapter === 6) {
+      markExplored(world, [topic]);
+    } else if (ch1Tab !== "synthesis") {
+      markExplored(world, missionTopics[ch1Tab]);
+    }
     persist();
   }
   if (view === "port") {
-    selected = 6;
+    if (selected !== 1 && selected !== 6) selected = world.location;
+    if (!isDockedAt(world, selected as PlayableIsland)) selected = world.location;
     role = "C";
   }
   render();
@@ -499,12 +1386,18 @@ function replaceVoyage(next: typeof world) {
   world = next;
   config = { ...(world.deployment ?? initial) };
   history = [];
-  selected = 6;
+  selected = world.location;
+  labChapter = world.location;
   guided = true;
   stage = 0;
   role = "C";
+  ch1Role = "front";
+  ch1Tab = "analytics";
+  ch1History = { analytics: [], cloud: [], distributed: [], compliance: [] };
+  cpFeedback = {};
   feedback = undefined;
   decision = undefined;
+  syncCh1FromWorld();
   reset();
   persist();
   openView("map");
@@ -515,6 +1408,19 @@ document.addEventListener("click", (event) => {
   if (!key) return;
   if (key === "newVoyage") {
     if (confirm(t("confirmNewVoyage"))) replaceVoyage({ ...freshWorld(), language: world.language });
+    return;
+  }
+  if (key === "dismissPreface") {
+    world.prefaceSeen = true;
+    persist();
+    render();
+    return;
+  }
+  if (key === "reopenPreface") {
+    world.prefaceSeen = false;
+    selected = 1;
+    persist();
+    openView("map");
     return;
   }
   if (key === "bookAccess") return picker.click();
@@ -547,11 +1453,107 @@ document.addEventListener("click", (event) => {
     el("markers").innerHTML = harborPins(view === "lab");
     return;
   }
+  if (key.startsWith("ch1role-")) {
+    ch1Role = key.slice(8) as Ch1Role;
+    el("ch1role").outerHTML = ch1RoleInfo();
+    el("markers").innerHTML = ledgerHarborPins();
+    return;
+  }
+  if (key === "openCh1") return openCh1Tab(ch1Tab);
+  if (key.startsWith("ch1tab-")) return openCh1Tab(key.slice(7) as WorkbenchTab);
+  if (key.startsWith("ch1go-")) return openCh1Tab(key.slice(6) as WorkbenchTab);
+  if (key === "ch1source") {
+    selected = 1;
+    const anchor = ch1AnchorForTab(ch1Tab);
+    openView("book");
+    el("ch1-" + anchor)?.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (key === "ch1sim") {
+    runCh1Simulation(ch1Tab);
+    return;
+  }
+  if (key === "wbFocusNext") {
+    const target = document.querySelector(".next-focus");
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.classList.remove("flash-pulse");
+      void (target as HTMLElement).offsetWidth;
+      target.classList.add("flash-pulse");
+    }
+    return;
+  }
+  if (key.startsWith("cp-")) {
+    const [, id, choiceStr] = key.split("-");
+    const choice = Number(choiceStr);
+    const ok = recordCheckpoint(world, id, choice);
+    cpFeedback[id] = { choice, ok };
+    persist();
+    if (view === "map") voyage();
+    else if (view === "lab" && labChapter === 1) renderCh1Workbench();
+    else if (view === "lab" && labChapter === 6) laboratory();
+    return;
+  }
+  if (key.startsWith("ch1pick-")) {
+    const [, group, val] = key.split("-");
+    if (group === "amode") ch1Analytics.mode = val as AnalyticsMode;
+    else if (group === "chost") ch1Cloud.hosting = val as HostingMode;
+    else if (group === "dtopo") ch1Distributed.topology = val as TopologyMode;
+    else if (group === "gcol") ch1Compliance.collection = val as CollectionMode;
+    else if (group === "gerasure") ch1Compliance.erasure = val as ErasureMode;
+    runCh1Simulation(ch1Tab);
+    return;
+  }
+  if (key.startsWith("ch6pick-")) {
+    config.policy = key.slice(8) as Policy;
+    reset();
+    laboratory();
+    return;
+  }
+  if (key === "ch1deploy" && ch1Tab !== "synthesis") {
+    const payload =
+      ch1Tab === "analytics"
+        ? ({ mission: "analytics", config: ch1Analytics } as const)
+        : ch1Tab === "cloud"
+          ? ({ mission: "cloud", config: ch1Cloud } as const)
+          : ch1Tab === "distributed"
+            ? ({ mission: "distributed", config: ch1Distributed } as const)
+            : ({ mission: "compliance", config: ch1Compliance } as const);
+    if (deployCh1(world, payload)) {
+      ch1ComplianceRep = simulateCompliance(ch1Compliance, world.ch1Deployments);
+      ch1TradeFairRep = runTradeFair(world.ch1Deployments);
+      persist();
+      const idx = missions.indexOf(ch1Tab);
+      if (idx >= 0 && idx < missions.length - 1) {
+        return openCh1Tab(missions[idx + 1]);
+      }
+      return openCh1Tab("synthesis");
+    }
+    return;
+  }
+  if (key === "ch1certify") {
+    ch1TradeFairRep = runTradeFair(world.ch1Deployments);
+    if (completeCh1Synthesis(world)) {
+      persist();
+      return openView("port");
+    }
+    renderCh1Workbench();
+    return;
+  }
+  if (key === "lab6") {
+    selected = 6;
+    labChapter = 6;
+    return openView("lab");
+  }
   if (key === "restart" || key === "enter") {
+    selected = 6;
+    labChapter = 6;
     guided = true;
     stage = 0;
     role = "C";
     feedback = undefined;
+    feedbackKind = "ok";
+    lessonWrongPicks = [];
     decision = undefined;
     return openView("lab");
   }
@@ -562,16 +1564,22 @@ document.addEventListener("click", (event) => {
   if (key === "previous" && stage > 0) return progressLesson(stage - 1);
   if (key === stops[stage].next) return progressLesson(stage + 1);
   if (key === "canSee" || key === "cannotSee")
-    return progressLesson(stage + 1, key === "cannotSee" ? "correct" : "misread");
+    return progressLesson(
+      stage + 1,
+      key === "cannotSee" ? "correct" : "misread",
+      key === "cannotSee" ? "ok" : "wrong",
+    );
   if (key === "pickA" || key === "pickL" || key === "pickB") {
     const node = key.slice(-1) as "A" | "B" | "L";
-    if (!canServe(stops[stage].frame, node)) return progressLesson(stage, "retryA");
-    if (node === "L") return progressLesson(stage, "retryL");
-    return progressLesson(stage + 1, "correct");
+    if (!canServe(stops[stage].frame, node)) return progressLesson(stage, "retryA", "wrong", key);
+    if (node === "L") return progressLesson(stage, "retryL", "wrong", key);
+    return progressLesson(stage + 1, "correct", "ok");
   }
-  if (key === "everyone") return progressLesson(stage, "notEveryone");
-  if (key === "myself") return progressLesson(stage + 1, "correct");
+  if (key === "everyone") return progressLesson(stage, "notEveryone", "wrong", "everyone");
+  if (key === "myself") return progressLesson(stage + 1, "correct", "ok");
   if (key === "sandbox" || key.startsWith("trial-")) {
+    selected = 6;
+    labChapter = 6;
     guided = false;
     if (key.startsWith("trial-")) {
       config = { ...initial, policy: key.slice(6) as Policy };
@@ -579,7 +1587,6 @@ document.addEventListener("click", (event) => {
       reset();
     }
     openView("lab");
-
     return;
   }
   if (key === "map" || key === "lab" || key === "book" || key === "port") return openView(key);
@@ -590,19 +1597,30 @@ document.addEventListener("click", (event) => {
   }
   if (key.startsWith("speed-")) world.speed = Number(key.split("-")[1]);
   if (key === "language") {
-    world.language = world.language === "zh" ? "en" : "zh";
+    world.language = isZh() ? "en" : "zh";
     running = false;
   }
   if (key === "sail") {
-    world.voyage = 1;
-    if (!world.speed) world.speed = 1;
+    startVoyage(world, 6);
+  }
+  if (key === "sail-1") {
+    selected = 1;
+    startVoyage(world, 1);
+    persist();
+    return openView("map");
   }
   if (key === "home") {
     selected = 6;
     return openView("map");
   }
-  if (key === "arrive") return openView("port");
-
+  if (key === "arrive") {
+    selected = 6;
+    return openView("port");
+  }
+  if (key === "arrive-1") {
+    selected = 1;
+    return openView("port");
+  }
   if (key === "source") {
     selected = 6;
     openView("book");
@@ -633,6 +1651,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "deploy" && done() && report && deploy(world, config)) {
     persist();
+    selected = 6;
     return openView("port");
   }
   const dialog = el("save") as HTMLDialogElement;
@@ -669,6 +1688,24 @@ main.oninput = (event) => {
 main.onchange = (event) => {
   const field = event.target as HTMLInputElement;
   if (field.id === "search") return;
+  if (field.id.startsWith("ch1-")) {
+    if (field.id === "ch1-a-mode") ch1Analytics.mode = field.value as AnalyticsMode;
+    if (field.id === "ch1-a-cache") ch1Analytics.cache = field.checked;
+    if (field.id === "ch1-a-ml") ch1Analytics.mlNeed = field.checked;
+    if (field.id === "ch1-c-hosting") ch1Cloud.hosting = field.value as HostingMode;
+    if (field.id === "ch1-c-workload") ch1Cloud.workload = field.value as WorkloadProfile;
+    if (field.id === "ch1-c-finops") ch1Cloud.finops = field.checked;
+    if (field.id === "ch1-c-outage") ch1Cloud.outage = field.checked;
+    if (field.id === "ch1-d-topo") ch1Distributed.topology = field.value as TopologyMode;
+    if (field.id === "ch1-d-teams") ch1Distributed.teams = Number(field.value) as TeamSize;
+    if (field.id === "ch1-d-tracing") ch1Distributed.tracing = field.checked;
+    if (field.id === "ch1-d-fault") ch1Distributed.netFault = field.checked;
+    if (field.id === "ch1-g-col") ch1Compliance.collection = field.value as CollectionMode;
+    if (field.id === "ch1-g-erasure") ch1Compliance.erasure = field.value as ErasureMode;
+    if (field.id === "ch1-g-ttl") ch1Compliance.retentionDays = Number(field.value) as RetentionDays;
+    runCh1Simulation(ch1Tab);
+    return;
+  }
   if (field.id === "policy") config.policy = field.value as Policy;
   if (field.id === "lag") config.lag = Number(field.value);
   if (field.id === "storm" || field.id === "second") config[field.id] = field.checked;
@@ -698,15 +1735,22 @@ async function start() {
       storageError = true;
       return world;
     });
+  selected = world.location;
+  labChapter = world.location;
   config = { ...(world.deployment ?? initial) };
+  syncCh1FromWorld();
   reset();
   if (location.protocol !== "file:" && "Worker" in window) {
     worker = new Worker("worker.js");
-    worker.onmessage = (event) => receive(event.data.id, event.data.report);
+    worker.onmessage = (event) => {
+      const data = event.data;
+      if (!data.kind || data.kind === "ch6") receive(data.id, data.report);
+      else applyCh1Result(data.id, data.kind, data.report);
+    };
     worker.onerror = () => {
       worker?.terminate();
       worker = undefined;
-      if (done()) receive(requestId, benchmark(config));
+      if (labChapter === 6 && done()) receive(requestId, benchmark(config));
     };
   }
   scene = await createScene(canvas);
@@ -721,10 +1765,11 @@ async function start() {
   render();
   setInterval(() => {
     if (!world.speed || studying() || reading.open || (el("save") as HTMLDialogElement).open) return;
-    const wasHere = arrived();
+    const prevLoc = world.location;
+    const wasSailing = world.sailingTo;
     advance(world, false);
-    if (!wasHere && arrived() && view === "map") {
-      selected = 6;
+    if (wasSailing !== null && world.sailingTo === null && world.location !== prevLoc && view === "map") {
+      selected = world.location;
       voyage();
     }
     refreshWorld();
