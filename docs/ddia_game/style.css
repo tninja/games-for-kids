@@ -1314,6 +1314,77 @@ aside button.option-card.chosen:hover:not(:disabled) {
   color: #8f2812;
   border-color: #d6856e;
 }
+.ch7role-range {
+  left: 24%;
+  top: 40%;
+}
+.ch7role-rebal {
+  left: 52%;
+  top: 28%;
+}
+.ch7role-route {
+  left: 75%;
+  top: 40%;
+}
+.ch7role-idx {
+  left: 38%;
+  top: 61%;
+}
+.quick-jump {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 12px;
+  flex-wrap: wrap;
+}
+.quick-jump[hidden] {
+  display: none;
+}
+.qj-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.qj-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.qj-btn {
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 999px;
+  border: 1px solid #c6c8aa;
+  background: #f5f2e1;
+  color: var(--muted);
+}
+.qj-btn.qj-playable {
+  background: #fffdf4;
+  color: var(--ink);
+  border-color: #9bb5ae;
+}
+.qj-btn.scouted {
+  background: #e1f2eb;
+  color: #0b5a55;
+  border-color: var(--green);
+}
+.qj-btn.finished {
+  background: #0b6863;
+  color: #ffe89e;
+  border-color: #f0c250;
+}
+.qj-btn.active {
+  background: var(--red);
+  color: #fffbee;
+  border-color: var(--red);
+}
+@media (max-width: 560px) {
+  .qj-btn {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+}
 .pin.scouted {
   background: #e1f2eb;
   color: var(--ink);

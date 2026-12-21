@@ -1,0 +1,320 @@
+{
+  "harbor": {
+    "name": ["Shard Archipelago", "分片群岛"],
+    "tag": ["Chapter 7 · Shard Archipelago", "第 7 章 · 分片群岛"],
+    "title": ["Split Massive Datasets Without Hot Spots or Rebalance Storms", "海量数据分片：消除热点与再平衡风暴"],
+    "doneTitle": ["Shard Archipelago Passed Cluster Audit", "分片群岛已通过集群联合评审"],
+    "brief": [
+      "When one machine cannot hold the whole ledger, sharding spreads data and load across nodes. Experiment with key-range vs compound/salted keys, fixed-shard & hash-range rebalancing, ZooKeeper-backed routing, and local vs global secondary indexes.",
+      "当单台机器装不下整套账本，分片会把数据与查询摊到多台节点上。在分片群岛依次动手演练键范围与热点加盐、固定分片与哈希范围再平衡、元数据请求路由，以及本地与全局二级索引权衡。"
+    ],
+    "doneBrief": [
+      "All four sharding pillars are certified! All 12 Chapter 7 topics are mastered—continue to review cards or explore the remaining chapters.",
+      "四大分片支柱已全部认证通过，第 7 章 12 个末级主题已全部掌握！可前往复习卡巩固或继续探索后续章节。"
+    ],
+    "clue": [
+      "Tap the four Shard Archipelago stations to inspect how your deployed cluster avoids hotspots, rebalances smoothly, routes requests, and queries secondary indexes.",
+      "点击分片群岛的四处站点，查看当前集群如何消除热点、平滑再平衡、精准路由请求与加速二级索引查询。"
+    ],
+    "openWorkbench": ["Open Chapter 7 workbench", "进入第 7 章工作台"],
+    "enterHarbor": ["Inspect Shard Archipelago harbor", "进入分片群岛港口"],
+    "sailTo7": ["Sail to Shard Archipelago (Ch. 7)", "前往分片群岛（第 7 章）"],
+    "roles": {
+      "range": [
+        "Range Dock · Keys & Hotspots",
+        "范围码头 · 键分布与热点",
+        "Uses compound (tenant_id, timestamp) keys plus hot-key salting to keep range scans fast without hammering one shard.",
+        "用复合键 (tenant_id, timestamp) 配合热点加盐，既保留高效时间范围扫描，又避免写入全部打在同一分片。"
+      ],
+      "rebal": [
+        "Balance Yard · Hash & Rebalance",
+        "平衡船厂 · 哈希与再平衡",
+        "Replaces hash(key) mod N with fixed shards / hash ranges and human-approved moves so adding nodes shifts minimal data.",
+        "摒弃 hash(key) mod N，改用固定分片 / 哈希范围与人工审批的半自动再平衡，扩容时仅搬迁极少量数据。"
+      ],
+      "route": [
+        "Signal Desk · Request Routing",
+        "路由台 · 请求路由与协调",
+        "Subscribes routers to ZooKeeper/etcd shard maps so in-flight rebalances route directly in 1 hop with zero misroutes.",
+        "让路由层订阅 ZooKeeper/etcd 分片映射，再平衡期间仍能 1 跳精准直达目标节点且零错路由。"
+      ],
+      "idx": [
+        "Index Pier · Local vs Global",
+        "索引码头 · 本地与全局索引",
+        "Replaces 16-shard scatter/gather reads with asynchronously maintained global term-partitioned secondary indexes.",
+        "用异步维护的全局（按词项分片）二级索引替代 16 分片扇出聚合查询，把读尾延迟压到 20 ms 内。"
+      ]
+    }
+  },
+  "tabs": {
+    "range_tenant": ["1. Range & Skew", "1. 范围与热点"],
+    "hash_rebalance": ["2. Hash & Rebal.", "2. 哈希与再平衡"],
+    "routing": ["3. Routing", "3. 请求路由"],
+    "secondary_idx": ["4. Sec. Indexes", "4. 二级索引"],
+    "synthesis": ["★ Cluster Audit", "★ 集群评审"]
+  },
+  "common": {
+    "workbenchTitle": ["Chapter 7 · Shard Archipelago Workbench", "第 7 章 · 分片群岛工作台"],
+    "deployMission": ["Deploy to Shard Archipelago", "部署到分片群岛"],
+    "returnToDeploy": ["Travel to Shard Archipelago to deploy (1 turn)", "前往分片群岛并部署（1 回合）"],
+    "passMission": ["All targets met! Deploy this sharding strategy to master its Chapter 7 topics.", "指标全部达标！部署到分片群岛即可掌握本关对应的第 7 章主题。"],
+    "previewMission": ["All targets met. Travel to Shard Archipelago (1 turn) to deploy it.", "指标已达标，前往分片群岛（1 回合）即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Shard Archipelago” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到分片群岛」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Travel to Shard Archipelago” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往分片群岛并部署」即可 1 回合停靠并部署 →"],
+    "guideSynthNeed": ["Deploy the highlighted mission tab first so all 4 sharding pillars can be verified together ↓", "请先点击高亮的任务标签完成并部署，集齐 4 项后再做集群评审 ↓"],
+    "guideSynthReady": ["All 4 sharding pillars passed! Click “Certify Shard Archipelago” to complete Chapter 7 →", "4 项分片支柱全部通过评审！点击右侧高亮按钮认证第 7 章通关 →"],
+    "guideSynthDone": ["Chapter 7 is certified! Open Review cards or explore Chapters 8–14 →", "第 7 章已认证通关！可打开复习卡巩固，或继续探索第 8–14 章 →"],
+    "quickJump": ["Quick jump", "章节速达"]
+  },
+  "checkpoints": {
+    "cp7_range_hotspot": [
+      "Key-Range Hot Spots: You shard sensor telemetry purely by timestamp (today's date). What happens during peak ingestion?",
+      "键范围热点：你单纯按时间戳（当前日期）对传感器日志做键范围分片。写入高峰期会发生什么？",
+      "All current writes hit the single shard owning today's timestamp range while every other shard sits idle",
+      "所有当前写入都会集中打在负责“今天”的那唯一一个分片上，其他分片全部闲置",
+      "Timestamp ranges automatically distribute writes evenly across all shards",
+      "按时间戳范围分片会自动把当前写入均匀分散到所有分片",
+      "Correct! Prefixing the key with sensor_id or tenant_id—(tenant_id, timestamp)—spreads writes across shards while preserving per-tenant range scans.",
+      "判断正确！把租户或传感器编号放在复合键前面——(tenant_id, timestamp)——既能分散写入，又保留单个租户内的时间范围扫描。",
+      "Because all new readings share “now” as their timestamp, they all land on the rightmost shard!",
+      "因为所有新写入的时间戳都是“此刻”，它们会全部落进最右侧的那一个分片！"
+    ],
+    "cp7_multitenant_salt": [
+      "Skewed Celebrity Keys: Even with hash sharding, one mega-merchant receives 100× more writes than everyone else on a single key. How can you relieve that hotspot?",
+      "极度偏斜热点键：即使启用了哈希分片，某位超级大商户的单个键写入量仍是普通人的 100 倍。怎样缓解这个热点？",
+      "Switch to a faster cryptographic hash function like SHA-512 on the same key",
+      "把同一个键换用更快的 SHA-512 哈希函数",
+      "Append a small random salt (e.g., 00–99) to the hot key so writes split across 100 shards, while reads merge those 100 keys for hot tenants only",
+      "只对热点键追加随机盐后缀（如 00–99）把写入拆散到 100 个分片，读取该热点租户时再合并这 100 个键",
+      "Any deterministic hash maps the exact same key to the exact same shard—changing the hash function cannot split one hot key!",
+      "任何确定性哈希函数都会把同一个键映射到同一个分片，换哈希算法拆不开单键热点！",
+      "Correct! Salting only the known hot keys keeps normal keys single-shard while taming celebrity spikes.",
+      "判断正确！只对已知热点键加盐，既不拖累普通键的单分片读取，又能化解超级大户的写入尖峰。"
+    ],
+    "cp7_mod_n": [
+      "Rebalancing Pitfall: Why is assigning keys via hash(key) mod N (where N is the number of nodes) a bad rebalancing strategy?",
+      "再平衡陷阱：为什么直接用 hash(key) mod N（N 为节点数）分配键是非常糟糕的再平衡策略？",
+      "Whenever N changes (adding or removing even 1 node), most keys change shard and must be copied across the network",
+      "只要 N 发生变化（哪怕只增删 1 台节点），绝大多数键的归属都会改变，触发全网大规模数据搬迁",
+      "Because modulo arithmetic cannot return integers between 0 and N-1",
+      "因为取模运算无法返回 0 到 N-1 之间的整数",
+      "Correct! Fixed number of shards (many more shards than nodes), dynamic hash ranges, or consistent hashing move only a small fraction (~1/N) of data.",
+      "判断正确！采用远多于节点数的固定分片、动态哈希范围或一致性哈希，扩容时只需搬迁约 1/N 的数据。",
+      "Modulo returns 0..N-1 fine—the fatal flaw is that changing N scrambles almost every key's assignment.",
+      "取模结果当然在 0..N-1 之间，致命缺陷在于 N 一变，几乎所有键的归属全都被打乱。"
+    ],
+    "cp7_auto_rebalance": [
+      "Operations: Why do many teams prefer human-approved (semi-automatic) rebalancing over fully unattended automatic rebalancing?",
+      "运维操作：为什么许多团队更倾向“系统给出方案、人工确认执行”的半自动再平衡，而非完全无人值守的全自动再平衡？",
+      "Because databases cannot transfer files over TCP without a human typing each row",
+      "因为没有人工逐行敲命令，数据库无法通过 TCP 传输文件",
+      "An overloaded slow node can be mistaken for dead, triggering heavy shard transfers that overload the remaining nodes in a cascading failure",
+      "过载变慢的节点可能被误判为宕机，全自动触发大量分片搬迁反而压垮剩余节点，引发级联雪崩",
+      "Databases move shards automatically very well—the risk is mistaking transient overload for node death and causing a rebalance storm.",
+      "数据库自动迁移数据本身没问题，真正风险在于把短暂过载误判为宕机，引发雪崩式搬迁风暴。",
+      "Correct! Having an operator confirm proposed shard moves catches transient glitches before moving terabytes of data.",
+      "判断正确！让运维确认迁移方案可以在搬迁 TB 级数据前先排除短暂抖动或网络故障。"
+    ],
+    "cp7_routing_tiers": [
+      "Request Routing: In a sharded cluster whose shard assignments move over time, what are the three standard ways a client reaches the right node?",
+      "请求路由：在分片归属会随再平衡变化的集群中，客户端找到目标节点的三种标准方式是什么？",
+      "Contact any node (which forwards), send through a partition-aware routing tier, or let shard-aware clients route directly",
+      "连任意节点转发、经过感知分片的独立路由层、或让客户端自己持有分片表直连目标节点",
+      "Always broadcast every single primary-key lookup to every shard in the cluster",
+      "把每一次主键点查都无条件广播到集群里的全部节点",
+      "Correct! All three patterns rely on an authoritative view of shard-to-node assignments.",
+      "判断正确！这三种模式都需要一套权威、及时的“分片 → 节点”归属视图。",
+      "Broadcasting every primary-key read destroys the scalability benefit of sharding.",
+      "把每次主键读取都广播给所有节点会彻底抵消分片带来的扩展性收益。"
+    ],
+    "cp7_zk_watch": [
+      "Metadata Coordination: How do routing tiers or shard-aware clients learn immediately when a shard moves to a new node?",
+      "元数据协调：当某个分片迁移到新节点时，路由层或感知型客户端如何及时获知？",
+      "By manually editing hardcoded IP addresses and restarting every app server",
+      "靠人工修改硬编码 IP 并逐台重启所有应用服务器",
+      "By subscribing to watches/notifications from a coordination service (like ZooKeeper or etcd) or gossip protocol updates",
+      "通过订阅协调服务（如 ZooKeeper / etcd）的变更通知，或经由节点间的 Gossip 协议传播最新映射",
+      "Hardcoded IPs break immediately during live rebalances.",
+      "硬编码 IP 在在线再平衡期间会立刻导致大量错路由。",
+      "Correct! Coordination services keep the authoritative shard map consistent so routers update automatically.",
+      "判断正确！协调服务维护一致的权威分片表，让路由层自动无缝刷新。"
+    ],
+    "cp7_local_scatter": [
+      "Local Secondary Indexes: In a document-partitioned (local) secondary index, why can querying by a secondary attribute (like color='red') become slow as shard count grows?",
+      "本地二级索引：在按文档分片的本地二级索引中，为什么随着分片数量增多，按辅助字段（如 color='red'）查询会变慢？",
+      "Because the query must scatter/gather across ALL shards, and overall response time waits for the slowest shard (tail latency amplification)",
+      "因为查询必须扇出广播到全部分片再汇总（scatter/gather），总响应时间受限于最慢的那个分片（尾延迟放大）",
+      "Because local secondary indexes cannot index string columns",
+      "因为本地二级索引无法对字符串列建立索引",
+      "Correct! Local indexes make writes fast (single shard), but secondary reads pay scatter/gather fan-out across every shard.",
+      "判断正确！本地索引写入只需改单个分片很快，但读取必须全分片扇出聚合，容易放大尾延迟。",
+      "Local indexes can index strings just fine—the bottleneck is having to query every single shard.",
+      "本地索引完全可以索引字符串，瓶颈在于必须同时查询每一个分片。"
+    ],
+    "cp7_global_async": [
+      "Global Secondary Indexes: A term-partitioned (global) secondary index lets secondary reads hit just 1 shard. Why are global indexes usually updated asynchronously?",
+      "全局二级索引：按词项分片的全局二级索引让读取只需查 1 个分片。为什么全局索引通常采用异步更新？",
+      "Because global indexes are read-only and never change after creation",
+      "因为全局索引创建后就是只读的，永远不会更新",
+      "Because writing one document can touch multiple index terms living on different shards; synchronous updates would require slow cross-shard distributed transactions",
+      "因为写入一条文档可能涉及落在多个不同分片上的索引词项，若强制同步更新就需要昂贵的跨分片分布式事务",
+      "Global indexes definitely update as documents change—doing so asynchronously keeps write latency low at the cost of slight read-after-write lag.",
+      "全局索引当然会随文档变更而更新；采用异步更新是为了避免跨分片分布式事务拖垮写入，代价是轻微的最终一致延迟。",
+      "Correct! DynamoDB GSIs and similar engines update global indexes asynchronously so writes stay fast and reads hit a single shard.",
+      "判断正确！DynamoDB GSI 等引擎都采用异步更新全局索引，以极小延迟换取高速写入和单分片读取。"
+    ]
+  },
+  "diagrams": {
+    "writers": ["Incoming Writes", "写入流量"],
+    "shards": ["Shards (16)", "16 个分片"],
+    "hotShard": ["Hottest Shard", "最热分片"],
+    "oldCluster": ["10 Nodes", "10 台旧节点"],
+    "newCluster": ["11 Nodes", "扩容至 11 节点"],
+    "zk": ["ZooKeeper / etcd", "元数据协调服务"],
+    "router": ["Routing Layer", "分片路由层"],
+    "secQuery": ["Secondary Query", "二级索引查询"],
+    "idxShards": ["Index Shards", "索引分片"]
+  },
+  "missions": {
+    "range_tenant": {
+      "title": ["Multitenancy, Key-Range Sharding & Hot Spots", "多租户、键范围分片与热点缓解"],
+      "source": ["Chapter 7  /  Multitenancy, Key-Range Sharding & Skew", "第 7 章  /  多租户分片、键范围分片与偏斜热点"],
+      "brief": [
+        "Orders from 500 merchants stream into a 16-shard cluster—and one mega-merchant generates 100× normal traffic while dashboards need per-tenant time-range scans. Tame both timestamp hotspots and mega-tenant skew.",
+        "500 家商户的订单涌入 16 分片集群，其中 1 家超级商户流量是普通商户的 100 倍，且看板需要按租户做时间范围扫描。同时消除时间戳热点与大户偏斜。"
+      ],
+      "targets": ["Target · Hottest shard ≤ 25%, Range scan = Yes, Write P99 < 60 ms, Skew tamed = Yes", "目标 · 最热分片占比 ≤ 25%，支持范围扫描 = 是，写 P99 < 60 ms，热点受控 = 是"],
+      "assumptions": ["Deterministic 16-shard skew model. Timestamp-only keys funnel 96% of current writes onto 1 shard; pure random hashing kills range scans; compound (tenant_id, timestamp) keys plus hot-key salting keeps range scans intact and limits hottest shard to 16%.", "确定性 16 分片偏斜模型。纯时间戳键把 96% 当前写入集中到 1 个分片；纯随机哈希破坏范围扫描；复合键 (tenant_id, timestamp) 加热点加盐可保留范围扫描并把最热分片压至 16%。"],
+      "metrics": {
+        "hottestShardPct": ["Hottest shard load", "最热分片负载"],
+        "rangeScanOk": ["Time-range scan", "支持时间范围扫"],
+        "writeP99Ms": ["Write P99", "写入 P99"],
+        "skewTamed": ["Skew controlled", "热点已缓解"]
+      },
+      "controls": {
+        "keyMode": ["Primary shard key design", "分片主键设计"],
+        "key_timestamp_only": ["Timestamp only (YYYY-MM-DD HH:MM)", "纯时间戳键（按当前时间）"],
+        "key_timestamp_only_info": ["Great range scans, yet 96% of live writes hammer the newest single shard.", "范围扫描方便，但 96% 实时写入全部打在最新那 1 个分片上。"],
+        "key_pure_random_hash": ["Pure random hash(order_id)", "纯随机哈希 hash(order_id)"],
+        "key_pure_random_hash_info": ["Spreads regular writes evenly, but destroys efficient per-tenant time-range scans.", "普通写入很均匀，但无法按租户高效做时间区间范围扫描。"],
+        "key_compound_tenant_ts": ["Compound key (tenant_id, timestamp)", "复合键 (tenant_id, timestamp)"],
+        "key_compound_tenant_ts_info": ["Spreads tenants across shards while keeping each tenant's timeline sorted.", "把不同租户打散到各分片，同时保持单个租户的时间线有序。"],
+        "saltHotKeys": ["Salt mega-tenant hot keys (append 00–09 suffix + merge on read)", "对超级大户热点键加盐拆分（追加 00–09 后缀，读时合并）"],
+        "celebritySkew": ["Workload: 1 mega-merchant generates 100× skewed burst", "负载：1 家超级大户产生 100 倍偏斜写入尖峰"]
+      },
+      "advice": {
+        "enableSkew": ["Enable the mega-merchant skew workload to test hotspot protection.", "请开启超级大户偏斜负载，检验热点防护效果。"],
+        "tsHot": ["Timestamp-only sharding funnels 96% of live writes onto 1 shard! Switch to Compound key (tenant_id, timestamp).", "纯时间戳分片让 96% 实时写入挤在 1 个分片！请切换为复合键 (tenant_id, timestamp)。"],
+        "hashNoRange": ["Pure random hash breaks per-tenant time-range scans! Switch to Compound key (tenant_id, timestamp).", "纯随机哈希破坏了按租户的时间范围扫描！请切换为复合键 (tenant_id, timestamp)。"],
+        "needSalt": ["The mega-merchant still pushes one shard to 64% load! Enable hot-key salting.", "超级大户仍把单个分片顶到 64% 负载！请开启热点键加盐拆分。"]
+      }
+    },
+    "hash_rebalance": {
+      "title": ["Hash Sharding & Rebalancing Operations", "哈希分片与再平衡策略"],
+      "source": ["Chapter 7  /  Hash Sharding, Consistent Hashing & Rebalancing", "第 7 章  /  哈希分片、固定分片、一致性哈希与运维再平衡"],
+      "brief": [
+        "Your 10-node cluster adds an 11th node during business hours. Compare hash(key) mod N against fixed shards / hash-range partitioning, and protect operations from unattended auto-rebalance cascades.",
+        "10 节点集群在业务高峰期间扩容至 11 台。对比对节点数取模（hash mod N）与固定分片/哈希范围策略，并防范无人值守自动再平衡引发的雪崩。"
+      ],
+      "targets": ["Target · Keys moved ≤ 15%, Cascade risk = No, Rebalance time ≤ 30 min (during scale-out)", "目标 · 数据搬迁比例 ≤ 15%，雪崩风险 = 否，再平衡耗时 ≤ 30 分钟（开启集群扩容）"],
+      "assumptions": ["Deterministic 10→11 node scale-out model. hash(key) mod N remaps ~91% of keys; fixed shards / dynamic hash ranges move only ~1/11 (~9%); human-in-the-loop approval prevents slow-node false positives from cascading.", "确定性 10 → 11 节点扩容模型。hash mod N 需重排约 91% 的键；固定分片或动态哈希范围仅搬迁约 1/11（9%）；人工审批可防止过载慢节点误判触发雪崩。"],
+      "metrics": {
+        "keysMovedPct": ["Data moved", "数据搬迁比例"],
+        "cascadeRisk": ["Cascade risk", "雪崩误判风险"],
+        "rebalanceMinutes": ["Rebalance time", "再平衡耗时"]
+      },
+      "controls": {
+        "mode": ["Hash-to-node assignment strategy", "哈希分片与节点映射策略"],
+        "mode_hash_mod_n": ["hash(key) mod N (coupled to node count)", "hash(key) mod N（直接对节点数取模）"],
+        "mode_hash_mod_n_info": ["Adding 1 node changes N from 10 to 11, forcing 91% of all data to move!", "仅增加 1 台节点就导致 91% 的数据被迫跨网搬迁！"],
+        "mode_fixed_shards_or_hash_range": ["Fixed shards (e.g. 1,000) / Dynamic hash-range", "固定分片数（如 1,000 片）/ 动态哈希范围"],
+        "mode_fixed_shards_or_hash_range_info": ["Transfers only ~1/N (9%) of shards to the new node cleanly.", "仅把约 1/N（9%）的分片平稳迁移到新节点。"],
+        "humanApproval": ["Semi-automatic rebalancing (operator approves moves)", "半自动再平衡（系统规划、运维确认后执行）"],
+        "scaleCluster": ["Event: add 11th node during live traffic", "场景：在线业务期间从 10 台扩容至 11 台"]
+      },
+      "advice": {
+        "enableScale": ["Enable the 10→11 node scale-out event to measure data movement.", "请开启 10 → 11 节点扩容场景以检验数据搬迁比例。"],
+        "modNBad": ["hash(key) mod N moved 91% of the cluster! Switch to Fixed shards / Dynamic hash-range.", "hash(key) mod N 触发了 91% 全量搬迁！请切换为固定分片 / 动态哈希范围。"],
+        "needApproval": ["Fully unattended auto-rebalancing risks cascading overload! Enable human-approved semi-automatic moves.", "完全无人值守自动再平衡存在过载雪崩风险！请开启半自动人工审批。"]
+      }
+    },
+    "routing": {
+      "title": ["Request Routing & Cluster Metadata Coordination", "请求路由与集群元数据协调"],
+      "source": ["Chapter 7  /  Request Routing (ZooKeeper / Routing Tiers)", "第 7 章  /  请求路由（路由层与协调服务）"],
+      "brief": [
+        "Shards are actively moving between nodes during rebalancing. Eliminate misrouted requests and 16-shard broadcast waste by subscribing routers to live cluster metadata.",
+        "再平衡期间分片正在节点间动态迁移。让路由层或感知型客户端订阅实时元数据，消除错路由与全集群广播浪费。"
+      ],
+      "targets": ["Target · Misrouted = 0%, Routing hops ≤ 2, Lookup P99 < 40 ms, Live rebalance safe = Yes", "目标 · 错路由 = 0%，路由跳数 ≤ 2，点查 P99 < 40 ms，在线迁移安全 = 是"],
+      "assumptions": ["Deterministic 16-shard routing model. Static host lists fail on live shard moves; broadcasting hits all 16 shards (175 ms P99); ZooKeeper/etcd-watched routing tier or shard-aware client routes in 1 hop with 0% misroutes.", "确定性 16 分片路由模型。静态 IP 列表在分片迁移后大面积错路由；全广播打满 16 分片（175 ms）；订阅协调服务的路由层或感知客户端可 1 跳零错路由直达。"],
+      "metrics": {
+        "misroutedPct": ["Misrouted reqs", "错路由比例"],
+        "routingHops": ["Shards contacted", "每次接触分片数"],
+        "lookupP99Ms": ["Lookup P99", "点查 P99"],
+        "liveRebalanceSafe": ["Rebalance safe", "迁移期零失误"]
+      },
+      "controls": {
+        "mode": ["Client-to-shard routing pattern", "客户端请求路由架构"],
+        "mode_static_host_list": ["Hardcoded static shard → IP config", "客户端硬编码静态 分片→IP 列表"],
+        "mode_static_host_list_info": ["Stale config misroutes 34% of traffic as soon as shards move.", "分片一迁移，过期配置立刻导致 34% 请求错路由。"],
+        "mode_broadcast_all_shards": ["Broadcast every primary-key lookup to all 16 shards", "每次主键查询广播给全部 16 个分片"],
+        "mode_broadcast_all_shards_info": ["Never misroutes, but multiplies cluster read load 16× (175 ms P99).", "虽然不会找错，但把集群读负载放大 16 倍（175 ms）。"],
+        "mode_coord_router_or_aware": ["Partition-aware routing tier / shard-aware client", "分片感知路由层 / 感知型客户端直连"],
+        "mode_coord_router_or_aware_info": ["Directs each key straight to its owning node in 1 hop.", "按分片映射直接 1 跳发往目标主节点。"],
+        "watchMetadata": ["Subscribe to ZooKeeper / etcd metadata watches (or gossip)", "订阅 ZooKeeper / etcd 元数据变更通知（或 Gossip 协议）"],
+        "rebalanceInFlight": ["Event: live shard migration in progress", "场景：在线分片迁移正在进行"]
+      },
+      "advice": {
+        "enableRebal": ["Enable the live shard migration scenario to test dynamic routing.", "请开启在线分片迁移场景以检验动态路由。"],
+        "staticBad": ["Static IP maps misrouted 34% of requests! Switch to a partition-aware routing tier / client.", "静态配置导致 34% 错路由！请切换为分片感知路由层 / 感知型客户端。"],
+        "broadcastBad": ["Broadcasting every lookup hits all 16 shards! Switch to a partition-aware routing tier / client.", "全分片广播让读负载放大 16 倍！请切换为分片感知路由层 / 感知型客户端。"],
+        "needWatch": ["Without ZooKeeper/etcd watches, routers cache stale shard maps! Enable live metadata subscriptions.", "未订阅元数据变更时路由缓存会过期！请开启 ZooKeeper / etcd 实时订阅。"]
+      }
+    },
+    "secondary_idx": {
+      "title": ["Sharding & Secondary Indexes: Local vs Global", "分片二级索引：本地索引与全局索引权衡"],
+      "source": ["Chapter 7  /  Sharding and Secondary Indexes", "第 7 章  /  分片与二级索引（本地 vs 全局）"],
+      "brief": [
+        "Buyers constantly filter cargo across 16 shards by secondary attribute `tea_origin='Fujian'`. Compare local (document-partitioned) scatter/gather against synchronous 2PC global indexes and asynchronous term-partitioned global indexes.",
+        "买家高频按辅助属性 `tea_origin='Fujian'` 在 16 个分片中筛选货物。对比本地索引全分片扇出、同步 2PC 全局索引与异步维护的全局（按词项分片）二级索引。"
+      ],
+      "targets": ["Target · Shards hit/read = 1, Read P99 < 40 ms, Write P99 < 40 ms, Scales reads = Yes", "目标 · 单次读命中分片 = 1，读 P99 < 40 ms，写 P99 < 40 ms，读可扩展 = 是"],
+      "assumptions": ["Deterministic 16-shard secondary index model. Local indexes keep writes at 12 ms but scatter/gather across all 16 shards (195 ms P99); synchronous global 2PC hurts writes (165 ms); asynchronous global term-partitioned indexes keep both reads (19 ms) and writes (21 ms) fast.", "确定性 16 分片二级索引模型。本地索引写仅 12 ms，但读需扇出全部 16 片（195 ms）；同步 2PC 全局索引拖慢写入（165 ms）；异步全局索引兼顾单分片读（19 ms）与低延迟写（21 ms）。"],
+      "metrics": {
+        "shardsHitPerRead": ["Shards hit / read", "单次读命中分片"],
+        "readP99Ms": ["Secondary read P99", "二级索引读 P99"],
+        "writeP99Ms": ["Document write P99", "文档写入 P99"],
+        "scalesReads": ["Scales reads", "读取高可扩展"]
+      },
+      "controls": {
+        "mode": ["Secondary index partitioning", "二级索引分片方式"],
+        "mode_local_scatter_gather": ["Local (document-partitioned) index · Scatter/Gather", "本地二级索引（按文档分片 · 全片扇出聚合）"],
+        "mode_local_scatter_gather_info": ["Fast single-shard writes (12 ms), but reads fan out across all 16 shards (195 ms).", "写入只需改本分片（12 ms），但读必须扇出全部 16 分片（195 ms）。"],
+        "mode_global_sync_2pc": ["Global (term-partitioned) index · Synchronous 2PC", "全局二级索引（按词项分片 · 同步跨片事务）"],
+        "mode_global_sync_2pc_info": ["Single-shard reads (19 ms), yet cross-shard 2PC slows writes to 165 ms.", "读只需 1 个分片（19 ms），但同步跨分片事务把写拖慢到 165 ms。"],
+        "mode_global_async_term": ["Global (term-partitioned) index · Async updates", "全局二级索引（按词项分片 · 异步更新）"],
+        "mode_global_async_term_info": ["Single-shard reads (19 ms) and fast writes (21 ms) with slight eventual index lag.", "单分片高效读取（19 ms）且写入轻快（21 ms），仅带轻微最终一致延迟。"],
+        "readHeavySecondary": ["Workload: high-QPS secondary attribute filtering across 16 shards", "负载：16 分片上的高频辅助属性过滤查询"]
+      },
+      "advice": {
+        "enableRead": ["Enable the high-QPS secondary filtering workload to compare local vs global indexes.", "请开启高频辅助属性过滤负载，对比本地与全局索引表现。"],
+        "localSlow": ["Local indexes trigger 16-shard scatter/gather reads (195 ms P99)! Switch to Global async term-partitioned index.", "本地索引触发了 16 分片扇出聚合（195 ms）！请切换为异步全局二级索引。"],
+        "syncWriteSlow": ["Synchronous 2PC across index shards drags writes to 165 ms! Switch to asynchronous global index updates.", "跨分片同步事务把写入拖慢至 165 ms！请切换为异步更新的全局二级索引。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Shard Archipelago Cluster Audit", "分片群岛集群联合评审"],
+      "source": ["Chapter 7  /  Summary  /  Sharding, Rebalancing, Routing & Secondary Indexes", "第 7 章  /  总结  /  分片、再平衡、路由与二级索引全景"],
+      "brief": [
+        "Verify all four sharding pillars together under mega-merchant skew, live 10→11 node expansion, in-flight shard moves, and high-QPS secondary queries.",
+        "把四大分片支柱投入混合极限压测：超级大户偏斜、在线 10 → 11 节点扩容、实时分片迁移与高频二级索引查询。"
+      ],
+      "run": ["Re-run cluster audit", "重新执行集群评审"],
+      "complete": ["Certify Shard Archipelago (Complete Chapter 7)", "认证分片群岛（完成第 7 章）"],
+      "needAll": ["Deploy all 4 sharding pillars first to unlock the cluster audit.", "请先完成并部署全部 4 项分片支柱，再执行集群评审。"],
+      "passedMsg": ["All 4 sharding pillars passed! Ready to certify Chapter 7.", "全部 4 项分片支柱通过评审！可以认证第 7 章通关。"],
+      "failedMsg": ["One or more sharding pillars fell short. Revisit the red tab.", "有分片支柱在联合评审中未达标，请返回标红标签调优。"],
+      "certified": ["Chapter 7 certified! All 12 Chapter 7 leaf topics are now mastered.", "第 7 章已认证通关！本章全部 12 个末级主题已掌握。"]
+    }
+  }
+}

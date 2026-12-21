@@ -26,6 +26,7 @@ const docks: Record<PlayableIsland, [number, number]> = {
   4: [314, 238],
   5: [336, 514],
   6: [576, 368],
+  7: [576, 198],
 };
 
 const ink = 0x233f41,
@@ -35,7 +36,8 @@ const ink = 0x233f41,
   amber = 0xd48a29,
   plum = 0x7b4c85,
   moss = 0x3a6b4c,
-  clay = 0x9c4c38;
+  clay = 0x9c4c38,
+  cobalt = 0x2b5f8a;
 
 function line(g: Graphics, xy: number[], color = ink, width = 2, alpha = 1) {
   g.poly(xy, false).stroke({ color, width, alpha, cap: "round", join: "round" });
@@ -119,7 +121,7 @@ function house(g: Graphics, x: number, y: number, s: number, roof = rust) {
 
 function island(g: Graphics, x: number, y: number, n: number) {
   const s =
-    n === 6 ? 1.33 : n === 1 ? 1.24 : n === 2 || n === 3 || n === 4 || n === 5 ? 1.16 : 0.72 + (n % 4) * 0.06;
+    n === 6 ? 1.33 : n === 1 ? 1.24 : n >= 2 && n <= 7 ? 1.16 : 0.72 + (n % 4) * 0.06;
   const rim = (scale: number, dy: number) => {
     const points: number[] = [];
     for (let i = 0; i < 30; i++) {
@@ -164,8 +166,9 @@ function island(g: Graphics, x: number, y: number, n: number) {
   else if (n === 3) tower(g, x + 15 * s, y + 5, 0.74 * s, plum);
   else if (n === 4) tower(g, x + 15 * s, y + 5, 0.74 * s, moss);
   else if (n === 5) tower(g, x + 15 * s, y + 5, 0.74 * s, clay);
+  else if (n === 7) tower(g, x + 15 * s, y + 5, 0.74 * s, cobalt);
   else if (n % 3 !== 2) house(g, x + 12 * s, y + 9, 0.61 * s);
-  if (n >= 1 && n <= 6) {
+  if (n >= 1 && n <= 7) {
     house(g, x - 17 * s, y + 9, 0.48 * s);
     for (let i = 0; i < 6; i++)
       shape(
@@ -345,6 +348,25 @@ function codecPort(g: Graphics) {
   tower(g, 750, 368, 1.95, clay);
 }
 
+// Shard Archipelago isometric harbor (Chapter 7) with 4 cluster stations.
+function shardPort(g: Graphics) {
+  shape(g, [-115, 138, 495, -176, 1115, 140, 1115, 250, 390, 594, -115, 348], 0x836149);
+  shape(g, [-115, 106, 495, -206, 1115, 106, 1115, 216, 390, 558, -115, 312], 0xf6d894);
+  shape(g, [-115, 70, 495, -238, 1115, 70, 1115, 180, 390, 518, -115, 274], 0xa5c87e);
+  line(g, [130, 304, 845, 58], 0xf0d897, 30);
+  line(g, [280, 74, 755, 342], 0xf0d897, 26);
+  for (let i = 0; i < 16; i++) tree(g, 58 + ((i * 157) % 870), 60 + ((i * 83) % 124), 1.38 + (i % 3) * 0.2);
+  for (let i = 0; i < 15; i++) {
+    const x = 465 + i * 13,
+      y = 422 + i * 6.2;
+    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  }
+  house(g, 230, 245, 2.05, cobalt);
+  house(g, 515, 182, 2.0, teal);
+  tower(g, 745, 258, 2.0, cobalt);
+  house(g, 370, 372, 1.95, amber);
+}
+
 export async function createScene(canvas: HTMLCanvasElement) {
   const app = new Application();
   await app.init({ canvas, width: 1000, height: 640, resolution: 1.5, antialias: true, autoDensity: false });
@@ -354,7 +376,8 @@ export async function createScene(canvas: HTMLCanvasElement) {
     harbor2 = new Container(),
     harbor3 = new Container(),
     harbor4 = new Container(),
-    harbor5 = new Container();
+    harbor5 = new Container(),
+    harbor7 = new Container();
   const water = new Graphics(),
     map = new Graphics(),
     town6 = new Graphics(),
@@ -362,13 +385,15 @@ export async function createScene(canvas: HTMLCanvasElement) {
     town2 = new Graphics(),
     town3 = new Graphics(),
     town4 = new Graphics(),
-    town5 = new Graphics();
+    town5 = new Graphics(),
+    town7 = new Graphics();
   const ch1Overlay = new Graphics(),
     ch2Overlay = new Graphics(),
     ch3Overlay = new Graphics(),
     ch4Overlay = new Graphics(),
     ch5Overlay = new Graphics(),
     ch6Overlay = new Graphics(),
+    ch7Overlay = new Graphics(),
     chartBadges = new Graphics(),
     ship = new Graphics();
 
@@ -378,7 +403,8 @@ export async function createScene(canvas: HTMLCanvasElement) {
   dashedLane(map, docks[3], docks[4], 16, 0.85);
   dashedLane(map, docks[4], docks[5], 20, 0.85);
   dashedLane(map, docks[5], docks[6], 28, 0.85);
-  dashedLane(map, docks[1], docks[5], 18, 0.65);
+  dashedLane(map, docks[6], docks[7], 22, 0.85);
+  dashedLane(map, docks[3], docks[7], 18, 0.65);
   islands.forEach(([x, y], i) => island(map, x, y, i + 1));
   replicationPort(town6);
   ledgerPort(town1);
@@ -386,6 +412,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
   schemaPort(town3);
   indexPort(town4);
   codecPort(town5);
+  shardPort(town7);
   boat(ship);
 
   chart.addChild(map, chartBadges);
@@ -395,6 +422,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
   harbor3.addChild(town3, ch3Overlay);
   harbor4.addChild(town4, ch4Overlay);
   harbor5.addChild(town5, ch5Overlay);
+  harbor7.addChild(town7, ch7Overlay);
 
   water.cacheAsTexture({ resolution: 1.5, antialias: true });
   map.cacheAsTexture({ resolution: 1.5, antialias: true });
@@ -404,7 +432,8 @@ export async function createScene(canvas: HTMLCanvasElement) {
   town3.cacheAsTexture({ resolution: 1.5, antialias: true });
   town4.cacheAsTexture({ resolution: 1.5, antialias: true });
   town5.cacheAsTexture({ resolution: 1.5, antialias: true });
-  app.stage.addChild(water, chart, harbor6, harbor1, harbor2, harbor3, harbor4, harbor5, ship);
+  town7.cacheAsTexture({ resolution: 1.5, antialias: true });
+  app.stage.addChild(water, chart, harbor6, harbor1, harbor2, harbor3, harbor4, harbor5, harbor7, ship);
 
   let shipX = docks[1][0],
     shipY = docks[1][1],
@@ -416,6 +445,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
     overlay4Key = "",
     overlay5Key = "",
     overlay6Key = "",
+    overlay7Key = "",
     badgeKey = "";
 
   app.ticker.maxFPS = 30;
@@ -425,7 +455,13 @@ export async function createScene(canvas: HTMLCanvasElement) {
     shipY += (targetY - shipY) * k;
     const bob = Math.sin(performance.now() / 620);
     const inHarbor =
-      harbor6.visible || harbor1.visible || harbor2.visible || harbor3.visible || harbor4.visible || harbor5.visible;
+      harbor6.visible ||
+      harbor1.visible ||
+      harbor2.visible ||
+      harbor3.visible ||
+      harbor4.visible ||
+      harbor5.visible ||
+      harbor7.visible;
     ship.position.set(
       inHarbor
         ? harbor1.visible
@@ -438,7 +474,9 @@ export async function createScene(canvas: HTMLCanvasElement) {
                 ? 575
                 : harbor5.visible
                   ? 572
-                  : 618
+                  : harbor7.visible
+                    ? 575
+                    : 618
         : shipX,
       (inHarbor
         ? harbor1.visible
@@ -451,7 +489,9 @@ export async function createScene(canvas: HTMLCanvasElement) {
                 ? 518
                 : harbor5.visible
                   ? 520
-                  : 510
+                  : harbor7.visible
+                    ? 518
+                    : 510
         : shipY) +
         bob * 3,
     );
@@ -466,6 +506,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
     harbor3.visible = view === "port" && activeIsland === 3;
     harbor4.visible = view === "port" && activeIsland === 4;
     harbor5.visible = view === "port" && activeIsland === 5;
+    harbor7.visible = view === "port" && activeIsland === 7;
 
     if (world.sailingTo !== null) {
       const a = docks[world.location];
@@ -484,7 +525,8 @@ export async function createScene(canvas: HTMLCanvasElement) {
       !harbor2.visible &&
       !harbor3.visible &&
       !harbor4.visible &&
-      !harbor5.visible
+      !harbor5.visible &&
+      !harbor7.visible
     )
       app.stop();
     else app.start();
@@ -583,6 +625,20 @@ export async function createScene(canvas: HTMLCanvasElement) {
         ch6Overlay.circle(856, 118, 11).fill({ color: 0xfff5c0, alpha: 0.9 });
       }
       if (world.ch6SynthesisPassed) line(ch6Overlay, [220, 220, 856, 210], 0xf2ab44, 2.5, 0.7);
+    }
+
+    const next7Key = JSON.stringify([world.ch7Deployments, world.ch7SynthesisPassed]);
+    if (overlay7Key !== next7Key) {
+      overlay7Key = next7Key;
+      ch7Overlay.clear();
+      if (world.ch7Deployments.range_tenant) line(ch7Overlay, [265, 228, 480, 175], 0x0b6863, 4, 0.9);
+      if (world.ch7Deployments.hash_rebalance) line(ch7Overlay, [548, 184, 712, 232], 0x0b6863, 3.5, 0.85);
+      if (world.ch7Deployments.routing) {
+        ch7Overlay.circle(745, 132, 22).fill({ color: 0xffdf70, alpha: 0.48 });
+        ch7Overlay.circle(745, 132, 11).fill({ color: 0xfff5c0, alpha: 0.9 });
+      }
+      if (world.ch7Deployments.secondary_idx) line(ch7Overlay, [405, 345, 715, 260], 0x0b6863, 3.5, 0.85);
+      if (world.ch7SynthesisPassed) line(ch7Overlay, [230, 235, 745, 235], 0xf2ab44, 2.5, 0.7);
     }
 
     const cleared = finishedChapters(world);
