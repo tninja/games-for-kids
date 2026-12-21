@@ -307,6 +307,7 @@ export interface World {
   ch6Deployments: Ch6Deployments;
   ch6SynthesisPassed: boolean;
   decisionsSolved: number[];
+  missedCheckpoints: string[];
 }
 
 export function freshWorld(): World {
@@ -347,6 +348,7 @@ export function freshWorld(): World {
     ch6Deployments: emptyCh6Deployments(),
     ch6SynthesisPassed: false,
     decisionsSolved: [],
+    missedCheckpoints: [],
   };
 }
 
@@ -563,6 +565,20 @@ export function recordCheckpoint(world: World, id: string, choice: number) {
   if (!(id in allCheckpointAnswers)) return false;
   const correct = allCheckpointAnswers[id] === choice;
   if (correct) addUnique(world.ch1Checkpoints, [id]);
+  else addUnique(world.missedCheckpoints, [id]);
+  return correct;
+}
+
+// Answering a card correctly in Review Mode clears it from missedCheckpoints and marks it mastered.
+export function recordReviewAnswer(world: World, id: string, choice: number) {
+  if (!(id in allCheckpointAnswers)) return false;
+  const correct = allCheckpointAnswers[id] === choice;
+  if (correct) {
+    addUnique(world.ch1Checkpoints, [id]);
+    world.missedCheckpoints = world.missedCheckpoints.filter((x) => x !== id);
+  } else {
+    addUnique(world.missedCheckpoints, [id]);
+  }
   return correct;
 }
 
@@ -916,6 +932,7 @@ export function restore(raw: string): World {
   if (w.ch6Deployments === undefined) w.ch6Deployments = emptyCh6Deployments();
   if (w.ch6SynthesisPassed === undefined) w.ch6SynthesisPassed = false;
   if (w.decisionsSolved === undefined) w.decisionsSolved = [];
+  if (w.missedCheckpoints === undefined) w.missedCheckpoints = [];
 
   const d = w.deployment;
   const ch1 = w.ch1Deployments;
@@ -971,6 +988,7 @@ export function restore(raw: string): World {
     !uniqueStrings(w.masteredTopics, playableLeafTopics) ||
     !(w.masteredTopics as string[]).every((id) => (w.exploredTopics as string[]).includes(id)) ||
     !uniqueStrings(w.ch1Checkpoints, Object.keys(allCheckpointAnswers)) ||
+    !uniqueStrings(w.missedCheckpoints, Object.keys(allCheckpointAnswers)) ||
     !validDecisions(w.decisionsSolved) ||
     (w.witnessed && !(w.exploredTopics as string[]).includes(topic)) ||
     !ch1 ||

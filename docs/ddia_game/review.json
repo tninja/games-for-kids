@@ -1,0 +1,50 @@
+{
+  "tab": ["Review", "复习卡"],
+  "title": ["Concept Review & Mistake Cards", "错题本与概念复习卡"],
+  "subtitle": [
+    "Review every concept checkpoint across the Preface and Chapters 1–6. Mistakes made in workbenches are collected automatically—answer them right here to clear them from your mistake notebook.",
+    "集中复习序言与第 1 至第 6 章的全部概念核验题。平时在实验场答错的题会自动收进错题本，在这里重新答对即可移出错题本。"
+  ],
+  "totalCards": ["Total cards", "总题库"],
+  "masteredCards": ["Mastered", "已掌握"],
+  "missedCards": ["Missed to review", "待复习错题"],
+  "sessionScore": ["Session accuracy", "本轮自测"],
+  "filterLabel": ["Deck", "题组筛选"],
+  "chapterLabel": ["Chapter", "按章节"],
+  "modeMissed": ["Mistake notebook", "错题本"],
+  "modeMastered": ["Answered / Mastered", "已掌握巩固"],
+  "modeUnseen": ["Unseen", "未做新题"],
+  "modeAll": ["All cards", "全部题目"],
+  "chAll": ["All", "全部"],
+  "ch0": ["Preface", "序言"],
+  "chN": ["Ch. {n}", "第 {n} 章"],
+  "viewQuiz": ["Flashcard Quiz", "单卡自测"],
+  "viewList": ["Browse List", "清单浏览"],
+  "shuffle": ["Shuffle deck", "随机洗牌"],
+  "restart": ["Restart deck", "重头再来"],
+  "cardProgress": ["Card {i} / {n}", "第 {i} / {n} 题"],
+  "missedTag": ["Previously missed", "曾答错"],
+  "clearedMissed": ["Great! Removed from your mistake notebook.", "太棒了！已从错题本中消除这道错题。"],
+  "stillMissed": ["Added to your mistake notebook for another pass later.", "已记入错题本，稍后可再次巩固。"],
+  "nextCard": ["Next card →", "下一题 →"],
+  "prevCard": ["← Previous", "← 上一题"],
+  "openLab": ["Jump to lab ↗", "跳转对应实验场 ↗"],
+  "practiceThis": ["Practice", "去自测"],
+  "emptyMissed": [
+    "Your mistake notebook is empty! Either you haven't missed any questions yet, or you've already cleared them all. Switch to “All cards” or “Answered / Mastered” to keep practicing.",
+    "错题本已清空！你目前没有未攻克的错题。可以切换到「全部题目」或「已掌握巩固」继续按章节自测。"
+  ],
+  "emptyDeck": [
+    "No cards match this filter yet. Try switching the deck or chapter filter above.",
+    "当前筛选条件下暂无题目。请切换上方的题组或章节筛选。"
+  ],
+  "doneTitle": ["Review round complete!", "本轮复习完成！"],
+  "doneStats": [
+    "Answered {right} / {total} correctly ({pct}%). {cleared} mistake(s) cleared this round.",
+    "本轮答对 {right} / {total} 题（正确率 {pct}%），共攻克 {cleared} 道错题。"
+  ],
+  "practiceMissed": ["Practice remaining mistakes", "继续攻克剩余错题"],
+  "statusMastered": ["✓ Mastered", "✓ 已掌握"],
+  "statusMissed": ["✗ Needs review", "✗ 待复习"],
+  "statusUnseen": ["New", "未做"]
+}

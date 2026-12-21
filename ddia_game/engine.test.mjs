@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./review";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -175,6 +175,9 @@ const {
   finishedChapters,
   isIslandScouted,
   recordIslandDecision,
+  recordReviewAnswer,
+  allReviewCards,
+  filterReviewCards,
 } = engine;
 const byPosition = { ...initial, policy: "position" };
 
@@ -522,11 +525,19 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   advance(world, true);
   assert.deepEqual(world, beforeLab);
 
-  // Chapter 1 requires concept checkpoints before deploying
+  // Chapter 1 requires concept checkpoints before deploying; wrong answers enter mistake notebook
   const aGood = { mode: "lake_stream", cache: true, mlNeed: true };
   assert.equal(deployCh1(world, { mission: "analytics", config: aGood }), false);
   assert.equal(recordCheckpoint(world, "cp_backend", 0), false);
+  assert.deepEqual(world.missedCheckpoints, ["cp_backend"]);
   assert.equal(recordCheckpoint(world, "cp_backend", 1), true);
+  // Solving in workbench keeps cp_backend in missedCheckpoints until cleared in Review Mode
+  assert.deepEqual(world.missedCheckpoints, ["cp_backend"]);
+  assert.equal(recordReviewAnswer(world, "cp_backend", 1), true);
+  assert.deepEqual(world.missedCheckpoints, []);
+  assert.equal(allReviewCards.length, 61);
+  assert.equal(filterReviewCards(world, "all", 1).length, 8);
+  assert.equal(filterReviewCards(world, "all", 6).length, 11);
   assert.equal(recordCheckpoint(world, "cp_derived", 0), true);
   assert.equal(deployCh1(world, { mission: "analytics", config: aGood }), true);
   assert.equal(world.masteredTopics.length, 4);
@@ -765,6 +776,7 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   delete legacyV2.ch6Deployments;
   delete legacyV2.ch6SynthesisPassed;
   delete legacyV2.decisionsSolved;
+  delete legacyV2.missedCheckpoints;
   assert.deepEqual(restore(JSON.stringify(legacyV2)), freshWorld());
   for (const broken of [
     { speed: 999 },

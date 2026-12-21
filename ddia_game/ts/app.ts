@@ -169,6 +169,19 @@ import {
   setCh6Tab,
   syncCh6FromWorld,
 } from "./ch6view";
+import {
+  answerReviewCard,
+  jumpToReviewCard,
+  rebuildDeck,
+  renderReviewHtml,
+  resetReviewState,
+  setReviewChapter,
+  setReviewDisplay,
+  setReviewMode,
+  stepReviewCard,
+  type ReviewDeckMode,
+  type ReviewDisplay,
+} from "./review";
 import ch1Data from "../../docs/ddia_game/ch1.json";
 import ch2Data from "../../docs/ddia_game/ch2.json";
 import ch3Data from "../../docs/ddia_game/ch3.json";
@@ -191,7 +204,7 @@ import {
   synthesisSummaryGrid,
 } from "./workbench";
 
-type View = "map" | "port" | "lab" | "book";
+type View = "map" | "port" | "lab" | "book" | "review";
 type Key = keyof typeof labels;
 type Entry = [number, number, string, string, string];
 type Ch1Role = keyof typeof ch1Data.harbor.roles;
@@ -274,8 +287,14 @@ function navigation() {
     isDockedAt(world, 4) ||
     isDockedAt(world, 5) ||
     isDockedAt(world, 6);
-  el("tabs").innerHTML = (["map", "port", "lab", "book"] as const)
-    .map((v) => action(v, view === v ? "active" : "", v === "port" && !canHarbor))
+  el("tabs").innerHTML = (["map", "port", "lab", "book", "review"] as const)
+    .map((v) => {
+      const label =
+        v === "review" && world.missedCheckpoints.length
+          ? `${t(v)} (${world.missedCheckpoints.length})`
+          : t(v);
+      return btn(v, label, view === v ? "active" : "", v === "port" && !canHarbor);
+    })
     .join("");
   el("tools").innerHTML = action("language") + action("save") + action("newVoyage");
   el("clock").innerHTML = `<span>${t("turn")} <b id="time"></b></span>`;
@@ -1746,11 +1765,14 @@ function render() {
   document.documentElement.lang = isZh() ? "zh-CN" : "en";
   document.title = t("title") + " · DDIA";
   navigation();
-  el("panel").className = view === "lab" && labChapter === 6 && ch6Tab === "ryw" && guided ? "port tour" : view;
+  el("panel").className =
+    view === "review" ? "book" : view === "lab" && labChapter === 6 && ch6Tab === "ryw" && guided ? "port tour" : view;
   if (view === "book") {
     main.innerHTML = `<section class="guide">${bookInfo()}${readerTools()}<h1>${t("chapters")}</h1><p>${t("coverage")}</p>
       <input type="search" id="search" placeholder="${t("search")}" aria-label="${t("search")}"><div id="entries"></div></section>`;
     guide();
+  } else if (view === "review") {
+    main.innerHTML = renderReviewHtml(world, isZh(), readButton);
   } else if (view === "lab") {
     if (labChapter === 1) renderCh1Workbench();
     else if (labChapter === 2) renderCh2Workbench();
@@ -1955,6 +1977,7 @@ function replaceVoyage(next: typeof world) {
   syncCh4FromWorld(world);
   syncCh5FromWorld(world);
   syncCh6FromWorld(world);
+  resetReviewState(world);
   reset();
   persist();
   openView("map");
@@ -2145,6 +2168,7 @@ document.addEventListener("click", (event) => {
     const ok = recordCheckpoint(world, id, choice);
     cpFeedback[id] = { choice, ok };
     persist();
+    navigation();
     if (view === "map") voyage();
     else if (view === "lab" && labChapter === 1) renderCh1Workbench();
     else if (view === "lab" && labChapter === 2) renderCh2Workbench();
@@ -2364,6 +2388,57 @@ document.addEventListener("click", (event) => {
     }
     openView("lab");
     return;
+  }
+  if (key.startsWith("revMode-")) {
+    setReviewMode(key.slice(8) as ReviewDeckMode, world);
+    render();
+    return;
+  }
+  if (key.startsWith("revCh-")) {
+    setReviewChapter(Number(key.slice(6)), world);
+    render();
+    return;
+  }
+  if (key.startsWith("revDisp-")) {
+    setReviewDisplay(key.slice(8) as ReviewDisplay);
+    render();
+    return;
+  }
+  if (key === "revShuffle") {
+    rebuildDeck(world, true);
+    render();
+    return;
+  }
+  if (key === "revRestart") {
+    rebuildDeck(world, false);
+    render();
+    return;
+  }
+  if (key.startsWith("revJump-")) {
+    jumpToReviewCard(key.slice(8));
+    render();
+    return;
+  }
+  if (key.startsWith("revAns-")) {
+    const [, id, choiceStr] = key.split("-");
+    answerReviewCard(world, id, Number(choiceStr));
+    persist();
+    render();
+    return;
+  }
+  if (key === "revPrev") {
+    stepReviewCard(-1);
+    render();
+    return;
+  }
+  if (key === "revNext") {
+    stepReviewCard(1);
+    render();
+    return;
+  }
+  if (key === "review") {
+    resetReviewState(world);
+    return openView("review");
   }
   if (key === "map" || key === "lab" || key === "book" || key === "port") return openView(key);
   if (key.startsWith("isle-") || key.startsWith("chapter-")) {

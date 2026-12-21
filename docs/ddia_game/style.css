@@ -1246,6 +1246,74 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 75%;
   top: 61%;
 }
+.review-filters {
+  background: #f5f2df;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 15px;
+  margin: 14px 0 18px;
+}
+.review-row {
+  margin-bottom: 8px;
+}
+.review-row .wb-tabs {
+  margin: 6px 0 4px;
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.review-card {
+  background: #fffdf5;
+  border: 1.5px solid #c6c8aa;
+  border-radius: 16px;
+  padding: clamp(16px, 2.2vw, 26px);
+}
+.review-card h2 {
+  margin: 10px 0 14px;
+  font: bold clamp(18px, 1.8vw, 22px)/1.4 Georgia, "Noto Serif CJK SC", serif;
+}
+.review-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+.review-list {
+  display: grid;
+  gap: 10px;
+}
+.review-list-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fffdf5;
+}
+.review-list-item p {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+}
+.review-item-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip.bad {
+  background: #fcebe5;
+  color: #8f2812;
+  border-color: #d6856e;
+}
 .pin.scouted {
   background: #e1f2eb;
   color: var(--ink);
