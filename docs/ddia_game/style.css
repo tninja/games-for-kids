@@ -1186,6 +1186,64 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 75%;
   top: 62%;
 }
+.pin.finished {
+  background: #0b6863;
+  color: #fffbee;
+  border-color: #f6c95b;
+  box-shadow: 0 2px #094946, 0 0 0 2px #f6c95b66;
+}
+.pin.finished:hover:not(:disabled) {
+  background: #0e7c76;
+}
+.pin.finished.selected {
+  background: var(--red);
+  border-color: #ffd76a;
+  box-shadow: 0 2px var(--ink), 0 0 0 2.5px #ffd76a99;
+}
+.pin-star {
+  display: inline-block;
+  margin-right: 3px;
+  color: #ffd76a;
+}
+.chapter-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
+}
+.chapter-badge.done {
+  background: #0b6863;
+  color: #ffe89e;
+  border: 1px solid #f0c250;
+}
+.chapter-badge.progress {
+  background: #fff3cb;
+  color: var(--ink);
+  border: 1px solid #d4a64a;
+}
+.guide summary .chapter-badge {
+  float: right;
+  color: #ffe89e;
+}
+.guide summary .chapter-badge.progress {
+  color: var(--ink);
+}
+.badge-count {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e4e1cd;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.badge-count.done {
+  background: #0b6863;
+  color: #ffe89e;
+}
 @media (max-width: 560px) {
   .diagram svg {
     display: none;

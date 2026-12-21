@@ -78,6 +78,8 @@ const {
   deployCh2,
   completeCh2Synthesis,
   ch2Capacity,
+  isChapterFinished,
+  finishedChapters,
 } = engine;
 const byPosition = { ...initial, policy: "position" };
 
@@ -297,6 +299,8 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(world.masteredTopics.length, 12);
   assert.equal(completeCh1Synthesis(world), true);
   assert.equal(ch1Capacity(world), 6);
+  assert.equal(isChapterFinished(world, 1), true);
+  assert.deepEqual(finishedChapters(world), [1]);
 
   // Sail from Island 1 to Island 2 and complete Chapter 2 (15 leaf topics)
   assert.equal(startVoyage(world, 2), true);
@@ -314,6 +318,7 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(completeCh2Synthesis(world), true);
   assert.equal(ch2Capacity(world), 7);
   assert.equal(world.masteredTopics.length, 27);
+  assert.deepEqual(finishedChapters(world), [1, 2]);
 
   // Sail from Island 2 to Island 6 and complete Chapter 6
   assert.equal(startVoyage(world, 6), true);
@@ -326,6 +331,7 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(deploy(world, initial), false);
   assert.equal(deploy(world, byPosition), true);
   assert.equal(world.masteredTopics.length, 28);
+  assert.deepEqual(finishedChapters(world), [1, 2, 6]);
 
   // Round-trip v2 save & reject tampered v2 saves
   world.speed = 0;

@@ -239,6 +239,17 @@ export function ch2Capacity(world: World) {
   return 1 + ch2DeployedCount(world) + (world.ch2SynthesisPassed ? 1 : 0);
 }
 
+export function isChapterFinished(world: World, chapter: number) {
+  if (chapter === 1) return world.ch1SynthesisPassed;
+  if (chapter === 2) return world.ch2SynthesisPassed;
+  if (chapter === 6) return world.deployment !== null;
+  return false;
+}
+
+export function finishedChapters(world: World) {
+  return playableIslands.filter((n) => isChapterFinished(world, n));
+}
+
 export function isDockedAt(world: World, island: PlayableIsland) {
   return world.sailingTo === null && world.location === island;
 }

@@ -1,5 +1,5 @@
 import { Application, Container, Graphics } from "pixi.js";
-import { crossing, type PlayableIsland, type World } from "./engine";
+import { crossing, finishedChapters, type PlayableIsland, type World } from "./engine";
 
 // Chart coordinates are also used for the keyboard-accessible HTML markers.
 export const islands = [
@@ -303,6 +303,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
     cargo2 = new Graphics(),
     ch1Overlay = new Graphics(),
     ch2Overlay = new Graphics(),
+    chartBadges = new Graphics(),
     ship = new Graphics();
 
   sea(water);
@@ -315,7 +316,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
   signalPort(town2);
   boat(ship);
 
-  chart.addChild(map);
+  chart.addChild(map, chartBadges);
   harbor6.addChild(town6, cargo6);
   harbor1.addChild(town1, ch1Overlay, cargo1);
   harbor2.addChild(town2, ch2Overlay, cargo2);
@@ -335,7 +336,8 @@ export async function createScene(canvas: HTMLCanvasElement) {
     count1 = -1,
     count2 = -1,
     overlay1Key = "",
-    overlay2Key = "";
+    overlay2Key = "",
+    badgeKey = "";
 
   app.ticker.maxFPS = 30;
   app.ticker.add((tick) => {
@@ -416,6 +418,26 @@ export async function createScene(canvas: HTMLCanvasElement) {
       if (world.ch2Deployments.maintainability)
         ch2Overlay.circle(745, 292, 13).fill(0x0b6863).stroke({ color: paper, width: 2.5 });
       if (world.ch2SynthesisPassed) line(ch2Overlay, [210, 230, 745, 215], 0xf2ab44, 2.5, 0.7);
+    }
+
+    const cleared = finishedChapters(world);
+    const nextBadgeKey = cleared.join(",");
+    if (badgeKey !== nextBadgeKey) {
+      badgeKey = nextBadgeKey;
+      chartBadges.clear();
+      for (const n of cleared) {
+        const [ix, iy] = islands[n - 1];
+        const bx = ix + 44,
+          by = iy - 42;
+        chartBadges.circle(bx, by, 14).fill(0x0b6863).stroke({ color: 0xffd76a, width: 2.5 });
+        const star: number[] = [];
+        for (let k = 0; k < 10; k++) {
+          const a = (k * Math.PI) / 5 - Math.PI / 2;
+          const r = k % 2 === 0 ? 8.5 : 3.8;
+          star.push(bx + Math.cos(a) * r, by + Math.sin(a) * r);
+        }
+        chartBadges.poly(star).fill(0xffdf70);
+      }
     }
   };
 }

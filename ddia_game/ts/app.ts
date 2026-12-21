@@ -60,8 +60,10 @@ import {
   completeCh1Synthesis,
   deploy,
   deployCh1,
+  finishedChapters,
   freshWorld,
   initial,
+  isChapterFinished,
   isDockedAt,
   markExplored,
   missionCheckpointsComplete,
@@ -215,15 +217,11 @@ function navigation() {
     speeds
       .map((s) => btn("speed-" + s, s ? s + "×" : t("pause"), s === world.speed ? "chosen" : "", studying()))
       .join("");
-  el("progress").textContent =
-    t("explored") +
-    " " +
-    world.exploredTopics.length +
-    " / 325   ·   " +
-    t("mastered") +
-    " " +
-    world.masteredTopics.length +
-    " / 325";
+  const clearedCount = finishedChapters(world).length;
+  el("progress").innerHTML =
+    `<span class="badge-count ${clearedCount ? "done" : ""}">★ ${html(pair(ch1Data.common.islandsCleared))} ${clearedCount} / 14</span>` +
+    `   ·   ${t("explored")} ${world.exploredTopics.length} / 325` +
+    `   ·   ${t("mastered")} ${world.masteredTopics.length} / 325`;
   el("storage").textContent = t(storageError ? "unsaved" : "local");
   el("storage").classList.toggle("warn", storageError);
   el("manage").innerHTML = action("export", "primary") + action("import") + action("close");
@@ -492,8 +490,11 @@ function voyage() {
     const secondaryBtn = harbor
       ? btn("isle-2", html(pair(ch2Data.harbor.sailTo2)), "reference")
       : btn("openCh1", html(pair(h.openWorkbench)), docked1 ? "" : "reference");
+    const doneBadge = world.ch1SynthesisPassed
+      ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
+      : "";
     main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
-      <small class="tag">${html(pair(h.tag))} · ${count}/4${world.ch1SynthesisPassed ? " ★" : ""}</small>
+      <small class="tag">${html(pair(h.tag))} · ${count}/4${doneBadge}</small>
       <h1>${html(pair(world.ch1SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch1SynthesisPassed ? h.doneBrief : h.brief))}</p>
       <div class="route">${t("origin")} &nbsp; ⇄ &nbsp; ${html(pair(ch2Data.harbor.name))} &nbsp; ⇄ &nbsp; ${t("island")}</div>
@@ -516,8 +517,11 @@ function voyage() {
         : sailing2
           ? btn("sailing2", html(pair(h.sailingTo2)), "primary", true)
           : btn("sail-2", html(pair(h.sailTo2)), "primary");
+    const doneBadge = world.ch2SynthesisPassed
+      ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
+      : "";
     main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
-      <small class="tag">${html(pair(h.tag))} · ${count}/5${world.ch2SynthesisPassed ? " ★" : ""}</small>
+      <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch2SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch2SynthesisPassed ? h.doneBrief : h.brief))}</p>
       <div class="route">${t("origin")} &nbsp; ⇄ &nbsp; ${html(pair(h.name))} &nbsp; ⇄ &nbsp; ${t("island")}</div>
@@ -538,8 +542,11 @@ function voyage() {
         : sailing6
           ? action("sailing", "primary", true)
           : action("sail", "primary");
+    const doneBadge = live
+      ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
+      : "";
     main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
-      <small class="tag">${t("route")} · 01 · 02 → 06</small>
+      <small class="tag">${t("route")} · 01 · 02 → 06${doneBadge}</small>
       <h1>${t(live ? "success" : "mission")}</h1>
       <p>${t(live ? "fixed" : harbor ? "clue" : "brief")}</p>
       <div class="route">${t("origin")} &nbsp; ⟶ &nbsp; ${t("island")}</div>
@@ -563,14 +570,24 @@ function voyage() {
         ? signalHarborPins(world, isZh())
         : harborPins(false)
     : islands
-        .map(
-          ([x, y], i) => `<button style="left:${x / 10}%;top:${(y + 39) / 6.4}%" class="pin ${
-            selected === i + 1 ? "selected" : ""
-          }" title="${nameOf(chapters[i]).replace(/"/g, "&quot;")}" data-action="isle-${i + 1}">${String(i + 1).padStart(
-            2,
-            "0",
-          )} ${i === 5 ? t("island") : i === 0 ? t("origin") : i === 1 ? html(pair(ch2Data.harbor.name)) : ""}</button>`,
-        )
+        .map(([x, y], i) => {
+          const n = i + 1;
+          const finished = isChapterFinished(world, n);
+          const partial =
+            !finished && n === 1 && ch1DeployedCount(world) > 0
+              ? ` ${ch1DeployedCount(world)}/4`
+              : !finished && n === 2 && ch2DeployedCount(world) > 0
+                ? ` ${ch2DeployedCount(world)}/5`
+                : "";
+          const badge = finished ? `<span class="pin-star" aria-label="${html(pair(ch1Data.common.chapterDoneBadge))}">★</span>` : "";
+          const islandName =
+            i === 5 ? t("island") : i === 0 ? t("origin") : i === 1 ? html(pair(ch2Data.harbor.name)) : "";
+          return `<button style="left:${x / 10}%;top:${(y + 39) / 6.4}%" class="pin ${
+            selected === n ? "selected " : ""
+          }${finished ? "finished" : ""}" title="${nameOf(chapters[i]).replace(/"/g, "&quot;")}" data-action="isle-${n}">${badge}${String(
+            n,
+          ).padStart(2, "0")} ${islandName}${partial}</button>`;
+        })
         .join("") +
       (["startSea", "dataSea", "stormSea", "endSea"] as const)
         .map((key, i) => `<span class="sea s${i}">${t(key)}</span>`)
@@ -603,9 +620,17 @@ function guide(query = "", chapter = selected) {
       const children = entries.filter((row) => row[0] === ch[0] && row[1] && (match(ch) || match(row)));
       if (!children.length) return "";
       const playableChapter = ch[0] === 1 || ch[0] === 2 || ch[0] === 6;
+      const chapterDone = isChapterFinished(world, ch[0]);
+      const chapterStatus = chapterDone
+        ? `<small class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</small>`
+        : ch[0] === 1 && ch1DeployedCount(world) > 0
+          ? `<small class="chapter-badge progress">${t("available")} · ${ch1DeployedCount(world)}/4</small>`
+          : ch[0] === 2 && ch2DeployedCount(world) > 0
+            ? `<small class="chapter-badge progress">${t("available")} · ${ch2DeployedCount(world)}/5</small>`
+            : `<small>${t(playableChapter ? "available" : "later")}</small>`;
       return (
         `<details ${q || ch[0] === chapter ? "open" : ""}><summary>${ch[0]}. ${nameOf(ch)}
-        <small>${t(playableChapter ? "available" : "later")}</small></summary>
+        ${chapterStatus}</summary>
         <p class="intro">${note(ch)} ${readButton(ch[0], ch[2])}</p>` +
         children
           .map((row) => {
