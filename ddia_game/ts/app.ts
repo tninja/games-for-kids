@@ -57,6 +57,8 @@ import {
   ch1DeployedCount,
   ch2Capacity,
   ch2DeployedCount,
+  ch3Capacity,
+  ch3DeployedCount,
   completeCh1Synthesis,
   deploy,
   deployCh1,
@@ -65,11 +67,13 @@ import {
   initial,
   isChapterFinished,
   isDockedAt,
+  isIslandScouted,
   markExplored,
   missionCheckpointsComplete,
   policies,
   qualifies,
   recordCheckpoint,
+  recordIslandDecision,
   restore,
   speeds,
   startVoyage,
@@ -97,8 +101,27 @@ import {
   syncCh2FromWorld,
   type Ch2Role,
 } from "./ch2view";
+import { ch3MissionTopics, ch3Sidebars, ch3Summary, topicToCh3Tab, type Ch3Tab } from "./ch3";
+import {
+  certifyCurrentCh3,
+  ch3AnchorForTab,
+  ch3RoleInfoHtml,
+  ch3Tab,
+  deployCurrentCh3,
+  handleCh3Input,
+  handleCh3Pick,
+  renderCh3WorkbenchHtml,
+  resetCh3History,
+  runCh3Simulation,
+  schemaHarborPins,
+  setCh3Role,
+  setCh3Tab,
+  syncCh3FromWorld,
+  type Ch3Role,
+} from "./ch3view";
 import ch1Data from "../../docs/ddia_game/ch1.json";
 import ch2Data from "../../docs/ddia_game/ch2.json";
+import ch3Data from "../../docs/ddia_game/ch3.json";
 import decisions from "../../docs/ddia_game/decisions.json";
 import { stops, canServe, explanations } from "./lesson";
 import { openBook, bookCache } from "./reader";
@@ -178,7 +201,15 @@ const persist = () =>
   });
 
 function activePlayableIsland(): PlayableIsland {
-  return selected === 6 ? 6 : selected === 2 ? 2 : selected === 1 ? 1 : world.location;
+  return selected === 6
+    ? 6
+    : selected === 3
+      ? 3
+      : selected === 2
+        ? 2
+        : selected === 1
+          ? 1
+          : world.location;
 }
 
 function stats(island: PlayableIsland) {
@@ -187,11 +218,13 @@ function stats(island: PlayableIsland) {
       ? ch1Capacity(world)
       : island === 2
         ? ch2Capacity(world)
-        : world.deployment
-          ? world.deployment.second
-            ? 5
-            : 3
-          : 1;
+        : island === 3
+          ? ch3Capacity(world)
+          : world.deployment
+            ? world.deployment.second
+              ? 5
+              : 3
+            : 1;
   return `<div class="stats"><span>${t("queue")}<b id="queue"></b></span>
     <span>${t("delivery")}<b id="delivery"></b></span>
     <span>${t("rate")}<b>${cap}</b></span></div>`;
@@ -201,13 +234,13 @@ function studying() {
   return (
     view === "lab" ||
     view === "book" ||
-    (view === "map" && world.sailingTo === null && selected !== 1 && selected !== 2 && selected !== 6)
+    (view === "map" && world.sailingTo === null && selected !== 1 && selected !== 2 && selected !== 3 && selected !== 6)
   );
 }
 
 function navigation() {
   el("brand").innerHTML = `<strong>${t("title")}</strong><small>${t("edition")}</small>`;
-  const canHarbor = isDockedAt(world, 1) || isDockedAt(world, 2) || isDockedAt(world, 6);
+  const canHarbor = isDockedAt(world, 1) || isDockedAt(world, 2) || isDockedAt(world, 3) || isDockedAt(world, 6);
   el("tabs").innerHTML = (["map", "port", "lab", "book"] as const)
     .map((v) => action(v, view === v ? "active" : "", v === "port" && !canHarbor))
     .join("");
@@ -237,12 +270,25 @@ function refreshWorld() {
   scene(world, view === "lab" && labChapter === 6 && guided ? "port" : view, harborIsland);
   el("time").textContent = Math.floor(world.seconds / 60) + ":" + String(world.seconds % 60).padStart(2, "0");
   if (el("queue")) {
-    const showIsland = view === "port" ? harborIsland : selected === 1 ? 1 : selected === 2 ? 2 : 6;
+    const showIsland =
+      view === "port" ? harborIsland : selected === 1 ? 1 : selected === 2 ? 2 : selected === 3 ? 3 : 6;
     el("queue").textContent = String(
-      showIsland === 1 ? world.ch1Backlog : showIsland === 2 ? world.ch2Backlog : world.backlog,
+      showIsland === 1
+        ? world.ch1Backlog
+        : showIsland === 2
+          ? world.ch2Backlog
+          : showIsland === 3
+            ? world.ch3Backlog
+            : world.backlog,
     );
     el("delivery").textContent = String(
-      showIsland === 1 ? world.ch1Delivered : showIsland === 2 ? world.ch2Delivered : world.delivered,
+      showIsland === 1
+        ? world.ch1Delivered
+        : showIsland === 2
+          ? world.ch2Delivered
+          : showIsland === 3
+            ? world.ch3Delivered
+            : world.delivered,
     );
   }
 }
@@ -413,9 +459,12 @@ function islandDecision() {
   const text = (i: number) => card[i][isZh() ? 1 : 0];
   const rightIdx = decisionAnswers[selected];
   const pickedOk = decision !== undefined && decision === rightIdx;
+  const scouted = isIslandScouted(world, selected);
   const c = ch1Data.common;
   return (
-    `<b>${t("decision")}</b><p>${text(0)}</p>` +
+    `<b>${t("decision")}</b>${
+      scouted ? ` <span class="chapter-badge scouted">${html(pair(ch3Data.common.scoutBadge))}</span>` : ""
+    }<p>${text(0)}</p>` +
     [1, 2]
       .map((i) => {
         const isPicked = decision === i;
@@ -428,9 +477,10 @@ function islandDecision() {
       ? `<p class="callout ${pickedOk ? "is-ok" : "is-wrong"}" aria-live="polite"><strong>${
           pickedOk ? "✓ " + html(pair(c.decisionRight)) : "✗ " + html(pair(c.decisionWrong))
         }</strong> · ${text(decision + 2)}</p>`
-      : `<p class="fine" aria-live="polite">${html(pair(c.ch6QuizHint))}</p>`) +
+      : `<p class="fine" aria-live="polite">${html(pair(scouted ? ch3Data.common.scoutHint : c.ch6QuizHint))}</p>`) +
     btn("chapter-" + selected, t("readMore"), "primary") +
     btn("isle-1", html(pair(ch1Data.harbor.title)), "reference") +
+    btn("isle-3", html(pair(ch3Data.harbor.name)), "reference") +
     btn("isle-6", t("mission"), "reference")
   );
 }
@@ -472,8 +522,9 @@ function voyage() {
   const harborIsland = activePlayableIsland();
   const showCh1 = harbor ? harborIsland === 1 : selected === 1;
   const showCh2 = harbor ? harborIsland === 2 : selected === 2;
+  const showCh3 = harbor ? harborIsland === 3 : selected === 3;
   const showCh6 = harbor ? harborIsland === 6 : selected === 6;
-  const bookOnly = !harbor && !showCh1 && !showCh2 && !showCh6;
+  const bookOnly = !harbor && !showCh1 && !showCh2 && !showCh3 && !showCh6;
 
   if (showCh1) {
     const h = ch1Data.harbor;
@@ -497,7 +548,7 @@ function voyage() {
       <small class="tag">${html(pair(h.tag))} · ${count}/4${doneBadge}</small>
       <h1>${html(pair(world.ch1SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch1SynthesisPassed ? h.doneBrief : h.brief))}</p>
-      <div class="route">${t("origin")} &nbsp; ⇄ &nbsp; ${html(pair(ch2Data.harbor.name))} &nbsp; ⇄ &nbsp; ${t("island")}</div>
+      <div class="route">${t("origin")} &nbsp; ⇄ &nbsp; ${html(pair(ch2Data.harbor.name))} &nbsp; ⇄ &nbsp; ${html(pair(ch3Data.harbor.name))} &nbsp; ⇄ &nbsp; ${t("island")}</div>
       ${harbor ? ch1RoleInfo() : ""}
       ${primaryBtn}
       ${secondaryBtn}
@@ -524,11 +575,46 @@ function voyage() {
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch2SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch2SynthesisPassed ? h.doneBrief : h.brief))}</p>
-      <div class="route">${t("origin")} &nbsp; ⇄ &nbsp; ${html(pair(h.name))} &nbsp; ⇄ &nbsp; ${t("island")}</div>
+      <div class="route">${t("origin")} &nbsp; ⇄ &nbsp; ${html(pair(h.name))} &nbsp; ⇄ &nbsp; ${html(pair(ch3Data.harbor.name))} &nbsp; ⇄ &nbsp; ${t("island")}</div>
       ${harbor ? ch2RoleInfoHtml(isZh()) : ""}
       ${primaryBtn}
-      ${harbor ? btn("isle-6", html(pair(ch1Data.harbor.sailTo6)), "reference") : btn("openCh2", html(pair(h.openWorkbench)), docked2 ? "" : "reference")}
+      ${
+        harbor
+          ? btn("isle-3", html(pair(ch3Data.harbor.sailTo3)), "reference")
+          : btn("openCh2", html(pair(h.openWorkbench)), docked2 ? "" : "reference")
+      }
+      ${harbor ? btn("isle-6", html(pair(ch1Data.harbor.sailTo6)), "reference") : ""}
       ${stats(2)}
+      <p class="fine">${html(pair(h.economy))}</p>
+    </aside>`;
+  } else if (showCh3) {
+    const h = ch3Data.harbor;
+    const count = ch3DeployedCount(world);
+    const docked3 = isDockedAt(world, 3);
+    const sailing3 = world.sailingTo === 3;
+    const primaryBtn = harbor
+      ? btn("openCh3", html(pair(h.openWorkbench)), "primary")
+      : docked3
+        ? btn("arrive-3", html(pair(h.enterHarbor)), "primary")
+        : sailing3
+          ? btn("sailing3", html(pair(h.sailingTo3)), "primary", true)
+          : btn("sail-3", html(pair(h.sailTo3)), "primary");
+    const doneBadge = world.ch3SynthesisPassed
+      ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
+      : "";
+    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+      <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
+      <h1>${html(pair(world.ch3SynthesisPassed ? h.doneTitle : h.title))}</h1>
+      <p>${html(pair(harbor ? h.clue : world.ch3SynthesisPassed ? h.doneBrief : h.brief))}</p>
+      <div class="route">${html(pair(ch2Data.harbor.name))} &nbsp; ⇄ &nbsp; ${html(pair(h.name))} &nbsp; ⇄ &nbsp; ${t("island")}</div>
+      ${harbor ? ch3RoleInfoHtml(isZh()) : ""}
+      ${primaryBtn}
+      ${
+        harbor
+          ? btn("isle-6", html(pair(ch1Data.harbor.sailTo6)), "reference")
+          : btn("openCh3", html(pair(h.openWorkbench)), docked3 ? "" : "reference")
+      }
+      ${stats(3)}
       <p class="fine">${html(pair(h.economy))}</p>
     </aside>`;
   } else if (showCh6) {
@@ -546,7 +632,7 @@ function voyage() {
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
     main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
-      <small class="tag">${t("route")} · 01 · 02 → 06${doneBadge}</small>
+      <small class="tag">${t("route")} · 01 · 02 · 03 → 06${doneBadge}</small>
       <h1>${t(live ? "success" : "mission")}</h1>
       <p>${t(live ? "fixed" : harbor ? "clue" : "brief")}</p>
       <div class="route">${t("origin")} &nbsp; ⟶ &nbsp; ${t("island")}</div>
@@ -555,8 +641,12 @@ function voyage() {
       ${next}${harbor ? action("sandbox", "reference") : ""}${stats(6)}<p class="fine">${t(harbor ? "economy" : "clock")}</p>
     </aside>`;
   } else {
+    const scouted = isIslandScouted(world, selected);
+    const scoutTag = scouted
+      ? ` <span class="chapter-badge scouted">${html(pair(ch3Data.common.scoutBadge))}</span>`
+      : "";
     main.innerHTML = `${prologueBanner() || bookInfo()}<aside class="mission">
-      <small class="tag">${t("later")}</small>
+      <small class="tag">${t("later")}${scoutTag}</small>
       <h1>${nameOf(chapters[selected - 1])}</h1>
       <p>${note(chapters[selected - 1])}</p>
       ${islandDecision()}
@@ -568,23 +658,40 @@ function voyage() {
       ? ledgerHarborPins()
       : showCh2
         ? signalHarborPins(world, isZh())
-        : harborPins(false)
+        : showCh3
+          ? schemaHarborPins(world, isZh())
+          : harborPins(false)
     : islands
         .map(([x, y], i) => {
           const n = i + 1;
           const finished = isChapterFinished(world, n);
+          const scouted = isIslandScouted(world, n);
           const partial =
             !finished && n === 1 && ch1DeployedCount(world) > 0
               ? ` ${ch1DeployedCount(world)}/4`
               : !finished && n === 2 && ch2DeployedCount(world) > 0
                 ? ` ${ch2DeployedCount(world)}/5`
-                : "";
-          const badge = finished ? `<span class="pin-star" aria-label="${html(pair(ch1Data.common.chapterDoneBadge))}">★</span>` : "";
+                : !finished && n === 3 && ch3DeployedCount(world) > 0
+                  ? ` ${ch3DeployedCount(world)}/5`
+                  : "";
+          const badge = finished
+            ? `<span class="pin-star" aria-label="${html(pair(ch1Data.common.chapterDoneBadge))}">★</span>`
+            : scouted
+              ? `<span class="pin-check" aria-label="${html(pair(ch3Data.common.scoutBadge))}">✓</span>`
+              : "";
           const islandName =
-            i === 5 ? t("island") : i === 0 ? t("origin") : i === 1 ? html(pair(ch2Data.harbor.name)) : "";
+            i === 5
+              ? t("island")
+              : i === 0
+                ? t("origin")
+                : i === 1
+                  ? html(pair(ch2Data.harbor.name))
+                  : i === 2
+                    ? html(pair(ch3Data.harbor.name))
+                    : "";
           return `<button style="left:${x / 10}%;top:${(y + 39) / 6.4}%" class="pin ${
             selected === n ? "selected " : ""
-          }${finished ? "finished" : ""}" title="${nameOf(chapters[i]).replace(/"/g, "&quot;")}" data-action="isle-${n}">${badge}${String(
+          }${finished ? "finished" : scouted ? "scouted" : ""}" title="${nameOf(chapters[i]).replace(/"/g, "&quot;")}" data-action="isle-${n}">${badge}${String(
             n,
           ).padStart(2, "0")} ${islandName}${partial}</button>`;
         })
@@ -619,15 +726,20 @@ function guide(query = "", chapter = selected) {
     .map((ch) => {
       const children = entries.filter((row) => row[0] === ch[0] && row[1] && (match(ch) || match(row)));
       if (!children.length) return "";
-      const playableChapter = ch[0] === 1 || ch[0] === 2 || ch[0] === 6;
+      const playableChapter = ch[0] === 1 || ch[0] === 2 || ch[0] === 3 || ch[0] === 6;
       const chapterDone = isChapterFinished(world, ch[0]);
+      const chapterScouted = isIslandScouted(world, ch[0]);
       const chapterStatus = chapterDone
         ? `<small class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</small>`
         : ch[0] === 1 && ch1DeployedCount(world) > 0
           ? `<small class="chapter-badge progress">${t("available")} · ${ch1DeployedCount(world)}/4</small>`
           : ch[0] === 2 && ch2DeployedCount(world) > 0
             ? `<small class="chapter-badge progress">${t("available")} · ${ch2DeployedCount(world)}/5</small>`
-            : `<small>${t(playableChapter ? "available" : "later")}</small>`;
+            : ch[0] === 3 && ch3DeployedCount(world) > 0
+              ? `<small class="chapter-badge progress">${t("available")} · ${ch3DeployedCount(world)}/5</small>`
+              : chapterScouted
+                ? `<small class="chapter-badge scouted">${html(pair(ch3Data.common.scoutBadge))}</small>`
+                : `<small>${t(playableChapter ? "available" : "later")}</small>`;
       return (
         `<details ${q || ch[0] === chapter ? "open" : ""}><summary>${ch[0]}. ${nameOf(ch)}
         ${chapterStatus}</summary>
@@ -649,6 +761,13 @@ function guide(query = "", chapter = selected) {
               ((ch2Sidebars as readonly string[]).includes(row[2]) ||
                 row[2] === ch2Summary ||
                 ch2MissionTopics[ch2Mapped === "synthesis" ? "timelines" : ch2Mapped].includes(row[2]));
+            const ch3Mapped = row[0] === 3 ? topicToCh3Tab(row[2]) : undefined;
+            const ch3Btn =
+              row[0] === 3 &&
+              ch3Mapped &&
+              ((ch3Sidebars as readonly string[]).includes(row[2]) ||
+                row[2] === ch3Summary ||
+                ch3MissionTopics[ch3Mapped === "synthesis" ? "relational_doc" : ch3Mapped].includes(row[2]));
             const isMastered =
               isCh6Playable
                 ? world.masteredTopics.includes(topic)
@@ -658,14 +777,21 @@ function guide(query = "", chapter = selected) {
                     ? world.ch1Checkpoints.includes("cp_backend")
                     : row[2] === ch2Summary
                       ? world.ch2SynthesisPassed
-                      : world.masteredTopics.includes(row[2]);
+                      : row[2] === ch3Summary
+                        ? world.ch3SynthesisPassed
+                        : row[2] === "sidebar_declarative"
+                          ? world.ch3Deployments.relational_doc !== null
+                          : row[2] === "sidebar_semantic_web"
+                            ? world.ch3Deployments.graphs !== null
+                            : world.masteredTopics.includes(row[2]);
             return `<div class="entry depth${row[1]}" id="ch${row[0]}-${row[2]}">
           ${row[1] === 4 ? t("side") + " · " : ""}${nameOf(row)}
           ${readButton(row[0], row[2])}
           ${row[1] === 1 && note(row) ? `<p class="note">${note(row)}</p>` : ""}
           ${isCh6Playable ? btn("lab6", t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
           ${ch1Btn ? btn("ch1go-" + ch1Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
-          ${ch2Btn ? btn("ch2go-" + ch2Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}</div>`;
+          ${ch2Btn ? btn("ch2go-" + ch2Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
+          ${ch3Btn ? btn("ch3go-" + ch3Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}</div>`;
           })
           .join("") +
         "</details>"
@@ -778,7 +904,8 @@ function renderCheckpointGroup(
     .map((id) => {
       const cp =
         (ch1Data.checkpoints as Record<string, string[]>)[id] ??
-        (ch2Data.checkpoints as Record<string, string[]>)[id];
+        (ch2Data.checkpoints as Record<string, string[]>)[id] ??
+        (ch3Data.checkpoints as Record<string, string[]>)[id];
       const verified = world.ch1Checkpoints.includes(id);
       const isNext = id === firstPending;
       const rightChoice = allCheckpointAnswers[id];
@@ -1315,6 +1442,19 @@ function renderCh2Workbench() {
   });
 }
 
+function renderCh3Workbench() {
+  main.innerHTML = renderCh3WorkbenchHtml({
+    world,
+    zh: isZh(),
+    entries,
+    readButton,
+    renderCheckpointGroup,
+    choiceCards,
+    focusWrap,
+    nextStepBanner,
+  });
+}
+
 function timeline() {
   const frame = frames[cursor];
   const positions = { C: 74, L: 270, A: 466, B: 662 };
@@ -1466,6 +1606,7 @@ function render() {
   } else if (view === "lab") {
     if (labChapter === 1) renderCh1Workbench();
     else if (labChapter === 2) renderCh2Workbench();
+    else if (labChapter === 3) renderCh3Workbench();
     else guided ? lesson() : laboratory();
   } else voyage();
   refreshWorld();
@@ -1553,16 +1694,31 @@ function openCh2Tab(tab: Ch2Tab) {
   openView("lab");
 }
 
+function openCh3Tab(tab: Ch3Tab) {
+  selected = 3;
+  labChapter = 3;
+  setCh3Tab(tab);
+  if (tab !== "synthesis") {
+    markExplored(world, ch3MissionTopics[tab]);
+    persist();
+  }
+  runCh3Simulation(tab, world, isZh());
+  openView("lab");
+}
+
 function openView(next: View) {
   running = false;
   view = next;
   window.scrollTo(0, 0);
   if (view === "lab") {
     if (selected === 6) labChapter = 6;
+    else if (selected === 3) labChapter = 3;
     else if (selected === 2) labChapter = 2;
     else if (selected === 1) labChapter = 1;
     if (labChapter === 6) {
       markExplored(world, [topic]);
+    } else if (labChapter === 3 && ch3Tab !== "synthesis") {
+      markExplored(world, ch3MissionTopics[ch3Tab]);
     } else if (labChapter === 2 && ch2Tab !== "synthesis") {
       markExplored(world, ch2MissionTopics[ch2Tab]);
     } else if (labChapter === 1 && ch1Tab !== "synthesis") {
@@ -1571,7 +1727,7 @@ function openView(next: View) {
     persist();
   }
   if (view === "port") {
-    if (selected !== 1 && selected !== 2 && selected !== 6) selected = world.location;
+    if (selected !== 1 && selected !== 2 && selected !== 3 && selected !== 6) selected = world.location;
     if (!isDockedAt(world, selected as PlayableIsland)) selected = world.location;
     role = "C";
   }
@@ -1591,11 +1747,13 @@ function replaceVoyage(next: typeof world) {
   ch1Tab = "analytics";
   ch1History = { analytics: [], cloud: [], distributed: [], compliance: [] };
   resetCh2History();
+  resetCh3History();
   cpFeedback = {};
   feedback = undefined;
   decision = undefined;
   syncCh1FromWorld();
   syncCh2FromWorld(world);
+  syncCh3FromWorld(world);
   reset();
   persist();
   openView("map");
@@ -1663,12 +1821,21 @@ document.addEventListener("click", (event) => {
     el("markers").innerHTML = signalHarborPins(world, isZh());
     return;
   }
+  if (key.startsWith("ch3role-")) {
+    setCh3Role(key.slice(8) as Ch3Role);
+    el("ch3role").outerHTML = ch3RoleInfoHtml(isZh());
+    el("markers").innerHTML = schemaHarborPins(world, isZh());
+    return;
+  }
   if (key === "openCh1") return openCh1Tab(ch1Tab);
   if (key === "openCh2") return openCh2Tab(ch2Tab);
+  if (key === "openCh3") return openCh3Tab(ch3Tab);
   if (key.startsWith("ch1tab-")) return openCh1Tab(key.slice(7) as WorkbenchTab);
   if (key.startsWith("ch1go-")) return openCh1Tab(key.slice(6) as WorkbenchTab);
   if (key.startsWith("ch2tab-")) return openCh2Tab(key.slice(7) as Ch2Tab);
   if (key.startsWith("ch2go-")) return openCh2Tab(key.slice(6) as Ch2Tab);
+  if (key.startsWith("ch3tab-")) return openCh3Tab(key.slice(7) as Ch3Tab);
+  if (key.startsWith("ch3go-")) return openCh3Tab(key.slice(6) as Ch3Tab);
   if (key === "ch1source") {
     selected = 1;
     const anchor = ch1AnchorForTab(ch1Tab);
@@ -1683,6 +1850,13 @@ document.addEventListener("click", (event) => {
     el("ch2-" + anchor)?.scrollIntoView({ block: "center" });
     return;
   }
+  if (key === "ch3source") {
+    selected = 3;
+    const anchor = ch3AnchorForTab(ch3Tab);
+    openView("book");
+    el("ch3-" + anchor)?.scrollIntoView({ block: "center" });
+    return;
+  }
   if (key === "ch1sim") {
     runCh1Simulation(ch1Tab);
     return;
@@ -1690,6 +1864,11 @@ document.addEventListener("click", (event) => {
   if (key === "ch2sim") {
     runCh2Simulation(ch2Tab, world, isZh());
     renderCh2Workbench();
+    return;
+  }
+  if (key === "ch3sim") {
+    runCh3Simulation(ch3Tab, world, isZh());
+    renderCh3Workbench();
     return;
   }
   if (key === "wbFocusNext") {
@@ -1711,6 +1890,7 @@ document.addEventListener("click", (event) => {
     if (view === "map") voyage();
     else if (view === "lab" && labChapter === 1) renderCh1Workbench();
     else if (view === "lab" && labChapter === 2) renderCh2Workbench();
+    else if (view === "lab" && labChapter === 3) renderCh3Workbench();
     else if (view === "lab" && labChapter === 6) laboratory();
     return;
   }
@@ -1743,6 +1923,27 @@ document.addEventListener("click", (event) => {
       return openView("port");
     }
     renderCh2Workbench();
+    return;
+  }
+  if (key.startsWith("ch3pick-")) {
+    const [, group, val] = key.split("-");
+    handleCh3Pick(group, val, world, isZh());
+    renderCh3Workbench();
+    return;
+  }
+  if (key === "ch3deploy") {
+    if (deployCurrentCh3(world)) {
+      persist();
+      return openCh3Tab(ch3Tab);
+    }
+    return;
+  }
+  if (key === "ch3certify") {
+    if (certifyCurrentCh3(world)) {
+      persist();
+      return openView("port");
+    }
+    renderCh3Workbench();
     return;
   }
   if (key.startsWith("ch6pick-")) {
@@ -1800,7 +2001,12 @@ document.addEventListener("click", (event) => {
   }
   if (key.startsWith("decision-")) {
     decision = Number(key.slice(-1));
-    return voyage();
+    recordIslandDecision(world, selected, decision);
+    persist();
+    voyage();
+    navigation();
+    refreshWorld();
+    return;
   }
   if (key === "previous" && stage > 0) return progressLesson(stage - 1);
   if (key === stops[stage].next) return progressLesson(stage + 1);
@@ -1856,6 +2062,12 @@ document.addEventListener("click", (event) => {
     persist();
     return openView("map");
   }
+  if (key === "sail-3") {
+    selected = 3;
+    startVoyage(world, 3);
+    persist();
+    return openView("map");
+  }
   if (key === "home") {
     selected = 6;
     return openView("map");
@@ -1870,6 +2082,10 @@ document.addEventListener("click", (event) => {
   }
   if (key === "arrive-2") {
     selected = 2;
+    return openView("port");
+  }
+  if (key === "arrive-3") {
+    selected = 3;
     return openView("port");
   }
   if (key === "source") {
@@ -1944,6 +2160,11 @@ main.onchange = (event) => {
     renderCh2Workbench();
     return;
   }
+  if (field.id.startsWith("ch3-")) {
+    handleCh3Input(field, world, isZh());
+    renderCh3Workbench();
+    return;
+  }
   if (field.id.startsWith("ch1-")) {
     if (field.id === "ch1-a-mode") ch1Analytics.mode = field.value as AnalyticsMode;
     if (field.id === "ch1-a-cache") ch1Analytics.cache = field.checked;
@@ -1996,6 +2217,7 @@ async function start() {
   config = { ...(world.deployment ?? initial) };
   syncCh1FromWorld();
   syncCh2FromWorld(world);
+  syncCh3FromWorld(world);
   reset();
   if (location.protocol !== "file:" && "Worker" in window) {
     worker = new Worker("worker.js");

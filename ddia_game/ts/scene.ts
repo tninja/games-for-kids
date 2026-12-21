@@ -1,5 +1,5 @@
 import { Application, Container, Graphics } from "pixi.js";
-import { crossing, finishedChapters, type PlayableIsland, type World } from "./engine";
+import { crossing, finishedChapters, isIslandScouted, type PlayableIsland, type World } from "./engine";
 
 // Chart coordinates are also used for the keyboard-accessible HTML markers.
 export const islands = [
@@ -22,6 +22,7 @@ export const islands = [
 const docks: Record<PlayableIsland, [number, number]> = {
   1: [210, 368],
   2: [176, 174],
+  3: [384, 134],
   6: [576, 368],
 };
 
@@ -29,7 +30,8 @@ const ink = 0x233f41,
   paper = 0xffedbb,
   rust = 0xbe4828,
   teal = 0x1e6b6b,
-  amber = 0xd48a29;
+  amber = 0xd48a29,
+  plum = 0x7b4c85;
 
 function line(g: Graphics, xy: number[], color = ink, width = 2, alpha = 1) {
   g.poly(xy, false).stroke({ color, width, alpha, cap: "round", join: "round" });
@@ -112,7 +114,7 @@ function house(g: Graphics, x: number, y: number, s: number, roof = rust) {
 }
 
 function island(g: Graphics, x: number, y: number, n: number) {
-  const s = n === 6 ? 1.33 : n === 1 ? 1.24 : n === 2 ? 1.16 : 0.72 + (n % 4) * 0.06;
+  const s = n === 6 ? 1.33 : n === 1 ? 1.24 : n === 2 || n === 3 ? 1.16 : 0.72 + (n % 4) * 0.06;
   const rim = (scale: number, dy: number) => {
     const points: number[] = [];
     for (let i = 0; i < 30; i++) {
@@ -154,8 +156,9 @@ function island(g: Graphics, x: number, y: number, n: number) {
   if (n === 6 || n === 10) tower(g, x + 12 * s, y + 6, 0.8 * s);
   else if (n === 1) tower(g, x + 16 * s, y + 4, 0.72 * s, teal);
   else if (n === 2) tower(g, x + 15 * s, y + 5, 0.74 * s, amber);
+  else if (n === 3) tower(g, x + 15 * s, y + 5, 0.74 * s, plum);
   else if (n % 3 !== 2) house(g, x + 12 * s, y + 9, 0.61 * s);
-  if (n === 1 || n === 2 || n === 6) {
+  if (n === 1 || n === 2 || n === 3 || n === 6) {
     house(g, x - 17 * s, y + 9, 0.48 * s);
     for (let i = 0; i < 6; i++)
       shape(
@@ -275,6 +278,26 @@ function signalPort(g: Graphics) {
   house(g, 745, 375, 1.85, 0x3b6f6a);
 }
 
+// Schema Atoll isometric harbor (Chapter 3) with manifest vault, scroll hall, graph chart room, chronicle tower, and matrix lab.
+function schemaPort(g: Graphics) {
+  shape(g, [-110, 140, 500, -175, 1110, 138, 1110, 248, 395, 592, -110, 350], 0x866147);
+  shape(g, [-110, 108, 500, -206, 1110, 104, 1110, 214, 395, 556, -110, 314], 0xf7d893);
+  shape(g, [-110, 72, 500, -238, 1110, 68, 1110, 178, 395, 516, -110, 276], 0xb1cb78);
+  line(g, [130, 300, 845, 52], 0xf0d897, 30);
+  line(g, [275, 70, 755, 340], 0xf0d897, 26);
+  for (let i = 0; i < 16; i++) tree(g, 60 + ((i * 149) % 870), 58 + ((i * 89) % 126), 1.38 + (i % 3) * 0.2);
+  for (let i = 0; i < 15; i++) {
+    const x = 460 + i * 13,
+      y = 424 + i * 6.2;
+    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  }
+  house(g, 215, 245, 2.05, teal);
+  house(g, 485, 175, 1.95, amber);
+  house(g, 735, 235, 2.0, plum);
+  tower(g, 330, 365, 1.95, plum);
+  house(g, 748, 375, 1.85, rust);
+}
+
 function drawCrates(g: Graphics, backlog: number) {
   g.clear();
   const stacks = Math.min(20, Math.ceil(backlog / 5));
@@ -292,41 +315,49 @@ export async function createScene(canvas: HTMLCanvasElement) {
   const chart = new Container(),
     harbor6 = new Container(),
     harbor1 = new Container(),
-    harbor2 = new Container();
+    harbor2 = new Container(),
+    harbor3 = new Container();
   const water = new Graphics(),
     map = new Graphics(),
     town6 = new Graphics(),
     town1 = new Graphics(),
-    town2 = new Graphics();
+    town2 = new Graphics(),
+    town3 = new Graphics();
   const cargo6 = new Graphics(),
     cargo1 = new Graphics(),
     cargo2 = new Graphics(),
+    cargo3 = new Graphics(),
     ch1Overlay = new Graphics(),
     ch2Overlay = new Graphics(),
+    ch3Overlay = new Graphics(),
     chartBadges = new Graphics(),
     ship = new Graphics();
 
   sea(water);
-  dashedLane(map, docks[1], docks[6], 51, 0.85);
+  dashedLane(map, docks[1], docks[6], 51, 0.72);
   dashedLane(map, docks[1], docks[2], 22, 0.85);
-  dashedLane(map, docks[2], docks[6], 42, 0.55);
+  dashedLane(map, docks[2], docks[3], 24, 0.85);
+  dashedLane(map, docks[3], docks[6], 38, 0.78);
   islands.forEach(([x, y], i) => island(map, x, y, i + 1));
   replicationPort(town6);
   ledgerPort(town1);
   signalPort(town2);
+  schemaPort(town3);
   boat(ship);
 
   chart.addChild(map, chartBadges);
   harbor6.addChild(town6, cargo6);
   harbor1.addChild(town1, ch1Overlay, cargo1);
   harbor2.addChild(town2, ch2Overlay, cargo2);
+  harbor3.addChild(town3, ch3Overlay, cargo3);
 
   water.cacheAsTexture({ resolution: 1.5, antialias: true });
   map.cacheAsTexture({ resolution: 1.5, antialias: true });
   town6.cacheAsTexture({ resolution: 1.5, antialias: true });
   town1.cacheAsTexture({ resolution: 1.5, antialias: true });
   town2.cacheAsTexture({ resolution: 1.5, antialias: true });
-  app.stage.addChild(water, chart, harbor6, harbor1, harbor2, ship);
+  town3.cacheAsTexture({ resolution: 1.5, antialias: true });
+  app.stage.addChild(water, chart, harbor6, harbor1, harbor2, harbor3, ship);
 
   let shipX = docks[1][0],
     shipY = docks[1][1],
@@ -335,8 +366,10 @@ export async function createScene(canvas: HTMLCanvasElement) {
   let count6 = -1,
     count1 = -1,
     count2 = -1,
+    count3 = -1,
     overlay1Key = "",
     overlay2Key = "",
+    overlay3Key = "",
     badgeKey = "";
 
   app.ticker.maxFPS = 30;
@@ -345,10 +378,10 @@ export async function createScene(canvas: HTMLCanvasElement) {
     shipX += (targetX - shipX) * k;
     shipY += (targetY - shipY) * k;
     const bob = Math.sin(performance.now() / 620);
-    const inHarbor = harbor6.visible || harbor1.visible || harbor2.visible;
+    const inHarbor = harbor6.visible || harbor1.visible || harbor2.visible || harbor3.visible;
     ship.position.set(
-      inHarbor ? (harbor1.visible ? 555 : harbor2.visible ? 580 : 618) : shipX,
-      (inHarbor ? (harbor1.visible ? 525 : harbor2.visible ? 518 : 510) : shipY) + bob * 3,
+      inHarbor ? (harbor1.visible ? 555 : harbor2.visible ? 580 : harbor3.visible ? 570 : 618) : shipX,
+      (inHarbor ? (harbor1.visible ? 525 : harbor2.visible ? 518 : harbor3.visible ? 520 : 510) : shipY) + bob * 3,
     );
     ship.rotation = bob * 0.035;
   });
@@ -358,19 +391,25 @@ export async function createScene(canvas: HTMLCanvasElement) {
     harbor6.visible = view === "port" && activeIsland === 6;
     harbor1.visible = view === "port" && activeIsland === 1;
     harbor2.visible = view === "port" && activeIsland === 2;
+    harbor3.visible = view === "port" && activeIsland === 3;
 
     if (world.sailingTo !== null) {
       const a = docks[world.location];
       const b = docks[world.sailingTo];
       const frac = world.voyage / crossing;
-      const arch = world.location === 1 && world.sailingTo === 2 ? 22 : world.location === 2 && world.sailingTo === 1 ? 22 : 46;
+      const arch =
+        (world.location === 1 && world.sailingTo === 2) || (world.location === 2 && world.sailingTo === 1)
+          ? 22
+          : (world.location === 2 && world.sailingTo === 3) || (world.location === 3 && world.sailingTo === 2)
+            ? 24
+            : 44;
       targetX = a[0] + (b[0] - a[0]) * frac;
       targetY = a[1] + (b[1] - a[1]) * frac - arch * Math.sin(frac * Math.PI);
     } else {
       [targetX, targetY] = docks[world.location];
     }
 
-    if (!chart.visible && !harbor6.visible && !harbor1.visible && !harbor2.visible) app.stop();
+    if (!chart.visible && !harbor6.visible && !harbor1.visible && !harbor2.visible && !harbor3.visible) app.stop();
     else app.start();
 
     const stacks6 = Math.min(20, Math.ceil(world.backlog / 5));
@@ -387,6 +426,11 @@ export async function createScene(canvas: HTMLCanvasElement) {
     if (count2 !== stacks2) {
       count2 = stacks2;
       drawCrates(cargo2, world.ch2Backlog);
+    }
+    const stacks3 = Math.min(20, Math.ceil(world.ch3Backlog / 5));
+    if (count3 !== stacks3) {
+      count3 = stacks3;
+      drawCrates(cargo3, world.ch3Backlog);
     }
 
     const next1Key = JSON.stringify([world.ch1Deployments, world.ch1SynthesisPassed]);
@@ -420,8 +464,26 @@ export async function createScene(canvas: HTMLCanvasElement) {
       if (world.ch2SynthesisPassed) line(ch2Overlay, [210, 230, 745, 215], 0xf2ab44, 2.5, 0.7);
     }
 
+    const next3Key = JSON.stringify([world.ch3Deployments, world.ch3SynthesisPassed]);
+    if (overlay3Key !== next3Key) {
+      overlay3Key = next3Key;
+      ch3Overlay.clear();
+      if (world.ch3Deployments.relational_doc) line(ch3Overlay, [250, 225, 455, 165], 0x0b6863, 4, 0.9);
+      if (world.ch3Deployments.locality_schema) line(ch3Overlay, [520, 175, 700, 220], 0x0b6863, 3.5, 0.85);
+      if (world.ch3Deployments.graphs) {
+        ch3Overlay.circle(735, 170, 13).fill(0x0b6863).stroke({ color: paper, width: 2.5 });
+      }
+      if (world.ch3Deployments.event_sourcing) {
+        ch3Overlay.circle(330, 232, 22).fill({ color: 0xffdf70, alpha: 0.48 });
+        ch3Overlay.circle(330, 232, 11).fill({ color: 0xfff5c0, alpha: 0.9 });
+      }
+      if (world.ch3Deployments.dataframes) line(ch3Overlay, [365, 345, 712, 352], 0x0b6863, 3.5, 0.85);
+      if (world.ch3SynthesisPassed) line(ch3Overlay, [215, 230, 745, 225], 0xf2ab44, 2.5, 0.7);
+    }
+
     const cleared = finishedChapters(world);
-    const nextBadgeKey = cleared.join(",");
+    const scouted = world.decisionsSolved.filter((n) => isIslandScouted(world, n)).sort((a, b) => a - b);
+    const nextBadgeKey = cleared.join(",") + "|" + scouted.join(",");
     if (badgeKey !== nextBadgeKey) {
       badgeKey = nextBadgeKey;
       chartBadges.clear();
@@ -437,6 +499,13 @@ export async function createScene(canvas: HTMLCanvasElement) {
           star.push(bx + Math.cos(a) * r, by + Math.sin(a) * r);
         }
         chartBadges.poly(star).fill(0xffdf70);
+      }
+      for (const n of scouted) {
+        const [ix, iy] = islands[n - 1];
+        const bx = ix + 34,
+          by = iy - 32;
+        chartBadges.circle(bx, by, 10).fill(0x1e6b6b).stroke({ color: paper, width: 2 });
+        line(chartBadges, [bx - 4.5, by + 0.5, bx - 1.2, by + 3.8, bx + 4.8, by - 3.6], paper, 2.2);
       }
     }
   };

@@ -1,6 +1,7 @@
 import {
   ch1LeafTopics,
   checkpointAnswers,
+  decisionAnswers,
   emptyCh1Deployments,
   isValidAnalyticsConfig,
   isValidCloudConfig,
@@ -47,6 +48,32 @@ import {
   type ScalabilityConfig,
   type TimelinesConfig,
 } from "./ch2";
+import {
+  ch3CheckpointAnswers,
+  ch3LeafTopics,
+  ch3MissionCheckpoints,
+  ch3Missions,
+  ch3MissionTopics,
+  emptyCh3Deployments,
+  isValidDataFramesConfig,
+  isValidEventSourcingConfig,
+  isValidGraphConfig,
+  isValidLocalityConfig,
+  isValidRelDocConfig,
+  qualifiesDataFrames,
+  qualifiesEventSourcing,
+  qualifiesGraph,
+  qualifiesLocality,
+  qualifiesRelDoc,
+  runRegistryShowcase,
+  type Ch3Deployments,
+  type Ch3MissionId,
+  type DataFramesConfig,
+  type EventSourcingConfig,
+  type GraphConfig,
+  type LocalityConfig,
+  type RelDocConfig,
+} from "./ch3";
 
 export const topic = "sec_replication_ryw";
 export const policies = ["near", "primary", "wait", "position"] as const;
@@ -148,12 +175,13 @@ export function qualifies(report: Report) {
   return report.failures === 0 && report.p99 < 100 && report.leaderPercent <= 50;
 }
 
-export type PlayableIsland = 1 | 2 | 6;
-export const playableIslands: readonly PlayableIsland[] = [1, 2, 6];
-export const playableLeafTopics: readonly string[] = [...ch1LeafTopics, ...ch2LeafTopics, topic];
+export type PlayableIsland = 1 | 2 | 3 | 6;
+export const playableIslands: readonly PlayableIsland[] = [1, 2, 3, 6];
+export const playableLeafTopics: readonly string[] = [...ch1LeafTopics, ...ch2LeafTopics, ...ch3LeafTopics, topic];
 export const allCheckpointAnswers: Record<string, number> = {
   ...checkpointAnswers,
   ...ch2CheckpointAnswers,
+  ...ch3CheckpointAnswers,
 };
 
 export interface World {
@@ -170,6 +198,8 @@ export interface World {
   ch1Delivered: number;
   ch2Backlog: number;
   ch2Delivered: number;
+  ch3Backlog: number;
+  ch3Delivered: number;
   prefaceSeen: boolean;
   exploredTopics: string[];
   masteredTopics: string[];
@@ -180,6 +210,9 @@ export interface World {
   ch1SynthesisPassed: boolean;
   ch2Deployments: Ch2Deployments;
   ch2SynthesisPassed: boolean;
+  ch3Deployments: Ch3Deployments;
+  ch3SynthesisPassed: boolean;
+  decisionsSolved: number[];
 }
 
 export function freshWorld(): World {
@@ -197,6 +230,8 @@ export function freshWorld(): World {
     ch1Delivered: 0,
     ch2Backlog: 18,
     ch2Delivered: 0,
+    ch3Backlog: 18,
+    ch3Delivered: 0,
     prefaceSeen: false,
     exploredTopics: [],
     masteredTopics: [],
@@ -207,6 +242,9 @@ export function freshWorld(): World {
     ch1SynthesisPassed: false,
     ch2Deployments: emptyCh2Deployments(),
     ch2SynthesisPassed: false,
+    ch3Deployments: emptyCh3Deployments(),
+    ch3SynthesisPassed: false,
+    decisionsSolved: [],
   };
 }
 
@@ -239,15 +277,37 @@ export function ch2Capacity(world: World) {
   return 1 + ch2DeployedCount(world) + (world.ch2SynthesisPassed ? 1 : 0);
 }
 
+export function ch3DeployedCount(world: World) {
+  return ch3Missions.filter((m) => world.ch3Deployments[m] !== null).length;
+}
+
+export function ch3Capacity(world: World) {
+  return 1 + ch3DeployedCount(world) + (world.ch3SynthesisPassed ? 1 : 0);
+}
+
 export function isChapterFinished(world: World, chapter: number) {
   if (chapter === 1) return world.ch1SynthesisPassed;
   if (chapter === 2) return world.ch2SynthesisPassed;
+  if (chapter === 3) return world.ch3SynthesisPassed;
   if (chapter === 6) return world.deployment !== null;
   return false;
 }
 
 export function finishedChapters(world: World) {
   return playableIslands.filter((n) => isChapterFinished(world, n));
+}
+
+export function isIslandScouted(world: World, chapter: number) {
+  return !playableIslands.includes(chapter as PlayableIsland) && world.decisionsSolved.includes(chapter);
+}
+
+export function recordIslandDecision(world: World, chapter: number, choice: number) {
+  if (!(chapter in decisionAnswers)) return false;
+  const correct = decisionAnswers[chapter] === choice;
+  if (correct && !world.decisionsSolved.includes(chapter)) {
+    world.decisionsSolved.push(chapter);
+  }
+  return correct;
 }
 
 export function isDockedAt(world: World, island: PlayableIsland) {
@@ -291,6 +351,12 @@ export function advance(world: World, inLab: boolean) {
     const ch2Shipped = Math.min(world.ch2Backlog + ch2Arrivals, ch2Cap);
     world.ch2Backlog += ch2Arrivals - ch2Shipped;
     world.ch2Delivered += ch2Shipped;
+
+    const ch3Arrivals = 2;
+    const ch3Cap = ch3Capacity(world);
+    const ch3Shipped = Math.min(world.ch3Backlog + ch3Arrivals, ch3Cap);
+    world.ch3Backlog += ch3Arrivals - ch3Shipped;
+    world.ch3Delivered += ch3Shipped;
   }
 }
 
@@ -308,6 +374,10 @@ export function missionCheckpointsComplete(world: World, mission: MissionId) {
 
 export function ch2MissionCheckpointsComplete(world: World, mission: Ch2MissionId) {
   return ch2MissionCheckpoints[mission].every((id) => world.ch1Checkpoints.includes(id));
+}
+
+export function ch3MissionCheckpointsComplete(world: World, mission: Ch3MissionId) {
+  return ch3MissionCheckpoints[mission].every((id) => world.ch1Checkpoints.includes(id));
 }
 
 export function recordCheckpoint(world: World, id: string, choice: number) {
@@ -408,6 +478,49 @@ export function completeCh2Synthesis(world: World) {
   return true;
 }
 
+export type Ch3MissionConfig =
+  | { mission: "relational_doc"; config: RelDocConfig }
+  | { mission: "locality_schema"; config: LocalityConfig }
+  | { mission: "graphs"; config: GraphConfig }
+  | { mission: "event_sourcing"; config: EventSourcingConfig }
+  | { mission: "dataframes"; config: DataFramesConfig };
+
+export function deployCh3(world: World, payload: Ch3MissionConfig) {
+  if (!isDockedAt(world, 3)) return false;
+  if (!ch3MissionCheckpointsComplete(world, payload.mission)) return false;
+  const next: Ch3Deployments = { ...world.ch3Deployments };
+  if (payload.mission === "relational_doc") {
+    if (!qualifiesRelDoc(payload.config)) return false;
+    next.relational_doc = { ...payload.config };
+  } else if (payload.mission === "locality_schema") {
+    if (!qualifiesLocality(payload.config)) return false;
+    next.locality_schema = { ...payload.config };
+  } else if (payload.mission === "graphs") {
+    if (!qualifiesGraph(payload.config)) return false;
+    next.graphs = { ...payload.config };
+  } else if (payload.mission === "event_sourcing") {
+    if (!qualifiesEventSourcing(payload.config)) return false;
+    next.event_sourcing = { ...payload.config };
+  } else {
+    if (!qualifiesDataFrames(payload.config)) return false;
+    next.dataframes = { ...payload.config };
+  }
+  world.ch3Deployments = next;
+  if (world.ch3SynthesisPassed && !runRegistryShowcase(world.ch3Deployments).passed) {
+    world.ch3SynthesisPassed = false;
+  }
+  markExplored(world, ch3MissionTopics[payload.mission]);
+  addUnique(world.masteredTopics, ch3MissionTopics[payload.mission]);
+  return true;
+}
+
+export function completeCh3Synthesis(world: World) {
+  if (!isDockedAt(world, 3)) return false;
+  if (!runRegistryShowcase(world.ch3Deployments).passed) return false;
+  world.ch3SynthesisPassed = true;
+  return true;
+}
+
 function validCh6Config(d: unknown): d is Config {
   const c = d as Config;
   return (
@@ -469,46 +582,70 @@ export function restore(raw: string): World {
   if (w.version === 1) return restoreV1(w);
   if (w.version !== 2) throw new Error("Invalid voyage");
 
-  // Backfill Chapter 2 fields for earlier v2 saves created before Chapter 2 existed.
+  // Backfill newer fields for earlier v2 saves created before Chapters 2-3 or scout badges existed.
   if (w.ch2Backlog === undefined) w.ch2Backlog = 18;
   if (w.ch2Delivered === undefined) w.ch2Delivered = 0;
   if (w.ch2Deployments === undefined) w.ch2Deployments = emptyCh2Deployments();
   if (w.ch2SynthesisPassed === undefined) w.ch2SynthesisPassed = false;
+  if (w.ch3Backlog === undefined) w.ch3Backlog = 18;
+  if (w.ch3Delivered === undefined) w.ch3Delivered = 0;
+  if (w.ch3Deployments === undefined) w.ch3Deployments = emptyCh3Deployments();
+  if (w.ch3SynthesisPassed === undefined) w.ch3SynthesisPassed = false;
+  if (w.decisionsSolved === undefined) w.decisionsSolved = [];
 
   const d = w.deployment;
   const ch1 = w.ch1Deployments;
   const ch2 = w.ch2Deployments;
-  const validIsland = (n: unknown): n is PlayableIsland => n === 1 || n === 2 || n === 6;
+  const ch3 = w.ch3Deployments;
+  const validIsland = (n: unknown): n is PlayableIsland => n === 1 || n === 2 || n === 3 || n === 6;
   const uniqueStrings = (arr: unknown, allowed: readonly string[]) =>
     Array.isArray(arr) &&
     arr.every((x) => typeof x === "string" && allowed.includes(x)) &&
+    new Set(arr).size === arr.length;
+  const validDecisions = (arr: unknown) =>
+    Array.isArray(arr) &&
+    arr.every((x) => Number.isInteger(x) && (x as number) in decisionAnswers) &&
     new Set(arr).size === arr.length;
 
   if (
     (w.language !== "zh" && w.language !== "en") ||
     !speeds.includes(w.speed) ||
-    ![w.seconds, w.voyage, w.backlog, w.delivered, w.ch1Backlog, w.ch1Delivered, w.ch2Backlog, w.ch2Delivered].every(
-      (n) => Number.isSafeInteger(n) && n >= 0,
-    ) ||
+    ![
+      w.seconds,
+      w.voyage,
+      w.backlog,
+      w.delivered,
+      w.ch1Backlog,
+      w.ch1Delivered,
+      w.ch2Backlog,
+      w.ch2Delivered,
+      w.ch3Backlog,
+      w.ch3Delivered,
+    ].every((n) => Number.isSafeInteger(n) && n >= 0) ||
     w.voyage > crossing ||
     !validIsland(w.location) ||
     !(w.sailingTo === null || (validIsland(w.sailingTo) && w.sailingTo !== w.location)) ||
     (w.sailingTo !== null && (w.voyage < 1 || w.voyage >= crossing)) ||
     (w.sailingTo === null &&
-      ((w.location === 6 && w.voyage !== crossing) || ((w.location === 1 || w.location === 2) && w.voyage !== 0))) ||
+      ((w.location === 6 && w.voyage !== crossing) ||
+        ((w.location === 1 || w.location === 2 || w.location === 3) && w.voyage !== 0))) ||
     typeof w.prefaceSeen !== "boolean" ||
     typeof w.witnessed !== "boolean" ||
     typeof w.ch1SynthesisPassed !== "boolean" ||
     typeof w.ch2SynthesisPassed !== "boolean" ||
+    typeof w.ch3SynthesisPassed !== "boolean" ||
     !uniqueStrings(w.exploredTopics, playableLeafTopics) ||
     !uniqueStrings(w.masteredTopics, playableLeafTopics) ||
     !(w.masteredTopics as string[]).every((id) => (w.exploredTopics as string[]).includes(id)) ||
     !uniqueStrings(w.ch1Checkpoints, Object.keys(allCheckpointAnswers)) ||
+    !validDecisions(w.decisionsSolved) ||
     (w.witnessed && !(w.exploredTopics as string[]).includes(topic)) ||
     !ch1 ||
     typeof ch1 !== "object" ||
     !ch2 ||
-    typeof ch2 !== "object"
+    typeof ch2 !== "object" ||
+    !ch3 ||
+    typeof ch3 !== "object"
   )
     throw new Error("Invalid voyage");
 
@@ -561,6 +698,33 @@ export function restore(raw: string): World {
       throw new Error("Invalid voyage");
   }
   if (w.ch2SynthesisPassed && !runMarketDay(ch2).passed) throw new Error("Invalid voyage");
+
+  if (ch3.relational_doc !== null && (!isValidRelDocConfig(ch3.relational_doc) || !qualifiesRelDoc(ch3.relational_doc)))
+    throw new Error("Invalid voyage");
+  if (
+    ch3.locality_schema !== null &&
+    (!isValidLocalityConfig(ch3.locality_schema) || !qualifiesLocality(ch3.locality_schema))
+  )
+    throw new Error("Invalid voyage");
+  if (ch3.graphs !== null && (!isValidGraphConfig(ch3.graphs) || !qualifiesGraph(ch3.graphs)))
+    throw new Error("Invalid voyage");
+  if (
+    ch3.event_sourcing !== null &&
+    (!isValidEventSourcingConfig(ch3.event_sourcing) || !qualifiesEventSourcing(ch3.event_sourcing))
+  )
+    throw new Error("Invalid voyage");
+  if (ch3.dataframes !== null && (!isValidDataFramesConfig(ch3.dataframes) || !qualifiesDataFrames(ch3.dataframes)))
+    throw new Error("Invalid voyage");
+
+  for (const m of ch3Missions) {
+    const deployed = ch3[m] !== null;
+    const allMastered = ch3MissionTopics[m].every((id) => (w.masteredTopics as string[]).includes(id));
+    const anyMastered = ch3MissionTopics[m].some((id) => (w.masteredTopics as string[]).includes(id));
+    if (deployed !== allMastered || anyMastered !== allMastered) throw new Error("Invalid voyage");
+    if (deployed && !ch3MissionCheckpoints[m].every((id) => (w.ch1Checkpoints as string[]).includes(id)))
+      throw new Error("Invalid voyage");
+  }
+  if (w.ch3SynthesisPassed && !runRegistryShowcase(ch3).passed) throw new Error("Invalid voyage");
 
   return w as World;
 }

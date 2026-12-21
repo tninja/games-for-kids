@@ -1186,6 +1186,49 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 75%;
   top: 62%;
 }
+.ch3role-rel {
+  left: 22%;
+  top: 40%;
+}
+.ch3role-loc {
+  left: 49%;
+  top: 26%;
+}
+.ch3role-graph {
+  left: 74%;
+  top: 38%;
+}
+.ch3role-es {
+  left: 34%;
+  top: 60%;
+}
+.ch3role-ml {
+  left: 75%;
+  top: 62%;
+}
+.pin.scouted {
+  background: #e1f2eb;
+  color: var(--ink);
+  border-color: var(--green);
+  box-shadow: 0 2px var(--green);
+}
+.pin.scouted:hover:not(:disabled) {
+  background: #cde8dd;
+}
+.pin.scouted.selected {
+  background: var(--red);
+  color: #fffbee;
+  border-color: #d6f5e6;
+}
+.pin-check {
+  display: inline-block;
+  margin-right: 3px;
+  color: var(--green);
+  font-weight: 800;
+}
+.pin.scouted.selected .pin-check {
+  color: #fffbee;
+}
 .pin.finished {
   background: #0b6863;
   color: #fffbee;
@@ -1224,12 +1267,20 @@ aside button.option-card.chosen:hover:not(:disabled) {
   color: var(--ink);
   border: 1px solid #d4a64a;
 }
+.chapter-badge.scouted {
+  background: #e1f2eb;
+  color: #0b5a55;
+  border: 1px solid #0b6863;
+}
 .guide summary .chapter-badge {
   float: right;
   color: #ffe89e;
 }
 .guide summary .chapter-badge.progress {
   color: var(--ink);
+}
+.guide summary .chapter-badge.scouted {
+  color: #0b5a55;
 }
 .badge-count {
   display: inline-block;

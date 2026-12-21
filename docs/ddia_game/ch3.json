@@ -1,0 +1,443 @@
+{
+  "harbor": {
+    "name": ["Schema Atoll", "模型环礁"],
+    "tag": ["Chapter 3 · Schema Atoll", "第 3 章 · 模型环礁"],
+    "title": ["Choose the Right Data Model for Each Question", "为每类问题挑选合适的数据模型"],
+    "doneTitle": ["Schema Atoll Passed Registry Showcase", "模型环礁已通过联合查询大考"],
+    "brief": [
+      "How you represent cargo shapes which questions are cheap and which are painful. Compare relational vs document models, locality & schema-on-read, graph traversals & GraphQL, event sourcing/CQRS, and sparse ML matrices.",
+      "货单与航线的表示方式决定了哪些查询轻而易举、哪些举步维艰。在模型环礁依次权衡关系与文档模型、局部性与读时模式、图遍历与 GraphQL、事件溯源/CQRS 以及稀疏 ML 矩阵。"
+    ],
+    "doneBrief": [
+      "All five data-model pillars are deployed and verified together. Sail back to Ledger Cove (Ch. 1), Signal Shoal (Ch. 2), or onward to Replication Isle (Ch. 6).",
+      "五大数模支柱已全部部署并通过联合查询大考！随时可以回访账簿湾（第 1 章）、信号礁（第 2 章），或驶向复制岛（第 6 章）。"
+    ],
+    "clue": [
+      "Tap each Schema Atoll archive to inspect how your deployed models store manifests, evolving documents, shipping graphs, event logs, and ML matrices.",
+      "点击模型环礁的五处档案馆，查看当前部署的模型如何存储货单、异构文档、航线图谱、事件日志与机器学习矩阵。"
+    ],
+    "economy": [
+      "2 orders arrive each second. Schema Atoll clears 1/s initially, +1/s per deployed pillar (5 total), and +1/s after certification (up to 7/s).",
+      "每秒到港 2 单。模型环礁初始每秒处理 1 单，每部署一项支柱提升 1 单/秒（共 5 项），通过认证后再加 1 单/秒（最高 7 单/秒）。"
+    ],
+    "openWorkbench": ["Open Chapter 3 workbench", "进入第 3 章工作台"],
+    "enterHarbor": ["Inspect Schema Atoll harbor", "进入模型环礁港口"],
+    "sailTo3": ["Sail to Schema Atoll (Ch. 3)", "驶向模型环礁（第 3 章）"],
+    "sailingTo3": ["Sailing to Schema Atoll…", "正在驶向模型环礁…"],
+    "roles": {
+      "rel": [
+        "Manifest Vault · Relational & Docs",
+        "货单库 · 关系与文档",
+        "Balances one-to-many nested manifests with normalized many-to-many port/guild IDs and star-schema analytics.",
+        "在嵌套一对多货单与规范化多对多港口/公会编号之间取得平衡，并用星型模式服务分析查询。"
+      ],
+      "loc": [
+        "Scroll Hall · Locality & Schema",
+        "卷轴厅 · 局部性与模式",
+        "Keeps documents compact for fast contiguous reads while letting heterogeneous partner feeds evolve via schema-on-read.",
+        "保持文档小巧以获得连续读取局部性，同时通过读时模式兼容不断变化的外部异构数据。"
+      ],
+      "graph": [
+        "Chart Room · Graphs & GraphQL",
+        "航线室 · 图谱与 GraphQL",
+        "Stores ports as vertices and routes as edges for variable-hop traversal (Cypher/Datalog/SPARQL), plus GraphQL for UI fetches.",
+        "把港口存为顶点、航线存为边以支持可变跳数遍历（Cypher/Datalog/SPARQL），并用 GraphQL 精确投影前端 JSON。"
+      ],
+      "es": [
+        "Chronicle Log · Event Sourcing",
+        "编年日志 · 事件溯源与 CQRS",
+        "Appends validated past-tense facts to an immutable log and derives reproducible read models with deterministic replay.",
+        "将验证过的过去时事实追加到不可变日志，并通过确定性重放派生多个可重建的只读视图。"
+      ],
+      "ml": [
+        "Matrix Lab · DataFrames & Arrays",
+        "矩阵工坊 · 数据框与数组",
+        "Pivots relational cargo ratings into sparse numeric matrices for fast vectorized ML training and statistical exploration.",
+        "把关系型航运记录透视为稀疏数值矩阵，支撑高效向量化机器学习训练与统计探索。"
+      ]
+    }
+  },
+  "tabs": {
+    "relational_doc": ["1. Rel. vs Doc", "1. 关系与文档"],
+    "locality_schema": ["2. Schema/Loc.", "2. 模式与局部"],
+    "graphs": ["3. Graphs", "3. 图与查询"],
+    "event_sourcing": ["4. Event Log", "4. 事件溯源"],
+    "dataframes": ["5. DataFrames", "5. 矩阵数据框"],
+    "synthesis": ["★ Registry", "★ 联合大考"]
+  },
+  "common": {
+    "workbenchTitle": ["Chapter 3 · Schema Atoll Data-Model Workbench", "第 3 章 · 模型环礁数据模型工作台"],
+    "deployMission": ["Deploy to Schema Atoll", "部署到模型环礁"],
+    "returnToDeploy": ["Return to Schema Atoll to deploy", "返回模型环礁后即可部署"],
+    "passMission": ["All targets met! Deploy this data model to Schema Atoll and master its Chapter 3 topics.", "指标全部达标！部署到模型环礁即可掌握本关对应的第 3 章主题。"],
+    "previewMission": ["All targets met. Sail to Schema Atoll to deploy it.", "指标已达标，驶向模型环礁后即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Schema Atoll” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到模型环礁」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Return to Schema Atoll” to sail there and deploy →", "指标已达标！请点击右侧「返回模型环礁后即可部署」驶往 3 号岛 →"],
+    "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 data models can be verified together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项数据模型后再做联合大考 ↓"],
+    "guideSynthReady": ["All 5 data models passed! Click “Certify Schema Atoll” to complete Chapter 3 →", "5 项数据模型全部通过联合大考！点击右侧高亮按钮认证第 3 章通关 →"],
+    "guideSynthDone": ["Chapter 3 is certified! Sail to Replication Isle (Ch. 6) or explore other islands →", "第 3 章已认证通关！可启航第 6 章复制岛或探索其他岛屿 →"],
+    "scoutBadge": ["✓ Scouted", "✓ 已勘探"],
+    "scoutHint": ["Decision solved", "船长决策已答对"]
+  },
+  "checkpoints": {
+    "cp3_norm_m2m": [
+      "Normalization & Many-to-Many: Hundreds of orders reference a shared guild headquarters address that changes occasionally. Why store a guild ID instead of duplicating the plain-text string everywhere?",
+      "规范化与多对多：数百笔订单共用同一个偶尔会搬迁的公会地址。为什么应保存公会 ID，而不是把地址文本复制到每份文档里？",
+      "A single ID avoids duplicate updates, prevents inconsistent spellings, and lets you update the name in one place",
+      "使用统一 ID 能消除冗余、避免拼写不一致，且改名时只需更新一处",
+      "Because JSON documents cannot store strings longer than 20 characters",
+      "因为 JSON 文档无法存放超过 20 个字符的字符串",
+      "Correct! Normalization removes duplication for shared many-to-one and many-to-many references—while tree-like one-to-many items fit documents well.",
+      "正确！规范化消除了多对一/多对多共享实体的冗余，而一对多树状明细则适合文档嵌套。",
+      "JSON handles long strings easily; the real trade-off is duplication drift vs join cost.",
+      "JSON 存放长字符串毫无问题，真正的权衡是冗余漂移与连接查询成本。"
+    ],
+    "cp3_star_declarative": [
+      "Declarative Query Languages & Star Schemas: Why are declarative languages (like SQL over a star schema) usually easier for databases to optimize than imperative loops?",
+      "声明式查询语言与星型模式：为什么声明式语言（如星型模式上的 SQL）通常比命令式循环更容易被数据库优化？",
+      "Because declarative queries force the programmer to manually choose every index and loop order",
+      "因为声明式查询强迫程序员手动指定每个索引与循环顺序",
+      "Because you specify the desired result pattern rather than how to compute it, letting the optimizer pick indexes and join order",
+      "因为你只描述想要什么结果而非怎么算，查询优化器可以自由选择索引、并行与连接顺序",
+      "That describes imperative code! Declarative queries hide execution details from the caller.",
+      "那是命令式代码的特点！声明式查询把具体执行策略交给了优化器。",
+      "Exactly! And star schemas keep central fact tables linked to clean dimension tables so analysts’ declarative queries stay simple.",
+      "正确！星型模式把中心事实表与清晰维度表相连，让分析师的声明式聚合查询简洁高效。"
+    ],
+    "cp3_schema_read": [
+      "Schema-on-Read vs Schema-on-Write: When is schema-on-read (like a document database or JSON column) especially advantageous?",
+      "读时模式与写时模式：在什么场景下，读时模式（如文档数据库或 JSON 列）尤其具备优势？",
+      "When every single row must strictly share the exact same columns forever",
+      "当所有记录永远严格共享完全相同的列结构时",
+      "When records are heterogeneous (many varying object types or external partner schemas that change unpredictably)",
+      "当数据高度异构（对象种类繁多，或结构由随时变化的外部系统决定）时",
+      "When all records share one uniform structure, schema-on-write is helpful for documenting and enforcing invariants.",
+      "当记录结构高度统一时，写时模式反而更有助于记录和强制约束结构。",
+      "Correct! Schema-on-read handles heterogeneous records and lazy format migration without locking giant tables for ALTER/UPDATE rewrites.",
+      "正确！读时模式擅长应对异构数据与渐进格式演化，避免大表全量重写迁移。"
+    ],
+    "cp3_locality": [
+      "Data Locality (Read & Write): When does storing a document contiguously as one JSON/BSON blob HURT performance?",
+      "数据局部性（读与写）：把数据连续存成一整块 JSON/BSON 文档，在什么情况下反而会拖慢性能？",
+      "When documents grow huge and you frequently read or update only one tiny field (forcing full-document load & rewrite)",
+      "当文档非常庞大且经常只读写其中一小个字段时（被迫加载并重写整份文档）",
+      "When you load the entire small profile in one shot to render a web page",
+      "当你需要一次性读取整份小档案来渲染网页时",
+      "Exactly! Storage locality shines when loading most of a compact document at once, so keep documents small and avoid frequent tiny updates.",
+      "正确！存储局部性只在一次读取大部分小文档时占优，因此应保持文档适中并避免高频微改。",
+      "Loading a whole compact profile in one seek is actually the ideal sweet spot for document locality!",
+      "一次寻道读完一整份小档案，恰恰是文档局部性最擅长的理想场景！"
+    ],
+    "cp3_graph_recursive": [
+      "Graph Query Languages (Cypher / SPARQL / Datalog / SQL): Why do Cypher, SPARQL, and Datalog feel much more natural than fixed SQL joins for “find all ports reachable within any number of transfers”?",
+      "图查询语言（Cypher / SPARQL / Datalog / SQL）：对于“查找任意次中转内可达的所有港口”，为何 Cypher、SPARQL 和 Datalog 比固定 SQL 连接更自然？",
+      "Because they express variable-length path traversal concisely (e.g., -[:ROUTE*]->), whereas SQL requires verbose recursive CTEs",
+      "因为它们能简洁表达可变长度路径遍历（如 -[:ROUTE*]->），而 SQL 必须写冗长的递归 CTE",
+      "Because SQL is completely incapable of expressing recursive queries",
+      "因为 SQL 在语法上完全无法表达递归查询",
+      "Correct! Property graphs, RDF triple stores, and Datalog all make multi-hop traversal concise—though SQL CAN do it via WITH RECURSIVE.",
+      "正确！属性图、RDF 三元组与 Datalog 都让多跳遍历非常简洁，而 SQL 虽能用 WITH RECURSIVE 实现但写法繁琐得多。",
+      "SQL:1999 actually supports WITH RECURSIVE CTEs—they just tend to be much more verbose than Cypher or Datalog!",
+      "SQL:1999 其实支持 WITH RECURSIVE 递归 CTE，只是比 Cypher 或 Datalog 冗长得多！"
+    ],
+    "cp3_graphql_limit": [
+      "GraphQL Trade-Off: Why does GraphQL intentionally forbid arbitrary recursive queries and unconstrained searches?",
+      "GraphQL 的设计权衡：为什么 GraphQL 刻意禁止任意递归查询和不受限的自由搜索？",
+      "Because GraphQL can only run on top of graph databases",
+      "因为 GraphQL 只能运行在图数据库之上",
+      "Because queries come from untrusted client apps; limiting joins to declared schema paths prevents accidental or malicious DoS",
+      "因为查询来自不可信的客户端，将连接限制在已声明模式路径内可防止昂贵查询引发拒绝服务（DoS）",
+      "GraphQL can actually sit on top of relational, document, or graph databases!",
+      "GraphQL 实际上可以运行在关系型、文档型或图数据库之上！",
+      "Exactly! GraphQL lets UI clients request the exact JSON shape they need while protecting backend services from expensive unbounded queries.",
+      "正确！GraphQL 让前端按需声明 JSON 字段，同时保护服务端免受无界昂贵查询冲击。"
+    ],
+    "cp3_event_replay": [
+      "Event Sourcing & CQRS (Fig. 3-8): Suppose a bug corrupted a derived berth-availability dashboard, while the immutable event log is intact. What is the key benefit of Event Sourcing?",
+      "事件溯源与 CQRS（图 3-8）：假设一个 Bug 算错了派生泊位看板，但不可变事件日志完好无损。事件溯源的核心优势是什么？",
+      "You must manually edit each wrong row in the dashboard and hope it stays right",
+      "只能手工逐行修改看板数字，祈祷别再算错",
+      "You can fix the projection code, delete the broken read model, and deterministically recompute it by replaying the event log in order",
+      "修正投影代码后删掉坏视图，按原顺序重放事件日志即可确定性地重建完整正确的视图",
+      "Manual edits are fragile and hide the bug until the next rebuild.",
+      "手工改数字治标不治本，下次重建时错误逻辑还会把数字算坏。",
+      "Correct! Immutable past-tense events serve as an auditable source of truth from which multiple read-optimized projections can be rebuilt.",
+      "正确！不可变过去时事件日志既是可审计事实来源，又能随时重建多个读优化物化视图。"
+    ],
+    "cp3_event_determinism": [
+      "Event Sourcing Pitfall: A booking event records a price in Euros, and a view converts it to USD. If the projection fetches today’s live exchange rate during replay, what goes wrong?",
+      "事件溯源陷阱：预订事件记着欧元价格，视图需要换算为美元。如果投影重放时每次都去查当天的实时汇率，会出什么问题？",
+      "Replaying the same log on different days produces different results—breaking determinism (embed the rate in the event or query by event timestamp)",
+      "不同日期重放同一日志会算出不同结果，破坏确定性（应把汇率写入事件或按事件时间戳查历史汇率）",
+      "The event log becomes mutable and deletes past bookings",
+      "事件日志会变成可变并删掉历史预订",
+      "Exactly! Also guard external side effects (like confirmation emails) so replaying the log doesn’t re-send emails—and plan crypto-shredding for GDPR erasure.",
+      "正确！同时还要隔离外部副作用（避免重放时重复发邮件），并为 GDPR 删除提前规划密钥销毁。",
+      "The log stays immutable, but non-deterministic external lookups make rebuilt views disagree with history!",
+      "日志依然不可变，但非确定性外部查询会让重建出的视图与历史结果不一致！"
+    ],
+    "cp3_sparse_matrix": [
+      "DataFrames & Matrices (Fig. 3-9): You pivot user-to-route ratings into a matrix with 50,000 route columns where 99% of entries are empty. Why use a DataFrame / sparse array instead of a 50,000-column relational table?",
+      "数据框与矩阵（图 3-9）：把用户对 5 万条航线的评分透视为宽矩阵，其中 99% 为空值。为什么选 DataFrame / 稀疏数组而不是 5 万列的关系表？",
+      "Because relational databases cannot store integer ratings from 1 to 5",
+      "因为关系型数据库无法存储 1 到 5 的整数评分",
+      "Because relational tables aren’t designed for tens of thousands of sparse columns, whereas sparse matrices store only non-empty numbers efficiently for ML",
+      "因为关系表不适合数万个稀疏列，而稀疏数值矩阵只高效存储非空元素并直接对接 ML 算法",
+      "Relational tables handle integers easily; the issue is extreme column width and sparsity for numerical ML.",
+      "关系表存整数毫无压力，真正的限制是超宽稀疏列与数值矩阵计算。",
+      "Correct! DataFrames wrangle tabular data (filter, group, merge) and pivot it into sparse numeric matrices for NumPy/ML pipelines.",
+      "正确！DataFrame 擅长交互式整理表格（筛选、分组、merge）并透视为稀疏数值矩阵送入 ML 流水线。"
+    ],
+    "cp3_df_wrangle": [
+      "Numeric Matrices for ML: A matrix can hold only numbers. How do data scientists turn non-numeric columns (like dates or port categories) in a DataFrame into ML matrix inputs?",
+      "机器学习数值矩阵：矩阵只能存放数字。数据科学家如何把 DataFrame 里的非数值列（如日期、港口类别）送入 ML 矩阵？",
+      "Encode them into numbers (e.g., scaling dates to floats or numeric category encodings) during DataFrame wrangling",
+      "在 DataFrame 整理阶段将它们编码为数值（如日期缩放为浮点数、类别做数值编码）",
+      "Store raw SQL JOIN statements inside each matrix cell",
+      "把原始 SQL JOIN 语句直接存进每个矩阵单元格里",
+      "Exactly! DataFrames bridge messy domain tables and clean numerical matrices/tensors.",
+      "正确！DataFrame 正是连接业务数据表与纯数值矩阵/张量的桥梁。",
+      "ML algorithms expect pure numerical arrays/matrices, not SQL query strings.",
+      "机器学习算法需要纯数值数组/矩阵，而非 SQL 查询字符串。"
+    ]
+  },
+  "missions": {
+    "relational_doc": {
+      "title": ["Mission 1 · Relational vs Document & Normalization", "任务 1 · 关系模型、文档模型与规范化"],
+      "source": ["Chapter 3 / Relational Versus Document Models (Fig. 3-1, 3-2)", "第 3 章 / 关系模型与文档模型（图 3-1、3-2）"],
+      "brief": [
+        "Each shipping manifest holds a one-to-many list of crates, yet hundreds of manifests also share many-to-many guild/port IDs and feed analytical star-schema queries. Avoid both shredding pain and duplicate-string drift.",
+        "每份货单包含一对多的货箱明细，同时数百份货单又共用多对多港口/公会编号并支撑星型分析报表。请在“过度拆表”与“冗余副本漂移”之间找到平衡。"
+      ],
+      "targets": [
+        "Targets (Many-to-Many ON) · Read P99 < 60 ms, Duplication Drift = 0, Analytics ≤ 80 ms",
+        "达标目标（开启多对多共享关系）· 读取 P99 < 60 ms，冗余漂移 = 0，星型分析 ≤ 80 ms"
+      ],
+      "assumptions": [
+        "Simulated 1,000 manifest queries (seed 801). Pure embedded documents drift when shared guild names change (42 drift errors) and struggle on M:N joins; shredding 1:N lines across 6 tables raises read P99; relational tables with normalized M:N IDs + JSON/nested 1:N lines + Star Schema analytics satisfy all targets.",
+        "固定种子（801）模拟 1,000 次货单查询。纯嵌套文档在共享公会改名时出现 42 处冗余漂移；过度拆表会抬高读取 P99；关系表保存规范化多对多 ID + 嵌套 JSON 存一对多明细 + 星型数仓分析兼顾三项指标。"
+      ],
+      "controls": {
+        "mode": ["Operational data model", "业务数据模型"],
+        "mode_pure_doc_embed": ["Pure embedded JSON documents (duplicate guild strings)", "纯嵌套 JSON 文档（复制共享名称文本）"],
+        "mode_pure_norm_shred": ["Fully shredded relational tables (6-table join per manifest)", "彻底拆表的纯关系模式（单份货单连 6 张表）"],
+        "mode_hybrid_rel_json": ["Relational-Document hybrid (normalized M:N IDs + nested 1:N JSON)", "关系-文档融合（规范化多对多 ID + 嵌套一对多 JSON）"],
+        "mode_pure_doc_embed_info": ["Great for isolated 1:N trees, but shared guild renames cause drift and messy app-side joins.", "适合独立一对多树，但共享实体改名会引发多处数据漂移与痛苦的应用层联表。"],
+        "mode_pure_norm_shred_info": ["Zero duplication, yet shredding a simple cargo tree across 6 tables slows whole-manifest reads.", "零冗余，但把简单货单树硬拆进 6 张表拖慢了整单读取。"],
+        "mode_hybrid_rel_json_info": ["Uses foreign-key IDs for shared M:N references and embedded JSON for owned 1:N items.", "对共享多对多关系用外键 ID，对独占一对多明细用嵌套 JSON，取两者之长。"],
+        "starWarehouse": ["Model analytics as a Star Schema (Fact + Dimension tables)", "分析端采用星型模式（事实表 + 维度表）"],
+        "manyToManyLoad": ["Include shared many-to-many guild & port updates", "开启多对多共享公会与港口变更负载"]
+      },
+      "metrics": {
+        "readP99": ["Read P99", "读取 P99"],
+        "dupDriftErrors": ["Drift Errors", "冗余漂移"],
+        "analyticsSpeedMs": ["Star Query", "分析查询"],
+        "m2mHealthy": ["M:N Integrity", "多对多一致"]
+      },
+      "advice": {
+        "enableM2m": ["Re-enable many-to-many updates to test how your model handles shared references.", "请重新开启多对多共享更新，验证模型能否保持引用一致。"],
+        "driftBad": ["Duplicating shared guild names inside every document caused 42 drift errors! Normalize shared IDs in a relational-document hybrid.", "把共享公会名复制到每份文档造成了 42 处漂移！请改用关系-文档融合模式规范化共享 ID。"],
+        "shredSlow": ["Shredding every nested manifest across 6 tables pushed read P99 over 60 ms. Combine relational IDs with nested JSON lines.", "把简单树状货单硬拆成 6 张表拖高了读取 P99。试试关系-文档融合模式。"],
+        "needStar": ["Operational joins are slow for wide BI reports. Organize the analytical schema into a Star Schema.", "直接查业务表跑分析太慢，请为分析端启用星型模式。"]
+      }
+    },
+    "locality_schema": {
+      "title": ["Mission 2 · Schema Flexibility & Storage Locality", "任务 2 · 模式灵活性与存储局部性"],
+      "source": ["Chapter 3 / When to Use Which Model (Locality & Convergence)", "第 3 章 / 何时使用哪种模型（局部性与融合）"],
+      "brief": [
+        "External partner ports send heterogeneous cargo forms whose fields change every season, while captains frequently update small fields. Keep read seeks low, avoid huge document rewrites, and avoid locking migrations.",
+        "外部合作港口发来的异构货单每季都在变字段，而船长又频繁修改少量字段。请兼顾读取局部性、低写放大与零停机模式演化。"
+      ],
+      "targets": [
+        "Targets (Heterogeneous Feeds ON) · Read Seeks ≤ 2, Write Amp ≤ 150%, Migration Downtime = 0",
+        "达标目标（开启异构外部数据）· 读取寻道 ≤ 2 次，写放大 ≤ 150%，迁移停机 = 0 分钟"
+      ],
+      "assumptions": [
+        "Deterministic locality & migration model (seed 802). Giant monolithic documents trigger 420% full-document rewrite amplification on tiny edits; 6-table shredding costs 6+ disk seeks; compact documents / interleaved clusters + lazy schema-on-read avoid table-rewrite downtime.",
+        "固定种子（802）局部性与迁移模型。巨型单文档每次小改动都触发 420% 整文档重写放大；过度拆表需要 6 次以上寻道；小巧文档/聚合局部性配合读时懒迁移实现零停机与低写放大。"
+      ],
+      "controls": {
+        "layout": ["Physical storage locality layout", "物理存储局部性布局"],
+        "layout_huge_doc_rewrite": ["Giant monolithic document (all history in 1 blob)", "巨型单文档（所有历史塞进 1 块 Blob）"],
+        "layout_shred_multi_seek": ["Scattered across 6 normalized tables (multi-seek)", "分散拆成 6 张独立表（多次磁盘寻道）"],
+        "layout_hybrid_compact_json": ["Compact documents / interleaved parent-child locality", "小巧文档 / 父子交错局部性存储"],
+        "layout_huge_doc_rewrite_info": ["Tiny field updates force rewriting the entire huge blob (420% write amp).", "改一个字段都要重写整块巨型文档，写放大高达 420%。"],
+        "layout_shred_multi_seek_info": ["Low write amp, but loading one manifest requires 6+ separate index seeks.", "写放大较低，但读一份货单要跑 6 次以上分散索引寻道。"],
+        "layout_hybrid_compact_json_info": ["Loads the hot manifest in 1 seek while keeping documents small enough for cheap writes.", "1 次寻道加载热货单，同时控制文档体积避免写放大。"],
+        "schemaPolicy": ["Schema evolution policy", "模式演化策略"],
+        "schema_rigid_rewrite": ["Rigid schema-on-write (blocking full-table UPDATE)", "刚性写时模式（锁表全量 UPDATE 重写）"],
+        "schema_schema_on_read_lazy": ["Schema-on-read / nullable lazy backfill (zero downtime)", "读时模式 / 可空列懒填充（零停机演化）"],
+        "schema_rigid_rewrite_info": ["Enforces uniformity, yet rewriting huge tables causes 38 min downtime and breaks on external changes.", "强约束统一结构，但大表全量重写导致 38 分钟停机，难以应对外部异构变化。"],
+        "schema_schema_on_read_lazy_info": ["Reads old & new formats gracefully in app code and welcomes heterogeneous partner records.", "应用层平滑兼容新旧格式，轻松接纳外部异构数据。"],
+        "heterogeneousFeeds": ["Receive heterogeneous external partner schemas", "接收不断变化的外部合作港异构数据"]
+      },
+      "metrics": {
+        "readSeeks": ["Read Seeks", "读取寻道"],
+        "writeAmpPct": ["Write Amp", "写放大"],
+        "migrationDowntimeMin": ["Migration Down", "迁移停机"],
+        "heteroReady": ["Hetero Feeds", "异构兼容"]
+      },
+      "advice": {
+        "enableHetero": ["Re-enable heterogeneous partner feeds to verify schema flexibility.", "请重新开启外部异构数据开关，验证模式灵活性。"],
+        "hugeWrite": ["Giant documents cause 420% write amplification on small updates! Use compact documents or interleaved locality.", "巨型文档小改也要全量重写（写放大 420%）！请改为小巧文档或父子交错局部性布局。"],
+        "tooManySeeks": ["Shredding across 6 tables forces 6+ index seeks per read. Group related hot data with compact locality.", "分散在 6 张表里每次读取要 6 次以上寻道，请用小巧局部性布局聚合热数据。"],
+        "rigidDown": ["Blocking full-table UPDATE migrations cause 38 min downtime! Switch to schema-on-read / lazy backfill.", "全量重写迁移造成 38 分钟停机！请切换为读时模式 / 懒填充演化策略。"]
+      }
+    },
+    "graphs": {
+      "title": ["Mission 3 · Graph Models & Query Languages", "任务 3 · 图数据模型与查询语言"],
+      "source": ["Chapter 3 / Graph-Like Data Models (Cypher, SPARQL, Datalog, GraphQL)", "第 3 章 / 图状数据模型（Cypher、SPARQL、Datalog、GraphQL）"],
+      "brief": [
+        "Storms close routes daily. Captains ask for all ports reachable within variable transfer hops, while mobile apps want exact JSON slices without risking DoS recursion.",
+        "风暴每天都会改变航线。船长要查询任意次中转内可达的港口，而前端应用只需要精确字段的 JSON 投影且不能让客户端发起无限递归拖垮服务端。"
+      ],
+      "targets": [
+        "Targets (Variable Hops ON) · Traversal P99 < 80 ms, Route Closure Cost ≤ 10, UI Payload ≤ 25 KB",
+        "达标目标（开启可变跳数查询）· 遍历 P99 < 80 ms，停航更新代价 ≤ 10，前端负载 ≤ 25 KB"
+      ],
+      "assumptions": [
+        "Simulated 1,000 multi-hop queries (seed 803). Fixed SQL joins fail cleanly on variable hop depth; precomputing every possible trip makes one route closure invalidate 840 cached trips; Property Graph adjacency lists (Cypher/Datalog/SPARQL) traverse variable hops cleanly while a GraphQL layer trims client JSON payloads safely without allowing untrusted recursion.",
+        "固定种子（803）模拟 1,000 次多跳查询。固定 SQL 连接难以胜任可变跳数；预存所有行程会在一条航线停航时使 840 条缓存失效；属性图邻接表（Cypher/Datalog/SPARQL）原生支持可变跳数遍历，配合 GraphQL 接口精确裁剪前端负载并禁止不安全递归。"
+      ],
+      "controls": {
+        "engine": ["Route graph representation", "航线图谱表示方式"],
+        "engine_fixed_sql_joins": ["Fixed-depth relational self-joins", "固定层数 SQL 自连接"],
+        "engine_precomputed_trips": ["Precomputed list of every possible trip", "预先枚举并缓存所有可能行程"],
+        "engine_property_graph_cypher": ["Property graph (vertices & edges · Cypher / Datalog)", "属性图（顶点与边 · Cypher / Datalog 遍历）"],
+        "engine_fixed_sql_joins_info": ["Breaks down as hop depth varies and scales poorly on dense many-to-many routes.", "无法灵活应对可变中转次数，复杂多对多连接延迟高。"],
+        "engine_precomputed_trips_info": ["Fast lookups, yet closing a single storm route invalidates 840 saved trips!", "单次查询快，但一条航线停航会让 840 条预存行程瞬间失效重算！"],
+        "engine_property_graph_cypher_info": ["Closing a route updates 1 edge; declarative path queries traverse variable hops cleanly.", "停航只需改 1 条边；声明式图查询语言天然支持任意跳数遍历。"],
+        "graphqlApi": ["Expose restricted GraphQL projection API for UI clients", "为前端开放受限 GraphQL 字段投影接口"],
+        "variableHops": ["Require variable-length multi-hop route search", "开启可变跳数多中转航线查询"]
+      },
+      "metrics": {
+        "hopQueryMs": ["Traversal P99", "遍历 P99"],
+        "invalidationCost": ["Closure Cost", "停航更新量"],
+        "uiPayloadKb": ["UI Payload", "前端负载"],
+        "supportsVarHops": ["Var-Hop OK", "可变跳数"]
+      },
+      "advice": {
+        "enableHops": ["Re-enable variable-length hop search to prove your graph model handles arbitrary transfer depth.", "请重新开启可变跳数查询，验证图模型能力。"],
+        "needGraph": ["Fixed SQL joins struggle on variable hops, and precomputed trips explode when a route closes! Switch to a Property Graph.", "固定 SQL 难做可变跳数，预存行程则在停航时大量失效！请改用属性图（顶点与边）。"],
+        "needGraphql": ["Your route traversal is fast, but mobile clients still over-fetch 96 KB payloads! Enable the GraphQL projection API.", "图遍历已很快，但前端仍在拉取 96 KB 冗余数据！请开启 GraphQL 精确投影接口。"]
+      }
+    },
+    "event_sourcing": {
+      "title": ["Mission 4 · Event Sourcing & CQRS", "任务 4 · 事件溯源与 CQRS"],
+      "source": ["Chapter 3 / Event Sourcing and CQRS (Fig. 3-8)", "第 3 章 / 事件溯源与 CQRS（图 3-8）"],
+      "brief": [
+        "Berth reservations, bulk guild holds, cancellations, and capacity changes happen concurrently. Move from destructive in-place overwrites to an immutable event log with deterministic, replay-safe CQRS projections.",
+        "泊位预订、公会团购、取消与扩容交织进行。请从原地覆盖更新转向不可变事件日志，并确保 CQRS 物化视图具备确定性重放、副作用隔离与合规可删能力。"
+      ],
+      "targets": [
+        "Targets · Deterministic Replay = 100%, Duplicate Emails = 0, Full Audit Log, GDPR Erasure Ready",
+        "达标目标 · 重放一致率 = 100%，重复发信 = 0，完整审计日志，满足 GDPR 删除"
+      ],
+      "assumptions": [
+        "Deterministic CQRS replay model (seed 804). In-place CRUD overwrites lose intent and cannot rebuild corrupted views; non-deterministic projections (fetching live FX rates during replay) diverge (72% match); deterministic Event Sourcing + side-effect isolation + crypto-shredding pass all checks.",
+        "固定种子（804）CQRS 重放模型。原地 CRUD 覆盖会丢失业务意图且无法重放重建；在重放时查询实时外部汇率会导致结果漂移（一致率仅 72%）；确定性事件溯源 + 副作用隔离 + 密钥销毁全面达标。"
+      ],
+      "controls": {
+        "pattern": ["State & write/read architecture", "状态写入与读取架构"],
+        "pattern_mutable_crud": ["Mutable in-place CRUD table overwrites", "原地覆盖的可变 CRUD 表"],
+        "pattern_event_log_nondet": ["Event log + projections calling live external APIs", "事件日志 + 重放时查询实时外部接口"],
+        "pattern_es_cqrs_det": ["Deterministic Event Sourcing + CQRS read models", "确定性事件溯源 + CQRS 只读投影"],
+        "pattern_mutable_crud_info": ["Simple at first, but loses why changes occurred and cannot replay to recover from view bugs.", "初期简单，但丢失变更原因，视图算错后也无法重放重建。"],
+        "pattern_event_log_nondet_info": ["Keeps an audit log, yet querying live exchange rates during replay breaks reproducibility!", "保留了审计日志，但重放时查实时汇率会导致历史结果漂移！"],
+        "pattern_es_cqrs_det_info": ["Embeds validated facts & historical inputs in immutable events so any projection rebuilds 100% identically.", "将已验证事实与汇率等外部输入固化在事件中，重放结果 100% 一致。"],
+        "guardSideEffects": ["Suppress external side effects (emails/webhooks) during replay", "重放重建视图时屏蔽外部副作用（避免重发确认邮件）"],
+        "cryptoShredPii": ["Isolate PII with per-subject crypto-shredding keys (GDPR)", "用按主体加密密钥（crypto-shredding）兼顾不可变日志与 GDPR 删除"]
+      },
+      "metrics": {
+        "replayMatchPct": ["Replay Match", "重放一致率"],
+        "duplicateEmails": ["Dup. Emails", "误重发邮件"],
+        "auditComplete": ["Audit Log", "审计日志"],
+        "gdprReady": ["GDPR Ready", "合规可删"]
+      },
+      "advice": {
+        "needDet": ["Mutable overwrites cannot rebuild views, and live external lookups break replay determinism! Choose Deterministic Event Sourcing + CQRS.", "原地覆盖无法重建视图，而重放查实时外部接口会破坏确定性！请选择确定性事件溯源 + CQRS。"],
+        "needGuard": ["Replaying the event log resent 128 confirmation emails! Suppress external side effects during view rebuilds.", "重放事件日志时重复发出了 128 封确认邮件！请开启副作用隔离。"],
+        "needShred": ["Immutable multi-user logs retain personal data after a GDPR request! Enable crypto-shredding for PII.", "不可变多用户日志在收到删除请求后仍保留个人数据！请开启密钥销毁（crypto-shredding）。"]
+      }
+    },
+    "dataframes": {
+      "title": ["Mission 5 · DataFrames, Matrices & Arrays", "任务 5 · 数据框、矩阵与数组"],
+      "source": ["Chapter 3 / DataFrames, Matrices, and Arrays (Fig. 3-9)", "第 3 章 / 数据框、矩阵与数组（图 3-9）"],
+      "brief": [
+        "Data scientists want to train a cargo-route recommender across 50,000 sparse shipping lanes from relational trip logs. Wrangle the data with DataFrames, encode non-numeric fields, and pivot to a sparse matrix.",
+        "数据科学家要基于关系型航行记录，在 5 万条稀疏航线上训练货单推荐模型。请借助 DataFrame 整理数据、完成非数值特征编码并透视为稀疏数值矩阵。"
+      ],
+      "targets": [
+        "Targets (50k Sparse Lanes ON) · Prep Time ≤ 20 s, Memory ≤ 500 MB, ML Vector Ready",
+        "达标目标（开启 5 万稀疏列）· 训练准备 ≤ 20 秒，内存 ≤ 500 MB，ML 数值向量就绪"
+      ],
+      "assumptions": [
+        "Deterministic ML prep model (seed 805). Wide 50k-column SQL tables hit schema limits and 6.4 GB overhead; dense CSV loops allocate 4.8 GB of zeros; DataFrame wrangling + numeric encoding + sparse matrix pivot finishes in 8 s using 180 MB.",
+        "固定种子（805）ML 数据准备模型。5 万列超宽 SQL 表触碰列数上限且耗内存 6.4 GB；稠密 CSV 循环浪费 4.8 GB 存零值；DataFrame 整理 + 数值编码 + 稀疏矩阵透视仅需 8 秒与 180 MB。"
+      ],
+      "controls": {
+        "mode": ["Analytical ML data model", "分析与 ML 数据模型"],
+        "mode_wide_sql_table": ["50,000-column relational SQL table", "5 万列超宽关系型 SQL 表"],
+        "mode_dense_csv_loop": ["Dense 2D array storing every empty zero", "稠密二维数组（为所有空值存 0）"],
+        "mode_df_sparse_matrix": ["DataFrame wrangling → Sparse numeric matrix (Fig. 3-9)", "DataFrame 整理 → 稀疏数值矩阵（图 3-9）"],
+        "mode_wide_sql_table_info": ["Relational schemas aren’t built for tens of thousands of sparse feature columns.", "关系型表结构并非为数万个稀疏特征列设计。"],
+        "mode_dense_csv_loop_info": ["Allocates 4.8 GB mostly for empty cells and crawls during feature transforms.", "耗费 4.8 GB 内存大多在存空白零值，特征转换缓慢。"],
+        "mode_df_sparse_matrix_info": ["Filters, merges, and pivots tabular logs into a compact sparse matrix for NumPy/ML.", "用 DataFrame 筛选合并并透视为紧凑稀疏矩阵，直接输入 NumPy/ML。"],
+        "numericEncoding": ["Encode dates & categories into numbers for matrix input", "将日期与港口类别编码为数值以进入矩阵"],
+        "sparseFeatures": ["Use 50,000 sparse shipping-lane features", "开启 50,000 维稀疏航线特征场景"]
+      },
+      "metrics": {
+        "trainPrepSec": ["Prep Time", "准备耗时"],
+        "memoryMb": ["Memory", "内存占用"],
+        "columnLimitOk": ["Width Fit", "列宽适配"],
+        "mlVectorReady": ["ML Matrix", "ML 矩阵就绪"]
+      },
+      "advice": {
+        "enableSparse": ["Re-enable the 50,000 sparse-lane workload to verify sparse matrix scaling.", "请重新开启 5 万维稀疏特征场景进行验证。"],
+        "needSparse": ["Wide SQL tables break on 50k sparse columns and dense arrays waste gigabytes on zeros! Pivot via DataFrame to a Sparse Matrix.", "超宽 SQL 表撑不住 5 万稀疏列，稠密数组又白耗数 GB 存零值！请切换 DataFrame + 稀疏数值矩阵。"],
+        "needEncode": ["Matrices can contain only numbers! Enable numeric encoding for dates and port categories.", "矩阵只能存放纯数字！请开启日期与类别的数值编码。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Chapter 3 Summary · Guild Registry Showcase", "第 3 章总结 · 模型环礁联合查询大考"],
+      "source": ["Chapter 3 / Summary", "第 3 章 / 总结"],
+      "brief": [
+        "Verify all five deployed Schema Atoll models together: hybrid relational/JSON manifests, zero-downtime heterogeneous feeds, variable-hop graph traversal + GraphQL UI, deterministic CQRS replay, and 50k sparse ML matrices.",
+        "一次性检验你在任务 1–5 部署的五大模型：关系-文档融合货单、零停机异构接入、可变跳数图遍历 + GraphQL 前端、确定性 CQRS 重放以及 5 万维稀疏 ML 矩阵。"
+      ],
+      "run": ["Run Registry Showcase", "启动联合查询大考"],
+      "complete": ["Certify Schema Atoll (Chapter 3 Complete)", "认证模型环礁（第 3 章通关）"],
+      "needAll": ["Deploy all 5 Chapter 3 missions first before certifying Schema Atoll.", "请先完成并部署任务 1–5，再来认证第 3 章联合大考。"],
+      "passedMsg": ["All five data models passed together! Schema Atoll is certified—your golden island crest is lit on the chart.", "五大数模支柱全部通过联合大考！模型环礁已获认证，海图金星徽章已点亮。"],
+      "failedMsg": ["One or more deployed data models failed under combined queries. Click any flagged card to tune and redeploy.", "部分已部署模型未通过联合查询考验，请点击标红卡片返回调优。"],
+      "certified": ["Chapter 3 Certified · Data Isles Mastered", "第 3 章已认证 · 数据模型已融会贯通"]
+    }
+  },
+  "diagrams": {
+    "manifestIn": ["1:N Cargo + M:N Guilds", "一对多货单 + 多对多公会"],
+    "modelLayer": ["Operational Model", "业务数据模型层"],
+    "starLayer": ["Analytics Schema", "分析模式层"],
+    "starOn": ["Star Schema (Fast BI)", "星型模式（高速分析）"],
+    "starOff": ["Raw OLTP Joins", "直连业务表慢查"],
+    "partnerFeeds": ["Partner Port Feeds", "合作港外部数据源"],
+    "heteroOn": ["Heterogeneous JSON", "多变异构格式"],
+    "uniformOn": ["Uniform Schema", "固定统一格式"],
+    "storageLoc": ["Storage Locality", "物理局部性布局"],
+    "schemaEvol": ["Schema Evolution", "模式演化方式"],
+    "routeGraph": ["Port & Route Network", "港口与航线网络"],
+    "varHopsOn": ["Variable-Hop Search", "任意跳数搜索"],
+    "fixedHops": ["Fixed 1-Hop", "固定单跳"],
+    "graphStore": ["Graph Engine", "图存储与遍历层"],
+    "apiLayer": ["Client API Projection", "前端接口投影层"],
+    "gqlOn": ["GraphQL (No Recursion)", "GraphQL（受限防 DoS）"],
+    "restOver": ["Over-fetching REST", "冗余拉取 REST"],
+    "commandsIn": ["Commands -> Facts", "命令验证 -> 过去时事实"],
+    "eventLog": ["Immutable Event Log", "不可变事件日志"],
+    "readModels": ["CQRS Projections", "CQRS 只读物化视图"],
+    "rawLogs": ["50k Sparse Route Logs", "5 万维稀疏航行日志"],
+    "wrangle": ["DataFrame Wrangle", "DataFrame 清洗合并"],
+    "matrixOut": ["Sparse Numeric Matrix", "稀疏数值矩阵（ML）"],
+    "okBadge": ["Healthy", "达标"],
+    "badBadge": ["At Risk", "风险"]
+  }
+}
