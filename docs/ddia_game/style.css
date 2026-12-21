@@ -236,10 +236,11 @@ canvas {
   left: 64%;
   top: 91%;
 }
-.dock {
-  left: 41%;
-  top: 51%;
-}
+ .map #main > .primer {grid-column:1/-1; grid-row:1; background:#e6ecda; }
+.map #main > .primer p {display:inline;margin-left:6px}
+.map .art {grid-row:2}
+.map .mission {grid-row:2}
+@media(max-width:950px){ .map .mission{grid-row:3} }
 .lab .art,
 .book .art {
   display: none;
@@ -466,11 +467,7 @@ summary {
   .art {
     width: 100%;
   }
-  .mission {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px 22px;
-  }
+  .mission {display:block}
   .mission p,
   .mission h1,
   .mission .tag {
@@ -579,3 +576,55 @@ summary {
     margin-left: 8px;
   }
 }
+.legend {grid-column:1;grid-row:2;display:flex;gap:12px}
+.legend .primer {flex:1;min-width:0}
+.tour aside {grid-column:2;grid-row:1/3}
+.primer {background:#fffbee;border:1px solid #c6c8aa;border-radius:12px;padding:14px 18px;line-height:1.7}
+.primer p,.lessonText p {margin:6px 0}
+.primer p,.intro,.note {font-size:15px;font-weight:400}
+aside .primer {background:#eef1db;padding:12px;margin:10px 0}
+.feedback {color:var(--green);font-weight:bold}
+.lessonText {padding-block:10px}
+.teaching {align-content:start}
+.role {padding:.5em .85em;border-radius:12px}
+.role span {display:block;font:600 clamp(11px,1.55cqw,15px) system-ui}
+.tour .art {align-self:start}
+.roleC {left:62%;top:86%}
+.roleL {left:49%;top:23%}
+.roleA {left:22%;top:46%}
+.roleB {left:71%;top:46%}
+.routes {position:absolute;width:100%;inset:0;pointer-events:none}
+#library {margin:12px 0;padding:14px;border-block:1px solid var(--line)}
+#library .fine {margin-top:5px}
+#bookStatus {display:block}
+.guide .note {margin:4px 0;color:var(--muted)}
+.guide .intro {padding:10px 14px;background:#eef1db;margin:0 0 8px;border-left:4px solid var(--green)}
+#reading {width:min(90vw,860px);max-height:85vh;overflow:auto}
+#readingClose {position:sticky;top:0;float:right;background:var(--ink);color:#fff}
+#excerpt {overflow-wrap:anywhere}
+#excerpt img {display:block;max-width:100%;height:auto}
+#excerpt pre {overflow:auto;background:#f0ecd8;padding:8px}
+#excerpt figure {margin:12px 0}
+#excerpt h6 {font-size:14px}
+#excerpt [lang=zh] {color:var(--green)}
+#excerpt table {display:block;overflow:auto}
+@media(max-width:950px){
+  .tour aside {grid-column:1;grid-row:2}
+  .legend {grid-row:auto}
+  
+  .role {font-size:clamp(10px,2.1cqw,15px)}
+}
+@media(max-width:560px){
+  .legend {flex-direction:column}
+  .primer p,.note {font-size:14px}
+  .role {padding:4px}
+  .map #main > .primer p {display:block;margin:4px 0 0}
+  .role span {font-size:10px}
+  #reading {padding:16px;width:96vw}
+}
+.lessonLinks {display:flex;gap:16px;flex-wrap:wrap;margin-top:16px}
+.lessonLinks button {width:auto;margin:0}
+.lessonText {min-height:158px}
+#narration {padding:8px 12px;border-left:3px solid var(--green);background:#eef1db}
+#measures summary {font-size:15px}
+#measures p {margin:0 0 10px}

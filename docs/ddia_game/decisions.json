@@ -1,0 +1,288 @@
+{
+  "1": [
+    [
+      "At noon, monthly reports scan every order and block checkouts. Reports may be one hour old. Where should they run?",
+      "中午跑月报要扫全部订单，收银台被拖慢。月报允许落后一小时，放在哪儿算？"
+    ],
+    [
+      "The checkout database",
+      "收银库"
+    ],
+    [
+      "An hourly reporting copy",
+      "每小时更新的报表库"
+    ],
+    [
+      "Figures are current, but the report still competes with checkouts for disk and CPU.",
+      "数字最新，但报表仍会和收银抢磁盘和处理器。"
+    ],
+    [
+      "The scan leaves the checkout path. Mark the last refresh so nobody mistakes it for live inventory.",
+      "扫描不再拖累收银。标注上次更新时间，避免把它当实时库存。"
+    ]
+  ],
+  "2": [
+    [
+      "Of 1,000 captains, 980 wait 10 ms and 20 wait 5 seconds. Your promise is P99 below 1 second. Did you meet it?",
+      "1,000 位船长中，980 位等 10 毫秒，20 位等 5 秒。你承诺 P99 不到 1 秒。达标了吗？"
+    ],
+    [
+      "Yes, the average is low",
+      "达标，平均很快"
+    ],
+    [
+      "No, the tail is slow",
+      "没达标，尾部太慢"
+    ],
+    [
+      "The mean is about 110 ms. That hides the 20 captains who waited five seconds.",
+      "平均约 110 毫秒，掩盖了那 20 位等了 5 秒的船长。"
+    ],
+    [
+      "The 990th wait is already among the slow 20. P99 is 5 seconds.",
+      "排到第 990 位已经落入慢的那 20 人，P99 是 5 秒。"
+    ]
+  ],
+  "3": [
+    [
+      "Storms change routes daily. Find all ports reachable within three transfers. How should we represent connections?",
+      "风暴每天都改变航线。要查三次中转内可到达的港口，怎样存航线？"
+    ],
+    [
+      "Edges between ports",
+      "用边连接港口"
+    ],
+    [
+      "A list of every possible trip",
+      "预存所有行程"
+    ],
+    [
+      "A closure changes one edge. Traverse the remaining edges up to the hop limit when asked.",
+      "停航只需改一条边。查询时按中转次数限制沿边搜索。"
+    ],
+    [
+      "Lookups are quick, but one closure can invalidate many saved trips. They must be recomputed.",
+      "查起来快，但一条航线停航会让许多行程失效，得重新计算。"
+    ]
+  ],
+  "4": [
+    [
+      "The tax office needs just the total weight from millions of manifests with 80 fields. Which layout reads fewer unrelated values?",
+      "税务处只要几百万份货单的总重量，每份有 80 个字段。怎样少读无关数据？"
+    ],
+    [
+      "Store complete manifests together",
+      "按行存完整货单"
+    ],
+    [
+      "Store each field together",
+      "同一列连续存"
+    ],
+    [
+      "One full order is cheap to retrieve. This report also pulls in unrelated fields from the same pages.",
+      "取一份完整货单很方便，做汇总却要连同页的其他字段一起读。"
+    ],
+    [
+      "Scan just the weight column. Fetching all 80 fields of one order becomes more work.",
+      "只扫重量列即可。代价是还原一份完整货单需要取回 80 列。"
+    ]
+  ],
+  "5": [
+    [
+      "Older ships still send a port code in field 7. You need a new insurance field. How should the new decoder evolve?",
+      "旧船还在用字段 7 发送港口代码。新版要加保险信息，怎样升级？"
+    ],
+    [
+      "Add optional field 8",
+      "增加可选字段 8"
+    ],
+    [
+      "Reuse field 7",
+      "复用字段 7"
+    ],
+    [
+      "Read older records using a defined default for missing insurance and keep field 7’s meaning.",
+      "没有保险字段时按约定的默认值读取，字段 7 的含义不变。"
+    ],
+    [
+      "The new decoder could mistake a port for insurance. A valid byte sequence can carry the wrong meaning.",
+      "新版可能把港口代码当保险信息。字节能解码，含义却错了。"
+    ]
+  ],
+  "7": [
+    [
+      "Nearly all writes are for today. Which key spreads this traffic across several shards?",
+      "几乎所有写入都发生在今天。哪种键能把这些新订单分散到不同分片？"
+    ],
+    [
+      "One shard per date",
+      "按日期分片"
+    ],
+    [
+      "Hash each order ID",
+      "按订单编号散列"
+    ],
+    [
+      "Today’s shard becomes a hotspot while yesterday’s sits idle. Date-range scans are easy, though.",
+      "今天的分片过热，昨天的闲着。好处是按日期扫描方便。"
+    ],
+    [
+      "Distinct order IDs spread writes. A daily report may now have to query every shard.",
+      "不同订单被分散写入。代价是日报可能得查询所有分片。"
+    ]
+  ],
+  "8": [
+    [
+      "Two guards both see the other on duty, then update separate rows to go home. Will snapshot isolation alone guarantee a guard stays?",
+      "两名守卫都看到对方在岗，各改自己那一行下班。只靠快照隔离能保证有人留守吗？"
+    ],
+    [
+      "No, both can leave",
+      "不能，两人都可能离开"
+    ],
+    [
+      "Yes, writes conflict",
+      "能，写入会冲突"
+    ],
+    [
+      "This is write skew. Use serializable transactions or lock a shared duty record before checking.",
+      "这叫写偏斜。可使用可串行化事务，或先锁定共同的值班记录再检查。"
+    ],
+    [
+      "They write different rows. Both snapshots can pass the check without a direct write conflict.",
+      "他们改的是不同行。两份快照都可能通过检查，没有直接写冲突。"
+    ]
+  ],
+  "9": [
+    [
+      "You sent a payment and got no reply. The receiver remembers processed request IDs. How should you retry?",
+      "付款后没收到回复，对方会记住已处理的请求编号。重试时怎么办？"
+    ],
+    [
+      "Generate a new ID",
+      "换个新编号"
+    ],
+    [
+      "Keep the original ID",
+      "沿用原编号"
+    ],
+    [
+      "If only the reply was lost, the new ID looks like a second payment.",
+      "若只是回执丢了，新编号就像第二笔付款。"
+    ],
+    [
+      "The receiver can recognize the retry and return the recorded result without charging again.",
+      "收款方可以认出重试，返回原结果，避免再次扣款。"
+    ]
+  ],
+  "10": [
+    [
+      "Five voting ports split into groups of three and two. Who can commit new decisions under a majority rule?",
+      "五个投票港被风暴分成三港和两港。多数派协议下，哪边还有足够票数提交新决定？"
+    ],
+    [
+      "Only the group of three",
+      "只有三港一侧"
+    ],
+    [
+      "Both groups",
+      "两边都能"
+    ],
+    [
+      "Three is a majority. Any two majorities overlap. The other side must wait to regain a quorum.",
+      "三票过半。任意两个多数派都有交集。另一侧须等到重新凑够票数。"
+    ],
+    [
+      "Two independent decisions could allocate the same berth twice. Two votes are insufficient.",
+      "各自决定可能把同一泊位分配两次。两票不足以形成多数。"
+    ]
+  ],
+  "11": [
+    [
+      "A batch job wrote half a report before crashing. How do you avoid double-counting on retry?",
+      "批处理报表写到一半崩溃。重跑时怎样避免重复计数？"
+    ],
+    [
+      "Write separately and publish once",
+      "另写一份，完成后一次发布"
+    ],
+    [
+      "Append a full rerun",
+      "把重算结果全追加上去"
+    ],
+    [
+      "Readers see only the completed attempt. Failed temporary results can be discarded.",
+      "读者只看到完整的一次结果。失败尝试的临时数据可以丢弃。"
+    ],
+    [
+      "The first half now appears twice. A retry needs an output boundary or deduplication.",
+      "前半段被算了两次。重试需要明确输出边界或去重。"
+    ]
+  ],
+  "12": [
+    [
+      "A ship arrives at 09:59. Its message arrives at 10:03. Which hour owns the arrival if the report measures actual docking times?",
+      "船在 09:59 靠岸，消息 10:03 才到。按实际靠岸时间统计，该算哪个小时？"
+    ],
+    [
+      "10:00–11:00",
+      "10 点档"
+    ],
+    [
+      "09:00–10:00",
+      "9 点档"
+    ],
+    [
+      "That counts processing time. Slow links would move real traffic into the wrong hour.",
+      "这按处理时间算。慢链路会把实际流量挪到下个小时。"
+    ],
+    [
+      "Use event time. Keep the window open for late reports or publish a correction.",
+      "按事件时间归入 9 点档。可为迟报保留窗口，或稍后发布修正。"
+    ]
+  ],
+  "13": [
+    [
+      "A tariff bug inflated a derived revenue dashboard. The original payment log is correct. What gives an auditable fix?",
+      "费率错误让收入看板偏高，原始支付日志无误。怎样修正才便于审计？"
+    ],
+    [
+      "Fix the rule and replay the log",
+      "修正规则后重放日志"
+    ],
+    [
+      "Overwrite the displayed total",
+      "手工改掉总数"
+    ],
+    [
+      "Rebuild the derived view, compare it with receipts and keep the source unchanged.",
+      "重建派生视图，和回执核对，保留原始依据。"
+    ],
+    [
+      "The number looks right until the next rebuild. The faulty derivation will reproduce the error.",
+      "这次数字好看了，下次重建时错误的计算规则又会把它算错。"
+    ]
+  ],
+  "14": [
+    [
+      "Route A has more recorded violations but receives ten times as many inspections. What should guide the next round?",
+      "航线 A 的违规记录更多，但检查次数是别处的十倍。下次怎样安排检查？"
+    ],
+    [
+      "Send every inspector to A",
+      "集中检查 A"
+    ],
+    [
+      "Sample across routes first",
+      "先跨航线抽样"
+    ],
+    [
+      "More inspections can create more recorded cases and reinforce the same choice without proving higher risk.",
+      "查得越多可能记录越多，进而强化原选择，却没有证明风险更高。"
+    ],
+    [
+      "Comparable sampling helps separate underlying risk from differences in observation. Keep checking for bias.",
+      "用可比较的抽样区分真实风险和观察频率的差异，再持续检查偏差。"
+    ]
+  ]
+}

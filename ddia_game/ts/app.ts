@@ -14,6 +14,10 @@ import {
   type Policy,
   type Report,
 } from "./engine";
+import decisions from "../../docs/ddia_game/decisions.json";
+import { stops, canServe, explanations } from "./lesson";
+import { openBook, bookCache } from "./reader";
+import notesData from "../../docs/ddia_game/notes.json";
 import { createScene, islands } from "./scene";
 import { load, save } from "./store";
 import labels from "../../docs/ddia_game/labels.json";
@@ -59,6 +63,10 @@ function stats() {
     <span>${t("rate")}<b>${world.deployment ? (world.deployment.second ? 5 : 3) : 1}</b></span></div>`;
 }
 
+function studying(){
+  return view==="lab" || view==="book" || (view==="map" && (selected!==6||!world.voyage));
+}
+
 function navigation() {
   el("brand").innerHTML = `<strong>${t("title")}</strong><small>${t("edition")}</small>`;
   el("tabs").innerHTML = (["map", "port", "lab", "book"] as const)
@@ -66,10 +74,10 @@ function navigation() {
     .join("");
   el("tools").innerHTML = btn("language", t("language")) + action("save");
   el("clock").innerHTML =
-    `<span>${view === "lab" ? t("paused") : t("time")} <b id="time"></b></span>` +
+    `<span>${studying() || !world.speed ? t("paused") : t("time")} <b id="time"></b></span>` +
     speeds
       .map((s) =>
-        btn("speed-" + s, s ? s + "×" : t("pause"), s === world.speed ? "chosen" : "", view === "lab"),
+        btn("speed-" + s, s ? s + "×" : t("pause"), s === world.speed ? "chosen" : "", studying()),
       )
       .join("");
   el("progress").textContent =
@@ -87,13 +95,130 @@ function navigation() {
 }
 
 function refreshWorld() {
-  scene(world, view);
+  scene(world, view==="lab" && guided ? "port" : view);
   el("time").textContent = Math.floor(world.seconds / 60) + ":" + String(world.seconds % 60).padStart(2, "0");
   if (el("queue")) {
     el("queue").textContent = String(world.backlog);
     el("delivery").textContent = String(world.delivered);
   }
 }
+
+type Role = "C" | "L" | "A" | "B";
+const roles: Role[] = ["C", "L", "A", "B"];
+let role: Role = "C";
+let guided = true;
+let stage = 0;
+let decision: number | undefined;
+let feedback: Key | undefined;
+let reader: ReturnType<typeof openBook> | undefined;
+let releaseImages: (()=>void) | undefined;
+const notes: Record<string,string[]> = notesData;
+const note = (row: Entry) => notes[row[2]]?.[world.language==="zh"?1:0] ?? "";
+const bookInfo = () => `<div class="primer"><b>${t("bookTitle")}</b><p>${t("intro")}</p></div>`;
+const chapterInfo = () => `<div class="primer"><b>${t("chapter")}</b><p>${t("replication")}</p></div>`;
+
+function harborPins(lesson:boolean) {
+  const frame = stops[stage].frame;
+  const sent = stage>0;
+  const lanes = (["A","B"] as const).map((n,i)=>{
+    const arrived=frame.lsn[n]===41;
+    const y=29;
+    const x=i?71:22;
+    return `<path d="M49 15 L${x} ${y}" stroke="${arrived?"#006553":"#b63713"}" stroke-width="1.1" stroke-dasharray="1.5 1" />
+      <g transform="translate(${(x+49)/2},22)">
+        <circle r="3.15" fill="${arrived?"#006553":"#b63713"}" stroke="#fff9d9" stroke-width=".3"/>
+        <path fill="#fff5d2" d="M-.2 -2.3V.5H-2Z M.2 -1.6V.5H2Z M-2.1 .9H2.1L1.4 1.7H-1.4Z"/>
+      </g>`;
+  }).join("");
+  return (lesson && sent?`<svg class="routes" viewBox="0 0 100 64">${lanes}</svg>`:"")+
+    roles.map(n=>{
+      const detail=n==="C"? t("shipCopy"):n==="L"?t("mainLedger"):t(!sent?"notSent":frame.lsn[n]===41?"synced":"inTransit");
+      return btn("role-"+n,`<b>${t(`role${n}`)} · ${t(n)}</b>`+
+        (lesson?`<span>${detail} · ${n==="C"&&frame.lsn.C<41?"—":frame.lsn[n]}</span>`:""),"pin role role"+n+(role===n?" selected":""));
+    }).join("");
+}
+
+function roleInfo() {
+  return `<div class="primer" id="role"><b>${t(`role${role}`)} · ${t(role)}</b><p>${t(`about${role}`)}</p></div>`;
+}
+
+function lessonActions() {
+  const {next} = stops[stage];
+  if(next==="predict")return action("canSee")+action("cannotSee");
+  if(next==="choose")return action("pickA")+action("pickL")+action("pickB");
+  if(next==="transfer")return action("myself")+action("everyone");
+  if(next==="trial")return `<p>${t("chooseRoute")}</p>`+
+    (["primary","wait","position"] as const).map(p=>btn("trial-"+p,t(p))).join("");
+  return action(next,"primary");
+}
+
+function lesson() {
+  const {frame,text,next} = stops[stage];
+  el("markers").innerHTML = harborPins(true);
+  main.innerHTML = `<aside class="mission teaching">
+    <small class="tag">${t("chapter")} · ${stage+1}/${stops.length}</small>
+    <h1>${t(next==="trial"||next==="transfer"?"transfer":"lessonTitle")}</h1>
+    <div class="lessonText" aria-live="polite">
+    <b>${frame.time} ms · ${t(`role${stops[stage].role}`)}</b>
+    <p>${t(text)}</p>
+    ${feedback?`<p class="feedback">${t(feedback)}</p>`:""}</div>
+    ${lessonActions()}
+    <div class="lessonLinks">${stage?action("previous","reference"):""}${action("sandbox","reference")}${readButton(6,topic)}</div>
+    </aside>
+    <section class="legend">${roleInfo()}${stage===0?chapterInfo():`<div class="primer"><b>${t("displayLog")}</b><p>${t("progressNote")}</p></div>`}</section>`;
+}
+
+function progressLesson(next:number, message?:Key) {
+  stage=next;
+  feedback=message;
+  role=stops[stage].role;
+  if(stops[stage].frame.event==="stale" && !world.witnessed){
+    world.witnessed=true;
+    persist();
+  }
+  lesson();
+  if(matchMedia("(max-width:950px)").matches)el("panel").scrollIntoView({block:"start"});
+}
+
+function islandDecision(){
+  const cards: Record<string,string[][]> = decisions;
+  const card=cards[selected];
+  const text=(i:number)=>card[i][world.language==="zh"?1:0];
+  return `<b>${t("decision")}</b><p>${text(0)}</p>`+
+    [1,2].map(i=>btn("decision-"+i,text(i),decision===i?"chosen":"")).join("")+
+    `<p class="feedback" aria-live="polite">${decision?text(decision+2):""}</p>`+
+    btn("chapter-"+selected,t("readMore"),"primary")+btn("isle-6",t("mission"),"reference");
+}
+
+function readerTools() {
+  return `<div id="library">
+    ${reader? t("bookLoaded")+action("removeBook","reference"):action("bookAccess")+`<p class="fine">${t("bookHint")}</p>`}
+    <span id="bookStatus" role="status"></span></div>`;
+}
+function readButton(n:number,key:string){
+  return reader?btn("read-"+n+"/"+key,t("textLink"),"reference"):"";
+}
+const picker=el("epub") as HTMLInputElement;
+picker.onchange=async()=>{
+  const file=picker.files?.[0];
+  picker.value="";
+  if(!file)return;
+  el("bookStatus").textContent=t("loadingBook");
+  try{
+    if(file.size>24000000)throw new Error("Unexpected file size");
+    const bytes=await file.arrayBuffer();
+    reader=openBook(bytes);
+    if(view==="book")render();
+    await bookCache(bytes).catch(()=>{if(el("bookStatus"))el("bookStatus").textContent=t("storeError")});
+  }catch{
+    if(el("bookStatus"))el("bookStatus").textContent=t("noMatch");
+  }
+};
+const reading=el("reading") as HTMLDialogElement;
+reading.onclose=()=>{
+  releaseImages?.();
+  el("excerpt").replaceChildren();
+};
 
 function voyage() {
   const bookOnly = selected !== 6 && view === "map";
@@ -107,19 +232,20 @@ function voyage() {
       : atSea
         ? action("sailing", "primary", true)
         : action("sail", "primary");
-  main.innerHTML = `<aside class="mission"><small class="tag">${bookOnly ? t("later") : t("route") + " · 06"}</small>
+  main.innerHTML = `${harbor?"":bookInfo()}<aside class="mission"><small class="tag">${bookOnly ? t("later") : t("route") + " · 01 → 06"}</small>
     <h1>${bookOnly ? nameOf(chapters[selected - 1]) : t(live ? "success" : "mission")}</h1>
-    <p>${t(bookOnly ? "coverage" : live ? "fixed" : harbor ? "clue" : "brief")}</p>
+    <p>${bookOnly ? note(chapters[selected-1]) : t(live ? "fixed" : harbor ? "clue" : "brief")}</p>
     ${
       bookOnly
-        ? btn("chapter-" + selected, t("book"), "primary") + btn("isle-6", t("mission"))
+        ? islandDecision()
         : `<div class="route">${t("origin")} &nbsp; ⟶ &nbsp; ${t("island")}</div>
       ${live ? `<p>${t("policy")} · ${t(live.policy)} · ${live.lag} ms</p>` : ""}
-      ${next}${stats()}<p class="fine">${t(harbor ? "economy" : "clock")}</p>`
+      ${harbor?roleInfo():chapterInfo()}
+      ${next}${harbor?action("sandbox","reference"):""}${stats()}<p class="fine">${t(harbor ? "economy" : "clock")}</p>`
     }
     </aside>`;
   el("markers").innerHTML = harbor
-    ? btn("enter", t("enter"), "dock")
+    ? harborPins(false)
     : islands
         .map(
           (
@@ -144,12 +270,15 @@ function guide(query = "", chapter = selected) {
       if (!children.length) return "";
       return (
         `<details ${q || ch[0] === chapter ? "open" : ""}><summary>${ch[0]}. ${nameOf(ch)}
-        <small>${t(ch[0] === 6 ? "available" : "later")}</small></summary>` +
+        <small>${t(ch[0] === 6 ? "available" : "later")}</small></summary>
+        <p class="intro">${note(ch)} ${readButton(ch[0],ch[2])}</p>` +
         children
           .map((row) => {
             const playable = row[2] === topic;
             return `<div class="entry depth${row[1]}" id="ch${row[0]}-${row[2]}">
           ${row[1] === 4 ? t("side") + " · " : ""}${nameOf(row)}
+          ${readButton(row[0],row[2])}
+          ${row[1]===1&&note(row)?`<p class="note">${note(row)}</p>`:""}
           ${playable ? btn("lab", t(world.mastered ? "mastered" : "available") + " →", "primary") : ""}</div>`;
           })
           .join("") +
@@ -213,6 +342,7 @@ function timeline() {
     `<svg viewBox="0 0 744 380" role="img" aria-label="${t("log")}">${nodes + arrows}</svg>
      <div class="compact"><div>${compactNodes}</div><ol>${events}</ol></div>`;
   const response = frames.slice(0, cursor + 1).find((f) => f.event === "fresh" || f.event === "stale");
+  el("narration").textContent=frame?frame.time+" ms · "+t(explanations[frame.event]):t("simStart");
   el("result").textContent = t(response?.event ?? "status");
   el("result").className = response?.event === "stale" ? "warn" : "";
   el("controls").innerHTML =
@@ -234,10 +364,12 @@ function timeline() {
       )
       .join("")}</tbody></table>`
     : t("trial");
+  if (report) (el("measures") as HTMLDetailsElement).open=true;
   const ok = report && qualifies(report) && world.witnessed && done();
-  el("help").textContent = t(
-    !world.witnessed ? "hint" : !report ? "solve" : !ok ? "fail" : arrived() ? "pass" : "preview",
-  );
+  const advice = !world.witnessed ? "hint" : !report ? "solve" :
+    report.failures ? "oldReads" : report.p99>=100 ? "tooSlow" : report.leaderPercent>50 ? "overloaded" :
+    config.policy==="wait" ? "passWait" : "passRoute";
+  el("help").textContent=t(advice)+(ok?" "+t(arrived()?"pass":"preview"):"");
   el("submit").innerHTML = ok && !arrived() ? action("home", "primary") : action("deploy", "primary", !ok);
 }
 
@@ -245,9 +377,12 @@ function laboratory() {
   main.innerHTML = `<section class="instrument">
     ${btn("source", t("source") + " ↗", "reference")}
     <h1>${t("topic")} <small>${world.language === "zh" ? labels.topic[0] : t("mission")}</small></h1>
+    ${action("restart","reference")} ${readButton(6,topic)}
+    <p class="fine">${t("progressNote")}</p>
     <div id="timeline"></div>
+    <p class="feedback" id="narration" aria-live="polite"></p>
     <strong id="result" aria-live="polite"></strong><div id="controls"></div>
-    <p>${t("goals")}</p><div id="compare"></div>
+    <details id="measures"><summary>${t("goals")}</summary><p class="fine">${t("latency")}</p></details><div id="compare"></div>
     <details><summary>${t("model")}</summary>${t("details")}</details>
     </section><aside>
       <label>${t("policy")}<select id="policy">${policies.map((p) => `<option value="${p}" ${config.policy === p ? "selected" : ""}>${t(p)}</option>`).join("")}</select></label>
@@ -264,12 +399,12 @@ function render() {
   document.documentElement.lang = world.language === "zh" ? "zh-CN" : "en";
   document.title = t("title") + " · DDIA";
   navigation();
-  el("panel").className = view;
+  el("panel").className = view==="lab" && guided ? "port tour" : view;
   if (view === "book") {
-    main.innerHTML = `<section class="guide"><h1>${t("chapters")}</h1><p>${t("coverage")}</p>
+    main.innerHTML = `<section class="guide">${bookInfo()}${readerTools()}<h1>${t("chapters")}</h1><p>${t("coverage")}</p>
       <input type="search" id="search" placeholder="${t("search")}" aria-label="${t("search")}"><div id="entries"></div></section>`;
     guide();
-  } else if (view === "lab") laboratory();
+  } else if (view === "lab") guided ? lesson() : laboratory();
   else voyage();
   refreshWorld();
 }
@@ -290,7 +425,7 @@ function receive(id: number, result: Report) {
     { config: { ...config }, result },
     ...history.filter((h) => JSON.stringify(h.config) !== JSON.stringify(config)),
   ].slice(0, 4);
-  if (view === "lab") timeline();
+  if (view === "lab" && !guided) timeline();
 }
 function step() {
   if (done()) return;
@@ -322,8 +457,58 @@ function openView(next: View) {
 document.addEventListener("click", (event) => {
   const key = (event.target as Element).closest("button")?.dataset.action;
   if (!key) return;
+  if(key==="bookAccess")return picker.click();
+  if(key==="removeBook"){
+    void bookCache(null).then(()=>{ reader=undefined;render(); }).catch(()=>{ if(el("bookStatus"))el("bookStatus").textContent=t("storeError"); });
+    return;
+  }
+  if(key==="closeBook")return reading.close();
+  if(key.startsWith("read-") && reader){
+    el("readingClose").textContent=t("close");
+    releaseImages=reader(key.slice(5),el("excerpt"));
+    reading.showModal();
+    reading.scrollTop=0;
+    return;
+  }
+  if(key.startsWith("role-")){
+    role=key.slice(5) as Role;
+    el("role").outerHTML=roleInfo();
+    el("markers").innerHTML=harborPins(view==="lab");
+    return;
+  }
+  if(key==="restart" || key==="enter"){
+    guided=true;stage=0;role="C";feedback=undefined;decision=undefined;
+    return openView("lab");
+  }
+  if(key.startsWith("decision-")){
+    decision=Number(key.slice(-1));
+    return voyage();
+  }
+  if(key==="previous" && stage>0)return progressLesson(stage-1);
+  if(key===stops[stage].next)return progressLesson(stage+1);
+  if(key==="canSee"||key==="cannotSee")return progressLesson(stage+1,key==="cannotSee"?"correct":"misread");
+  if(key==="pickA"||key==="pickL"||key==="pickB"){
+    const node=key.slice(-1) as "A"|"B"|"L";
+    if(!canServe(stops[stage].frame,node))return progressLesson(stage,"retryA");
+    if(node==="L")return progressLesson(stage,"retryL");
+    return progressLesson(stage+1,"correct");
+  }
+  if(key==="everyone")return progressLesson(stage,"notEveryone");
+  if(key==="myself")return progressLesson(stage+1,"correct");
+  if(key==="sandbox"||key.startsWith("trial-")){
+    guided=false;
+    if(key.startsWith("trial-")){
+      config={...initial,policy:key.slice(6) as Policy};
+      history=[{config:{...initial},result:benchmark(initial)}];
+      reset();
+    }
+    openView("lab");
+
+    return;
+  }
   if (key === "map" || key === "lab" || key === "book" || key === "port") return openView(key);
   if (key.startsWith("isle-") || key.startsWith("chapter-")) {
+    decision=undefined;
     selected = Number(key.split("-")[1]);
     return openView(key.startsWith("isle-") ? "map" : "book");
   }
@@ -338,7 +523,7 @@ document.addEventListener("click", (event) => {
     return openView("map");
   }
   if (key === "arrive") return openView("port");
-  if (key === "enter") return openView("lab");
+
   if (key === "source") {
     selected = 6;
     openView("book");
@@ -418,6 +603,7 @@ el("upload").onchange = async (event) => {
     config = { ...(world.deployment ?? initial) };
     history = [];
     selected = 6;
+    guided=true;stage=0;role="C";feedback=undefined;decision=undefined;
     reset();
     persist();
     (el("save") as HTMLDialogElement).close();
@@ -446,15 +632,18 @@ async function start() {
     };
   }
   scene = await createScene(canvas);
+  const cached = await bookCache().catch(()=>undefined);
+  if(cached) {
+    try {reader=openBook(cached);}catch { /* An outdated edition can be replaced from the guide. */ }
+  }
   render();
   setInterval(() => {
-    if (running && view === "lab") step();
-  }, 650);
+    if (running && view === "lab" && !guided && !reading.open) step();
+  }, 2400);
   setInterval(() => {
-    if (!world.speed) return;
+    if (!world.speed || studying() || reading.open) return;
     const wasHere = arrived();
-    advance(world, view === "lab");
-    if (view === "lab") return;
+    advance(world, false);
     if (!wasHere && arrived() && view === "map") {
       selected = 6;
       voyage();
