@@ -1,5 +1,5 @@
 const prefix = "ddia:" + self.registration.scope + ":";
-const name = prefix + "ed867fcc78dff9b1";
+const name = prefix + "8f80fc1d79f352b3";
 const files = ["index.html","style.css","app.js","worker.js"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(name).then((cache) => cache.addAll(files)));

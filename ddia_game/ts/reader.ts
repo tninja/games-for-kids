@@ -5,7 +5,11 @@ import catalog from "../../docs/ddia_game/catalog.json";
 // Never mount book markup, styles, URLs or scripts in the game document.
 const chapterFile = /^OEBPS\/ch(\d\d)(?:_split_\d{3})?\.xhtml$/;
 const illustration = /^OEBPS\/Images\/[\w.-]+\.png$/;
-const allowed = new Set("p ul ol li dl dt dd em strong blockquote code pre sub sup br table tr td th caption h1 h2 h3 h5 h6 figure".split(" "));
+const allowed = new Set(
+  "p ul ol li dl dt dd em strong blockquote code pre sub sup br table tr td th caption h1 h2 h3 h5 h6 figure".split(
+    " ",
+  ),
+);
 
 export function openBook(bytes: ArrayBuffer) {
   if (bytes.byteLength > 24000000) throw new Error("Unexpected file size");
@@ -35,7 +39,7 @@ export function openBook(bytes: ArrayBuffer) {
     }
     delete files[path];
   }
-  if (catalog.entries.some(([chapter,,anchor]) => !sections.has(chapter + "/" + anchor)))
+  if (catalog.entries.some(([chapter, , anchor]) => !sections.has(chapter + "/" + anchor)))
     throw new Error("Different edition");
 
   return (key: string, container: HTMLElement) => {
@@ -51,7 +55,7 @@ export function openBook(bytes: ArrayBuffer) {
         const path = "OEBPS/" + node.getAttribute("src");
         if (illustration.test(path) && files[path]) {
           const image = document.createElement("img");
-          image.src = URL.createObjectURL(new Blob([files[path].slice()],{type:"image/png"}));
+          image.src = URL.createObjectURL(new Blob([files[path].slice()], { type: "image/png" }));
           images.push(image.src);
           image.alt = node.getAttribute("alt") ?? "";
           image.loading = "lazy";
@@ -67,21 +71,25 @@ export function openBook(bytes: ArrayBuffer) {
       }
       for (const child of Array.from(node.childNodes)) copy(child, parent);
     }
-    for (const part of sections.get(key) ?? []) copy(part,container);
-    return () => images.forEach(url => URL.revokeObjectURL(url));
+    for (const part of sections.get(key) ?? []) copy(part, container);
+    return () => images.forEach((url) => URL.revokeObjectURL(url));
   };
 }
 
 export function bookCache(data?: ArrayBuffer | null): Promise<ArrayBuffer | undefined> {
   return new Promise((resolve, reject) => {
-    const db = indexedDB.open("ddia-local-reading",1);
+    const db = indexedDB.open("ddia-local-reading", 1);
     db.onerror = () => reject(db.error);
     db.onupgradeneeded = () => db.result.createObjectStore("shelf");
     db.onsuccess = () => {
-      const tx = db.result.transaction("shelf",data === undefined ? "readonly" : "readwrite");
+      const tx = db.result.transaction("shelf", data === undefined ? "readonly" : "readwrite");
       const store = tx.objectStore("shelf");
-      const req = data === undefined ? store.get("edition") :
-        data === null ? store.delete("edition") : store.put(data,"edition");
+      const req =
+        data === undefined
+          ? store.get("edition")
+          : data === null
+            ? store.delete("edition")
+            : store.put(data, "edition");
       tx.oncomplete = () => resolve(data === undefined ? req.result : undefined);
       tx.onabort = () => reject(tx.error);
       db.result.close();

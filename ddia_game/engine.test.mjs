@@ -1,11 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 // Use the same ES2020 target on Node versions without built-in TypeScript.
 const { outputFiles } = await build({
-  entryPoints: ["ddia_game/ts/engine.ts"],
+  stdin: {
+    contents: 'export * from "./engine"; export * from "./lesson";',
+    resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
+  },
+  bundle: true,
   format: "esm",
   target: "es2020",
   write: false,
@@ -102,4 +107,40 @@ test("world time freezes in the lab; only a witnessed anomaly and safe deploymen
     { language: "other" },
   ])
     assert.throws(() => restore(JSON.stringify({ ...world, ...broken })), /Invalid voyage/);
+});
+
+test("the guided story separates writes, receipts and reads and tests delayed copies", () => {
+  const { stops, canServe } = engine;
+  const [send, commit, receipt, read, missed, b, a, storm, rerouted] = stops.map((s) => s.frame);
+  assert.deepEqual([send.lsn.L, commit.lsn.L, commit.lsn.C, receipt.lsn.C], [40, 41, 40, 41]);
+  assert.deepEqual([read.time, missed.time, b.time, a.time], [22, 34, 84, 164]);
+  assert.equal(canServe(read, "A"), false);
+  assert.equal(missed.event, "stale");
+  assert.equal(canServe(a, "A"), true);
+  assert.equal(storm.time, 222);
+  assert.equal(canServe(storm, "A"), false);
+  assert.equal(canServe(storm, "B"), true);
+  assert.deepEqual([rerouted.from, rerouted.event, rerouted.time], ["B", "fresh", 246]);
+});
+
+test("each island has bilingual teaching material and its decision has feedback for both routes", () => {
+  const resource = (file) => JSON.parse(readFileSync("docs/ddia_game/" + file + ".json", "utf8"));
+  const notes = resource("notes"),
+    decisions = resource("decisions"),
+    labels = resource("labels");
+  const { entries } = resource("catalog");
+  const bilingual = (pair) => assert.ok(pair?.length === 2 && pair.every((text) => text?.trim()));
+  for (const [chapter, level, id, en] of entries) {
+    if (level === 0 || (level === 1 && en !== "Summary")) bilingual(notes[id]);
+    if (level === 0 && chapter !== 6) {
+      const choices = decisions[chapter];
+      assert.equal(choices.length, 5);
+      choices.forEach(bilingual);
+      assert.notDeepEqual(choices[3], choices[4]);
+    }
+  }
+  for (const { text, frame } of engine.stops) {
+    bilingual(labels[text]);
+    bilingual(labels[engine.explanations[frame.event]]);
+  }
 });

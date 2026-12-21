@@ -8,6 +8,8 @@
   "lab":["Lab", "实验场"],
   "book":["Field guide", "航海日志"],
   "save":["Save", "存档"],
+  "newVoyage":["Restart game", "重新开始"],
+  "confirmNewVoyage":["Start again at Ledger Cove? This replaces your current voyage and learning progress. Your language and local book will stay. To keep a backup, cancel and export your save first.", "从账簿湾重新开始？当前航程和学习进度将清零，语言设置和已接入的电子书会保留。如需备份，请先取消，再从「存档」导出。"],
   "export":["Export voyage", "导出存档"],
   "import":["Import voyage", "导入存档"],
   "replace":["Replace your current voyage with this save?", "用此存档替换当前航程？"],
