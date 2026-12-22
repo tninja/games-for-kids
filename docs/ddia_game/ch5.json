@@ -104,8 +104,8 @@
       "安全！二进制流只存数字标签不存字段名；旧代码会跳过未知标签 4（前向兼容），新代码能处理缺省的可选标签 4（后向兼容）",
       "No, renaming a field always corrupts all previously encoded binary messages",
       "不安全，修改字段名一定会损坏此前编码的所有二进制消息",
-      "Correct! Never reuse a retired tag number or make a newly added field required—that preserves both forward and backward compatibility.",
-      "判断正确！只要不复用废弃标签号、不把新增字段设为必填，就能同时保持前向和后向兼容。",
+      "Correct! Never reuse a retired tag number, and rely on proto3 defaults / optional fields when reading older data—that preserves both forward and backward compatibility.",
+      "判断正确！只要不复用废弃标签号，并利用 proto3 默认值/可选字段兼容旧数据缺省值，就能同时保持前向和后向兼容。",
       "Protobuf binary payloads never include field names—only numeric tags identify each field.",
       "Protobuf 二进制载荷里根本不包含字段名，仅靠数字标签识别每个字段。"
     ],
@@ -219,7 +219,7 @@
         "订单需在 Python、Java、Go 与浏览器 JS 之间流转且携带 64 位雪花 ID。替换脆弱的语言特定序列化，改用跨语言、安全、紧凑且不丢精度的模式化编码。"
       ],
       "targets": ["Target · Cross-language = Yes, RCE-safe = Yes, 64-bit ID exact = Yes, Payload ≤ 80 B", "目标 · 跨语言互通 = 是，无反序列化漏洞 = 是，64 位 ID 精确 = 是，载荷 ≤ 80 字节"],
-      "assumptions": ["Deterministic wire-size and safety model. Language-specific pickle/Java serialization fails cross-language and security checks; raw JSON numbers lose >2^53 precision in JS and are verbose; schema-driven binary or validated compact encoding with stringified big ints meets all goals.", "确定性载荷与安全模型。语言特定序列化无法跨语言且存在反序列化风险；纯 JSON 冗长且在 JS 中丢失超过 2^53 的整数精度；模式化二进制或带 64 位字符串保护的紧凑编码满足全部目标。"],
+      "assumptions": ["Deterministic wire-size and safety model. Language-specific pickle/Java serialization fails cross-language and security checks; plain JSON (and schemaless binary JSON like MessagePack/CBOR, which still embed field names with modest ~18% savings per Fig. 5-2) stays verbose and unvalidated; schema-driven binary encoding with safe 64-bit integer handling cuts field-name overhead and meets all goals.", "确定性载荷与安全模型。语言特定序列化无法跨语言且存在反序列化风险；纯 JSON（以及仍携带字段名、仅节省约 18% 的无模式 MessagePack/CBOR，见图 5-2）缺乏模式约束且体积偏大；模式驱动的紧凑二进制编码配合 64 位整数安全处理可省去字段名开销并满足全部目标。"],
       "metrics": {
         "crossLangSafe": ["Cross-language", "跨语言互通"],
         "rceSecurityOk": ["RCE-safe decode", "反序列化安全"],
@@ -232,8 +232,8 @@
         "fmt_lang_pickle_info": ["Tied to one language and vulnerable to arbitrary code execution on decode.", "绑定单一语言，且解码不可信字节存在远程代码执行漏洞。"],
         "fmt_plain_json_unvalidated": ["Plain JSON without schema", "无模式校验的纯文本 JSON"],
         "fmt_plain_json_unvalidated_info": ["Human-readable and cross-language, yet verbose (148 B) and no schema guard.", "跨语言易读，但字段名重复导致体积偏大（148 字节）且缺乏模式约束。"],
-        "fmt_json_schema_or_bin": ["Schema-validated compact binary (MessagePack/CBOR + Schema)", "模式校验的紧凑二进制（Schema + 紧凑编码）"],
-        "fmt_json_schema_or_bin_info": ["Cross-language, RCE-safe, and cuts wire size to 54 bytes.", "跨语言且解码安全，同时把单条载荷压降至 54 字节。"],
+        "fmt_json_schema_or_bin": ["Schema-driven compact binary (e.g. Protobuf / Avro · omits field names)", "模式驱动紧凑二进制（如 Protobuf / Avro · 省去字段名）"],
+        "fmt_json_schema_or_bin_info": ["Cross-language, RCE-safe, and cuts wire size to 54 B (unlike MessagePack/CBOR which keep field names).", "跨语言、解码安全且省略字段名压至 54 字节（区别于仍保留字段名的 MessagePack/CBOR）。"],
         "stringifyBigInt": ["Encode >2^53 IDs safely (int64 typed field / JSON string)", "对 64 位大整数做安全编码（定长 int64 / 字符串防精度丢失）"],
         "crossLangFleet": ["Workload: polyglot Python + Go + JS fleet", "场景：Python + Go + 浏览器 JS 多语言协同"]
       },

@@ -323,7 +323,11 @@ export function simulateDistributedTx(config: DistributedTxConfig): DistributedT
   const inDoubtLockedRows = config.mode === "xa_2pc_cross_system" && config.coordinatorCrash ? 480 : 0;
   const partialInconsistency = config.mode === "uncoordinated_dual_write";
   const duplicateSideEffects =
-    config.mode === "outbox_idempotent" && config.idempotencyKey ? 0 : config.mode === "uncoordinated_dual_write" ? 29 : 11;
+    config.mode === "xa_2pc_cross_system" || (config.mode === "outbox_idempotent" && config.idempotencyKey)
+      ? 0
+      : config.mode === "uncoordinated_dual_write"
+        ? 29
+        : 11;
   const exactlyOnceEffect = !partialInconsistency && inDoubtLockedRows === 0 && duplicateSideEffects === 0;
   return { inDoubtLockedRows, duplicateSideEffects, partialInconsistency, exactlyOnceEffect };
 }

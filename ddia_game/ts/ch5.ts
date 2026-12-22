@@ -153,7 +153,7 @@ export interface FormatsJsonReport {
 export function simulateFormatsJson(config: FormatsJsonConfig): FormatsJsonReport {
   const crossLangSafe = !config.crossLangFleet || config.format !== "lang_pickle";
   const rceSecurityOk = config.format !== "lang_pickle";
-  const idPrecisionOk = config.format === "json_schema_or_bin" && config.stringifyBigInt;
+  const idPrecisionOk = config.format !== "lang_pickle" && config.stringifyBigInt;
   const payloadBytes =
     config.format === "lang_pickle" ? 190 : config.format === "plain_json_unvalidated" ? 148 : 54;
   return { crossLangSafe, rceSecurityOk, idPrecisionOk, payloadBytes };

@@ -165,7 +165,7 @@
         "log_physical_wal_info": ["Exact byte copy, but tightly coupled to engine version—blocking rolling upgrades.", "逐字节复制与存储引擎版本强绑定，无法跨版本不停机升级。"],
         "log_logical_row": ["Logical (row-based) replication log", "逻辑（基于行）复制日志"],
         "log_logical_row_info": ["Decouples storage format for rolling upgrades and clean CDC streams.", "解耦底层存储版本，支持不停机滚动升级和外部 CDC 消费。"],
-        "fenceSplitBrain": ["Fence former leader (STONITH / epoch token) to prevent split-brain", "启用旧主隔离（STONITH / 任期令牌）防止双主脑裂"]
+        "fenceSplitBrain": ["Fence former leader (fencing / shut down old leader) to prevent split-brain", "启用旧主隔离（fencing / 任期令牌）防止双主脑裂"]
       },
       "advice": {
         "asyncLoss": ["All-async replication lost 37 committed orders during failover! Switch to Semi-synchronous.", "全异步复制在切主时丢失了 37 笔已确认订单！请切换为半同步复制。"],
@@ -213,7 +213,7 @@
         "Three continents plus offline-first ships edit shared cargo manifests concurrently. Eliminate single-node replication bottlenecks and prevent Last-Write-Wins from silently erasing concurrent edits.",
         "三大洲港口与离线优先商船会并发编辑同一份货单。消除复制拓扑中的单点中继瓶颈，并防止 LWW 静默丢弃并发写入。"
       ],
-      "targets": ["Target · Relay SPOFs = 0, Dropped concurrent writes = 0, Offline sync = Yes, Causal order = Yes", "目标 · 中继单点 = 0，丢失并发写 = 0，支持离线同步 = 是，收敛一致 = 是"],
+      "targets": ["Target · Relay SPOFs = 0, Dropped concurrent writes = 0, Offline sync = Yes, Convergent = Yes", "目标 · 中继单点 = 0，丢失并发写 = 0，支持离线同步 = 是，收敛一致 = 是"],
       "assumptions": ["Deterministic multi-region & offline sync model. Circular/star topologies break when one relay node fails; LWW discards concurrent writes silently; all-to-all topology + CRDT automatic merge keeps every region and offline client convergent without data loss.", "确定性跨地域与离线同步模型。环形/星形拓扑存在中继单点故障；LWW 会静默覆盖并发更新；全互联拓扑配合 CRDT 自动合并可实现零丢单收敛。"],
       "metrics": {
         "relaySpof": ["Relay SPOFs", "中继单点故障"],

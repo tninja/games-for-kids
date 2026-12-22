@@ -209,7 +209,7 @@ export function simulateDataflowShuffle(config: DataflowShuffleConfig): Dataflow
     config.mode === "eager_single_pandas"
       ? 999 * big + 20
       : config.mode === "raw_mapreduce_jobs"
-        ? 185 * big + 15
+        ? 170 * big + 15
         : config.secondarySortMerge
           ? 24 * big + 4
           : 78 * big + 8;

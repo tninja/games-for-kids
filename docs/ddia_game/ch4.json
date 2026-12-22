@@ -74,7 +74,7 @@
     "guideReturn": ["All checks passed! Click “Travel to Index Isle” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往索引岛并部署」即可 1 回合停靠并部署 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 storage engines can be audited together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项引擎后再做联合评审 ↓"],
     "guideSynthReady": ["All 5 engines passed the audit! Click “Certify Index Isle” to complete Chapter 4 →", "5 项存储与索引引擎全部通过评审！点击右侧高亮按钮认证第 4 章通关 →"],
-    "guideSynthDone": ["Chapter 4 is certified! Sail to Replication Isle (Ch. 6) or review any chapter →", "第 4 章已认证通关！可前往第 6 章复制岛或复盘其他章节 →"]
+    "guideSynthDone": ["Chapter 4 is certified! Sail to Codec Reef (Ch. 5) or review any chapter →", "第 4 章已认证通关！可前往第 5 章编码礁或复盘其他章节 →"]
   },
   "checkpoints": {
     "cp4_sstable_memtable": [
@@ -84,8 +84,8 @@
       "能把随机写转为高速顺序刷盘，按键有序以支持范围扫描，并通过 WAL 保障崩溃不丢数据",
       "Because disks cannot store unsorted bytes unless an in-memory tree compresses them first",
       "因为磁盘在没有内存树预压缩之前根本无法存储无序字节",
-      "Correct! Sorted SSTable segments allow efficient mergesort compaction and sparse in-memory indexes.",
-      "判断正确！有序 SSTable 让后台归并合并变得高效，并且只需稀疏内存索引就能定位键范围。",
+      "Correct! Sorted SSTable segments allow efficient mergesort compaction and sparse block indexes.",
+      "判断正确！有序 SSTable 让后台归并合并变得高效，并且只需在段内保留稀疏块索引就能定位键范围。",
       "Disks can store any bytes; the MemTable + WAL exists to keep writes sequential, sorted for range queries, and crash-durable.",
       "磁盘可以存任何字节；MemTable 加 WAL 的核心目的是顺序高效写入、支持范围查询并保证崩溃恢复。"
     ],
@@ -186,12 +186,12 @@
       "带前导通配符的 SQL LIKE 无法利用普通 B 树，会退化为昂贵的全表扫描。"
     ],
     "cp4_vector_ann": [
-      "Vector Embeddings: Why do semantic search databases use ANN indexes (such as HNSW or DiskANN) instead of exact brute-force scans or standard B-Trees?",
-      "向量嵌入检索：为什么语义搜索数据库使用 HNSW、DiskANN 等近似最近邻（ANN）索引，而不用暴力精确扫描或普通 B 树？",
+      "Vector Embeddings: Why do semantic search databases use ANN indexes (such as HNSW or IVF) instead of exact brute-force scans or R-Trees/B-Trees?",
+      "向量嵌入检索：为什么语义搜索数据库使用 HNSW、IVF 等近似最近邻（ANN）索引，而不用暴力精确扫描或普通 B 树/R 树？",
       "Because vector databases cannot compute cosine similarity on floating-point numbers",
       "因为向量数据库无法对浮点数计算余弦相似度",
-      "Standard B-Trees fail in high dimensions and brute-force scans compare every vector; ANN navigates a proximity graph to find near-optimal matches in milliseconds",
-      "普通 B 树在高维空间失效，暴力扫描要逐一比对全部向量；ANN 通过邻近图在毫秒内以极高召回率找到最相似结果",
+      "B-Trees and R-Trees break down in high dimensions and brute-force scans compare every vector; ANN partitions into clusters (IVF) or navigates a layered proximity graph (HNSW) to find near-optimal matches in milliseconds",
+      "B 树与 R 树在高维空间失效，暴力扫描要逐一比对全部向量；ANN 借助聚类分区（IVF）或分层邻近图（HNSW）在毫秒内以极高召回率找到最相似结果",
       "Vector databases compute cosine/dot-product distances constantly—the challenge is avoiding checking millions of vectors per query.",
       "向量库正是在不断计算余弦/点积相似度——真正的难题是避免每次查询都比对数百万条向量。",
       "Correct! Combining ANN vector recall with BM25 lexical search and reranking delivers both semantic understanding and exact matches.",
@@ -232,7 +232,7 @@
       },
       "controls": {
         "layout": ["Log-structured layout", "日志存储布局"],
-        "layout_append_hash": ["Append log + Hash index (Bitcask-style)", "追加日志 + 哈希索引（Bitcask 风格）"],
+        "layout_append_hash": ["Append-only log + In-memory hash index", "仅追加日志 + 内存哈希索引"],
         "layout_append_hash_info": ["Fast point lookups & writes, but cannot do sorted range scans and bloats space.", "点查与写入很快，但不支持有序范围扫描且旧段空间放大高。"],
         "layout_sstable_size_tiered": ["LSM-Tree · Size-tiered compaction", "LSM-Tree · 大小分级合并"],
         "layout_sstable_size_tiered_info": ["Very high write throughput, but multiple overlapping SSTables keep space amp > 2×.", "写入吞吐极高，但多个重叠 SSTable 导致空间放大超过 2 倍。"],

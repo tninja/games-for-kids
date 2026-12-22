@@ -31,6 +31,7 @@ import { allCheckpointAnswers, recordReviewAnswer, type World } from "./engine";
 
 export type ReviewDeckMode = "missed" | "mastered" | "unseen" | "all";
 export type ReviewDisplay = "quiz" | "list";
+export type ReviewHubTab = "cards" | "exam" | "dashboard";
 
 export interface ReviewCard {
   id: string;
@@ -142,15 +143,30 @@ function buildAllReviewCards(): ReviewCard[] {
 
 export const allReviewCards: readonly ReviewCard[] = buildAllReviewCards();
 
+let hubTab: ReviewHubTab = "cards";
 let deckMode: ReviewDeckMode = "all";
-let chapterFilter: number = -1; // -1 = all, 0..6 = specific chapter
+let chapterFilter: number = -1; // -1 = all, 0..14 = specific chapter
 let displayMode: ReviewDisplay = "quiz";
 let queueIds: string[] = [];
 let cursor = 0;
 let sessionAnswers: Record<string, { choice: number; ok: boolean; wasMissed: boolean }> = {};
 let roundFinished = false;
 
+export function getReviewHubTab(): ReviewHubTab {
+  return hubTab;
+}
+
+export function setReviewHubTab(tab: ReviewHubTab) {
+  hubTab = tab;
+}
+
+export function getActiveQuizCardId(): string | null {
+  if (hubTab !== "cards" || displayMode !== "quiz" || roundFinished || !queueIds.length) return null;
+  return queueIds[Math.min(cursor, queueIds.length - 1)] ?? null;
+}
+
 export function resetReviewState(world: World) {
+  hubTab = "cards";
   deckMode = world.missedCheckpoints.length > 0 ? "missed" : "all";
   chapterFilter = -1;
   displayMode = "quiz";
@@ -370,19 +386,32 @@ export function renderReviewHtml(world: World, zh: boolean, readButton: (ch: num
         ${btn(card.labAction, esc(p(r.openLab)), "reference")}
         ${btn("revNext", esc(p(r.nextCard)), ans ? "primary next-focus" : "")}
       </div>
+      <p class="fine shortcut-hint">${esc(p(r.shortcutHint))}</p>
     </article>`;
   }
 
-  return `<section class="guide review-shell">
-    <h1>${esc(p(r.title))}</h1>
-    <p class="fine">${esc(p(r.subtitle))}</p>
-    <div class="metrics-grid">
+  return `<div class="metrics-grid">
       <div class="metric-card"><small>${esc(p(r.totalCards))}</small><b>${totalCount}</b></div>
       <div class="metric-card ok"><small>${esc(p(r.masteredCards))}</small><b>${masteredCount} / ${totalCount}</b></div>
       <div class="metric-card ${missedCount ? "bad" : "ok"}"><small>${esc(p(r.missedCards))}</small><b>${missedCount}</b></div>
       <div class="metric-card"><small>${esc(p(r.sessionScore))}</small><b>${sessionText}</b></div>
     </div>
     ${toolbar}
+    ${bodyHtml}`;
+}
+
+export function renderReviewShellHtml(zh: boolean, bodyHtml: string, missedCount: number) {
+  const r = reviewData;
+  const p = (pair: readonly string[]) => pair[zh ? 1 : 0];
+  const tabsHtml = `<div class="wb-tabs hub-tabs" role="tablist">
+    ${btn("revHub-cards", esc(p(r.hubCards)) + (missedCount ? ` (${missedCount})` : ""), hubTab === "cards" ? "active" : "")}
+    ${btn("revHub-exam", esc(p(r.hubExam)), hubTab === "exam" ? "active" : "")}
+    ${btn("revHub-dashboard", esc(p(r.hubDashboard)), hubTab === "dashboard" ? "active" : "")}
+  </div>`;
+  return `<section class="guide review-shell">
+    <h1>${esc(p(r.title))}</h1>
+    <p class="fine">${esc(p(r.subtitle))}</p>
+    ${tabsHtml}
     ${bodyHtml}
   </section>`;
 }

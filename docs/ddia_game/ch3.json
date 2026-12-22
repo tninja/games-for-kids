@@ -9,8 +9,8 @@
       "货单与航线的表示方式决定了哪些查询轻而易举、哪些举步维艰。在模型环礁依次权衡关系与文档模型、局部性与读时模式、图遍历与 GraphQL、事件溯源/CQRS 以及稀疏 ML 矩阵。"
     ],
     "doneBrief": [
-      "All five data-model pillars are deployed and verified together. Sail back to Ledger Cove (Ch. 1), Signal Shoal (Ch. 2), or onward to Replication Isle (Ch. 6).",
-      "五大数模支柱已全部部署并通过联合查询大考！随时可以回访账簿湾（第 1 章）、信号礁（第 2 章），或驶向复制岛（第 6 章）。"
+      "All five data-model pillars are deployed and verified together. Sail onward to Index Isle (Ch. 4) or revisit any other island.",
+      "五大数模支柱已全部部署并通过联合查询大考！随时可以驶向第 4 章索引岛，或回访其他岛屿。"
     ],
     "clue": [
       "Tap each Schema Atoll archive to inspect how your deployed models store manifests, evolving documents, shipping graphs, event logs, and ML matrices.",
@@ -40,8 +40,8 @@
       "graph": [
         "Chart Room · Graphs & GraphQL",
         "航线室 · 图谱与 GraphQL",
-        "Stores ports as vertices and routes as edges for variable-hop traversal (Cypher/Datalog/SPARQL), plus GraphQL for UI fetches.",
-        "把港口存为顶点、航线存为边以支持可变跳数遍历（Cypher/Datalog/SPARQL），并用 GraphQL 精确投影前端 JSON。"
+        "Stores ports as vertices and routes as edges for variable-hop traversal (Property Graphs/Cypher, RDF/SPARQL, or recursive Datalog), plus GraphQL for UI fetches.",
+        "把港口存为顶点、航线存为边以支持可变跳数遍历（属性图 Cypher、RDF/SPARQL 或递归 Datalog），并用 GraphQL 精确投影前端 JSON。"
       ],
       "es": [
         "Chronicle Log · Event Sourcing",
@@ -75,7 +75,7 @@
     "guideReturn": ["All checks passed! Click “Return to Schema Atoll” to sail there and deploy →", "指标已达标！请点击右侧「返回模型环礁后即可部署」驶往 3 号岛 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 data models can be verified together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项数据模型后再做联合大考 ↓"],
     "guideSynthReady": ["All 5 data models passed! Click “Certify Schema Atoll” to complete Chapter 3 →", "5 项数据模型全部通过联合大考！点击右侧高亮按钮认证第 3 章通关 →"],
-    "guideSynthDone": ["Chapter 3 is certified! Sail to Replication Isle (Ch. 6) or explore other islands →", "第 3 章已认证通关！可启航第 6 章复制岛或探索其他岛屿 →"],
+    "guideSynthDone": ["Chapter 3 is certified! Sail onward to Index Isle (Ch. 4) or explore other islands →", "第 3 章已认证通关！可启航第 4 章索引岛或探索其他岛屿 →"],
     "scoutBadge": ["✓ Scouted", "✓ 已勘探"],
     "scoutHint": ["Decision solved", "船长决策已答对"]
   },
@@ -296,14 +296,14 @@
         "达标目标（开启可变跳数查询）· 遍历 P99 < 80 ms，停航更新代价 ≤ 10，前端负载 ≤ 25 KB"
       ],
       "assumptions": [
-        "Simulated 1,000 multi-hop queries (seed 803). Fixed SQL joins fail cleanly on variable hop depth; precomputing every possible trip makes one route closure invalidate 840 cached trips; Property Graph adjacency lists (Cypher/Datalog/SPARQL) traverse variable hops cleanly while a GraphQL layer trims client JSON payloads safely without allowing untrusted recursion.",
-        "固定种子（803）模拟 1,000 次多跳查询。固定 SQL 连接难以胜任可变跳数；预存所有行程会在一条航线停航时使 840 条缓存失效；属性图邻接表（Cypher/Datalog/SPARQL）原生支持可变跳数遍历，配合 GraphQL 接口精确裁剪前端负载并禁止不安全递归。"
+        "Simulated 1,000 multi-hop queries (seed 803). Fixed-depth SQL joins cannot express arbitrary variable hop depth cleanly; precomputing every possible trip makes one route closure invalidate 840 cached trips; Property graphs (Cypher), RDF triple stores (SPARQL), and recursive relational queries (Datalog) all traverse variable hops cleanly while a GraphQL layer trims client JSON payloads safely without allowing untrusted recursion.",
+        "固定种子（803）模拟 1,000 次多跳查询。固定层数 SQL 连接难以胜任可变跳数；预存所有行程会在一条航线停航时使 840 条缓存失效；属性图（Cypher）、RDF 三元组存储（SPARQL）与递归关系查询（Datalog）均能简洁支持可变跳数遍历，配合 GraphQL 接口精确裁剪前端负载并禁止不安全递归。"
       ],
       "controls": {
         "engine": ["Route graph representation", "航线图谱表示方式"],
         "engine_fixed_sql_joins": ["Fixed-depth relational self-joins", "固定层数 SQL 自连接"],
         "engine_precomputed_trips": ["Precomputed list of every possible trip", "预先枚举并缓存所有可能行程"],
-        "engine_property_graph_cypher": ["Property graph (vertices & edges · Cypher / Datalog)", "属性图（顶点与边 · Cypher / Datalog 遍历）"],
+        "engine_property_graph_cypher": ["Property graph (vertices & edges · Cypher / GQL)", "属性图（顶点与边 · Cypher / GQL 遍历）"],
         "engine_fixed_sql_joins_info": ["Breaks down as hop depth varies and scales poorly on dense many-to-many routes.", "无法灵活应对可变中转次数，复杂多对多连接延迟高。"],
         "engine_precomputed_trips_info": ["Fast lookups, yet closing a single storm route invalidates 840 saved trips!", "单次查询快，但一条航线停航会让 840 条预存行程瞬间失效重算！"],
         "engine_property_graph_cypher_info": ["Closing a route updates 1 edge; declarative path queries traverse variable hops cleanly.", "停航只需改 1 条边；声明式图查询语言天然支持任意跳数遍历。"],

@@ -259,7 +259,7 @@ export interface ConsensusFacesReport {
 
 export function simulateConsensusFaces(config: ConsensusFacesConfig): ConsensusFacesReport {
   const consensusNumber = config.mode === "fetch_and_add_n3" ? "2" : "∞";
-  const safetyPreserved = config.mode === "total_order_shared_log" && config.strictMajorityQuorum;
+  const safetyPreserved = config.mode !== "total_order_shared_log" || config.strictMajorityQuorum;
   const terminatesOnMinorityCrash =
     config.mode === "total_order_shared_log" && config.strictMajorityQuorum && config.nodeCrashDrill;
   return { consensusNumber, safetyPreserved, terminatesOnMinorityCrash };

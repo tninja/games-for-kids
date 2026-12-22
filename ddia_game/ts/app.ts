@@ -323,17 +323,33 @@ import {
 } from "./ch14view";
 import {
   answerReviewCard,
+  getActiveQuizCardId,
+  getReviewHubTab,
   jumpToReviewCard,
   rebuildDeck,
   renderReviewHtml,
+  renderReviewShellHtml,
   resetReviewState,
   setReviewChapter,
   setReviewDisplay,
+  setReviewHubTab,
   setReviewMode,
   stepReviewCard,
   type ReviewDeckMode,
   type ReviewDisplay,
+  type ReviewHubTab,
 } from "./review";
+import { buildMarkdownReport, renderDashboardHtml } from "./dashboard";
+import {
+  answerExamQuestion,
+  renderExamHtml,
+  resetExamState,
+  setExamScope,
+  startMockExam,
+  submitMockExam,
+  syncExamMistakes,
+  type ExamScope,
+} from "./exam";
 import ch1Data from "../../docs/ddia_game/ch1.json";
 import ch2Data from "../../docs/ddia_game/ch2.json";
 import ch3Data from "../../docs/ddia_game/ch3.json";
@@ -500,7 +516,7 @@ function navigation() {
   el("clock").innerHTML = `<span>${t("turn")} <b id="time"></b></span>`;
   const clearedCount = finishedChapters(world).length;
   el("progress").innerHTML =
-    `<span class="badge-count ${clearedCount ? "done" : ""}">★ ${html(pair(ch1Data.common.islandsCleared))} ${clearedCount} / 14</span>` +
+    `<button data-action="openDashboard" class="badge-count ${clearedCount ? "done" : ""}">★ ${html(pair(ch1Data.common.islandsCleared))} ${clearedCount} / 14</button>` +
     `   ·   ${t("explored")} ${world.exploredTopics.length} / 325` +
     `   ·   ${t("mastered")} ${world.masteredTopics.length} / 325`;
   el("storage").textContent = t(storageError ? "unsaved" : "local");
@@ -2597,7 +2613,16 @@ function render() {
       <div id="entries"></div></section>`;
     guide();
   } else if (view === "review") {
-    main.innerHTML = renderReviewHtml(world, isZh(), readButton);
+    const chTitles: Record<number, string> = {};
+    for (const ch of chapters) chTitles[ch[0]] = ch[isZh() ? 4 : 3];
+    const tab = getReviewHubTab();
+    const inner =
+      tab === "exam"
+        ? renderExamHtml(world, isZh(), readButton)
+        : tab === "dashboard"
+          ? renderDashboardHtml(world, isZh(), chTitles)
+          : renderReviewHtml(world, isZh(), readButton);
+    main.innerHTML = renderReviewShellHtml(isZh(), inner, world.missedCheckpoints.length);
   } else if (view === "lab") {
     if (labChapter === 1) renderCh1Workbench();
     else if (labChapter === 2) renderCh2Workbench();
@@ -2939,6 +2964,7 @@ function replaceVoyage(next: typeof world) {
   syncCh13FromWorld(world);
   syncCh14FromWorld(world);
   resetReviewState(world);
+  resetExamState();
   reset();
   persist();
   openView("map");
@@ -3729,6 +3755,78 @@ document.addEventListener("click", (event) => {
     openView("lab");
     return;
   }
+  if (key.startsWith("revHub-")) {
+    const tab = key.slice(7) as ReviewHubTab;
+    setReviewHubTab(tab);
+    render();
+    return;
+  }
+  if (key === "openDashboard") {
+    setReviewHubTab("dashboard");
+    return openView("review");
+  }
+  if (key.startsWith("dashJump-")) {
+    const n = Number(key.slice(9));
+    selected = n;
+    if (n === 1) return openCh1Tab(ch1Tab);
+    if (n === 2) return openCh2Tab(ch2Tab);
+    if (n === 3) return openCh3Tab(ch3Tab);
+    if (n === 4) return openCh4Tab(ch4Tab);
+    if (n === 5) return openCh5Tab(ch5Tab);
+    if (n === 6) return openCh6Tab(ch6Tab);
+    if (n === 7) return openCh7Tab(ch7Tab);
+    if (n === 8) return openCh8Tab(ch8Tab);
+    if (n === 9) return openCh9Tab(ch9Tab);
+    if (n === 10) return openCh10Tab(ch10Tab);
+    if (n === 11) return openCh11Tab(ch11Tab);
+    if (n === 12) return openCh12Tab(ch12Tab);
+    if (n === 13) return openCh13Tab(ch13Tab);
+    return openCh14Tab(ch14Tab);
+  }
+  if (key === "exportReport") {
+    const chTitles: Record<number, string> = {};
+    for (const ch of chapters) chTitles[ch[0]] = ch[isZh() ? 4 : 3];
+    const md = buildMarkdownReport(world, isZh(), chTitles);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+    link.download = "sea-of-data-report.md";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    return;
+  }
+  if (key.startsWith("examScope-")) {
+    setExamScope(key.slice(10) as ExamScope);
+    render();
+    return;
+  }
+  if (key === "examNew") {
+    startMockExam();
+    render();
+    return;
+  }
+  if (key.startsWith("examAns-")) {
+    const [, id, choiceStr] = key.split("-");
+    answerExamQuestion(id, Number(choiceStr));
+    render();
+    return;
+  }
+  if (key === "examSubmit") {
+    submitMockExam();
+    render();
+    return;
+  }
+  if (key === "examSyncMistakes") {
+    syncExamMistakes(world);
+    persist();
+    render();
+    return;
+  }
+  if (key === "examGoMissed") {
+    setReviewHubTab("cards");
+    setReviewMode("missed", world);
+    render();
+    return;
+  }
   if (key.startsWith("revMode-")) {
     setReviewMode(key.slice(8) as ReviewDeckMode, world);
     render();
@@ -3956,6 +4054,29 @@ document.addEventListener("click", (event) => {
   }
   persist();
   render();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (view !== "review" || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (document.querySelector("dialog[open]")) return;
+  const tag = (event.target as HTMLElement | null)?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  const activeId = getActiveQuizCardId();
+  if (!activeId) return;
+  if (event.key === "1" || event.key === "2") {
+    event.preventDefault();
+    answerReviewCard(world, activeId, event.key === "1" ? 0 : 1);
+    persist();
+    render();
+  } else if (event.key === "ArrowRight") {
+    event.preventDefault();
+    stepReviewCard(1);
+    render();
+  } else if (event.key === "ArrowLeft") {
+    event.preventDefault();
+    stepReviewCard(-1);
+    render();
+  }
 });
 
 main.oninput = (event) => {

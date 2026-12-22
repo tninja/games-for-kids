@@ -9,8 +9,8 @@
       "“又快又稳”必须落到具体负载参数与分位指标上。在信号礁依次应对名人广播扇出、尾延迟放大与重试风暴、故障容错、10 倍负载扩展以及长期可维护性挑战。"
     ],
     "doneBrief": [
-      "All five nonfunctional pillars are deployed and certified under Market Day load. Sail on to Replication Isle (Chapter 6) or revisit Ledger Cove (Chapter 1).",
-      "五大非功能支柱已全部部署并通过集市日综合大考！随时可以扬帆前往第 6 章复制岛，或回访第 1 章账簿湾。"
+      "All five nonfunctional pillars are deployed and certified under Market Day load. Sail on to Schema Atoll (Chapter 3) or revisit any island.",
+      "五大非功能支柱已全部部署并通过集市日综合大考！随时可以扬帆前往第 3 章模型环礁，或回访任意岛屿。"
     ],
     "clue": [
       "Tap each Signal Shoal station to inspect how your deployed design handles timeline fan-out, P99 SLOs, fault drills, 10× scaling, and safe operations.",
@@ -75,7 +75,7 @@
     "guideReturn": ["All checks passed! Click “Return to Signal Shoal” to sail back and deploy →", "指标已达标！请点击右侧「返回信号礁后即可部署」驶往 2 号岛 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 nonfunctional pillars can be tested together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项支柱后再做集市日大考 ↓"],
     "guideSynthReady": ["All 5 pillars survived Market Day! Click “Certify Signal Shoal” to complete Chapter 2 →", "5 项支柱全部通过集市日压测！点击右侧高亮按钮认证第 2 章通关 →"],
-    "guideSynthDone": ["Chapter 2 is certified! Sail to Replication Isle (Ch. 6) or revisit Ledger Cove (Ch. 1) →", "第 2 章已认证通关！可启航第 6 章复制岛或回访第 1 章账簿湾 →"],
+    "guideSynthDone": ["Chapter 2 is certified! Sail onward to Schema Atoll (Ch. 3) or revisit any chapter →", "第 2 章已认证通关！继续前往第 3 章模型环礁或回访任意章节 →"],
     "sourceBack": ["Chapter 2 · Field Guide", "第 2 章 · 返回目录"]
   },
   "checkpoints": {
@@ -410,9 +410,9 @@
       "run": ["Run Market Day drill", "启动集市日综合大考"],
       "complete": ["Certify Signal Shoal (Chapter 2 Complete)", "认证信号礁（第 2 章通关）"],
       "needAll": ["Deploy all 5 Chapter 2 missions first before certifying Signal Shoal.", "请先完成并部署任务 1–5，再来认证第 2 章集市日大考。"],
-      "passedMsg": ["All five nonfunctional pillars passed Market Day together! Signal Shoal is certified—sail on to Replication Isle (Ch. 6) anytime.", "五大非功能支柱全部通过集市日综合压测！信号礁已获认证，随时可以启航第 6 章复制岛。"],
+      "passedMsg": ["All five nonfunctional pillars passed Market Day together! Signal Shoal is certified—sail on to Schema Atoll (Ch. 3) anytime.", "五大非功能支柱全部通过集市日综合压测！信号礁已获认证，随时可以启航第 3 章模型环礁。"],
       "failedMsg": ["Some deployed pillars failed under combined Market Day load. Click any flagged card to refine and redeploy.", "部分已部署支柱未能扛住混合压测，请点击标红卡片返回调优并重新部署。"],
-      "certified": ["Chapter 2 Certified · Ready for Storm Strait (Ch. 6)", "第 2 章已认证 · 可启航风暴海域（第 6 章）"]
+      "certified": ["Chapter 2 Certified · Ready for Schema Atoll (Ch. 3)", "第 2 章已认证 · 可启航第 3 章模型环礁"]
     }
   },
   "diagrams": {

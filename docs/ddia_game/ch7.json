@@ -35,14 +35,14 @@
       "route": [
         "Signal Desk · Request Routing",
         "路由台 · 请求路由与协调",
-        "Subscribes routers to ZooKeeper/etcd shard maps so in-flight rebalances route directly in 1 hop with zero misroutes.",
-        "让路由层订阅 ZooKeeper/etcd 分片映射，再平衡期间仍能 1 跳精准直达目标节点且零错路由。"
+        "Subscribes routers or shard-aware clients to ZooKeeper/etcd shard maps so in-flight rebalances contact only 1 shard with zero misroutes (1 hop direct or 2 hops via a routing tier).",
+        "让路由层或分片感知客户端订阅 ZooKeeper/etcd 分片映射，再平衡期间每次只接触 1 个分片且零错路由（感知客户端直连 1 跳，独立路由层 2 跳）。"
       ],
       "idx": [
         "Index Pier · Local vs Global",
         "索引码头 · 本地与全局索引",
-        "Replaces 16-shard scatter/gather reads with asynchronously maintained global term-partitioned secondary indexes.",
-        "用异步维护的全局（按词项分片）二级索引替代 16 分片扇出聚合查询，把读尾延迟压到 20 ms 内。"
+        "Replaces 16-shard scatter/gather index scans with term-partitioned global secondary indexes (1 index shard per single-term postings list, plus primary shard fetches for full rows).",
+        "用按词项分片的全局二级索引替代 16 分片扇出扫描（单条件查倒排表只需命中 1 个索引分片，再按 ID 回主分片取完整记录）。"
       ]
     }
   },
@@ -84,8 +84,8 @@
       "极度偏斜热点键：即使启用了哈希分片，某位超级大商户的单个键写入量仍是普通人的 100 倍。怎样缓解这个热点？",
       "Switch to a faster cryptographic hash function like SHA-512 on the same key",
       "把同一个键换用更快的 SHA-512 哈希函数",
-      "Append a small random salt (e.g., 00–99) to the hot key so writes split across 100 shards, while reads merge those 100 keys for hot tenants only",
-      "只对热点键追加随机盐后缀（如 00–99）把写入拆散到 100 个分片，读取该热点租户时再合并这 100 个键",
+      "Append a small random salt (e.g., 00–99) to the hot key so writes split across 100 keys distributed over multiple shards, while reads merge those 100 keys for hot tenants only",
+      "只对热点键追加随机盐后缀（如 00–99）把写入拆散为 100 个键并分布到不同分片，读取该热点租户时再合并这 100 个键",
       "Any deterministic hash maps the exact same key to the exact same shard—changing the hash function cannot split one hot key!",
       "任何确定性哈希函数都会把同一个键映射到同一个分片，换哈希算法拆不开单键热点！",
       "Correct! Salting only the known hot keys keeps normal keys single-shard while taming celebrity spikes.",
@@ -118,8 +118,8 @@
     "cp7_routing_tiers": [
       "Request Routing: In a sharded cluster whose shard assignments move over time, what are the three standard ways a client reaches the right node?",
       "请求路由：在分片归属会随再平衡变化的集群中，客户端找到目标节点的三种标准方式是什么？",
-      "Contact any node (which forwards), send through a partition-aware routing tier, or let shard-aware clients route directly",
-      "连任意节点转发、经过感知分片的独立路由层、或让客户端自己持有分片表直连目标节点",
+      "Contact any node (which forwards), send through a shard-aware routing tier, or let shard-aware clients route directly",
+      "连任意节点转发、经过分片感知独立路由层、或让分片感知客户端直连目标节点",
       "Always broadcast every single primary-key lookup to every shard in the cluster",
       "把每一次主键点查都无条件广播到集群里的全部节点",
       "Correct! All three patterns rely on an authoritative view of shard-to-node assignments.",
@@ -152,16 +152,16 @@
       "本地索引完全可以索引字符串，瓶颈在于必须同时查询每一个分片。"
     ],
     "cp7_global_async": [
-      "Global Secondary Indexes: A term-partitioned (global) secondary index lets secondary reads hit just 1 shard. Why are global indexes usually updated asynchronously?",
-      "全局二级索引：按词项分片的全局二级索引让读取只需查 1 个分片。为什么全局索引通常采用异步更新？",
+      "Global Secondary Indexes: A single-term lookup on a global secondary index hits 1 index shard for its postings list (then fetches matching records from primary shards). Why do systems like DynamoDB update global indexes asynchronously (unlike CockroachDB/TiDB/YugabyteDB's distributed transactions)?",
+      "全局二级索引：在按词项分片的全局二级索引上，单条件查询只需命中 1 个索引分片获取倒排表（再按 ID 从主分片取记录）。为什么 DynamoDB 等系统采用异步更新全局索引（而非像 CockroachDB/TiDB/YugabyteDB 那样用分布式事务同步更新）？",
       "Because global indexes are read-only and never change after creation",
       "因为全局索引创建后就是只读的，永远不会更新",
-      "Because writing one document can touch multiple index terms living on different shards; synchronous updates would require slow cross-shard distributed transactions",
-      "因为写入一条文档可能涉及落在多个不同分片上的索引词项，若强制同步更新就需要昂贵的跨分片分布式事务",
-      "Global indexes definitely update as documents change—doing so asynchronously keeps write latency low at the cost of slight read-after-write lag.",
-      "全局索引当然会随文档变更而更新；采用异步更新是为了避免跨分片分布式事务拖垮写入，代价是轻微的最终一致延迟。",
-      "Correct! DynamoDB GSIs and similar engines update global indexes asynchronously so writes stay fast and reads hit a single shard.",
-      "判断正确！DynamoDB GSI 等引擎都采用异步更新全局索引，以极小延迟换取高速写入和单分片读取。"
+      "Because writing one document can touch multiple index terms living on different shards; synchronous updates require cross-shard distributed transactions, so async updates keep writes fast at the cost of slight staleness",
+      "因为写入一条文档可能涉及落在多个不同分片上的索引词项，强制同步需要跨分片分布式事务，而异步更新能以轻微旧读代价换取低延迟写入",
+      "Global indexes definitely update as documents change—asynchronous updates (as in DynamoDB) keep write latency low at the cost of slight eventual lag, whereas CockroachDB/TiDB/YugabyteDB use distributed transactions for synchronous global indexes.",
+      "全局索引当然会随文档变更而更新；DynamoDB 采用异步更新以换取高速写入与轻微最终一致延迟，而 CockroachDB/TiDB/YugabyteDB 则通过分布式事务实现同步全局索引。",
+      "Correct! DynamoDB GSIs update asynchronously so writes avoid cross-shard transactions, while single-condition index lookups read 1 index shard for the postings list.",
+      "判断正确！DynamoDB 全局二级索引通过异步更新避免跨分片分布式事务拖慢写入，同时单条件倒排表查询只需访问 1 个索引分片。"
     ]
   },
   "diagrams": {
@@ -245,8 +245,8 @@
         "Shards are actively moving between nodes during rebalancing. Eliminate misrouted requests and 16-shard broadcast waste by subscribing routers to live cluster metadata.",
         "再平衡期间分片正在节点间动态迁移。让路由层或感知型客户端订阅实时元数据，消除错路由与全集群广播浪费。"
       ],
-      "targets": ["Target · Misrouted = 0%, Routing hops ≤ 2, Lookup P99 < 40 ms, Live rebalance safe = Yes", "目标 · 错路由 = 0%，路由跳数 ≤ 2，点查 P99 < 40 ms，在线迁移安全 = 是"],
-      "assumptions": ["Deterministic 16-shard routing model. Static host lists fail on live shard moves; broadcasting hits all 16 shards (175 ms P99); ZooKeeper/etcd-watched routing tier or shard-aware client routes in 1 hop with 0% misroutes.", "确定性 16 分片路由模型。静态 IP 列表在分片迁移后大面积错路由；全广播打满 16 分片（175 ms）；订阅协调服务的路由层或感知客户端可 1 跳零错路由直达。"],
+      "targets": ["Target · Misrouted = 0%, Shards contacted = 1, Lookup P99 < 40 ms, Live rebalance safe = Yes", "目标 · 错路由 = 0%，每次接触分片 = 1，点查 P99 < 40 ms，在线迁移安全 = 是"],
+      "assumptions": ["Deterministic 16-shard routing model. Static host lists fail on live shard moves; broadcasting hits all 16 shards (175 ms P99); a ZooKeeper/etcd-watched routing tier (2 network hops) or shard-aware client (1 network hop) contacts just 1 shard with 0% misroutes.", "确定性 16 分片路由模型。静态 IP 列表在分片迁移后大面积错路由；全广播打满 16 分片（175 ms）；订阅协调服务的独立路由层（2 跳网络）或感知客户端（1 跳直连）均只接触 1 个分片且零错路由。"],
       "metrics": {
         "misroutedPct": ["Misrouted reqs", "错路由比例"],
         "routingHops": ["Shards contacted", "每次接触分片数"],
@@ -259,15 +259,15 @@
         "mode_static_host_list_info": ["Stale config misroutes 34% of traffic as soon as shards move.", "分片一迁移，过期配置立刻导致 34% 请求错路由。"],
         "mode_broadcast_all_shards": ["Broadcast every primary-key lookup to all 16 shards", "每次主键查询广播给全部 16 个分片"],
         "mode_broadcast_all_shards_info": ["Never misroutes, but multiplies cluster read load 16× (175 ms P99).", "虽然不会找错，但把集群读负载放大 16 倍（175 ms）。"],
-        "mode_coord_router_or_aware": ["Partition-aware routing tier / shard-aware client", "分片感知路由层 / 感知型客户端直连"],
-        "mode_coord_router_or_aware_info": ["Directs each key straight to its owning node in 1 hop.", "按分片映射直接 1 跳发往目标主节点。"],
+        "mode_coord_router_or_aware": ["Shard-aware routing tier / shard-aware client", "分片感知路由层 / 感知型客户端直连"],
+        "mode_coord_router_or_aware_info": ["Contacts only 1 owning shard (1 hop direct client, or 2 hops via routing tier).", "精准定位到 1 个目标主分片（客户端直连 1 跳，经独立路由层 2 跳）。"],
         "watchMetadata": ["Subscribe to ZooKeeper / etcd metadata watches (or gossip)", "订阅 ZooKeeper / etcd 元数据变更通知（或 Gossip 协议）"],
         "rebalanceInFlight": ["Event: live shard migration in progress", "场景：在线分片迁移正在进行"]
       },
       "advice": {
         "enableRebal": ["Enable the live shard migration scenario to test dynamic routing.", "请开启在线分片迁移场景以检验动态路由。"],
-        "staticBad": ["Static IP maps misrouted 34% of requests! Switch to a partition-aware routing tier / client.", "静态配置导致 34% 错路由！请切换为分片感知路由层 / 感知型客户端。"],
-        "broadcastBad": ["Broadcasting every lookup hits all 16 shards! Switch to a partition-aware routing tier / client.", "全分片广播让读负载放大 16 倍！请切换为分片感知路由层 / 感知型客户端。"],
+        "staticBad": ["Static IP maps misrouted 34% of requests! Switch to a shard-aware routing tier / client.", "静态配置导致 34% 错路由！请切换为分片感知路由层 / 感知型客户端。"],
+        "broadcastBad": ["Broadcasting every lookup hits all 16 shards! Switch to a shard-aware routing tier / client.", "全分片广播让读负载放大 16 倍！请切换为分片感知路由层 / 感知型客户端。"],
         "needWatch": ["Without ZooKeeper/etcd watches, routers cache stale shard maps! Enable live metadata subscriptions.", "未订阅元数据变更时路由缓存会过期！请开启 ZooKeeper / etcd 实时订阅。"]
       }
     },
@@ -278,10 +278,10 @@
         "Buyers constantly filter cargo across 16 shards by secondary attribute `tea_origin='Fujian'`. Compare local (document-partitioned) scatter/gather against synchronous 2PC global indexes and asynchronous term-partitioned global indexes.",
         "买家高频按辅助属性 `tea_origin='Fujian'` 在 16 个分片中筛选货物。对比本地索引全分片扇出、同步 2PC 全局索引与异步维护的全局（按词项分片）二级索引。"
       ],
-      "targets": ["Target · Shards hit/read = 1, Read P99 < 40 ms, Write P99 < 40 ms, Scales reads = Yes", "目标 · 单次读命中分片 = 1，读 P99 < 40 ms，写 P99 < 40 ms，读可扩展 = 是"],
-      "assumptions": ["Deterministic 16-shard secondary index model. Local indexes keep writes at 12 ms but scatter/gather across all 16 shards (195 ms P99); synchronous global 2PC hurts writes (165 ms); asynchronous global term-partitioned indexes keep both reads (19 ms) and writes (21 ms) fast.", "确定性 16 分片二级索引模型。本地索引写仅 12 ms，但读需扇出全部 16 片（195 ms）；同步 2PC 全局索引拖慢写入（165 ms）；异步全局索引兼顾单分片读（19 ms）与低延迟写（21 ms）。"],
+      "targets": ["Target · Index shards hit = 1, Read P99 < 40 ms, Write P99 < 40 ms, Scales reads = Yes", "目标 · 索引查询命中分片 = 1，读 P99 < 40 ms，写 P99 < 40 ms，读可扩展 = 是"],
+      "assumptions": ["Deterministic 16-shard secondary index model. Local indexes keep writes at 12 ms but scatter/gather across all 16 shards (195 ms P99); synchronous distributed-tx global indexes (like CockroachDB/TiDB) add write latency (165 ms); asynchronous global term-partitioned indexes (like DynamoDB) hit 1 index shard for the postings list (19 ms, followed by primary-shard fetches for full rows) and keep writes fast (21 ms).", "确定性 16 分片二级索引模型。本地索引写仅 12 ms，但读需扇出全部 16 片（195 ms）；同步跨片事务全局索引（如 CockroachDB/TiDB）写入代价偏高（165 ms）；异步全局索引（如 DynamoDB）单条件查倒排表只需命中 1 个索引分片（19 ms，随后按 ID 从主分片取完整记录）且写入轻快（21 ms）。"],
       "metrics": {
-        "shardsHitPerRead": ["Shards hit / read", "单次读命中分片"],
+        "shardsHitPerRead": ["Index shards / lookup", "索引查找命中分片"],
         "readP99Ms": ["Secondary read P99", "二级索引读 P99"],
         "writeP99Ms": ["Document write P99", "文档写入 P99"],
         "scalesReads": ["Scales reads", "读取高可扩展"]
@@ -291,9 +291,9 @@
         "mode_local_scatter_gather": ["Local (document-partitioned) index · Scatter/Gather", "本地二级索引（按文档分片 · 全片扇出聚合）"],
         "mode_local_scatter_gather_info": ["Fast single-shard writes (12 ms), but reads fan out across all 16 shards (195 ms).", "写入只需改本分片（12 ms），但读必须扇出全部 16 分片（195 ms）。"],
         "mode_global_sync_2pc": ["Global (term-partitioned) index · Synchronous 2PC", "全局二级索引（按词项分片 · 同步跨片事务）"],
-        "mode_global_sync_2pc_info": ["Single-shard reads (19 ms), yet cross-shard 2PC slows writes to 165 ms.", "读只需 1 个分片（19 ms），但同步跨分片事务把写拖慢到 165 ms。"],
+        "mode_global_sync_2pc_info": ["Hits 1 index shard for postings list (19 ms), yet cross-shard distributed transactions slow writes to 165 ms.", "查倒排表只需 1 个索引分片（19 ms），但同步跨分片事务把写拖慢到 165 ms。"],
         "mode_global_async_term": ["Global (term-partitioned) index · Async updates", "全局二级索引（按词项分片 · 异步更新）"],
-        "mode_global_async_term_info": ["Single-shard reads (19 ms) and fast writes (21 ms) with slight eventual index lag.", "单分片高效读取（19 ms）且写入轻快（21 ms），仅带轻微最终一致延迟。"],
+        "mode_global_async_term_info": ["Hits 1 index shard for postings list (19 ms) and fast writes (21 ms) with slight eventual index lag.", "查倒排表只需 1 个索引分片（19 ms）且写入轻快（21 ms），仅带轻微最终一致延迟。"],
         "readHeavySecondary": ["Workload: high-QPS secondary attribute filtering across 16 shards", "负载：16 分片上的高频辅助属性过滤查询"]
       },
       "advice": {

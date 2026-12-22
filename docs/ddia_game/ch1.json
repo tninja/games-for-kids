@@ -35,8 +35,8 @@
       "你的港口从一本总账起步。贸易增长同时带来了月报扫描、节庆流量波峰、五支独立船队与商船隐私删除请求。进入工作台，依次完成四项架构权衡并部署到账簿湾。"
     ],
     "doneBrief": [
-      "All four trade-offs are deployed and verified together under Trade Fair Day load. Ledger Cove’s backlog is clearing—set sail for Replication Isle (Chapter 6) whenever you are ready.",
-      "四项架构权衡均已部署并通过商贸节综合演练，账簿湾积压正在快速清空。随时可以扬帆驶向第 6 章复制岛，或回到工作台尝试其他取舍。"
+      "All four trade-offs are deployed and verified together under Trade Fair Day load. Ledger Cove’s backlog is clearing—set sail for Signal Shoal (Chapter 2) whenever you are ready.",
+      "四项架构权衡均已部署并通过商贸节综合演练，账簿湾积压正在快速清空。随时可以扬帆驶向第 2 章信号礁，或回到工作台尝试其他取舍。"
     ],
     "clue": [
       "Tap each harbor district to inspect how your deployed architecture handles checkouts, analytics, cloud scaling, guild services, and privacy audits.",
@@ -55,8 +55,8 @@
       "front": [
         "Merchant Ships · Frontend",
         "商船与柜台 · 前端",
-        "Stateless web and mobile clients submit checkout orders and view results. Each client manages only one merchant’s session; shared state lives in backend data infrastructure.",
-        "商船和柜台相当于前端（Frontend），无状态后端处理完请求就会忘掉上下文，跨请求共享的数据必须存放在后端数据基础设施中。"
+        "Web and mobile frontends submit checkout orders and display results for one merchant at a time. Stateless backend handlers forget each request once finished, so shared state must live in backend data infrastructure (or client storage).",
+        "商船和柜台相当于网页与移动前端，只管理单个商人的界面与会话；无状态后端处理完请求就会忘掉上下文，因此跨请求共享的数据必须存放在后端数据基础设施（或客户端本地）中。"
       ],
       "oltp": [
         "Counting House · System of Record",
@@ -119,7 +119,7 @@
     "guideReturn": ["All checks passed! Click “Return to Ledger Cove” to sail back and deploy →", "指标已达标！请点击右侧「返回账簿湾后即可部署」驶回 1 号岛 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 4 subsystems can be tested together ↓", "请先点击高亮的任务标签完成并部署，集齐 4 个子系统后再做商贸节演练 ↓"],
     "guideSynthReady": ["All 4 subsystems passed! Click the highlighted “Certify Ledger Cove” button to complete Chapter 1 →", "4 个子系统全部通过综合压测！点击右侧高亮按钮认证第 1 章通关 →"],
-    "guideSynthDone": ["Chapter 1 is certified! Click “Sail to Replication Isle” to continue to Chapter 6 →", "第 1 章已认证通关！点击右侧「驶向复制岛」继续挑战第 6 章 →"],
+    "guideSynthDone": ["Chapter 1 is certified! Sail onward to Signal Shoal (Ch. 2) or explore any island →", "第 1 章已认证通关！继续前往第 2 章信号礁或探索任意岛屿 →"],
     "rerunSim": ["Re-run simulation", "重新模拟"],
     "ch6Step1": ["1. Witness stale read", "1. 重现旧读"],
     "ch6Step2": ["2. Pass 1,000-order trial", "2. 策略达标"],
@@ -221,7 +221,7 @@
       "云原生与存算分离：为何现代云原生数据库（如 Snowflake、Aurora）通常避免仅基于虚拟块设备（如 EBS）构建？",
       "Virtual disks cannot be detached from a VM",
       "虚拟磁盘无法从虚拟机上分离",
-      "Every 4 KiB block I/O becomes a network call sensitive to glitches, whereas object storage enables disaggregated durable scaling",
+      "Every 4 KiB block I/O becomes a network call sensitive to glitches, whereas dedicated storage services or object storage enable disaggregated durable scaling",
       "虚拟块设备每次 4 KiB I/O 都是对抖动敏感的网络调用，而专用存储/对象存储能实现更高效的存算分离与持久扩展",
       "Virtual block devices actually can be detached and reattached across VMs; the real issue is block-emulation network overhead.",
       "虚拟块设备本身支持跨实例挂载与分离；真正的痛点在于块模拟层的网络开销与抖动敏感性。",
@@ -501,10 +501,10 @@
       "run": ["Run Trade Fair Day drill", "启动商贸节综合演练"],
       "complete": ["Certify Ledger Cove (Chapter 1 Complete)", "认证账簿湾（第 1 章通关）"],
       "needAll": ["Deploy all 4 missions first before certifying Chapter 1.", "请先完成并部署任务 1–4，再来认证第 1 章商贸节演练。"],
-      "passedMsg": ["Your combined architecture survived Trade Fair Day! Ledger Cove is certified—set sail for Chapter 6 (Replication Isle) anytime.", "你的组合架构一次性通过了商贸节综合大考！账簿湾已获认证，随时可以扬帆前往第 6 章复制岛。"],
+      "passedMsg": ["Your combined architecture survived Trade Fair Day! Ledger Cove is certified—set sail for Chapter 2 (Signal Shoal) or any island anytime.", "你的组合架构一次性通过了商贸节综合大考！账簿湾已获认证，随时可以扬帆前往第 2 章信号礁或任意岛屿。"],
       "failedMsg": ["One or more deployed subsystems did not survive the combined stress day. Jump to the flagged mission to refine and redeploy.", "部分已部署子系统未能扛住混合压力日，请点击未通过的板块返回调优并重新部署。"],
       "goMission": ["Open mission", "前往调优"],
-      "certified": ["Chapter 1 Certified · Ready for Replication Isle", "第 1 章已认证 · 可启航第 6 章复制岛"]
+      "certified": ["Chapter 1 Certified · Ready for Signal Shoal (Ch. 2)", "第 1 章已认证 · 可启航第 2 章信号礁"]
     }
   },
   "diagrams": {

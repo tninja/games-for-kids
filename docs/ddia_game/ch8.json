@@ -23,14 +23,14 @@
       "acid": [
         "Snapshot Desk · ACID & MVCC",
         "快照台 · ACID 与 MVCC",
-        "Eliminates dirty reads, dirty writes, and backup read skew using multi-version consistent snapshots.",
-        "利用多版本一致快照（MVCC）消除脏读、脏写与备份读偏斜，且读者不阻塞写者。"
+        "Pairs row-level write locks (preventing dirty writes) with MVCC consistent snapshots to eliminate dirty reads and backup read skew.",
+        "将行级写锁（防止脏写）与 MVCC 多版本一致快照结合，消除脏读与备份读偏斜，且读者不阻塞写者。"
       ],
       "lost": [
         "Counter Vault · Lost Updates",
         "计数金库 · 防丢失更新",
-        "Replaces fragile read-modify-write loops with atomic increments, SELECT FOR UPDATE, and CAS checks.",
-        "用原子自增、显式行锁或自动丢失更新检测替代脆弱的读-改-写竞态。"
+        "Replaces fragile read-modify-write loops with atomic increments, SELECT FOR UPDATE, CAS checks, or automatic lost-update detection.",
+        "用原子自增、显式行锁、CAS 条件写或自动丢失更新检测替代脆弱的读-改-写竞态。"
       ],
       "skew": [
         "Duty Roster · Write Skew & Phantoms",
@@ -86,8 +86,8 @@
       "防止并发线程互相干扰是隔离性（Isolation），而非原子性（Atomicity）。"
     ],
     "cp8_mvcc_read_skew": [
-      "Snapshot Isolation (MVCC): Alice transfers $100 from Account 1 to Account 2 while a backup reads both accounts under Read Committed. Why can the backup see $100 missing, and how does MVCC fix it?",
-      "快照隔离（MVCC）：在读已提交下，Alice 从账户 1 转 100 元到账户 2，同时备份扫描两个账户。为什么备份可能少算 100 元？MVCC 如何解决？",
+      "Snapshot Isolation (MVCC): Aaliyah transfers $100 from Account 1 to Account 2 while a backup reads both accounts under Read Committed. Why can the backup see $100 missing, and how does MVCC fix it?",
+      "快照隔离（MVCC）：在读已提交下，Aaliyah 从账户 1 转 100 元到账户 2，同时备份扫描两个账户。为什么备份可能少算 100 元？MVCC 如何解决？",
       "Because Read Committed deletes rows whenever a backup starts",
       "因为读已提交会在备份开始时删除正在转账的行",
       "Read Committed can see Account 1 after the debit and Account 2 before the credit (read skew); MVCC keeps multiple committed versions so readers see one consistent snapshot without blocking writers",
@@ -122,8 +122,8 @@
       "判断正确！原子表达式、FOR UPDATE 行锁以及部分数据库的快照丢失更新检测都能堵住这一竞态。"
     ],
     "cp8_write_skew_si": [
-      "Write Skew: At least 1 harbor pilot must stay on call. Both Alice and Bob are on call; concurrently under Snapshot Isolation, each checks COUNT(on_call) >= 2 and updates their OWN row to off_call. What happens?",
-      "写偏斜：规定至少 1 名领航员值班。Alice 和 Bob 都在值班，两人在快照隔离下并发检查 COUNT(on_call) >= 2 后各自把自己那一行改成离岗。结果怎样？",
+      "Write Skew: At least 1 harbor pilot must stay on call. Both Aaliyah and Bryce are on call; concurrently under Snapshot Isolation, each checks COUNT(on_call) >= 2 and updates their OWN row to off_call. What happens?",
+      "写偏斜：规定至少 1 名领航员值班。Aaliyah 和 Bryce 都在值班，两人在快照隔离下并发检查 COUNT(on_call) >= 2 后各自把自己那一行改成离岗。结果怎样？",
       "Both transactions commit because they modify two different rows (no write-write conflict!), leaving 0 pilots on call—this is write skew",
       "两笔事务修改的是不同行（没有写-写冲突），因此双双提交成功，导致值班人数归零——这就是写偏斜",
       "Snapshot Isolation always aborts one of them automatically because they read the same table",
@@ -152,8 +152,8 @@
       "因为读者持有的共享锁阻塞写者、写者持有的排他锁阻塞读者直到事务提交或中止，容易排起长队并互相等待死锁",
       "Because 2PL stores every row twice in JSON format",
       "因为 2PL 会把每行数据用 JSON 格式存两遍",
-      "Correct! Pessimistic 2PL trades latency predictability for strict serializability—especially when long transactions hold locks.",
-      "判断正确！悲观的 2PL 以牺牲延迟稳定性换取严格可串行化，长事务持有锁时尤为明显。",
+      "Correct! Pessimistic 2PL trades latency predictability for serializability—especially when long transactions hold locks.",
+      "判断正确！悲观的 2PL 以牺牲延迟稳定性换取可串行化，长事务持有锁时尤为明显。",
       "2PL is a locking protocol, not a JSON storage format.",
       "2PL 是并发加锁协议，与 JSON 存储无关。"
     ],
@@ -162,12 +162,12 @@
       "可串行化快照隔离（SSI）：乐观的 SSI 如何既提供真正可串行化，又避开 2PL 的沉重读写阻塞？",
       "By allowing dirty reads so transactions never wait",
       "通过放开脏读来让事务永远不用等待",
-      "It runs on MVCC snapshots (readers never block writers), tracks SIREAD locks/stale premises, and aborts at commit ONLY when a real serializability conflict occurred",
-      "基于 MVCC 快照运行（读写互不阻塞），追踪读前提与并发写，仅在提交时发现真正破坏可串行化的冲突才中止重试",
-      "SSI is strictly serializable—it never allows dirty reads!",
-      "SSI 是最高级别的可串行化隔离，绝不允许脏读！",
-      "Correct! Keeping transactions short makes SSI aborts rare and gives far better read latency than 2PL.",
-      "判断正确！只要事务保持简短，SSI 的冲突中止率很低，读取延迟远优于 2PL。"
+      "It runs on MVCC snapshots (readers never block writers), tracks non-blocking index-range / SSI read premises, and aborts at commit when it detects a potential serializability conflict (stale premise)",
+      "基于 MVCC 快照运行（读写互不阻塞），用非阻塞索引范围/SSI 标记追踪读前提与并发写，在提交时若检测到可能破坏可串行化的冲突（过时前提）才中止重试",
+      "SSI provides serializable isolation—it never allows dirty reads (note: strict serializability additionally requires linearizability)!",
+      "SSI 提供真正的可串行化隔离，绝不允许脏读（注：严格可串行化还需额外叠加线性一致性）！",
+      "Correct! Conservative tracking can cause occasional false-positive aborts, so keeping transactions short makes SSI aborts rare and gives far better read latency than 2PL.",
+      "判断正确！保守追踪偶有误报中止，但只要事务保持简短，SSI 的冲突中止率很低，读取延迟远优于 2PL。"
     ],
     "cp8_2pc_indoubt": [
       "Two-Phase Commit (2PC): In 2PC, a participant votes 'yes' in Phase 1 (promising it can commit), then the coordinator crashes before sending Phase 2 'commit/abort'. What must the participant do?",
@@ -190,8 +190,8 @@
       "在单库本地事务里同时写业务表与发件箱表，异步中继到消息代理，并让下游消费者通过幂等键去重",
       "Uncoordinated dual writes drift whenever a crash happens between the DB commit and the message send.",
       "无协调双写只要在数据库提交与发消息之间崩溃，两端数据就会永久不一致。",
-      "Correct! Transactional Outbox + Idempotent Consumers delivers effective exactly-once outcomes without XA coordinator bottlenecks.",
-      "判断正确！事务发件箱配合幂等消费，既避开了 XA 跨系统锁阻塞，又实现了可靠的端到端恰好一次效果。"
+      "Correct! Transactional Outbox (DB→Broker) or storing processed message IDs in the same local DB transaction before acking (Broker→DB) delivers effective exactly-once outcomes without XA coordinator bottlenecks.",
+      "判断正确！事务发件箱（库→队列）或在消费端同一本地事务内记录已处理消息 ID 再确认（队列→库），都能避开 XA 协调器瓶颈并实现端到端恰好一次效果。"
     ]
   },
   "diagrams": {
@@ -209,23 +209,23 @@
       "title": ["ACID, Read Committed & MVCC Snapshot Isolation", "ACID、读已提交与 MVCC 快照隔离"],
       "source": ["Chapter 8  /  ACID, Read Committed & Snapshot Isolation (MVCC)", "第 8 章  /  ACID、读已提交与快照隔离（MVCC）"],
       "brief": [
-        "A live balance audit scans 10,000 accounts while money transfers execute concurrently and occasional transactions abort. Eliminate dirty reads, dirty writes, and backup read skew without blocking writers.",
-        "实时对账备份正在扫描 10,000 个账户，同时转账不断并发提交且偶有事务中止。在不阻塞写入的前提下，彻底消除脏读、脏写与备份读偏斜。"
+        "A live balance audit scans 10,000 accounts while money transfers execute concurrently and occasional transactions abort. Eliminate dirty reads and backup read skew (alongside row write locks that prevent dirty writes) without blocking writers.",
+        "实时对账备份正在扫描 10,000 个账户，同时转账不断并发提交且偶有事务中止。在不阻塞写入的前提下，消除脏读与备份读偏斜（同时依靠行写锁防住脏写）。"
       ],
-      "targets": ["Target · Dirty anomalies = 0, Read skew = 0, Non-blocking reads = Yes, Safe abort retry = Yes", "目标 · 脏读/脏写 = 0，读偏斜 = 0，读不阻塞写 = 是，安全中止重试 = 是"],
-      "assumptions": ["Deterministic MVCC isolation model. Read Uncommitted exposes dirty data; Read Committed stops dirty anomalies yet suffers read skew during multi-account scans; MVCC Snapshot Isolation + safe abort retries yields zero anomalies.", "确定性 MVCC 模型。读未提交暴露脏数据；读已提交虽无脏读脏写，但跨账户长扫描仍出现读偏斜；MVCC 快照隔离加安全重试可零异常通过。"],
+      "targets": ["Target · Dirty reads = 0, Read skew = 0, Non-blocking reads = Yes, Safe abort retry = Yes", "目标 · 脏读异常 = 0，读偏斜 = 0，读不阻塞写 = 是，安全中止重试 = 是"],
+      "assumptions": ["Deterministic MVCC isolation model. Read Uncommitted already prevents dirty writes via write locks yet exposes 42 dirty reads; Read Committed stops dirty reads yet suffers 18 read-skew mismatches during multi-account scans; MVCC Snapshot Isolation + safe abort retries yields zero anomalies.", "确定性 MVCC 模型。读未提交虽靠写锁防住脏写但仍暴露 42 次脏读；读已提交消除脏读但跨账户长扫描仍出现 18 次读偏斜；MVCC 快照隔离加安全重试可零异常通过。"],
       "metrics": {
-        "dirtyAnomalies": ["Dirty reads/writes", "脏读/脏写异常"],
+        "dirtyAnomalies": ["Dirty reads", "脏读异常"],
         "readSkewErrors": ["Read skew errors", "读偏斜不一致"],
         "readerBlocksWriter": ["Readers block writes", "读阻塞写"],
         "safeAbortHandling": ["Abort retry safe", "安全中止重试"]
       },
       "controls": {
         "mode": ["Base isolation level", "基础隔离级别"],
-        "mode_read_uncommitted": ["Read Uncommitted (no read locks / versions)", "读未提交（无版本保护）"],
-        "mode_read_uncommitted_info": ["Exposes uncommitted partial writes (42 dirty anomalies) and read skew.", "暴露未提交的中间状态（42 次脏异常）与严重读偏斜。"],
+        "mode_read_uncommitted": ["Read Uncommitted (write locks only, no read protection)", "读未提交（仅有写锁，无读保护）"],
+        "mode_read_uncommitted_info": ["Prevents dirty writes, yet exposes uncommitted partial writes (42 dirty reads) and read skew.", "防脏写，但会暴露未提交中间状态（42 次脏读）与严重读偏斜。"],
         "mode_read_committed": ["Read Committed (row write locks + old/new value)", "读已提交（行写锁 + 仅读已提交值）"],
-        "mode_read_committed_info": ["Zero dirty anomalies, yet live backups still see 18 read-skew mismatches.", "消除脏读脏写，但长备份跨行读取仍出现 18 次读偏斜。"],
+        "mode_read_committed_info": ["Zero dirty reads, yet live backups still see 18 read-skew mismatches.", "消除脏读与脏写，但长备份跨行读取仍出现 18 次读偏斜。"],
         "mode_snapshot_mvcc": ["Snapshot Isolation (MVCC consistent snapshots)", "快照隔离（MVCC 多版本一致快照）"],
         "mode_snapshot_mvcc_info": ["Each query reads a single consistent point-in-time snapshot without blocking writes.", "读者始终看到统一时间点快照，且与写者互不阻塞。"],
         "retryOnAbort": ["Handle transient aborts safely (idempotent client retry)", "安全处理事务中止（幂等客户端重试）"],
@@ -233,7 +233,7 @@
       },
       "advice": {
         "enableBackup": ["Enable the live multi-account backup workload to expose read skew.", "请开启「转账期间在线备份扫描」场景以检验读偏斜。"],
-        "dirtyBad": ["Read Uncommitted exposes 42 dirty anomalies! Upgrade to MVCC Snapshot Isolation.", "读未提交产生了 42 次脏读/脏写异常！请升级为 MVCC 快照隔离。"],
+        "dirtyBad": ["Read Uncommitted exposes 42 dirty reads! Upgrade to MVCC Snapshot Isolation.", "读未提交产生了 42 次脏读异常！请升级为 MVCC 快照隔离。"],
         "skewBad": ["Read Committed still suffers 18 read-skew errors during live backups! Switch to MVCC Snapshot Isolation.", "读已提交在在线备份时仍出现 18 次读偏斜！请切换为 MVCC 快照隔离。"],
         "needRetry": ["Enable safe abort handling so aborted transactions retry cleanly without corrupting state.", "请开启安全中止重试，保证事务回滚后应用能无损重试。"]
       }
@@ -242,13 +242,13 @@
       "title": ["Preventing Lost Updates in Concurrent Writes", "防止并发写-改-写中的丢失更新"],
       "source": ["Chapter 8  /  Weak Isolation Levels  /  Preventing Lost Updates", "第 8 章  /  弱隔离级别  /  防止丢失更新"],
       "brief": [
-        "Two warehouse terminals concurrently increment the same tea crate counter 100 times each. Close the Read-Modify-Write race so zero increments vanish.",
-        "两台仓库终端同时对同一批茶叶库存计数器各加 100 次。封堵读-改-写竞态，确保一笔增量都不丢失。"
+        "Two warehouse terminals concurrently increment a tea crate counter AND edit complex JSON cargo manifests. Close every Read-Modify-Write race so zero updates vanish.",
+        "两台仓库终端同时递增茶叶库存计数器并并发编辑复杂 JSON 货单文档。封堵读-改-写竞态，确保一笔更新都不丢失。"
       ],
-      "targets": ["Target · Lost increments = 0, Final balance exact = Yes, Write P99 < 40 ms", "目标 · 丢失增量 = 0，最终总数准确 = 是，写 P99 < 40 ms"],
-      "assumptions": ["Deterministic concurrent RMW model. Naive app-side read-modify-write loses 63 increments; atomic SQL increments / SELECT FOR UPDATE paired with CAS retry or automatic snapshot lost-update detection preserves 100% of updates.", "确定性并发读-改-写模型。应用侧裸读改写丢失 63 次增量；采用原子更新 / FOR UPDATE 配合 CAS 重试或自动丢失更新检测可 100% 保留全部增量。"],
+      "targets": ["Target · Lost updates = 0, Final state exact = Yes, Write P99 < 40 ms", "目标 · 丢失更新 = 0，最终状态准确 = 是，写 P99 < 40 ms"],
+      "assumptions": ["Deterministic concurrent RMW model. Naive app-side read-modify-write loses 63 updates; atomic SQL increments solve counters cleanly while leaving 12 concurrent JSON-manifest edits unprotected until paired with CAS retry / automatic snapshot lost-update detection (or explicit row locking).", "确定性并发读-改-写模型。应用侧裸读改写丢失 63 次更新；原子 SQL 自增可完美保护计数器，但并发 JSON 文档编辑仍剩 12 次竞态，需配合条件 CAS 重试或自动丢失更新检测实现 100% 保留。"],
       "metrics": {
-        "lostIncrements": ["Lost increments", "丢失的增量"],
+        "lostIncrements": ["Lost updates", "丢失的更新"],
         "finalBalanceMatch": ["Final total exact", "最终总数准确"],
         "writeP99Ms": ["Write P99", "写入 P99"]
       },
@@ -257,14 +257,14 @@
         "mode_naive_rmw": ["App-level Read → Modify → Unconditional Write", "应用层 读 → 算 → 无条件覆盖写"],
         "mode_naive_rmw_info": ["Two concurrent readers overwrite each other, losing 63 updates.", "两个并发读者互相覆盖，静默丢失 63 次更新。"],
         "mode_atomic_or_for_update": ["Atomic DB op (SET n = n + 1) / SELECT ... FOR UPDATE", "数据库原子更新 / 显式 SELECT ... FOR UPDATE 行锁"],
-        "mode_atomic_or_for_update_info": ["Serializes modifications on the same row cleanly inside the engine.", "在存储引擎内安全串行化同一行的更新。"],
-        "casRetryOrDetect": ["Enable Compare-And-Set (WHERE val = old) retry / auto lost-update detection", "开启条件写入（CAS）重试 / 自动丢失更新检测"],
-        "concurrentWriters": ["Workload: 2 concurrent terminals incrementing same counter", "场景：两台终端并发递增同一库存计数器"]
+        "mode_atomic_or_for_update_info": ["Serializes counter updates cleanly inside the engine (pair with CAS/detection for multi-round JSON edits).", "在引擎内安全串行化计数器更新（复杂 JSON 编辑需叠加 CAS 或自动检测）。"],
+        "casRetryOrDetect": ["Enable Compare-And-Set (WHERE val = old) retry / auto lost-update detection for JSON edits", "对复杂 JSON 编辑开启条件写入（CAS）重试 / 自动丢失更新检测"],
+        "concurrentWriters": ["Workload: 2 concurrent terminals updating counter & JSON manifest", "场景：两台终端并发递增计数器并编辑 JSON 货单"]
       },
       "advice": {
         "enableConc": ["Enable the concurrent-writers workload to test lost-update protection.", "请开启双终端并发写入场景以检验防丢失更新能力。"],
-        "naiveBad": ["App-level read-modify-write lost 63 increments! Switch to Atomic DB op / SELECT FOR UPDATE.", "应用层读-改-写丢失了 63 次自增！请切换为原子更新 / FOR UPDATE。"],
-        "needCas": ["Enable CAS retry / automatic lost-update detection for complex JSON edits too.", "请开启条件写入（CAS）重试或自动丢失更新检测，彻底消除剩余 12 次竞态。"]
+        "naiveBad": ["App-level read-modify-write lost 63 updates! Switch to Atomic DB op / SELECT FOR UPDATE.", "应用层读-改-写丢失了 63 次更新！请切换为原子更新 / FOR UPDATE。"],
+        "needCas": ["Counters are safe, but complex multi-round JSON manifest edits still lost 12 updates! Enable CAS retry / automatic lost-update detection.", "计数器已安全，但复杂 JSON 货单并发编辑仍丢失 12 次更新！请开启条件写入（CAS）重试或自动丢失更新检测。"]
       }
     },
     "write_skew": {
@@ -285,9 +285,9 @@
         "mode": ["Multi-row invariant protection", "跨行不变量保护方式"],
         "mode_snapshot_only": ["Plain Snapshot Isolation (no extra locks)", "仅靠普通快照隔离（无额外锁）"],
         "mode_snapshot_only_info": ["Both pilots update different rows—zero pilots left on duty (14 violations)!", "两名领航员修改各自的行，无写-写冲突导致全员离岗（14 次违约）！"],
-        "mode_for_update_or_serializable": ["Explicit FOR UPDATE / Serializable isolation", "显式 FOR UPDATE 锁 / 可串行化隔离"],
-        "mode_for_update_or_serializable_info": ["Prevents two concurrent transactions from acting on a stale shared premise.", "杜绝两个并发事务基于同一过期前提同时修改不同行。"],
-        "guardPhantoms": ["Guard 0-row phantoms (index-range locks / materialized slot rows)", "防护零行幻读（索引范围锁 / 具体化时间槽行）"],
+        "mode_for_update_or_serializable": ["Explicit SELECT ... FOR UPDATE (locks existing rows)", "显式 SELECT ... FOR UPDATE（锁定已存在行）"],
+        "mode_for_update_or_serializable_info": ["Stops write skew on existing pilot rows, yet cannot lock non-existent 0-row booking slots alone.", "可杜绝已有值班行的写偏斜，但面对 0 行空泊位插入无法单独加锁。"],
+        "guardPhantoms": ["Add 0-row phantom guard (Serializable isolation / index-range locks / materialized slot rows)", "叠加零行幻读防护（可串行化隔离 / 索引范围锁 / 具体化时间槽行）"],
         "concurrentClaim": ["Workload: concurrent off-call requests + empty-slot bookings", "场景：并发离岗申请 + 空泊位并发预订"]
       },
       "advice": {
@@ -306,7 +306,7 @@
       "targets": ["Target · Serializable = Yes, Read P99 < 50 ms, Aborts ≤ 5%, Non-blocking reads = Yes", "目标 · 可串行化 = 是，读 P99 < 50 ms，冲突中止率 ≤ 5%，读不阻塞写 = 是"],
       "assumptions": ["Deterministic serializability trade-off model. Actual serial stalls on multi-round/I/O transactions (240 ms); 2PL causes read/write blocking and 14% deadlock aborts (185 ms); SSI with short transactions delivers non-blocking 24 ms reads and 2% abort rate.", "确定性可串行化权衡模型。实际串行在含 I/O 的交互事务中阻塞至 240 ms；2PL 因读写互斥与死锁拖慢至 185 ms；乐观 SSI 配合简短事务实现 24 ms 无阻塞读与 2% 低中止率。"],
       "metrics": {
-        "serializableOk": ["True serializability", "严格可串行化"],
+        "serializableOk": ["Serializable", "真正可串行化"],
         "readP99Ms": ["Read P99", "读取 P99"],
         "deadlockAbortsPct": ["Conflict/deadlock rate", "冲突/死锁中止率"],
         "nonBlockingReads": ["Non-blocking reads", "读写互不阻塞"]

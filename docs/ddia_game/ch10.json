@@ -41,8 +41,8 @@
       "raft": [
         "Raft Keep",
         "Raft 堡垒",
-        "Raft, Multi-Paxos, VR, and Zab pair unique-per-epoch leader election with overlapping majority log quorums, up-to-date leader checks, quorum linearizable reads, and Pre-Vote stability.",
-        "Raft、Multi-Paxos、VR 与 Zab 将每任期唯一选主、重叠多数派日志投票、新主日志最新校验、线性化 Quorum 读与 Pre-Vote 结合起来。"
+        "Raft, Multi-Paxos, VR, and Zab pair unique-per-epoch leader election with overlapping majority log quorums, committed-log recovery (up-to-date check in Raft / log catch-up in Paxos), quorum linearizable reads, and Raft's Pre-Vote extension.",
+        "Raft、Multi-Paxos、VR 与 Zab 将每任期唯一选主、重叠多数派日志投票、已提交日志恢复（Raft 选主校验最新日志 / Paxos 选后补齐）、线性化 Quorum 读与 Raft 的 Pre-Vote 扩展结合起来。"
       ],
       "coord": [
         "Coordination Spire",
@@ -353,7 +353,7 @@
         "mode_unclean_leader_election_info": ["Fast recovery, but overwrites committed entries and breaks safety", "恢复快但会覆盖已确认日志，彻底破坏共识安全性"],
         "mode_vanilla_raft_flaky_link": ["Vanilla Raft (no Pre-Vote phase)", "原始 Raft（无 Pre-Vote 预投票）"],
         "mode_vanilla_raft_flaky_link_info": ["A single flaky follower repeatedly bumps terms & forces resignations", "单条抖动链路会反复推高任期，逼迫健康主节点不断退位"],
-        "mode_raft_up_to_date_prevote": ["Raft / Paxos with up-to-date log rule + Pre-Vote", "严格日志最新校验 + Pre-Vote（Raft / Multi-Paxos）"],
+        "mode_raft_up_to_date_prevote": ["Raft (up-to-date log rule + Pre-Vote) / Paxos (log catch-up)", "Raft（日志最新校验 + Pre-Vote）/ Paxos（日志补齐）"],
         "mode_raft_up_to_date_prevote_info": ["Preserves every committed entry & stops partitioned term disruption", "守住全部已确认条目并防止隔离节点破坏稳定主节点"],
         "qRead": ["Route linearizable reads through quorum check (e.g., etcd ReadIndex)", "线性化读经过 Quorum 确认主节点身份（如 etcd ReadIndex）"],
         "flaky": ["Inject leader crash + persistently flaky single follower link", "注入主节点崩溃 + 单条持续抖动的从节点网络链路"]

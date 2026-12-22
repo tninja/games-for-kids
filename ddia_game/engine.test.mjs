@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -313,6 +313,14 @@ const {
   recordReviewAnswer,
   allReviewCards,
   filterReviewCards,
+  computeLearningSummary,
+  buildMarkdownReport,
+  generateExamQuestionIds,
+  gradeExam,
+  addExamMistakesToNotebook,
+  simulateDistributedTx,
+  simulateConsensusFaces,
+  simulateDataflowShuffle,
 } = engine;
 const byPosition = { ...initial, policy: "position" };
 
@@ -1742,4 +1750,72 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch14.missions[m].title);
     bilingual(ch14.missions[m].brief);
   }
+});
+
+test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-question mock exam", () => {
+  // Book-audit regressions:
+  // Ch5: plain JSON + stringifyBigInt preserves 64-bit ID precision
+  assert.equal(
+    simulateFormatsJson({ format: "plain_json_unvalidated", stringifyBigInt: true, crossLangFleet: true }).idPrecisionOk,
+    true,
+  );
+  // Ch8: XA 2PC fails via in-doubt lock blocking, not duplicate side effects
+  const xaRep = simulateDistributedTx({ mode: "xa_2pc_cross_system", idempotencyKey: false, coordinatorCrash: true });
+  assert.equal(xaRep.duplicateSideEffects, 0);
+  assert.equal(xaRep.inDoubtLockedRows, 480);
+  // Ch10: dictator and fetch-and-add fail termination/liveness on crash, not safety
+  assert.equal(
+    simulateConsensusFaces({ mode: "naive_dictator", strictMajorityQuorum: false, nodeCrashDrill: true }).safetyPreserved,
+    true,
+  );
+  assert.equal(
+    simulateConsensusFaces({ mode: "fetch_and_add_n3", strictMajorityQuorum: false, nodeCrashDrill: true }).safetyPreserved,
+    true,
+  );
+  // Ch11: raw MapReduce matches 185 min in ch11.json copy
+  assert.equal(
+    simulateDataflowShuffle({ mode: "raw_mapreduce_jobs", secondarySortMerge: false, petabyteJoinLoad: true }).jobDurationMin,
+    185,
+  );
+
+  // Dashboard summary & Markdown report
+  const w = freshWorld();
+  const s0 = computeLearningSummary(w);
+  assert.equal(s0.clearedIslands, 0);
+  assert.equal(s0.allCleared, false);
+  assert.equal(s0.totalTopics, 325);
+  assert.equal(s0.totalCards, 133);
+  assert.equal(s0.parts.reduce((acc, p) => acc + p.totalTopics, 0), 325);
+  assert.equal(s0.nextUnfinished, 1);
+  const md = buildMarkdownReport(w, false, { 1: "Trade-Offs in Data Systems Architecture" });
+  assert.ok(md.includes("325") && md.includes("Trade-Offs in Data Systems Architecture"));
+
+  // Stratified 20-question cross-chapter mock exam
+  const qIds = generateExamQuestionIds("all", 20, 42);
+  assert.equal(qIds.length, 20);
+  assert.equal(new Set(qIds).size, 20);
+  const byPartCounts = [0, 0, 0];
+  for (const id of qIds) {
+    const ch = allReviewCards.find((c) => c.id === id).chapter;
+    if (ch <= 5) byPartCounts[0]++;
+    else if (ch <= 10) byPartCounts[1]++;
+    else byPartCounts[2]++;
+  }
+  assert.deepEqual(byPartCounts, [7, 7, 6]);
+
+  // Grading + syncing missed questions into mistake notebook
+  const answers = {};
+  for (let i = 0; i < qIds.length; i++) {
+    const id = qIds[i];
+    const right = engine.allCheckpointAnswers[id];
+    answers[id] = i < 16 ? right : right === 0 ? 1 : 0;
+  }
+  const grade = gradeExam(qIds, answers);
+  assert.equal(grade.correct, 16);
+  assert.equal(grade.pct, 80);
+  assert.equal(grade.passed, true);
+  assert.equal(grade.missedIds.length, 4);
+  assert.equal(addExamMistakesToNotebook(w, grade.missedIds), 4);
+  assert.equal(addExamMistakesToNotebook(w, grade.missedIds), 0);
+  assert.equal(w.missedCheckpoints.length, 4);
 });
