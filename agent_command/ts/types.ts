@@ -154,6 +154,34 @@ export interface StageGoal {
   targetCleanDeliveries: number;
 }
 
+export interface LessonCard {
+  tag: BilingualText;
+  title: BilingualText;
+  body: BilingualText;
+}
+
+export interface LessonTerm {
+  term: string;
+  plain: BilingualText;
+}
+
+export interface WorkedExample {
+  title: BilingualText;
+  whatHappened: BilingualText;
+  whyItBroke: BilingualText;
+  howToFix: BilingualText;
+}
+
+export interface StageLesson {
+  stageId: string;
+  headline: BilingualText;
+  readTimeSec: number;
+  cards: LessonCard[];
+  keyTerms: LessonTerm[];
+  workedExample: WorkedExample;
+  takeaway: BilingualText;
+}
+
 export interface StageDefinition {
   id: string;
   act: ActId;
@@ -195,6 +223,7 @@ export interface LiveParticle {
 
 export interface StageRuntime {
   stageId: string;
+  lessonRead: boolean;
   slots: TrackSlot[];
   tuning: StageTuning;
   stampedTraceIds: string[];
@@ -239,7 +268,7 @@ export interface CoachStep {
   done: boolean;
   action: BilingualText;
   reason: BilingualText;
-  focusKind: "slot" | "trace" | "tuning" | "watch";
+  focusKind: "lesson" | "slot" | "trace" | "tuning" | "watch";
   focusId?: string;
 }
 
@@ -325,6 +354,7 @@ export interface SaveState {
   musicVolume: number;
   sfxVolume: number;
   muted: boolean;
+  learnedStages: string[];
   progress: Record<string, StageProgress>;
 }
 

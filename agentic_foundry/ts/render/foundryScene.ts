@@ -40,11 +40,11 @@ const CIRCUIT_ORDER: readonly CircuitNodeId[] = [
 ];
 
 const WING_TITLES: readonly [en: string, zh: string][] = [
-  ["I · Foundations", "一阶·基础闭环"],
-  ["II · Harness", "二阶·项目挽具"],
-  ["III · Squad/Sec", "三阶·编队与安全"],
-  ["IV · Dark Line", "四阶·暗灯工厂"],
-  ["V · Maestro", "五阶·大师尖塔"],
+  ["1 · Basics", "1·新手入门"],
+  ["2 · Harness", "2·驯服单AI"],
+  ["3 · Team & Sec", "3·协作安全"],
+  ["4 · Pipeline", "4·团队产线"],
+  ["5 · Mastery", "5·掌控全局"],
 ];
 
 function drawRoundRect(
@@ -408,8 +408,8 @@ export function createFoundryScene(canvas: HTMLCanvasElement): {
       ctx.textAlign = "left";
       const banner =
         lang === "zh"
-          ? `软件工厂实时总览 · 第 ${era} 阶（${empire.deployedCount}/16 工位 · 点击下方侧翼直达该阶关卡）`
-          : `Software Factory Hall · Era ${era} (${empire.deployedCount}/16 Active · Click any wing to jump!)`;
+          ? `开发工坊进度 · 第 ${era} 阶段（已完成 ${empire.deployedCount}/16 关 · 点下面任意区块直达）`
+          : `Workshop Progress · Stage ${era} (${empire.deployedCount}/16 Done · Click any stage below)`;
       ctx.fillText(banner, 162, 44);
 
       ctx.fillStyle = empire.avalancheActive ? "#ff8a7e" : "#9ec4d1";
@@ -490,7 +490,7 @@ export function createFoundryScene(canvas: HTMLCanvasElement): {
       ctx.font = "700 12.2px system-ui, sans-serif";
       ctx.textAlign = "left";
       const frameTitle = lang === "zh" ? activeFrame.title[1] : activeFrame.title[0];
-      const clickTip = lang === "zh" ? "（点击任意工位节点可跳帧）" : "(Click any node to inspect)";
+      const clickTip = lang === "zh" ? "（点任意节点可跳转查看）" : "(Click any step to jump)";
       ctx.fillText(`[${activeFrame.step}/${frames.length}] ${frameTitle}  ${clickTip}`, 160, 44);
     }
 

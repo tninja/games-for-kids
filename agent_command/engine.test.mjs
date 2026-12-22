@@ -15,6 +15,7 @@ async function loadBundle() {
       contents: `
         export * from "./ts/engine/index";
         export { STAGES, MASTER_SANDBOX, getStageById } from "./ts/content/scenarios";
+        export { STAGE_LESSONS, getLessonForStage } from "./ts/content/lessons";
         export { renderInteractiveFigureSvg } from "./ts/ui/figures";
         export {
           renderHeatmapSvg,
@@ -65,12 +66,17 @@ test("100% 3-book catalog coverage: 3 books, 39 chapters, 552 sections, 140 figu
     assert.ok(en.includes("<svg") && en.includes("</svg>"), `Bad en SVG ${fig.id}`);
   }
 
-  // Every stage M01..M14 must carry real sections, figures, live Red->Green code examples, and Trace Forensics cases
+  // Every stage M01..M14 must carry real sections, figures, live Red->Green code examples, and a Teach-First Lesson
   for (const st of mod.STAGES) {
     assert.ok(catalog.sections.some((s) => s.scenarioId === st.id), `${st.id} missing sections`);
     assert.ok(catalog.figures.some((f) => f.scenarioId === st.id), `${st.id} missing figures`);
     assert.ok(st.slots.length >= 1, `${st.id} missing track slots`);
     assert.ok(st.traceCases.length >= 1, `${st.id} missing trace forensics cases`);
+    const lesson = mod.getLessonForStage(st.id);
+    assert.equal(lesson.stageId, st.id, `${st.id} missing dedicated Teach-First lesson`);
+    assert.ok(lesson.cards.length >= 3, `${st.id} lesson needs >=3 teaching cards`);
+    assert.ok(lesson.keyTerms.length >= 3, `${st.id} lesson needs >=3 key terms`);
+    assert.ok(lesson.takeaway.zh.length > 10 && lesson.takeaway.en.length > 10);
     for (const slot of st.slots) {
       assert.ok(slot.code.brokenCode.length > 30, `${st.id}/${slot.id} missing broken code example`);
       assert.ok(slot.code.patchedCode.length > 30, `${st.id}/${slot.id} missing patched code example`);
@@ -79,10 +85,18 @@ test("100% 3-book catalog coverage: 3 books, 39 chapters, 552 sections, 140 figu
   }
 });
 
-test("Deterministic real-time pipeline simulation replay produces identical capsule trajectories & counts", () => {
+test("Teach-First flow pauses new stages until lesson is read, and deterministic simulation replay stays reproducible", () => {
   const m01 = mod.getStageById("M01");
+  const fresh = mod.createStageRuntime(m01, false);
+  assert.equal(fresh.lessonRead, false);
+  assert.equal(fresh.paused, true);
+  // While paused for reading the lesson, ticking does not crash capsules prematurely
+  const stillPaused = mod.tickStage(m01, fresh, 0.5).runtime;
+  assert.equal(stillPaused.crashedCount, 0);
+
   const runSim = () => {
-    let rt = mod.createStageRuntime(m01);
+    let rt = mod.completeLesson(mod.createStageRuntime(m01, false));
+    assert.equal(rt.paused, false);
     for (let i = 0; i < 80; i += 1) {
       rt = mod.tickStage(m01, rt, 0.1).runtime;
     }
@@ -91,7 +105,7 @@ test("Deterministic real-time pipeline simulation replay produces identical caps
   const r1 = runSim();
   const r2 = runSim();
   assert.deepEqual(r1, r2);
-  assert.ok(r1.crashedCount >= 1, "Unbuilt M01 must crash real threat capsules on track");
+  assert.ok(r1.crashedCount >= 1, "Unbuilt M01 must crash real threat capsules after lesson starts lab");
 });
 
 test("Core mathematical invariants: Cohen's Kappa, Rogan-Gladen Bootstrap CI, RAG NDCG, 4-Stage Heatmap, Cache Tau & Shunt", () => {
@@ -145,14 +159,10 @@ test("Core mathematical invariants: Cohen's Kappa, Rogan-Gladen Bootstrap CI, RA
 });
 
 function solveStageAndRun(stage) {
-  let rt = mod.createStageRuntime(stage);
+  // Complete Teach-First lesson, then apply hands-on builds & calibration (NO mandatory quiz gate required!)
+  let rt = mod.completeLesson(mod.createStageRuntime(stage, false));
   const g = stage.goal;
 
-  for (const tc of stage.traceCases) {
-    const res = mod.stampTraceCase(stage, rt, tc.id, tc.correctTagId);
-    assert.equal(res.correct, true, `${stage.id}/${tc.id} stamp failed`);
-    rt = res.runtime;
-  }
   for (const sid of g.requiredSlotIds) {
     rt = mod.buildSlot(rt, sid);
   }
@@ -212,10 +222,10 @@ function solveStageAndRun(stage) {
   return rt;
 }
 
-test("All 14 bespoke stages crash live capsules initially and reach live Mastery once patched & calibrated", () => {
+test("All 14 bespoke stages crash live capsules initially and reach live Mastery once taught, patched & calibrated without quiz gates", () => {
   for (const st of mod.STAGES) {
-    // 1. Unpatched track MUST crash real threat capsules
-    let rawRt = mod.createStageRuntime(st);
+    // 1. Unpatched track after lesson MUST crash real threat capsules
+    let rawRt = mod.completeLesson(mod.createStageRuntime(st, false));
     const coachBefore = mod.buildCoachGuide(st, rawRt);
     assert.ok(coachBefore.nextStep !== null, `${st.id} missing coach guidance`);
     for (let i = 0; i < 120; i += 1) {
@@ -224,7 +234,7 @@ test("All 14 bespoke stages crash live capsules initially and reach live Mastery
     assert.ok(rawRt.crashedCount >= 1, `${st.id} unpatched track should experience real capsule crashes`);
     assert.equal(rawRt.mastered, false, `${st.id} should not master unpatched`);
 
-    // 2. Patched & calibrated track runs live capsules cleanly to Mastery
+    // 2. Patched & calibrated track runs live capsules cleanly to Mastery (without forced quiz stamping)
     const solved = solveStageAndRun(st);
     assert.equal(solved.mastered, true, `${st.id} failed to master after patches (streak=${solved.cleanStreak}, crashes=${solved.crashedCount})`);
   }
@@ -234,6 +244,7 @@ test("Save serialization round-trip and daylight SVG scientific panels render va
   const save = mod.createDefaultSave();
   save.lang = "en";
   save.viewMode = "2d";
+  save.learnedStages = ["M01", "M02"];
   save.progress.M01 = { mastered: true, bestStreak: 7, completedAt: 12345 };
   assert.deepEqual(mod.parseSaveJson(mod.serializeSaveJson(save)), save);
 

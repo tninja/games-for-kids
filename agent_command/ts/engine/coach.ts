@@ -9,29 +9,22 @@ export function buildCoachGuide(stage: StageDefinition, rt: StageRuntime): Coach
   const g = stage.goal;
   const an = computeStageAnalytics(rt.slots, rt.tuning);
 
-  // 1. Stamp real failed Traces in Trace Forensics Desk
-  for (const tid of g.requiredTraceIds) {
-    const tc = stage.traceCases.find((c) => c.id === tid);
-    const done = rt.stampedTraceIds.includes(tid);
-    const lblZh = tc ? tc.capsuleLabel.zh : tid;
-    const lblEn = tc ? tc.capsuleLabel.en : tid;
-    steps.push({
-      id: `trace-${tid}`,
-      done,
-      action: done
-        ? { zh: `已完成 Trace 取证：${lblZh}`, en: `Trace stamped: ${lblEn}` }
-        : {
-            zh: `打开「Trace 法医台」解剖报错轨迹「${lblZh}」并盖下根因印章`,
-            en: `Open Trace Forensics & stamp root cause for "${lblEn}"`,
-          },
-      reason: {
-        zh: "先看真实输入/输出轨迹再动手改代码，才能跨越《Evals》三大鸿沟中的理解鸿沟。",
-        en: "Inspect real input/output traces before editing code to bridge the Gulf of Comprehension (Evals Ch1 & Ch3).",
-      },
-      focusKind: "trace",
-      focusId: tid,
-    });
-  }
+  // 1. Teach First: read the 30-second concept briefing before jumping into hands-on practice
+  steps.push({
+    id: "read-lesson",
+    done: rt.lessonRead,
+    action: rt.lessonRead
+      ? { zh: "已学完本关核心知识", en: "Stage concept lesson read" }
+      : {
+          zh: "先花 30 秒看完「本关微课堂」，弄懂原理再动手",
+          en: "Read the 30-second Concept Lesson first before building",
+        },
+    reason: {
+      zh: "先理解书里的原理和真实案例，再建站调参，就不会像做盲猜题一样一头雾水。",
+      en: "Understanding the book's mental model and worked example first makes hands-on building effortless.",
+    },
+    focusKind: "lesson",
+  });
 
   // 2. Build physical miniature stations & apply Red -> Green code patches
   for (const sid of g.requiredSlotIds) {
@@ -42,10 +35,10 @@ export function buildCoachGuide(stage: StageDefinition, rt: StageRuntime): Coach
       id: `slot-${sid}`,
       done,
       action: done
-        ? { zh: `已建成「${slot.label.zh}」并上线绿色补丁代码`, en: `Built "${slot.label.en}" & patched code` }
+        ? { zh: `已建成「${slot.label.zh}」并上线新代码`, en: `Built "${slot.label.en}" & applied code patch` }
         : {
-            zh: `点击轨道槽位建造「${slot.label.zh}」（或在下方代码卡一键应用补丁）`,
-            en: `Build "${slot.label.en}" on track (or click Apply Patch in Code Card)`,
+            zh: `在轨道上建好「${slot.label.zh}」（或点中间代码卡一键应用补丁）`,
+            en: `Build "${slot.label.en}" on the track (or click Apply Patch in the Code Card)`,
           },
       reason: slot.code.explanation,
       focusKind: "slot",

@@ -43,9 +43,10 @@ export function cloneSlots(slots: TrackSlot[]): TrackSlot[] {
   }));
 }
 
-export function createStageRuntime(stage: StageDefinition): StageRuntime {
+export function createStageRuntime(stage: StageDefinition, lessonRead = false): StageRuntime {
   const rt: StageRuntime = {
     stageId: stage.id,
+    lessonRead,
     slots: cloneSlots(stage.slots),
     tuning: cloneTuning(stage.initialTuning),
     stampedTraceIds: [],
@@ -55,7 +56,7 @@ export function createStageRuntime(stage: StageDefinition): StageRuntime {
     blockedCount: 0,
     crashedCount: 0,
     cleanStreak: 0,
-    paused: false,
+    paused: !lessonRead,
     speedMultiplier: 1,
     elapsedSec: 0,
     spawnAccumulator: 0,
@@ -64,10 +65,17 @@ export function createStageRuntime(stage: StageDefinition): StageRuntime {
     mastered: false,
   };
 
-  // Pre-seed 2 moving capsules so the miniature track feels immediately alive on stage load
+  // Pre-seed 2 capsules on the track so the scene looks alive right when the player starts the lab
   spawnNextCapsule(stage, rt, 0.08);
   spawnNextCapsule(stage, rt, 0.36);
   return rt;
+}
+
+export function completeLesson(rt: StageRuntime): StageRuntime {
+  const next = cloneRuntime(rt);
+  next.lessonRead = true;
+  next.paused = false;
+  return next;
 }
 
 function cloneRuntime(rt: StageRuntime): StageRuntime {
@@ -276,11 +284,7 @@ export function isEngineeringGoalReady(stage: StageDefinition, rt: StageRuntime)
       return false;
     }
   }
-  for (const tid of g.requiredTraceIds) {
-    if (!rt.stampedTraceIds.includes(tid)) {
-      return false;
-    }
-  }
+  // Trace Forensics stamping is now an optional worked-example self-check, not a blocking quiz gate!
   if (g.minKappa !== undefined && an.cohensKappa < g.minKappa) {
     return false;
   }

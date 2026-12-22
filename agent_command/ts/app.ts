@@ -11,10 +11,12 @@ import {
   t,
   UI_LABELS,
 } from "./content/i18n";
+import { getLessonForStage } from "./content/lessons";
 import { getStageById, MASTER_SANDBOX, STAGES } from "./content/scenarios";
 import {
   buildCoachGuide,
   buildSlot,
+  completeLesson,
   computeStageAnalytics,
   createStageRuntime,
   pullEmergencyShunt,
@@ -78,10 +80,10 @@ class AgentDioramaApp {
   private selectedSlotId: string | null = STAGES[0].slots[0]?.id ?? null;
   private selectedCapsuleId: string | null = null;
   private activeTraceId: string | null = null;
-  private leftMode: "coach" | "trace" = "coach";
+  private leftMode: "learn" | "trace" | "steps" = "learn";
   private codeCompareMode: "live" | "diff" = "live";
 
-  private modalKind: "none" | "catalog" | "save" | "audio" = "none";
+  private modalKind: "none" | "lesson" | "catalog" | "save" | "audio" = "none";
   private catalogBook: BookId | "all" = "all";
   private catalogTab: "chapters" | "figures" = "chapters";
 
@@ -154,9 +156,10 @@ class AgentDioramaApp {
           this.leftMode = "trace";
           this.runtime = { ...this.runtime, paused: true };
           this.showToast(
-            this.save.lang === "zh"
-              ? "已冻结时间进入「Trace 法医审校台」，请查验轨迹并盖下根因印章！"
-              : "Time paused for Trace Forensics! Inspect the broken trace and stamp its root cause.",
+            this.tr(
+              "已暂停轨道：可在左侧「真实案例」查看报错详情与修复原理。",
+              "Track paused: review the real failure trace and worked explanation on the left.",
+            ),
           );
         }
         this.renderAll();
@@ -228,7 +231,7 @@ class AgentDioramaApp {
             this.lastHudSyncMs = now;
             this.renderHudOverlay();
             this.renderTopbar();
-            if (this.leftMode === "coach") {
+            if (this.leftMode === "steps") {
               this.renderCoachOrTracePane();
             }
           }
@@ -280,11 +283,13 @@ class AgentDioramaApp {
 
   private loadStage(id: string, announce = true): void {
     this.stage = getStageById(id);
-    this.runtime = createStageRuntime(this.stage);
+    const alreadyLearned = this.save.learnedStages.includes(this.stage.id) || this.stage.id === "SANDBOX";
+    this.runtime = createStageRuntime(this.stage, alreadyLearned);
     this.selectedSlotId = this.runtime.slots[0]?.id ?? null;
     this.selectedCapsuleId = null;
     this.activeTraceId = this.stage.traceCases[0]?.id ?? null;
-    this.leftMode = "coach";
+    this.leftMode = "learn";
+    this.modalKind = alreadyLearned ? "none" : "lesson";
     this.save.activeStageId = this.stage.id;
     void persistSave(this.save);
     if (announce) {
@@ -373,8 +378,39 @@ class AgentDioramaApp {
         }
         return;
       }
+      case "open-lesson": {
+        this.runtime = { ...this.runtime, paused: true };
+        this.modalKind = "lesson";
+        this.renderModal();
+        this.renderHudOverlay();
+        return;
+      }
+      case "finish-lesson": {
+        if (!this.save.learnedStages.includes(this.stage.id)) {
+          this.save.learnedStages.push(this.stage.id);
+          void persistSave(this.save);
+        }
+        this.runtime = completeLesson(this.runtime);
+        this.modalKind = "none";
+        this.audio.playBuildPop();
+        this.showToast(
+          this.tr(
+            "学明白了！现在轨道已启动，动手建站或点代码补丁来验证刚刚学到的知识吧。",
+            "Great! Track is live—build the station or apply the code patch to put what you learned into action.",
+          ),
+        );
+        this.renderAll();
+        return;
+      }
       case "set-left-mode": {
-        this.leftMode = el.dataset.mode === "trace" ? "trace" : "coach";
+        const mode = el.dataset.mode;
+        if (mode === "trace") {
+          this.leftMode = "trace";
+        } else if (mode === "steps") {
+          this.leftMode = "steps";
+        } else {
+          this.leftMode = "learn";
+        }
         if (this.leftMode === "trace" && !this.activeTraceId) {
           this.activeTraceId = this.stage.traceCases[0]?.id ?? null;
         }
@@ -408,13 +444,16 @@ class AgentDioramaApp {
       case "coach-focus": {
         const kind = el.dataset.focusKind;
         const fid = el.dataset.focusId;
-        if (kind === "trace" && fid) {
+        if (kind === "lesson") {
+          this.runtime = { ...this.runtime, paused: true };
+          this.modalKind = "lesson";
+        } else if (kind === "trace" && fid) {
           this.activeTraceId = fid;
           this.leftMode = "trace";
           this.runtime = { ...this.runtime, paused: true };
         } else if (kind === "slot" && fid) {
           this.selectedSlotId = fid;
-          this.leftMode = "coach";
+          this.leftMode = "learn";
         } else if (kind === "tuning") {
           const slot = this.runtime.slots.find((s) => Boolean(s.tuningKind));
           if (slot) this.selectedSlotId = slot.id;
@@ -701,6 +740,7 @@ class AgentDioramaApp {
 
   private renderMissionStrip(): void {
     const lang = this.save.lang;
+    const lesson = getLessonForStage(this.stage.id);
     const nextBtn =
       this.runtime.mastered && this.stage.id !== "M14" && this.stage.id !== "SANDBOX"
         ? `<button class="btn emerald" data-action="next-stage">${escapeHtml(t(UI_LABELS.nextStage, lang))}</button>`
@@ -711,9 +751,12 @@ class AgentDioramaApp {
       <div class="mission-text">
         <strong>${escapeHtml(this.stage.code)} · ${escapeHtml(t(this.stage.title, lang))}</strong>
         <span class="book-pill">${escapeHtml(this.stage.chapterRefs)}</span>
-        <div>${escapeHtml(t(this.stage.brief, lang))}</div>
+        <div>${escapeHtml(t(lesson.headline, lang))}</div>
       </div>
-      <div class="top-actions">${nextBtn}</div>
+      <div class="top-actions">
+        <button class="btn amber" data-action="open-lesson">📖 ${escapeHtml(this.tr("本关微课堂", "Concept Lesson"))}</button>
+        ${nextBtn}
+      </div>
       `,
     );
   }
@@ -757,59 +800,96 @@ class AgentDioramaApp {
   private renderCoachOrTracePane(): void {
     const lang = this.save.lang;
     const guide = buildCoachGuide(this.stage, this.runtime);
-    const traceBtnLabel = `${t(UI_LABELS.traceDesk, lang)} (${this.runtime.stampedTraceIds.length}/${this.stage.traceCases.length})`;
+    const lesson = getLessonForStage(this.stage.id);
+
+    let paneTitle = this.tr("📖 本关知识笔记", "📖 Key Concepts");
+    if (this.leftMode === "trace") {
+      paneTitle = this.tr("🔍 真实案例解析", "🔍 Worked Failure Case");
+    } else if (this.leftMode === "steps") {
+      paneTitle = this.tr("🧭 演练步骤", "🧭 Practice Steps");
+    }
 
     const switcher = `
       <div class="card-head">
-        <span>${this.leftMode === "coach" ? escapeHtml(t(UI_LABELS.coach, lang)) : escapeHtml(t(UI_LABELS.traceDesk, lang))}</span>
+        <span>${escapeHtml(paneTitle)}</span>
         <div class="top-actions">
-          <button class="btn sm ${this.leftMode === "coach" ? "is-active" : ""}" data-action="set-left-mode" data-mode="coach">${lang === "zh" ? "引导" : "Coach"}</button>
-          <button class="btn sm ${this.leftMode === "trace" ? "is-active" : "amber"}" data-action="set-left-mode" data-mode="trace">${escapeHtml(traceBtnLabel)}</button>
+          <button class="btn sm ${this.leftMode === "learn" ? "is-active" : ""}" data-action="set-left-mode" data-mode="learn">${escapeHtml(this.tr("知识", "Learn"))}</button>
+          <button class="btn sm ${this.leftMode === "trace" ? "is-active" : ""}" data-action="set-left-mode" data-mode="trace">${escapeHtml(this.tr("案例", "Case"))}</button>
+          <button class="btn sm ${this.leftMode === "steps" ? "is-active" : ""}" data-action="set-left-mode" data-mode="steps">${escapeHtml(this.tr("步骤", "Steps"))}</button>
         </div>
       </div>
     `;
 
-    if (this.leftMode === "trace") {
-      const tc =
-        this.stage.traceCases.find((c) => c.id === this.activeTraceId) ?? this.stage.traceCases[0];
-      if (!tc) {
-        renderSanitizedHtml(this.coachPaneEl, `${switcher}<div class="muted">No trace cases.</div>`);
-        return;
-      }
-      const stamped = this.runtime.stampedTraceIds.includes(tc.id);
-      const caseTabs =
-        this.stage.traceCases.length > 1
-          ? `<div class="pill-grid">${this.stage.traceCases
-              .map(
-                (c, i) =>
-                  `<button class="btn sm ${c.id === tc.id ? "is-active" : ""}" data-action="select-trace" data-trace-id="${c.id}">${this.runtime.stampedTraceIds.includes(c.id) ? "✓ " : ""}${lang === "zh" ? `案卷 ${i + 1}` : `Case ${i + 1}`}</button>`,
-              )
-              .join("")}</div>`
-          : "";
-
-      const choicesHtml = tc.choices
+    if (this.leftMode === "learn") {
+      const miniCards = lesson.cards
         .map(
-          (ch) =>
-            `<button class="btn sm ${stamped && ch.id === tc.correctTagId ? "emerald" : ""}" style="text-align:left" data-action="stamp-trace" data-trace-id="${tc.id}" data-choice-id="${ch.id}">🔏 ${escapeHtml(t(ch.label, lang))}</button>`,
+          (c) => `<div class="mini-lesson-card">
+            <div class="mini-lesson-tag">${escapeHtml(t(c.tag, lang))} · ${escapeHtml(t(c.title, lang))}</div>
+            <div class="muted">${escapeHtml(t(c.body, lang))}</div>
+          </div>`,
         )
         .join("");
 
-      const stampHint = stamped
-        ? this.tr("✓ 已盖下正确根因印章！", "✓ Root cause stamped!")
-        : this.tr("请选择并盖下根因诊断印章：", "Stamp the root cause:");
+      const termHtml = lesson.keyTerms
+        .map(
+          (kt) => `<div class="term-pill"><strong>${escapeHtml(kt.term)}</strong>：${escapeHtml(t(kt.plain, lang))}</div>`,
+        )
+        .join("");
 
       renderSanitizedHtml(
         this.coachPaneEl,
         `
         ${switcher}
-        ${caseTabs}
+        <div class="takeaway-bar">💡 ${escapeHtml(t(lesson.takeaway, lang))}</div>
+        ${miniCards}
+        <div class="term-grid">${termHtml}</div>
+        <button class="btn sm amber" data-action="open-lesson">📖 ${escapeHtml(this.tr("展开完整图文微课堂", "Open Full Illustrated Lesson"))}</button>
+        `,
+      );
+      return;
+    }
+
+    if (this.leftMode === "trace") {
+      const tc =
+        this.stage.traceCases.find((c) => c.id === this.activeTraceId) ?? this.stage.traceCases[0];
+      const wk = lesson.workedExample;
+      const workedHtml = `
+        <div class="worked-card">
+          <strong>${escapeHtml(t(wk.title, lang))}</strong>
+          <div class="muted"><strong>${escapeHtml(this.tr("发生了什么：", "What happened: "))}</strong>${escapeHtml(t(wk.whatHappened, lang))}</div>
+          <div class="muted"><strong>${escapeHtml(this.tr("为什么翻车：", "Why it broke: "))}</strong>${escapeHtml(t(wk.whyItBroke, lang))}</div>
+          <div class="muted" style="color:#065f46"><strong>${escapeHtml(this.tr("怎么修：", "How to fix: "))}</strong>${escapeHtml(t(wk.howToFix, lang))}</div>
+        </div>
+      `;
+
+      if (!tc) {
+        renderSanitizedHtml(this.coachPaneEl, `${switcher}${workedHtml}`);
+        return;
+      }
+      const stamped = this.runtime.stampedTraceIds.includes(tc.id);
+      const choicesHtml = tc.choices
+        .map(
+          (ch) =>
+            `<button class="btn sm ${stamped && ch.id === tc.correctTagId ? "emerald" : ""}" style="text-align:left" data-action="stamp-trace" data-trace-id="${tc.id}" data-choice-id="${ch.id}">✓ ${escapeHtml(t(ch.label, lang))}</button>`,
+        )
+        .join("");
+
+      const selfCheckTitle = stamped
+        ? this.tr("✓ 已完成可选自测！", "✓ Optional self-check done!")
+        : this.tr("可选小自测（不影响通关，想巩固可以点一下）：", "Optional self-check (never blocks progress):");
+
+      renderSanitizedHtml(
+        this.coachPaneEl,
+        `
+        ${switcher}
+        ${workedHtml}
         <div class="trace-box">
           <div class="card-head">
             <span>${escapeHtml(t(tc.capsuleLabel, lang))}</span>
             <span class="book-pill">${escapeHtml(tc.bookRef)}</span>
           </div>
           <pre class="trace-snippet"><strong>INPUT:</strong>\n${escapeHtml(tc.inputSnippet)}\n\n<strong>BROKEN OUTPUT:</strong>\n${escapeHtml(tc.brokenOutputSnippet)}</pre>
-          <div class="muted">${escapeHtml(stampHint)}</div>
+          <div class="muted">${escapeHtml(selfCheckTitle)}</div>
           ${choicesHtml}
         </div>
         `,
@@ -835,7 +915,7 @@ class AgentDioramaApp {
 
     const nextText = next
       ? t(next.action, lang)
-      : this.tr("★ 全部工程步骤已完成！", "★ All engineering steps mastered!");
+      : this.tr("★ 全部演练步骤已完成！", "★ All practice steps mastered!");
 
     renderSanitizedHtml(
       this.coachPaneEl,
@@ -1013,6 +1093,77 @@ class AgentDioramaApp {
       return;
     }
     this.modalEl.hidden = false;
+
+    if (this.modalKind === "lesson") {
+      const lesson = getLessonForStage(this.stage.id);
+      const fig = catalog.figures.find((f) => f.scenarioId === this.stage.id) ?? catalog.figures[0];
+      const slot = this.stage.slots[0];
+      const cardsHtml = lesson.cards
+        .map(
+          (c) => `<div class="lesson-card">
+            <span class="book-pill">${escapeHtml(t(c.tag, lang))}</span>
+            <h4>${escapeHtml(t(c.title, lang))}</h4>
+            <p>${escapeHtml(t(c.body, lang))}</p>
+          </div>`,
+        )
+        .join("");
+
+      const termsHtml = lesson.keyTerms
+        .map(
+          (kt) => `<div class="term-pill"><strong>${escapeHtml(kt.term)}</strong>：${escapeHtml(t(kt.plain, lang))}</div>`,
+        )
+        .join("");
+
+      const wk = lesson.workedExample;
+      const codePreview = slot
+        ? `<div class="lesson-code-grid">
+            <div>
+              <div class="code-status is-broken" style="margin-bottom:6px">${escapeHtml(this.tr("❌ 旧代码为什么会翻车", "❌ Why the old code fails"))}</div>
+              <pre class="code-block is-broken">${escapeHtml(slot.code.brokenCode)}</pre>
+            </div>
+            <div>
+              <div class="code-status is-patched" style="margin-bottom:6px">${escapeHtml(this.tr("✓ 书里的生产写法", "✓ Production fix from the book"))}</div>
+              <pre class="code-block is-patched">${escapeHtml(slot.code.patchedCode)}</pre>
+            </div>
+          </div>`
+        : "";
+
+      renderSanitizedHtml(
+        this.modalEl,
+        `
+        <div class="modal-box lesson-modal">
+          <div class="card-head">
+            <div>
+              <span class="book-pill">${escapeHtml(this.stage.code)} · ${escapeHtml(this.stage.chapterRefs)}</span>
+              <span class="book-pill" style="background:#fef3c7;color:#92400e">📖 ${escapeHtml(this.tr(`先学后练 · 约 ${lesson.readTimeSec} 秒`, `Learn First · ~${lesson.readTimeSec}s`))}</span>
+            </div>
+            <button class="btn sm" data-action="finish-lesson">${escapeHtml(this.tr("跳过直接玩", "Skip to Lab"))}</button>
+          </div>
+          <h2 class="lesson-headline">${escapeHtml(t(lesson.headline, lang))}</h2>
+          <div class="lesson-grid">${cardsHtml}</div>
+          <div class="lesson-split">
+            <div class="worked-card">
+              <strong>🔍 ${escapeHtml(t(wk.title, lang))}</strong>
+              <div class="muted"><strong>${escapeHtml(this.tr("发生了什么：", "What happened: "))}</strong>${escapeHtml(t(wk.whatHappened, lang))}</div>
+              <div class="muted"><strong>${escapeHtml(this.tr("为什么会错：", "Why it broke: "))}</strong>${escapeHtml(t(wk.whyItBroke, lang))}</div>
+              <div class="muted" style="color:#065f46"><strong>${escapeHtml(this.tr("一会动手怎么修：", "How you'll fix it: "))}</strong>${escapeHtml(t(wk.howToFix, lang))}</div>
+              <div class="term-grid" style="margin-top:6px">${termsHtml}</div>
+            </div>
+            <div>
+              ${renderInteractiveFigureSvg(fig, lang)}
+              <div class="muted" style="margin-top:4px">${escapeHtml(lang === "zh" ? fig.captionZh : fig.captionEn)}</div>
+            </div>
+          </div>
+          ${codePreview}
+          <div class="takeaway-bar">💡 ${escapeHtml(t(lesson.takeaway, lang))}</div>
+          <div class="top-actions" style="justify-content:flex-end">
+            <button class="btn emerald" style="padding:9px 18px;font-size:0.86rem" data-action="finish-lesson">✓ ${escapeHtml(this.tr("学明白了，启动轨道动手演练 →", "Got It — Launch Hands-On Lab →"))}</button>
+          </div>
+        </div>
+        `,
+      );
+      return;
+    }
 
     if (this.modalKind === "audio") {
       const muteLbl = this.save.muted

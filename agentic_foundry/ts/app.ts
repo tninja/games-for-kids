@@ -210,10 +210,10 @@ function renderTopChrome(): void {
   setMarkup(
     byId("progress"),
     [
-      `<span class="pill gold">★ ${zh ? "已上线工位" : "Deployed"} ${empire.deployedCount}/${MISSIONS.length}${empire.quickShipCount ? ` (⚡${empire.quickShipCount})` : ""}</span>`,
-      `<span class="pill teal">🔍 ${zh ? "复盘破案" : "Post-Mortems"} ${world.forensicSolved.length}/${MISSIONS.length}</span>`,
-      `<span class="pill slate">🩺 ${zh ? "架构门诊" : "Clinic"} ${world.triageSolved.length}/${catalog.reviewQuestions.length}</span>`,
-      `<span class="pill slate">📖 ${zh ? "双书覆盖" : "Codex"} ${world.exploredBookKeys.length}/${totalBookItems}</span>`,
+      `<span class="pill gold">★ ${zh ? "已通关" : "Shipped"} ${empire.deployedCount}/${MISSIONS.length}${empire.quickShipCount ? ` (⚡${empire.quickShipCount})` : ""}</span>`,
+      `<span class="pill teal">🔍 ${zh ? "已破案" : "Found Causes"} ${world.forensicSolved.length}/${MISSIONS.length}</span>`,
+      `<span class="pill slate">🩺 ${zh ? "问答练习" : "Q&A Clinic"} ${world.triageSolved.length}/${catalog.reviewQuestions.length}</span>`,
+      `<span class="pill slate">📖 ${zh ? "已读章节" : "Book Topics"} ${world.exploredBookKeys.length}/${totalBookItems}</span>`,
     ].join(""),
   );
 }
@@ -247,29 +247,29 @@ function renderMetricsStrip(
 
   return `<div class="metric-grid">
     <div class="metric-card">
-      <span>${zh ? "交付完成率 Throughput" : "Delivery Completion"}</span>
+      <span>${zh ? "任务完成度" : "Task Done"}</span>
       <strong>${metrics.completionPct}%${fmtDelta(metrics.completionPct, baseline?.completionPct)}</strong>
     </div>
     <div class="metric-card">
-      <span>${zh ? "可靠度 Nines" : "Reliability Nines"}</span>
+      <span>${zh ? "线上稳定度" : "Reliability"}</span>
       <strong>${metrics.reliabilityNines}%${fmtDelta(metrics.reliabilityNines, baseline?.reliabilityNines)}</strong>
     </div>
     <div class="metric-card">
-      <span>${zh ? "Token 成本 ($)" : "Token Spend ($)"}</span>
+      <span>${zh ? "花费 ($)" : "Cost ($)"}</span>
       <strong>$${metrics.tokenCost}${fmtDelta(metrics.tokenCost, baseline?.tokenCost, true)}</strong>
     </div>
     <div class="metric-card">
-      <span>${zh ? "人类心力 WIP" : "Human WIP Load"}</span>
+      <span>${zh ? "人的精力占用" : "Mental Load"}</span>
       <strong>${metrics.maestroWip}%${fmtDelta(metrics.maestroWip, baseline?.maestroWip, true)}</strong>
     </div>
     <div class="metric-card">
-      <span>${zh ? "架构理解盈余" : "Comprehension"}</span>
+      <span>${zh ? "团队理解度" : "Code Understanding"}</span>
       <strong>${metrics.comprehensionSurplus}%${fmtDelta(metrics.comprehensionSurplus, baseline?.comprehensionSurplus)}</strong>
     </div>
     ${
       metrics.cfrPercent !== undefined
         ? `<div class="metric-card">
-            <span>${zh ? "DORA 变更失败率 CFR" : "DORA Change Failure Rate"}</span>
+            <span>${zh ? "上线出错率" : "Deploy Failure Rate"}</span>
             <strong>${metrics.cfrPercent}%</strong>
           </div>`
         : ""
@@ -309,7 +309,7 @@ function renderReplayTimeline(run: SimulationRun): string {
     ${
       cur
         ? `<div class="active-frame-detail sev-${cur.severity}">
-            <strong>[${zh ? "追踪帧" : "Trace"} ${cur.step}/${run.frames.length}] ${esc(T(cur.title))}</strong>
+            <strong>[${zh ? "第" : "Step"} ${cur.step}/${run.frames.length}${zh ? "步" : ""}] ${esc(T(cur.title))}</strong>
             <p>${esc(T(cur.detail))}</p>
           </div>`
         : ""
@@ -384,13 +384,13 @@ function renderFoundryHallView(): string {
           ${empire.weakStations
             .map(
               (id) =>
-                `<button data-action="jump-mission-${id}" class="warn-btn">${zh ? "立即返修" : "Refactor"} ${id.toUpperCase()}</button>`,
+                `<button data-action="jump-mission-${id}" class="warn-btn">${zh ? "回去修" : "Fix"} ${id.toUpperCase()}</button>`,
             )
             .join("")}
         </div>
       </div>`
     : `<div class="empire-banner">
-        <strong>${zh ? `第 ${empire.era} 阶软件工厂状态（点击上方画布侧翼或下方卡片直达关卡）` : `Era ${empire.era} Software Factory (Click canvas wings or station cards to jump)`}</strong>
+        <strong>${zh ? `当前进度：第 ${empire.era} 阶段（点上面画布或下面卡片即可开始）` : `Stage ${empire.era} Progress (Click the canvas above or any level below)`}</strong>
         <p>${esc(T(empire.headline))}</p>
       </div>`;
 
@@ -408,17 +408,17 @@ function renderFoundryHallView(): string {
         else if (deployed) statusCls = "station-done";
         else if (solved) statusCls = "station-solved";
 
-        let actionLabel = zh ? "复盘事故并配置挽具 ->" : "Post-Mortem & Harness ->";
-        if (isWeak) actionLabel = zh ? "⚠ 立即返修消除债务 ->" : "⚠ Refactor Debt ->";
-        else if (deployed) actionLabel = zh ? "进入调优 / 复盘 ->" : "Tune Station ->";
+        let actionLabel = zh ? "进入这一关 ->" : "Play This Level ->";
+        if (isWeak) actionLabel = zh ? "⚠ 回去修好隐患 ->" : "⚠ Fix Tech Debt ->";
+        else if (deployed) actionLabel = zh ? "再玩一次 / 调配置 ->" : "Replay / Tune ->";
 
         return `<article class="station-card ${statusCls}">
           <div class="station-top">
             <span class="station-order">#${String(m.order).padStart(2, "0")} · ${m.taskScale.toUpperCase()}</span>
             <div class="station-badges">
-              ${solved ? `<span class="mini-badge teal">${zh ? "已破案" : "Solved"}</span>` : ""}
-              ${deployed && mode === "certified" && !isWeak ? `<span class="mini-badge gold">${zh ? "黄金认证" : "Certified"}</span>` : ""}
-              ${deployed && mode === "quick" ? `<span class="mini-badge red">${zh ? "抢跑含债" : "Quick-Ship"}</span>` : ""}
+              ${solved ? `<span class="mini-badge teal">${zh ? "已找原因" : "Solved"}</span>` : ""}
+              ${deployed && mode === "certified" && !isWeak ? `<span class="mini-badge gold">${zh ? "稳妥上线" : "Clean"}</span>` : ""}
+              ${deployed && mode === "quick" ? `<span class="mini-badge red">${zh ? "凑合上线" : "Quick-Ship"}</span>` : ""}
             </div>
           </div>
           <h4>${esc(T(m.title))}</h4>
@@ -491,8 +491,8 @@ function renderSlotControls(
             isLocked
               ? `<div class="slot-lock-banner">🔒 ${
                   zh
-                    ? "请先在上方「第一幕 · 真实故障复盘」点击真正的事故根因帧，即可解封本关核心挽具插槽！"
-                    : "Pinpoint the root-cause frame in Stage 1 Post-Mortem above to unlock this core engineering slot!"
+                    ? "先在上面第 1 步点出真正导致翻车的原因，这一项就会解锁让你修改。"
+                    : "Pick the real root cause in Step 1 above to unlock this setting."
                 }</div>`
               : ""
           }
@@ -545,8 +545,8 @@ function renderWorkbenchView(mission: MissionSpec): string {
   const currentFig = featuredFigs.find((f) => f[0] === activeFigId) ?? featuredFigs[0];
 
   const criteriaText = zh
-    ? `黄金认证硬指标（常规 + 压力波双过）：完成率 ≥ ${mission.criteria.minCompletion}% · 可靠度 ≥ ${mission.criteria.minReliability}% · Token 成本 ≤ $${mission.criteria.maxTokenCost} · 人类 WIP ≤ ${mission.criteria.maxWip}% · 理解度 ≥ ${mission.criteria.minComprehension}% · 0 失守`
-    : `Certified Bar (Normal + Stress Wave): Completion >= ${mission.criteria.minCompletion}% · Reliability >= ${mission.criteria.minReliability}% · Token <= $${mission.criteria.maxTokenCost} · WIP <= ${mission.criteria.maxWip}% · Comp >= ${mission.criteria.minComprehension}% · 0 Breaches`;
+    ? `过关标准（常规场景 + 压力测试都要通过）：完成度 ≥ ${mission.criteria.minCompletion}% · 稳定度 ≥ ${mission.criteria.minReliability}% · 花费 ≤ $${mission.criteria.maxTokenCost} · 精力占用 ≤ ${mission.criteria.maxWip}% · 理解度 ≥ ${mission.criteria.minComprehension}% · 0 个红牌故障`
+    : `Goal (Normal + Hard Case): Done >= ${mission.criteria.minCompletion}% · Reliability >= ${mission.criteria.minReliability}% · Cost <= $${mission.criteria.maxTokenCost} · Load <= ${mission.criteria.maxWip}% · Understanding >= ${mission.criteria.minComprehension}% · 0 Failures`;
 
   const statusBadgeHtml = deployed
     ? `<span class="pill ${deployMode === "quick" ? "slate" : "gold"}">${esc(T(deployMode === "quick" ? UI_TEXT.quickShippedBadge : UI_TEXT.deployedBadge))}</span>`
@@ -554,15 +554,15 @@ function renderWorkbenchView(mission: MissionSpec): string {
 
   const deployGuidance = canCertifyNow
     ? zh
-      ? "复盘根因已确认，且常规与对抗压力双双过检！点击「黄金认证合入」实现零债务部署。"
-      : "Post-mortem verified & both Normal + Stress suites passed! Deploy Certified Harness at zero debt."
+      ? "原因找到了，常规和压力测试也都过了！点右边按钮就可以放心上线。"
+      : "Root cause found and both test suites passed! Click the button on the right to ship cleanly."
     : !solved
       ? zh
-        ? "先在第一幕点选正确故障根因帧即可解封核心挽具与黄金认证；若急于求成也可在常规路径跑通时选择「抢跑上线」（将累积三大债务！）。"
-        : "Indict the Stage 1 root-cause frame to unlock the core slot & Certified Deploy—or test Quick-Ship to witness cross-chapter Debt Avalanche!"
+        ? "先在第 1 步点出真正的翻车原因，再调整配置跑过测试；如果常规路径已经能跑，也可以点「先凑合上线」看看埋雷后面会发生什么。"
+        : "Find the root cause in Step 1 and fix the setup to ship cleanly—or try Quick-Ship when the happy path runs to see how shortcuts pile up later."
       : zh
-        ? "当前配置尚未完全通过混沌压力集：可继续调优挽具冲刺零债务认证，或点击「抢跑上线」体验前期图快、后期还技术债的真实演化！"
-        : "Chaos stress suite not yet passed: harden the harness for Certified Rollout, or Quick-Ship now and experience compound technical debt later!";
+        ? "压力测试还没过关：可以照提示再调调配置稳妥上线，或者点「先凑合上线」体验一下贪快埋雷的后果。"
+        : "The hard stress test didn't pass yet: adjust the settings for a clean ship, or click Quick-Ship to see what happens when tech debt piles up.";
 
   return `
     <div class="mission-switcher">${missionTabs}</div>
@@ -580,7 +580,7 @@ function renderWorkbenchView(mission: MissionSpec): string {
       </div>
       <p class="story-hook">${esc(T(mission.storyHook))}</p>
       <div class="essence-callout">
-        <strong>${zh ? "方法论核心：" : "Methodology Principle:"}</strong> ${esc(T(mission.engineeringEssence))}
+        <strong>${zh ? "核心经验：" : "Key Takeaway:"}</strong> ${esc(T(mission.engineeringEssence))}
         <div class="book-links-row">
           <span>📘 ${esc(T(mission.book1Refs))}</span>
           <span>📙 ${esc(T(mission.book2Refs))}</span>
@@ -592,7 +592,7 @@ function renderWorkbenchView(mission: MissionSpec): string {
       <h3>${esc(T(UI_TEXT.stage1Title))}</h3>
       <div class="artifact-box quality-fragile">
         <div class="artifact-head">
-          <strong>📄 ${zh ? "真实事故现场工件（Incident Artifact）" : "Real Production Incident Artifact"}</strong>
+          <strong>📄 ${zh ? "出事时的代码 / 日志" : "What Happened in the Code / Logs"}</strong>
           <span class="artifact-path">${esc(mission.incidentArtifact.filePath)}</span>
         </div>
         <p class="artifact-caption">${esc(T(mission.incidentArtifact.caption))}</p>
@@ -606,7 +606,7 @@ function renderWorkbenchView(mission: MissionSpec): string {
       <div class="stage-head-row">
         <h3>${esc(T(UI_TEXT.stage2Title))}</h3>
         <span class="slot-count-pill">
-          ${zh ? `开放 ${mission.unlockedSlots.length} / ${ALL_SLOTS.length} 层挽具` : `${mission.unlockedSlots.length} / ${ALL_SLOTS.length} Harness Layers`}
+          ${zh ? `当前开放 ${mission.unlockedSlots.length} / ${ALL_SLOTS.length} 个配置项` : `${mission.unlockedSlots.length} / ${ALL_SLOTS.length} Controls Active`}
         </span>
       </div>
       ${mission.unlockedSlots.length < ALL_SLOTS.length ? `<p class="progressive-note">${esc(T(UI_TEXT.lockedSlotHint))}</p>` : ""}
@@ -614,7 +614,7 @@ function renderWorkbenchView(mission: MissionSpec): string {
 
       <div class="chaos-action-bar">
         <div class="chaos-info">
-          <strong>⚡ ${zh ? "本关生产压力波：" : "Production Stress Vector:"} ${esc(T(CHAOS_META[mission.targetChaos].title))}</strong>
+          <strong>⚡ ${zh ? "本关压力考验：" : "Hard Test Case:"} ${esc(T(CHAOS_META[mission.targetChaos].title))}</strong>
           <span>${esc(T(CHAOS_META[mission.targetChaos].desc))}</span>
         </div>
         <div class="btn-row">
@@ -627,7 +627,7 @@ function renderWorkbenchView(mission: MissionSpec): string {
       <p class="criteria-bar">${esc(criteriaText)}</p>
       ${
         !qualification.qualified
-          ? `<div class="coach-hint">💡 <strong>${zh ? "工程架构提示：" : "Engineering Hint:"}</strong> ${esc(T(mission.recommendedHint))}</div>`
+          ? `<div class="coach-hint">💡 <strong>${zh ? "小提示：" : "Hint:"}</strong> ${esc(T(mission.recommendedHint))}</div>`
           : ""
       }
     </section>
@@ -665,7 +665,7 @@ function renderWorkbenchView(mission: MissionSpec): string {
       currentFig
         ? `<section class="stage-panel">
             <div class="stage-head-row">
-              <h3>📐 ${zh ? "本关原书核心原理交互图解（拖动滑块实时演练）" : "Interactive Book Figure Blueprints (Drag Slider)"}</h3>
+              <h3>📐 ${zh ? "原书重点图解（拖动滑块看看变化）" : "Interactive Book Diagrams (Drag the Slider)"}</h3>
               <div class="btn-row">
                 ${featuredFigs
                   .map(
@@ -701,28 +701,28 @@ function renderSandboxView(): string {
 
   return `
     <section class="mission-hero">
-      <h2>${zh ? "全解锁架构自由沙盒（12 层工程挽具 × 8 种生产压力波）" : "Full Harness Sandbox (All 12 Engineering Layers × 8 Production Stress Vectors)"}</h2>
+      <h2>${zh ? "自由沙盒：一次试遍全部 12 项配置和 8 种故障场景" : "Sandbox: Mix All 12 Settings & 8 Failure Scenarios Freely"}</h2>
       <p class="story-hook">
         ${
           zh
-            ? "左侧实时常驻动画回路、五维指标与动态生成的 AGENTS.md / Hook 配置；右侧自由混搭全部 12 层工程策略，直观观察反事实因果权衡。"
-            : "Left dock pins live circuit animation, 5-metric telemetry, and generated config artifacts while you freely experiment across all 12 harness layers."
+            ? "左边实时显示流程动画、各项指标和对应配置文件；右边可以随便搭配所有开关，亲眼看看改一项配置会带来什么后果。"
+            : "The left side shows the live animation, metrics, and generated config files while you freely experiment with every setting on the right."
         }
       </p>
       <div class="btn-row">
-        <button data-action="sandbox-preset-broken" class="subtle">${zh ? "载入裸奔 Vibe 配置" : "Load Raw Vibe Preset"}</button>
-        <button data-action="sandbox-preset-maestro" class="secondary">${zh ? "载入交响大师参考配置" : "Load Maestro Reference Preset"}</button>
-        <button data-action="sandbox-ignite" class="chaos-btn">⚡ ${zh ? "立即压力测试！" : "Ignite Stress Test!"}</button>
+        <button data-action="sandbox-preset-broken" class="subtle">${zh ? "试试最粗糙的盲跑配置" : "Try Raw Vibe Setup"}</button>
+        <button data-action="sandbox-preset-maestro" class="secondary">${zh ? "试试全套最佳实践" : "Try Full Best-Practice Setup"}</button>
+        <button data-action="sandbox-ignite" class="chaos-btn">⚡ ${zh ? "跑一遍看看结果！" : "Run Simulation!"}</button>
       </div>
     </section>
 
     <section class="stage-panel">
-      <h3>1 · ${zh ? "选择注入的生产压力 / 攻击向量" : "Select Production Stress / Attack Vector"}</h3>
+      <h3>1 · ${zh ? "挑一个想测试的故障场景" : "Pick a Scenario to Test"}</h3>
       <div class="slots-grid">${chaosButtons}</div>
     </section>
 
     <section class="stage-panel">
-      <h3>2 · ${zh ? "调配全部 12 层智能体工程挽具" : "Configure All 12 Agentic Engineering Layers"}</h3>
+      <h3>2 · ${zh ? "调整全部 12 项开发配置" : "Adjust All 12 Settings"}</h3>
       ${renderSlotControls(ALL_SLOTS, sandboxConfig, "sandbox")}
     </section>
   `;
@@ -829,8 +829,8 @@ function renderCodexView(): string {
     const clinicPanel = activeQ
       ? `<div class="clinic-panel">
           <div class="stage-head-row">
-            <strong>🩺 ${zh ? "首席架构师门诊处方台（从 69 道原书诊断案例实战开方）" : "Principal Architect Triage Clinic (69 Ch12 Diagnostic Cases)"}</strong>
-            <span class="pill teal">${zh ? "已治愈" : "Resolved"} ${world.triageSolved.length} / ${catalog.reviewQuestions.length}</span>
+            <strong>🩺 ${zh ? "实战诊断问答（共 69 道原书自测题，选出最对症的做法）" : "Engineering Q&A Practice (69 Book Review Questions)"}</strong>
+            <span class="pill teal">${zh ? "已答对" : "Solved"} ${world.triageSolved.length} / ${catalog.reviewQuestions.length}</span>
           </div>
           <p><b>[${activeQ[1].toUpperCase()} Q${activeQ[2]}]</b> ${esc(zh ? activeQ[4] : activeQ[3])}<br/><small>${esc(zh ? activeQ[3] : activeQ[4])}</small></p>
           <div class="clinic-options">
@@ -863,7 +863,7 @@ function renderCodexView(): string {
               </div>
               <div class="codex-actions">
                 ${cured ? `<span class="mini-badge teal">✓</span>` : ""}
-                <button data-action="clinic-pick-${qId}" class="subtle">${zh ? "接诊开方" : "Triage"}</button>
+                <button data-action="clinic-pick-${qId}" class="subtle">${zh ? "练这一题" : "Practice"}</button>
                 <button data-action="jump-mission-${mId}" class="secondary">${mId.toUpperCase()}</button>
               </div>
             </div>`;
@@ -918,10 +918,10 @@ function renderCodexView(): string {
             📙 Merced (${catalog.book2.length})
           </button>
           <button data-action="codex-sub-figures" class="mini-tab ${codexTab === "figures" ? "active" : ""}">
-            📐 ${zh ? "双书交互图谱" : "Interactive Figs"} (${catalog.figures.length})
+            📐 ${zh ? "全部 55 张交互图" : "All 55 Diagrams"} (${catalog.figures.length})
           </button>
           <button data-action="codex-sub-questions" class="mini-tab ${codexTab === "questions" ? "active" : ""}">
-            🩺 ${zh ? "Ch12 架构门诊" : "Ch12 Clinic"} (${catalog.reviewQuestions.length})
+            🩺 ${zh ? "69 道问答练习" : "69 Review Q&As"} (${catalog.reviewQuestions.length})
           </button>
         </div>
         <input
@@ -1209,8 +1209,8 @@ function handleAction(action: string): void {
     markBookExploredForMission(m.id);
     world.empireTicks += 1;
     deployNotice = [
-      `⚡ Station ${m.id.toUpperCase()} Quick-Shipped! Watch your Software Factory CFR & Three Debts as scale grows.`,
-      `⚡ 工位 ${m.id.toUpperCase()} 已抢跑上线！随着产线规模扩大，请留意总览页 DORA 变更失败率与三大债务雪崩警报。`,
+      `⚡ ${m.id.toUpperCase()} quick-shipped! Check the Overview tab as you progress to see how shortcuts add up.`,
+      `⚡ ${m.id.toUpperCase()} 已凑合上线！多过几关后再回「关卡总览」看看前面埋的雷会带来什么影响。`,
     ];
     sound.play("chaos_breach");
     void persistWorld();
@@ -1230,8 +1230,8 @@ function handleAction(action: string): void {
     markBookExploredForMission(m.id);
     world.empireTicks += 1;
     deployNotice = [
-      `★ Station ${m.id.toUpperCase()} Certified & Deployed at Zero Debt!`,
-      `★ 工位 ${m.id.toUpperCase()} 已通过黄金认证，零债务正式合入软件工厂主干！`,
+      `★ ${m.id.toUpperCase()} shipped cleanly! Ready for the next level.`,
+      `★ ${m.id.toUpperCase()} 已稳妥上线！可以放心去玩下一关了。`,
     ];
     sound.play("deploy_fanfare");
     void persistWorld();
@@ -1372,8 +1372,8 @@ function handleAction(action: string): void {
       clinicFeedback = {
         ok: true,
         text: [
-          `✓ Exact prescription for ${row[1].toUpperCase()} Q${row[2]}! You can also run its live harness lab in ${row[5].toUpperCase()}.`,
-          `✓ 精准开方（${row[1].toUpperCase()} Q${row[2]}）！可点击右侧 ${row[5].toUpperCase()} 按钮进入对应实战沙盒亲手验证。`,
+          `✓ Spot on for ${row[1].toUpperCase()} Q${row[2]}! Click ${row[5].toUpperCase()} if you want to try this hands-on in the workshop.`,
+          `✓ 答对了（${row[1].toUpperCase()} 第 ${row[2]} 题）！如果想亲手演练，点旁边的 ${row[5].toUpperCase()} 就能直接进对应关卡。`,
         ],
       };
       sound.play("forensic_solved");
@@ -1382,8 +1382,8 @@ function handleAction(action: string): void {
       clinicFeedback = {
         ok: false,
         text: [
-          `✗ Not the primary bottleneck for this chapter. Hint: look at "${targetMeta?.label[0] ?? expected}".`,
-          `✗ 尚未切中本题主根因。提示：请重点审视「${targetMeta?.label[1] ?? expected}」这一工程层。`,
+          `✗ Not quite the main fix here. Hint: try "${targetMeta?.label[0] ?? expected}".`,
+          `✗ 这道题的核心解法不太是这个。提示：看看「${targetMeta?.label[1] ?? expected}」。`,
         ],
       };
       sound.play("chaos_breach");

@@ -6807,552 +6807,552 @@
       "b2_q_01_1",
       "ch01",
       1,
-      "Farley's two foundations under non-deterministic generators",
-      "非确定性生成下的现代软件工程双基石（持续学习与管理复杂度）",
+      "Why do fast feedback and clean structure matter MORE when AI writes the code?",
+      "为什么 AI 写代码时，快速反馈和清晰结构反而比以前更重要？",
       "m01"
     ],
     [
       "b2_q_01_2",
       "ch01",
       2,
-      "The Amplifier Thesis: why strong vs. weak team gaps widen",
-      "放大器效应：为何强弱工程团队在引入智能体后差距反而拉大",
+      "Why does AI widen the gap between strong teams and weak teams?",
+      "为什么用上同一个 AI，强团队和弱团队的差距反而越拉越大？",
       "m01"
     ],
     [
       "b2_q_01_3",
       "ch01",
       3,
-      "Four compounding enterprise failures of Vibe Coding",
-      "Vibe Coding 在企业级规模下复利崩塌的四重失效机制",
+      "Why does blind Vibe Coding fall apart once a project gets real users?",
+      "为什么不看代码、不跑测试的 Vibe Coding 一到真实项目就会崩？",
       "m01"
     ],
     [
       "b2_q_01_4",
       "ch01",
       4,
-      "How the 70% Problem manifests in production maintenance",
-      "70% 撞墙难题：为何前 70% 神速演示而后 30% 陷入泥潭",
+      "What is the 70% Problem—why is the last 30% so much harder?",
+      "什么是「70% 难题」——为什么前 70% 飞快，后 30% 却修不完？",
       "m01"
     ],
     [
       "b2_q_01_5",
       "ch01",
       5,
-      "Knowledge shift: engineering judgment as the scarce bottleneck",
-      "知识重心转移：语法廉价化后为何架构判断力成为稀缺瓶颈",
+      "Now that typing syntax is cheap, what skill becomes the real bottleneck?",
+      "现在让 AI 敲语法很便宜了，工程师最值钱的能力变成了什么？",
       "m01"
     ],
     [
       "b2_q_01_6",
       "ch01",
       6,
-      "Coach vs. Player & Theory of Constraints: 10x value over volume",
-      "教练角色与约束理论：追求 10 倍交付价值而非 10 倍代码堆积",
+      "Why is shipping 10x more code NOT the same as delivering 10x more value?",
+      "为什么 AI 产出 10 倍代码量，不等于创造了 10 倍业务价值？",
       "m01"
     ],
     [
       "b2_q_02_1",
       "ch02",
       1,
-      "Agent as control program wrapping a stateless LLM",
-      "智能体本质：外围控制程序与有状态循环包裹无状态模型",
+      "Why is an AI agent really the control loop around the model, not just the LLM?",
+      "为什么说智能体（Agent）本质是外层的控制程序，而不只是大模型本身？",
       "m03"
     ],
     [
       "b2_q_02_2",
       "ch02",
       2,
-      "Control-theory feedback loop tuning external state",
-      "控制论反馈环：用外部环境真实误差信号校准下一轮推理",
+      "What is the feedback loop actually adjusting on every iteration?",
+      "智能体每跑一轮循环，外层反馈机制到底在纠正什么？",
       "m03"
     ],
     [
       "b2_q_02_3",
       "ch02",
       3,
-      "Environmental closure through deterministic tool execution",
-      "工具调用的环境闭包：跨越文本预测边界读写外部世界",
+      "How do tools like bash and git let an agent interact with reality?",
+      "给 AI 加上 bash、git 和文件读写工具，本质上改变了什么？",
       "m03"
     ],
     [
       "b2_q_02_4",
       "ch02",
       4,
-      "Calibrating the Elastic Loop between micro and macro delegation",
-      "弹性闭环校准：依据爆炸半径与清晰度切换紧控制与松委托",
+      "How do you decide whether to watch an agent closely or give it more freedom?",
+      "什么时候该步步紧盯 AI，什么时候可以多放点权让它自己跑？",
       "m03"
     ],
     [
       "b2_q_02_5",
       "ch02",
       5,
-      "Why iterative closed loops beat fragile zero-shot pipelines",
-      "为何带检定的多轮闭环远胜单次零样本生成流水线",
+      "Why does a small iterative loop beat trying to nail everything in one prompt?",
+      "为什么小步迭代、边写边测，远比写一段超长 Prompt 一把出活靠谱？",
       "m03"
     ],
     [
       "b2_q_03_1",
       "ch03",
       1,
-      "Attention dilution & needle-in-a-haystack reasoning decay",
-      "大海捞针注意力稀释：全库塞入上下文导致推理退化的机理",
+      "Why does pasting the entire repo into one prompt make the AI perform worse?",
+      "为什么把整个仓库全塞进聊天窗口，反而会让 AI 变笨、漏看重点？",
       "m04"
     ],
     [
       "b2_q_03_2",
       "ch03",
       2,
-      "How ADRs steer design intent while Schemas enforce structure",
-      "ADR 引导架构演进方向与 Schema 强约束数据结构的互补分工",
+      "How do architecture notes (ADRs) and strict Schemas complement each other?",
+      "架构说明（ADR）和数据结构（Schema）在引导 AI 时分别管什么？",
       "m04"
     ],
     [
       "b2_q_03_3",
       "ch03",
       3,
-      "Context Starvation: hallucinated assumptions & wasted token loops",
-      "上下文饥饿极：关键背景缺失引发的幻觉猜测与 Token 空耗",
+      "What goes wrong when you give an agent too little project context?",
+      "如果啥背景资料都不给 AI，会发生什么？为什么还更费钱？",
       "m04"
     ],
     [
       "b2_q_03_4",
       "ch03",
       4,
-      "Yes-Man Context Poisoning & sycophantic drift",
-      "讨好型上下文污染：错误前提持续毒化后续多轮推理",
+      "How can an overly agreeable AI poison its own chat history over time?",
+      "为什么顺着错误前提往下聊的 AI，会把后面的对话越带越偏？",
       "m04"
     ],
     [
       "b2_q_03_5",
       "ch03",
       5,
-      "Agentic targeted search vs. naive RAG chunking in codebases",
-      "仓库级定向符号搜索相比盲目向量切片检索的精准度优势",
+      "Why is targeted code search better than dumping blind vector chunks?",
+      "在大仓库里，为什么按符号定向搜索比盲目切块做向量检索更准？",
       "m04"
     ],
     [
       "b2_q_03_6",
       "ch03",
       6,
-      "Subagent context isolation: keeping the parent window clean",
-      "子代理上下文物理隔离：把海量探索噪音挡在主会话之外",
+      "How does delegating messy research to a subagent protect your main chat?",
+      "派一个独立子代理去翻日志查代码，怎么保护主对话不被塞爆？",
       "m04"
     ],
     [
       "b2_q_04_1",
       "ch04",
       1,
-      "Why natural-language wishes branch into ambiguous implementations",
-      "为何纯自然语言愿望会扇出不可控的歧义实现分支",
+      "Why does a casual one-sentence prompt lead to so many wrong guesses?",
+      "为什么一句随口的自然语言需求，会让 AI 分叉出那么多错误实现？",
       "m05"
     ],
     [
       "b2_q_04_2",
       "ch04",
       2,
-      "Human role across Plan, Build, and Verify phases",
-      "规划—构建—验证三阶段中人类与智能体的职责分野",
+      "How does your job differ across the Plan, Build, and Verify phases?",
+      "在「规划—构建—验证」三个阶段里，工程师的重点分别是什么？",
       "m05"
     ],
     [
       "b2_q_04_3",
       "ch04",
       3,
-      "Spec-Driven Development: shifting effort upstream to intent",
-      "规范驱动开发（SDD）：将工程精力前移至可检定的精确契约",
+      "Why does writing a clear spec upfront save so much time later?",
+      "为什么动工前先花几分钟把需求契约写清楚，比写完返工省得多？",
       "m05"
     ],
     [
       "b2_q_04_4",
       "ch04",
       4,
-      "How JSON/OpenAPI Schemas mechanically prune hallucination space",
-      "OpenAPI 与类型 Schema 从机械层面裁剪模型幻觉输出空间",
+      "How do JSON or OpenAPI schemas stop an agent from inventing fields?",
+      "OpenAPI 和 JSON Schema 是怎么挡住 AI 乱编字段的？",
       "m05"
     ],
     [
       "b2_q_04_5",
       "ch04",
       5,
-      "Behavioral invariants beyond structural endpoint schemas",
-      "超越接口形状：用业务不变量补齐结构化 Schema 的语义盲区",
+      "What important rules can a structural schema NOT catch on its own?",
+      "光有接口字段定义（Schema）还不够，哪些业务规则它管不住？",
       "m05"
     ],
     [
       "b2_q_04_6",
       "ch04",
       6,
-      "Why manual eyeball verification collapses at agent speed",
-      "为何人眼手工点测在机器生成速度下必然失守",
+      "Why can't manual clicking and eyeballing keep up with AI coding speed?",
+      "为什么 AI 写得这么快，光靠人肉点页面验收根本兜不住？",
       "m05"
     ],
     [
       "b2_q_05_1",
       "ch05",
       1,
-      "The Velocity Trap: unverified speed as accelerated entropy",
-      "速度陷阱：没有闭环验证的高产能只是加速系统腐化熵增",
+      "What is the Velocity Trap—how can coding faster actually slow a team down?",
+      "什么是「速度陷阱」——为什么写代码越快，团队交付反而越慢？",
       "m06"
     ],
     [
       "b2_q_05_2",
       "ch05",
       2,
-      "The March of Nines: exponential cost from 90% demo to 99.9% prod",
-      "九之行军：从九成可用演示迈向生产级高可靠的成本跃迁",
+      "What is the March of Nines—why is going from 90% to 99.9% so expensive?",
+      "为什么做一个 90% 能用的 Demo 很简单，做到 99.9% 稳定上线却贵得多？",
       "m06"
     ],
     [
       "b2_q_05_3",
       "ch05",
       3,
-      "AI-TDD ownership: human writes RED intent, agent drives GREEN",
-      "AI-TDD 铁律：人类执掌红灯意图测试，智能体驱动绿灯实现",
+      "In AI-TDD, why should the human write the failing test first?",
+      "在 AI-TDD 里，为什么要先由人写一个失败的测试，再让 AI 写代码？",
       "m06"
     ],
     [
       "b2_q_05_4",
       "ch05",
       4,
-      "Strict static types as millisecond-latency inner-loop rails",
-      "严格静态类型系统：毫秒级内环防呆护栏",
+      "Why does a strict type system give AI such fast, helpful feedback?",
+      "为什么像 TypeScript 这样的严格类型检查，对 AI 改错特别管用？",
       "m06"
     ],
     [
       "b2_q_05_5",
       "ch05",
       5,
-      "Ordering verification loops from fastest local check to full CI",
-      "按延迟由快到慢编排验证环（类型/Linter -> 单测 -> 集成 CI）",
+      "In what order should you run checks from fastest to slowest?",
+      "类型检查、单元测试和完整 CI，应该按什么快慢顺序来跑？",
       "m06"
     ],
     [
       "b2_q_05_6",
       "ch05",
       6,
-      "Splitting automated review checks by specialized concern",
-      "按安全、架构、性能拆分专用自动审查环以提升信噪比",
+      "Why is splitting automated review into focused checks better than one giant prompt?",
+      "为什么把自动代码审查拆成安全、性能、规范几个小检查效果更好？",
       "m06"
     ],
     [
       "b2_q_05_7",
       "ch05",
       7,
-      "Acceptance verification: proving real product behavior end-to-end",
-      "端到端验收检定：证明真实产品可用而非仅单元测试自嗨",
+      "What does an end-to-end acceptance test prove that unit tests can miss?",
+      "端到端真实运行验收，能测出哪些单元测试测不出来的问题？",
       "m06"
     ],
     [
       "b2_q_06_1",
       "ch06",
       1,
-      "Client Harness (agent OS) vs. Project Harness (repo rails)",
-      "客户端挽具（智能体 OS）与项目挽具（仓库专属护栏）的边界",
+      "What is the difference between the agent tool itself and your project's own setup?",
+      "AI 客户端工具本身，和你为自己仓库搭建的项目规矩/脚本（Project Harness）有啥区别？",
       "m07"
     ],
     [
       "b2_q_06_2",
       "ch06",
       2,
-      "Grouping the 6 harness parts into Know, Do, and Verify",
-      "将项目挽具六大组件归纳为认知（Know）、执行（Do）与检定（Verify）",
+      "How do rules, tools, skills, and hooks group into Know, Do, and Verify?",
+      "项目里的规则、文档、工具、技能和钩子，怎么分成「懂背景、能干活、会检查」三块？",
       "m07"
     ],
     [
       "b2_q_06_3",
       "ch06",
       3,
-      "Working On the Loop: overcoming human approval bottlenecks",
-      "环上监护（On the Loop）：打破步步人工点确认的物理吞吐瓶颈",
+      "How does supervising 'On the Loop' beat clicking approve on every line?",
+      "为什么靠自动化护栏监护（On the Loop），比每改一行都人点同意高效得多？",
       "m07"
     ],
     [
       "b2_q_06_4",
       "ch06",
       4,
-      "Packaging repeatable multi-step workflows into reusable Skills",
-      "将资深工程师的标准多步排障与迁移流程封装为可复用技能",
+      "When should you turn a checklist you repeat by hand into a reusable Skill?",
+      "什么时候该把平时手工重复做的流程（比如查数据库迁移）打包成 Skill？",
       "m07"
     ],
     [
       "b2_q_06_5",
       "ch06",
       5,
-      "Why prose rules fail without deterministic hook enforcement",
-      "为何缺少确定性钩子（Hooks）兜底的纯文字规则容易被忽略",
+      "Why do plain-text rules get ignored unless backed by a real hook or check?",
+      "为什么只写在文档里的规矩 AI 常忘掉，加上自动钩子（Hook）才真正管用？",
       "m07"
     ],
     [
       "b2_q_06_6",
       "ch06",
       6,
-      "Garbage Collection: cleaning intermediate drift after green runs",
-      "架构垃圾回收（GC）：绿灯合入后持续清理冗余代码与腐烂上下文",
+      "Why do you still need regular code cleanup even when all tests are green?",
+      "就算测试全绿了，为什么还要定期清理 AI 留下的冗余和废弃代码？",
       "m07"
     ],
     [
       "b2_q_06_7",
       "ch06",
       7,
-      "Harnessing brownfield repos incrementally without freezing delivery",
-      "在不冻结业务交付的前提下渐进式为存量仓库加装挽具",
+      "How can a small team start adding AI guardrails to an old codebase gradually?",
+      "小团队怎么在不耽误日常需求的前提下，给老项目一点点加上 AI 护栏？",
       "m07"
     ],
     [
       "b2_q_07_1",
       "ch07",
       1,
-      "Transitioning from AEMM Level 2 Collaborator to Level 3 Manager",
-      "成熟度跃迁：从 L2 系统协作者迈向 L3 多任务智能体管理者",
+      "What changes when you go from pairing with one AI to managing several tasks?",
+      "从跟单个 AI 结对写代码，升级到同时管理多条 AI 任务线，最大的变化是什么？",
       "m02"
     ],
     [
       "b2_q_07_2",
       "ch07",
       2,
-      "Agency vs. Autonomy: building structural verification capacity first",
-      "能动性对比自主权：先筑牢结构化检定承载力再放开自主档位",
+      "Why must your test coverage grow BEFORE you give AI more autonomy?",
+      "为什么必须先把自动检查补强，再逐步放宽 AI 的自主权限？",
       "m02"
     ],
     [
       "b2_q_07_3",
       "ch07",
       3,
-      "AEMM organizational bottlenecks across L1 to L5 Fleet Commander",
-      "AEMM 五级演进中的团队协作瓶颈与舰队总指挥转型",
+      "What team habits usually slow down adopting higher levels of AI autonomy?",
+      "团队想往更高程度的 AI 自动化升级时，最容易卡在哪些习惯上？",
       "m02"
     ],
     [
       "b2_q_07_4",
       "ch07",
       4,
-      "Applying the Elastic Loop matrix to high-risk vs. low-risk zones",
-      "运用弹性闭环矩阵为高危核心账本与低危边缘脚本匹配不同松紧度",
+      "How do you tune check strictness for risky billing code vs. low-risk scripts?",
+      "改核心结算代码和改一个小工具脚本，给 AI 配的检查严格度该怎么区分？",
       "m02"
     ],
     [
       "b2_q_07_5",
       "ch07",
       5,
-      "Pipeline physics over PDF policies: mechanically blocking rogue diffs",
-      "流水线物理铁律胜过 PDF 行政制度：机械拦截越界代码变更",
+      "Why do CI checks work better than team PDF rules for blocking risky edits?",
+      "想阻止 AI 乱改敏感目录，为什么 CI 硬规则永远比团队 PDF 文档管用？",
       "m02"
     ],
     [
       "b2_q_08_1",
       "ch08",
       1,
-      "The Gullible Insider threat model: high privilege + zero skepticism",
-      "“轻信内部学徒”新威胁模型：身怀高权限却对外部文本零防备",
+      "Why is a coding agent best treated as a 'helpful junior who believes everything'?",
+      "为什么做安全防护时，要把高权限 AI 当成「容易轻信别人的实习生」？",
       "m10"
     ],
     [
       "b2_q_08_2",
       "ch08",
       2,
-      "Indirect Prompt Injection: malicious instructions hidden in data",
-      "间接提示词注入：潜伏在外部网页、Issue 或数据中的无声劫持",
+      "How does indirect prompt injection sneak into an agent via normal data?",
+      "黑客怎么把恶意指令藏在普通网页或 Bug 工单里，偷偷劫持 AI？",
       "m10"
     ],
     [
       "b2_q_08_3",
       "ch08",
       3,
-      "Context filters & input sieves: defense-in-depth limits",
-      "上下文输入过滤筛的作用边界与纵深防御必要性",
+      "What does an input filter do—and why isn't it enough all by itself?",
+      "清洗外部输入能防住什么？为什么光靠这一道防线还不够？",
       "m10"
     ],
     [
       "b2_q_08_4",
       "ch08",
       4,
-      "Dependency Hallucination lifecycle & supply-chain squatting",
-      "依赖包幻觉攻击链：模型编造包名遭黑客抢注投毒的全过程",
+      "How do attackers exploit hallucinated package names (dependency squatting)?",
+      "黑客是怎么利用 AI 瞎编的依赖包名抢注投毒的？",
       "m10"
     ],
     [
       "b2_q_08_5",
       "ch08",
       5,
-      "Two context boundary violations: external exfiltration & repo leaks",
-      "两类上下文越界事故：敏感数据外传第三方与密钥/PII 写入仓库",
+      "What are the two main ways an agent accidentally leaks secrets or customer PII?",
+      "用 AI 写代码时，密钥和客户隐私最容易通过哪两种途径泄露出去？",
       "m10"
     ],
     [
       "b2_q_08_6",
       "ch08",
       6,
-      "Why structural sandboxing beats system-prompt 'do not touch' rules",
-      "为何操作系统/容器级结构化沙盒远比系统提示词禁令可靠",
+      "Why is an OS/container sandbox safer than telling AI 'don't touch prod'?",
+      "为什么用沙盒隔离环境，比在提示词里写「千万别动生产库」靠谱得多？",
       "m10"
     ],
     [
       "b2_q_08_7",
       "ch08",
       7,
-      "Pre-commit & CI secret/PII approval gates shifting security left",
-      "利用 Git 钩子与 CI 隐私/密钥审批门实现安全防线左移",
+      "How do pre-commit Git hooks catch leaked API keys before they ever leave your laptop?",
+      "Git 预提交钩子怎么在代码推送前就把误写入的密钥和隐私拦下来？",
       "m10"
     ],
     [
       "b2_q_09_1",
       "ch09",
       1,
-      "Root cause of the AI Code Review Crisis: generation outpaces review",
-      "AI 代码审查洪峰危机根源：机器生成吞吐碾压人眼审阅带宽",
+      "Why are engineering teams suddenly drowning in AI-generated Pull Requests?",
+      "为什么团队用上 AI 之后，反而普遍爆发了 PR 审不过来的危机？",
       "m13"
     ],
     [
       "b2_q_09_2",
       "ch09",
       2,
-      "Shifting review from syntax nitpicking to intent & architecture value",
-      "审查重心升维：机器兜底语法规范，人类聚焦产品意图与架构健康",
+      "How should human code review shift once tools handle syntax and style?",
+      "当格式和基础错都交给自动工具后，人做 Code Review 应该重点看什么？",
       "m13"
     ],
     [
       "b2_q_09_3",
       "ch09",
       3,
-      "Why Lines of Code (LOC) becomes a toxic vanity metric",
-      "为何代码行数（LOC）在智能体时代沦为有害的负向虚荣指标",
+      "Why is 'Lines of Code' a terrible way to measure productivity in the AI era?",
+      "为什么在 AI 时代，拿「写了多少行代码」当 KPI 反而会害了团队？",
       "m13"
     ],
     [
       "b2_q_09_4",
       "ch09",
       4,
-      "Change Failure Rate & MTTR as essential counterweights to speed",
-      "用变更失败率与平均恢复时间（MTTR）制衡盲目的部署频率崇拜",
+      "Why do Change Failure Rate and Recovery Time matter alongside deploy speed?",
+      "看团队发版频率的同时，为什么必须盯着线上出错率和故障恢复时间？",
       "m13"
     ],
     [
       "b2_q_09_5",
       "ch09",
       5,
-      "DORA AI Capabilities Model: clean architecture amplifies gains",
-      "DORA AI 能力模型：整洁低耦合架构如何放大智能体正向收益",
+      "Why does clean, modular architecture make AI help your team much more?",
+      "为什么代码原本就干净解耦的团队，用上 AI 后提效明显更大？",
       "m13"
     ],
     [
       "b2_q_09_6",
       "ch09",
       6,
-      "Ritual Inversion: heavy upfront spec/design, rapid automated build",
-      "敏捷仪式反转：前置契约对齐与后置验收取代冗长编码同步会",
+      "How do daily standups and planning meetings shift when coding gets much faster?",
+      "当写代码变得极快后，团队的规划、设计和验收节奏会发生什么变化？",
       "m13"
     ],
     [
       "b2_q_09_7",
       "ch09",
       7,
-      "Shared mental models across the 4-phase team adoption rollout",
-      "四阶段团队推广：从个人试点到共享规则与全员挽具化",
+      "What are the 4 sensible steps to roll out AI workflows across a whole team?",
+      "从个人尝鲜到全团队稳健推广 AI 编程，哪 4 个阶段最不容易翻车？",
       "m13"
     ],
     [
       "b2_q_09_8",
       "ch09",
       8,
-      "Broken Window Theory: how messy repos teach agents bad patterns",
-      "破窗效应放大：混乱老代码如何诱导智能体复制坏味道",
+      "How does a messy repo ('broken windows') teach AI to write messy code too?",
+      "为什么老代码里的坏味道（破窗效应），会被 AI 迅速放大复制到新代码里？",
       "m13"
     ],
     [
       "b2_q_09_9",
       "ch09",
       9,
-      "AI-aware PR templates: enforcing intent, context & verification receipts",
-      "AI 感知型 PR 模板：强制声明意图背景、生成上下文与验证回执",
+      "What should an AI-friendly PR template ask authors to include?",
+      "一份好用的 AI 时代 PR 模板，应该要求作者写清哪几项关键信息？",
       "m13"
     ],
     [
       "b2_q_10_1",
       "ch10",
       1,
-      "Iron Man Suit analogy: augmenting pilot judgment, not autopilot sleep",
-      "钢铁侠战甲隐喻：放大驾驶员判断力而非闭眼自动驾驶",
+      "How is an AI agent like an Iron Man suit rather than a self-driving nap?",
+      "为什么说 AI 更像增强飞行员的钢铁侠战甲，而不是让你闭眼睡觉的自动驾驶？",
       "m16"
     ],
     [
       "b2_q_10_2",
       "ch10",
       2,
-      "Player to Coach identity shift: designing drills & systems",
-      "从球员到教练的身份蜕变：从亲手射门转向设计战术体系与训练场",
+      "What does shifting from 'player' to 'coach' look like in daily engineering?",
+      "工程师从「亲自上场敲每一行」变成「定战术看录像的教练」，日常工作变在哪？",
       "m16"
     ],
     [
       "b2_q_10_3",
       "ch10",
       3,
-      "Why skipping CS/systems fundamentals is fatal for junior engineers",
-      "为何忽视底层计算机与系统工程基本功会在关键排障时彻底失能",
+      "Why do CS and systems fundamentals still matter—especially for junior devs?",
+      "AI 都会写代码了，为什么扎实的基础功对新人和老手反而更关键？",
       "m16"
     ],
     [
       "b2_q_10_4",
       "ch10",
       4,
-      "Lineage of software abstractions: assembly -> compilers -> harnesses",
-      "软件抽象演进脉络：从编译器到挽具，卸下机械负担守护创造力",
+      "How do harnesses fit into the history from assembly -> compilers -> high-level tools?",
+      "从汇编、编译器到今天的 AI 挽具，软件工程抽象一直在帮你卸掉什么？",
       "m16"
     ],
     [
       "b2_q_10_5",
       "ch10",
       5,
-      "What stays irreducibly human: judgment, taste, architecture & duty",
-      "永远无法外包给机器的四件事：判断力、品味、架构视野与责任",
+      "Which 4 human strengths still matter most when AI writes the boilerplate?",
+      "当样板代码交给 AI 后，工程师身上哪 4 样东西依然最不可替代？",
       "m16"
     ],
     [
       "b2_q_11_1",
       "ch11",
       1,
-      "Harness vs. Software Factory: workstation tool vs. end-to-end line",
-      "项目挽具对比软件工厂：从单工位护栏升级为端到端自动化产线",
+      "How is a full team Software Factory different from a solo project harness?",
+      "个人仓库的 AI 护栏配置，和团队级端到端自动化交付线（Software Factory）有啥不同？",
       "m11"
     ],
     [
       "b2_q_11_2",
       "ch11",
       2,
-      "Fleet Commander (AEMM L5) vs. Factory Operator role evolution",
-      "从舰队指挥官到工厂操作员：设计并治理自运转交付流水线",
+      "What does an engineer focus on when operating a multi-agent delivery line?",
+      "运行多代理交付流水线时，工程师每天的核心精力放在哪？",
       "m11"
     ],
     [
       "b2_q_11_3",
       "ch11",
       3,
-      "Orchestrator, Worker, and Independent Validator role separation",
-      "软件工厂三权分立：编排中枢、专业执行工蜂与独立验证官",
+      "Why split a delivery pipeline into Planner/Orchestrator, Worker, and Validator?",
+      "为什么流水线要把「派活的、干活的、验收的」拆成三个独立角色？",
       "m11"
     ],
     [
       "b2_q_11_4",
       "ch11",
       4,
-      "Red Zones: mandatory human sign-off for auth, billing & prod data",
-      "高危红区（Red Zones）：计费、鉴权与生产迁移的强制人工熔断审批",
+      "What are Red Zones, and which 3 kinds of edits should always need human sign-off?",
+      "什么是代码里的「高危红区」？哪几类改动无论如何都要人签字？",
       "m11"
     ],
     [
       "b2_q_11_5",
       "ch11",
       5,
-      "The Compound Factory: turning every post-mortem into a new gate/skill",
-      "复利进化工厂：将每一次线上故障复盘自动转化为新门禁与新技能",
+      "How does a 'Compound Factory' get stronger every time a bug happens?",
+      "什么是「越用越强的复利工厂」——每次修完线上 Bug 后应该多做哪一步？",
       "m11"
     ],
     [
       "b2_q_11_6",
       "ch11",
       6,
-      "AgentOps governance: runaway loop breakers, tracing & cost caps",
-      "AgentOps 运维治理：全链路可观测性、失控循环熔断与预算封顶",
+      "What day-to-day guardrails (AgentOps) keep automated runs from going off the rails?",
+      "日常运维自动化 AI 流水线（AgentOps），哪几项监控和熔断少不了？",
       "m11"
     ]
   ]

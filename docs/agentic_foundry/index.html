@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d1821" />
-    <title>Agentic Software Foundry | 智能体软件工程铸造坊</title>
+    <title>Agentic Foundry | AI 编程工坊</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css" />
     <script defer src="app.js"></script>
@@ -30,7 +30,7 @@
 
     <div class="status-bar">
       <div id="progress"></div>
-      <span class="kbd-hint">Keys: 1-4 Views · [ / ] Step Trace · Click Canvas Wings/Nodes</span>
+      <span class="kbd-hint">快捷键: 1-4 切页 · [ / ] 看步骤 · 直接点画布跳转</span>
     </div>
 
     <div id="workspaceShell" class="shell-wide">
@@ -61,15 +61,15 @@
 
     <dialog id="saveDialog" class="forge-dialog">
       <div class="dialog-head">
-        <strong>Save Vault &amp; JSON Backup · 本地存档导出与恢复</strong>
+        <strong>Save &amp; Backup · 存档与导出</strong>
         <button type="button" data-action="close-save" class="subtle">Close / 关闭</button>
       </div>
       <p class="progressive-note">
-        Export your Software Factory deployments, solved post-mortems, Architecture Clinic prescriptions, and dual-book progress as JSON, or restore a backup.
+        Save your progress as a JSON file, or load a previous backup anytime. / 把当前通关记录和问答进度导出成 JSON 文件，随时恢复。
       </p>
       <div class="btn-row">
-        <button type="button" data-action="export-save" class="primary">Export JSON Save · 导出存档</button>
-        <button type="button" data-action="import-save" class="secondary">Import JSON Save · 导入恢复</button>
+        <button type="button" data-action="export-save" class="primary">Export JSON · 导出存档</button>
+        <button type="button" data-action="import-save" class="secondary">Import JSON · 导入恢复</button>
       </div>
       <input id="saveUpload" type="file" accept=".json,application/json" hidden />
     </dialog>

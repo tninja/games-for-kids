@@ -17,6 +17,7 @@ export function createDefaultSave(): SaveState {
     musicVolume: 0.3,
     sfxVolume: 0.65,
     muted: false,
+    learnedStages: [],
     progress: {},
   };
 }
@@ -36,6 +37,9 @@ export function parseSaveJson(raw: string): SaveState {
     musicVolume: typeof parsed.musicVolume === "number" ? Math.max(0, Math.min(1, parsed.musicVolume)) : def.musicVolume,
     sfxVolume: typeof parsed.sfxVolume === "number" ? Math.max(0, Math.min(1, parsed.sfxVolume)) : def.sfxVolume,
     muted: Boolean(parsed.muted),
+    learnedStages: Array.isArray(parsed.learnedStages)
+      ? parsed.learnedStages.filter((x): x is string => typeof x === "string")
+      : [],
     progress: parsed.progress && typeof parsed.progress === "object" ? parsed.progress : {},
   };
 }

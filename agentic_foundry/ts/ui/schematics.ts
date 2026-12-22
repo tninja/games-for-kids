@@ -127,7 +127,7 @@ export interface FigureSliderMeta {
 export function getFigureSliderMeta(figId: string, archetype: FigureArchetype): FigureSliderMeta {
   if (figId === "b1_fig_04_1" || figId === "b2_fig_03_1" || archetype === "context") {
     return {
-      label: ["Context Window Saturation (k tokens)", "上下文窗口填充度（k Tokens）"],
+      label: ["How much text you feed AI (k tokens)", "塞给 AI 的背景大小（k Tokens）"],
       unit: "k",
       min: 5,
       max: 180,
@@ -136,8 +136,8 @@ export function getFigureSliderMeta(figId: string, archetype: FigureArchetype): 
   }
   if (figId === "b1_fig_15_1" || figId === "b1_fig_12_1" || figId === "b1_fig_16_1" || archetype === "debt") {
     return {
-      label: ["Concurrent Autonomous Agent Loops (WIP)", "同时运行的并行智能体回路数（WIP）"],
-      unit: " loops",
+      label: ["AI tasks running at the same time", "同时跑的 AI 任务数量"],
+      unit: " tasks",
       min: 1,
       max: 14,
       defaultVal: 3,
@@ -145,7 +145,7 @@ export function getFigureSliderMeta(figId: string, archetype: FigureArchetype): 
   }
   if (figId === "b2_fig_01_2" || figId === "b2_fig_05_1") {
     return {
-      label: ["Target Production Reliability Bar (%)", "目标生产可靠性门槛（九之行军 %）"],
+      label: ["How reliable production needs to be (%)", "线上要求达到的稳定度（%）"],
       unit: "%",
       min: 70,
       max: 99,
@@ -154,7 +154,7 @@ export function getFigureSliderMeta(figId: string, archetype: FigureArchetype): 
   }
   if (figId === "b2_fig_09_2" || figId === "b1_fig_13_1") {
     return {
-      label: ["Automated Harness Verification Coverage (%)", "自动化挽具与对抗审查覆盖率（%）"],
+      label: ["Automated test & review coverage (%)", "自动检查覆盖率（%）"],
       unit: "%",
       min: 10,
       max: 100,
@@ -162,7 +162,7 @@ export function getFigureSliderMeta(figId: string, archetype: FigureArchetype): 
     };
   }
   return {
-    label: ["Verification & Harness Strictness (%)", "挽具约束与检定严格度（%）"],
+    label: ["How strict your automated checks are (%)", "自动检查的严格程度（%）"],
     unit: "%",
     min: 10,
     max: 100,
@@ -200,10 +200,10 @@ export function renderFigureSchematicSvg(
     const zoneColor = tokens < 18 ? "#f0a84b" : tokens <= 65 ? "#49d49d" : "#ef5b4c";
     const zoneText =
       tokens < 18
-        ? L("STARVATION: Hallucinating repo rules", "饥饿极：背景缺失引发幻觉")
+        ? L("TOO LITTLE: AI guesses repo conventions", "太少了：背景不够，AI 只能瞎猜")
         : tokens <= 65
-          ? L("SWEET SPOT: High-signal ADRs + Schemas", "黄金区：高信噪比 ADR + Schema")
-          : L("POLLUTION ROT: ADR lost in the middle!", "污染极：核心铁律淹没在大海捞针中！");
+          ? L("JUST RIGHT: Short rules + ADRs + Schemas", "刚刚好：精简规则 + 设计说明")
+          : L("TOO MUCH: Key rule gets buried in noise!", "塞爆了：关键规矩淹没在噪音里！");
     body = `
       <rect x="88" y="68" width="110" height="132" fill="#462b17" opacity="0.35" />
       <rect x="198" y="68" width="165" height="132" fill="#133d35" opacity="0.42" />
@@ -213,10 +213,10 @@ export function renderFigureSchematicSvg(
       <path d="M 88 134 Q 160 76 260 80 T 460 124 T 650 170" fill="none" stroke="#ffd479" stroke-width="3" />
       <line x1="${px.toFixed(1)}" y1="68" x2="${px.toFixed(1)}" y2="200" stroke="${zoneColor}" stroke-width="2" stroke-dasharray="5 4" />
       <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="8" fill="${zoneColor}" stroke="#fff" stroke-width="2" />
-      <text x="372" y="226" text-anchor="middle" fill="#a8c3d1" font-size="11.5">${esc(L("Input Context Size (5k -> 180k tokens)", "输入上下文体积（5k -> 180k Tokens）"))}</text>
-      <text x="142" y="88" text-anchor="middle" fill="#ffd18b" font-size="10.5" font-weight="700">${esc(L("Starved", "饥饿极"))}</text>
-      <text x="280" y="88" text-anchor="middle" fill="#9ff5d1" font-size="10.5" font-weight="700">${esc(L("Curated ADRs", "策展甜点区"))}</text>
-      <text x="508" y="88" text-anchor="middle" fill="#ffa39b" font-size="10.5" font-weight="700">${esc(L("Context Rot / 40 MCPs", "污染腐烂区"))}</text>
+      <text x="372" y="226" text-anchor="middle" fill="#a8c3d1" font-size="11.5">${esc(L("Prompt Size (5k -> 180k tokens)", "给 AI 的内容大小（5k -> 180k Tokens）"))}</text>
+      <text x="142" y="88" text-anchor="middle" fill="#ffd18b" font-size="10.5" font-weight="700">${esc(L("Too Little", "太少"))}</text>
+      <text x="280" y="88" text-anchor="middle" fill="#9ff5d1" font-size="10.5" font-weight="700">${esc(L("Sweet Spot", "最佳区间"))}</text>
+      <text x="508" y="88" text-anchor="middle" fill="#ffa39b" font-size="10.5" font-weight="700">${esc(L("Overloaded", "塞太满"))}</text>
       <rect x="372" y="102" width="272" height="44" rx="8" fill="#0d1821" stroke="${zoneColor}" stroke-width="1.6" />
       <text x="508" y="121" text-anchor="middle" fill="${zoneColor}" font-size="11.5" font-weight="800">${tokens}k tokens · Recall ${Math.round(recall)}%</text>
       <text x="508" y="138" text-anchor="middle" fill="#dce9f0" font-size="10.5">${esc(zoneText)}</text>`;
@@ -232,12 +232,12 @@ export function renderFigureSchematicSvg(
       <path d="M 96 184 Q 320 176 480 144 T 632 72" fill="none" stroke="#ef5b4c" stroke-width="3.2" />
       <path d="M 96 188 Q 340 168 510 132 T 632 104" fill="none" stroke="#49d49d" stroke-width="2.6" stroke-dasharray="6 4" />
       <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="8" fill="#ffd479" stroke="#fff" stroke-width="2" />
-      <text x="368" y="226" text-anchor="middle" fill="#ffd479" font-size="11.5" font-weight="700">${esc(L("Production Reliability: 70% Demo -> 90% -> 99% -> 99.9%", "生产可靠度攀升：70% 演示 -> 90% -> 99% -> 99.9%（九之行军）"))}</text>
-      <text x="200" y="102" fill="#ff9f96" font-size="11.5" font-weight="700">— ${esc(L("Vibe Coding (Entropy Explosion)", "Vibe Coding（无验证熵增崩塌）"))}</text>
-      <text x="200" y="122" fill="#9ff5d1" font-size="11.5" font-weight="700">-- ${esc(L("AI-TDD + Deterministic Gates", "AI-TDD 红绿闭环 + 确定性门禁"))}</text>
+      <text x="368" y="226" text-anchor="middle" fill="#ffd479" font-size="11.5" font-weight="700">${esc(L("From 70% Demo to 99.9% Production Quality", "从 70% 演示到 99.9% 生产稳定，越往后越吃测试功底"))}</text>
+      <text x="200" y="102" fill="#ff9f96" font-size="11.5" font-weight="700">— ${esc(L("Vibe Coding (Bugs pile up fast)", "靠感觉盲跑（越改 Bug 越多）"))}</text>
+      <text x="200" y="122" fill="#9ff5d1" font-size="11.5" font-weight="700">-- ${esc(L("Test-First + Automated Checks", "测试先行 + 自动化检查"))}</text>
       <rect x="440" y="142" width="188" height="44" rx="8" fill="#11222e" stroke="#ffd479" stroke-width="1.6" />
       <text x="534" y="161" text-anchor="middle" fill="#ffd479" font-size="11.5" font-weight="800">Target: ${pct}% Reliability</text>
-      <text x="534" y="178" text-anchor="middle" fill="#cfe2ec" font-size="10.5">${esc(L(`Verification Load: ${Math.round(effort)}%`, `所需验证工程投入：${Math.round(effort)}%`))}</text>`;
+      <text x="534" y="178" text-anchor="middle" fill="#cfe2ec" font-size="10.5">${esc(L(`Testing Effort: ${Math.round(effort)}%`, `所需测试投入：${Math.round(effort)}%`))}</text>`;
   } else if (figId === "b2_fig_07_1" || figId === "b2_fig_07_2" || figId === "b1_fig_18_1") {
     // Stepped Maturity Ladder (SAE L0-L5 / AEMM L1-L5 / Agency Ladder)
     const rungs =
@@ -282,9 +282,9 @@ export function renderFigureSchematicSvg(
           </g>`;
         })
         .join("") +
-      `<text x="160" y="224" fill="#89c5e0" font-size="11" font-weight="700">■ ${esc(L("Manual Typing", "手敲语法"))}</text>
-       <text x="310" y="224" fill="#ffd479" font-size="11" font-weight="700">■ ${esc(L("Intent / Spec / Architecture", "架构意图与契约设计"))}</text>
-       <text x="515" y="224" fill="#8cf2c8" font-size="11" font-weight="700">■ ${esc(L("Verify / Receipts / Taste", "检定回执与品味裁决"))}</text>`;
+      `<text x="160" y="224" fill="#89c5e0" font-size="11" font-weight="700">■ ${esc(L("Typing Code", "敲代码"))}</text>
+       <text x="310" y="224" fill="#ffd479" font-size="11" font-weight="700">■ ${esc(L("Planning & Specs", "想方案、写需求"))}</text>
+       <text x="515" y="224" fill="#8cf2c8" font-size="11" font-weight="700">■ ${esc(L("Testing & Reviewing", "测试、验收与把关"))}</text>`;
   } else if (figId === "b1_fig_14_1" || archetype === "ratchet") {
     // Brownfield Quality Ratchet (One-Way Teeth Preventing Regression)
     const steps = 6;
@@ -306,7 +306,7 @@ export function renderFigureSchematicSvg(
         return `<circle cx="${x}" cy="${y}" r="8" fill="${lit ? "#ffd479" : "#253946"}" stroke="#49d49d" stroke-width="2" />
           <text x="${x}" y="${y + 24}" text-anchor="middle" fill="#a8c2d0" font-size="10">U${i + 1}</text>`;
       }).join("")}
-      <text x="362" y="224" text-anchor="middle" fill="#ffd479" font-size="11.5" font-weight="700">${esc(L("Brownfield Ratchet: Lock Behavior -> Migrate Complete Unit -> Quality Never Regresses", "存量单向棘轮：特征测试锁死现状 -> 按完整单元迁移 -> 质量只进不退"))}</text>`;
+      <text x="362" y="224" text-anchor="middle" fill="#ffd479" font-size="11.5" font-weight="700">${esc(L("Legacy Ratchet: Lock Behavior -> Upgrade One Module -> Never Slip Back", "老项目翻新：先用测试锁住现状 -> 逐个模块改造 -> 质量只升不降"))}</text>`;
   } else if (figId === "b1_fig_15_1" || figId === "b1_fig_16_1" || archetype === "debt") {
     // Orchestration Tax WIP Ceiling & Three Debts Mutual Spiral
     const loops = Math.max(1, Math.min(14, val));
@@ -324,10 +324,10 @@ export function renderFigureSchematicSvg(
       <path d="M 88 184 Q 200 92 270 86 T 644 166" fill="none" stroke="#49d49d" stroke-width="3" />
       <path d="M 88 80 Q 230 90 360 132 T 644 188" fill="none" stroke="#ef5b4c" stroke-width="3" />
       <line x1="${lx.toFixed(1)}" y1="68" x2="${lx.toFixed(1)}" y2="200" stroke="#fff" stroke-width="2" />
-      <text x="256" y="84" fill="#ffd479" font-size="10.5" font-weight="700">${esc(L("Serial Human WIP Ceiling (~3-4 loops)", "人类串行心智天花板（~3-4 路）"))}</text>
+      <text x="256" y="84" fill="#ffd479" font-size="10.5" font-weight="700">${esc(L("Human Review Limit (~3-4 tasks)", "一个人盯得过来的上限（约 3–4 个任务）"))}</text>
       <rect x="388" y="96" width="250" height="58" rx="8" fill="#0d1821" stroke="${overloaded ? "#ef5b4c" : "#49d49d"}" stroke-width="1.8" />
-      <text x="513" y="117" text-anchor="middle" fill="${overloaded ? "#ff9b91" : "#9ff5d1"}" font-size="11.5" font-weight="800">${loops} Parallel Loops · Comp ${comprehension}%</text>
-      <text x="513" y="136" text-anchor="middle" fill="#dce9f0" font-size="10.5">${esc(overloaded ? L("DEBT SPIRAL: Surrender + Comprehension Collapse", "认知投降！理解债与意图债互激雪崩") : L("SUSTAINABLE: Verified Throughput " + throughput + "%", "健康区间：有效吞吐 " + throughput + "%"))}</text>`;
+      <text x="513" y="117" text-anchor="middle" fill="${overloaded ? "#ff9b91" : "#9ff5d1"}" font-size="11.5" font-weight="800">${loops} Parallel Tasks · Understanding ${comprehension}%</text>
+      <text x="513" y="136" text-anchor="middle" fill="#dce9f0" font-size="10.5">${esc(overloaded ? L("OVERLOADED: Merging code nobody understands", "超载了：光点合入，团队渐渐看不懂代码") : L("HEALTHY PACE: Clean throughput " + throughput + "%", "健康节奏：有效产出 " + throughput + "%"))}</text>`;
   } else if (figId === "b2_fig_09_2" || figId === "b1_fig_13_1" || figId === "b1_fig_13_2") {
     // Balanced DORA 4-Metric Dashboard vs Acceleration Whiplash
     const gateCov = Math.max(10, Math.min(100, val));
@@ -356,14 +356,14 @@ export function renderFigureSchematicSvg(
     // AI-TDD Red-Green-Refactor Ownership Ring
     body = `
       <rect x="54" y="88" width="184" height="96" rx="12" fill="#4c1c20" stroke="#ff6b5b" stroke-width="2.4" />
-      <text x="146" y="118" text-anchor="middle" fill="#ffb3ab" font-weight="800" font-size="13">1. RED (Human Intent)</text>
-      <text x="146" y="144" text-anchor="middle" fill="#f0c8c4" font-size="11">${esc(L("Write failing test first", "人类先写失败断言锁意图"))}</text>
+      <text x="146" y="118" text-anchor="middle" fill="#ffb3ab" font-weight="800" font-size="13">1. RED (You Write Test)</text>
+      <text x="146" y="144" text-anchor="middle" fill="#f0c8c4" font-size="11">${esc(L("Define right behavior first", "人先写失败测试定预期"))}</text>
       <rect x="270" y="88" width="184" height="96" rx="12" fill="#133d34" stroke="#49d49d" stroke-width="2.4" />
-      <text x="362" y="118" text-anchor="middle" fill="#b4fbe0" font-weight="800" font-size="13">2. GREEN (Agent Loop)</text>
-      <text x="362" y="144" text-anchor="middle" fill="#9cdac2" font-size="11">${esc(L("Iterate until tests pass", "智能体迭代实现跑通绿灯"))}</text>
+      <text x="362" y="118" text-anchor="middle" fill="#b4fbe0" font-weight="800" font-size="13">2. GREEN (AI Codes)</text>
+      <text x="362" y="144" text-anchor="middle" fill="#9cdac2" font-size="11">${esc(L("AI iterates until it passes", "AI 改代码直到跑绿"))}</text>
       <rect x="486" y="88" width="184" height="96" rx="12" fill="#1b3042" stroke="#6ec1e4" stroke-width="2.4" />
-      <text x="578" y="118" text-anchor="middle" fill="#c7ecff" font-weight="800" font-size="13">3. REFACTOR (Guarded)</text>
-      <text x="578" y="144" text-anchor="middle" fill="#a2c8dc" font-size="11">${esc(L("Clean design under green", "绿灯保护下安全重构"))}</text>
+      <text x="578" y="118" text-anchor="middle" fill="#c7ecff" font-weight="800" font-size="13">3. REFACTOR (Clean Up)</text>
+      <text x="578" y="144" text-anchor="middle" fill="#a2c8dc" font-size="11">${esc(L("Tidy code while green", "有测试兜底放心重构"))}</text>
       <line x1="238" y1="136" x2="270" y2="136" stroke="#ffd479" stroke-width="3" />
       <line x1="454" y1="136" x2="486" y2="136" stroke="#ffd479" stroke-width="3" />`;
   } else if (archetype === "matrix") {
@@ -377,41 +377,41 @@ export function renderFigureSchematicSvg(
       <circle cx="${autonomyPos.toFixed(1)}" cy="${verifyPos.toFixed(1)}" r="15" fill="#49d49d" stroke="#fff" stroke-width="2" />
       <text x="${autonomyPos.toFixed(1)}" y="${(verifyPos + 4).toFixed(1)}" text-anchor="middle" fill="#0d1821" font-size="10.5" font-weight="800">YOU</text>
       <circle cx="545" cy="176" r="14" fill="#ef5b4c" /><text x="545" y="180" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">S5!</text>
-      <text x="355" y="226" text-anchor="middle" fill="#ffd479" font-size="11.5" font-weight="700">${esc(L("Autonomy Depth (S1 -> S5) vs. Verification & Orchestration Scale", "自主深度（S1–S5）× 检定承载力双轴星盘"))}</text>`;
+      <text x="355" y="226" text-anchor="middle" fill="#ffd479" font-size="11.5" font-weight="700">${esc(L("Give AI Only as Much Freedom as Your Tests Can Safely Catch", "给 AI 的自由度，不能超过自动检查能兜住的范围"))}</text>`;
   } else if (archetype === "spec") {
     body = `
       <rect x="64" y="74" width="245" height="122" rx="12" fill="#461e22" stroke="#ef5b4c" stroke-width="2" />
-      <text x="186" y="100" text-anchor="middle" fill="#ffb0a8" font-weight="700" font-size="13">${esc(L("Ambiguous English Wish", "模糊自然语言分叉树"))}</text>
+      <text x="186" y="100" text-anchor="middle" fill="#ffb0a8" font-weight="700" font-size="13">${esc(L("Vague 1-Line Prompt", "一句模糊需求 -> AI 乱猜"))}</text>
       <line x1="110" y1="145" x2="195" y2="118" stroke="#ef5b4c" stroke-width="2" />
       <line x1="110" y1="145" x2="215" y2="145" stroke="#ef5b4c" stroke-width="2" />
       <line x1="110" y1="145" x2="195" y2="174" stroke="#ef5b4c" stroke-width="2" />
-      <text x="242" y="122" fill="#ff9e95" font-size="10.5">? OOM Dump</text>
-      <text x="248" y="149" fill="#ff9e95" font-size="10.5">? Leak PII</text>
+      <text x="242" y="122" fill="#ff9e95" font-size="10.5">? OOM Crash</text>
+      <text x="248" y="149" fill="#ff9e95" font-size="10.5">? Privacy Leak</text>
       <text x="242" y="177" fill="#ff9e95" font-size="10.5">? Wrong Auth</text>
       <rect x="378" y="74" width="282" height="122" rx="12" fill="#133a35" stroke="#49d49d" stroke-width="2.5" />
-      <text x="519" y="100" text-anchor="middle" fill="#b8fbe0" font-weight="700" font-size="13">${esc(L("Intent + OpenAPI Schema + Check", "可执行契约（意图+Schema+检定）", "Spec Casting Mold", "精密契约浇筑模"))}</text>
+      <text x="519" y="100" text-anchor="middle" fill="#b8fbe0" font-weight="700" font-size="13">${esc(L("Clear Spec + Schema + Checks", "写清目标、接口格式与验收标准"))}</text>
       <text x="519" y="130" text-anchor="middle" fill="#9cdac2" font-size="11.5">Plan -> Build -> Verify</text>
-      <text x="519" y="156" text-anchor="middle" fill="#ffd479" font-size="11">${esc(L("Outcome + Non-Goals + Pre-Check", "成果 + 非目标 + 前置验收脚本"))}</text>`;
+      <text x="519" y="156" text-anchor="middle" fill="#ffd479" font-size="11">${esc(L("Goal + Out of Scope + Test Command", "目标 + 不改什么 + 验收命令"))}</text>`;
   } else if (archetype === "security") {
     body = `
       <rect x="52" y="84" width="156" height="98" rx="10" fill="#4b1b29" stroke="#e066ff" stroke-width="2" />
-      <text x="130" y="114" text-anchor="middle" fill="#f3b6ff" font-weight="700" font-size="12">${esc(L("Indirect Injection + Squat", "间接注入与幻觉包投毒"))}</text>
+      <text x="130" y="114" text-anchor="middle" fill="#f3b6ff" font-weight="700" font-size="12">${esc(L("Poisoned Issue + Fake Pkg", "带毒工单与假包陷阱"))}</text>
       <text x="130" y="140" text-anchor="middle" fill="#d9a6e5" font-size="10.5">huggingface-cli trap</text>
       <rect x="266" y="72" width="190" height="122" rx="12" fill="#153c37" stroke="#49d49d" stroke-width="2.6" />
-      <text x="361" y="100" text-anchor="middle" fill="#bafbe0" font-weight="800" font-size="12.5">${esc(L("Defense-in-Depth Gates", "纵深机械安全门禁"))}</text>
-      <text x="361" y="126" text-anchor="middle" fill="#9ad8c1" font-size="11">1. Context Input Sieve</text>
-      <text x="361" y="147" text-anchor="middle" fill="#9ad8c1" font-size="11">2. Lockfile Registry Pin</text>
-      <text x="361" y="168" text-anchor="middle" fill="#9ad8c1" font-size="11">3. Git Secret &amp; PII Gate</text>
+      <text x="361" y="100" text-anchor="middle" fill="#bafbe0" font-weight="800" font-size="12.5">${esc(L("3 Real Security Checks", "三道硬核安全门禁"))}</text>
+      <text x="361" y="126" text-anchor="middle" fill="#9ad8c1" font-size="11">1. Screen Untrusted Text</text>
+      <text x="361" y="147" text-anchor="middle" fill="#9ad8c1" font-size="11">2. Pin Real Packages</text>
+      <text x="361" y="168" text-anchor="middle" fill="#9ad8c1" font-size="11">3. Git Secret &amp; PII Scan</text>
       <rect x="512" y="84" width="156" height="98" rx="10" fill="#1b303d" stroke="#ffd479" stroke-width="2" />
-      <text x="590" y="116" text-anchor="middle" fill="#ffe7ad" font-weight="700" font-size="12">${esc(L("Guarded Insider Agent", "受护佑的高权限代理"))}</text>
-      <text x="590" y="142" text-anchor="middle" fill="#b7cad6" font-size="10.5">Zero Secret / PII Leak</text>
+      <text x="590" y="116" text-anchor="middle" fill="#ffe7ad" font-weight="700" font-size="12">${esc(L("Protected AI Agent", "被保护好的 AI 助手"))}</text>
+      <text x="590" y="142" text-anchor="middle" fill="#b7cad6" font-size="10.5">No Secret / PII Leak</text>
       <line x1="208" y1="133" x2="266" y2="133" stroke="#e066ff" stroke-width="2.5" />
       <line x1="456" y1="133" x2="512" y2="133" stroke="#49d49d" stroke-width="2.5" />`;
   } else if (archetype === "squad" || archetype === "factory") {
     const stages =
       archetype === "factory"
-        ? ["1.Plan", "2.Spawn", "3.Monitor", "4.Verify", "5.Integrate", "6.Retro"]
-        : ["Orchestrator", "Subagent DB", "Subagent API", "Subagent UI", "Indep. Grader", "Clean Merge"];
+        ? ["1.Plan", "2.Spawn", "3.Monitor", "4.Verify", "5.Integrate", "6.Learn"]
+        : ["Lead AI", "DB Agent", "API Agent", "UI Agent", "Reviewer", "Clean Merge"];
     body = stages
       .map((st, idx) => {
         const x = 44 + idx * 108;
@@ -419,39 +419,38 @@ export function renderFigureSchematicSvg(
         return `<g transform="translate(${x},92)">
           <rect width="94" height="78" rx="10" fill="${isGate ? "#153d36" : "#1c2e3a"}" stroke="${isGate ? "#49d49d" : "#f2b857"}" stroke-width="2" />
           <text x="47" y="34" text-anchor="middle" fill="#f7efe0" font-size="11.2" font-weight="700">${esc(st)}</text>
-          <text x="47" y="56" text-anchor="middle" fill="#9ab5c4" font-size="9.6">${idx === 4 ? "Red-Zone Lock" : "1-File-1-Owner"}</text>
+          <text x="47" y="56" text-anchor="middle" fill="#9ab5c4" font-size="9.6">${idx === 4 ? "Red-Zone Lock" : "1 File = 1 Owner"}</text>
         </g>`;
       })
       .join("");
   } else if (archetype === "loop") {
     body = `
       <circle cx="220" cy="134" r="56" fill="#17353d" stroke="#49d49d" stroke-width="2.5" />
-      <text x="220" y="128" text-anchor="middle" fill="#f7f1df" font-weight="700" font-size="13">${esc(L("Inner Control Loop", "内环执行与纠偏"))}</text>
-      <text x="220" y="148" text-anchor="middle" fill="#9ec5cb" font-size="11">Predict -> Tool -> Check</text>
+      <text x="220" y="128" text-anchor="middle" fill="#f7f1df" font-weight="700" font-size="13">${esc(L("AI Inner Loop", "AI 自动改代码循环"))}</text>
+      <text x="220" y="148" text-anchor="middle" fill="#9ec5cb" font-size="11">Edit -> Run -> Fix</text>
       <circle cx="220" cy="134" r="88" fill="none" stroke="#f2b857" stroke-width="2.5" stroke-dasharray="8 5" />
       <rect x="394" y="68" width="246" height="54" rx="10" fill="#2a2216" stroke="#f2b857" stroke-width="2" />
-      <text x="517" y="92" text-anchor="middle" fill="#ffe3a3" font-weight="700" font-size="13">${esc(L("Human Outer Loop Ownership", "人类外环主权：意图·品味·追责"))}</text>
-      <text x="517" y="110" text-anchor="middle" fill="#cbb993" font-size="11">Spec · Checkpoints · Kill Criteria</text>
+      <text x="517" y="92" text-anchor="middle" fill="#ffe3a3" font-weight="700" font-size="13">${esc(L("Human Sets the Direction", "人定方向、把关品味、负责到底"))}</text>
+      <text x="517" y="110" text-anchor="middle" fill="#cbb993" font-size="11">Clear Spec · Save Points · Stop Caps</text>
       <rect x="394" y="146" width="246" height="54" rx="10" fill="#16332f" stroke="#49d49d" stroke-width="2" />
-      <text x="517" y="170" text-anchor="middle" fill="#b7f7dc" font-weight="700" font-size="13">${esc(L("External Error Feedback Signal", "外部确定性误差反馈环"))}</text>
-      <text x="517" y="188" text-anchor="middle" fill="#94c6b5" font-size="11">Types · Tests · Holdout Oracle</text>
+      <text x="517" y="170" text-anchor="middle" fill="#b7f7dc" font-weight="700" font-size="13">${esc(L("Automated Reality Check", "靠自动化测试反馈对错"))}</text>
+      <text x="517" y="188" text-anchor="middle" fill="#94c6b5" font-size="11">Types · Unit Tests · Hidden Checks</text>
       <line x1="308" y1="112" x2="394" y2="94" stroke="#f2b857" stroke-width="2.4" />
       <line x1="394" y1="172" x2="308" y2="154" stroke="#49d49d" stroke-width="2.4" />`;
   } else {
-    // Know / Do / Verify 6-Component Project Harness & Maestro Triad
     body = `
       <rect x="66" y="76" width="184" height="114" rx="12" fill="#1b2d3a" stroke="#6ec1e4" stroke-width="2" />
-      <text x="158" y="106" text-anchor="middle" fill="#d9f1ff" font-weight="700" font-size="13">KNOW (认知层)</text>
+      <text x="158" y="106" text-anchor="middle" fill="#d9f1ff" font-weight="700" font-size="13">KNOW (背景与规矩)</text>
       <text x="158" y="132" text-anchor="middle" fill="#9ec2d6" font-size="11">Rules · ADRs · AGENTS.md</text>
-      <text x="158" y="154" text-anchor="middle" fill="#9ec2d6" font-size="11">Comprehension Memo</text>
+      <text x="158" y="154" text-anchor="middle" fill="#9ec2d6" font-size="11">Short &amp; up to date</text>
       <rect x="272" y="76" width="184" height="114" rx="12" fill="#2b2416" stroke="#f2b857" stroke-width="2" />
-      <text x="364" y="106" text-anchor="middle" fill="#ffe3a3" font-weight="700" font-size="13">DO (执行层)</text>
-      <text x="364" y="132" text-anchor="middle" fill="#d4bf94" font-size="11">Sandboxed Tools · Skills</text>
-      <text x="364" y="154" text-anchor="middle" fill="#d4bf94" font-size="11">Anti-Rationalization</text>
+      <text x="364" y="106" text-anchor="middle" fill="#ffe3a3" font-weight="700" font-size="13">DO (工具与技能)</text>
+      <text x="364" y="132" text-anchor="middle" fill="#d4bf94" font-size="11">Sandbox · Helper Skills</text>
+      <text x="364" y="154" text-anchor="middle" fill="#d4bf94" font-size="11">No shortcut excuses</text>
       <rect x="478" y="76" width="184" height="114" rx="12" fill="#133b35" stroke="#49d49d" stroke-width="2.4" />
-      <text x="570" y="106" text-anchor="middle" fill="#bafbe0" font-weight="700" font-size="13">VERIFY (检定层)</text>
-      <text x="570" y="132" text-anchor="middle" fill="#9ad8c1" font-size="11">Human RED TDD · Hooks</text>
-      <text x="570" y="154" text-anchor="middle" fill="#9ad8c1" font-size="11">Holdout Evals · GC</text>`;
+      <text x="570" y="106" text-anchor="middle" fill="#bafbe0" font-weight="700" font-size="13">VERIFY (检查与清理)</text>
+      <text x="570" y="132" text-anchor="middle" fill="#9ad8c1" font-size="11">Test-First TDD · Hooks</text>
+      <text x="570" y="154" text-anchor="middle" fill="#9ad8c1" font-size="11">Hidden Checks · Cleanup</text>`;
   }
 
   return `<svg class="figure-svg" data-fig-id="${esc(figId)}" viewBox="0 0 724 244" role="img" aria-label="${esc(title)}">

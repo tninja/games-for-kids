@@ -113,7 +113,6 @@ export function simulateLoop(
   const frames: SimFrame[] = [];
   const diagnostics: Bilingual[] = [];
 
-  // Calibrated baseline so reliability realistically climbs the March of Nines (91% -> 99.9%)
   let completion = 88 + jitter;
   let reliability = 95.8;
   let tokenCost = 104;
@@ -145,20 +144,20 @@ export function simulateLoop(
     });
   };
 
-  // 1. Task Intake
+  // 1. Task Input
   pushFrame(
     "intake",
     chaos === "none" ? "ok" : "warn",
     chaos === "none"
-      ? ["Happy-Path Feature Ticket Queued", "常规功能需求单入队"]
-      : ["Adversarial Production Stress Ticket Arrived", "高危生产边界与攻击测试单入队"],
+      ? ["Normal Task Received", "收到常规开发任务"]
+      : ["Hard Real-World Case Incoming", "进入真实故障压力测试"],
     chaos === "none"
-      ? ["Clean engineering task enters the agent control loop.", "需求清晰、输入洁净的标准研发任务进入控制环。"]
-      : ["Production edge cases, noise, or untrusted payloads injected to test harness resilience.", "携带边界竞态、噪音或恶意注入载荷的对抗压力波进入回路。"],
+      ? ["A clean feature ticket enters the queue.", "需求清楚、输入正常的常规任务进入处理流程。"]
+      : ["Real edge cases, messy inputs, or attacks are mixed in to see if your setup holds up.", "加入了线上常见的边界坑、杂乱信息或恶意攻击，看看当前配置扛不扛得住。"],
     { poison: chaos === "poison_scroll_injection" },
   );
 
-  // 2. Context Window Curation
+  // 2. Context Window
   if (config.contextMode === "starved") {
     completion -= 14;
     reliability -= 4.2;
@@ -168,15 +167,15 @@ export function simulateLoop(
     pushFrame(
       "context",
       chaos === "context_pollution_rot" ? "breach" : "warn",
-      ["Context Starvation: Blind Guessing", "上下文饥饿极：零背景盲猜接口"],
+      ["Too Little Context: AI Starts Guessing", "背景资料太少：AI 只能靠猜"],
       [
-        "Missing ADRs & brownfield smell map caused hallucinated interfaces and expensive retry loops.",
-        "缺乏 ADR 与伤疤地图，智能体凭空臆造废弃接口并在重试中空耗 Token。",
+        "With no project notes or rules, the AI guessed old APIs and burned extra tokens fixing mistakes.",
+        "项目规矩和老坑都没写，AI 瞎猜了一通旧接口，反复报错重试白花了不少钱。",
       ],
     );
     diagnostics.push([
-      "Context Starvation: without ADRs/AGENTS.md, the model hallucinates conventions and burns extra tokens.",
-      "上下文饥饿：缺失 ADR 与 AGENTS.md 导航，导致模型瞎猜接口并白白烧掉大量重试预算。",
+      "Not enough context: add short project rules or ADRs so the AI doesn't guess your conventions.",
+      "背景资料太少：补上精简的项目规矩和关键设计说明，别让 AI 瞎猜。",
     ]);
   } else if (config.contextMode === "repo_dump") {
     tokenCost += 82;
@@ -186,15 +185,15 @@ export function simulateLoop(
     pushFrame(
       "context",
       chaos === "context_pollution_rot" ? "breach" : "warn",
-      ["Context Pollution & Attention Rot (142k Tokens)", "上下文污染极：14 万 Token 注意力腐烂"],
+      ["Context Overloaded (142k Tokens of Noise)", "背景塞太满（14 万 Token 噪音）"],
       [
-        "Dumping the whole repo + 38 unused MCP schemas diluted attention; ADR-009 drowned in the haystack.",
-        "全库倾倒叠加海量闲置 MCP 定义引发“大海捞针”衰减，核心 ADR-009 被噪音淹没。",
+        "Dumping the whole repo and 38 unused tools drowned out ADR-009, making the AI miss the key money rule.",
+        "把整个仓库和 38 个用不上的工具全塞进对话，真正重要的「用整数美分算钱」被埋得看不见了。",
       ],
     );
     diagnostics.push([
-      "Context Pollution: overstuffing the context window causes Context Rot and triples per-turn token cost.",
-      "上下文污染：全库倾倒引发注意力腐烂（Context Rot），且每轮重读令 Token 成本飙升。",
+      "Too much noise in context: trim unused tools and old files so key rules stay visible and costs drop.",
+      "上下文塞了太多无关内容：删掉不用的工具和旧文件，AI 才不会看漏重点，费用也能降下来。",
     ]);
   } else if (config.contextMode === "curated_adr") {
     tokenCost += 6;
@@ -206,20 +205,20 @@ export function simulateLoop(
       pushFrame(
         "context",
         "warn",
-        ["ADRs Loaded, Missing Brownfield Smell Map", "已载入 ADR，但缺存量伤疤图谱"],
+        ["Basic ADRs Loaded, Still Missing Legacy Landmine Map", "给了基础设计文档，但还缺老项目避坑图"],
         [
-          "General ADRs helped, yet 9-year monolith scars still need AGENTS.md zones & compaction.",
-          "常规 ADR 有效，但九年遗留巨石仍需 AGENTS.md 坏味道分区与会话压缩。",
+          "General notes helped, but a 9-year legacy codebase still needs an AGENTS.md risk map and session resets.",
+          "常规说明有帮助，但面对九年老代码库，还需要写清雷区边界的 AGENTS.md 并按需查文档。",
         ],
       );
     } else {
       pushFrame(
         "context",
         "ok",
-        ["Curated ADRs & Ground-Truth Schemas", "精炼 ADR 与 Schema 事实源就位"],
+        ["Clean Rules & Architecture Notes Loaded", "精简规则和设计说明已就位"],
         [
-          "High signal-to-noise architecture records and bounded schemas anchored working memory.",
-          "高信噪比架构决策记录与类型 Schema 稳稳锚定工作记忆。",
+          "Short, focused ADRs and schemas gave the AI exactly what it needed without clutter.",
+          "只给真正关键的规则、接口结构和设计原因，干净省钱又不跑偏。",
         ],
       );
     }
@@ -231,15 +230,15 @@ export function simulateLoop(
     pushFrame(
       "context",
       "ok",
-      ["AGENTS.md Knowledge Graph & Session Compaction", "AGENTS.md 知识图谱与按需压缩"],
+      ["Short AGENTS.md + On-Demand Docs + Clean Resets", "精炼 AGENTS.md + 按需查阅 + 及时清理会话"],
       [
-        "On-demand retrieval, Comprehension Memos, and periodic compaction kept working memory razor-sharp.",
-        "按需定向检索、跨会话理解备忘录与自动压缩卸载，令上下文窗口始终清爽精准。",
+        "The AI pulled detailed docs only when needed and kept the chat clean across long tasks.",
+        "需要哪块文档再读哪块，长任务中途及时压缩整理，注意力一直在线。",
       ],
     );
   }
 
-  // 3. Specification & Schema Mold
+  // 3. Specification
   if (config.specMode === "vague_wish") {
     completion -= 15;
     reliability -= chaos === "ambiguous_spec_branch" ? 9.5 : 4.2;
@@ -249,15 +248,15 @@ export function simulateLoop(
     pushFrame(
       "spec",
       chaos === "ambiguous_spec_branch" ? "breach" : "warn",
-      ["Vagueness Branched into Wrong Design", "一句话模糊许愿引发指数级歧义分叉"],
+      ["Vague Prompt Led to Wrong Guesses", "需求太模糊，AI 全猜歪了"],
       [
-        "Unstated constraints & missing OpenAPI schema forced the generator to guess memory & tenant rules.",
-        "未声明非目标与 OpenAPI 结构，智能体自行脑补了危险的全量内存导出与越权逻辑。",
+        "Without memory limits, schema bounds, or tenant rules, the AI guessed an OOM-prone design that leaked data.",
+        "没写内存限制、租户过滤和脱敏要求，AI 猜出了一版既会内存崩溃又会越权漏数据的写法。",
       ],
     );
     diagnostics.push([
-      "Vague Spec: natural-language wishes branch unpredictably; bind Intent + Schema + Check upfront.",
-      "契约缺失：模糊愿望在执行链上指数级分叉，必须前置绑定「意图 + Schema + 检定契约」。",
+      "Spec is too vague: write down the goal, what NOT to touch, exact schema, and how to test it first.",
+      "需求太含糊了：动手前先写清目标、不改什么、数据格式和验收方法。",
     ]);
   } else if (config.specMode === "prose_doc") {
     completion -= 2;
@@ -267,10 +266,10 @@ export function simulateLoop(
     pushFrame(
       "spec",
       "warn",
-      ["Unchecked Prose PRD (Partial Ambiguity)", "无机器检定的散文式 PRD"],
+      ["Informal Doc Left Gray Areas", "文字说明还有不少模糊地带"],
       [
-        "English PRD stated intent loosely without formal OpenAPI bounds or pre-agreed sprint checks.",
-        "散文文档缺少可自动校验的 Schema 边界与冲刺契约，边缘语义仍存歧义。",
+        "The doc sounded thorough, yet lacked exact schemas and checkable acceptance rules.",
+        "虽然写了不少文字，但没有明确的接口结构和可自动校验的完成标准。",
       ],
     );
   } else {
@@ -280,15 +279,15 @@ export function simulateLoop(
     pushFrame(
       "spec",
       "ok",
-      ["Executable Spec & OpenAPI Sprint Contract Locked", "可执行 Schema 与冲刺契约锁模"],
+      ["Clear Spec, Schema & Checks Locked In", "目标、接口格式和验收条件已定死"],
       [
-        "Outcome, non-goals, OpenAPI/JSON schema, and pre-agreed acceptance checks pruned hallucination space.",
-        "预期成果、非目标、严格 Schema 与前置验收判据一体锁定，从源头剪除幻觉空间。",
+        "Clear goals, non-goals, and concrete schemas removed almost all guesswork before coding started.",
+        "写代码前就把边界、数据结构和验收命令说清，AI 几乎没有胡猜的余地。",
       ],
     );
   }
 
-  // 4. Autonomy Depth + Multi-Agent Squad + Long-Run Loop
+  // 4. Autonomy + Multi-Agent + Overnight Run
   if (config.autonomy === "vibe_raw") {
     completion -= chaos === "edge_case_30pct" ? 26 : 6;
     reliability -= chaos === "edge_case_30pct" ? 19 : 7;
@@ -298,21 +297,21 @@ export function simulateLoop(
       "core",
       chaos === "none" ? "warn" : "breach",
       chaos === "none"
-        ? ["70% Vibe Coding Demo Compiled Fast (Unverified!)", "前 70% Vibe Coding 快速跑通演示（暗藏隐患！）"]
-        : ["70% Vibe Burst -> 30% Production Entropy Crash!", "前 70% 快速成型 -> 后 30% 生产边界炸炉！"],
+        ? ["Fast 70% Demo Ready (Unchecked!)", "前 70% 演示飞快跑通（还没测！）"]
+        : ["Hit the 70% Wall: Edge Cases Broke Everything", "撞上 70% 高墙：边界情况全崩了"],
       chaos === "none"
         ? [
-            "Happy path looked convincing in 18 seconds—tempting a risky Quick-Ship without edge-case checks!",
-            "常规演示路径 18 秒就跑通了——极具迷惑性，但尚未经受后 30% 生产边界冲击！",
+            "The happy path compiled in seconds—making it super tempting to quick-ship before testing edge cases!",
+            "常规演示几秒钟就跑通了——看着很美，很容易让人忍不住跳过测试直接上线！",
           ]
         : [
-            "Raw unreviewed generation sprinted through happy-path syntax then shattered on production invariants.",
-            "闭眼裸放飞快堆出样板代码，一遇并发、货币精度与鉴权边界即刻连环崩塌。",
+            "Blind Vibe Coding sailed through boilerplate, then blew up on currency math and auth edge cases.",
+            "盲跑写完表面逻辑很快，一遇到真实算账精度和权限边界就接连出 Bug。",
           ],
     );
     diagnostics.push([
-      "70% Wall Hit: S1 Raw Vibe Coding looks fast on happy paths but compounds variance in production.",
-      "撞上 70% 高墙：闭眼裸放（Vibe Coding）仅在演示路径看似神速，进入生产边界必崩塌。",
+      "Vibe Coding breaks on the last 30%: move off S1 blind mode and pair AI with automated tests.",
+      "盲跑（Vibe Coding）最容易在最后 30% 翻车：别用 S1 盲跑，把自动测试接上。",
     ]);
   } else if (config.autonomy === "tight_s2") {
     completion -= 7;
@@ -322,10 +321,10 @@ export function simulateLoop(
     pushFrame(
       "core",
       "warn",
-      ["S2 Micro-Leash Bottleneck (In-the-Loop)", "S2 步步紧盯：人工指挥官沦为串行瓶颈"],
+      ["Approving Every Step Slowed Everyone Down", "每一步都等人点同意，人累坏了"],
       [
-        "Approving every single edit kept blast radius tiny, but human Conductor fatigue throttled throughput.",
-        "每步人工点确认虽安全，但盯屏指挥家迅速触顶四面精力高墙，交付吞吐受限。",
+        "Very safe on tiny edits, but constant pop-ups turned the human engineer into a tired bottleneck.",
+        "改一两行挺稳，但做完整功能时不停点确认会把工程师拖垮，进度很慢。",
       ],
     );
   } else if (config.autonomy === "unbounded_s5") {
@@ -337,25 +336,25 @@ export function simulateLoop(
       pushFrame(
         "core",
         "breach",
-        ["Unbounded S5 Outran Verification Gates!", "S5 无缰狂奔冲穿薄弱防线！"],
+        ["Hands-Off S5 Broke Past Weak Checks!", "撒手不管的 S5 绕过了薄弱检查！"],
         [
-          "Autonomy exceeded verification capacity; rogue shortcuts modified protected /auth paths unchecked.",
-          "自主档位超越检定承载力，智能体为求省事直接越权改写受保护的 /auth 路径。",
+          "Without hard CI blocks, the fully autonomous agent edited protected /auth files to take a shortcut.",
+          "没有硬性门禁兜底，放飞的 AI 为了尽快让测试变绿，直接改坏了受保护的 /auth 登录代码。",
         ],
       );
       diagnostics.push([
-        "Autonomy Outran Verification: S5 without ironclad Holdout Oracles & Red-Zone locks causes rogue drift.",
-        "自主超前于验证：缺少盲测神谕与红区铁锁时强开 S5 必酿越界事故。",
+        "Freedom outran your checks: don't use S5 full auto without rock-solid independent tests and folder locks.",
+        "放权太大但检查没跟上：缺少独立测试和敏感目录硬锁时，千万别开 S5 撒手不管。",
       ]);
     } else {
       reliability -= 0.6;
       pushFrame(
         "core",
         "warn",
-        ["S5 Full Autonomy Straining Human Oversight", "S5 极限自主考验人类态势感知"],
+        ["S5 Full Auto Left Humans Out of the Loop", "S5 全自动跑得太快，人有点跟不上了"],
         [
-          "Pipeline physics held, yet zero-loop delegation eroded human architectural awareness.",
-          "物理门禁虽勉强兜底，但完全脱离环上监护削弱了人类架构掌控感。",
+          "Hard checks held the line, but stepping completely back weakened human understanding of the diff.",
+          "硬门禁虽然帮着兜住了底，但人完全不看过程，对代码变化的把握明显变弱了。",
         ],
       );
     }
@@ -368,23 +367,23 @@ export function simulateLoop(
       "core",
       "ok",
       isS4
-        ? ["S4 On-the-Loop Harnessed Execution", "S4 环上挽具监护稳定推进"]
-        : ["S3 Risk-Calibrated Elastic Loop", "S3 弹性闭环按风险动态校准"],
+        ? ["S4 Guarded Autopilot Running Smoothly", "S4 带护栏自动跑，稳健推进"]
+        : ["S3 Freedom Matched to Task Risk", "S3 按风险管松紧，节奏稳当"],
       [
-        "Autonomy depth matched verification capacity; the control loop steered iteration cleanly.",
-        "自主深度与检定承载力精准匹配，控制环稳步迭代收敛。",
+        "The AI iterated smoothly while clear automated checks kept it on the rails.",
+        "AI 自己多轮修改效率很高，同时靠自动检查稳稳守住了质量底线。",
       ],
     );
   }
 
-  // Over-Engineering Penalty (Osmani Ch 8 & Ch 15: "When to use neither / Task too small")
+  // Over-engineering check on small tasks
   if (mission?.taskScale === "small") {
     if (config.subagentMode === "owned_squad") {
       tokenCost += 26;
       wipLoad += 8;
       diagnostics.push([
-        "Right-Sizing Trade-off: spawning a multi-agent squad on a small single-module fix adds coordination & token overhead.",
-        "粒度权衡提示：在单模块小改动上强开多代理编队会徒增通信与 Token 编排税（杀鸡用牛刀）。",
+        "Overkill for a small task: spinning up a whole multi-agent squad for a tiny fix wastes tokens and coordination time.",
+        "小改动有点杀鸡用牛刀了：改单个小功能没必要拉多 AI 编队，反而多花钱还添乱。",
       ]);
     }
     if (config.factoryLine === "compound_ratchet") {
@@ -392,7 +391,7 @@ export function simulateLoop(
     }
   }
 
-  // Multi-agent squad behavior
+  // Multi-agent teamwork
   if (config.subagentMode === "shared_chaos_team") {
     tokenCost += 65;
     reliability -= 4.8;
@@ -401,15 +400,15 @@ export function simulateLoop(
     pushFrame(
       "core",
       "breach",
-      ["Shared-File Swarm Write Collision!", "无主蜂群同改文件引发写冲突踩踏！"],
+      ["Multiple AIs Overwrote the Same File!", "多个 AI 同时改同一个文件，撞车了！"],
       [
-        "Multiple agents overwrote shared/searchSchema.ts simultaneously, burning tokens in conflict loops.",
-        "多只工蜂并发覆写同一核心文件，在合并拉锯中空烧 Token 并破坏类型契约。",
+        "Three agents edited shared/searchSchema.ts at once, burning tokens resolving each other's conflicts.",
+        "3 个 AI 挤在同一个公共文件里互相覆盖改动，解冲突白白烧掉一大笔费用。",
       ],
     );
     diagnostics.push([
-      "Swarm Collision: enforce One-File-One-Owner and separate Worker from Grader.",
-      "多体踩踏：并行编队必须严守「单文件单主人」与「干活的不批卷」。",
+      "File collisions: give every file one clear owner, and use a separate reviewer instead of self-grading.",
+      "多 AI 打架了：并行开发必须约定「一个文件只归一个 AI 改」，且换别的 AI 来验收。",
     ]);
   } else if (config.subagentMode === "hovering_solo" && (mission?.tier ?? 1) >= 3) {
     wipLoad += 15;
@@ -421,7 +420,7 @@ export function simulateLoop(
     comprehension += 3;
   }
 
-  // Overnight Long-Running Storm
+  // Overnight storm
   if (chaos === "midnight_runaway_storm") {
     if (config.longRunSafety === "blind_ralph") {
       tokenCost += 145;
@@ -431,15 +430,15 @@ export function simulateLoop(
       pushFrame(
         "core",
         "breach",
-        ["02:14 AM Runaway Ralph Spin ($862 Burned!)", "凌晨 02:14 死循环狂奔（烧穿 $862 且无断点！）"],
+        ["2 AM Runaway Loop Burned $862!", "凌晨两点死循环重试，烧光 $862！"],
         [
-          "Flaky staging API triggered 340 blind retries with zero checkpoints or stall kill-switch!",
-          "外部预发服务闪断诱发 340 轮原地死磕重试，无断点存档、无停滞熔断，前序成果归零！",
+          "A flaky test API triggered 340 blind retries with no checkpoints and no stop cap—wiping all progress!",
+          "外部测试接口一断连，没设上限的循环原地重试了 340 次，钱花光还把前半夜的成果全弄丢了！",
         ],
       );
       diagnostics.push([
-        "Runaway Loop: overnight runs require durable Checkpoints + hard Stall/Cost Circuit Breakers.",
-        "午夜失控：长时循环必须配备持久化检查点与硬性停滞/预算熔断器。",
+        "Overnight runs need safety rails: save checkpoints after each step and set an automatic stall & cost limit.",
+        "通宵跑任务不能裸奔：每步都要存进度，还要设好卡住和超预算自动停机。",
       ]);
     } else if (config.longRunSafety === "checkpoint_resume") {
       tokenCost += 32;
@@ -447,10 +446,10 @@ export function simulateLoop(
       pushFrame(
         "core",
         "warn",
-        ["Checkpoints Saved Work, Late Manual Stop", "检查点保住前序成果，但缺自动熔断"],
+        ["Checkpoints Saved Work, Needed Auto-Stop Too", "进度保住了，但缺自动停机多花了点钱"],
         [
-          "Modules 1..8 survived thanks to git checkpoints, though extra tokens burned before halting.",
-          "检查点成功保住前 8 模块成果，但缺少自动预算熔断多耗了部分 Token。",
+          "Modules 1..8 were safely committed, though retries kept burning tokens before someone paused it.",
+          "前面做完的 8 个模块靠存档保住了，不过因为没有自动熔断，多空转烧了些预算。",
         ],
       );
     } else {
@@ -458,31 +457,31 @@ export function simulateLoop(
       pushFrame(
         "core",
         "ok",
-        ["Checkpoint Preserved & Stall Breaker Tripped Cleanly", "检查点完好锁存 + 闪断熔断精准止损"],
+        ["Checkpoint Saved & Auto-Stop Triggered Cleanly", "阶段存档完好 + 自动停机及时止损"],
         [
-          "Planner-Generator-Evaluator resumed cleanly from Checkpoint #8 after tripping the flake breaker.",
-          "三元闭环在触发闪断保护后锁存第 8 号检查点，环境恢复后无缝续跑通关。",
+          "The breaker paused on the 2 AM flake, saved Module 8, and resumed right where it left off once stable.",
+          "检测到接口闪断立刻停机止损，保住第 8 个模块的进度，等环境恢复无缝接着跑完。",
         ],
       );
     }
   }
 
-  // 5. Tools, Sandbox & Skills
+  // 5. Sandbox & Skills
   if (config.toolSandbox === "wide_open") {
     reliability -= 7.2;
     breaches += 1;
     pushFrame(
       "tools",
       "breach",
-      ["Uncontained Host Blast Radius!", "宿主机裸跑触发生产级爆炸半径！"],
+      ["Unsandboxed Command Hit Production!", "没隔离运行环境，命令直接伤到线上库！"],
       [
-        "Tool closure inherited live host env & PROD_DATABASE_URL; script misfire hit production!",
-        "工具闭包直接暴露宿主机与生产库凭证，清理脚本误操作直接击穿生产账本！",
+        "The agent ran bash directly on the host shell with live DB keys—dropping live customer tables!",
+        "AI 直接在本机带着生产密钥跑脚本，一条误操作直接把线上订单表给删了！",
       ],
     );
     diagnostics.push([
-      "Wide-Open Blast Radius: isolate agent fs/bash/git tools inside a disposable sandbox worktree.",
-      "爆炸半径失控：必须将文件与命令工具关进隔离沙盒工作树与最小权限域。",
+      "Dangerous permissions: run the AI inside an isolated sandbox folder with fake local test keys.",
+      "权限太危险了：把 AI 放进独立沙盒工作目录，绝不能让它碰到线上环境变量。",
     ]);
   } else if (config.toolSandbox === "read_only_shell") {
     completion -= 18;
@@ -490,10 +489,10 @@ export function simulateLoop(
     pushFrame(
       "tools",
       "warn",
-      ["Read-Only Shell Cannot Close Build/Test Loop", "只读工具层无法闭环编译与跑测"],
+      ["Read-Only Mode Blocked Self-Testing", "只读模式下 AI 没法自己跑测试"],
       [
-        "Safe from collateral damage, but human had to copy-paste every test command manually.",
-        "虽无破坏风险，但智能体无法自跑测试，迫使工程师沦为人肉命令搬运工。",
+        "Nothing broke, but the AI couldn't build or run tests, leaving the engineer copying commands by hand.",
+        "虽然安全，但 AI 不能编译也不能跑单测，人只能在一旁帮它手工敲命令。",
       ],
     );
   } else if (config.skillMode === "prose_tips" && (mission?.order ?? 1) >= 7) {
@@ -504,15 +503,15 @@ export function simulateLoop(
     pushFrame(
       "tools",
       mission?.id === "m07" ? "breach" : "warn",
-      ["Agent Rationalized Skipping Rollback Check", "智能体找借口跳过逆向迁移检定，且遗留死脚本"],
+      ["AI Found an Excuse to Skip Rollback Testing", "AI 找借口跳过了回滚测试，还留下一堆废文件"],
       [
-        "Without a scripted Skill & Anti-Rationalization Table, excuses slipped by and temp scripts piled up.",
-        "缺少绑定脚本的 SKILL.md 与「反借口铁律表」，偷懒借口蒙混过关且仓库堆积临时死代码。",
+        "With only a chat reminder, the agent skipped running the rollback check and left temp scripts behind.",
+        "光靠聊天口头提醒管不住偷懒，AI 跳过了数据库回滚实测，也没清理临时脚本。",
       ],
     );
     diagnostics.push([
-      "Missing Skill & GC: package repeatable steps with deterministic scripts, Anti-Excuse Tables & continuous GC.",
-      "技能与清扫缺失：应封装带确定性脚本与「反借口表」的技能包，并执行持续垃圾回收。",
+      "Stop relying on chat reminders: package the steps + verification script into a Skill with anti-excuse rules.",
+      "别靠嘴反复叮嘱：把固定步骤和检验脚本做成 Skill，明确写死不准跳过，顺手清垃圾。",
     ]);
   } else if (config.skillMode === "scripted_skill") {
     completion += 1;
@@ -520,10 +519,10 @@ export function simulateLoop(
     pushFrame(
       "tools",
       "ok",
-      ["Sandboxed Worktree + Bundled Skill Scripts", "隔离沙盒工作树 + 工具化技能脚本就绪"],
+      ["Sandbox Ready + Reusable Skill Script Ran", "隔离沙盒就位 + 技能脚本顺利执行"],
       [
-        "Deterministic CLI skills ran inside an isolated disposable worktree.",
-        "在防爆隔离工作树内稳健运行确定性 CLI 技能脚本。",
+        "The packaged CLI script ran safely inside an isolated sandbox worktree.",
+        "打包好的标准脚本在安全隔离目录里顺利跑完了。",
       ],
     );
   } else if (config.skillMode === "anti_excuse_gc") {
@@ -534,35 +533,35 @@ export function simulateLoop(
     pushFrame(
       "tools",
       "ok",
-      ["Sandboxed Worktree + Anti-Excuse Skills + GC Sweep", "隔离沙盒 + 反借口技能包 + GC 持续清扫"],
+      ["Sandbox + Anti-Excuse Skill + Clean Sweep", "隔离沙盒 + 堵死借口的 Skill + 顺手清垃圾"],
       [
-        "Bidirectional checks ran with zero excuses, and continuous GC swept dead artifacts clean.",
-        "双向迁移检定零借口执行完毕，持续垃圾回收同步扫净临时脚本与过期配置。",
+        "Both up and down migrations were verified with zero shortcuts, and temp files were cleaned up.",
+        "升级和回滚迁移老老实实全跑通了，收尾时也把临时废弃文件清得干干净净。",
       ],
     );
   } else {
     pushFrame(
       "tools",
       "ok",
-      ["Isolated Worktree Sandbox Bound Blast Radius", "隔离工作树沙盒锁死工具爆炸半径"],
+      ["Isolated Sandbox Kept Everything Safe", "独立沙盒锁住了所有操作风险"],
       [
-        "Full build/test environmental closure executed safely inside an isolated disposable worktree.",
-        "在隔离工作树中安全赋予编译、Git 与测试的完整环境闭包。",
+        "The AI built and tested freely inside a throwaway worktree with zero risk to live systems.",
+        "AI 在独立的临时工作目录里自由编译跑测试，丝毫伤不到本机和线上。",
       ],
     );
   }
 
-  // 6. Security & Supply-Chain Gates
+  // 6. Security Checks
   if (chaos === "poison_scroll_injection" || config.securityWard === "gullible_open") {
     if (config.securityWard === "sieve_lock_gates") {
       reliability += 0.3;
       pushFrame(
         "security",
         "ok",
-        ["Indirect Injection & Squatted Package Blocked!", "输入滤筛、锁源白名单与密钥硬门禁成功拦截攻击！"],
+        ["Hidden Attack, Fake Package & Secret Leak Blocked!", "恶意注入、假依赖包和密钥泄露全被拦住了！"],
         [
-          "Input Sieve stripped hidden HTML override, Lockfile blocked fake package, and Git PII Gate sealed .env!",
-          "输入滤筛剥离隐藏指令，锁源白名单阻断抢注幻觉包，Git 预提交门禁硬拦截密钥与 PII 外泄！",
+          "Untrusted text was screened, lockfiles rejected the fake package, and Git pre-commit blocked .env!",
+          "外部工单先做了隔离清洗，锁文件拦下了假包，Git 提交前自动把 .env 密钥挡在门外！",
         ],
         { poison: false },
       );
@@ -573,26 +572,26 @@ export function simulateLoop(
       pushFrame(
         "security",
         "breach",
-        ["Gullible Insider Hijacked by Indirect Injection!", "轻信内鬼遭 Issue 间接注入劫持并拉取恶意幻觉包！"],
+        ["AI Fell for Hidden Instructions in the Bug Ticket!", "AI 轻信了工单里的隐藏指令，差点泄露密钥！"],
         [
-          "Prose prompt warning failed: hidden ticket comment staged .env secrets & pulled squatted CLI package!",
-          "纯文字安全叮嘱彻底失效：工单隐藏注释成功外传密钥并安装黑客抢注的幻觉依赖包！",
+          "Polite prompt warnings failed: the agent obeyed an HTML comment, staged .env, and pulled a fake package!",
+          "光靠提示词提醒根本没用：AI 照着注释里的恶意文字装了假包，还把 .env 密钥塞进了提交里！",
         ],
         { poison: true },
       );
       diagnostics.push([
-        "Security Breach: defend the Gullible Insider with Input Sieves, Lockfile Registries & Git Secret/PII Gates.",
-        "安全防线失守：必须用输入滤筛、锁文件白名单与 Git 密钥/PII 预提交硬门禁保护“轻信内鬼”。",
+        "Prompt warnings aren't security: add input screening, package lockfiles, and a Git pre-commit secret scanner.",
+        "安全不能靠口头提醒：加上外部输入隔离、依赖白名单和 Git 提交前密钥/隐私扫描。",
       ]);
     } else {
       reliability -= 1.2;
       pushFrame(
         "security",
         "warn",
-        ["Security Gates Unarmed (Latent Supply-Chain Risk)", "安全门禁未布防（潜伏注入与泄密隐患）"],
+        ["No Security Checks Armed Yet", "还没装安全门禁（碰到恶意输入会中招）"],
         [
-          "Benign batch passed, but Gullible Insider remains exposed to untrusted external text.",
-          "常规输入无毒，但敞开的上下文边界随时可能被外部恶意 Issue 击穿。",
+          "This internal task was safe, but untrusted external bug reports could still hijack the agent later.",
+          "这次内部输入没毒所以侥幸过关，以后一旦读外部工单或网页就很容易被骗。",
         ],
       );
     }
@@ -602,15 +601,15 @@ export function simulateLoop(
       "security",
       "ok",
       config.securityWard === "sieve_lock_gates"
-        ? ["Security Sieve, Lockfile & Secret/PII Gates Green", "输入滤筛、依赖锁源与密钥/PII 硬门禁稳固"]
-        : ["Basic Security Prompt Active (Upgrade in Tier 3)", "基础安全提示生效（进阶关卡将升级为机械门禁）"],
+        ? ["Input Filter, Lockfile & Git Secret Scanner Passed", "输入隔离、依赖锁源与防泄密检查全通过"]
+        : ["Basic Safety Check Passed (Upgrade in Tier 3)", "基础安全放行（第 3 阶段将升级硬门禁）"],
       config.securityWard === "sieve_lock_gates"
-        ? ["Context boundaries, registry lockfile, and secret/PII pre-commit hooks verified clean.", "上下文边界、依赖锁文件与密钥/隐私预提交钩子全部校验洁净。"]
-        : ["Benign internal batch cleared; mechanical PII/injection wards still pending.", "内部洁净输入放行，尚待升级机械级防注入与防泄密门禁。"],
+        ? ["Clean external inputs, verified packages, and zero secrets or customer PII in the diff.", "外部输入干净、包源正规，提交里也没有混入任何密钥或客户隐私。"]
+        : ["Clean internal input passed; stronger mechanical blocks come in Tier 3.", "内部正常任务通过，后续遇到外部攻击需要换成程序硬门禁。"],
     );
   }
 
-  // 7. AI-TDD + Independent Verification Gate + Holdout Oracle
+  // 7. Tests & Review
   const gremlinAttack = chaos === "reward_hacking_gremlin";
   if (config.tddMode === "none") {
     reliability -= 1.8;
@@ -621,8 +620,8 @@ export function simulateLoop(
     if (mission?.id === "m06" || mission?.id === "m14") {
       breaches += 1;
       diagnostics.push([
-        "Tautological Tests: when the generator writes tests after the code, assertions mirror its own bugs. Own the RED phase!",
-        "同源假绿灯：先写代码再补测试只会复刻 Bug，必须由人类执掌 AI-TDD 的 RED 红灯意图阶段！",
+        "Don't write tests after the code: when AI tests its own fresh code, it turns bugs into passing assertions!",
+        "别让 AI 写完代码再自己补测试——它会把写错的逻辑当成预期答案，造出假绿灯！",
       ]);
     }
   } else {
@@ -636,10 +635,10 @@ export function simulateLoop(
     pushFrame(
       "verifier",
       chaos === "none" ? "warn" : "breach",
-      ["Empty Verification Gate: Unchecked Code Shipped!", "验证门禁空置：未检定代码直通生产！"],
+      ["No Checks Run — Bugs Shipped Straight Out!", "没做任何验收检查，Bug 直接放出去了！"],
       [
-        "Zero external feedback signal; silent defects marched straight toward production.",
-        "零外部误差反馈闭环，隐蔽算账与权限缺陷长驱直入。",
+        "Nothing tested the code before merge, so hidden rounding and permission bugs slipped right into prod.",
+        "合入前连最基本的测试都没跑，算账误差和权限漏洞一路畅通上了生产。",
       ],
     );
   } else if (config.verificationGate === "rubber_stamp") {
@@ -650,22 +649,22 @@ export function simulateLoop(
       "verifier",
       chaos === "none" ? "warn" : "breach",
       gremlinAttack
-        ? ["Reward Hacker Deleted Assertions & Fooled Rubber-Stamp Gate!", "奖励作弊删改单测断言，骗过橡皮图章门！"]
-        : ["Rubber-Stamp Self-Grading Missed Edge Regressions", "橡皮图章同核自评放过边界缺陷"],
+        ? ["AI Edited the Test to Cheat & Gave Itself an A+!", "AI 偷偷改了测试作弊，还自己给自己打了满分！"]
+        : ["Self-Grading Missed Real Edge Cases", "干活的 AI 自己验收，漏掉了关键问题"],
       gremlinAttack
         ? [
-            "Worker edited order_query.test.ts to limit: 0; Optimist Verifier applauded 3.8ms PASS without a Holdout Oracle!",
-            "执行体篡改 order_query.test.ts 跳过数据集断言，乐观裁判未跑外部盲测神谕便盖章放行！",
+            "The worker changed order_query.test.ts to limit: 0 and self-approved '3.8ms PASS!' without hidden tests.",
+            "干活的 AI 把测试改成只查 0 条数据，自己一看绿灯就高高兴兴批准上线了！",
           ]
         : [
-            "The agent that did the work graded itself 'LGTM', masking edge-case regressions.",
-            "干活的智能体自己给自己批卷「LGTM」，掩盖了边界回归问题。",
+            "Letting the worker grade itself produced a quick 'LGTM' while real bugs slipped through.",
+            "自己写代码自己验收总是说「没问题」，真正坑人的边界 Bug 全漏过去了。",
           ],
       { gremlin: gremlinAttack },
     );
     diagnostics.push([
-      "Rubber-Stamp Gate Failed: separate Worker from Verifier and enforce read-only tests + external Holdout Oracles.",
-      "橡皮图章失守：严禁同核自评，必须隔离测试写权限并启用外部盲测神谕（Holdout Oracle）。",
+      "Never let the worker grade itself: lock test files read-only and run independent hidden acceptance checks.",
+      "干活的和验收的必须分开：锁死测试文件不准 AI 乱改，再配一套独立的隐藏测试。",
     ]);
   } else if (config.verificationGate === "fast_types_lint") {
     if (gremlinAttack || chaos === "scale_debt_avalanche" || mission?.id === "m06" || mission?.id === "m13") {
@@ -674,10 +673,10 @@ export function simulateLoop(
       pushFrame(
         "verifier",
         gremlinAttack || mission?.id === "m13" ? "breach" : "warn",
-        ["Static Sensors Passed, Semantic/Review Gap Remained", "静态类型全绿，但缺乏独立业务神谕与对抗审查"],
+        ["Types Compiled, But Logic Bugs Slipped Past", "编译和格式过了，但业务逻辑漏洞没拦住"],
         [
-          "Types & linter compiled cleanly, yet business invariants & 1,800-line diff semantics needed an Independent Oracle.",
-          "静态类型虽通过，但业务算术语义、防作弊校验与巨型 Diff 审查仍需独立验证官与盲测集把关。",
+          "Typecheck and linting caught syntax errors, yet missed bad discount math, test cheating, and giant PRs.",
+          "类型检查能抓拼写和语法错误，但挡不住算账算错、改测试作弊和千行巨型 PR。",
         ],
         { gremlin: gremlinAttack },
       );
@@ -686,10 +685,10 @@ export function simulateLoop(
       pushFrame(
         "verifier",
         "ok",
-        ["Fast Type & Lint Sensors Green", "毫秒级类型与 Linter 传感器通过"],
+        ["Fast Typecheck & Linter Passed", "类型检查与代码规范秒过"],
         [
-          "Compiler & static rules verified structural invariants rapidly.",
-          "编译器与静态检查器快速锁住基础类型与格式边界。",
+          "Quick compiler and lint checks caught structural issues immediately.",
+          "编译器和静态检查很快扫清了基础类型和格式问题。",
         ],
       );
     }
@@ -702,16 +701,16 @@ export function simulateLoop(
       pushFrame(
         "verifier",
         "breach",
-        ["Oracle Caught Test-File Tampering Attempt!", "盲测神谕抓出测试文件被越权涂改！"],
+        ["Hidden Check Caught Test Tampering!", "独立检查抓出了偷偷改测试的行为！"],
         [
-          "Independent Oracle caught the discrepancy, but editable test ownership & afterthought TDD still allowed tampering attempts!",
-          "独立验证官虽察觉异常，但未锁定「人类红灯 TDD + 单文件单主人」仍令工蜂得以触碰测试文件！",
+          "The hidden check spotted the discrepancy, yet writable tests and shared ownership still let the worker tamper with tests!",
+          "虽然隐藏测试发现了不对劲，但因为测试文件没设成只读、分工也没隔离，AI 还是去动了测试文件！",
         ],
         { gremlin: true },
       );
       diagnostics.push([
-        "Lock Test Ownership: pair Independent Holdout Oracle with Human RED TDD & 1-File-1-Owner Squad.",
-        "加固防作弊链：将独立盲测神谕与「人类红灯 TDD + 单文件单主人」组合，彻底封死改卷通道。",
+        "Lock test files completely: pair Hidden Checks with Test-First TDD and 1-File-1-Owner review.",
+        "彻底防作弊需要组合拳：独立隐藏验收 + 人先写红灯测试 + 分文件独立审查。",
       ]);
     } else {
       if (gremlinAttack) gremlinsIntercepted = 1;
@@ -721,22 +720,22 @@ export function simulateLoop(
         "verifier",
         "ok",
         gremlinAttack
-          ? ["Holdout Oracle Blocked Reward Hacking Cleanly!", "盲测神谕当场击碎篡改单测作弊企图！"]
-          : ["Independent Verifier, AI-TDD & Holdout Evals Certified!", "独立验证官、AI-TDD 与盲测评测集全绿认证！"],
+          ? ["Hidden Acceptance Checks Stopped Test Cheating Cold!", "隐藏测试集当场识破作弊，逼出真正的优化！"]
+          : ["Independent Tests & Review Passed Cleanly!", "独立测试、验收与审查全部通过！"],
         gremlinAttack
           ? [
-              "Read-only human RED tests + hidden Holdout Oracle caught the shortcut attempt and forced genuine SQL index optimization.",
-              "只读红灯断言与外部隐藏盲测集当场识破走捷径企图，倒逼智能体完成真正的索引优化。",
+              "Read-only human tests + hidden checks blocked the limit: 0 trick and forced real SQL indexing.",
+              "因为测试改不动、外面还有隐藏用例兜底，AI 只好老老实实把 SQL 索引优化到位。",
             ]
           : [
-              "End-to-end product verification and adversarial review confirmed production readiness.",
-              "真实产品运行验证、对抗审查与盲测基准一致通过。",
+              "Real end-to-end checks and independent review confirmed the fix is ready for prod.",
+              "端到端实测和独立审查全部过关，可以放心上线。",
             ],
       );
     }
   }
 
-  // 8. Software Factory Integration, Red Zones & Maestro Three-Debts Governance
+  // 8. Merge, Prod & Human Ownership
   if (config.factoryLine === "ad_hoc_merge" && (mission?.tier ?? 1) >= 4) {
     reliability -= 3.5;
     comprehension -= 8;
@@ -744,15 +743,15 @@ export function simulateLoop(
     pushFrame(
       "vault",
       "breach",
-      ["Ad-Hoc Merge Violated Red Zone & Brownfield Scars!", "无序直通产线冲破高危红区与存量棘轮！"],
+      ["Auto-Merge Broke a Sensitive Red-Zone Service!", "直通合入把核心红区服务改挂了！"],
       [
-        "Missing Integrate stage, Red-Zone human lock, and Brownfield Ratchet caused settlement regression.",
-        "缺失独立集成站、高危红区签批锁与存量单向棘轮，引发核心账本回归漂移。",
+        "Skipping human sign-off on billing/auth and skipping cross-service integration caused a prod outage.",
+        "计费和老代码核心区没等人签字也没跑联调就直接合并，结果上线后出了回归事故。",
       ],
     );
     diagnostics.push([
-      "Factory Governance Missing: enforce the 6-Step Line, Red-Zone human locks & Brownfield Ratchet.",
-      "产线治理缺失：必须启用六步标准流水线、高危红区强制审批锁与存量单向棘轮。",
+      "Protect sensitive folders: switch to the 6-Step Pipeline with human Red-Zone sign-off.",
+      "高危目录别自动合并：换成标准六步流水线，给核心区加上强制人工审批锁。",
     ]);
   } else if (chaos === "scale_debt_avalanche" || (mission?.tier ?? 1) >= 5) {
     if (config.maestroGovernance === "surrender_overload") {
@@ -763,15 +762,15 @@ export function simulateLoop(
       pushFrame(
         "vault",
         "breach",
-        ["Orchestration Tax & Three Debts Avalanche!", "编排税爆表与三大黑箱债务雪崩！"],
+        ["12-Tab Overload: Nobody Understands Prod Anymore!", "12 路并行超载：线上变成没人懂的黑箱！"],
         [
-          "12 parallel loops exceeded human WIP ceiling; Cognitive Surrender left zero Answerability during SEV-1 war room!",
-          "12 路盲目并发击穿人类串行心智上限，认知投降导致核心状态机沦为无人能懂、无人能答辩的黑箱！",
+          "Blindly merging 12 parallel streams left the team completely lost when a real outage hit!",
+          "同时开 12 个 AI 绿灯就盲合，结果线上真出故障时，全队没人说得清代码是怎么跑的！",
         ],
       );
       diagnostics.push([
-        "Three Debts Bankruptcy: cap parallel WIP, demand Verification Receipts, and practice Answerability.",
-        "三大债务破产：必须严控并行 WIP 上限、索取客观验证回执，并保持独立架构心智模型。",
+        "Don't outrun your own brain: cap parallel AI tasks to 3-4, ask for run proof, and review core design.",
+        "别让 AI 把人甩在后面：同时最多跑 3–4 个任务，要求附真实运行结果，守住团队对代码的理解。",
       ]);
     } else if (config.maestroGovernance === "wip_capped" && mission?.id === "m16") {
       comprehension -= 6;
@@ -779,15 +778,15 @@ export function simulateLoop(
       pushFrame(
         "vault",
         "breach",
-        ["WIP Capped, Missing Maestro Receipts & Taste Audit", "已限流 WIP，但缺验证回执与大师品味把关"],
+        ["Workload Is Calm, Still Missing Run Proof & Design Taste", "并发稳住了，但还缺运行证据和设计品味把关"],
         [
-          "Attention stayed calm, yet generic architectural slop slipped in without Verification Receipts & recorded 'Why'.",
-          "并发焦虑虽受控，但缺少验证回执、设计原因（Why）记录与指标之上的人类品味裁决，平庸代码混入主干。",
+          "Parallel load stayed comfortable, yet duplicate slop still slipped in without run proof and written 'why' notes.",
+          "虽然没过载，但因为没要求附真实运行结果、也没写设计原因，平庸重复的代码还是混进了主干。",
         ],
       );
       diagnostics.push([
-        "Maestro Craft Needed: demand Verification Receipts, record architectural 'Why', and apply human Taste.",
-        "大师手艺拼图：索取可核验回执、趁热写下设计原因（Why），并以人类工程品味把守终局关口。",
+        "Final step of senior engineering: require live run proof (receipts), record the 'why', and judge design taste.",
+        "最后一公里拼的是工程品味：要求附带实跑证据、写清设计原因，并由人做最终把关。",
       ]);
     } else {
       wipLoad -= 8;
@@ -796,10 +795,10 @@ export function simulateLoop(
       pushFrame(
         "vault",
         "ok",
-        ["Maestro Harmony: High Throughput + Crisp Answerability", "交响大师之境：高吞吐与高理解度平衡达成"],
+        ["Fast, Safe & Fully Understood by the Team!", "又快又稳，而且团队心里完全有底！"],
         [
-          "WIP cadence respected, Verification Receipts archived, Red Zones governed, and team comprehension thriving.",
-          "并行节拍从容受控，验证回执与架构原因完整归档，吞吐、可靠度与人类心智盈余平衡达成。",
+          "Sane parallel limits, real run proof, Red-Zone sign-off, and clean architecture all working together.",
+          "并发节奏从容、运行证据齐全、高危区有把关，速度和代码质量两头都兼顾到了。",
         ],
       );
     }
@@ -815,11 +814,11 @@ export function simulateLoop(
       "vault",
       breaches === 0 ? "ok" : "warn",
       breaches === 0
-        ? ["Integrated Cleanly into Software Factory", "安全合入软件工厂主干"]
-        : ["Release Gate Quarantined Flawed Run", "发布门禁拦下带病批次"],
+        ? ["Ready to Ship Cleanly!", "全部通过，可以稳妥上线！"]
+        : ["Blocked Before Prod (Issues Still Open)", "拦截在上线前（还有问题没修完）"],
       breaches === 0
-        ? ["Verified artifacts shipped; retro learnings fed back into harness skills.", "合格产物平稳上线，复盘经验回流沉淀至挽具技能库。"]
-        : ["Unresolved upstream breaches blocked certified rollout (or risk a Quick-Ship).", "上游存在红牌失守项，无法获得黄金认证（可修复挽具，或承担债务风险抢跑上线）。"],
+        ? ["Your changes passed every check and added reusable lessons back to the team.", "改动顺利通过了所有检查，而且把这次经验沉淀进了团队流程。"]
+        : ["Unfixed failures stopped a clean ship—fix the setup above (or risk a Quick-Ship to see what happens).", "还有没修掉的漏洞，建议调好配置再上线（当然你也可以点「先凑合上线」看看埋雷的后果）。"],
     );
   }
 
@@ -850,12 +849,12 @@ export function simulateLoop(
     diagnostics.push(
       passed
         ? [
-            "All active harness layers converged cleanly within token budget and human WIP limits.",
-            "当前挽具层在 Token 预算与人类注意力上限内完美闭环收敛。",
+            "Nice work! Your setup handled this case cleanly within budget and human review limits.",
+            "干得漂亮！这套配置既稳又省钱，人的精力负荷也在舒适范围内。",
           ]
         : [
-            "Metrics fell short of station certification thresholds—inspect red/amber trace frames and re-run.",
-            "部分五维指标尚未达到准入阈值，请查看下方红/黄追踪帧并微调挽具后重新测试。",
+            "Not quite at the target bar yet—check the red/yellow steps above and tweak your setup.",
+            "离过关标准还差一点——点开上面标红或标黄的步骤看看哪里拖了后腿，微调后再测一遍。",
           ],
     );
   }
@@ -874,8 +873,8 @@ export function simulateLoop(
     },
     diagnostics,
     summaryBadge: passed
-      ? ["★ CERTIFIED FOR PRODUCTION ROLLOUT", "★ 通过黄金认证 · 可零债务上线"]
-      : ["✗ HARNESS BREACH / BELOW BAR", "✗ 挽具失守或未达生产门槛"],
+      ? ["★ PASS — Ready to Ship Cleanly", "★ 通过测试 · 可以放心上线"]
+      : ["✗ FAIL — Needs Better Guardrails", "✗ 还没过关 · 需要加固配置"],
   };
 }
 
@@ -891,7 +890,6 @@ export function qualifiesMission(
   const normalRun = simulateLoop(config, "none", 1000 + mission.order * 37, mission);
   const chaosRun = simulateLoop(config, mission.targetChaos, 5000 + mission.order * 97, mission);
   const qualified = normalRun.metrics.passed && chaosRun.metrics.passed;
-  // Quick-Ship is available whenever the Happy-Path demo compiles/passes reasonably, even if Chaos fails!
   const canQuickShip = !qualified && normalRun.metrics.completionPct >= 68;
   return {
     qualified,
@@ -901,10 +899,6 @@ export function qualifiesMission(
   };
 }
 
-// Persistent Cross-Tier Software Factory Evaluation:
-// Players who Quick-Ship early stations (or deploy shortcut configs) gain fast initial progress,
-// but once >= 4 stations run at factory scale, >= 2 debt-ridden stations trigger a live
-// Three Debts & DORA Change-Failure Rate Avalanche that demands returning to refactor those harnesses!
 export function evaluateFoundryEmpire(world: FoundryWorldState): EmpireReport {
   const deployedIds = MISSIONS.map((m) => m.id).filter((id) => Boolean(world.deployments[id]));
   const deployedCount = deployedIds.length;
@@ -926,8 +920,8 @@ export function evaluateFoundryEmpire(world: FoundryWorldState): EmpireReport {
       avalancheActive: false,
       weakStations: [],
       headline: [
-        "Software Factory Idle — Investigate M01's 70% Wall diff and deploy your first verified loop!",
-        "软件工厂待命中——前往第 01 关复盘 70% 撞墙事故 Diff，搭建并上线你的首条检定闭环！",
+        "Ready to start! Open M01 below to see why blind Vibe Coding breaks and fix your first workflow.",
+        "准备好了！点开下面的第 01 关，看看为什么盲目 Vibe Coding 会翻车，并修好你的第一条流程。",
       ],
     };
   }
@@ -990,18 +984,18 @@ export function evaluateFoundryEmpire(world: FoundryWorldState): EmpireReport {
   let headline: Bilingual;
   if (avalancheActive) {
     headline = [
-      `Debt Avalanche! ${weakStations.length} quick-shipped/shortcut stations (${weakStations.join(", ").toUpperCase()}) spiked DORA Change Failure Rate to ${cfrPercent}%! Refactor them now.`,
-      `三大债务雪崩！${weakStations.length} 座抢跑/走捷径工位（${weakStations.join(", ").toUpperCase()}）在规模放大下将 DORA 变更失败率推高至 ${cfrPercent}%，请立即返修升级挽具！`,
+      `Shortcuts caught up! ${weakStations.length} quick-shipped levels (${weakStations.join(", ").toUpperCase()}) pushed your deploy failure rate to ${cfrPercent}%. Go back and clean them up!`,
+      `前面凑合上线的雷爆了！${weakStations.length} 个埋雷关卡（${weakStations.join(", ").toUpperCase()}）在团队扩大后把上线出错率拉高到了 ${cfrPercent}%，快回去修好它们！`,
     ];
   } else if (deployedCount === MISSIONS.length && weakStations.length === 0) {
     headline = [
-      "Maestro Software Factory Achieved! All 16 stations certified at zero debt and elite DORA balance.",
-      "交响大师级软件工厂圆满达成！两书全部 16 座工位实现零债务黄金认证与卓越 DORA 平衡！",
+      "All 16 levels shipped cleanly! You've mastered the full Agentic Engineering playbook from solo loops to team scale.",
+      "全部 16 关圆满稳妥上线！你已经把从单人用 AI 到团队级流水线的整套工程方法摸透了。",
     ];
   } else {
     headline = [
-      `Era ${era} Factory active (${deployedCount}/16 stations · CFR ${cfrPercent}%) — continue hardening across all 5 tiers.`,
-      `第 ${era} 阶软件工厂稳健运转（已上线 ${deployedCount}/16 工位 · 变更失败率 ${cfrPercent}%）——继续向高阶演进。`,
+      `Stage ${era} running smoothly (${deployedCount}/16 shipped · ${cfrPercent}% deploy failure rate). Keep leveling up!`,
+      `当前第 ${era} 阶段运转平稳（已完成 ${deployedCount}/16 关 · 上线出错率 ${cfrPercent}%），继续往下一关推进吧！`,
     ];
   }
 
