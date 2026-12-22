@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+const tsDir = fileURLToPath(new URL("ts/", import.meta.url));
+const bundled = await build({
+  stdin: {
+    contents: `
+      export * from "./content/artifacts";
+      export * from "./content/tiers";
+      export * from "./content/i18n";
+      export * from "./engine/simulator";
+      export * from "./ui/schematics";
+      export { MAX_BOOK_BYTES } from "./storage/reader";
+    `,
+    resolveDir: tsDir,
+  },
+  bundle: true,
+  format: "esm",
+  target: "es2020",
+  write: false,
+});
+
+const modUrl = `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].contents).toString("base64")}`;
+const engine = await import(modUrl);
+
+const {
+  ALL_SLOTS,
+  MASTER_REFERENCE_CONFIG,
+  MAX_BOOK_BYTES,
+  MISSIONS,
+  TIERS,
+  TRIAGE_PRESCRIPTIONS,
+  buildLiveHarnessArtifact,
+  evaluateFoundryEmpire,
+  expectedPrescriptionForChapter,
+  freshWorldState,
+  qualifiesMission,
+  renderCircuitSvg,
+  renderFigureSchematicSvg,
+  restoreWorldState,
+  simulateLoop,
+} = engine;
+
+const catalog = JSON.parse(readFileSync("docs/agentic_foundry/catalog.json", "utf8"));
+
+test("dual-book catalog covers 100% of Osmani (21 units, 23 figs) and Merced (13 units, 10 walkthroughs, 32 figs, 69 clinic cases)", () => {
+  const validMissionIds = new Set(MISSIONS.map((m) => m.id));
+  const validRx = new Set(TRIAGE_PRESCRIPTIONS.map((p) => p.id));
+  assert.equal(MISSIONS.length, 16);
+  assert.equal(TIERS.flatMap((t) => t.missions).length, 16);
+
+  const b1Units = new Set(catalog.book1.map((r) => r[0]));
+  assert.equal(b1Units.size, 21);
+  assert.equal(catalog.book1.length, 341);
+  assert.ok(catalog.book1.every((r) => r[4] && r[5] && validMissionIds.has(r[6])));
+
+  const b2Units = new Set(catalog.book2.map((r) => r[0]));
+  assert.equal(b2Units.size, 13);
+  assert.equal(catalog.book2.length, 317);
+  assert.equal(catalog.book2.filter((r) => r[7] === 1).length, 10);
+  assert.ok(catalog.book2.every((r) => r[4] && r[5] && validMissionIds.has(r[6])));
+
+  // All 55 technical figures render bespoke interactive SVGs across slider states
+  assert.equal(catalog.figures.filter((f) => f[1] === 1).length, 23);
+  assert.equal(catalog.figures.filter((f) => f[1] === 2).length, 32);
+  for (const fig of catalog.figures) {
+    assert.ok(validMissionIds.has(fig[6]));
+    const svgLow = renderFigureSchematicSvg(fig, "zh", false, 15);
+    const svgHigh = renderFigureSchematicSvg(fig, "en", true, 90);
+    assert.ok(svgLow.startsWith("<svg") && svgLow.includes(fig[0]));
+    assert.ok(svgHigh.startsWith("<svg") && svgHigh.includes(fig[3]));
+  }
+
+  // All 69 Chapter 12 clinic cases resolve to a valid engineering prescription
+  assert.equal(catalog.reviewQuestions.length, 69);
+  for (const q of catalog.reviewQuestions) {
+    assert.ok(q[3] && q[4] && validMissionIds.has(q[5]));
+    assert.ok(validRx.has(expectedPrescriptionForChapter(q[1])));
+  }
+});
+
+test("progressive slots (2 -> 12), real incident & live engineering artifacts, and March-of-Nines curve", () => {
+  assert.deepEqual(MISSIONS[0].unlockedSlots, ["autonomy", "verificationGate"]);
+  assert.equal(MISSIONS[14].unlockedSlots.length, ALL_SLOTS.length);
+  assert.equal(MISSIONS[15].unlockedSlots.length, ALL_SLOTS.length);
+
+  for (let i = 1; i < MISSIONS.length; i++) {
+    assert.ok(MISSIONS[i].unlockedSlots.length >= MISSIONS[i - 1].unlockedSlots.length);
+  }
+
+  for (const m of MISSIONS) {
+    assert.ok(m.forensicSteps.length >= 3);
+    assert.equal(m.forensicSteps[m.culpritIndex].severity, "breach");
+    assert.ok(m.unlockedSlots.includes(m.focusSlot));
+    assert.ok(m.incidentArtifact.filePath.length > 0 && m.incidentArtifact.snippet.length > 20);
+
+    const liveBroken = buildLiveHarnessArtifact(m.brokenConfig, m);
+    const liveRef = buildLiveHarnessArtifact(MASTER_REFERENCE_CONFIG, m);
+    assert.ok(liveBroken.code.length > 10 && liveRef.code.length > 20);
+  }
+
+  // Tier 1 solved with only its 2 unlocked slots stays on realistic March-of-Nines curve (< 98.5%),
+  // whereas Tier 5 Maestro reaches >= 99.8%.
+  const m01 = MISSIONS[0];
+  const m01Solved = { ...m01.brokenConfig, autonomy: "harnessed_s4", verificationGate: "independent_oracle" };
+  const m01Run = simulateLoop(m01Solved, m01.targetChaos, 5097, m01);
+  const m16 = MISSIONS[15];
+  const m16Run = simulateLoop(MASTER_REFERENCE_CONFIG, m16.targetChaos, 6552, m16);
+  assert.ok(m01Run.metrics.reliabilityNines < 98.5, `Expected realistic Tier 1 nines, got ${m01Run.metrics.reliabilityNines}`);
+  assert.ok(m16Run.metrics.reliabilityNines >= 99.8, `Expected Maestro Tier 5 nines, got ${m16Run.metrics.reliabilityNines}`);
+});
+
+test("deterministic simulator, player-only slot reachability, and right-sizing over-engineering cost", () => {
+  const runA = simulateLoop(MASTER_REFERENCE_CONFIG, "reward_hacking_gremlin", 424242);
+  const runB = simulateLoop(MASTER_REFERENCE_CONFIG, "reward_hacking_gremlin", 424242);
+  assert.deepEqual(runA, runB);
+  assert.ok(renderCircuitSvg(runA.frames, 3, "zh", false).includes("circuit-node"));
+
+  // Over-engineering check: spawning owned_squad on a small single-module task costs more tokens than solo
+  const m01 = MISSIONS[0];
+  const leanSmall = simulateLoop({ ...m01.brokenConfig, autonomy: "calibrated_s3", verificationGate: "fast_types_lint", subagentMode: "hovering_solo" }, "none", 99, m01);
+  const heavySmall = simulateLoop({ ...m01.brokenConfig, autonomy: "calibrated_s3", verificationGate: "fast_types_lint", subagentMode: "owned_squad" }, "none", 99, m01);
+  assert.ok(heavySmall.metrics.tokenCost > leanSmall.metrics.tokenCost);
+
+  for (const mission of MISSIONS) {
+    assert.equal(qualifiesMission(mission, mission.brokenConfig).qualified, false, `${mission.id} brokenConfig must fail`);
+
+    // Solvable using ONLY mission.unlockedSlots starting from brokenConfig
+    const playerReachable = { ...mission.brokenConfig };
+    for (const slot of mission.unlockedSlots) {
+      playerReachable[slot] = MASTER_REFERENCE_CONFIG[slot];
+    }
+    const evalReach = qualifiesMission(mission, playerReachable);
+    assert.equal(evalReach.qualified, true, `${mission.id} must pass using only its unlocked slots`);
+  }
+});
+
+test("natural Quick-Ship -> Three Debts & DORA CFR Avalanche, security & anti-gaming enforcement", () => {
+  const m01 = MISSIONS[0];
+  const m01Quick = qualifiesMission(m01, m01.brokenConfig);
+  assert.equal(m01Quick.qualified, false);
+  assert.equal(m01Quick.canQuickShip, true, "Vibe Coding demo should tempt Quick-Ship while failing chaos!");
+
+  const m10 = MISSIONS.find((m) => m.id === "m10");
+  assert.ok(simulateLoop(m10.brokenConfig, "poison_scroll_injection", 2026, m10).metrics.breaches >= 1);
+  assert.equal(simulateLoop(MASTER_REFERENCE_CONFIG, "poison_scroll_injection", 2026, m10).metrics.breaches, 0);
+
+  const m12 = MISSIONS.find((m) => m.id === "m12");
+  assert.equal(simulateLoop(m12.brokenConfig, "reward_hacking_gremlin", 2026, m12).metrics.gremlinsIntercepted, 0);
+  assert.equal(simulateLoop(MASTER_REFERENCE_CONFIG, "reward_hacking_gremlin", 2026, m12).metrics.gremlinsIntercepted, 1);
+
+  // Natural player flow: Quick-Ship 2 stations while scaling to 4 stations triggers Avalanche & high CFR
+  const world = freshWorldState();
+  for (const m of MISSIONS.slice(0, 4)) {
+    const isQuick = m.order <= 2;
+    world.deployments[m.id] = isQuick ? { ...m.brokenConfig } : { ...MASTER_REFERENCE_CONFIG };
+    world.deploymentModes[m.id] = isQuick ? "quick" : "certified";
+  }
+  const avalanche = evaluateFoundryEmpire(world);
+  assert.equal(avalanche.avalancheActive, true);
+  assert.equal(avalanche.quickShipCount, 2);
+  assert.ok(avalanche.cfrPercent > 10);
+
+  // Refactoring the 2 quick-shipped stations to Certified resolves the Avalanche and lowers CFR
+  for (const m of MISSIONS.slice(0, 2)) {
+    world.deployments[m.id] = { ...MASTER_REFERENCE_CONFIG };
+    world.deploymentModes[m.id] = "certified";
+  }
+  const healthy = evaluateFoundryEmpire(world);
+  assert.equal(healthy.avalancheActive, false);
+  assert.equal(healthy.quickShipCount, 0);
+  assert.ok(healthy.cfrPercent < avalanche.cfrPercent);
+});
+
+test("64 MB dual-book vault, world restore sanitization, and docs/agentic_foundry build sync", () => {
+  assert.equal(MAX_BOOK_BYTES, 64 * 1024 * 1024);
+  assert.ok(MAX_BOOK_BYTES > 39571432);
+
+  const restored = restoreWorldState({
+    language: "en",
+    soundEnabled: false,
+    bgmEnabled: true,
+    activeMission: "m12",
+    forensicSolved: ["m01", "invalid", "m01"],
+    triageSolved: ["b2_q_01_1", "b2_q_01_1"],
+    deployments: { m01: MASTER_REFERENCE_CONFIG },
+    deploymentModes: { m01: "quick" },
+  });
+  assert.equal(restored.language, "en");
+  assert.equal(restored.bgmEnabled, true);
+  assert.deepEqual(restored.forensicSolved, ["m01"]);
+  assert.deepEqual(restored.triageSolved, ["b2_q_01_1"]);
+  assert.equal(restored.deploymentModes.m01, "quick");
+
+  const checkOut = execFileSync(process.execPath, ["agentic_foundry/build.mjs", "--check"], {
+    encoding: "utf8",
+  });
+  assert.ok(checkOut.includes("in sync"));
+});

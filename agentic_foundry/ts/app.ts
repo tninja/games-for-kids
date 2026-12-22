@@ -1,0 +1,1545 @@
+import catalogRaw from "../../docs/agentic_foundry/catalog.json";
+import { FoundrySoundscape } from "./audio/soundscape";
+import {
+  buildLiveHarnessArtifact,
+  expectedPrescriptionForChapter,
+  TRIAGE_PRESCRIPTIONS,
+  type TriagePrescriptionId,
+} from "./content/artifacts";
+import { CHAOS_META, pickText, SLOT_META, UI_TEXT } from "./content/i18n";
+import { ALL_SLOTS, getMission, MASTER_REFERENCE_CONFIG, MISSIONS, TIERS } from "./content/tiers";
+import {
+  evaluateFoundryEmpire,
+  freshWorldState,
+  qualifiesMission,
+  restoreWorldState,
+  simulateLoop,
+} from "./engine/simulator";
+import { createFoundryScene } from "./render/foundryScene";
+import {
+  type BookSlot,
+  type LocalBookHandle,
+  parseLocalBook,
+  vaultBookCache,
+} from "./storage/reader";
+import { loadWorld, saveWorld } from "./storage/store";
+import type {
+  Bilingual,
+  CatalogData,
+  ChaosVector,
+  FoundryWorldState,
+  HarnessConfig,
+  MissionId,
+  MissionSpec,
+  SimulationRun,
+  SlotKey,
+} from "./types";
+import {
+  getFigureSliderMeta,
+  renderCircuitSvg,
+  renderFigureSchematicSvg,
+} from "./ui/schematics";
+
+type AppTab = "foundry" | "workbench" | "sandbox" | "codex";
+type CodexSubTab = "book1" | "book2" | "figures" | "questions";
+
+// SAFETY: docs/agentic_foundry/catalog.json tuple schema is asserted by agentic_foundry/engine.test.mjs.
+const catalog = catalogRaw as unknown as CatalogData;
+
+const domParser = new DOMParser();
+const BLOCKED_TAGS = new Set(["script", "iframe", "object", "embed", "link", "meta"]);
+
+function sanitizeTree(root: ParentNode): void {
+  const nodes = Array.from(root.querySelectorAll("*"));
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    if (BLOCKED_TAGS.has(el.localName.toLowerCase())) {
+      el.remove();
+      continue;
+    }
+    const attrs = Array.from(el.attributes);
+    for (let j = 0; j < attrs.length; j++) {
+      const attr = attrs[j];
+      const name = attr.name.toLowerCase();
+      if (name.startsWith("on") || (name === "href" && attr.value.trim().toLowerCase().startsWith("javascript:"))) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  }
+}
+
+function setMarkup(target: HTMLElement, markup: string): void {
+  const parsed = domParser.parseFromString(markup, "text/html");
+  sanitizeTree(parsed.body);
+  target.replaceChildren(...Array.from(parsed.body.childNodes).map((n) => document.importNode(n, true)));
+}
+
+const esc = (raw: string): string =>
+  raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+const byId = <T extends HTMLElement = HTMLElement>(id: string): T =>
+  document.getElementById(id) as T;
+
+let world: FoundryWorldState = freshWorldState();
+let currentTab: AppTab = "foundry";
+let codexTab: CodexSubTab = "book1";
+let codexQuery = "";
+let activeFigId = "b1_fig_00_1";
+const figSliderValues: Record<string, number> = {};
+
+// Architecture Triage Clinic state (for 69 Ch12 diagnostic questions)
+let activeClinicQId = catalog.reviewQuestions[0]?.[0] ?? "b2_q_01_1";
+let clinicFeedback: { ok: boolean; text: Bilingual } | null = null;
+
+// Workbench & Sandbox state
+let benchConfig: HarnessConfig = { ...getMission("m01").brokenConfig };
+let sandboxConfig: HarnessConfig = { ...MASTER_REFERENCE_CONFIG };
+let sandboxChaos: ChaosVector = "reward_hacking_gremlin";
+
+let activeRun: SimulationRun = simulateLoop(benchConfig, "edge_case_30pct", 5097, getMission("m01"));
+let replayCursor = activeRun.frames.length - 1;
+let replayTimer = 0;
+let pickedForensicIdx: number | null = null;
+let deployNotice: Bilingual | null = null;
+
+const localBooks: Record<BookSlot, LocalBookHandle | null> = { 1: null, 2: null };
+let releaseModalMedia: (() => void) | null = null;
+
+const sound = new FoundrySoundscape();
+let sceneHandle: ReturnType<typeof createFoundryScene> | null = null;
+
+const T = (pair: Bilingual): string => pickText(pair, world.language);
+
+function stopReplay(): void {
+  if (replayTimer) {
+    window.clearInterval(replayTimer);
+    replayTimer = 0;
+  }
+}
+
+function syncMissionBench(missionId: MissionId): void {
+  const m = getMission(missionId);
+  world.activeMission = missionId;
+  const savedCfg = world.deployments[missionId];
+  benchConfig = savedCfg ? { ...savedCfg } : { ...m.brokenConfig };
+  pickedForensicIdx = world.forensicSolved.includes(missionId) ? m.culpritIndex : null;
+  deployNotice = null;
+  activeRun = simulateLoop(benchConfig, m.targetChaos, 5000 + m.order * 97, m);
+  replayCursor = activeRun.frames.length - 1;
+  activeFigId = m.featuredFigures[0] ?? "b1_fig_00_1";
+  stopReplay();
+}
+
+function startReplay(run: SimulationRun): void {
+  stopReplay();
+  activeRun = run;
+  replayCursor = 0;
+  renderAll();
+  replayTimer = window.setInterval(() => {
+    if (replayCursor < activeRun.frames.length - 1) {
+      replayCursor += 1;
+      const frame = activeRun.frames[replayCursor];
+      if (frame.severity === "breach") sound.play("chaos_breach");
+      else sound.play("step_tick");
+      renderAll();
+    } else {
+      stopReplay();
+      if (activeRun.metrics.passed) sound.play("gate_pass");
+      renderAll();
+    }
+  }, 480);
+}
+
+function markBookExploredForMission(missionId: MissionId): void {
+  const keys = new Set(world.exploredBookKeys);
+  for (const row of catalog.book1) {
+    if (row[6] === missionId) keys.add(`b1:${row[3]}`);
+  }
+  for (const row of catalog.book2) {
+    if (row[6] === missionId) keys.add(`b2:${row[3]}`);
+  }
+  for (const fig of catalog.figures) {
+    if (fig[6] === missionId) keys.add(`fig:${fig[0]}`);
+  }
+  world.exploredBookKeys = [...keys];
+}
+
+function renderTopChrome(): void {
+  const empire = evaluateFoundryEmpire(world);
+  sound.setMood(empire.avalancheActive || activeRun.metrics.breaches > 0);
+
+  setMarkup(
+    byId("brand"),
+    `<strong>${esc(T(UI_TEXT.brandTitle))}</strong><small>${esc(T(UI_TEXT.brandSub))}</small>`,
+  );
+
+  const navItems: readonly [AppTab, Bilingual][] = [
+    ["foundry", UI_TEXT.navFoundry],
+    ["workbench", UI_TEXT.navWorkbench],
+    ["sandbox", UI_TEXT.navSandbox],
+    ["codex", UI_TEXT.navCodex],
+  ];
+  setMarkup(
+    byId("tabs"),
+    navItems
+      .map(
+        ([tab, label]) =>
+          `<button data-action="tab-${tab}" class="${currentTab === tab ? "active" : ""}">${esc(T(label))}</button>`,
+      )
+      .join(""),
+  );
+
+  setMarkup(
+    byId("tools"),
+    [
+      `<button data-action="toggle-lang">${esc(T(UI_TEXT.btnLang))}</button>`,
+      `<button data-action="toggle-labels">${esc(T(world.metaphorLabels ? UI_TEXT.btnLabelsArcane : UI_TEXT.btnLabelsEng))}</button>`,
+      `<button data-action="toggle-sound">${esc(T(world.soundEnabled ? UI_TEXT.btnSoundOn : UI_TEXT.btnSoundOff))}</button>`,
+      `<button data-action="toggle-bgm">${esc(T(world.bgmEnabled ? UI_TEXT.btnBgmOn : UI_TEXT.btnBgmOff))}</button>`,
+      `<button data-action="open-save">${esc(T(UI_TEXT.btnSaveVault))}</button>`,
+      `<button data-action="reset-world" class="subtle">${esc(T(UI_TEXT.btnResetWorld))}</button>`,
+    ].join(""),
+  );
+
+  const totalBookItems = catalog.book1.length + catalog.book2.length + catalog.figures.length;
+  const zh = world.language === "zh";
+  setMarkup(
+    byId("progress"),
+    [
+      `<span class="pill gold">★ ${zh ? "已上线工位" : "Deployed"} ${empire.deployedCount}/${MISSIONS.length}${empire.quickShipCount ? ` (⚡${empire.quickShipCount})` : ""}</span>`,
+      `<span class="pill teal">🔍 ${zh ? "复盘破案" : "Post-Mortems"} ${world.forensicSolved.length}/${MISSIONS.length}</span>`,
+      `<span class="pill slate">🩺 ${zh ? "架构门诊" : "Clinic"} ${world.triageSolved.length}/${catalog.reviewQuestions.length}</span>`,
+      `<span class="pill slate">📖 ${zh ? "双书覆盖" : "Codex"} ${world.exploredBookKeys.length}/${totalBookItems}</span>`,
+    ].join(""),
+  );
+}
+
+function renderMetricsStrip(
+  metrics: {
+    completionPct: number;
+    reliabilityNines: number;
+    tokenCost: number;
+    maestroWip: number;
+    comprehensionSurplus: number;
+    cfrPercent?: number;
+  },
+  baseline?: {
+    completionPct: number;
+    reliabilityNines: number;
+    tokenCost: number;
+    maestroWip: number;
+    comprehensionSurplus: number;
+  },
+): string {
+  const zh = world.language === "zh";
+  const fmtDelta = (val: number, base: number | undefined, lowerBetter = false): string => {
+    if (base === undefined) return "";
+    const diff = Number((val - base).toFixed(1));
+    if (diff === 0) return "";
+    const good = lowerBetter ? diff < 0 : diff > 0;
+    const sign = diff > 0 ? "+" : "";
+    return ` <em class="${good ? "delta-good" : "delta-bad"}">(${sign}${diff})</em>`;
+  };
+
+  return `<div class="metric-grid">
+    <div class="metric-card">
+      <span>${zh ? "交付完成率 Throughput" : "Delivery Completion"}</span>
+      <strong>${metrics.completionPct}%${fmtDelta(metrics.completionPct, baseline?.completionPct)}</strong>
+    </div>
+    <div class="metric-card">
+      <span>${zh ? "可靠度 Nines" : "Reliability Nines"}</span>
+      <strong>${metrics.reliabilityNines}%${fmtDelta(metrics.reliabilityNines, baseline?.reliabilityNines)}</strong>
+    </div>
+    <div class="metric-card">
+      <span>${zh ? "Token 成本 ($)" : "Token Spend ($)"}</span>
+      <strong>$${metrics.tokenCost}${fmtDelta(metrics.tokenCost, baseline?.tokenCost, true)}</strong>
+    </div>
+    <div class="metric-card">
+      <span>${zh ? "人类心力 WIP" : "Human WIP Load"}</span>
+      <strong>${metrics.maestroWip}%${fmtDelta(metrics.maestroWip, baseline?.maestroWip, true)}</strong>
+    </div>
+    <div class="metric-card">
+      <span>${zh ? "架构理解盈余" : "Comprehension"}</span>
+      <strong>${metrics.comprehensionSurplus}%${fmtDelta(metrics.comprehensionSurplus, baseline?.comprehensionSurplus)}</strong>
+    </div>
+    ${
+      metrics.cfrPercent !== undefined
+        ? `<div class="metric-card">
+            <span>${zh ? "DORA 变更失败率 CFR" : "DORA Change Failure Rate"}</span>
+            <strong>${metrics.cfrPercent}%</strong>
+          </div>`
+        : ""
+    }
+  </div>`;
+}
+
+function renderReplayTimeline(run: SimulationRun): string {
+  const zh = world.language === "zh";
+  const framesHtml = run.frames
+    .map((f, idx) => {
+      const active = idx === replayCursor;
+      return `<button
+        type="button"
+        data-action="seek-frame-${idx}"
+        class="trace-pill sev-${f.severity} ${active ? "active" : ""}"
+      >
+        <b>#${f.step}</b> ${esc(T(f.title))}
+      </button>`;
+    })
+    .join("");
+
+  const cur = run.frames[Math.max(0, Math.min(replayCursor, run.frames.length - 1))];
+  const diagHtml = run.diagnostics.map((d) => `<li>${esc(T(d))}</li>`).join("");
+
+  return `<div class="replay-box">
+    <div class="replay-controls">
+      <div class="btn-row">
+        <button data-action="frame-prev">${esc(T(UI_TEXT.btnStepPrev))}</button>
+        <button data-action="frame-play">${esc(T(UI_TEXT.btnPlayPause))}</button>
+        <button data-action="frame-next">${esc(T(UI_TEXT.btnStepNext))}</button>
+      </div>
+      <span class="verdict-pill ${run.metrics.passed ? "pass" : "fail"}">${esc(T(run.summaryBadge))}</span>
+    </div>
+    ${renderCircuitSvg(run.frames, replayCursor, world.language, world.metaphorLabels)}
+    <div class="trace-strip">${framesHtml}</div>
+    ${
+      cur
+        ? `<div class="active-frame-detail sev-${cur.severity}">
+            <strong>[${zh ? "追踪帧" : "Trace"} ${cur.step}/${run.frames.length}] ${esc(T(cur.title))}</strong>
+            <p>${esc(T(cur.detail))}</p>
+          </div>`
+        : ""
+    }
+    <ul class="diag-list">${diagHtml}</ul>
+  </div>`;
+}
+
+function renderInteractiveFigureCard(
+  figRow: CatalogData["figures"][number],
+): string {
+  const figId = figRow[0];
+  const sliderMeta = getFigureSliderMeta(figId, figRow[7]);
+  const curVal = figSliderValues[figId] ?? sliderMeta.defaultVal;
+  return `
+    <div class="fig-slider-bar">
+      <label for="figSlider-${esc(figId)}"><strong>🎛 ${esc(T(sliderMeta.label))}:</strong> <b>${curVal}${esc(sliderMeta.unit)}</b></label>
+      <input
+        id="figSlider-${esc(figId)}"
+        class="fig-slider-input"
+        data-fig-slider="${esc(figId)}"
+        type="range"
+        min="${sliderMeta.min}"
+        max="${sliderMeta.max}"
+        value="${curVal}"
+      />
+    </div>
+    ${renderFigureSchematicSvg(figRow, world.language, world.metaphorLabels, curVal)}
+  `;
+}
+
+function renderStickyDock(): void {
+  const dock = byId("liveDock");
+  if (currentTab !== "workbench" && currentTab !== "sandbox") {
+    dock.replaceChildren();
+    return;
+  }
+
+  const mission = getMission(world.activeMission);
+  const cfg = currentTab === "sandbox" ? sandboxConfig : benchConfig;
+  const baseline =
+    currentTab === "workbench"
+      ? simulateLoop(mission.brokenConfig, mission.targetChaos, 5000 + mission.order * 97, mission).metrics
+      : undefined;
+  const liveArtifact = buildLiveHarnessArtifact(cfg, mission);
+
+  setMarkup(
+    dock,
+    `
+      ${renderMetricsStrip(activeRun.metrics, baseline)}
+      ${renderReplayTimeline(activeRun)}
+      <div class="artifact-box quality-${liveArtifact.quality}">
+        <div class="artifact-head">
+          <strong>${esc(T(liveArtifact.label))}</strong>
+          <span class="artifact-path">${esc(liveArtifact.fileName)}</span>
+        </div>
+        <pre class="artifact-code">${esc(liveArtifact.code)}</pre>
+      </div>
+    `,
+  );
+}
+
+function renderFoundryHallView(): string {
+  const empire = evaluateFoundryEmpire(world);
+  const zh = world.language === "zh";
+
+  const bannerHtml = empire.avalancheActive
+    ? `<div class="avalanche-alert">
+        <strong>${esc(T(UI_TEXT.avalancheBannerTitle))}</strong>
+        <p>${esc(T(empire.headline))}</p>
+        <div class="btn-row">
+          ${empire.weakStations
+            .map(
+              (id) =>
+                `<button data-action="jump-mission-${id}" class="warn-btn">${zh ? "立即返修" : "Refactor"} ${id.toUpperCase()}</button>`,
+            )
+            .join("")}
+        </div>
+      </div>`
+    : `<div class="empire-banner">
+        <strong>${zh ? `第 ${empire.era} 阶软件工厂状态（点击上方画布侧翼或下方卡片直达关卡）` : `Era ${empire.era} Software Factory (Click canvas wings or station cards to jump)`}</strong>
+        <p>${esc(T(empire.headline))}</p>
+      </div>`;
+
+  const tiersHtml = TIERS.map((tier) => {
+    const cards = tier.missions
+      .map((mId) => {
+        const m = getMission(mId);
+        const solved = world.forensicSolved.includes(mId);
+        const deployed = Boolean(world.deployments[mId]);
+        const mode = world.deploymentModes[mId];
+        const isWeak = empire.weakStations.includes(mId);
+
+        let statusCls = "";
+        if (isWeak) statusCls = "station-weak";
+        else if (deployed) statusCls = "station-done";
+        else if (solved) statusCls = "station-solved";
+
+        let actionLabel = zh ? "复盘事故并配置挽具 ->" : "Post-Mortem & Harness ->";
+        if (isWeak) actionLabel = zh ? "⚠ 立即返修消除债务 ->" : "⚠ Refactor Debt ->";
+        else if (deployed) actionLabel = zh ? "进入调优 / 复盘 ->" : "Tune Station ->";
+
+        return `<article class="station-card ${statusCls}">
+          <div class="station-top">
+            <span class="station-order">#${String(m.order).padStart(2, "0")} · ${m.taskScale.toUpperCase()}</span>
+            <div class="station-badges">
+              ${solved ? `<span class="mini-badge teal">${zh ? "已破案" : "Solved"}</span>` : ""}
+              ${deployed && mode === "certified" && !isWeak ? `<span class="mini-badge gold">${zh ? "黄金认证" : "Certified"}</span>` : ""}
+              ${deployed && mode === "quick" ? `<span class="mini-badge red">${zh ? "抢跑含债" : "Quick-Ship"}</span>` : ""}
+            </div>
+          </div>
+          <h4>${esc(T(m.title))}</h4>
+          <p class="station-sub">${esc(T(m.subtitle))}</p>
+          <p class="station-refs">📘 ${esc(T(m.book1Refs))}<br/>📙 ${esc(T(m.book2Refs))}</p>
+          <button data-action="jump-mission-${m.id}" class="primary full-w">${esc(actionLabel)}</button>
+        </article>`;
+      })
+      .join("");
+
+    return `<section class="tier-block">
+      <div class="tier-header">
+        <div>
+          <h3>${esc(T(tier.name))} · <span>${esc(T(tier.eraName))}</span></h3>
+          <p>${esc(T(tier.tagline))}</p>
+        </div>
+      </div>
+      <div class="station-grid">${cards}</div>
+    </section>`;
+  }).join("");
+
+  return `
+    ${bannerHtml}
+    ${renderMetricsStrip({
+      completionPct: Math.min(100, empire.throughput),
+      reliabilityNines: empire.reliabilityNines,
+      tokenCost: empire.dailyTokenCost,
+      maestroWip: empire.maestroWipLoad,
+      comprehensionSurplus: empire.comprehensionSurplus,
+      cfrPercent: empire.cfrPercent,
+    })}
+    ${tiersHtml}
+  `;
+}
+
+function renderSlotControls(
+  slots: readonly SlotKey[],
+  cfg: HarnessConfig,
+  prefix: "bench" | "sandbox",
+  lockedFocusSlot?: SlotKey,
+): string {
+  const zh = world.language === "zh";
+  return `<div class="slots-grid">
+    ${slots
+      .map((slotKey) => {
+        const meta = SLOT_META[slotKey];
+        const currentVal = cfg[slotKey];
+        const isLocked = lockedFocusSlot === slotKey;
+        const buttons = meta.options
+          .map((opt) => {
+            const chosen = opt.value === currentVal;
+            return `<button
+              type="button"
+              data-action="${prefix}-slot-${slotKey}-${opt.value}"
+              class="slot-opt ${chosen ? "chosen" : ""}"
+              title="${esc(T(opt.tip))}"
+              ${isLocked ? "disabled" : ""}
+            >
+              <span>${esc(T(opt.label))}</span>
+              <small>${esc(T(opt.tip))}</small>
+            </button>`;
+          })
+          .join("");
+        return `<div class="slot-card ${isLocked ? "slot-locked" : ""}">
+          <div class="slot-head">
+            <strong>${esc(T(world.metaphorLabels ? meta.metaphor : meta.label))}</strong>
+            <span>${esc(T(world.metaphorLabels ? meta.label : meta.metaphor))}</span>
+          </div>
+          ${
+            isLocked
+              ? `<div class="slot-lock-banner">🔒 ${
+                  zh
+                    ? "请先在上方「第一幕 · 真实故障复盘」点击真正的事故根因帧，即可解封本关核心挽具插槽！"
+                    : "Pinpoint the root-cause frame in Stage 1 Post-Mortem above to unlock this core engineering slot!"
+                }</div>`
+              : ""
+          }
+          <div class="slot-options">${buttons}</div>
+        </div>`;
+      })
+      .join("")}
+  </div>`;
+}
+
+function renderWorkbenchView(mission: MissionSpec): string {
+  const zh = world.language === "zh";
+  const solved = world.forensicSolved.includes(mission.id);
+  const deployed = Boolean(world.deployments[mission.id]);
+  const deployMode = world.deploymentModes[mission.id];
+  const qualification = qualifiesMission(mission, benchConfig);
+  const canCertifyNow = solved && qualification.qualified;
+
+  const missionTabs = MISSIONS.map((m) => {
+    const done = Boolean(world.deployments[m.id]);
+    const isQuick = world.deploymentModes[m.id] === "quick";
+    const mark = done ? (isQuick ? " ⚡" : " ★") : "";
+    return `<button data-action="select-mission-${m.id}" class="m-chip ${m.id === mission.id ? "active" : ""} ${done ? "done" : ""}">
+      ${m.id.toUpperCase()}${mark}
+    </button>`;
+  }).join("");
+
+  const forensicCards = mission.forensicSteps
+    .map((step) => {
+      const isPicked = pickedForensicIdx === step.index;
+      const isCulprit = step.index === mission.culpritIndex;
+      let pickClass = "";
+      if (isPicked) pickClass = isCulprit ? "picked-right" : "picked-wrong";
+      return `<button
+        type="button"
+        data-action="indict-step-${step.index}"
+        class="forensic-step sev-${step.severity} ${pickClass}"
+      >
+        <div class="f-head">
+          <span class="f-idx">#${step.index + 1} · ${step.node.toUpperCase()}</span>
+          <strong>${esc(T(step.actor))}</strong>
+        </div>
+        <p>${esc(T(step.action))}</p>
+        ${isPicked ? `<div class="f-verdict">${esc(T(step.verdictOnPick))}</div>` : ""}
+      </button>`;
+    })
+    .join("");
+
+  const featuredFigs = catalog.figures.filter((f) => mission.featuredFigures.includes(f[0]));
+  const currentFig = featuredFigs.find((f) => f[0] === activeFigId) ?? featuredFigs[0];
+
+  const criteriaText = zh
+    ? `黄金认证硬指标（常规 + 压力波双过）：完成率 ≥ ${mission.criteria.minCompletion}% · 可靠度 ≥ ${mission.criteria.minReliability}% · Token 成本 ≤ $${mission.criteria.maxTokenCost} · 人类 WIP ≤ ${mission.criteria.maxWip}% · 理解度 ≥ ${mission.criteria.minComprehension}% · 0 失守`
+    : `Certified Bar (Normal + Stress Wave): Completion >= ${mission.criteria.minCompletion}% · Reliability >= ${mission.criteria.minReliability}% · Token <= $${mission.criteria.maxTokenCost} · WIP <= ${mission.criteria.maxWip}% · Comp >= ${mission.criteria.minComprehension}% · 0 Breaches`;
+
+  const statusBadgeHtml = deployed
+    ? `<span class="pill ${deployMode === "quick" ? "slate" : "gold"}">${esc(T(deployMode === "quick" ? UI_TEXT.quickShippedBadge : UI_TEXT.deployedBadge))}</span>`
+    : "";
+
+  const deployGuidance = canCertifyNow
+    ? zh
+      ? "复盘根因已确认，且常规与对抗压力双双过检！点击「黄金认证合入」实现零债务部署。"
+      : "Post-mortem verified & both Normal + Stress suites passed! Deploy Certified Harness at zero debt."
+    : !solved
+      ? zh
+        ? "先在第一幕点选正确故障根因帧即可解封核心挽具与黄金认证；若急于求成也可在常规路径跑通时选择「抢跑上线」（将累积三大债务！）。"
+        : "Indict the Stage 1 root-cause frame to unlock the core slot & Certified Deploy—or test Quick-Ship to witness cross-chapter Debt Avalanche!"
+      : zh
+        ? "当前配置尚未完全通过混沌压力集：可继续调优挽具冲刺零债务认证，或点击「抢跑上线」体验前期图快、后期还技术债的真实演化！"
+        : "Chaos stress suite not yet passed: harden the harness for Certified Rollout, or Quick-Ship now and experience compound technical debt later!";
+
+  return `
+    <div class="mission-switcher">${missionTabs}</div>
+    <section class="mission-hero">
+      <div class="hero-head">
+        <div>
+          <span class="tier-tag">Tier ${mission.tier} · ${mission.taskScale.toUpperCase()} TASK · ${esc(T(mission.foundryStation))}</span>
+          <h2>${esc(T(mission.title))}</h2>
+          <p class="hero-sub">${esc(T(mission.subtitle))}</p>
+        </div>
+        <div class="hero-badges">
+          <span class="pill ${solved ? "teal" : "slate"}">${esc(T(solved ? UI_TEXT.forensicSolvedBadge : UI_TEXT.forensicPromptBadge))}</span>
+          ${statusBadgeHtml}
+        </div>
+      </div>
+      <p class="story-hook">${esc(T(mission.storyHook))}</p>
+      <div class="essence-callout">
+        <strong>${zh ? "方法论核心：" : "Methodology Principle:"}</strong> ${esc(T(mission.engineeringEssence))}
+        <div class="book-links-row">
+          <span>📘 ${esc(T(mission.book1Refs))}</span>
+          <span>📙 ${esc(T(mission.book2Refs))}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage-panel">
+      <h3>${esc(T(UI_TEXT.stage1Title))}</h3>
+      <div class="artifact-box quality-fragile">
+        <div class="artifact-head">
+          <strong>📄 ${zh ? "真实事故现场工件（Incident Artifact）" : "Real Production Incident Artifact"}</strong>
+          <span class="artifact-path">${esc(mission.incidentArtifact.filePath)}</span>
+        </div>
+        <p class="artifact-caption">${esc(T(mission.incidentArtifact.caption))}</p>
+        <pre class="artifact-code">${esc(mission.incidentArtifact.snippet)}</pre>
+      </div>
+      <p class="stage-lead">${esc(T(mission.forensicQuestion))}</p>
+      <div class="forensic-grid">${forensicCards}</div>
+    </section>
+
+    <section class="stage-panel">
+      <div class="stage-head-row">
+        <h3>${esc(T(UI_TEXT.stage2Title))}</h3>
+        <span class="slot-count-pill">
+          ${zh ? `开放 ${mission.unlockedSlots.length} / ${ALL_SLOTS.length} 层挽具` : `${mission.unlockedSlots.length} / ${ALL_SLOTS.length} Harness Layers`}
+        </span>
+      </div>
+      ${mission.unlockedSlots.length < ALL_SLOTS.length ? `<p class="progressive-note">${esc(T(UI_TEXT.lockedSlotHint))}</p>` : ""}
+      ${renderSlotControls(mission.unlockedSlots, benchConfig, "bench", solved ? undefined : mission.focusSlot)}
+
+      <div class="chaos-action-bar">
+        <div class="chaos-info">
+          <strong>⚡ ${zh ? "本关生产压力波：" : "Production Stress Vector:"} ${esc(T(CHAOS_META[mission.targetChaos].title))}</strong>
+          <span>${esc(T(CHAOS_META[mission.targetChaos].desc))}</span>
+        </div>
+        <div class="btn-row">
+          <button data-action="bench-run-normal" class="secondary">${esc(T(UI_TEXT.btnRunNormal))}</button>
+          <button data-action="bench-run-chaos" class="chaos-btn">⚡ ${esc(T(UI_TEXT.btnRunChaos))}</button>
+          <button data-action="bench-reset-broken" class="subtle">${esc(T(UI_TEXT.btnLoadBroken))}</button>
+        </div>
+      </div>
+
+      <p class="criteria-bar">${esc(criteriaText)}</p>
+      ${
+        !qualification.qualified
+          ? `<div class="coach-hint">💡 <strong>${zh ? "工程架构提示：" : "Engineering Hint:"}</strong> ${esc(T(mission.recommendedHint))}</div>`
+          : ""
+      }
+    </section>
+
+    <section class="stage-panel deploy-panel">
+      <h3>${esc(T(UI_TEXT.stage3Title))}</h3>
+      <div class="deploy-row">
+        <div>
+          <p>${esc(deployGuidance)}</p>
+          ${deployNotice ? `<p class="deploy-ok">${esc(T(deployNotice))}</p>` : ""}
+        </div>
+        <div class="btn-row">
+          ${
+            qualification.canQuickShip
+              ? `<button data-action="quick-ship-station" class="quick-ship-btn">${esc(T(UI_TEXT.btnQuickShip))}</button>`
+              : ""
+          }
+          <button
+            data-action="deploy-station"
+            class="primary deploy-btn"
+            ${canCertifyNow ? "" : "disabled"}
+          >
+            ${esc(T(UI_TEXT.btnDeployStation))}
+          </button>
+          ${
+            mission.order < MISSIONS.length
+              ? `<button data-action="next-mission" class="secondary">${zh ? "下一关 ->" : "Next Station ->"}</button>`
+              : ""
+          }
+        </div>
+      </div>
+    </section>
+
+    ${
+      currentFig
+        ? `<section class="stage-panel">
+            <div class="stage-head-row">
+              <h3>📐 ${zh ? "本关原书核心原理交互图解（拖动滑块实时演练）" : "Interactive Book Figure Blueprints (Drag Slider)"}</h3>
+              <div class="btn-row">
+                ${featuredFigs
+                  .map(
+                    (f) =>
+                      `<button data-action="pick-fig-${f[0]}" class="mini-tab ${f[0] === currentFig[0] ? "active" : ""}">${esc(f[3])}</button>`,
+                  )
+                  .join("")}
+                ${
+                  localBooks[currentFig[1] as BookSlot]
+                    ? `<button data-action="open-local-fig-${currentFig[1]}-${currentFig[3]}" class="secondary">${zh ? "查看原书 PNG" : "Local EPUB PNG"}</button>`
+                    : ""
+                }
+              </div>
+            </div>
+            ${renderInteractiveFigureCard(currentFig)}
+          </section>`
+        : ""
+    }
+  `;
+}
+
+function renderSandboxView(): string {
+  const zh = world.language === "zh";
+  const chaosButtons = (Object.keys(CHAOS_META) as ChaosVector[])
+    .map(
+      (cKey) =>
+        `<button data-action="sandbox-chaos-${cKey}" class="slot-opt ${sandboxChaos === cKey ? "chosen" : ""}">
+          <span>${esc(T(CHAOS_META[cKey].title))}</span>
+          <small>${esc(T(CHAOS_META[cKey].desc))}</small>
+        </button>`,
+    )
+    .join("");
+
+  return `
+    <section class="mission-hero">
+      <h2>${zh ? "全解锁架构自由沙盒（12 层工程挽具 × 8 种生产压力波）" : "Full Harness Sandbox (All 12 Engineering Layers × 8 Production Stress Vectors)"}</h2>
+      <p class="story-hook">
+        ${
+          zh
+            ? "左侧实时常驻动画回路、五维指标与动态生成的 AGENTS.md / Hook 配置；右侧自由混搭全部 12 层工程策略，直观观察反事实因果权衡。"
+            : "Left dock pins live circuit animation, 5-metric telemetry, and generated config artifacts while you freely experiment across all 12 harness layers."
+        }
+      </p>
+      <div class="btn-row">
+        <button data-action="sandbox-preset-broken" class="subtle">${zh ? "载入裸奔 Vibe 配置" : "Load Raw Vibe Preset"}</button>
+        <button data-action="sandbox-preset-maestro" class="secondary">${zh ? "载入交响大师参考配置" : "Load Maestro Reference Preset"}</button>
+        <button data-action="sandbox-ignite" class="chaos-btn">⚡ ${zh ? "立即压力测试！" : "Ignite Stress Test!"}</button>
+      </div>
+    </section>
+
+    <section class="stage-panel">
+      <h3>1 · ${zh ? "选择注入的生产压力 / 攻击向量" : "Select Production Stress / Attack Vector"}</h3>
+      <div class="slots-grid">${chaosButtons}</div>
+    </section>
+
+    <section class="stage-panel">
+      <h3>2 · ${zh ? "调配全部 12 层智能体工程挽具" : "Configure All 12 Agentic Engineering Layers"}</h3>
+      ${renderSlotControls(ALL_SLOTS, sandboxConfig, "sandbox")}
+    </section>
+  `;
+}
+
+function renderCodexView(): string {
+  const zh = world.language === "zh";
+  const q = codexQuery.trim().toLowerCase();
+  const exploredSet = new Set(world.exploredBookKeys);
+
+  let bodyHtml = "";
+  if (codexTab === "book1") {
+    const rows = catalog.book1.filter(
+      (r) => !q || r[4].toLowerCase().includes(q) || r[5].toLowerCase().includes(q) || r[0].includes(q),
+    );
+    bodyHtml = `<div class="codex-list">
+      ${rows
+        .map(([unit, level, xhtml, anchor, en, zhTitle, mId]) => {
+          const done = Boolean(world.deployments[mId]);
+          const seen = exploredSet.has(`b1:${anchor}`);
+          const badge = done ? `<span class="mini-badge gold">★</span>` : seen ? `<span class="mini-badge teal">✓</span>` : "";
+          const readBtn = localBooks[1]
+            ? `<button data-action="read-local-1-${xhtml}-${encodeURIComponent(en)}" class="subtle">${zh ? "读原文" : "Read"}</button>`
+            : "";
+          return `<div class="codex-row lvl-${level}">
+            <div class="codex-main">
+              <span class="unit-pill">${esc(unit.toUpperCase())}</span>
+              <strong>${esc(zh ? zhTitle : en)}</strong>
+              <small>${esc(zh ? en : zhTitle)}</small>
+            </div>
+            <div class="codex-actions">
+              ${badge}
+              ${readBtn}
+              <button data-action="jump-mission-${mId}" class="secondary">${mId.toUpperCase()}</button>
+            </div>
+          </div>`;
+        })
+        .join("")}
+    </div>`;
+  } else if (codexTab === "book2") {
+    const rows = catalog.book2.filter(
+      (r) => !q || r[4].toLowerCase().includes(q) || r[5].toLowerCase().includes(q) || r[0].includes(q),
+    );
+    bodyHtml = `<div class="codex-list">
+      ${rows
+        .map(([unit, level, xhtml, anchor, en, zhTitle, mId, isWalk]) => {
+          const done = Boolean(world.deployments[mId]);
+          const seen = exploredSet.has(`b2:${anchor}`);
+          const badge = done ? `<span class="mini-badge gold">★</span>` : seen ? `<span class="mini-badge teal">✓</span>` : "";
+          const readBtn = localBooks[2]
+            ? `<button data-action="read-local-2-${xhtml}-${encodeURIComponent(en)}" class="subtle">${zh ? "读原文" : "Read"}</button>`
+            : "";
+          return `<div class="codex-row lvl-${level}">
+            <div class="codex-main">
+              <span class="unit-pill b2">${esc(unit.toUpperCase())}</span>
+              ${isWalk ? `<span class="mini-badge gold">WALKTHROUGH</span>` : ""}
+              <strong>${esc(zh ? zhTitle : en)}</strong>
+              <small>${esc(zh ? en : zhTitle)}</small>
+            </div>
+            <div class="codex-actions">
+              ${badge}
+              ${readBtn}
+              <button data-action="jump-mission-${mId}" class="secondary">${mId.toUpperCase()}</button>
+            </div>
+          </div>`;
+        })
+        .join("")}
+    </div>`;
+  } else if (codexTab === "figures") {
+    const figs = catalog.figures.filter(
+      (f) => !q || f[4].toLowerCase().includes(q) || f[5].toLowerCase().includes(q) || f[3].toLowerCase().includes(q),
+    );
+    const selectedFig = figs.find((f) => f[0] === activeFigId) ?? figs[0] ?? catalog.figures[0];
+    bodyHtml = `
+      ${selectedFig ? renderInteractiveFigureCard(selectedFig) : ""}
+      <div class="codex-list">
+        ${figs
+          .map(([fId, bookNum, unit, file, en, zhTitle, mId]) => {
+            const pngBtn = localBooks[bookNum as BookSlot]
+              ? `<button data-action="open-local-fig-${bookNum}-${file}" class="subtle">${zh ? "原书 PNG" : "EPUB PNG"}</button>`
+              : "";
+            return `<div class="codex-row ${selectedFig?.[0] === fId ? "row-selected" : ""}">
+              <div class="codex-main">
+                <span class="unit-pill ${bookNum === 2 ? "b2" : ""}">${bookNum === 1 ? "OSMANI" : "MERCED"} · ${esc(unit.toUpperCase())}</span>
+                <strong>${esc(zh ? zhTitle : en)}</strong>
+                <small>${esc(file)}</small>
+              </div>
+              <div class="codex-actions">
+                <button data-action="codex-fig-${fId}" class="subtle">${zh ? "展开交互图" : "Blueprint"}</button>
+                ${pngBtn}
+                <button data-action="jump-mission-${mId}" class="secondary">${mId.toUpperCase()}</button>
+              </div>
+            </div>`;
+          })
+          .join("")}
+      </div>
+    `;
+  } else {
+    // Interactive Architecture Triage Clinic covering all 69 Chapter 12 review questions!
+    const qs = catalog.reviewQuestions.filter(
+      (r) => !q || r[3].toLowerCase().includes(q) || r[4].toLowerCase().includes(q) || r[1].includes(q),
+    );
+    const activeQ = qs.find((r) => r[0] === activeClinicQId) ?? qs[0] ?? catalog.reviewQuestions[0];
+    const clinicPanel = activeQ
+      ? `<div class="clinic-panel">
+          <div class="stage-head-row">
+            <strong>🩺 ${zh ? "首席架构师门诊处方台（从 69 道原书诊断案例实战开方）" : "Principal Architect Triage Clinic (69 Ch12 Diagnostic Cases)"}</strong>
+            <span class="pill teal">${zh ? "已治愈" : "Resolved"} ${world.triageSolved.length} / ${catalog.reviewQuestions.length}</span>
+          </div>
+          <p><b>[${activeQ[1].toUpperCase()} Q${activeQ[2]}]</b> ${esc(zh ? activeQ[4] : activeQ[3])}<br/><small>${esc(zh ? activeQ[3] : activeQ[4])}</small></p>
+          <div class="clinic-options">
+            ${TRIAGE_PRESCRIPTIONS.map(
+              (rx) => `<button type="button" data-action="triage-rx-${activeQ[0]}-${rx.id}" class="slot-opt">
+                <span>${esc(T(rx.label))}</span>
+                <small>${esc(T(rx.detail))}</small>
+              </button>`,
+            ).join("")}
+          </div>
+          ${
+            clinicFeedback
+              ? `<div class="clinic-feedback ${clinicFeedback.ok ? "ok" : "bad"}">${esc(T(clinicFeedback.text))}</div>`
+              : ""
+          }
+        </div>`
+      : "";
+
+    bodyHtml = `
+      ${clinicPanel}
+      <div class="codex-list">
+        ${qs
+          .map(([qId, srcCh, qIdx, en, zhTopic, mId]) => {
+            const cured = world.triageSolved.includes(qId);
+            return `<div class="codex-row ${activeQ?.[0] === qId ? "row-selected" : ""}">
+              <div class="codex-main">
+                <span class="unit-pill b2">CH12 · ${esc(srcCh.toUpperCase())} Q${qIdx}</span>
+                <strong>${esc(zh ? zhTopic : en)}</strong>
+                <small>${esc(zh ? en : zhTopic)}</small>
+              </div>
+              <div class="codex-actions">
+                ${cured ? `<span class="mini-badge teal">✓</span>` : ""}
+                <button data-action="clinic-pick-${qId}" class="subtle">${zh ? "接诊开方" : "Triage"}</button>
+                <button data-action="jump-mission-${mId}" class="secondary">${mId.toUpperCase()}</button>
+              </div>
+            </div>`;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
+  const slot1Status = localBooks[1]
+    ? `✓ ${esc(localBooks[1].fileName)}`
+    : zh
+      ? "未挂载本地文件（已内置全部 341 节与 23 图交互映射）"
+      : "Not mounted (341 sections & 23 blueprints built-in)";
+  const slot2Status = localBooks[2]
+    ? `✓ ${esc(localBooks[2].fileName)}`
+    : zh
+      ? "未挂载本地文件（已内置全部 317 节、32 图与 69 道门诊题）"
+      : "Not mounted (317 sections, 32 blueprints & 69 clinic cases built-in)";
+
+  return `
+    <section class="stage-panel vault-panel">
+      <h3>📚 ${esc(T(UI_TEXT.localVaultTitle))}</h3>
+      <p class="progressive-note">${esc(T(UI_TEXT.localVaultHint))}</p>
+      <div class="vault-slots">
+        <div class="vault-card">
+          <strong>📘 ${esc(catalog.book1Title[zh ? 1 : 0])}</strong>
+          <span>${slot1Status}</span>
+          <div class="btn-row">
+            <button data-action="mount-book-1" class="secondary">${zh ? "挂载本地 .epub / .md" : "Mount Local .epub / .md"}</button>
+            ${localBooks[1] ? `<button data-action="unmount-book-1" class="subtle">${zh ? "移除" : "Remove"}</button>` : ""}
+          </div>
+        </div>
+        <div class="vault-card">
+          <strong>📙 ${esc(catalog.book2Title[zh ? 1 : 0])}</strong>
+          <span>${slot2Status}</span>
+          <div class="btn-row">
+            <button data-action="mount-book-2" class="secondary">${zh ? "挂载本地 .epub / .md (≤64MB)" : "Mount Local .epub / .md (≤64MB)"}</button>
+            ${localBooks[2] ? `<button data-action="unmount-book-2" class="subtle">${zh ? "移除" : "Remove"}</button>` : ""}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage-panel">
+      <div class="codex-toolbar">
+        <div class="btn-row">
+          <button data-action="codex-sub-book1" class="mini-tab ${codexTab === "book1" ? "active" : ""}">
+            📘 Osmani (${catalog.book1.length})
+          </button>
+          <button data-action="codex-sub-book2" class="mini-tab ${codexTab === "book2" ? "active" : ""}">
+            📙 Merced (${catalog.book2.length})
+          </button>
+          <button data-action="codex-sub-figures" class="mini-tab ${codexTab === "figures" ? "active" : ""}">
+            📐 ${zh ? "双书交互图谱" : "Interactive Figs"} (${catalog.figures.length})
+          </button>
+          <button data-action="codex-sub-questions" class="mini-tab ${codexTab === "questions" ? "active" : ""}">
+            🩺 ${zh ? "Ch12 架构门诊" : "Ch12 Clinic"} (${catalog.reviewQuestions.length})
+          </button>
+        </div>
+        <input
+          id="codexSearch"
+          type="search"
+          value="${esc(codexQuery)}"
+          placeholder="${zh ? "搜索章节、AGENTS.md、Reward Hacking、DORA、Walkthrough..." : "Filter chapters, figures, walkthroughs..."}"
+        />
+      </div>
+      ${bodyHtml}
+    </section>
+  `;
+}
+
+function updateCanvasScene(): void {
+  if (!sceneHandle) return;
+  const empire = evaluateFoundryEmpire(world);
+  sceneHandle.update({
+    mode: currentTab === "workbench" || currentTab === "sandbox" ? "workbench" : "empire",
+    lang: world.language,
+    empire,
+    frames: activeRun.frames,
+    cursor: replayCursor,
+  });
+}
+
+function renderAll(): void {
+  const shell = byId("workspaceShell");
+  const isSplit = currentTab === "workbench" || currentTab === "sandbox";
+  shell.className = isSplit ? "shell-split" : "shell-wide";
+
+  renderTopChrome();
+  renderStickyDock();
+
+  const mainEl = byId("main");
+  if (currentTab === "foundry") {
+    setMarkup(mainEl, renderFoundryHallView());
+  } else if (currentTab === "workbench") {
+    setMarkup(mainEl, renderWorkbenchView(getMission(world.activeMission)));
+  } else if (currentTab === "sandbox") {
+    setMarkup(mainEl, renderSandboxView());
+  } else {
+    setMarkup(mainEl, renderCodexView());
+  }
+  updateCanvasScene();
+
+  const searchInput = document.getElementById("codexSearch") as HTMLInputElement | null;
+  if (searchInput) {
+    searchInput.oninput = () => {
+      codexQuery = searchInput.value;
+      renderAll();
+      const restored = document.getElementById("codexSearch") as HTMLInputElement | null;
+      if (restored) {
+        restored.focus();
+        restored.setSelectionRange(codexQuery.length, codexQuery.length);
+      }
+    };
+  }
+
+  const sliders = Array.from(document.querySelectorAll<HTMLInputElement>("[data-fig-slider]"));
+  for (let i = 0; i < sliders.length; i++) {
+    const slider = sliders[i];
+    slider.oninput = () => {
+      const fId = slider.dataset.figSlider;
+      if (!fId) return;
+      figSliderValues[fId] = Number(slider.value);
+      const figRow = catalog.figures.find((f) => f[0] === fId);
+      if (!figRow) return;
+      const meta = getFigureSliderMeta(fId, figRow[7]);
+      const labelBold = slider.parentElement?.querySelector("b");
+      if (labelBold) labelBold.textContent = `${figSliderValues[fId]}${meta.unit}`;
+      const svgEl = slider.parentElement?.nextElementSibling;
+      if (svgEl && svgEl.classList.contains("figure-svg")) {
+        const parsed = domParser.parseFromString(
+          renderFigureSchematicSvg(figRow, world.language, world.metaphorLabels, figSliderValues[fId]),
+          "text/html",
+        );
+        const newSvg = parsed.body.firstElementChild;
+        if (newSvg) svgEl.replaceWith(document.importNode(newSvg, true));
+      }
+    };
+  }
+}
+
+async function persistWorld(): Promise<void> {
+  const ok = await saveWorld(world);
+  const zh = world.language === "zh";
+  const statusText = ok
+    ? zh
+      ? "本地存档已同步（IndexedDB · 支持离线运行）"
+      : "Saved locally (IndexedDB · Offline Ready)"
+    : zh
+      ? "本地存储受限（可导出 JSON 备份）"
+      : "Storage restricted (Use JSON Export)";
+  byId("storageStatus").textContent = statusText;
+}
+
+function openBookModal(title: string, renderFn: (body: HTMLElement) => () => void): void {
+  releaseModalMedia?.();
+  const dlg = byId<HTMLDialogElement>("bookDialog");
+  byId("bookDialogTitle").textContent = title;
+  const body = byId("bookDialogBody");
+  releaseModalMedia = renderFn(body);
+  dlg.showModal();
+}
+
+function handleAction(action: string): void {
+  if (action.startsWith("tab-")) {
+    currentTab = action.slice(4) as AppTab;
+    sound.play("gear_slot");
+    if (currentTab === "workbench") {
+      markBookExploredForMission(world.activeMission);
+      void persistWorld();
+    } else if (currentTab === "sandbox") {
+      activeRun = simulateLoop(sandboxConfig, sandboxChaos, 7777);
+      replayCursor = activeRun.frames.length - 1;
+    }
+    renderAll();
+    return;
+  }
+
+  if (action === "toggle-lang") {
+    world.language = world.language === "zh" ? "en" : "zh";
+    sound.play("gear_slot");
+    void persistWorld();
+    renderAll();
+    return;
+  }
+
+  if (action === "toggle-labels") {
+    world.metaphorLabels = !world.metaphorLabels;
+    sound.play("gear_slot");
+    void persistWorld();
+    renderAll();
+    return;
+  }
+
+  if (action === "toggle-sound") {
+    world.soundEnabled = !world.soundEnabled;
+    sound.setEnabled(world.soundEnabled);
+    if (world.soundEnabled) sound.play("gate_pass");
+    void persistWorld();
+    renderAll();
+    return;
+  }
+
+  if (action === "toggle-bgm") {
+    world.bgmEnabled = !world.bgmEnabled;
+    sound.setBgmEnabled(world.bgmEnabled);
+    sound.play("parchment_seal");
+    void persistWorld();
+    renderAll();
+    return;
+  }
+
+  if (action === "reset-world") {
+    const lang = world.language;
+    world = freshWorldState();
+    world.language = lang;
+    sound.setEnabled(world.soundEnabled);
+    sound.setBgmEnabled(world.bgmEnabled);
+    syncMissionBench("m01");
+    currentTab = "foundry";
+    sound.play("parchment_seal");
+    void persistWorld();
+    renderAll();
+    return;
+  }
+
+  if (action === "open-save") {
+    byId<HTMLDialogElement>("saveDialog").showModal();
+    return;
+  }
+
+  if (action === "close-save") {
+    byId<HTMLDialogElement>("saveDialog").close();
+    return;
+  }
+
+  if (action === "export-save") {
+    const blob = new Blob([JSON.stringify(world, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "agentic-foundry-save.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    sound.play("parchment_seal");
+    return;
+  }
+
+  if (action === "import-save") {
+    byId<HTMLInputElement>("saveUpload").click();
+    return;
+  }
+
+  if (action.startsWith("jump-mission-") || action.startsWith("select-mission-")) {
+    const mId = (action.startsWith("jump-mission-") ? action.slice(13) : action.slice(15)) as MissionId;
+    syncMissionBench(mId);
+    markBookExploredForMission(mId);
+    currentTab = "workbench";
+    sound.play("gear_slot");
+    void persistWorld();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (action === "next-mission") {
+    const cur = getMission(world.activeMission);
+    const next = MISSIONS.find((m) => m.order === cur.order + 1);
+    if (next) {
+      syncMissionBench(next.id);
+      markBookExploredForMission(next.id);
+      sound.play("gear_slot");
+      void persistWorld();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    return;
+  }
+
+  if (action.startsWith("indict-step-")) {
+    const idx = Number(action.slice(12));
+    const m = getMission(world.activeMission);
+    pickedForensicIdx = idx;
+    if (idx === m.culpritIndex) {
+      if (!world.forensicSolved.includes(m.id)) {
+        world.forensicSolved.push(m.id);
+        void persistWorld();
+      }
+      sound.play("forensic_solved");
+    } else {
+      sound.play("chaos_breach");
+    }
+    renderAll();
+    return;
+  }
+
+  if (action.startsWith("bench-slot-")) {
+    const rest = action.slice(11);
+    const dash = rest.indexOf("-");
+    const slotKey = rest.slice(0, dash) as SlotKey;
+    const val = rest.slice(dash + 1);
+    benchConfig = { ...benchConfig, [slotKey]: val } as HarnessConfig;
+    const m = getMission(world.activeMission);
+    activeRun = simulateLoop(benchConfig, m.targetChaos, 5000 + m.order * 97, m);
+    replayCursor = activeRun.frames.length - 1;
+    deployNotice = null;
+    sound.play("gear_slot");
+    renderAll();
+    return;
+  }
+
+  if (action === "bench-run-normal") {
+    const m = getMission(world.activeMission);
+    sound.play("anvil_strike");
+    startReplay(simulateLoop(benchConfig, "none", 1000 + m.order * 37, m));
+    return;
+  }
+
+  if (action === "bench-run-chaos") {
+    const m = getMission(world.activeMission);
+    sound.play("anvil_strike");
+    startReplay(simulateLoop(benchConfig, m.targetChaos, 5000 + m.order * 97, m));
+    return;
+  }
+
+  if (action === "bench-reset-broken") {
+    const m = getMission(world.activeMission);
+    benchConfig = { ...m.brokenConfig };
+    activeRun = simulateLoop(benchConfig, m.targetChaos, 5000 + m.order * 97, m);
+    replayCursor = activeRun.frames.length - 1;
+    sound.play("parchment_seal");
+    renderAll();
+    return;
+  }
+
+  if (action === "quick-ship-station") {
+    const m = getMission(world.activeMission);
+    const qual = qualifiesMission(m, benchConfig);
+    if (!qual.canQuickShip) return;
+    world.deployments[m.id] = { ...benchConfig };
+    world.deploymentModes[m.id] = "quick";
+    markBookExploredForMission(m.id);
+    world.empireTicks += 1;
+    deployNotice = [
+      `⚡ Station ${m.id.toUpperCase()} Quick-Shipped! Watch your Software Factory CFR & Three Debts as scale grows.`,
+      `⚡ 工位 ${m.id.toUpperCase()} 已抢跑上线！随着产线规模扩大，请留意总览页 DORA 变更失败率与三大债务雪崩警报。`,
+    ];
+    sound.play("chaos_breach");
+    void persistWorld();
+    renderAll();
+    return;
+  }
+
+  if (action === "deploy-station") {
+    const m = getMission(world.activeMission);
+    const qual = qualifiesMission(m, benchConfig);
+    if (!qual.qualified || !world.forensicSolved.includes(m.id)) return;
+    world.deployments[m.id] = { ...benchConfig };
+    world.deploymentModes[m.id] = "certified";
+    if (!world.masteredMissions.includes(m.id)) {
+      world.masteredMissions.push(m.id);
+    }
+    markBookExploredForMission(m.id);
+    world.empireTicks += 1;
+    deployNotice = [
+      `★ Station ${m.id.toUpperCase()} Certified & Deployed at Zero Debt!`,
+      `★ 工位 ${m.id.toUpperCase()} 已通过黄金认证，零债务正式合入软件工厂主干！`,
+    ];
+    sound.play("deploy_fanfare");
+    void persistWorld();
+    renderAll();
+    return;
+  }
+
+  if (action.startsWith("sandbox-slot-")) {
+    const rest = action.slice(13);
+    const dash = rest.indexOf("-");
+    const slotKey = rest.slice(0, dash) as SlotKey;
+    const val = rest.slice(dash + 1);
+    sandboxConfig = { ...sandboxConfig, [slotKey]: val } as HarnessConfig;
+    activeRun = simulateLoop(sandboxConfig, sandboxChaos, 7777);
+    replayCursor = activeRun.frames.length - 1;
+    sound.play("gear_slot");
+    renderAll();
+    return;
+  }
+
+  if (action.startsWith("sandbox-chaos-")) {
+    sandboxChaos = action.slice(14) as ChaosVector;
+    activeRun = simulateLoop(sandboxConfig, sandboxChaos, 7777);
+    replayCursor = activeRun.frames.length - 1;
+    sound.play("parchment_seal");
+    renderAll();
+    return;
+  }
+
+  if (action === "sandbox-preset-broken") {
+    sandboxConfig = {
+      ...getMission("m01").brokenConfig,
+      autonomy: "vibe_raw",
+      verificationGate: "none",
+      securityWard: "gullible_open",
+      maestroGovernance: "surrender_overload",
+    };
+    activeRun = simulateLoop(sandboxConfig, sandboxChaos, 7777);
+    replayCursor = activeRun.frames.length - 1;
+    sound.play("chaos_breach");
+    renderAll();
+    return;
+  }
+
+  if (action === "sandbox-preset-maestro") {
+    sandboxConfig = { ...MASTER_REFERENCE_CONFIG };
+    activeRun = simulateLoop(sandboxConfig, sandboxChaos, 7777);
+    replayCursor = activeRun.frames.length - 1;
+    sound.play("gate_pass");
+    renderAll();
+    return;
+  }
+
+  if (action === "sandbox-ignite") {
+    sound.play("anvil_strike");
+    startReplay(simulateLoop(sandboxConfig, sandboxChaos, 7777));
+    return;
+  }
+
+  if (action.startsWith("jump-node-")) {
+    const nodeId = action.slice(10);
+    const idx = activeRun.frames.findIndex((f) => f.node === nodeId);
+    if (idx >= 0) {
+      stopReplay();
+      replayCursor = idx;
+      sound.play("step_tick");
+      renderAll();
+    }
+    return;
+  }
+
+  if (action.startsWith("seek-frame-")) {
+    stopReplay();
+    replayCursor = Number(action.slice(11));
+    sound.play("step_tick");
+    renderAll();
+    return;
+  }
+
+  if (action === "frame-prev") {
+    stopReplay();
+    replayCursor = Math.max(0, replayCursor - 1);
+    sound.play("step_tick");
+    renderAll();
+    return;
+  }
+
+  if (action === "frame-next") {
+    stopReplay();
+    replayCursor = Math.min(activeRun.frames.length - 1, replayCursor + 1);
+    sound.play("step_tick");
+    renderAll();
+    return;
+  }
+
+  if (action === "frame-play") {
+    if (replayTimer) {
+      stopReplay();
+      renderAll();
+    } else {
+      startReplay(activeRun);
+    }
+    return;
+  }
+
+  if (action.startsWith("pick-fig-") || action.startsWith("codex-fig-")) {
+    activeFigId = action.startsWith("pick-fig-") ? action.slice(9) : action.slice(10);
+    if (!world.exploredBookKeys.includes(`fig:${activeFigId}`)) {
+      world.exploredBookKeys.push(`fig:${activeFigId}`);
+      void persistWorld();
+    }
+    sound.play("parchment_seal");
+    renderAll();
+    return;
+  }
+
+  if (action.startsWith("clinic-pick-")) {
+    activeClinicQId = action.slice(12);
+    clinicFeedback = null;
+    sound.play("gear_slot");
+    renderAll();
+    return;
+  }
+
+  if (action.startsWith("triage-rx-")) {
+    const rest = action.slice(10);
+    const lastDash = rest.indexOf("-");
+    const qId = rest.slice(0, lastDash);
+    const rxId = rest.slice(lastDash + 1) as TriagePrescriptionId;
+    const row = catalog.reviewQuestions.find((r) => r[0] === qId);
+    if (!row) return;
+    const expected = expectedPrescriptionForChapter(row[1]);
+    if (rxId === expected) {
+      if (!world.triageSolved.includes(qId)) {
+        world.triageSolved.push(qId);
+        void persistWorld();
+      }
+      clinicFeedback = {
+        ok: true,
+        text: [
+          `✓ Exact prescription for ${row[1].toUpperCase()} Q${row[2]}! You can also run its live harness lab in ${row[5].toUpperCase()}.`,
+          `✓ 精准开方（${row[1].toUpperCase()} Q${row[2]}）！可点击右侧 ${row[5].toUpperCase()} 按钮进入对应实战沙盒亲手验证。`,
+        ],
+      };
+      sound.play("forensic_solved");
+    } else {
+      const targetMeta = TRIAGE_PRESCRIPTIONS.find((p) => p.id === expected);
+      clinicFeedback = {
+        ok: false,
+        text: [
+          `✗ Not the primary bottleneck for this chapter. Hint: look at "${targetMeta?.label[0] ?? expected}".`,
+          `✗ 尚未切中本题主根因。提示：请重点审视「${targetMeta?.label[1] ?? expected}」这一工程层。`,
+        ],
+      };
+      sound.play("chaos_breach");
+    }
+    renderAll();
+    return;
+  }
+
+  if (action.startsWith("codex-sub-")) {
+    codexTab = action.slice(10) as CodexSubTab;
+    sound.play("gear_slot");
+    renderAll();
+    return;
+  }
+
+  if (action === "mount-book-1" || action === "mount-book-2") {
+    const slot = action.endsWith("1") ? "1" : "2";
+    byId<HTMLInputElement>(`bookPicker${slot}`).click();
+    return;
+  }
+
+  if (action === "unmount-book-1" || action === "unmount-book-2") {
+    const slot: BookSlot = action.endsWith("1") ? 1 : 2;
+    localBooks[slot] = null;
+    void vaultBookCache(slot, null);
+    renderAll();
+    return;
+  }
+
+  if (action.startsWith("read-local-")) {
+    const parts = action.slice(11).split("-");
+    const slot = Number(parts[0]) as BookSlot;
+    const xhtml = parts[1];
+    const heading = decodeURIComponent(parts.slice(2).join("-"));
+    const handle = localBooks[slot];
+    if (handle) {
+      openBookModal(`${handle.fileName} · ${heading}`, (body) => handle.renderUnit(xhtml, heading, body));
+    }
+    return;
+  }
+
+  if (action.startsWith("open-local-fig-")) {
+    const rest = action.slice(15);
+    const slot = Number(rest[0]) as BookSlot;
+    const file = rest.slice(2);
+    const handle = localBooks[slot];
+    if (handle) {
+      openBookModal(`${handle.fileName} · ${file}`, (body) => handle.renderImage(file, body));
+    }
+    return;
+  }
+
+  if (action === "close-book") {
+    byId<HTMLDialogElement>("bookDialog").close();
+  }
+}
+
+function wireBookPicker(slot: BookSlot): void {
+  const input = byId<HTMLInputElement>(`bookPicker${slot}`);
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      const bytes = await file.arrayBuffer();
+      localBooks[slot] = parseLocalBook(slot, file.name, bytes);
+      await vaultBookCache(slot, { fileName: file.name, bytes });
+      sound.play("gate_pass");
+      renderAll();
+    } catch {
+      sound.play("chaos_breach");
+    }
+  };
+}
+
+async function boot(): Promise<void> {
+  world = await loadWorld();
+  sound.setEnabled(world.soundEnabled);
+  sound.setBgmEnabled(world.bgmEnabled);
+  syncMissionBench(world.activeMission);
+
+  for (const slot of [1, 2] as const) {
+    try {
+      const cached = await vaultBookCache(slot);
+      if (cached) {
+        localBooks[slot] = parseLocalBook(slot, cached.fileName, cached.bytes);
+      }
+    } catch {
+      // Ignore corrupt cache entry
+    }
+    wireBookPicker(slot);
+  }
+
+  const canvas = byId<HTMLCanvasElement>("foundryCanvas");
+  sceneHandle = createFoundryScene(canvas);
+  canvas.addEventListener("click", (ev) => {
+    const hit = sceneHandle?.hitTest(ev.clientX, ev.clientY);
+    if (!hit) return;
+    if (hit.kind === "wing") {
+      const tier = TIERS.find((t) => t.id === hit.tier);
+      const firstMission = tier?.missions[0];
+      if (firstMission) handleAction(`jump-mission-${firstMission}`);
+    } else if (hit.kind === "node") {
+      handleAction(`jump-node-${hit.nodeId}`);
+    }
+  });
+
+  document.addEventListener("click", (ev) => {
+    const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-action]");
+    if (target?.dataset.action) {
+      handleAction(target.dataset.action);
+    }
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
+    if (ev.key === "1") handleAction("tab-foundry");
+    else if (ev.key === "2") handleAction("tab-workbench");
+    else if (ev.key === "3") handleAction("tab-sandbox");
+    else if (ev.key === "4") handleAction("tab-codex");
+    else if (ev.key === "[") handleAction("frame-prev");
+    else if (ev.key === "]") handleAction("frame-next");
+  });
+
+  byId<HTMLDialogElement>("bookDialog").onclose = () => {
+    releaseModalMedia?.();
+    releaseModalMedia = null;
+    byId("bookDialogBody").replaceChildren();
+  };
+
+  byId<HTMLInputElement>("saveUpload").onchange = async (ev) => {
+    const input = ev.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      world = restoreWorldState(JSON.parse(text));
+      sound.setEnabled(world.soundEnabled);
+      sound.setBgmEnabled(world.bgmEnabled);
+      syncMissionBench(world.activeMission);
+      await persistWorld();
+      byId<HTMLDialogElement>("saveDialog").close();
+      sound.play("deploy_fanfare");
+      renderAll();
+    } catch {
+      sound.play("chaos_breach");
+    }
+  };
+
+  await persistWorld();
+  renderAll();
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    void navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+}
+
+void boot();

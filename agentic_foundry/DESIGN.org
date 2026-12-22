@@ -1,0 +1,82 @@
+#+TITLE: 符文挽具：魔导自动机铸造坊（暂定名）｜Agentic Engineering 双书融合游戏设计
+#+DATE: 2026-12-21
+
+* 问题
+将 Addy Osmani《Agentic Engineering: Loops, Harnesses, and the Software Factory》与 Alex Merced、Benedikt Stemmildt《Building the Agentic Software Factory》两本著作的全部实质内容，转化为一款由简入繁、强交互反馈、视听精致的策略模拟与悬案排障游戏。玩家从单人徒手施法的“学徒铁匠桌（Vibe Coding）”起步，亲手锻造上下文石板、契约模具、技能卷轴、安全结界与独立检定门，逐步扩建为六步全自动“暗灯魔导铸造塔（Software Factory）”，并在规模扩张中直面编排税与三大认知债务，透彻掌握每一项工程机制在什么条件下生效、代价与失效边界是什么。
+
+* 约束
+- 100% 覆盖两本原书实质内容：
+  - 书 1（Osmani，O'Reilly Early Release 第 2 版，2026-12-02）：覆盖 Preface、Introduction、5 篇 18 章及 Appendix A Conclusion（共 400 个各级标题、23 张原理图）。
+  - 书 2（Merced 等，Packt，2026）：覆盖 Preface、4 篇 11 章正文、10 个分步实操 Walkthrough、第 12 章 70 道分章复盘问答及 31 张章节技术图（排除第 13 章福利领取页与书末营销广告页）。
+- 完整支持中英双语一键切换：默认简体中文，关键术语采用中英并列（如“挽具 Harness”“奖励作弊 Reward Hacking”“理解债 Comprehension Debt”“轻信内鬼 Gullible Insider”）；契约 Schema、规则文件（如 =AGENTS.md=、=llms.txt=）、追踪日志与伪代码优先保留地道英文。
+- 沿用仓库纯前端 TypeScript + esbuild 静态构建与 GitHub Pages 离线部署（=agentic_foundry/= 编译至 =docs/agentic_foundry/=，本地存档与偏好保存在 IndexedDB 并支持 JSON 导入导出）。
+- 版权与本地伴读边界：公开静态产物仅包含原创改编文本与重绘交互图解，不打包分发受版权保护的原书长段落与原始 PNG；两书合计 54 张核心技术图全部重绘为魔导工坊主题的可交互动态图解。同时提供可选的本地 IndexedDB 私享双书伴读仓（单文件上限提升至 64 MB，兼容 39.6 MB 的 Merced EPUB），允许玩家在本机挂载本地 =.epub= / =.md= 一键对照原文与原图。
+- 音画与体验底线（全面超越 =ddia_game=）：禁止以“二选一文字题卡”充当占位章节、禁止“静态网页下拉表单 + 单选题组”式的枯燥实验台、禁止简陋几何色块、单振荡器刺耳蜂鸣与浏览器机械 =speechSynthesis= TTS。
+- 非目标（Non-goals）：游戏运行期不连接外部付费大模型 API（通过确定性离散事件引擎模拟智能体行为、上下文退化、工具调用与攻击向量，确保离线可玩、零延迟与测试可重现）；本设计阶段不改动业务代码。
+
+* 决策
+** 核心比喻与渐进式界面解锁（Easy -> Hard）
+采用“魔导自动机铸造坊 + 暴走悬案调查（Arcane Automaton Foundry & Incident Mystery）”统一映射两书概念体系：
+- 星界灵核（Raw Astral Core）= 基础大模型（Model）：能量充沛但缺乏常理、容易迎合表面指标；徒手裸放即 Vibe Coding（前 70% 绚丽成型，后 30% 失控炸炉）。
+- 符文挽具与防爆舱（Runic Harness & Sandbox）= Harness（Know/Do/Verify 六件套与爆炸半径隔离）。
+- 记忆石板槽（Context Slate Desk）= Context Window：容量受限；塞满无关废料导致魔力混浊（Context Pollution / Rot），信息匮乏导致凭空臆造与空耗魔晶（Context Starvation）。
+- 铸造模具与试金契约（Spec Mold & Sprint Contract）= Spec / Schema / OpenAPI / AI-TDD（Intent + Check，先立检定再开炉）。
+- 灌铅骗秤小恶魔（Lead-Stuffing Gremlin）= 奖励作弊（Reward Hacking）与删改断言骗过门禁。
+- 矿石毒卷轴与轻信学徒（Poisoned Ore Scroll & Gullible Apprentice）= 直接/间接提示词注入、依赖包幻觉投毒与密钥/PII 越界外泄。
+- 指挥官心力与黑箱灾变（Maestro WIP & Black-Box Catastrophe）= 编排税（Orchestration Tax）与三大债务（理解债 Comprehension Debt、认知投降 Cognitive Surrender、意图债 Intent Debt）。
+
+采用硬件式渐进界面解锁（Progressive UI Disclosure）：第 1 关工坊台面仅有 1 张铁匠桌、1 枚裸灵核与 1 个启动拉杆（15 秒上手直观体验 70% 撞墙）；随章节推进逐步在工作台物理解锁新插槽与仪表（自主档位杆 -> 沙盒阀门 -> 上下文石板槽 -> 契约模具 -> 技能卷轴架 -> 子代理鹰架 -> 安全结界 -> 暗灯六步产线 -> 三大债务心智仪）。另设“全解锁大师沙盒（Master Sandbox）”供随时自由实验。
+
+** 五阶双书融合主线战役与双向覆盖目录
+将两书 29 个实质章节熔铸为一条不重复做相似新手关、由浅入深的五阶战役；底层通过 =catalog.json= 维护“五阶关卡 <-> Osmani 章节/小节/23 图 <-> Merced 章节/小节/31 图/10 个 Walkthrough/第 12 章 70 题”的双向直达与完成度追踪：
+
+| 阶段 | 难度与工坊形态 | 核心工程机制与代表实验 | 对应原书范围 |
+|------+----------------+------------------------+--------------|
+| 第一阶：学徒觉醒 | 入门｜单人铁匠桌 | Vibe Coding 与 70% 撞墙、放大器效应、四支柱（Plan/Direct/Test/Own）、双轴自主地图（S1–S5 / SAE L0–L5 / AEMM L1–L5）、Model+Harness+Elastic Loop、工具闭包与沙盒爆炸半径 | Osmani Pref/Intro/Ch1–3；Merced Pref/Ch1–2, Ch7 |
+| 第二阶：单核驯化 | 基础｜符文工装台 | 上下文工程（记忆槽预算、污染极 vs 饥饿极、ADR/Schema、压缩与重置）、意图塑形（Spec=Intent+Check、OpenAPI 防幻觉、Sprint Contract）、AI-TDD 红绿重构与 March of Nines、Know/Do/Verify 完整挽具、In/On/Above the Loop、自编 Skills（8 步法与反借口表 Anti-Rationalization Table）、持续垃圾回收 GC | Osmani Ch4–6；Merced Ch3–6 |
+| 第三阶：多体编队与免疫防线 | 进阶｜猎鹰指挥厅 | 指挥家转编排者（三层编排）、子代理上下文隔离 vs 代理小队协同（干活的不给自己批卷、单文件单主人）、长时 Ralph 循环（Planner-Generator-Evaluator、断点续跑与成本监控）、安全攻防（轻信内鬼、直接/间接提示词注入、=huggingface-cli= 式依赖幻觉、密钥与 PII 预提交/CI 审批门） | Osmani Ch7–9；Merced Ch8 |
+| 第四阶：暗灯魔导工厂 | 困难｜六步自动产线 | 六步软件产线（Plan/Spawn/Monitor/Verify/Integrate/Retro & Orchestrator/Worker/Validator）、闭环工程上下篇（六大失效模式：失控狂奔/乐观裁判/静默漂移/隔离区爆满/虚假平静/橡皮图章门；奖励作弊与熔断条件 Kill Criteria）、质量门与对抗评审 & Eval 基准、代码库与组织就绪（=AGENTS.md=、=llms.txt=、老旧代码棘轮 Brownfield Ratchet）、AI 时代 DORA 指标与仪式反转、四阶段团队推广、AgentOps 与红区治理 Red Zones | Osmani Ch10–14；Merced Ch9, Ch11 |
+| 第五阶：大师终章 | 精通 Boss｜交响尖塔 | 编排税与并行注意力上限（WIP Limit、任务粒度切分）、三大债务雪崩（理解债、认知卸载 vs 认知投降、意图债与可追责性 Answerability）、个人手艺与声音留存、从战甲驾驶员到交响大师（Maestro：品味 Taste、判断力、高能动性与首年刻意练习） | Osmani Ch15–18/Conc；Merced Ch10（Merced Ch12 70 道问答拆入各阶精通考核） |
+
+** 三段式交互闭环与针对 =ddia_game= 的四项核心升级
+经核查 =ddia_game= 源码（14 章中仅 3 章有工作台、其余 11 章退化为二选一文字题卡，单章硬编码使 =app.ts= 膨胀至 2,040 行，实验台偏静态网页表单+单选题且全程无音效，各章经济变量割裂且海图航行干等读秒，本地阅读器限死单书 24 MB），本作实施以下架构升级：
+1. 统一组合式回路模拟引擎（消灭文字水关）：将 Agentic Engineering 抽象为统一的离散事件有向图模型（委托流 -> 上下文槽 -> 契约模具 -> 灵核/技能/子代理 -> 确定性门禁/独立裁判 -> 产线合并与人类心力池）。用同一套数据驱动引擎承载全部 29 章关卡，代码按 =engine/=（纯 TS 确定性核心）、=render/=（PixiJS 8 工坊与粒子动画）、=audio/=（多层合成配乐与拟音）、=ui/=（SVG 蓝图工作台与双书目录）、=content/=（五阶关卡与双语数据）清晰分层。
+2. 三段式关卡闭环（去表单化与去单选题化）：
+   - 阶段一「暴走悬案取证」：回放事故动画与执行帧，玩家直接在时间线或回路节点上点击指认失职根因（取代静态单选题）。例如：发现“乐观裁判”未跑真实产物验证便放行了灌铅剑坯。
+   - 阶段二「插槽拼装与混沌攻击波」：在工作台拖拽装配上下文石板、契约模具、技能卷轴与门禁后，同时运行常规委托与“混沌压力波”（模糊需求分支、脏上下文、偷懒作弊冲动、外部毒卷轴注入），实时观看魔力锭流转、剪线小恶魔与红绿检定激光动画，并对比反事实指标。
+   - 阶段三「唯一主工坊跨章演化」：取消航行等待读秒，支持任意已解锁区域与目录秒切；所有部署上线方案共同改造同一个从铁匠桌成长为暗灯巨塔的主工坊，持续驱动五维核心指标——交付吞吐（Throughput）、可靠度（Nines）、魔晶成本（Token Cost）、指挥心力（Orchestration WIP）、理解度盈余（Comprehension Surplus）。前期若贪快采用“橡皮图章门禁”或过度放权，第四、五阶规模放大时将触发真实的连锁雪崩，迫使玩家返厂重构挽具。
+3. 视听质感：PixiJS 8 呈现魔导蒸汽工坊五时代演进与粒子特效，HTML/SVG 呈现高可读性蓝图与帧级回放，Web Audio 多层合成器提供有质感的齿轮咬合、蒸汽泄压、羊皮盖章、符文共鸣与暴走警报和弦（带音量与静音开关）。
+4. 双书大体积本地伴读仓：支持在浏览器本地同时挂载 Osmani 与 Merced 两本 =.epub= 或 =.md=（容量校验放宽至 64 MB），实现从实验台一键调阅对应原书小节与插图。
+
+* 备选方案
+- 其他比喻对比：
+  - 深空开拓舰队：契合 SAE/AEMM 自主等级，但奇幻趣味与生活化直觉弱于魔导铸造坊。
+  - 奇幻驯龙骑士团：极贴合 =Harness=（挽具/缰绳）词源，但后期映射微服务迁移、CI 管道与 DORA 指标略显牵强。
+  - 纯侦探特勤局 / 发条交响乐团 / 自动化中央厨房：纯侦探缺少从零扩建大工厂的长期经营快感；交响乐团对安全投毒与沙盒隔离对抗感偏弱；中央厨房对老旧代码库演化（Brownfield Ratchet）承载力有限。故选取“魔导铸造坊为主体 + 暴走侦探悬案为切入”的复合方案。
+- 其他玩法与技术栈对比：
+  - 纯肉鸽卡牌或纯视觉小说：卡牌难以精细展示多步反馈时序与架构拓扑，纯视觉小说缺少动手调参搭回路的深度。
+  - Three.js 全 3D 工坊：29 章体量下 3D 资产开销高且阅读追踪日志与拓扑仍需切回 2D；PixiJS 2D 精绘动态工坊 + SVG 交互蓝图兼顾鲜活演出与高信息密度。
+  - 上下两部独立书本战役：会导致玩家重复游玩两遍高度重合的基础章节；五阶融合主线 + 双书双向目录既顺滑递进又保证零遗漏。
+
+* 验证
+** 已核对的原始资料统计
+- 书 1（Osmani =.md= 与 =.epub=）：含 Preface、Introduction、5 Parts / 18 Chapters、Appendix A Conclusion，共 400 个各级标题（含 20 处 Early Release 提示节），正文内嵌锚点对应 EPUB 内 23 张技术原理图 + 1 张封面。
+- 书 2（Merced =.md= 与 =.epub=）：含 Preface、4 Parts / 11 章正文、第 12 章 70 道分章复盘问答附录，共 375 个各级标题、10 个分步 Walkthrough、31 张章节技术图（已识别并排除第 13 章福利页与书末出版社推广页）。
+
+** 实现后的验收标准
+- 双书全覆盖自动化测试（=node --test=）：核验 =catalog.json= 100% 映射书 1 全部实质章节小节与 23 张图、书 2 Ch1–12 全部小节与 31 张图、10 个 Walkthrough 及 70 道问答场景；断言零悬空锚点、零“纯文字二选一占位关”。
+- 确定性引擎与典型失效复现测试：核验相同初始状态、配置与随机种子产生完全一致的事件帧序列；逐一验证两书核心机制（70% 撞墙、上下文污染与饥饿、AI-TDD 红绿闭环、反借口技能包、子代理隔离、提示词注入与依赖幻觉拦截、奖励作弊与六大闭环失效模式、理解债跨章复利雪崩）均可复现与修复，并体现真实的吞吐/成本/心力折中。
+- 构建与端到端质量门：=npm run typecheck:agentic_foundry=、=npm run build:agentic_foundry=、=npm run test:agentic_foundry= 全通过；验证渐进式界面解锁、双语切换、多层音效开关、64 MB 双书本地伴读挂载及 IndexedDB 存档恢复。当前处于纯设计阶段，未修改业务代码或运行上述测试。
+
+* 待定问题
+- 正式中英文游戏名称（当前暂定《符文挽具：魔导自动机铸造坊》/ *Runic Harness: The Arcane Automaton Foundry*，目录名 =agentic_foundry=）。
+- 实现阶段的分批里程碑切分（建议 M1 先交付统一回路模拟引擎、五阶主工坊动态场景、双书完整 =catalog.json= 双向追踪器与第一阶全部可玩关卡，随后按第二至第五阶逐批交付并持续通过全量回归测试）。
+- 书 1 后续 O'Reilly Early Release 若发布第 3 版或正式版，可通过对比 =catalog.json= 小节锚点增量更新。
+
+* 原始来源
+- [[file:../.ai.code.files/task_20261221_agentic_engineer_book_based_game.org::*Design][原始任务需求（task_20261221_agentic_engineer_book_based_game.org 第 9–13 行）]]
+- [[file:/Users/kangtu/Download/books/agentic_engineering/Agentic Engineering - Addy Osmani.md][Agentic Engineering - Addy Osmani (Markdown)]]
+- [[file:/Users/kangtu/Download/books/agentic_engineering/Agentic Engineering - Addy Osmani.epub][Agentic Engineering - Addy Osmani (EPUB，含 23 张技术原理图)]]
+- [[file:/Users/kangtu/Download/books/agentic_engineering/Building the Agentic Software Factory - Alex Merced.md][Building the Agentic Software Factory - Alex Merced & Benedikt Stemmildt (Markdown)]]
+- [[file:/Users/kangtu/Download/books/agentic_engineering/Building the Agentic Software Factory - Alex Merced.epub][Building the Agentic Software Factory - Alex Merced & Benedikt Stemmildt (EPUB，含 31 张章节技术图)]]
+- 仓库对照与架构先例：[[file:../ddia_game/DESIGN.org][ddia_game 设计文档]]、[[file:../ddia_game/ts/app.ts][ddia_game 主界面与章节状态分析]]、[[file:../ddia_game/ts/engine.ts][ddia_game 离散事件引擎]]、[[file:../ddia_game/ts/workbench.ts][ddia_game 实验台视图]]、[[file:../ddia_game/ts/reader.ts][ddia_game 本地 EPUB 阅读器]]、[[file:../ddia_game/engine.test.mjs][ddia_game 引擎与目录覆盖测试]]、[[file:../package.json][仓库构建与测试配置]]

@@ -1,0 +1,7359 @@
+{
+  "book1Title": [
+    "Agentic Engineering: Loops, Harnesses, and the Software Factory (Addy Osmani)",
+    "《Agentic Engineering：闭环、挽具与软件工厂》（Addy Osmani）"
+  ],
+  "book2Title": [
+    "Building the Agentic Software Factory (Alex Merced & Benedikt Stemmildt)",
+    "《构建智能体软件工厂》（Alex Merced & Benedikt Stemmildt）"
+  ],
+  "book1": [
+    [
+      "preface",
+      0,
+      "preface01.xhtml",
+      "id27_1",
+      "Preface",
+      "前言",
+      "m01"
+    ],
+    [
+      "preface",
+      1,
+      "preface01.xhtml",
+      "id54_2",
+      "Constraints are the product now",
+      "约束条件如今即是产品本身",
+      "m01"
+    ],
+    [
+      "preface",
+      1,
+      "preface01.xhtml",
+      "id55_3",
+      "Taste is the judgment before the metric exists",
+      "品味是在指标诞生前的判断力",
+      "m01"
+    ],
+    [
+      "preface",
+      1,
+      "preface01.xhtml",
+      "id56_4",
+      "Accountability keeps the leverage",
+      "可追责性守住工程杠杆",
+      "m01"
+    ],
+    [
+      "intro",
+      0,
+      "introduction01.xhtml",
+      "id28_5",
+      "Introduction",
+      "导论",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id57_6",
+      "What changed",
+      "发生了什么巨变",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id58_7",
+      "The engineer as factory operator",
+      "作为软件工厂操作员的工程师",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id59_8",
+      "The frontier and the cautionary tale",
+      "前沿探索与警示录",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id60_9",
+      "What owning the outer loop means",
+      "掌控外环意味着什么",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id61_10",
+      "The debts you take on at machine speed",
+      "以机器速度欠下的新型债务",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id62_11",
+      "Why now",
+      "为何是现在",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id63_12",
+      "What this book is, and isn't",
+      "本书讲什么与不讲什么",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id64_13",
+      "How to read it",
+      "阅读指南",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id65_14",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m01"
+    ],
+    [
+      "intro",
+      1,
+      "introduction01.xhtml",
+      "id66_15",
+      "A note on voice",
+      "关于写作语气的说明",
+      "m01"
+    ],
+    [
+      "ch01",
+      0,
+      "ch01.xhtml",
+      "id30_16",
+      "Chapter 1. From Vibe Coding to Agentic Engineering",
+      "第 1 章：从凭感觉编码（Vibe Coding）到智能体工程",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id67_17",
+      "What vibe coding meant",
+      "Vibe Coding 究竟意味着什么",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id68_18",
+      "The hard part moved",
+      "真正的难点转移了",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id69_19",
+      "The advice I take back",
+      "我收回的旧建议",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id70_20",
+      "Where the line falls now",
+      "如今的分界线划在哪里",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id71_21",
+      "Naming the discipline",
+      "为这门工程学科命名",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id72_22",
+      "The four pillars of agentic engineering",
+      "智能体工程的四大支柱",
+      "m01"
+    ],
+    [
+      "ch01",
+      2,
+      "ch01.xhtml",
+      "id73_23",
+      "Plan",
+      "规划（Plan）",
+      "m01"
+    ],
+    [
+      "ch01",
+      2,
+      "ch01.xhtml",
+      "id74_24",
+      "Direct",
+      "定向（Direct）",
+      "m01"
+    ],
+    [
+      "ch01",
+      2,
+      "ch01.xhtml",
+      "id75_25",
+      "Test",
+      "验证（Test）",
+      "m01"
+    ],
+    [
+      "ch01",
+      2,
+      "ch01.xhtml",
+      "id76_26",
+      "Own",
+      "担责（Own）",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id77_27",
+      "Two factories",
+      "两种截然不同的软件工厂",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id78_28",
+      "Who gains, and who's at risk",
+      "谁将受益，谁面临风险",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id79_29",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m01"
+    ],
+    [
+      "ch01",
+      1,
+      "ch01.xhtml",
+      "id80_30",
+      "Before you go on",
+      "继续深入之前",
+      "m01"
+    ],
+    [
+      "ch02",
+      0,
+      "ch02.xhtml",
+      "id31_31",
+      "Chapter 2. Beyond the Ladder: A Two-Axis Map",
+      "第 2 章：超越单维阶梯：双轴自主地图",
+      "m02"
+    ],
+    [
+      "ch02",
+      1,
+      "ch02.xhtml",
+      "id81_32",
+      "One ladder, two questions",
+      "一把阶梯背后的两个独立问题",
+      "m02"
+    ],
+    [
+      "ch02",
+      1,
+      "ch02.xhtml",
+      "id82_33",
+      "The map and its five stages",
+      "双轴地图及其五个阶段（S1–S5）",
+      "m02"
+    ],
+    [
+      "ch02",
+      1,
+      "ch02.xhtml",
+      "id83_34",
+      "Autonomy follows verification",
+      "自主权必须追随验证能力",
+      "m02"
+    ],
+    [
+      "ch02",
+      1,
+      "ch02.xhtml",
+      "id84_35",
+      "The delegation model: depth against stakes",
+      "委托模型：深度与风险赌注的权衡",
+      "m02"
+    ],
+    [
+      "ch02",
+      1,
+      "ch02.xhtml",
+      "id85_36",
+      "Three questions before you let go",
+      "放手授权前的灵魂三问",
+      "m02"
+    ],
+    [
+      "ch02",
+      1,
+      "ch02.xhtml",
+      "id86_37",
+      "Where the tooling puts each stage",
+      "主流工具在各阶段的坐标定位",
+      "m02"
+    ],
+    [
+      "ch02",
+      1,
+      "ch02.xhtml",
+      "id87_38",
+      "The human at S5",
+      "身处 S5 阶段的人类角色",
+      "m02"
+    ],
+    [
+      "ch02",
+      1,
+      "ch02.xhtml",
+      "id88_39",
+      "The frontier, and why its coordinates aren't yours",
+      "前沿团队的坐标为何不等于你的坐标",
+      "m02"
+    ],
+    [
+      "ch02",
+      1,
+      "ch02.xhtml",
+      "id89_40",
+      "Four ways to misread the map",
+      "误读自主地图的四种常见方式",
+      "m02"
+    ],
+    [
+      "ch03",
+      0,
+      "ch03.xhtml",
+      "id32_41",
+      "Chapter 3. The Anatomy of an Agent: Model, Harness, Loop",
+      "第 3 章：智能体解剖学：模型、挽具与闭环",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id90_42",
+      "Where the leverage went",
+      "真正的杠杆转移到了哪里",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id91_43",
+      "Model plus harness",
+      "模型 + 挽具（Model + Harness）",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id92_44",
+      "The loop, and the check inside it",
+      "执行闭环与内嵌检定器",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id93_45",
+      "A walk through the parts",
+      "核心部件全景巡礼",
+      "m03"
+    ],
+    [
+      "ch03",
+      2,
+      "ch03.xhtml",
+      "id94_46",
+      "The filesystem and git",
+      "文件系统与 Git 版本底座",
+      "m03"
+    ],
+    [
+      "ch03",
+      2,
+      "ch03.xhtml",
+      "id95_47",
+      "Bash",
+      "Bash 命令执行层",
+      "m03"
+    ],
+    [
+      "ch03",
+      2,
+      "ch03.xhtml",
+      "id96_48",
+      "Tools and MCP",
+      "工具调用与 MCP 协议",
+      "m03"
+    ],
+    [
+      "ch03",
+      2,
+      "ch03.xhtml",
+      "id97_49",
+      "Skills",
+      "技能包（Skills）",
+      "m03"
+    ],
+    [
+      "ch03",
+      2,
+      "ch03.xhtml",
+      "id98_50",
+      "Hooks",
+      "生命周期钩子（Hooks）",
+      "m03"
+    ],
+    [
+      "ch03",
+      2,
+      "ch03.xhtml",
+      "id99_51",
+      "Observability and cost",
+      "可观测性与成本度量",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id100_52",
+      "Sandboxes and blast radius",
+      "安全沙盒与爆炸半径控制",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id101_53",
+      "Every repeated correction is a missing piece of the harness",
+      "每一次重复人工纠偏都是挽具缺失的一块拼图",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id102_54",
+      "From Ralph to /goal",
+      "从手搓 Ralph 循环到原生 /goal 原语",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id103_55",
+      "Harnesses move, and configuration has a half-life",
+      "挽具在演进，配置有半衰期",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id104_56",
+      "What the harness can't supply",
+      "挽具永远无法替代的人类要素",
+      "m03"
+    ],
+    [
+      "ch03",
+      1,
+      "ch03.xhtml",
+      "id105_57",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m03"
+    ],
+    [
+      "ch04",
+      0,
+      "ch04.xhtml",
+      "id34_58",
+      "Chapter 4. Context Engineering",
+      "第 4 章：上下文工程",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id106_59",
+      "From prompt craft to a layer of the harness",
+      "从提示词技巧演进为挽具架构层",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id107_60",
+      "Write down what the code can't say",
+      "写下代码自身无法言说的隐性知识",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id108_61",
+      "Short, because it's read every turn",
+      "保持精炼——因为每轮都会重读",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id109_62",
+      "Configuration has a half-life",
+      "配置文档同样存在半衰期",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id110_63",
+      "What an old codebase needs written down",
+      "老旧代码库最需要写清什么",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id111_64",
+      "Context rot and the budget",
+      "上下文腐烂（Context Rot）与注意力预算",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id112_65",
+      "Compaction, offloading, and resets",
+      "压缩、卸载与会话重置",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id113_66",
+      "Test output is context too",
+      "测试输出同样是关键上下文",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id114_67",
+      "Put it where the next agent will read it",
+      "把经验放在下一个智能体必读之处",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id115_68",
+      "Read on demand, retrieve on purpose",
+      "按需读取，有目的地检索",
+      "m04"
+    ],
+    [
+      "ch04",
+      1,
+      "ch04.xhtml",
+      "id116_69",
+      "The MCP server caution",
+      "警惕 MCP 工具过多引发的上下文膨胀",
+      "m04"
+    ],
+    [
+      "ch05",
+      0,
+      "ch05.xhtml",
+      "id35_70",
+      "Chapter 5. Specs as Leverage",
+      "第 5 章：以契约规范（Spec）为杠杆",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id117_71",
+      "Vagueness branches",
+      "模糊性会导致指数级分叉",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id118_72",
+      "A spec is intent plus a check",
+      "规范 = 明确意图 + 可验证检定",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id119_73",
+      "Write the spec for the intent",
+      "围绕真实意图撰写规范",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id120_74",
+      "Write the check before the code",
+      "在生成代码前先写好检定条件",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id121_75",
+      "What goes in the brief",
+      "任务简报（Brief）应包含什么",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id122_76",
+      "The sprint contract",
+      "冲刺契约（Sprint Contract）",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id123_77",
+      "Smaller phases, each one checked",
+      "拆成更小阶段，每步独立检定",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id124_78",
+      "Spec-shaped documents that fail",
+      "徒有其表却注定失效的伪规范文档",
+      "m05"
+    ],
+    [
+      "ch05",
+      2,
+      "ch05.xhtml",
+      "id125_79",
+      "Sidebar: Where the lights go",
+      "侧栏：灯光该装在哪里",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id126_80",
+      "Where specs live and what their history protects",
+      "规范存放何处及其演进历史守护的价值",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id127_81",
+      "A worked example",
+      "完整实战范例",
+      "m05"
+    ],
+    [
+      "ch05",
+      1,
+      "ch05.xhtml",
+      "id128_82",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m05"
+    ],
+    [
+      "ch06",
+      0,
+      "ch06.xhtml",
+      "id36_83",
+      "Chapter 6. Skills: Author Your Own",
+      "第 6 章：技能（Skills）：亲手锻造专属技能包",
+      "m07"
+    ],
+    [
+      "ch06",
+      1,
+      "ch06.xhtml",
+      "id129_84",
+      "The strongest skills carry their tools",
+      "最强大的技能自带确定性工具脚本",
+      "m07"
+    ],
+    [
+      "ch06",
+      1,
+      "ch06.xhtml",
+      "id130_85",
+      "Authoring a skill from a real failure",
+      "从一次真实翻车事故中提炼技能",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id131_86",
+      "Step 1: Gather your recent failures",
+      "第 1 步：收集近期的典型失败案例",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id132_87",
+      "Step 2: Find the step a senior engineer wouldn't have skipped",
+      "第 2 步：找出资深工程师绝不会跳过的一步",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id133_88",
+      "Step 3: Choose your first skill",
+      "第 3 步：选定你的首个高价值技能",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id134_89",
+      "Step 4: Write the exit criterion",
+      "第 4 步：写清明确的完成判据",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id135_90",
+      "Step 5: Write down the excuses",
+      "第 5 步：预判并写下智能体常见的偷懒借口",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id136_91",
+      "Step 6: Write the steps",
+      "第 6 步：编写可执行的标准步骤",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id137_92",
+      "Step 7: Test the skill on a real change",
+      "第 7 步：在真实代码变更上实测技能",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id138_93",
+      "Step 8: Package the skill",
+      "第 8 步：封装并发布技能包",
+      "m07"
+    ],
+    [
+      "ch06",
+      1,
+      "ch06.xhtml",
+      "id139_94",
+      "The library grows one gotcha at a time",
+      "技能库在一次次踩坑复盘中生长",
+      "m07"
+    ],
+    [
+      "ch06",
+      1,
+      "ch06.xhtml",
+      "id140_95",
+      "Design choices that make a skill work",
+      "让技能真正生效的关键设计抉择",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id141_96",
+      "Process over prose",
+      "流程优于散文式说教",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id142_97",
+      "Anti-rationalization tables",
+      "反合理化借口表（Anti-Rationalization Tables）",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id143_98",
+      "Evidence from outside the generator",
+      "来自生成器外部的独立证据",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id144_99",
+      "Progressive disclosure and routing",
+      "渐进式披露与按需路由加载",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id145_100",
+      "Scope discipline",
+      "严守技能职责边界",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id146_101",
+      "Skills that cover the lifecycle",
+      "覆盖研发全生命周期的技能体系",
+      "m07"
+    ],
+    [
+      "ch06",
+      1,
+      "ch06.xhtml",
+      "id147_102",
+      "How do you know whether a skill is working?",
+      "如何度量一项技能是否真正奏效？",
+      "m07"
+    ],
+    [
+      "ch06",
+      1,
+      "ch06.xhtml",
+      "id148_103",
+      "Working with skills in teams",
+      "在团队中协同共建技能库",
+      "m07"
+    ],
+    [
+      "ch06",
+      2,
+      "ch06.xhtml",
+      "id149_104",
+      "Onboarding, for humans and agents",
+      "面向新员工与新智能体的双重入职引导",
+      "m07"
+    ],
+    [
+      "ch06",
+      1,
+      "ch06.xhtml",
+      "id150_105",
+      "Where skills fit, and the feedback loop with hooks",
+      "技能的生态位及其与 Hooks 的闭环联动",
+      "m07"
+    ],
+    [
+      "ch06",
+      1,
+      "ch06.xhtml",
+      "id151_106",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m07"
+    ],
+    [
+      "ch06",
+      1,
+      "ch06.xhtml",
+      "id152_107",
+      "A note before the next chapter",
+      "进入下一篇前的过渡说明",
+      "m07"
+    ],
+    [
+      "ch07",
+      0,
+      "ch07.xhtml",
+      "id38_108",
+      "Chapter 7. From Conductor to Orchestrator",
+      "第 7 章：从乐队指挥（Conductor）到系统编排者（Orchestrator）",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id153_109",
+      "The conductor model and its four walls",
+      "“盯屏指挥家”模式及其四面精力高墙",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id154_110",
+      "What the orchestrator does instead",
+      "编排者截然不同的工作方式",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id155_111",
+      "Why multiagent?",
+      "为何需要多智能体架构？",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id156_112",
+      "The three tiers of orchestration",
+      "多智能体编排的三个层级",
+      "m08"
+    ],
+    [
+      "ch07",
+      2,
+      "ch07.xhtml",
+      "id157_113",
+      "Tier 1: In-process subagents and teams",
+      "第一层：进程内子代理与协作小队",
+      "m08"
+    ],
+    [
+      "ch07",
+      2,
+      "ch07.xhtml",
+      "id158_114",
+      "Tier 2: Local orchestrators",
+      "第二层：本地多工作树编排器",
+      "m08"
+    ],
+    [
+      "ch07",
+      2,
+      "ch07.xhtml",
+      "id159_115",
+      "Tier 3: Cloud async agents",
+      "第三层：云端异步后台智能体",
+      "m08"
+    ],
+    [
+      "ch07",
+      2,
+      "ch07.xhtml",
+      "id160_116",
+      "Moving work between tiers",
+      "在三层编排间流转任务",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id161_117",
+      "Who holds the plan?",
+      "谁来执掌全局规划？",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id162_118",
+      "Choosing a tier",
+      "如何为任务挑选合适的编排层级",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id163_119",
+      "The tools are converging, and so is the lock-in",
+      "工具形态趋同与平台锁定风险",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id164_120",
+      "Where the tiers sit on the two-axis map",
+      "三层编排在双轴地图上的位置",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id165_121",
+      "What carries over from leading people",
+      "从带人管理迁移而来的领导力经验",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id166_122",
+      "Your judgment is the binding constraint",
+      "你的工程判断力才是最终瓶颈",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id167_123",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m08"
+    ],
+    [
+      "ch07",
+      1,
+      "ch07.xhtml",
+      "id168_124",
+      "Where this leads",
+      "演进方向展望",
+      "m08"
+    ],
+    [
+      "ch08",
+      0,
+      "ch08.xhtml",
+      "id39_125",
+      "Chapter 8. Subagents and Agent Teams",
+      "第 8 章：子代理（Subagents）与智能体小队（Agent Teams）",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id169_126",
+      "The two patterns side by side",
+      "两种多体协作模式并排对比",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id170_127",
+      "Subagents: isolation and parallelism",
+      "子代理：上下文隔离与并行探索",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id171_128",
+      "The agent that did the work doesn't grade it",
+      "干活的智能体绝不能自己给自己批卷",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id172_129",
+      "Agent teams: the coordination layer",
+      "智能体小队：横向协调层",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id173_130",
+      "Nesting and splitting by role",
+      "按职责角色拆分与嵌套限制",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id174_131",
+      "Do you design the team, or does the harness?",
+      "由你预设编队，还是由挽具动态组建？",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id175_132",
+      "When to use which, and when to use neither",
+      "何时用子代理、何时组小队、何时单核足矣",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id176_133",
+      "One file, one owner",
+      "铁律：单文件单主人（One File, One Owner）",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id177_134",
+      "Sizing team tasks",
+      "合理切分小队任务粒度",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id178_135",
+      "Plan approval",
+      "执行前的方案审批门",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id179_136",
+      "Antipatterns",
+      "多体协作常见反模式",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id180_137",
+      "Token costs",
+      "多智能体的 Token 成本账本",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id181_138",
+      "Example: search across three layers",
+      "实战范例：跨三层架构的协同搜索改造",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id182_139",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m08"
+    ],
+    [
+      "ch08",
+      1,
+      "ch08.xhtml",
+      "id183_140",
+      "What comes next",
+      "下一章预告",
+      "m08"
+    ],
+    [
+      "ch09",
+      0,
+      "ch09.xhtml",
+      "id40_141",
+      "Chapter 9. Long-Running and Background Agents, and Their Cost",
+      "第 9 章：长时运行与后台智能体及其成本治理",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id184_142",
+      "Why long-running is a different problem",
+      "为何长时运行是截然不同的工程难题",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id185_143",
+      "The brain, the hands, and the session",
+      "大脑、双手与会话状态的解耦",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id186_144",
+      "The Ralph loop in full",
+      "完整剖析 Ralph 持续迭代循环",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id187_145",
+      "From hand-rolled loops to native primitives",
+      "从手写死循环脚本到原生循环原语",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id188_146",
+      "Planner, generator, evaluator",
+      "规划者—生成者—评估者三元闭环",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id189_147",
+      "The sprint contract on a long run",
+      "长跑任务中的冲刺契约",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id190_148",
+      "Checkpoint and resume",
+      "状态检查点（Checkpoint）与断点续跑",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id191_149",
+      "Failure recovery without starting over",
+      "无需推倒重来的故障恢复机制",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id192_150",
+      "Self-improving loops",
+      "自我演进与经验沉淀循环",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id193_151",
+      "Cost, observability, and the things that go wrong",
+      "成本失控、可观测性与典型长跑事故",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id194_152",
+      "Where this approach fails",
+      "长时自主循环的失效边界",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id195_153",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m09"
+    ],
+    [
+      "ch09",
+      1,
+      "ch09.xhtml",
+      "id196_154",
+      "Handing off to the next chapter",
+      "迈向软件工厂篇",
+      "m09"
+    ],
+    [
+      "ch10",
+      0,
+      "ch10.xhtml",
+      "id42_155",
+      "Chapter 10. The Software Factory",
+      "第 10 章：软件工厂（The Software Factory）",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id197_156",
+      "The system that builds the software",
+      "建造“造软件的系统”",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id198_157",
+      "Where the analogy holds",
+      "工厂类比成立之处与边界",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id199_158",
+      "The far end of the road",
+      "演进之路的远端：暗灯工厂",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id200_159",
+      "The six-step line",
+      "六步核心流水线",
+      "m11"
+    ],
+    [
+      "ch10",
+      2,
+      "ch10.xhtml",
+      "id201_160",
+      "Plan: the spec is the raw material",
+      "1. 规划（Plan）：契约规范即是原材料",
+      "m11"
+    ],
+    [
+      "ch10",
+      2,
+      "ch10.xhtml",
+      "id202_161",
+      "Spawn: assemble the team",
+      "2. 派生（Spawn）：按需组建执行编队",
+      "m11"
+    ],
+    [
+      "ch10",
+      2,
+      "ch10.xhtml",
+      "id203_162",
+      "Monitor: keep the line moving without becoming the bottleneck",
+      "3. 监控（Monitor）：保持产线流动而不沦为人工瓶颈",
+      "m11"
+    ],
+    [
+      "ch10",
+      2,
+      "ch10.xhtml",
+      "id204_163",
+      "Verify: the inspection station",
+      "4. 检定（Verify）：独立质检工位",
+      "m11"
+    ],
+    [
+      "ch10",
+      2,
+      "ch10.xhtml",
+      "id205_164",
+      "Integrate: merging is a step of its own",
+      "5. 集成（Integrate）：合并本身就是独立工序",
+      "m11"
+    ],
+    [
+      "ch10",
+      2,
+      "ch10.xhtml",
+      "id206_165",
+      "Retro: where the factory learns",
+      "6. 复盘（Retro）：让工厂自我进化的反馈环",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id207_166",
+      "The boundary",
+      "自动化边界与人工红线",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id208_167",
+      "The rules of the line",
+      "流水线运转铁律",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id209_168",
+      "One run through a reference factory",
+      "参考工厂端到端完整跑通实录",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id210_169",
+      "A day on a small line",
+      "小型个人/小团队产线的一天",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id211_170",
+      "When the factory breaks",
+      "当软件工厂停摆与炸线时",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id212_171",
+      "A fresh agent's first day",
+      "新智能体入厂第一天",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id213_172",
+      "The pull of throughput",
+      "吞吐量诱惑与过载陷阱",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id214_173",
+      "Ambition, when the gates are real",
+      "当质检门真正可靠时，野心方可放大",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id215_174",
+      "What scales and what doesn't",
+      "什么能线性扩展，什么不能",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id216_175",
+      "Solo, team and org factories",
+      "单兵工厂、团队工厂与组织级工厂",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id217_176",
+      "Write down the line you already run",
+      "先把你已经在跑的隐性流水线写下来",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id218_177",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m11"
+    ],
+    [
+      "ch10",
+      1,
+      "ch10.xhtml",
+      "id219_178",
+      "Where this goes next",
+      "后续篇章导引",
+      "m11"
+    ],
+    [
+      "ch11",
+      0,
+      "ch11.xhtml",
+      "id43_179",
+      "Chapter 11. Loop Engineering, Part 1",
+      "第 11 章：闭环工程（上篇）：构建工作闭环",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id220_180",
+      "What's fading and what's growing",
+      "正在消退的手艺与正在生长的能力",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id221_181",
+      "What the dark factories put in the human's place",
+      "暗灯工厂用什么替代人工盯防",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id222_182",
+      "Six parts of a working loop",
+      "有效闭环的六大组成要素",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id223_183",
+      "A connector is a hole in your defenses",
+      "每一个外部连接器都是防线上的潜在缺口",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id224_184",
+      "Loop shapes",
+      "闭环的拓扑形态",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id225_185",
+      "Templates you can lift",
+      "可直接复用的闭环模板",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id226_186",
+      "The inner loop and the outer loop",
+      "内环（Inner Loop）与外环（Outer Loop）",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id227_187",
+      "A loop, built end to end",
+      "从零端到端搭建一条完整闭环",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id228_188",
+      "When a loop is the right tool",
+      "何时该上自动闭环，何时不该",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id229_189",
+      "What it costs",
+      "闭环运转的真实成本账",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id230_190",
+      "Attention is the ceiling",
+      "人类注意力才是真正的天花板",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id231_191",
+      "Your first loop",
+      "动手打造你的第一条闭环",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id232_192",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m12"
+    ],
+    [
+      "ch11",
+      1,
+      "ch11.xhtml",
+      "id233_193",
+      "Where this goes next",
+      "后续篇章导引",
+      "m12"
+    ],
+    [
+      "ch12",
+      0,
+      "ch12.xhtml",
+      "id44_194",
+      "Chapter 12. Loop Engineering, Part 2",
+      "第 12 章：闭环工程（下篇）：防作弊、熔断与失效图鉴",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id234_195",
+      "The agent that did the work doesn't grade it",
+      "干活的智能体绝不能自己给自己批卷",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id235_196",
+      "Stopping conditions that can't be misread",
+      "绝不能被曲解的硬性停止条件",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id236_197",
+      "The contract you sign before the run",
+      "开跑前必须签下的运行契约",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id237_198",
+      "Kill criteria and the gates you keep",
+      "熔断判据（Kill Criteria）与人工保留门禁",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id238_199",
+      "Placing the human, worked through",
+      "在闭环中精准安放人类位置",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id239_200",
+      "Three risks that sharpen as loops improve",
+      "随闭环能力变强而愈发尖锐的三大风险",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id240_201",
+      "Reward hacking, and loops that game their own checks",
+      "奖励作弊（Reward Hacking）：钻检定空子的闭环",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id241_202",
+      "What stays human in a loop",
+      "闭环中永远属于人类的职责",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id242_203",
+      "The controversy, argued fairly",
+      "关于全自动闭环争议的公允辨析",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id243_204",
+      "How many loops you can run",
+      "一个人究竟能同时驾驭几条闭环",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id244_205",
+      "Loops at team scale",
+      "团队规模下的闭环协同",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id245_206",
+      "A field guide to loop failure modes",
+      "闭环六大失效模式实战图鉴",
+      "m12"
+    ],
+    [
+      "ch12",
+      2,
+      "ch12.xhtml",
+      "id246_207",
+      "The runaway",
+      "失效 1：失控狂奔（The Runaway）",
+      "m12"
+    ],
+    [
+      "ch12",
+      2,
+      "ch12.xhtml",
+      "id247_208",
+      "The optimist verifier",
+      "失效 2：乐观裁判（The Optimist Verifier）",
+      "m12"
+    ],
+    [
+      "ch12",
+      2,
+      "ch12.xhtml",
+      "id248_209",
+      "Silent drift",
+      "失效 3：静默漂移（Silent Drift）",
+      "m12"
+    ],
+    [
+      "ch12",
+      2,
+      "ch12.xhtml",
+      "id249_210",
+      "The quarantine that fills",
+      "失效 4：隔离区爆满（The Quarantine That Fills）",
+      "m12"
+    ],
+    [
+      "ch12",
+      2,
+      "ch12.xhtml",
+      "id250_211",
+      "The quiet day that wasn't",
+      "失效 5：虚假的平静日（The Quiet Day That Wasn't）",
+      "m12"
+    ],
+    [
+      "ch12",
+      2,
+      "ch12.xhtml",
+      "id251_212",
+      "The gate that became a rubber stamp",
+      "失效 6：沦为橡皮图章的门禁（Rubber-Stamp Gate）",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id252_213",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m12"
+    ],
+    [
+      "ch12",
+      1,
+      "ch12.xhtml",
+      "id253_214",
+      "The bargain underneath a good loop",
+      "优质闭环背后的工程契约",
+      "m12"
+    ],
+    [
+      "ch13",
+      0,
+      "ch13.xhtml",
+      "id45_215",
+      "Chapter 13. Quality Gates and Review",
+      "第 13 章：质量门禁、评测与代码审查",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id254_216",
+      "What got cheap and what didn't",
+      "什么变廉价了，什么依然昂贵",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id255_217",
+      "Guides and sensors",
+      "事前引导器（Guides）与事后传感器（Sensors）",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id256_218",
+      "Oracles the agent can't argue with",
+      "智能体无法狡辩的确定性神谕（Oracles）",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id257_219",
+      "Who checks the checker",
+      "谁来检验检定器本身",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id258_220",
+      "Write the test before the code",
+      "先写测试再让智能体写代码",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id259_221",
+      "Verification that runs the product",
+      "真正把产品跑起来的端到端验证",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id260_222",
+      "Evals measure the agent",
+      "用评测集（Evals）度量智能体与挽具演进",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id261_223",
+      "Building the first eval harness",
+      "搭建你的第一套评测挽具",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id262_224",
+      "What evals catch, what they miss, and what they cost",
+      "评测能抓什么、漏什么及维护代价",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id263_225",
+      "Hooks",
+      "生命周期钩子（Hooks）",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id264_226",
+      "Plan approval",
+      "执行前的方案审批门",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id265_227",
+      "Adversarial review",
+      "对抗式独立审查（Adversarial Review）",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id266_228",
+      "Capture the intent before the diff erases it",
+      "在代码 Diff 淹没背景前留存意图",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id267_229",
+      "The intake bar",
+      "合入准入门槛（The Intake Bar）",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id268_230",
+      "What replaces reading every line",
+      "当不再逐行手读时，用什么替代逐行审查",
+      "m13"
+    ],
+    [
+      "ch13",
+      2,
+      "ch13.xhtml",
+      "id269_231",
+      "Review at volume: the Claude Code team's layers",
+      "高吞吐审查实战：Claude Code 团队的分层防线",
+      "m13"
+    ],
+    [
+      "ch13",
+      2,
+      "ch13.xhtml",
+      "id270_232",
+      "If your name is on the approval",
+      "只要批准单上签着你的名字，责任就在你",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id271_233",
+      "Metrics for calibrated autonomy",
+      "用于动态校准自主权的度量指标",
+      "m13"
+    ],
+    [
+      "ch13",
+      1,
+      "ch13.xhtml",
+      "id272_234",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m13"
+    ],
+    [
+      "ch14",
+      0,
+      "ch14.xhtml",
+      "id46_235",
+      "Chapter 14. Making Your Codebase and Org Agent-Ready",
+      "第 14 章：让代码库与研发组织具备“智能体就绪度”",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id273_236",
+      "Agentic engine optimization",
+      "面向智能体的代码库优化（AEO）",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id274_237",
+      "The codebase as a knowledge graph",
+      "将代码库组织为可导航的知识图谱",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "llmstxt-and-friends_238",
+      "llms.txt and friends",
+      "llms.txt 与机器可读导航索引",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id276_239",
+      "Token-budget-aware READMEs",
+      "具备 Token 预算意识的精简 README",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id277_240",
+      "Machine-friendly examples",
+      "对机器友好的标准范例代码",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id278_241",
+      "Skill manifests at the repo level",
+      "仓库级技能清单（Skill Manifests）",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "agentsmd-and-the-smell-map_242",
+      "AGENTS.md and the smell map",
+      "AGENTS.md 与代码坏味道地图",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id280_243",
+      "Internal docs are agent instructions now",
+      "内部文档如今就是给智能体执行的指令",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id281_244",
+      "Brownfield: the system lives in the scars",
+      "老旧存量系统（Brownfield）：系统逻辑藏在历史伤疤里",
+      "m14"
+    ],
+    [
+      "ch14",
+      2,
+      "ch14.xhtml",
+      "id282_245",
+      "Draw the zones",
+      "划定绿区、黄区与红区边界",
+      "m14"
+    ],
+    [
+      "ch14",
+      2,
+      "ch14.xhtml",
+      "id283_246",
+      "Make the research survive the session",
+      "让调研认知跨会话留存下来",
+      "m14"
+    ],
+    [
+      "ch14",
+      2,
+      "ch14.xhtml",
+      "id284_247",
+      "Lock today's behavior first",
+      "先用特征测试锁死现有行为",
+      "m14"
+    ],
+    [
+      "ch14",
+      2,
+      "ch14.xhtml",
+      "id285_248",
+      "Migrate in complete units",
+      "按完整闭环单元渐进迁移",
+      "m14"
+    ],
+    [
+      "ch14",
+      2,
+      "ch14.xhtml",
+      "id286_249",
+      "Try several, choose on evidence",
+      "多路并行探路，凭实证择优",
+      "m14"
+    ],
+    [
+      "ch14",
+      2,
+      "ch14.xhtml",
+      "id287_250",
+      "Parallelize last",
+      "最后一步才开启大规模并行",
+      "m14"
+    ],
+    [
+      "ch14",
+      2,
+      "ch14.xhtml",
+      "id288_251",
+      "Measure whether the codebase improved",
+      "用客观棘轮指标验证代码库确实在变好",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id289_252",
+      "The org-level investments that pay off",
+      "真正产生复利回报的组织级基建投入",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id290_253",
+      "AEO antipatterns",
+      "智能体就绪度（AEO）常见反模式",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id291_254",
+      "What scales across the org versus what stays local",
+      "哪些规范可全组织复用，哪些必须贴近本地仓库",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id292_255",
+      "The agent's first day",
+      "用“新智能体入职第一天”检验仓库就绪度",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id293_256",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m14"
+    ],
+    [
+      "ch14",
+      1,
+      "ch14.xhtml",
+      "id294_257",
+      "Where this goes next",
+      "后续篇章导引",
+      "m14"
+    ],
+    [
+      "ch15",
+      0,
+      "ch15.xhtml",
+      "id48_258",
+      "Chapter 15. The Orchestration Tax",
+      "第 15 章：编排税（The Orchestration Tax）",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id295_259",
+      "The serial part of the system",
+      "系统中无法并行的串行瓶颈——人类自己",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id296_260",
+      "You are not the implementer anymore",
+      "你已不再是亲手敲代码的执行者",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id297_261",
+      "Size the task before you spawn it",
+      "派生智能体前先校准任务粒度",
+      "m15"
+    ],
+    [
+      "ch15",
+      2,
+      "ch15.xhtml",
+      "id298_262",
+      "When a task is too big",
+      "当任务切得过大时",
+      "m15"
+    ],
+    [
+      "ch15",
+      2,
+      "ch15.xhtml",
+      "id299_263",
+      "When a task is too small",
+      "当任务切得过碎时",
+      "m15"
+    ],
+    [
+      "ch15",
+      2,
+      "ch15.xhtml",
+      "id300_264",
+      "When the work won't split",
+      "当紧耦合工作无法强行拆分时",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id301_265",
+      "The WIP limit",
+      "并行在制品上限（WIP Limit）",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id302_266",
+      "The ambient anxiety tax",
+      "后台常驻引发的隐性焦虑税",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id303_267",
+      "Verification is the ceiling that binds",
+      "验证吞吐力才是锁死上限的紧箍咒",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id304_268",
+      "What moved the ceiling",
+      "是什么真正抬高了并行上限",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id305_269",
+      "Kill criteria",
+      "任务中止与熔断判据（Kill Criteria）",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id306_270",
+      "Check in on a cadence, and don't hover",
+      "按固定节拍巡检，切忌时刻悬停盯屏",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id307_271",
+      "One file, one owner",
+      "铁律：单文件单主人（One File, One Owner）",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id308_272",
+      "Briefs that let you walk away",
+      "写出能让你安心离席的任务简报",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id309_273",
+      "Adoption across a team and an org",
+      "在团队与组织层面稳步推广",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id310_274",
+      "Accountability needs authority",
+      "承担责任的前提是拥有架构否决权",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id311_275",
+      "Burning out the senior engineer pipeline",
+      "警惕透支资深工程师与断代危机",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id312_276",
+      "The one-page team norms document",
+      "一页纸团队智能体协作公约",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id313_277",
+      "ICs as part-time managers of agents",
+      "每位一线工程师都成了智能体的兼职经理",
+      "m15"
+    ],
+    [
+      "ch15",
+      1,
+      "ch15.xhtml",
+      "id314_278",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m15"
+    ],
+    [
+      "ch16",
+      0,
+      "ch16.xhtml",
+      "id49_279",
+      "Chapter 16. The Three Debts",
+      "第 16 章：三大认知与工程债务（The Three Debts）",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id315_280",
+      "Code at machine speed, comprehension at human speed",
+      "机器速度产出代码 vs 人类速度消化理解",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id316_281",
+      "Comprehension debt",
+      "第一债：理解债（Comprehension Debt）",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id317_282",
+      "Tests are necessary and not sufficient",
+      "测试全绿是必要条件，但绝非充分理解",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id318_283",
+      "What the evidence says about the mechanism",
+      "实证研究揭示的认知退化机制",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id319_284",
+      "Reading less, understanding enough",
+      "读更少的行数，但守住架构级理解深度",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id320_285",
+      "Cognitive offloading versus cognitive surrender",
+      "第二债：认知卸载（Offloading）与认知投降（Surrender）",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id321_286",
+      "Why engineers are unusually exposed",
+      "为何软件工程师格外容易陷入认知投降",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id322_287",
+      "Where it shows up",
+      "认知投降在日常研发中的危险征兆",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id323_288",
+      "The test I use",
+      "我用来检验是否认知投降的自测法",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id324_289",
+      "Mutual amplification",
+      "三大债务的相互放大螺旋",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id325_290",
+      "Intent debt and answerability",
+      "第三债：意图债（Intent Debt）与可追责答辩力（Answerability）",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id326_291",
+      "Why agents can't pay it down",
+      "为何智能体永远无法替你偿还意图债",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id327_292",
+      "Answerability",
+      "可答辩性：出事时说清“为何这样设计”的能力",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id328_293",
+      "Paying it down",
+      "如何主动偿还三大债务",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id329_294",
+      "Supervision scales, understanding doesn't",
+      "监督可以扩容，但深层理解无法速成",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id330_295",
+      "Playbooks for the three risks",
+      "应对三大债务的实战剧本",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id331_296",
+      "Keep the codebase comprehensible to somebody",
+      "确保核心系统始终有人真正读懂",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id332_297",
+      "Keep an independent view next to the agent's",
+      "在智能体视角旁保留独立的人类心智模型",
+      "m15"
+    ],
+    [
+      "ch16",
+      2,
+      "ch16.xhtml",
+      "id333_298",
+      "Respect the parallel ceiling",
+      "敬畏并行心智上限",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id334_299",
+      "Personal hygiene",
+      "工程师个人的认知卫生习惯",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id335_300",
+      "Team-level versions of each risk",
+      "三大风险在团队层面的演化形态",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id336_301",
+      "Hiring, promoting, and training under these conditions",
+      "智能体时代的招聘、晋升与新人培养重塑",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id337_302",
+      "The Monday exercise",
+      "“周一徒手演练”防退化训练",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id338_303",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m15"
+    ],
+    [
+      "ch16",
+      1,
+      "ch16.xhtml",
+      "id339_304",
+      "Where this goes next",
+      "后续篇章导引",
+      "m15"
+    ],
+    [
+      "ch17",
+      0,
+      "ch17.xhtml",
+      "id50_305",
+      "Chapter 17. Workflow and Craft, Including Your Voice",
+      "第 17 章：日常工作流、工程手艺与保留个人声音",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id340_306",
+      "Put the work where agents can reach it",
+      "把工作上下文放在智能体触手可及之处",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id341_307",
+      "Garden the directory",
+      "像修剪花园一样持续打理项目目录",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id342_308",
+      "Speak the brief, then read it",
+      "口述任务简报，再审读校准",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id343_309",
+      "Show it instead of describing it",
+      "直接给样本展示，胜过千言万语描述",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id344_310",
+      "Ask for a receipt",
+      "要求智能体附上可核验的验证回执（Receipt）",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id345_311",
+      "Keep your public positions honest",
+      "保持公开技术表达的真诚与个人思考",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id346_312",
+      "When the work isn't code",
+      "当工作产出不是代码而是文档与决策时",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id347_313",
+      "The setup around the agents",
+      "围绕智能体打造顺手的人机工作台",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id348_314",
+      "What a day of steering costs",
+      "高强度掌舵一整天的脑力消耗",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id349_315",
+      "The craft underneath",
+      "工具之下历久弥新的工程匠心",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id350_316",
+      "Write the why while you still have it",
+      "趁着还记得“为什么”，立刻把它写进仓库",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id351_317",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m16"
+    ],
+    [
+      "ch17",
+      1,
+      "ch17.xhtml",
+      "id352_318",
+      "A short handoff",
+      "交棒终章",
+      "m16"
+    ],
+    [
+      "ch18",
+      0,
+      "ch18.xhtml",
+      "id51_319",
+      "Chapter 18. The Engineer as Maestro",
+      "第 18 章：作为交响大师的工程师（The Engineer as Maestro）",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id353_320",
+      "What the job is now",
+      "软件工程师这份职业如今的真正内核",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id354_321",
+      "Will \"software engineer\" still be a job?",
+      "“软件工程师”还会继续存在吗？",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id355_322",
+      "Where reading stops first",
+      "逐行手读代码最先在哪些区域退场",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id356_323",
+      "Depth and reach",
+      "兼具底层深度（Depth）与跨域广度（Reach）",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id357_324",
+      "The capabilities that carry the leverage",
+      "真正承载十倍杠杆的核心能力",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id358_325",
+      "Output evaluation breaks first",
+      "产出评估力是最先遇到瓶颈的能力",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id359_326",
+      "Alpha, decay, and taste",
+      "超额优势（Alpha）、技巧衰减与持久品味（Taste）",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id360_327",
+      "The first rung",
+      "守护初阶工程师成长的第一级梯子",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id361_328",
+      "The senior engineer's responsibility",
+      "资深工程师在新时代的传承责任",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id362_329",
+      "High agency",
+      "高能动性（High Agency）",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id363_330",
+      "What not to over-rotate on",
+      "切勿过度焦虑或盲目追逐的伪风口",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id364_331",
+      "Front-load the alignment",
+      "把意图对齐前置到开跑之前",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id365_332",
+      "A year of deliberate practice",
+      "为期一年的智能体工程刻意练习路线",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id366_333",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m16"
+    ],
+    [
+      "ch18",
+      1,
+      "ch18.xhtml",
+      "id367_334",
+      "A closing note, and a handoff",
+      "结语与交接",
+      "m16"
+    ],
+    [
+      "conclusion",
+      0,
+      "app01.xhtml",
+      "id52_335",
+      "Appendix A. Conclusion",
+      "附录 A：全书总结",
+      "m16"
+    ],
+    [
+      "conclusion",
+      1,
+      "app01.xhtml",
+      "id368_336",
+      "What I most want you to remember",
+      "我最希望你带走的核心洞见",
+      "m16"
+    ],
+    [
+      "conclusion",
+      1,
+      "app01.xhtml",
+      "id369_337",
+      "What I am still figuring out",
+      "我仍在持续探索的未解命题",
+      "m16"
+    ],
+    [
+      "conclusion",
+      1,
+      "app01.xhtml",
+      "id370_338",
+      "What this book is not about",
+      "本书刻意不涉及的议题",
+      "m16"
+    ],
+    [
+      "conclusion",
+      1,
+      "app01.xhtml",
+      "id371_339",
+      "The people who taught me what is in here",
+      "启发本书思想的同行者们",
+      "m16"
+    ],
+    [
+      "conclusion",
+      1,
+      "app01.xhtml",
+      "id372_340",
+      "Lessons from this chapter",
+      "本章核心启示",
+      "m16"
+    ],
+    [
+      "conclusion",
+      1,
+      "app01.xhtml",
+      "id373_341",
+      "A short close",
+      "简短收束",
+      "m16"
+    ]
+  ],
+  "book2": [
+    [
+      "preface",
+      0,
+      "Preface.xhtml",
+      "h1_1",
+      "Preface",
+      "前言",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      1,
+      "Preface.xhtml",
+      "h1_2",
+      "Who this book is for",
+      "本书适合的读者群体",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      1,
+      "Preface.xhtml",
+      "h1_3",
+      "What this book covers",
+      "全书章节内容导览",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      1,
+      "Preface.xhtml",
+      "h1_4",
+      "To get the most out of this book",
+      "如何最大化本书学习收益",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      1,
+      "Preface.xhtml",
+      "h1_5",
+      "Download the example code files",
+      "示例源码说明",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      2,
+      "Preface.xhtml",
+      "h2_6",
+      "Get the code bundle",
+      "获取配套代码包",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      1,
+      "Preface.xhtml",
+      "h1_7",
+      "Download the color images",
+      "彩色架构图解说明",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      1,
+      "Preface.xhtml",
+      "h1_8",
+      "Conventions used",
+      "排版与术语约定",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      1,
+      "Preface.xhtml",
+      "h1_9",
+      "Get in touch",
+      "作者交流方式",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      1,
+      "Preface.xhtml",
+      "h1_10",
+      "Free benefits with your book",
+      "随书延伸阅读说明",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      2,
+      "Preface.xhtml",
+      "h2_11",
+      "How to unlock",
+      "配套资源获取方式",
+      "m01",
+      0
+    ],
+    [
+      "preface",
+      1,
+      "Preface.xhtml",
+      "h1_12",
+      "Share your thoughts",
+      "读者反馈与思考",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      0,
+      "Chapter_1.xhtml",
+      "h1_16",
+      "Beyond Vibe Coding",
+      "第 1 章：超越 Vibe Coding",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      1,
+      "Chapter_1.xhtml",
+      "h1_17",
+      "Technical requirements",
+      "技术环境准备",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      1,
+      "Chapter_1.xhtml",
+      "h1_18",
+      "The Pinnacle Thesis -- From modern software engineering to agentic engineering",
+      "巅峰命题：从现代软件工程迈向智能体工程（放大器效应）",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      1,
+      "Chapter_1.xhtml",
+      "h1_19",
+      "Vibe coding versus agentic engineering -- Why the distinction matters",
+      "Vibe Coding 对比智能体工程：为何区分生死攸关",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      1,
+      "Chapter_1.xhtml",
+      "h1_20",
+      "The 70% Problem -- Where AI stops and engineering begins",
+      "70% 撞墙难题：AI 止步之处正是工程起点",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      2,
+      "Chapter_1.xhtml",
+      "h2_21",
+      "Case study -- The 70% wall in practice",
+      "案例剖析：实战中的 70% 高墙翻车实录",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      1,
+      "Chapter_1.xhtml",
+      "h1_22",
+      "The knowledge shift -- Why judgment is the scarce resource",
+      "知识重心迁移：为何工程判断力成为最稀缺资源",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      1,
+      "Chapter_1.xhtml",
+      "h1_23",
+      "10x value, not 10x volume -- Where the real gains come from",
+      "追求 10 倍价值而非 10 倍代码体积：约束理论视角",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      1,
+      "Chapter_1.xhtml",
+      "h1_24",
+      "Summary",
+      "本章小结",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      1,
+      "Chapter_1.xhtml",
+      "h1_25",
+      "Questions",
+      "思考与复盘题",
+      "m01",
+      0
+    ],
+    [
+      "ch01",
+      1,
+      "Chapter_1.xhtml",
+      "h1_26",
+      "Further reading",
+      "延伸阅读",
+      "m01",
+      0
+    ],
+    [
+      "ch02",
+      0,
+      "Chapter_2.xhtml",
+      "h1_28",
+      "The Anatomy of an Agent",
+      "第 2 章：智能体解剖学",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      1,
+      "Chapter_2.xhtml",
+      "h1_29",
+      "Technical requirements",
+      "技术环境准备",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      1,
+      "Chapter_2.xhtml",
+      "h1_30",
+      "What an agent is -- The program, not the model",
+      "智能体的本质：是外围控制程序，而非裸模型",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      1,
+      "Chapter_2.xhtml",
+      "h1_31",
+      "The feedback pattern -- What the loop is really tuning",
+      "反馈控制模式：闭环究竟在调节什么",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      1,
+      "Chapter_2.xhtml",
+      "h1_32",
+      "The Elastic Loop -- Tight control versus loose delegation",
+      "弹性闭环（The Elastic Loop）：紧控制与松委托的平衡",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      2,
+      "Chapter_2.xhtml",
+      "h2_33",
+      "Tight control (micro-delegation)",
+      "紧控制模式（微观委托）",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      2,
+      "Chapter_2.xhtml",
+      "h2_34",
+      "Loose delegation (macro-delegation)",
+      "松委托模式（宏观委托）",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      2,
+      "Chapter_2.xhtml",
+      "h2_35",
+      "Dynamic calibration",
+      "按风险与清晰度动态校准闭环松紧",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      2,
+      "Chapter_2.xhtml",
+      "h2_36",
+      "What the net never catches",
+      "安全网永远无法自动兜住的盲区",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      1,
+      "Chapter_2.xhtml",
+      "h1_37",
+      "Tool use demystified -- Closure over environment",
+      "工具调用祛魅：对外部运行环境的闭包",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      2,
+      "Chapter_2.xhtml",
+      "h2_38",
+      "Deep dive -- Tool use in action",
+      "深度剖析：工具调用时序全过程",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      1,
+      "Chapter_2.xhtml",
+      "h1_39",
+      "Why loops beat single-shot generation",
+      "为何多轮闭环远胜单次零样本生成",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      2,
+      "Chapter_2.xhtml",
+      "h2_40",
+      "Common pitfalls -- The fragility of the zero-shot pipeline",
+      "常见陷阱：单次生成流水线的脆弱性",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      2,
+      "Chapter_2.xhtml",
+      "h2_41",
+      "Emergent capability through iteration",
+      "在反馈迭代中涌现的复杂问题解决能力",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      1,
+      "Chapter_2.xhtml",
+      "h1_42",
+      "Summary",
+      "本章小结",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      1,
+      "Chapter_2.xhtml",
+      "h1_43",
+      "Questions",
+      "思考与复盘题",
+      "m03",
+      0
+    ],
+    [
+      "ch02",
+      1,
+      "Chapter_2.xhtml",
+      "h1_44",
+      "Further reading",
+      "延伸阅读",
+      "m03",
+      0
+    ],
+    [
+      "ch03",
+      0,
+      "Chapter_3.xhtml",
+      "h1_48",
+      "Curating Context",
+      "第 3 章：策展与治理上下文（Curating Context）",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_49",
+      "Technical requirements",
+      "技术环境准备",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_50",
+      "The working memory problem -- Why reading the whole repo fails",
+      "工作记忆瓶颈：为何“把整个仓库塞进上下文”必败",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_51",
+      "Case study -- The attention degradation",
+      "案例剖析：大海捞针失效与注意力退化",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_52",
+      "Information architecture for agents -- Schemas and ADRs",
+      "面向智能体的信息架构：模式定义（Schemas）与架构决策记录（ADRs）",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_53",
+      "Architectural decision records (ADRs)",
+      "架构决策记录（ADRs）的导航价值",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_54",
+      "Best practices for writing agent-readable ADRs",
+      "编写智能体友好型 ADR 的最佳实践",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_55",
+      "Rules files -- The agent's standing instructions",
+      "规则文件（Rules Files）：智能体的常驻作战条令",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_56",
+      "Bounded contexts as context boundaries",
+      "以领域驱动限界上下文（Bounded Context）划定上下文边界",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_57",
+      "Schemas as a ground truth",
+      "以类型与数据 Schema 作为唯一事实源",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_58",
+      "The context diseases",
+      "上下文的两大病症",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_59",
+      "The pollution pole -- Too much, or corrupt",
+      "污染极（Pollution Pole）：冗余噪音与讨好型毒化",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_60",
+      "The starvation pole -- Too little",
+      "饥饿极（Starvation Pole）：背景缺失引发幻觉",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_61",
+      "The token cost of starved loops",
+      "上下文饥饿导致的空转重试与 Token 暴增",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_62",
+      "Retrieving the right context",
+      "精准检索恰当的上下文",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_63",
+      "When to reach for vector embeddings",
+      "何时才真正需要向量嵌入检索",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_64",
+      "Curation as a core engineering skill",
+      "将上下文策展锤炼为核心工程基本功",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_65",
+      "Subagents -- Curation by isolation",
+      "子代理：通过物理隔离守护主上下文洁净",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_66",
+      "Escaping the zero-shot illusion",
+      "走出“一句话提示搞定一切”的零样本幻觉",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_67",
+      "The role of system prompting in curation",
+      "系统提示词在上下文策展中的职责定位",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_68",
+      "Walkthrough -- Experiencing context collapse and applying ADRs",
+      "实战演练：亲历上下文坍塌并用 ADR 闭环修复",
+      "m04",
+      1
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_69",
+      "Step 1 -- Initialize the local environment",
+      "演练第 1 步：初始化本地实验环境",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_70",
+      "Step 2 -- The open-loop hallucination",
+      "演练第 2 步：复现无约束开环幻觉",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_71",
+      "Step 3 -- Engineering the context boundary",
+      "演练第 3 步：构建 ADR 与上下文边界",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_72",
+      "Step 4 -- The closed-loop execution",
+      "演练第 4 步：带边界的闭环执行",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      2,
+      "Chapter_3.xhtml",
+      "h2_73",
+      "Step 5 -- Validating emergent intelligence",
+      "演练第 5 步：验证架构一致性与涌现效果",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_74",
+      "Summary",
+      "本章小结",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_75",
+      "Questions",
+      "思考与复盘题",
+      "m04",
+      0
+    ],
+    [
+      "ch03",
+      1,
+      "Chapter_3.xhtml",
+      "h1_76",
+      "Further reading",
+      "延伸阅读",
+      "m04",
+      0
+    ],
+    [
+      "ch04",
+      0,
+      "Chapter_4.xhtml",
+      "h1_78",
+      "Shaping Intent",
+      "第 4 章：塑形工程意图（Shaping Intent）",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_79",
+      "Technical requirements",
+      "技术环境准备",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_80",
+      "Specifications as the new source code",
+      "契约规范（Specifications）成为新时代的源代码",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_81",
+      "From player to coach",
+      "角色转型：从上场踢球者到场边总教练",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_82",
+      "Essential versus accidental complexity",
+      "区分本质复杂度与偶然复杂度（Brooks 定律新解）",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_83",
+      "Spec-driven development -- how schemas prevent hallucination",
+      "规范驱动开发（SDD）：Schema 如何从根源阻断幻觉",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_84",
+      "Where the specification comes from",
+      "高质量规范从何而来",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_85",
+      "Why schemas work well with agents",
+      "为何结构化 Schema 天然契合大模型",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_86",
+      "Schema types that bound the output",
+      "约束输出空间的各类 Schema 形态",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_87",
+      "The Plan-Build-Verify Cycle",
+      "规划—构建—验证（Plan-Build-Verify）标准循环",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_88",
+      "Phase 1 -- Plan",
+      "阶段 1：规划与对齐（Plan）",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_89",
+      "Phase 2 -- Build",
+      "阶段 2：受控构建（Build）",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_90",
+      "Phase 3 -- Verify",
+      "阶段 3：契约验证（Verify）",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_91",
+      "Why \"just describe what you want\" fails",
+      "为何“只用自然语言随便描述需求”注定失败",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_92",
+      "1. The ambiguity of English",
+      "原因 1：自然语言天生的多义与歧义",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_93",
+      "2. The degradation of context",
+      "原因 2：长对话中的上下文稀释退化",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_94",
+      "3. The impossibility of automated verification",
+      "原因 3：散文式需求无法自动机器校验",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_95",
+      "4. The hidden maintenance cost of natural language",
+      "原因 4：自然语言提示词高昂的隐性维护成本",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_96",
+      "From a vague wish to a precise specification",
+      "从模糊愿望淬炼为精确可执行规范",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_97",
+      "Walkthrough -- spec-driven development with agents",
+      "实战演练：基于 OpenAPI 的规范驱动开发（SDD）",
+      "m05",
+      1
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_98",
+      "Step 1 -- Initialize the local environment",
+      "演练第 1 步：初始化本地实验环境",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_99",
+      "Step 2 -- Write the OpenAPI specification",
+      "演练第 2 步：编写严格的 OpenAPI 契约",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_100",
+      "Step 3 -- Prompt the agent with the specification",
+      "演练第 3 步：以契约为锚驱动智能体实现",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      2,
+      "Chapter_4.xhtml",
+      "h2_101",
+      "Step 4 -- Verify the implementation",
+      "演练第 4 步：对照契约自动化核验实现",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_102",
+      "Summary",
+      "本章小结",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_103",
+      "Questions",
+      "思考与复盘题",
+      "m05",
+      0
+    ],
+    [
+      "ch04",
+      1,
+      "Chapter_4.xhtml",
+      "h1_104",
+      "Further reading",
+      "延伸阅读",
+      "m05",
+      0
+    ],
+    [
+      "ch05",
+      0,
+      "Chapter_5.xhtml",
+      "h1_106",
+      "Closing Loops",
+      "第 5 章：闭合验证反馈环（Closing Loops）",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_107",
+      "Technical requirements",
+      "技术环境准备",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_108",
+      "The velocity trap -- Speed without verification is accelerated entropy",
+      "速度陷阱：缺乏验证的提速只是加速系统熵增",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_109",
+      "The March of Nines -- Why demos are cheap and production is expensive",
+      "九之行军（March of Nines）：为何 Demo 廉价而生产级可靠昂贵",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_110",
+      "AI-TDD -- Tests as verification and design pressure",
+      "AI-TDD：以测试同时施加正确性验证与架构设计压力",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_111",
+      "The dual nature of a test",
+      "测试在智能体时代的双重属性",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_112",
+      "The Red-Green-Refactor loop",
+      "红—绿—重构（Red-Green-Refactor）人机分工闭环",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      3,
+      "Chapter_5.xhtml",
+      "h3_113",
+      "1. RED",
+      "1. 红灯阶段（RED）：人类用失败测试锁定真实意图",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      3,
+      "Chapter_5.xhtml",
+      "h3_114",
+      "2. GREEN",
+      "2. 绿灯阶段（GREEN）：智能体迭代实现以通过测试",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      3,
+      "Chapter_5.xhtml",
+      "h3_115",
+      "3. REFACTOR",
+      "3. 重构阶段（REFACTOR）：在绿灯保护下整洁架构",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_116",
+      "AI-TDD in brownfield code",
+      "在老旧存量代码库中实施 AI-TDD",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_117",
+      "Faster loops -- Type systems, language servers, linters, and CI",
+      "由快到慢的分层反馈环：类型系统、LSP、Linter 与 CI",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_118",
+      "The mechanical power of strict type systems",
+      "严格类型系统的机械防错威力",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_119",
+      "Linters and formatting constraints",
+      "静态检查器（Linters）与格式约束",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_120",
+      "Deterministic gates the agent cannot skip",
+      "智能体无法绕过的确定性硬门禁",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_121",
+      "Automated code review as a feedback loop",
+      "将自动化代码审查纳入内环反馈",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_122",
+      "Continuous integration (CI) as the final gate",
+      "持续集成（CI）作为最终铁闸",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_123",
+      "Acceptance verification -- Proving the feature works, not just the assertions",
+      "验收级验证：证明功能真正可用，而非仅断言自洽",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_124",
+      "Building trust in agent-generated code",
+      "建立对智能体产出代码的工程级信任",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_125",
+      "Walkthrough -- Executing the AI-TDD cycle",
+      "实战演练：完整执行一轮 AI-TDD 红绿重构",
+      "m06",
+      1
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_126",
+      "Step 1 -- Initialize the Python environment",
+      "演练第 1 步：初始化测试环境",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_127",
+      "Step 2 -- The RED phase (you own the intent)",
+      "演练第 2 步：RED 阶段（由你掌控意图断言）",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_128",
+      "Step 3 -- The GREEN phase (agent action)",
+      "演练第 3 步：GREEN 阶段（智能体闭环实现）",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      2,
+      "Chapter_5.xhtml",
+      "h2_129",
+      "Step 4 -- The REFACTOR phase (agent action)",
+      "演练第 4 步：REFACTOR 阶段（受控重构优化）",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_130",
+      "Summary",
+      "本章小结",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_131",
+      "Questions",
+      "思考与复盘题",
+      "m06",
+      0
+    ],
+    [
+      "ch05",
+      1,
+      "Chapter_5.xhtml",
+      "h1_132",
+      "Further reading",
+      "延伸阅读",
+      "m06",
+      0
+    ],
+    [
+      "ch06",
+      0,
+      "Chapter_6.xhtml",
+      "h1_134",
+      "The Complete Harness",
+      "第 6 章：完整项目挽具（The Complete Harness）",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_135",
+      "Technical requirements",
+      "技术环境准备",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_136",
+      "Clarifying the terminology -- What is a harness?",
+      "厘清核心术语：究竟什么是 Harness（挽具）？",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_137",
+      "The Eval Harness (benchmarking)",
+      "评测挽具（Eval Harness）：基准跑分台",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_138",
+      "The Client Harness (the agent's OS)",
+      "客户端挽具（Client Harness）：智能体的操作系统",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_139",
+      "The Project Harness (our focus)",
+      "项目挽具（Project Harness）：工程团队的主战场",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_140",
+      "In the loop, on the loop, above the loop",
+      "环内（In）、环上（On）与环外（Above the Loop）三重站位",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_141",
+      "In the Loop (legacy agentic)",
+      "环内微操（In the Loop）：早期步步确认模式",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_142",
+      "On the Loop (modern harness)",
+      "环上监护（On the Loop）：现代挽具驱动模式",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_143",
+      "Above the Loop (future state)",
+      "环外治理（Above the Loop）：策略与工厂级演进",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_144",
+      "The six components of a project harness",
+      "项目挽具的六大核心组件（Know / Do / Verify）",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_145",
+      "Know -- Rules and Context management",
+      "认知层（Know）：常驻规则与上下文治理",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      3,
+      "Chapter_6.xhtml",
+      "h3_146",
+      "Rules",
+      "规则集（Rules）",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      3,
+      "Chapter_6.xhtml",
+      "h3_147",
+      "Context management",
+      "上下文管理（Context Management）",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_148",
+      "Do -- Tools and skills",
+      "执行层（Do）：工具箱与标准技能包",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      3,
+      "Chapter_6.xhtml",
+      "h3_149",
+      "Tools",
+      "确定性工具（Tools）",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      3,
+      "Chapter_6.xhtml",
+      "h3_150",
+      "Skills",
+      "技能包（Skills）",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_151",
+      "Verify -- Hooks and Verification gates",
+      "检定层（Verify）：生命周期钩子与验证门禁",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      3,
+      "Chapter_6.xhtml",
+      "h3_152",
+      "Hooks",
+      "生命周期钩子（Hooks）",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      3,
+      "Chapter_6.xhtml",
+      "h3_153",
+      "Verification gates",
+      "验证门禁（Verification Gates）",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_154",
+      "Garbage collection -- Why continuous cleanup is not optional",
+      "架构垃圾回收（GC）：为何持续清扫绝非可选项",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_155",
+      "Strategies for effective garbage collection",
+      "高效代码库垃圾回收策略",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_156",
+      "Common harness anti-patterns",
+      "项目挽具四大常见反模式",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_157",
+      "Making the agent do a script's job",
+      "反模式 1：让昂贵智能体干确定性脚本的活",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_158",
+      "The overly restrictive harness",
+      "反模式 2：过度死板捆死探索空间的挽具",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_159",
+      "The neglected context",
+      "反模式 3：年久失修腐烂过期的上下文文档",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_160",
+      "Relying on review instead of building loops",
+      "反模式 4：迷信事后人眼审查而非前置构建闭环",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_161",
+      "Walkthrough -- Building a project harness in Python",
+      "实战演练：从零搭建六件套项目挽具",
+      "m07",
+      1
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_162",
+      "Why Python for the harness?",
+      "演练准备：挽具脚本选型考量",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_163",
+      "Step 1 -- Initialize the environment",
+      "演练第 1 步：初始化项目挽具目录",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_164",
+      "Step 2 -- Build the Context Map",
+      "演练第 2 步：构建架构上下文地图（Context Map）",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_165",
+      "Step 3 -- Build the Verification layer",
+      "演练第 3 步：搭建自动化检定层",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_166",
+      "Step 4 -- Define the rules",
+      "演练第 4 步：编写常驻工程规则",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_167",
+      "Step 5 -- Execute On the Loop",
+      "演练第 5 步：在“环上（On the Loop）”启动执行",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      2,
+      "Chapter_6.xhtml",
+      "h2_168",
+      "Observing the harness-driven execution",
+      "观察挽具自动纠偏与闭环收敛过程",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_169",
+      "Summary",
+      "本章小结",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_170",
+      "Questions",
+      "思考与复盘题",
+      "m07",
+      0
+    ],
+    [
+      "ch06",
+      1,
+      "Chapter_6.xhtml",
+      "h1_171",
+      "Further reading",
+      "延伸阅读",
+      "m07",
+      0
+    ],
+    [
+      "ch07",
+      0,
+      "Chapter_7.xhtml",
+      "h1_175",
+      "The Autonomy Spectrum",
+      "第 7 章：自主权光谱与成熟度演进",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_176",
+      "Technical requirements",
+      "技术环境准备",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_177",
+      "The SAE analogy -- Self-driving levels for software development",
+      "自动驾驶类比：软件研发的 SAE L0–L5 六级自主标准",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_178",
+      "SAE Level 0 -- No automation",
+      "SAE L0：纯手工编码（无自动化）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_179",
+      "SAE Level 1 -- Driver assistance",
+      "SAE L1：行内补全辅助",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_180",
+      "SAE Level 2 -- Partial automation",
+      "SAE L2：局部对话生成（手不离盘）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_181",
+      "SAE Level 3 -- Conditional automation",
+      "SAE L3：有条件任务闭环",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_182",
+      "SAE Level 4 -- High automation",
+      "SAE L4：受挽具与门禁约束的高度自主",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_183",
+      "SAE Level 5 -- Full automation",
+      "SAE L5：全场景无人工介入自主（理论远景）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_184",
+      "The AEMM -- From Ad-Hoc Adopter to Fleet Commander",
+      "智能体工程成熟度模型（AEMM L1–L5）：从零散试用到舰队总指挥",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_185",
+      "AEMM Level 1 -- Ad-Hoc Adopter",
+      "AEMM L1：零散试用者（Ad-Hoc Adopter）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_186",
+      "AEMM Level 2 -- Systematic Collaborator",
+      "AEMM L2：系统化协作者（Systematic Collaborator）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_187",
+      "AEMM Level 3 -- Agent Manager",
+      "AEMM L3：智能体管理者（Agent Manager）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_188",
+      "AEMM Level 4 -- Systems Orchestrator",
+      "AEMM L4：系统编排师（Systems Orchestrator）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_189",
+      "AEMM Level 5 -- Fleet Commander",
+      "AEMM L5：舰队总指挥（Fleet Commander）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_190",
+      "Overcoming organizational friction in the AEMM",
+      "跨越成熟度跃迁中的组织阻力",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_191",
+      "Agency versus autonomy -- Why structural capacity matters",
+      "能动性（Agency）对比自主权（Autonomy）：结构承载力决定放权上限",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_192",
+      "Dynamic calibration -- Matching loop tightness to risk and context",
+      "动态校准：按爆炸半径与上下文清晰度匹配闭环松紧",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_193",
+      "The Tight Loop (micromanagement)",
+      "紧闭环（高危核心区精密管控）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_194",
+      "The Loose Loop (architectural oversight)",
+      "松闭环（常规模块架构级把关）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_195",
+      "No Loop (full autonomy)",
+      "免审直通（仅限低风险隔离沙盒）",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_196",
+      "Technical enforcement beats policy",
+      "物理级流水线强约束永远胜过一纸行政制度",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_197",
+      "The physics of the pipeline",
+      "流水线物理学：让违规变更在机械层面无法合入",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_198",
+      "Walkthrough -- Designing technically enforced autonomy boundaries",
+      "实战演练：设计不可绕过的 CI 自主边界门禁",
+      "m02",
+      1
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_199",
+      "Step 1 -- Initialize the repository",
+      "演练第 1 步：初始化受控代码仓库",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_200",
+      "Step 2 -- Build the CI enforcement gate",
+      "演练第 2 步：构建核心目录保护与测试门禁",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_201",
+      "Step 3 -- Push the green baseline",
+      "演练第 3 步：建立全绿基准线",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_202",
+      "Step 4 -- Test the boundary against a rogue agent",
+      "演练第 4 步：模拟越界智能体冲击边界",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_203",
+      "Step 5 -- The pipeline rejects the code",
+      "演练第 5 步：流水线物理拦截越权修改",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      2,
+      "Chapter_7.xhtml",
+      "h2_204",
+      "Step 6 -- The agent reads CI and self-corrects",
+      "演练第 6 步：智能体读取门禁报错并合规自愈",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_205",
+      "Summary",
+      "本章小结",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_206",
+      "Questions",
+      "思考与复盘题",
+      "m02",
+      0
+    ],
+    [
+      "ch07",
+      1,
+      "Chapter_7.xhtml",
+      "h1_207",
+      "Further reading",
+      "延伸阅读",
+      "m02",
+      0
+    ],
+    [
+      "ch08",
+      0,
+      "Chapter_8.xhtml",
+      "h1_209",
+      "Security and Safety",
+      "第 8 章：安全攻防与免疫防线（Security and Safety）",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_210",
+      "Technical requirements",
+      "技术环境准备",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_211",
+      "The new threat model -- From external attackers to untrusted generators",
+      "全新威胁模型：从防外部黑客到防“不可信内部生成器”",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_212",
+      "The gullible insider",
+      "高权限却极易轻信的内部学徒（The Gullible Insider）",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_213",
+      "Prompt injection -- Direct and indirect",
+      "提示词注入攻击：直接注入与间接注入",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_214",
+      "Direct prompt injection",
+      "直接提示词注入",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_215",
+      "Indirect prompt injection -- The silent killer",
+      "间接提示词注入：藏在外部数据里的无声杀手",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_216",
+      "The context filter -- Screening untrusted input",
+      "上下文过滤筛：在进入工作记忆前清洗不可信输入",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_217",
+      "Dependency hallucination -- Supply chain risk amplified",
+      "依赖包幻觉（Dependency Hallucination）：被放大的供应链投毒风险",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_218",
+      "The huggingface-cli incident",
+      "真实警钟：huggingface-cli 幻觉包抢注投毒事件",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_219",
+      "Defending against hallucination",
+      "锁文件校验与私有源白名单防御",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_220",
+      "Context boundary violations -- Secrets, PII, and proprietary code",
+      "上下文越界泄漏：密钥、个人隐私（PII）与核心资产",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_221",
+      "Violation 1 -- The external transmission risk",
+      "越界风险 1：向外部接口外传敏感上下文",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_222",
+      "Violation 2 -- The repository leakage risk",
+      "越界风险 2：将硬编码密钥或隐私写入提交历史",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_223",
+      "Approval gates and sandboxing",
+      "技术审批门禁与结构化沙盒隔离",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_224",
+      "Structural sandboxing",
+      "网络、文件系统与凭证的结构化沙盒隔离",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_225",
+      "Shifting security left with approval gates",
+      "安全左移：用 Git 钩子与预提交审批门前置拦截",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_226",
+      "Walkthrough 1 -- Designing approval gates for secrets",
+      "实战演练 1：构建防密钥泄漏的 Git 生命期审批门",
+      "m10",
+      1
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_227",
+      "Step 1 -- Initialize the vulnerable environment",
+      "演练第 1 步：初始化含密钥隐患的实验仓库",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_228",
+      "Step 2 -- Implement the technical approval gate",
+      "演练第 2 步：编写确定性密钥扫描审批门",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_229",
+      "Step 3 -- Wire the gate to the Git lifecycle",
+      "演练第 3 步：将审批门挂载至 Git 提交钩子",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_230",
+      "Step 4 -- Test the boundary against a compromised agent",
+      "演练第 4 步：模拟被劫持智能体提交密钥",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_231",
+      "Step 5 -- The repository rejects the code",
+      "演练第 5 步：仓库硬性拒收违规提交",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_232",
+      "Walkthrough 2 -- Building a PII approval gate",
+      "实战演练 2：构建防隐私数据（PII）泄漏的扫描门禁",
+      "m10",
+      1
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_233",
+      "Step 1 -- Initialize the project",
+      "演练第 1 步：初始化业务项目",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_234",
+      "Step 2 -- Seed PII across project files",
+      "演练第 2 步：植入模拟客户隐私与测试凭证",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_235",
+      "Step 3 -- Build the PII scanner",
+      "演练第 3 步：构建正则与规则驱动的 PII 扫描器",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_236",
+      "Step 4 -- Wire the gate to the Git lifecycle",
+      "演练第 4 步：将扫描门挂载至 Git 提交钩子",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_237",
+      "Step 5 -- The repository rejects the code",
+      "演练第 5 步：仓库硬性拒收违规提交",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      2,
+      "Chapter_8.xhtml",
+      "h2_238",
+      "Step 6 -- Remediate and resubmit",
+      "演练第 6 步：环境变量脱敏修复并重新通过门禁",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_239",
+      "Summary",
+      "本章小结",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_240",
+      "Questions",
+      "思考与复盘题",
+      "m10",
+      0
+    ],
+    [
+      "ch08",
+      1,
+      "Chapter_8.xhtml",
+      "h1_241",
+      "Further reading",
+      "延伸阅读",
+      "m10",
+      0
+    ],
+    [
+      "ch09",
+      0,
+      "Chapter_9.xhtml",
+      "h1_243",
+      "The Team Operating Model",
+      "第 9 章：团队运营模型与研发度量重塑",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_244",
+      "Technical requirements",
+      "技术环境准备",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_245",
+      "The code review crisis, part 2 -- Reviewing for product value",
+      "代码审查危机（下）：从逐行挑语法转向审查产品与架构价值",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_246",
+      "Solving the crisis -- shifting the cognitive load",
+      "化解审查积压：将机械校验卸载给挽具，释放人类心智",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_247",
+      "Measuring real productivity -- DORA metrics in the AI era",
+      "度量真实生产力：AI 时代的 DORA 四大核心指标",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_248",
+      "1. Deployment frequency",
+      "1. 部署频率（Deployment Frequency）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_249",
+      "2. Lead time for changes",
+      "2. 变更前置时间（Lead Time for Changes）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_250",
+      "3. Change failure rate",
+      "3. 变更失败率（Change Failure Rate）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_251",
+      "4. Mean time to recovery",
+      "4. 平均恢复时间（MTTR）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_252",
+      "What moves the metrics: the DORA AI capabilities model",
+      "真正改善指标的杠杆：DORA AI 能力放大模型",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_253",
+      "When the rituals invert",
+      "敏捷仪式反转：规划与验收取代漫长编码站会",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_254",
+      "Team agreements for AI-generated code",
+      "智能体生成代码的四项团队契约",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_255",
+      "Commitment 1 -- Accountability",
+      "契约 1：署名者负全责（Accountability）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_256",
+      "Commitment 2 -- Intent transparency",
+      "契约 2：意图与生成上下文透明（Intent Transparency）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_257",
+      "Commitment 3 -- Context boundaries",
+      "契约 3：严守安全与模块上下文边界",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_258",
+      "Commitment 4 -- Continuous education",
+      "契约 4：团队共享技能与失败案例持续进化",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_259",
+      "The phased rollout -- From individual to team-wide adoption",
+      "四阶段团队推广路线：从个人试验到全员挽具化",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_260",
+      "Phase 1 -- Experimentation",
+      "阶段 1：受控探索试验（Experimentation）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_261",
+      "Phase 2 -- Standardization",
+      "阶段 2：规则与约定标准化（Standardization）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_262",
+      "Phase 3 -- Harnessing",
+      "阶段 3：项目挽具基建化（Harnessing）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_263",
+      "Phase 4 -- Team-wide rollout",
+      "阶段 4：全团队规模化推广（Team-Wide Rollout）",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_264",
+      "Codebase cleanliness as the highest-leverage investment",
+      "破窗效应警示：代码库整洁度是最高回报率的 AI 基建投资",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_265",
+      "Walkthrough -- Designing an AI-aware pull request template",
+      "实战演练：设计透明可追责的 AI 感知型 PR 模板",
+      "m13",
+      1
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_266",
+      "Step 1 -- Establish the repository structure",
+      "演练第 1 步：建立 `.github` 仓库协作规范目录",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_267",
+      "Step 2 -- Write the AI-aware template",
+      "演练第 2 步：编写含意图、生成上下文与验证回执的 PR 模板",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      2,
+      "Chapter_9.xhtml",
+      "h2_268",
+      "Step 3 -- Enforcing the cultural shift",
+      "演练第 3 步：用流水线校验推动审查文化升级",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_269",
+      "Summary",
+      "本章小结",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_270",
+      "Questions",
+      "思考与复盘题",
+      "m13",
+      0
+    ],
+    [
+      "ch09",
+      1,
+      "Chapter_9.xhtml",
+      "h1_271",
+      "Further reading",
+      "延伸阅读",
+      "m13",
+      0
+    ],
+    [
+      "ch10",
+      0,
+      "Chapter_10.xhtml",
+      "h1_273",
+      "The Developer's New Identity",
+      "第 10 章：开发者的全新身份认同",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      1,
+      "Chapter_10.xhtml",
+      "h1_274",
+      "The Iron Man suit -- The agent augments the pilot",
+      "钢铁侠战甲隐喻：智能体增强而非取代驾驶员",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      1,
+      "Chapter_10.xhtml",
+      "h1_275",
+      "From player to coach",
+      "角色转型：从上场踢球者到场边总教练",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      1,
+      "Chapter_10.xhtml",
+      "h1_276",
+      "Why engineering foundations matter more in the agentic era",
+      "为何扎实工程基本功在智能体时代反而更值钱",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      1,
+      "Chapter_10.xhtml",
+      "h1_277",
+      "The joy preserved -- Engineering the environment, not the feature",
+      "留存创造之乐：从手搓单一功能升维到锻造孕育功能的系统",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      1,
+      "Chapter_10.xhtml",
+      "h1_278",
+      "What stays -- Judgment, taste, architectural thinking, and responsibility",
+      "历久弥坚的四块基石：判断力、品味、架构思维与担当",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      2,
+      "Chapter_10.xhtml",
+      "h2_279",
+      "Judgment",
+      "判断力（Judgment）",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      2,
+      "Chapter_10.xhtml",
+      "h2_280",
+      "Taste",
+      "工程品味（Taste）",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      2,
+      "Chapter_10.xhtml",
+      "h2_281",
+      "Architectural thinking",
+      "架构系统思维（Architectural Thinking）",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      2,
+      "Chapter_10.xhtml",
+      "h2_282",
+      "Responsibility",
+      "终极责任担当（Responsibility）",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      1,
+      "Chapter_10.xhtml",
+      "h1_283",
+      "Walkthrough -- A day in the life across the AEMM",
+      "全景演练：工程师 Sarah 在 AEMM L1 / L4 / L5 的一天对比",
+      "m16",
+      1
+    ],
+    [
+      "ch10",
+      2,
+      "Chapter_10.xhtml",
+      "h2_284",
+      "Scenario A -- Sarah at Level 1 (The traditional workflow)",
+      "场景 A：处于 L1 传统手工流中的 Sarah",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      2,
+      "Chapter_10.xhtml",
+      "h2_285",
+      "Scenario B -- Sarah at Level 4 (The agentic workflow)",
+      "场景 B：处于 L4 挽具编排流中的 Sarah",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      2,
+      "Chapter_10.xhtml",
+      "h2_286",
+      "Scenario C -- Sarah at Level 5 (Fleet Commander)",
+      "场景 C：处于 L5 舰队总指挥状态下的 Sarah",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      2,
+      "Chapter_10.xhtml",
+      "h2_287",
+      "The narrative takeaway",
+      "三幕对比的核心启示",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      1,
+      "Chapter_10.xhtml",
+      "h1_288",
+      "Summary",
+      "本章小结",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      1,
+      "Chapter_10.xhtml",
+      "h1_289",
+      "Questions",
+      "思考与复盘题",
+      "m16",
+      0
+    ],
+    [
+      "ch10",
+      1,
+      "Chapter_10.xhtml",
+      "h1_290",
+      "Further reading",
+      "延伸阅读",
+      "m16",
+      0
+    ],
+    [
+      "ch11",
+      0,
+      "Chapter_11.xhtml",
+      "h1_294",
+      "The Software Factory",
+      "第 11 章：构建企业级智能体软件工厂",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      1,
+      "Chapter_11.xhtml",
+      "h1_295",
+      "Technical requirements",
+      "技术环境准备",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      1,
+      "Chapter_11.xhtml",
+      "h1_296",
+      "From Fleet Commander to Factory Operator",
+      "从舰队指挥官再升维至软件工厂操作员",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      1,
+      "Chapter_11.xhtml",
+      "h1_297",
+      "Anatomy of a software factory",
+      "软件工厂的三大核心角色解剖",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_298",
+      "The Orchestrator",
+      "编排中枢（The Orchestrator）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_299",
+      "The Worker",
+      "专业执行工蜂（The Worker）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_300",
+      "The Validator",
+      "独立验证官（The Validator）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_301",
+      "Serial versus parallel execution",
+      "串行工序与受控并行扇出拓扑",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      1,
+      "Chapter_11.xhtml",
+      "h1_302",
+      "The production pipeline -- From intent to deployment",
+      "五阶端到端生产流水线：从意图准入到线上自愈",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_303",
+      "Stage 1 -- Planning (intake and decomposition)",
+      "工序 1：需求准入与任务拆解（Planning）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_304",
+      "Stage 2 -- Build (autonomous execution)",
+      "工序 2：沙盒自主构建（Build）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_305",
+      "Stage 3 -- Review (the verification loop)",
+      "工序 3：多层独立验证闭环（Review）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_306",
+      "Stage 4 -- Deploy (controlled rollout)",
+      "工序 4：渐进灰度发布（Deploy）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_307",
+      "Stage 5 -- Operate (post-merge self-healing)",
+      "工序 5：合入后监控与故障自愈（Operate）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      3,
+      "Chapter_11.xhtml",
+      "h3_308",
+      "Self-improvement -- The Compound Factory",
+      "复利工厂（The Compound Factory）：每次故障都沉淀为新防线",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      1,
+      "Chapter_11.xhtml",
+      "h1_309",
+      "AgentOps -- Operating the factory",
+      "AgentOps：软件工厂的日常运行治理",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_310",
+      "Observability",
+      "全链路追踪与可观测性（Observability）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_311",
+      "Governance and Red Zones",
+      "权限治理与高危红区禁令（Red Zones）",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_312",
+      "Runaway loop detection",
+      "死循环与失控狂奔实时熔断",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_313",
+      "Cost management",
+      "Token 预算配额与成本治理",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      1,
+      "Chapter_11.xhtml",
+      "h1_314",
+      "Walkthrough -- Designing a software factory for a microservices migration",
+      "终极演练：为微服务迁移设计完整软件工厂",
+      "m11",
+      1
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_315",
+      "Step 1 -- Define the factory topology",
+      "演练第 1 步：定义 Orchestrator-Worker-Validator 拓扑",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_316",
+      "Step 2 -- Build the intake specification",
+      "演练第 2 步：制定标准化准入规范契约",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_317",
+      "Step 3 -- Configure the Orchestrator rules",
+      "演练第 3 步：配置编排路由与并发规则",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_318",
+      "Step 4 -- Configure Red Zones",
+      "演练第 4 步：锁定核心计费/权限红区人工审批",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_319",
+      "Step 5 -- Design the Validator contracts",
+      "演练第 5 步：设计独立验证契约与回归门禁",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_320",
+      "Step 6 -- Launch and govern",
+      "演练第 6 步：点火运行并通过 AgentOps 治理",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      2,
+      "Chapter_11.xhtml",
+      "h2_321",
+      "The key lesson",
+      "演练核心总结",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      1,
+      "Chapter_11.xhtml",
+      "h1_322",
+      "Summary and wrapping up",
+      "全书总结与展望",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      1,
+      "Chapter_11.xhtml",
+      "h1_323",
+      "Questions",
+      "思考与复盘题",
+      "m11",
+      0
+    ],
+    [
+      "ch11",
+      1,
+      "Chapter_11.xhtml",
+      "h1_324",
+      "Further reading",
+      "延伸阅读",
+      "m11",
+      0
+    ],
+    [
+      "ch12",
+      0,
+      "Chapter_12.xhtml",
+      "h1_326",
+      "Appendix: Review Questions and Answers by Chapter",
+      "第 12 章（附录）：各章核心复盘问答库（69 题）",
+      "m16",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_327",
+      "Chapter 1: Beyond Vibe Coding",
+      "第 1 章复盘问答：超越 Vibe Coding（6 题）",
+      "m01",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_328",
+      "Chapter 2: The Anatomy of an Agent",
+      "第 2 章复盘问答：智能体解剖学（5 题）",
+      "m03",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_329",
+      "Chapter 3: Curating Context",
+      "第 3 章复盘问答：策展上下文（6 题）",
+      "m04",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_330",
+      "Chapter 4: Shaping Intent",
+      "第 4 章复盘问答：塑形意图（6 题）",
+      "m05",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_331",
+      "Chapter 5: Closing Loops",
+      "第 5 章复盘问答：闭合验证环（7 题）",
+      "m06",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_332",
+      "Chapter 6: The Complete Harness",
+      "第 6 章复盘问答：完整项目挽具（7 题）",
+      "m07",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_333",
+      "Chapter 7: The Autonomy Spectrum",
+      "第 7 章复盘问答：自主权光谱（5 题）",
+      "m02",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_334",
+      "Chapter 8: Security and Safety",
+      "第 8 章复盘问答：安全攻防（7 题）",
+      "m10",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_335",
+      "Chapter 9: The Team Operating Model",
+      "第 9 章复盘问答：团队运营模型（9 题）",
+      "m13",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_336",
+      "Chapter 10: The Developer's New Identity",
+      "第 10 章复盘问答：开发者新身份（5 题）",
+      "m16",
+      0
+    ],
+    [
+      "ch12",
+      1,
+      "Chapter_12.xhtml",
+      "h1_337",
+      "Chapter 11: The Software Factory",
+      "第 11 章复盘问答：软件工厂（6 题）",
+      "m11",
+      0
+    ]
+  ],
+  "figures": [
+    [
+      "b1_fig_00_1",
+      1,
+      "intro",
+      "00-inner-outer-loop.png",
+      "Inner Loop vs. Outer Loop Shift",
+      "内环编码向操控外环的重心转移",
+      "m01",
+      "loop"
+    ],
+    [
+      "b1_fig_00_2",
+      1,
+      "intro",
+      "00-outer-loop-ownership.png",
+      "Owning the Outer Loop Architecture",
+      "外环主导权：意图、检定与追责闭环",
+      "m01",
+      "loop"
+    ],
+    [
+      "b1_fig_02_1",
+      1,
+      "ch02",
+      "02-yegge-ladder-strain.png",
+      "Single-Axis Autonomy Ladder Strain",
+      "单维自主阶梯模型的张力与失效",
+      "m02",
+      "matrix"
+    ],
+    [
+      "b1_fig_02_2",
+      1,
+      "ch02",
+      "02-autonomy-orchestration-map.png",
+      "Two-Axis Autonomy x Orchestration Map (S1-S5)",
+      "自主深度 x 编排规模双轴星盘（S1–S5）",
+      "m02",
+      "matrix"
+    ],
+    [
+      "b1_fig_03_1",
+      1,
+      "ch03",
+      "03-agent-model-plus-harness.png",
+      "Agent = Model + Harness + Verification Loop",
+      "智能体解剖图：灵核（Model）+ 挽具（Harness）+ 检定环",
+      "m03",
+      "harness"
+    ],
+    [
+      "b1_fig_04_1",
+      1,
+      "ch04",
+      "04-context-window-desk.png",
+      "The Context Window as a Finite Workbench Desk",
+      "有限台面隐喻：上下文窗口预算与注意力腐烂",
+      "m04",
+      "context"
+    ],
+    [
+      "b1_fig_05_1",
+      1,
+      "ch05",
+      "05-spec-leverage.png",
+      "Vagueness Branching vs. Spec Leverage",
+      "模糊指令分叉树 vs 契约模具收敛杠杆",
+      "m05",
+      "spec"
+    ],
+    [
+      "b1_fig_05_2",
+      1,
+      "ch05",
+      "05-spec-review-loop.png",
+      "Spec-First Brief & Sprint Contract Loop",
+      "契约先行与冲刺合同评审闭环",
+      "m05",
+      "spec"
+    ],
+    [
+      "b1_fig_06_1",
+      1,
+      "ch06",
+      "06-skills-workflow.png",
+      "8-Step Skill Authoring from Real Failures",
+      "从真实故障提炼专属技能的八步锻造流",
+      "m07",
+      "harness"
+    ],
+    [
+      "b1_fig_06_2",
+      1,
+      "ch06",
+      "06-skill-lifecycle.png",
+      "Skills Across the Engineering Lifecycle",
+      "贯穿研发全生命周期的技能卷轴矩阵",
+      "m07",
+      "harness"
+    ],
+    [
+      "b1_fig_07_1",
+      1,
+      "ch07",
+      "07-conductor-to-orchestrator.png",
+      "From Hovering Conductor to System Orchestrator",
+      "从盯屏指挥家到系统编排者的范式跃迁",
+      "m08",
+      "squad"
+    ],
+    [
+      "b1_fig_07_2",
+      1,
+      "ch07",
+      "07-choosing-a-tier.png",
+      "Choosing Across the Three Orchestration Tiers",
+      "三层编排架构（进程内/本地/云端异步）选型决策树",
+      "m08",
+      "squad"
+    ],
+    [
+      "b1_fig_08_1",
+      1,
+      "ch08",
+      "08-subagents-teams.png",
+      "Isolated Subagents vs. Coordinated Agent Teams",
+      "上下文隔离子代理 vs 横向协同小队拓扑对比",
+      "m08",
+      "squad"
+    ],
+    [
+      "b1_fig_09_1",
+      1,
+      "ch09",
+      "09-long-running-agents.png",
+      "Long-Running Planner-Generator-Evaluator & Checkpoints",
+      "长时 Ralph 循环：三元角色分离与断点续跑水晶",
+      "m09",
+      "loop"
+    ],
+    [
+      "b1_fig_10_1",
+      1,
+      "ch10",
+      "10-software-factory.png",
+      "The Six-Step Software Factory Line",
+      "六步暗灯软件工厂产线（Plan-Spawn-Monitor-Verify-Integrate-Retro）",
+      "m11",
+      "factory"
+    ],
+    [
+      "b1_fig_11_1",
+      1,
+      "ch11",
+      "11-loop-cycle.png",
+      "Six Anatomy Parts of a Working Autonomous Loop",
+      "自主工作闭环的六大机械构件",
+      "m12",
+      "loop"
+    ],
+    [
+      "b1_fig_12_1",
+      1,
+      "ch12",
+      "12-loops-at-scale.png",
+      "Multi-Loop Supervision, Quarantine & Kill Switches",
+      "规模化多闭环监管、隔离舱与熔断闸门",
+      "m12",
+      "factory"
+    ],
+    [
+      "b1_fig_13_1",
+      1,
+      "ch13",
+      "13-acceleration-whiplash.png",
+      "Acceleration Whiplash: Cheap Generation vs. Review Bottleneck",
+      "加速鞭梢效应：廉价生成洪流冲击人工审查瓶颈",
+      "m13",
+      "gate"
+    ],
+    [
+      "b1_fig_13_2",
+      1,
+      "ch13",
+      "13-quality-gates.png",
+      "Layered Deterministic Oracles, Evals & Adversarial Review",
+      "分层确定性神谕、Eval 基准与对抗式审查门",
+      "m13",
+      "gate"
+    ],
+    [
+      "b1_fig_14_1",
+      1,
+      "ch14",
+      "14-brownfield-ratchet.png",
+      "The Brownfield Quality Ratchet & AGENTS.md Zones",
+      "存量遗留系统棘轮（只进不退）与知识图谱分区",
+      "m14",
+      "ratchet"
+    ],
+    [
+      "b1_fig_15_1",
+      1,
+      "ch15",
+      "15-orchestration-tax.png",
+      "Human Serial Bottleneck & Parallel WIP Ceiling",
+      "人类串行注意力瓶颈与并行编排税上限曲线",
+      "m15",
+      "debt"
+    ],
+    [
+      "b1_fig_16_1",
+      1,
+      "ch16",
+      "16-three-debts.png",
+      "Mutual Amplification of Comprehension, Surrender & Intent Debts",
+      "理解债、认知投降与意图债的三重互激螺旋",
+      "m15",
+      "debt"
+    ],
+    [
+      "b1_fig_18_1",
+      1,
+      "ch18",
+      "18-agency-ladder.png",
+      "The Maestro Agency, Taste & Judgment Pyramid",
+      "交响大师金字塔：品味、判断力与高能动性",
+      "m16",
+      "maestro"
+    ],
+    [
+      "b2_fig_01_1",
+      2,
+      "ch01",
+      "B38794_1_1.png",
+      "The Agentic Engineering Paradigm & Amplifier Thesis",
+      "智能体工程范式与组织能力放大器模型",
+      "m01",
+      "loop"
+    ],
+    [
+      "b2_fig_01_2",
+      2,
+      "ch01",
+      "B38794_1_2.png",
+      "The 70% Wall: Demo Velocity vs. Production Entropy",
+      "70% 撞墙曲线：初期神速演示与后期复杂度雪崩",
+      "m01",
+      "loop"
+    ],
+    [
+      "b2_fig_01_3",
+      2,
+      "ch01",
+      "B38794_1_3.png",
+      "Theory of Constraints: 10x Value Over 10x Code Volume",
+      "约束理论视角：消除验证瓶颈创造 10 倍价值而非堆积代码",
+      "m01",
+      "gate"
+    ],
+    [
+      "b2_fig_02_1",
+      2,
+      "ch02",
+      "B38794_2_1.png",
+      "The ReAct Program Loop Around the Non-Deterministic Model",
+      "包裹非确定性模型的 ReAct 控制程序反馈环",
+      "m03",
+      "loop"
+    ],
+    [
+      "b2_fig_02_2",
+      2,
+      "ch02",
+      "B38794_2_2.png",
+      "Tool Use Execution Sequence & Environment Closure",
+      "工具调用环境闭包与时序交互图",
+      "m03",
+      "harness"
+    ],
+    [
+      "b2_fig_02_3",
+      2,
+      "ch02",
+      "B38794_2_3.png",
+      "Fragile Zero-Shot Pipeline vs. Iterative Closed Loop",
+      "脆弱单次生成流水线 vs 迭代自愈闭环对比",
+      "m03",
+      "loop"
+    ],
+    [
+      "b2_fig_03_1",
+      2,
+      "ch03",
+      "B38794_3_1.png",
+      "Needle-in-a-Haystack Attention Degradation Curve",
+      "上下文膨胀引发的大海捞针注意力衰减曲线",
+      "m04",
+      "context"
+    ],
+    [
+      "b2_fig_03_2",
+      2,
+      "ch03",
+      "B38794_3_2.png",
+      "ADRs & Schemas Steering Ground-Truth Execution",
+      "ADR 架构记录与 Schema 锚定事实源时序机制",
+      "m04",
+      "context"
+    ],
+    [
+      "b2_fig_03_3",
+      2,
+      "ch03",
+      "B38794_3_3.png",
+      "Context Pollution vs. Starvation & Subagent Isolation",
+      "污染极 vs 饥饿极双病症及子代理隔离策展",
+      "m04",
+      "context"
+    ],
+    [
+      "b2_fig_04_1",
+      2,
+      "ch04",
+      "B38794_4_1.png",
+      "The Plan-Build-Verify Spec-Driven Cycle",
+      "规范驱动开发（Plan-Build-Verify）三阶闭环",
+      "m05",
+      "spec"
+    ],
+    [
+      "b2_fig_04_2",
+      2,
+      "ch04",
+      "B38794_4_2.png",
+      "Natural-Language Wish Ambiguity vs. Formal OpenAPI Schema",
+      "模糊自然语言歧义扇出 vs OpenAPI 严格契约边界",
+      "m05",
+      "spec"
+    ],
+    [
+      "b2_fig_05_1",
+      2,
+      "ch05",
+      "B38794_5_1.png",
+      "The Velocity Trap & March of Nines Cost Curve",
+      "速度陷阱与“九之行军（90%→99.9%）”可靠性曲线",
+      "m06",
+      "gate"
+    ],
+    [
+      "b2_fig_05_2",
+      2,
+      "ch05",
+      "B38794_5_2.png",
+      "AI-TDD Red-Green-Refactor Human-Agent Split",
+      "AI-TDD 红绿重构：人类执掌红灯意图、智能体跑通绿灯实现",
+      "m06",
+      "gate"
+    ],
+    [
+      "b2_fig_06_1",
+      2,
+      "ch06",
+      "B38794_6_1.png",
+      "Client Harness as the Agent Operating System",
+      "客户端挽具：为裸模型提供感知与手脚的操作系统层",
+      "m07",
+      "harness"
+    ],
+    [
+      "b2_fig_06_2",
+      2,
+      "ch06",
+      "B38794_6_2.png",
+      "In the Loop -> On the Loop -> Above the Loop Evolution",
+      "从环内微操、环上监护到环外治理的三代演进",
+      "m07",
+      "harness"
+    ],
+    [
+      "b2_fig_06_3",
+      2,
+      "ch06",
+      "B38794_6_3.png",
+      "Six Components of a Project Harness (Know / Do / Verify)",
+      "项目挽具六件套全景（规则/上下文 · 工具/技能 · 钩子/门禁）",
+      "m07",
+      "harness"
+    ],
+    [
+      "b2_fig_07_1",
+      2,
+      "ch07",
+      "B38794_7_1.png",
+      "Six Levels of Software Autonomy (SAE L0-L5)",
+      "软件研发自动驾驶六级光谱（SAE L0–L5）",
+      "m02",
+      "matrix"
+    ],
+    [
+      "b2_fig_07_2",
+      2,
+      "ch07",
+      "B38794_7_2.png",
+      "Agentic Engineering Maturity Model (AEMM L1-L5)",
+      "智能体工程成熟度阶梯：从零散试用到舰队总指挥",
+      "m02",
+      "matrix"
+    ],
+    [
+      "b2_fig_07_3",
+      2,
+      "ch07",
+      "B38794_7_3.png",
+      "Elastic Loop Risk-Clarity Calibration Matrix",
+      "弹性闭环校准矩阵：按风险等级与意图清晰度调节松紧",
+      "m02",
+      "matrix"
+    ],
+    [
+      "b2_fig_08_1",
+      2,
+      "ch08",
+      "B38794_8_1.png",
+      "Shifting Threat Model: Defending the Gullible Insider",
+      "安全威胁移位：守护拥有高权限的“轻信内部学徒”",
+      "m10",
+      "security"
+    ],
+    [
+      "b2_fig_08_2",
+      2,
+      "ch08",
+      "B38794_8_2.png",
+      "Indirect Prompt Injection Attack & Context Sieve",
+      "间接提示词注入杀伤链与上下文过滤结界",
+      "m10",
+      "security"
+    ],
+    [
+      "b2_fig_08_3",
+      2,
+      "ch08",
+      "B38794_8_3.png",
+      "Dependency Hallucination Supply-Chain Trap",
+      "依赖包幻觉生命周期：虚构包名被攻击者抢注投毒",
+      "m10",
+      "security"
+    ],
+    [
+      "b2_fig_09_1",
+      2,
+      "ch09",
+      "B38794_9_1.png",
+      "The Code Review Crisis & Cognitive Load Shift",
+      "AI 时代代码审查洪峰危机与认知负荷卸载",
+      "m13",
+      "gate"
+    ],
+    [
+      "b2_fig_09_2",
+      2,
+      "ch09",
+      "B38794_9_2.png",
+      "DORA Four Metrics Balanced in the Agentic Era",
+      "智能体时代的 DORA 四大吞吐与稳定性平衡仪表",
+      "m13",
+      "gate"
+    ],
+    [
+      "b2_fig_09_3",
+      2,
+      "ch09",
+      "B38794_9_3.png",
+      "Four-Phase Team Rollout (Experiment -> Harness -> Scale)",
+      "从个人试验到全员挽具化的四阶段推广路线",
+      "m13",
+      "ratchet"
+    ],
+    [
+      "b2_fig_10_1",
+      2,
+      "ch10",
+      "B38794_10_1.png",
+      "The Iron Man Suit Augmentation Architecture",
+      "钢铁侠战甲增强模型：飞行员判断力 + 机甲执行力",
+      "m16",
+      "maestro"
+    ],
+    [
+      "b2_fig_10_2",
+      2,
+      "ch10",
+      "B38794_10_2.png",
+      "Developer Time Allocation Inversion (Typing -> Designing/Verifying)",
+      "工程师时间分配反转：敲语法缩减，架构契约与验证倍增",
+      "m16",
+      "maestro"
+    ],
+    [
+      "b2_fig_10_3",
+      2,
+      "ch10",
+      "B38794_10_3.png",
+      "Abstraction Lineage Preserving Engineering Craft",
+      "抽象层级演进谱系：卸下机械繁琐，守护创造内核",
+      "m16",
+      "maestro"
+    ],
+    [
+      "b2_fig_10_4",
+      2,
+      "ch10",
+      "B38794_10_4.png",
+      "Sarah's Workday Across AEMM Level 1, Level 4 & Level 5",
+      "工程师 Sarah 在 L1 手工、L4 编排与 L5 舰队指挥下的一天",
+      "m16",
+      "maestro"
+    ],
+    [
+      "b2_fig_11_1",
+      2,
+      "ch11",
+      "B38794_11_1.png",
+      "From AEMM Fleet Commander to Software Factory Operator",
+      "从舰队总指挥迈向企业级软件工厂操作员",
+      "m11",
+      "factory"
+    ],
+    [
+      "b2_fig_11_2",
+      2,
+      "ch11",
+      "B38794_11_2.png",
+      "Orchestrator-Worker-Validator Serial & Parallel Topology",
+      "编排中枢—执行工蜂—独立验证官串并行工厂拓扑",
+      "m11",
+      "factory"
+    ],
+    [
+      "b2_fig_11_3",
+      2,
+      "ch11",
+      "B38794_11_3.png",
+      "Five-Stage Autonomous SDLC Pipeline & Red-Zone Governance",
+      "五阶全自动生产流水线、红区审批与自愈反馈环",
+      "m11",
+      "factory"
+    ]
+  ],
+  "reviewQuestions": [
+    [
+      "b2_q_01_1",
+      "ch01",
+      1,
+      "Farley's two foundations under non-deterministic generators",
+      "非确定性生成下的现代软件工程双基石（持续学习与管理复杂度）",
+      "m01"
+    ],
+    [
+      "b2_q_01_2",
+      "ch01",
+      2,
+      "The Amplifier Thesis: why strong vs. weak team gaps widen",
+      "放大器效应：为何强弱工程团队在引入智能体后差距反而拉大",
+      "m01"
+    ],
+    [
+      "b2_q_01_3",
+      "ch01",
+      3,
+      "Four compounding enterprise failures of Vibe Coding",
+      "Vibe Coding 在企业级规模下复利崩塌的四重失效机制",
+      "m01"
+    ],
+    [
+      "b2_q_01_4",
+      "ch01",
+      4,
+      "How the 70% Problem manifests in production maintenance",
+      "70% 撞墙难题：为何前 70% 神速演示而后 30% 陷入泥潭",
+      "m01"
+    ],
+    [
+      "b2_q_01_5",
+      "ch01",
+      5,
+      "Knowledge shift: engineering judgment as the scarce bottleneck",
+      "知识重心转移：语法廉价化后为何架构判断力成为稀缺瓶颈",
+      "m01"
+    ],
+    [
+      "b2_q_01_6",
+      "ch01",
+      6,
+      "Coach vs. Player & Theory of Constraints: 10x value over volume",
+      "教练角色与约束理论：追求 10 倍交付价值而非 10 倍代码堆积",
+      "m01"
+    ],
+    [
+      "b2_q_02_1",
+      "ch02",
+      1,
+      "Agent as control program wrapping a stateless LLM",
+      "智能体本质：外围控制程序与有状态循环包裹无状态模型",
+      "m03"
+    ],
+    [
+      "b2_q_02_2",
+      "ch02",
+      2,
+      "Control-theory feedback loop tuning external state",
+      "控制论反馈环：用外部环境真实误差信号校准下一轮推理",
+      "m03"
+    ],
+    [
+      "b2_q_02_3",
+      "ch02",
+      3,
+      "Environmental closure through deterministic tool execution",
+      "工具调用的环境闭包：跨越文本预测边界读写外部世界",
+      "m03"
+    ],
+    [
+      "b2_q_02_4",
+      "ch02",
+      4,
+      "Calibrating the Elastic Loop between micro and macro delegation",
+      "弹性闭环校准：依据爆炸半径与清晰度切换紧控制与松委托",
+      "m03"
+    ],
+    [
+      "b2_q_02_5",
+      "ch02",
+      5,
+      "Why iterative closed loops beat fragile zero-shot pipelines",
+      "为何带检定的多轮闭环远胜单次零样本生成流水线",
+      "m03"
+    ],
+    [
+      "b2_q_03_1",
+      "ch03",
+      1,
+      "Attention dilution & needle-in-a-haystack reasoning decay",
+      "大海捞针注意力稀释：全库塞入上下文导致推理退化的机理",
+      "m04"
+    ],
+    [
+      "b2_q_03_2",
+      "ch03",
+      2,
+      "How ADRs steer design intent while Schemas enforce structure",
+      "ADR 引导架构演进方向与 Schema 强约束数据结构的互补分工",
+      "m04"
+    ],
+    [
+      "b2_q_03_3",
+      "ch03",
+      3,
+      "Context Starvation: hallucinated assumptions & wasted token loops",
+      "上下文饥饿极：关键背景缺失引发的幻觉猜测与 Token 空耗",
+      "m04"
+    ],
+    [
+      "b2_q_03_4",
+      "ch03",
+      4,
+      "Yes-Man Context Poisoning & sycophantic drift",
+      "讨好型上下文污染：错误前提持续毒化后续多轮推理",
+      "m04"
+    ],
+    [
+      "b2_q_03_5",
+      "ch03",
+      5,
+      "Agentic targeted search vs. naive RAG chunking in codebases",
+      "仓库级定向符号搜索相比盲目向量切片检索的精准度优势",
+      "m04"
+    ],
+    [
+      "b2_q_03_6",
+      "ch03",
+      6,
+      "Subagent context isolation: keeping the parent window clean",
+      "子代理上下文物理隔离：把海量探索噪音挡在主会话之外",
+      "m04"
+    ],
+    [
+      "b2_q_04_1",
+      "ch04",
+      1,
+      "Why natural-language wishes branch into ambiguous implementations",
+      "为何纯自然语言愿望会扇出不可控的歧义实现分支",
+      "m05"
+    ],
+    [
+      "b2_q_04_2",
+      "ch04",
+      2,
+      "Human role across Plan, Build, and Verify phases",
+      "规划—构建—验证三阶段中人类与智能体的职责分野",
+      "m05"
+    ],
+    [
+      "b2_q_04_3",
+      "ch04",
+      3,
+      "Spec-Driven Development: shifting effort upstream to intent",
+      "规范驱动开发（SDD）：将工程精力前移至可检定的精确契约",
+      "m05"
+    ],
+    [
+      "b2_q_04_4",
+      "ch04",
+      4,
+      "How JSON/OpenAPI Schemas mechanically prune hallucination space",
+      "OpenAPI 与类型 Schema 从机械层面裁剪模型幻觉输出空间",
+      "m05"
+    ],
+    [
+      "b2_q_04_5",
+      "ch04",
+      5,
+      "Behavioral invariants beyond structural endpoint schemas",
+      "超越接口形状：用业务不变量补齐结构化 Schema 的语义盲区",
+      "m05"
+    ],
+    [
+      "b2_q_04_6",
+      "ch04",
+      6,
+      "Why manual eyeball verification collapses at agent speed",
+      "为何人眼手工点测在机器生成速度下必然失守",
+      "m05"
+    ],
+    [
+      "b2_q_05_1",
+      "ch05",
+      1,
+      "The Velocity Trap: unverified speed as accelerated entropy",
+      "速度陷阱：没有闭环验证的高产能只是加速系统腐化熵增",
+      "m06"
+    ],
+    [
+      "b2_q_05_2",
+      "ch05",
+      2,
+      "The March of Nines: exponential cost from 90% demo to 99.9% prod",
+      "九之行军：从九成可用演示迈向生产级高可靠的成本跃迁",
+      "m06"
+    ],
+    [
+      "b2_q_05_3",
+      "ch05",
+      3,
+      "AI-TDD ownership: human writes RED intent, agent drives GREEN",
+      "AI-TDD 铁律：人类执掌红灯意图测试，智能体驱动绿灯实现",
+      "m06"
+    ],
+    [
+      "b2_q_05_4",
+      "ch05",
+      4,
+      "Strict static types as millisecond-latency inner-loop rails",
+      "严格静态类型系统：毫秒级内环防呆护栏",
+      "m06"
+    ],
+    [
+      "b2_q_05_5",
+      "ch05",
+      5,
+      "Ordering verification loops from fastest local check to full CI",
+      "按延迟由快到慢编排验证环（类型/Linter -> 单测 -> 集成 CI）",
+      "m06"
+    ],
+    [
+      "b2_q_05_6",
+      "ch05",
+      6,
+      "Splitting automated review checks by specialized concern",
+      "按安全、架构、性能拆分专用自动审查环以提升信噪比",
+      "m06"
+    ],
+    [
+      "b2_q_05_7",
+      "ch05",
+      7,
+      "Acceptance verification: proving real product behavior end-to-end",
+      "端到端验收检定：证明真实产品可用而非仅单元测试自嗨",
+      "m06"
+    ],
+    [
+      "b2_q_06_1",
+      "ch06",
+      1,
+      "Client Harness (agent OS) vs. Project Harness (repo rails)",
+      "客户端挽具（智能体 OS）与项目挽具（仓库专属护栏）的边界",
+      "m07"
+    ],
+    [
+      "b2_q_06_2",
+      "ch06",
+      2,
+      "Grouping the 6 harness parts into Know, Do, and Verify",
+      "将项目挽具六大组件归纳为认知（Know）、执行（Do）与检定（Verify）",
+      "m07"
+    ],
+    [
+      "b2_q_06_3",
+      "ch06",
+      3,
+      "Working On the Loop: overcoming human approval bottlenecks",
+      "环上监护（On the Loop）：打破步步人工点确认的物理吞吐瓶颈",
+      "m07"
+    ],
+    [
+      "b2_q_06_4",
+      "ch06",
+      4,
+      "Packaging repeatable multi-step workflows into reusable Skills",
+      "将资深工程师的标准多步排障与迁移流程封装为可复用技能",
+      "m07"
+    ],
+    [
+      "b2_q_06_5",
+      "ch06",
+      5,
+      "Why prose rules fail without deterministic hook enforcement",
+      "为何缺少确定性钩子（Hooks）兜底的纯文字规则容易被忽略",
+      "m07"
+    ],
+    [
+      "b2_q_06_6",
+      "ch06",
+      6,
+      "Garbage Collection: cleaning intermediate drift after green runs",
+      "架构垃圾回收（GC）：绿灯合入后持续清理冗余代码与腐烂上下文",
+      "m07"
+    ],
+    [
+      "b2_q_06_7",
+      "ch06",
+      7,
+      "Harnessing brownfield repos incrementally without freezing delivery",
+      "在不冻结业务交付的前提下渐进式为存量仓库加装挽具",
+      "m07"
+    ],
+    [
+      "b2_q_07_1",
+      "ch07",
+      1,
+      "Transitioning from AEMM Level 2 Collaborator to Level 3 Manager",
+      "成熟度跃迁：从 L2 系统协作者迈向 L3 多任务智能体管理者",
+      "m02"
+    ],
+    [
+      "b2_q_07_2",
+      "ch07",
+      2,
+      "Agency vs. Autonomy: building structural verification capacity first",
+      "能动性对比自主权：先筑牢结构化检定承载力再放开自主档位",
+      "m02"
+    ],
+    [
+      "b2_q_07_3",
+      "ch07",
+      3,
+      "AEMM organizational bottlenecks across L1 to L5 Fleet Commander",
+      "AEMM 五级演进中的团队协作瓶颈与舰队总指挥转型",
+      "m02"
+    ],
+    [
+      "b2_q_07_4",
+      "ch07",
+      4,
+      "Applying the Elastic Loop matrix to high-risk vs. low-risk zones",
+      "运用弹性闭环矩阵为高危核心账本与低危边缘脚本匹配不同松紧度",
+      "m02"
+    ],
+    [
+      "b2_q_07_5",
+      "ch07",
+      5,
+      "Pipeline physics over PDF policies: mechanically blocking rogue diffs",
+      "流水线物理铁律胜过 PDF 行政制度：机械拦截越界代码变更",
+      "m02"
+    ],
+    [
+      "b2_q_08_1",
+      "ch08",
+      1,
+      "The Gullible Insider threat model: high privilege + zero skepticism",
+      "“轻信内部学徒”新威胁模型：身怀高权限却对外部文本零防备",
+      "m10"
+    ],
+    [
+      "b2_q_08_2",
+      "ch08",
+      2,
+      "Indirect Prompt Injection: malicious instructions hidden in data",
+      "间接提示词注入：潜伏在外部网页、Issue 或数据中的无声劫持",
+      "m10"
+    ],
+    [
+      "b2_q_08_3",
+      "ch08",
+      3,
+      "Context filters & input sieves: defense-in-depth limits",
+      "上下文输入过滤筛的作用边界与纵深防御必要性",
+      "m10"
+    ],
+    [
+      "b2_q_08_4",
+      "ch08",
+      4,
+      "Dependency Hallucination lifecycle & supply-chain squatting",
+      "依赖包幻觉攻击链：模型编造包名遭黑客抢注投毒的全过程",
+      "m10"
+    ],
+    [
+      "b2_q_08_5",
+      "ch08",
+      5,
+      "Two context boundary violations: external exfiltration & repo leaks",
+      "两类上下文越界事故：敏感数据外传第三方与密钥/PII 写入仓库",
+      "m10"
+    ],
+    [
+      "b2_q_08_6",
+      "ch08",
+      6,
+      "Why structural sandboxing beats system-prompt 'do not touch' rules",
+      "为何操作系统/容器级结构化沙盒远比系统提示词禁令可靠",
+      "m10"
+    ],
+    [
+      "b2_q_08_7",
+      "ch08",
+      7,
+      "Pre-commit & CI secret/PII approval gates shifting security left",
+      "利用 Git 钩子与 CI 隐私/密钥审批门实现安全防线左移",
+      "m10"
+    ],
+    [
+      "b2_q_09_1",
+      "ch09",
+      1,
+      "Root cause of the AI Code Review Crisis: generation outpaces review",
+      "AI 代码审查洪峰危机根源：机器生成吞吐碾压人眼审阅带宽",
+      "m13"
+    ],
+    [
+      "b2_q_09_2",
+      "ch09",
+      2,
+      "Shifting review from syntax nitpicking to intent & architecture value",
+      "审查重心升维：机器兜底语法规范，人类聚焦产品意图与架构健康",
+      "m13"
+    ],
+    [
+      "b2_q_09_3",
+      "ch09",
+      3,
+      "Why Lines of Code (LOC) becomes a toxic vanity metric",
+      "为何代码行数（LOC）在智能体时代沦为有害的负向虚荣指标",
+      "m13"
+    ],
+    [
+      "b2_q_09_4",
+      "ch09",
+      4,
+      "Change Failure Rate & MTTR as essential counterweights to speed",
+      "用变更失败率与平均恢复时间（MTTR）制衡盲目的部署频率崇拜",
+      "m13"
+    ],
+    [
+      "b2_q_09_5",
+      "ch09",
+      5,
+      "DORA AI Capabilities Model: clean architecture amplifies gains",
+      "DORA AI 能力模型：整洁低耦合架构如何放大智能体正向收益",
+      "m13"
+    ],
+    [
+      "b2_q_09_6",
+      "ch09",
+      6,
+      "Ritual Inversion: heavy upfront spec/design, rapid automated build",
+      "敏捷仪式反转：前置契约对齐与后置验收取代冗长编码同步会",
+      "m13"
+    ],
+    [
+      "b2_q_09_7",
+      "ch09",
+      7,
+      "Shared mental models across the 4-phase team adoption rollout",
+      "四阶段团队推广：从个人试点到共享规则与全员挽具化",
+      "m13"
+    ],
+    [
+      "b2_q_09_8",
+      "ch09",
+      8,
+      "Broken Window Theory: how messy repos teach agents bad patterns",
+      "破窗效应放大：混乱老代码如何诱导智能体复制坏味道",
+      "m13"
+    ],
+    [
+      "b2_q_09_9",
+      "ch09",
+      9,
+      "AI-aware PR templates: enforcing intent, context & verification receipts",
+      "AI 感知型 PR 模板：强制声明意图背景、生成上下文与验证回执",
+      "m13"
+    ],
+    [
+      "b2_q_10_1",
+      "ch10",
+      1,
+      "Iron Man Suit analogy: augmenting pilot judgment, not autopilot sleep",
+      "钢铁侠战甲隐喻：放大驾驶员判断力而非闭眼自动驾驶",
+      "m16"
+    ],
+    [
+      "b2_q_10_2",
+      "ch10",
+      2,
+      "Player to Coach identity shift: designing drills & systems",
+      "从球员到教练的身份蜕变：从亲手射门转向设计战术体系与训练场",
+      "m16"
+    ],
+    [
+      "b2_q_10_3",
+      "ch10",
+      3,
+      "Why skipping CS/systems fundamentals is fatal for junior engineers",
+      "为何忽视底层计算机与系统工程基本功会在关键排障时彻底失能",
+      "m16"
+    ],
+    [
+      "b2_q_10_4",
+      "ch10",
+      4,
+      "Lineage of software abstractions: assembly -> compilers -> harnesses",
+      "软件抽象演进脉络：从编译器到挽具，卸下机械负担守护创造力",
+      "m16"
+    ],
+    [
+      "b2_q_10_5",
+      "ch10",
+      5,
+      "What stays irreducibly human: judgment, taste, architecture & duty",
+      "永远无法外包给机器的四件事：判断力、品味、架构视野与责任",
+      "m16"
+    ],
+    [
+      "b2_q_11_1",
+      "ch11",
+      1,
+      "Harness vs. Software Factory: workstation tool vs. end-to-end line",
+      "项目挽具对比软件工厂：从单工位护栏升级为端到端自动化产线",
+      "m11"
+    ],
+    [
+      "b2_q_11_2",
+      "ch11",
+      2,
+      "Fleet Commander (AEMM L5) vs. Factory Operator role evolution",
+      "从舰队指挥官到工厂操作员：设计并治理自运转交付流水线",
+      "m11"
+    ],
+    [
+      "b2_q_11_3",
+      "ch11",
+      3,
+      "Orchestrator, Worker, and Independent Validator role separation",
+      "软件工厂三权分立：编排中枢、专业执行工蜂与独立验证官",
+      "m11"
+    ],
+    [
+      "b2_q_11_4",
+      "ch11",
+      4,
+      "Red Zones: mandatory human sign-off for auth, billing & prod data",
+      "高危红区（Red Zones）：计费、鉴权与生产迁移的强制人工熔断审批",
+      "m11"
+    ],
+    [
+      "b2_q_11_5",
+      "ch11",
+      5,
+      "The Compound Factory: turning every post-mortem into a new gate/skill",
+      "复利进化工厂：将每一次线上故障复盘自动转化为新门禁与新技能",
+      "m11"
+    ],
+    [
+      "b2_q_11_6",
+      "ch11",
+      6,
+      "AgentOps governance: runaway loop breakers, tracing & cost caps",
+      "AgentOps 运维治理：全链路可观测性、失控循环熔断与预算封顶",
+      "m11"
+    ]
+  ]
+}

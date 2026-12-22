@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d1821" />
+    <title>Agentic Software Foundry | 智能体软件工程铸造坊</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header class="top-header">
+      <div class="identity">
+        <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="22" fill="#122834" stroke="#ffd479" stroke-width="2" />
+          <circle cx="24" cy="24" r="10" fill="#49d49d" opacity="0.9" />
+          <path
+            d="M24 5v6M24 37v6M5 24h6M37 24h6M10.5 10.5l4.2 4.2M33.3 33.3l4.2 4.2M37.5 10.5l-4.2 4.2M14.7 33.3l-4.2 4.2"
+            stroke="#ffd479"
+            stroke-width="2.4"
+            stroke-linecap="round"
+          />
+        </svg>
+        <div id="brand"></div>
+      </div>
+      <nav id="tabs" aria-label="Primary Views"></nav>
+      <div id="tools"></div>
+    </header>
+
+    <div class="status-bar">
+      <div id="progress"></div>
+      <span class="kbd-hint">Keys: 1-4 Views · [ / ] Step Trace · Click Canvas Wings/Nodes</span>
+    </div>
+
+    <div id="workspaceShell" class="shell-wide">
+      <aside id="stickyStage">
+        <section class="canvas-stage">
+          <canvas id="foundryCanvas" width="780" height="300"></canvas>
+        </section>
+        <div id="liveDock"></div>
+      </aside>
+      <main id="main"></main>
+    </div>
+
+    <footer class="site-footer">
+      <span id="storageStatus"></span>
+      <span>Agentic Engineering (Osmani 18 Ch) &times; Building the Agentic Software Factory (Merced 12 Ch) &middot; 2026</span>
+    </footer>
+
+    <input id="bookPicker1" type="file" accept=".epub,.md,.markdown,application/epub+zip,text/markdown" hidden />
+    <input id="bookPicker2" type="file" accept=".epub,.md,.markdown,application/epub+zip,text/markdown" hidden />
+
+    <dialog id="bookDialog" class="forge-dialog book-modal">
+      <div class="dialog-head">
+        <strong id="bookDialogTitle"></strong>
+        <button type="button" data-action="close-book" class="secondary">Close / 关闭</button>
+      </div>
+      <article id="bookDialogBody" class="book-reader-body"></article>
+    </dialog>
+
+    <dialog id="saveDialog" class="forge-dialog">
+      <div class="dialog-head">
+        <strong>Save Vault &amp; JSON Backup · 本地存档导出与恢复</strong>
+        <button type="button" data-action="close-save" class="subtle">Close / 关闭</button>
+      </div>
+      <p class="progressive-note">
+        Export your Software Factory deployments, solved post-mortems, Architecture Clinic prescriptions, and dual-book progress as JSON, or restore a backup.
+      </p>
+      <div class="btn-row">
+        <button type="button" data-action="export-save" class="primary">Export JSON Save · 导出存档</button>
+        <button type="button" data-action="import-save" class="secondary">Import JSON Save · 导入恢复</button>
+      </div>
+      <input id="saveUpload" type="file" accept=".json,application/json" hidden />
+    </dialog>
+  </body>
+</html>

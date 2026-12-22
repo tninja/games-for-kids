@@ -4,6 +4,9 @@
   "private": true,
   "description": "Client-side strategy games for kids",
   "scripts": {
+    "typecheck:agentic_foundry": "tsc --noEmit -p agentic_foundry/tsconfig.json",
+    "build:agentic_foundry": "node agentic_foundry/build.mjs",
+    "test:agentic_foundry": "node --test agentic_foundry/engine.test.mjs",
     "typecheck:ddia_game": "tsc --noEmit -p ddia_game/tsconfig.json",
     "build:ddia_game": "node ddia_game/build.mjs",
     "test:ddia_game": "node --test ddia_game/engine.test.mjs",
@@ -45,7 +48,10 @@
     "test:constantine_game": "npm run build:constantine_game && node constantine_game/test_constantine_game.mjs",
     "typecheck:van_helsing_game": "tsc --noEmit -p van_helsing_game/tsconfig.json",
     "build:van_helsing_game": "node van_helsing_game/ts/build.mjs",
-    "test:van_helsing_game": "npm run build:van_helsing_game && node van_helsing_game/test_van_helsing_game.mjs"
+    "test:van_helsing_game": "npm run build:van_helsing_game && node van_helsing_game/test_van_helsing_game.mjs",
+    "typecheck:evo_citadel": "tsc --noEmit -p evo_citadel/tsconfig.json",
+    "build:evo_citadel": "node evo_citadel/build.mjs",
+    "test:evo_citadel": "npm run build:evo_citadel && node evo_citadel/build.mjs --check && node --test evo_citadel/engine.test.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
