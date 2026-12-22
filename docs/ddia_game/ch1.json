@@ -17,8 +17,10 @@
       ["Stream processing", "流处理", "React to events as soon as they occur", "在事件发生时实时响应处理"],
       ["Batch processing", "批处理", "Periodically crunch accumulated datasets", "定期汇总处理大量累积数据"]
     ],
-    "dismiss": ["Hide prologue", "收起序幕"],
-    "reopen": ["Preface prologue", "重看序言序幕"],
+    "islandName": ["Preface Isle", "序言岛"],
+    "startCh1": ["Begin Chapter 1 · Ledger Cove →", "前往第 1 章 · 账簿湾 →"],
+    "dismiss": ["Back to Chapter 1", "前往第 1 章"],
+    "reopen": ["Visit Preface Isle", "前往序言岛"],
     "guideTitle": ["Preface · Trade-Offs and Second Edition Scope", "序言 · 权衡之道与第二版新增内容"],
     "guideNote": [
       "No separate Part I divider precedes Chapter 1 in the second edition. Start here for the book’s guiding philosophy, then open Chapter 1 at Ledger Cove.",

@@ -368,7 +368,7 @@ import decisions from "../../docs/ddia_game/decisions.json";
 import { stops, canServe, explanations } from "./lesson";
 import { openBook, bookCache } from "./reader";
 import notesData from "../../docs/ddia_game/notes.json";
-import { createScene, islands } from "./scene";
+import { createScene, islands, prefaceIsland } from "./scene";
 import { load, save } from "./store";
 import labels from "../../docs/ddia_game/labels.json";
 import catalog from "../../docs/ddia_game/catalog.json";
@@ -466,23 +466,29 @@ function renderQuickJump() {
   }
   host.hidden = false;
   const activeCh = view === "lab" ? labChapter : view === "port" ? activePlayableIsland() : selected;
-  const pills = chapters
-    .map((ch) => {
-      const n = ch[0];
-      const finished = isChapterFinished(world, n);
-      const scouted = isIslandScouted(world, n);
-      const isPlayable = n <= 14;
-      const prefix = finished ? "★" : scouted ? "✓" : "";
-      const cls =
-        "qj-btn" +
-        (isPlayable ? " qj-playable" : "") +
-        (activeCh === n ? " active" : "") +
-        (finished ? " finished" : scouted ? " scouted" : "");
-      return `<button data-action="qjump-${n}" class="${cls}" title="${n}. ${nameOf(ch).replace(/"/g, "&quot;")}">${prefix}${String(
-        n,
-      ).padStart(2, "0")}</button>`;
-    })
-    .join("");
+  const prefDone = prefaceCheckpoints.every((id) => world.ch1Checkpoints.includes(id));
+  const prefPill = `<button data-action="qjump-0" class="qj-btn qj-playable${activeCh === 0 ? " active" : ""}${
+    prefDone ? " finished" : ""
+  }" title="${html(pair(ch1Data.preface.guideTitle)).replace(/"/g, "&quot;")}">${prefDone ? "★" : ""}00</button>`;
+  const pills =
+    prefPill +
+    chapters
+      .map((ch) => {
+        const n = ch[0];
+        const finished = isChapterFinished(world, n);
+        const scouted = isIslandScouted(world, n);
+        const isPlayable = n <= 14;
+        const prefix = finished ? "★" : scouted ? "✓" : "";
+        const cls =
+          "qj-btn" +
+          (isPlayable ? " qj-playable" : "") +
+          (activeCh === n ? " active" : "") +
+          (finished ? " finished" : scouted ? " scouted" : "");
+        return `<button data-action="qjump-${n}" class="${cls}" title="${n}. ${nameOf(ch).replace(/"/g, "&quot;")}">${prefix}${String(
+          n,
+        ).padStart(2, "0")}</button>`;
+      })
+      .join("");
   host.innerHTML = `<span class="qj-label">${html(pair(ch7Data.common.quickJump))}</span><div class="qj-strip">${pills}</div>`;
 }
 
@@ -552,26 +558,30 @@ const note = (row: Entry) => notes[row[2]]?.[isZh() ? 1 : 0] ?? "";
 const bookInfo = () => `<div class="primer"><b>${t("bookTitle")}</b><p>${t("intro")}</p></div>`;
 const chapterInfo = () => `<div class="primer"><b>${t("chapter")}</b><p>${t("replication")}</p></div>`;
 
-function prologueBanner() {
-  if (world.prefaceSeen) return "";
+function prefacePanelHtml() {
   const p = ch1Data.preface;
+  const prefDone = prefaceCheckpoints.every((id) => world.ch1Checkpoints.includes(id));
+  const doneBadge = prefDone
+    ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
+    : "";
   const blocks = p.blocks
     .map(
       (b) =>
         `<div class="block-pill"><strong>${html(b[isZh() ? 1 : 0])}</strong>${html(b[isZh() ? 3 : 2])}</div>`,
     )
     .join("");
-  return `<section class="prologue">
-    <div class="prologue-head">
-      <small class="tag">${html(pair(p.tag))}</small>
-      <div>${readButton(0, "preface")} ${btn("dismissPreface", html(pair(p.dismiss)), "reference")}</div>
-    </div>
-    <h2>${html(pair(p.title))}</h2>
+  return `${bookInfo()}<aside class="mission preface-mission">
+    <small class="tag">${html(pair(p.tag))}${doneBadge}</small>
+    <h1>${html(pair(p.title))}</h1>
     <p>${html(pair(p.thesis))}</p>
     <p class="fine">${html(pair(p.newIn2e))}</p>
-    <div class="block-strip">${blocks}</div>
+    <div class="block-strip preface-blocks">${blocks}</div>
     ${renderCheckpointGroup(prefaceCheckpoints, pair(p.warmupTitle), pair(ch1Data.common.ch6QuizHint))}
-  </section>`;
+    <div class="preface-actions">
+      ${btn("isle-1", html(pair(p.startCh1)), "primary")}
+      ${readButton(0, "preface")}
+    </div>
+  </aside>`;
 }
 
 function harborPins(lesson: boolean) {
@@ -763,6 +773,7 @@ reading.onclose = () => {
 function voyage() {
   const harbor = view === "port";
   const harborIsland = activePlayableIsland();
+  const showPreface = !harbor && selected === 0;
   const showCh1 = harbor ? harborIsland === 1 : selected === 1;
   const showCh2 = harbor ? harborIsland === 2 : selected === 2;
   const showCh3 = harbor ? harborIsland === 3 : selected === 3;
@@ -779,6 +790,7 @@ function voyage() {
   const showCh14 = harbor ? harborIsland === 14 : selected === 14;
   const bookOnly =
     !harbor &&
+    !showPreface &&
     !showCh1 &&
     !showCh2 &&
     !showCh3 &&
@@ -794,7 +806,9 @@ function voyage() {
     !showCh13 &&
     !showCh14;
 
-  if (showCh1) {
+  if (showPreface) {
+    main.innerHTML = prefacePanelHtml();
+  } else if (showCh1) {
     const h = ch1Data.harbor;
     const count = ch1DeployedCount(world);
     const docked1 = isDockedAt(world, 1);
@@ -809,7 +823,7 @@ function voyage() {
     const doneBadge = world.ch1SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/4${doneBadge}</small>
       <h1>${html(pair(world.ch1SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch1SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -831,7 +845,7 @@ function voyage() {
     const doneBadge = world.ch2SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch2SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch2SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -857,7 +871,7 @@ function voyage() {
     const doneBadge = world.ch3SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch3SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch3SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -883,7 +897,7 @@ function voyage() {
     const doneBadge = world.ch4SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch4SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch4SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -909,7 +923,7 @@ function voyage() {
     const doneBadge = world.ch5SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch5SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch5SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -935,7 +949,7 @@ function voyage() {
     const doneBadge = world.ch6SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${t("chapter")} · ${count}/5${doneBadge}</small>
       <h1>${t(live ? "success" : "mission")}</h1>
       <p>${t(live ? "fixed" : harbor ? "clue" : "brief")}</p>
@@ -957,7 +971,7 @@ function voyage() {
     const doneBadge = world.ch7SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/4${doneBadge}</small>
       <h1>${html(pair(world.ch7SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch7SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -983,7 +997,7 @@ function voyage() {
     const doneBadge = world.ch8SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch8SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch8SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -1009,7 +1023,7 @@ function voyage() {
     const doneBadge = world.ch9SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch9SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch9SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -1035,7 +1049,7 @@ function voyage() {
     const doneBadge = world.ch10SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch10SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch10SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -1061,7 +1075,7 @@ function voyage() {
     const doneBadge = world.ch11SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/4${doneBadge}</small>
       <h1>${html(pair(world.ch11SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch11SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -1087,7 +1101,7 @@ function voyage() {
     const doneBadge = world.ch12SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch12SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch12SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -1113,7 +1127,7 @@ function voyage() {
     const doneBadge = world.ch13SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/5${doneBadge}</small>
       <h1>${html(pair(world.ch13SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch13SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -1139,7 +1153,7 @@ function voyage() {
     const doneBadge = world.ch14SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
       : "";
-    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${harbor ? "" : bookInfo()}<aside class="mission">
       <small class="tag">${html(pair(h.tag))} · ${count}/3${doneBadge}</small>
       <h1>${html(pair(world.ch14SynthesisPassed ? h.doneTitle : h.title))}</h1>
       <p>${html(pair(harbor ? h.clue : world.ch14SynthesisPassed ? h.doneBrief : h.brief))}</p>
@@ -1158,7 +1172,7 @@ function voyage() {
     const scoutTag = scouted
       ? ` <span class="chapter-badge scouted">${html(pair(ch3Data.common.scoutBadge))}</span>`
       : "";
-    main.innerHTML = `${prologueBanner() || bookInfo()}<aside class="mission">
+    main.innerHTML = `${bookInfo()}<aside class="mission">
       <small class="tag">${t("later")}${scoutTag}</small>
       <h1>${nameOf(chapters[selected - 1])}</h1>
       <p>${note(chapters[selected - 1])}</p>
@@ -1194,7 +1208,19 @@ function voyage() {
                             : showCh14
                               ? ethicsHarborPins(world, isZh())
                               : harborPins(false)
-    : islands
+    : (() => {
+        const prefDone = prefaceCheckpoints.every((id) => world.ch1Checkpoints.includes(id));
+        const prefBadge = prefDone
+          ? `<span class="pin-star" aria-label="${html(pair(ch1Data.common.chapterDoneBadge))}">★</span>`
+          : "";
+        const [px, py] = prefaceIsland;
+        return `<button style="left:${px / 10}%;top:${(py + 35) / 6.4}%" class="pin ${
+          selected === 0 ? "selected " : ""
+        }${prefDone ? "finished" : ""}" title="${html(pair(ch1Data.preface.guideTitle)).replace(/"/g, "&quot;")}" data-action="isle-0">${prefBadge}00 ${html(
+          pair(ch1Data.preface.islandName),
+        )}</button>`;
+      })() +
+      islands
         .map(([x, y], i) => {
           const n = i + 1;
           const finished = isChapterFinished(world, n);
@@ -2979,13 +3005,13 @@ document.addEventListener("click", (event) => {
   }
   if (key === "dismissPreface") {
     world.prefaceSeen = true;
+    selected = 1;
     persist();
-    render();
-    return;
+    return openView("map");
   }
   if (key === "reopenPreface") {
-    world.prefaceSeen = false;
-    selected = 1;
+    world.prefaceSeen = true;
+    selected = 0;
     persist();
     openView("map");
     return;
@@ -3115,6 +3141,11 @@ document.addEventListener("click", (event) => {
     const n = Number(key.slice(6));
     decision = undefined;
     selected = n;
+    if (n === 0) {
+      world.prefaceSeen = true;
+      persist();
+      return openView("map");
+    }
     if (n <= 14 && (view === "lab" || view === "port")) {
       if (n === 1) return openCh1Tab(ch1Tab);
       if (n === 2) return openCh2Tab(ch2Tab);
@@ -3359,8 +3390,10 @@ document.addEventListener("click", (event) => {
     cpFeedback[id] = { choice, ok };
     persist();
     navigation();
-    if (view === "map") voyage();
-    else if (view === "lab" && labChapter === 1) renderCh1Workbench();
+    if (view === "map") {
+      voyage();
+      refreshWorld();
+    } else if (view === "lab" && labChapter === 1) renderCh1Workbench();
     else if (view === "lab" && labChapter === 2) renderCh2Workbench();
     else if (view === "lab" && labChapter === 3) renderCh3Workbench();
     else if (view === "lab" && labChapter === 4) renderCh4Workbench();
@@ -3882,6 +3915,10 @@ document.addEventListener("click", (event) => {
   if (key.startsWith("isle-") || key.startsWith("chapter-")) {
     decision = undefined;
     selected = Number(key.split("-")[1]);
+    if (selected === 0) {
+      world.prefaceSeen = true;
+      persist();
+    }
     return openView(key.startsWith("isle-") ? "map" : "book");
   }
   if (key === "language") {

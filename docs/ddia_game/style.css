@@ -1754,6 +1754,23 @@ aside button.option-card.chosen:hover:not(:disabled) {
 .exam-weak {
   margin: 12px 0;
 }
+.preface-mission {
+  display: block;
+}
+.preface-mission .preface-blocks {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  margin: 10px 0 12px;
+}
+.preface-mission .checkpoints {
+  margin: 10px 0 12px;
+  padding: 10px;
+}
+.preface-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
 .exam-summary h2 {
   margin-top: 0;
 }

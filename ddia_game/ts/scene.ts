@@ -1,5 +1,9 @@
 import { Application, Container, Graphics } from "pixi.js";
+import { prefaceCheckpoints } from "./ch1";
 import { crossing, finishedChapters, isIslandScouted, type PlayableIsland, type World } from "./engine";
+
+// Dedicated Preface island (00) centered in open water so Preface never crowds the main map.
+export const prefaceIsland: [number, number] = [408, 288];
 
 // Chart coordinates are also used for the keyboard-accessible HTML markers.
 export const islands = [
@@ -135,7 +139,7 @@ function house(g: Graphics, x: number, y: number, s: number, roof = rust) {
 
 function island(g: Graphics, x: number, y: number, n: number) {
   const s =
-    n === 6 ? 1.33 : n === 1 || n === 14 ? 1.24 : n >= 2 && n <= 13 ? 1.16 : 0.72 + (n % 4) * 0.06;
+    n === 0 ? 0.96 : n === 6 ? 1.33 : n === 1 || n === 14 ? 1.24 : n >= 2 && n <= 13 ? 1.16 : 0.72 + (n % 4) * 0.06;
   const rim = (scale: number, dy: number) => {
     const points: number[] = [];
     for (let i = 0; i < 30; i++) {
@@ -174,7 +178,8 @@ function island(g: Graphics, x: number, y: number, n: number) {
   );
   for (const i of [-41, -28, 32, 43, -11])
     tree(g, x + i * s, y + (i % 3) * 6 * s, (0.78 + (i % 3) * 0.15) * s);
-  if (n === 6) tower(g, x + 12 * s, y + 6, 0.8 * s);
+  if (n === 0) tower(g, x + 12 * s, y + 4, 0.68 * s, teal);
+  else if (n === 6) tower(g, x + 12 * s, y + 6, 0.8 * s);
   else if (n === 1) tower(g, x + 16 * s, y + 4, 0.72 * s, teal);
   else if (n === 2) tower(g, x + 15 * s, y + 5, 0.74 * s, amber);
   else if (n === 3) tower(g, x + 15 * s, y + 5, 0.74 * s, plum);
@@ -189,7 +194,7 @@ function island(g: Graphics, x: number, y: number, n: number) {
   else if (n === 13) tower(g, x + 15 * s, y + 5, 0.74 * s, jade);
   else if (n === 14) tower(g, x + 15 * s, y + 4, 0.84 * s, violet);
   else if (n % 3 !== 2) house(g, x + 12 * s, y + 9, 0.61 * s);
-  if (n >= 1 && n <= 14) {
+  if (n >= 0 && n <= 14) {
     house(g, x - 17 * s, y + 9, 0.48 * s);
     for (let i = 0; i < 6; i++)
       shape(
@@ -584,6 +589,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
   dashedLane(map, docks[11], docks[12], 18, 0.85);
   dashedLane(map, docks[12], docks[13], 16, 0.85);
   dashedLane(map, docks[13], docks[14], 24, 0.85);
+  island(map, prefaceIsland[0], prefaceIsland[1], 0);
   islands.forEach(([x, y], i) => island(map, x, y, i + 1));
   replicationPort(town6);
   ledgerPort(town1);
@@ -1011,15 +1017,15 @@ export async function createScene(canvas: HTMLCanvasElement) {
     }
 
     const cleared = finishedChapters(world);
+    const prefDone = prefaceCheckpoints.every((id) => world.ch1Checkpoints.includes(id));
     const scouted = world.decisionsSolved.filter((n) => isIslandScouted(world, n)).sort((a, b) => a - b);
-    const nextBadgeKey = cleared.join(",") + "|" + scouted.join(",");
+    const nextBadgeKey = (prefDone ? "0," : "") + cleared.join(",") + "|" + scouted.join(",");
     if (badgeKey !== nextBadgeKey) {
       badgeKey = nextBadgeKey;
       chartBadges.clear();
-      for (const n of cleared) {
-        const [ix, iy] = islands[n - 1];
-        const bx = ix + 44,
-          by = iy - 42;
+      const drawStar = (ix: number, iy: number, dx = 44, dy = -42) => {
+        const bx = ix + dx,
+          by = iy + dy;
         chartBadges.circle(bx, by, 14).fill(0x0b6863).stroke({ color: 0xffd76a, width: 2.5 });
         const star: number[] = [];
         for (let k = 0; k < 10; k++) {
@@ -1028,6 +1034,11 @@ export async function createScene(canvas: HTMLCanvasElement) {
           star.push(bx + Math.cos(a) * r, by + Math.sin(a) * r);
         }
         chartBadges.poly(star).fill(0xffdf70);
+      };
+      if (prefDone) drawStar(prefaceIsland[0], prefaceIsland[1], 36, -34);
+      for (const n of cleared) {
+        const [ix, iy] = islands[n - 1];
+        drawStar(ix, iy);
       }
       for (const n of scouted) {
         const [ix, iy] = islands[n - 1];
