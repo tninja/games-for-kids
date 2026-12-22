@@ -3,28 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>智控枢机 · AgentOps Command</title>
+  <title>智控工坊 · AgentOps Diorama</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header id="ac-topbar" class="topbar"></header>
-  <nav id="ac-tier-strip" class="tier-strip" aria-label="Tiers and Scenarios"></nav>
-  <section id="ac-beat-banner" class="beat-banner"></section>
+  <header id="dl-topbar" class="topbar"></header>
+  <nav id="dl-stage-bar" class="stage-bar" aria-label="Acts and Stages"></nav>
 
-  <main class="workspace">
-    <section class="stage-col">
-      <div class="viewport-wrap">
-        <div id="ac-viewport" class="orbital-viewport"></div>
-        <div id="ac-viewport-hint" class="viewport-hint"></div>
+  <main class="diorama-main">
+    <section class="hero-stage">
+      <div id="dl-mission-strip" class="mission-strip"></div>
+      <div class="viewport-frame">
+        <div id="dl-viewport" class="diorama-viewport"></div>
+        <div id="dl-hud-overlay" class="hud-overlay"></div>
+        <div id="dl-viewport-hint" class="viewport-hint"></div>
       </div>
-      <footer id="ac-dock" class="sim-dock"></footer>
     </section>
 
-    <aside id="ac-cockpit" class="cockpit"></aside>
+    <section class="bottom-dock">
+      <article id="dl-coach-pane" class="dock-card"></article>
+      <article id="dl-code-pane" class="dock-card code-card"></article>
+      <article id="dl-station-pane" class="dock-card"></article>
+    </section>
   </main>
 
-  <div id="ac-modal" class="modal-overlay" role="dialog" aria-modal="true" hidden></div>
-  <div id="ac-toast" class="toast" aria-live="polite"></div>
+  <div id="dl-modal" class="modal-overlay" role="dialog" aria-modal="true" hidden></div>
+  <div id="dl-toast" class="toast" aria-live="polite"></div>
 
   <script src="app.js" defer></script>
 </body>

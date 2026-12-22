@@ -1,79 +1,39 @@
-// Three.js Vertical 3-Stratum Orbital Command Station 3D renderer.
-// Strata:
-//   Y = +2.35 : Governance, Eval & Authority Plane (holographic radar rings, Emergency Shunt gates, Eval Microscope)
-//   Y = +0.15 : Agent Execution & Sandbox Deck (sculpted octagonal cores, rotating Zero-Trust shields, MCP conduits)
-//   Y = -1.65 : Signal, Memory & Inference Physics Matrix (stacked compute monoliths, RAG prisms, Digital Twin sphere)
-// Supports full interactive raycasting on nodes & edges, smooth orbit/zoom, PBR textures, Bloom, and graceful fallback.
+// Three.js Bright Sunlit Isometric Miniature Diorama 3D renderer.
+// Warm sunlit ceramic tabletop, oak rim, curved metallic rail tracks, tactile miniature buildings
+// with real PCFSoftShadowMap daylight shadows, gliding 3D Request Capsules, and projected speech bubbles.
 
 import * as THREE from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { t } from "../content/i18n";
-import type { HubNode, HubRenderState } from "../types";
+import { STATION_META, t } from "../content/i18n";
+import type { DioramaRenderState, TrackShape, TrackSlot } from "../types";
 import {
-  colorForEdgeKind,
-  colorForNodeKind,
-  PALETTE,
+  DAYLIGHT,
   type RendererAdapter,
   type RendererCallbacks,
-  stratumColor,
+  sampleTrackPoint,
+  threatColorNum,
 } from "./adapter";
 
 export function isWebGLAvailable(): boolean {
-  if (typeof document === "undefined") {
-    return false;
-  }
+  if (typeof document === "undefined") return false;
   try {
-    const canvas = document.createElement("canvas");
-    const gl =
-      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext("webgl");
-    return Boolean(gl);
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
   } catch {
     return false;
   }
 }
 
-function createCircuitTexture(): THREE.CanvasTexture {
+function createCeramicTileTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#0b192e";
+    ctx.fillStyle = "#fffbf2";
     ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = "rgba(56, 232, 255, 0.28)";
+    ctx.strokeStyle = "rgba(148, 122, 92, 0.14)";
     ctx.lineWidth = 2;
-    for (let i = 0; i < 16; i += 1) {
-      const x = (i * 47) % 256;
-      const y = (i * 73) % 256;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, y);
-      ctx.lineTo(256, y);
-      ctx.stroke();
-      ctx.fillStyle = "rgba(143, 123, 255, 0.35)";
-      ctx.fillRect(x - 3, y - 3, 6, 6);
-    }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  return tex;
-}
-
-function createDeckGridTexture(): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = "#061020";
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = "rgba(56, 232, 255, 0.16)";
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i <= 256; i += 32) {
+    for (let i = 0; i <= 256; i += 64) {
       ctx.beginPath();
       ctx.moveTo(i, 0);
       ctx.lineTo(i, 256);
@@ -87,54 +47,44 @@ function createDeckGridTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 4);
+  tex.repeat.set(5, 3);
   return tex;
 }
 
-interface PacketTrack {
-  mesh: THREE.Mesh;
-  curve: THREE.QuadraticBezierCurve3;
-  speed: number;
-  offset: number;
-}
-
-export class OrbitalRenderer3D implements RendererAdapter {
+export class DaylightRenderer3D implements RendererAdapter {
   public readonly mode = "3d" as const;
   private container: HTMLElement | null = null;
-  private labelOverlay: HTMLDivElement | null = null;
+  private overlay: HTMLDivElement | null = null;
   private callbacks: RendererCallbacks;
-  private state: HubRenderState | null = null;
+  private state: DioramaRenderState | null = null;
 
   private renderer: THREE.WebGLRenderer | null = null;
-  private composer: EffectComposer | null = null;
   private scene: THREE.Scene | null = null;
   private camera: THREE.PerspectiveCamera | null = null;
 
+  private trackGroup = new THREE.Group();
+  private slotsGroup = new THREE.Group();
   private dynamicGroup = new THREE.Group();
-  private packetGroup = new THREE.Group();
-  private starPoints: THREE.Points | null = null;
-  private circuitTex: THREE.CanvasTexture | null = null;
-  private orbitalRings: THREE.Mesh[] = [];
-  private sandboxShields: THREE.Mesh[] = [];
-  private crisisRings: THREE.Mesh[] = [];
   private pickables: THREE.Object3D[] = [];
-  private packets: PacketTrack[] = [];
-  private labelTargets: Array<{ el: HTMLDivElement; worldPos: THREE.Vector3 }> = [];
+  private padRings: THREE.Mesh[] = [];
+  private labelTargets: Array<{ el: HTMLDivElement; world: THREE.Vector3 }> = [];
+
+  private builtTrackShape: TrackShape | null = null;
+  private lastSlotsKey = "";
 
   private rafId = 0;
   private elapsed = 0;
   private lastTime = 0;
-  private yaw = 0.25;
-  private pitch = 0.34;
-  private radius = 12.2;
+  private yaw = 0.0;
+  private pitch = 0.78;
+  private radius = 11.4;
   private dragging = false;
   private moved = false;
-  private dragStartX = 0;
-  private dragStartY = 0;
+  private dragX = 0;
+  private dragY = 0;
 
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
-
   private boundDown: ((e: PointerEvent) => void) | null = null;
   private boundMove: ((e: PointerEvent) => void) | null = null;
   private boundUp: ((e: PointerEvent) => void) | null = null;
@@ -145,72 +95,65 @@ export class OrbitalRenderer3D implements RendererAdapter {
   }
 
   public async mount(container: HTMLElement): Promise<boolean> {
-    if (!isWebGLAvailable()) {
-      return false;
-    }
+    if (!isWebGLAvailable()) return false;
     this.container = container;
     container.replaceChildren();
     container.style.position = "relative";
 
     const width = Math.max(320, container.clientWidth);
-    const height = Math.max(300, container.clientHeight);
+    const height = Math.max(280, container.clientHeight);
 
     try {
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.05;
       container.appendChild(renderer.domElement);
       renderer.domElement.style.display = "block";
       renderer.domElement.style.width = "100%";
       renderer.domElement.style.height = "100%";
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(PALETTE.spaceVoid);
-      scene.fog = new THREE.FogExp2(PALETTE.spaceVoid, 0.028);
+      scene.background = new THREE.Color(DAYLIGHT.bgCream);
 
-      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 80);
       this.renderer = renderer;
       this.scene = scene;
       this.camera = camera;
       this.updateCamera();
 
-      // Lighting rig
-      scene.add(new THREE.AmbientLight(0x88c8ff, 0.65));
-      const keyLight = new THREE.DirectionalLight(0xcbeeff, 1.35);
-      keyLight.position.set(6, 11, 8);
-      scene.add(keyLight);
-      const rimLight = new THREE.PointLight(0x38e8ff, 2.2, 24);
-      rimLight.position.set(-7, 4, -5);
-      scene.add(rimLight);
-      const accentLight = new THREE.PointLight(0x8f7bff, 1.6, 22);
-      accentLight.position.set(7, -3, 6);
-      scene.add(accentLight);
+      // Warm morning studio lighting with soft daylight cast shadows
+      scene.add(new THREE.HemisphereLight(0xfffdf7, 0xd8c7af, 1.05));
+      const sun = new THREE.DirectionalLight(0xfff4e0, 1.35);
+      sun.position.set(7, 13, 6);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.near = 2;
+      sun.shadow.camera.far = 32;
+      sun.shadow.camera.left = -8.5;
+      sun.shadow.camera.right = 8.5;
+      sun.shadow.camera.top = 6;
+      sun.shadow.camera.bottom = -6;
+      sun.shadow.bias = -0.001;
+      scene.add(sun);
 
-      this.circuitTex = createCircuitTexture();
-      this.buildStaticStation(scene);
+      this.buildDioramaTable(scene);
+      scene.add(this.trackGroup);
+      scene.add(this.slotsGroup);
       scene.add(this.dynamicGroup);
-      scene.add(this.packetGroup);
 
-      const composer = new EffectComposer(renderer);
-      composer.addPass(new RenderPass(scene, camera));
-      const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 0.42, 0.55, 0.65);
-      composer.addPass(bloom);
-      this.composer = composer;
-
-      // Crisp HTML label overlay projected from 3D coordinates
       const overlay = document.createElement("div");
-      overlay.className = "overlay-labels-3d";
+      overlay.className = "diorama-overlay-3d";
       container.appendChild(overlay);
-      this.labelOverlay = overlay;
+      this.overlay = overlay;
 
       this.bindControls(renderer.domElement);
       this.lastTime = performance.now();
       this.startLoop();
-      if (this.state) {
-        this.rebuildDynamicScene(this.state);
-      }
+      if (this.state) this.syncScene(this.state);
       return true;
     } catch {
       this.dispose();
@@ -218,23 +161,20 @@ export class OrbitalRenderer3D implements RendererAdapter {
     }
   }
 
-  public update(state: HubRenderState): void {
+  public update(state: DioramaRenderState): void {
     this.state = state;
     if (this.scene) {
-      this.rebuildDynamicScene(state);
+      this.syncScene(state);
     }
   }
 
   public resize(): void {
-    if (!this.container || !this.renderer || !this.camera || !this.composer) {
-      return;
-    }
+    if (!this.container || !this.renderer || !this.camera) return;
     const width = Math.max(320, this.container.clientWidth);
-    const height = Math.max(300, this.container.clientHeight);
+    const height = Math.max(280, this.container.clientHeight);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
-    this.composer.setSize(width, height);
   }
 
   public dispose(): void {
@@ -250,307 +190,325 @@ export class OrbitalRenderer3D implements RendererAdapter {
       if (this.boundWheel) dom.removeEventListener("wheel", this.boundWheel);
       this.renderer.dispose();
     }
-    if (this.circuitTex) {
-      this.circuitTex.dispose();
-      this.circuitTex = null;
-    }
-    if (this.container) {
-      this.container.replaceChildren();
-    }
+    if (this.container) this.container.replaceChildren();
     this.renderer = null;
-    this.composer = null;
     this.scene = null;
     this.camera = null;
-    this.labelOverlay = null;
+    this.overlay = null;
     this.container = null;
   }
 
-  private buildStaticStation(scene: THREE.Scene): void {
-    this.orbitalRings = [];
-    const deckTex = createDeckGridTexture();
+  private toWorld(pt: { x: number; z: number }, y = 0): THREE.Vector3 {
+    return new THREE.Vector3(pt.x * 5.8, y, pt.z * 5.0);
+  }
 
-    // Base holographic command deck
-    const baseDisc = new THREE.Mesh(
-      new THREE.CylinderGeometry(6.8, 7.1, 0.16, 48),
-      new THREE.MeshStandardMaterial({
-        map: deckTex,
-        color: 0x163150,
-        metalness: 0.65,
-        roughness: 0.35,
-        transparent: true,
-        opacity: 0.85,
-      }),
+  private buildDioramaTable(scene: THREE.Scene): void {
+    const tileTex = createCeramicTileTexture();
+    // Main sculpted ceramic architectural table
+    const table = new THREE.Mesh(
+      new THREE.BoxGeometry(13.0, 0.5, 7.2),
+      new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.72, metalness: 0.04 }),
     );
-    baseDisc.position.y = -2.35;
-    scene.add(baseDisc);
+    table.position.y = -0.25;
+    table.receiveShadow = true;
+    scene.add(table);
 
-    // Three luminous stratum orbital rings (Top Governance, Mid Execution, Base Foundation)
-    const strataY: Array<{ y: number; r: number; col: number }> = [
-      { y: 2.35, r: 5.5, col: stratumColor("governance") },
-      { y: 0.15, r: 6.1, col: stratumColor("execution") },
-      { y: -1.65, r: 6.4, col: stratumColor("foundation") },
+    // Warm oak rim trim
+    const rim = new THREE.Mesh(
+      new THREE.BoxGeometry(13.5, 0.36, 7.7),
+      new THREE.MeshStandardMaterial({ color: DAYLIGHT.woodRim, roughness: 0.65 }),
+    );
+    rim.position.y = -0.35;
+    rim.receiveShadow = true;
+    scene.add(rim);
+
+    // Decorative miniature sage trees in table corners for warm architectural diorama charm
+    const corners: Array<[number, number]> = [
+      [-5.6, -2.8],
+      [-5.2, 2.7],
+      [5.6, -2.7],
+      [5.4, 2.8],
     ];
-    for (const s of strataY) {
+    for (const [cx, cz] of corners) {
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.1, 0.36, 8),
+        new THREE.MeshStandardMaterial({ color: 0x9c7450, roughness: 0.8 }),
+      );
+      trunk.position.set(cx, 0.18, cz);
+      trunk.castShadow = true;
+      scene.add(trunk);
+
+      const foliage = new THREE.Mesh(
+        new THREE.ConeGeometry(0.36, 0.88, 7),
+        new THREE.MeshStandardMaterial({ color: 0x4ca97c, roughness: 0.7 }),
+      );
+      foliage.position.set(cx, 0.72, cz);
+      foliage.castShadow = true;
+      scene.add(foliage);
+    }
+  }
+
+  private rebuildTrack(shape: TrackShape): void {
+    this.trackGroup.clear();
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 48; i += 1) {
+      pts.push(this.toWorld(sampleTrackPoint(shape, i / 48), 0.06));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+
+    // Recessed sandstone roadbed ribbon
+    const bed = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 64, 0.34, 8, false),
+      new THREE.MeshStandardMaterial({ color: DAYLIGHT.railBed, roughness: 0.85 }),
+    );
+    bed.scale.y = 0.22;
+    bed.receiveShadow = true;
+    this.trackGroup.add(bed);
+
+    // Steel center monorail
+    const rail = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 64, 0.07, 8, false),
+      new THREE.MeshStandardMaterial({ color: DAYLIGHT.railSteel, metalness: 0.55, roughness: 0.3 }),
+    );
+    rail.position.y = 0.07;
+    rail.castShadow = true;
+    this.trackGroup.add(rail);
+
+    // Intake & Delivery Miniature Portals
+    const startP = pts[0];
+    const endP = pts[pts.length - 1];
+    this.addMiniPortal(startP, DAYLIGHT.cobalt);
+    this.addMiniPortal(endP, DAYLIGHT.emerald);
+  }
+
+  private addMiniPortal(pos: THREE.Vector3, color: number): void {
+    const arch = new THREE.Mesh(
+      new THREE.BoxGeometry(0.75, 0.9, 1.15),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.38, metalness: 0.12 }),
+    );
+    arch.position.set(pos.x, 0.45, pos.z);
+    arch.castShadow = true;
+    arch.receiveShadow = true;
+    this.trackGroup.add(arch);
+
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(0.88, 0.16, 1.28),
+      new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.5 }),
+    );
+    roof.position.set(pos.x, 0.96, pos.z);
+    roof.castShadow = true;
+    this.trackGroup.add(roof);
+  }
+
+  private rebuildSlots(st: DioramaRenderState): void {
+    this.slotsGroup.clear();
+    this.padRings = [];
+    this.pickables = [];
+
+    for (const slot of st.runtime.slots) {
+      const pos = this.toWorld(sampleTrackPoint(st.stage.trackShape, slot.progress), 0);
+      const selected = st.selectedSlotId === slot.id;
+      this.addSlotDiorama(slot, pos, selected);
+    }
+  }
+
+  private addSlotDiorama(slot: TrackSlot, pos: THREE.Vector3, selected: boolean): void {
+    const meta = STATION_META[slot.stationKind];
+    if (!slot.built) {
+      // Sunlit amber construction pad
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.76, 0.82, 0.12, 24),
+        new THREE.MeshStandardMaterial({ color: 0xfef0c7, roughness: 0.7 }),
+      );
+      pad.position.set(pos.x, 0.06, pos.z);
+      pad.receiveShadow = true;
+      pad.userData = { pickKind: "slot", pickId: slot.id };
+      this.slotsGroup.add(pad);
+      this.pickables.push(pad);
+
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(s.r, 0.035, 12, 72),
-        new THREE.MeshBasicMaterial({ color: s.col, transparent: true, opacity: 0.42 }),
+        new THREE.TorusGeometry(0.74, 0.06, 10, 28),
+        new THREE.MeshStandardMaterial({ color: selected ? DAYLIGHT.inkDark : DAYLIGHT.amber, roughness: 0.4 }),
       );
       ring.rotation.x = Math.PI / 2;
-      ring.position.y = s.y;
-      scene.add(ring);
-      this.orbitalRings.push(ring);
+      ring.position.set(pos.x, 0.16, pos.z);
+      ring.userData = { pickKind: "slot", pickId: slot.id };
+      this.slotsGroup.add(ring);
+      this.padRings.push(ring);
+      this.pickables.push(ring);
+      return;
     }
 
-    // Starfield particles
-    const count = 240;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i += 1) {
-      const angle = (i * 2.39996) % (Math.PI * 2);
-      const dist = 10 + (i % 15) * 1.4;
-      positions[i * 3] = Math.cos(angle) * dist;
-      positions[i * 3 + 1] = ((i * 37) % 100) * 0.18 - 8.5;
-      positions[i * 3 + 2] = Math.sin(angle) * dist;
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    const starMat = new THREE.PointsMaterial({ color: 0x93d8ff, size: 0.09, transparent: true, opacity: 0.65 });
-    const stars = new THREE.Points(starGeo, starMat);
-    scene.add(stars);
-    this.starPoints = stars;
-  }
-
-  private nodePosition(node: HubNode): THREE.Vector3 {
-    let y = 0.15;
-    if (node.stratum === "governance") {
-      y = 2.35;
-    } else if (node.stratum === "foundation") {
-      y = -1.65;
-    }
-    return new THREE.Vector3(node.x * 5.2, y, node.y * 2.6);
-  }
-
-  private rebuildDynamicScene(st: HubRenderState): void {
-    this.dynamicGroup.clear();
-    this.packetGroup.clear();
-    this.pickables = [];
-    this.crisisRings = [];
-    this.sandboxShields = [];
-    this.packets = [];
-    this.labelTargets = [];
-    if (this.labelOverlay) {
-      this.labelOverlay.replaceChildren();
-    }
-
-    const posMap = new Map<string, THREE.Vector3>();
-    for (const node of st.topology.nodes) {
-      const pos = this.nodePosition(node);
-      posMap.set(node.id, pos);
-      this.addNodeMesh(node, pos, st);
-    }
-
-    for (const edge of st.topology.edges) {
-      const from = posMap.get(edge.from);
-      const to = posMap.get(edge.to);
-      if (!from || !to) {
-        continue;
-      }
-      this.addEdgeMesh(edge.id, edge.kind, from, to, Boolean(edge.crisisTarget && !edge.inspected), st);
-    }
-  }
-
-  private addNodeMesh(node: HubNode, pos: THREE.Vector3, st: HubRenderState): void {
-    const col = colorForNodeKind(node.kind);
-    const hasFault = Boolean(node.faultTag);
-    const selected = st.selectedNodeId === node.id;
-
-    let geo: THREE.BufferGeometry;
-    if (node.kind === "governance_gate" || node.kind === "eval_judge") {
-      geo = new THREE.OctahedronGeometry(0.56, 0);
-    } else if (node.kind === "memory_store" || node.kind === "rag_index") {
-      geo = new THREE.CylinderGeometry(0.46, 0.52, 0.82, 8);
-    } else if (node.kind === "llm_core") {
-      geo = new THREE.BoxGeometry(0.86, 0.72, 0.86);
-    } else if (node.kind === "signal_twin") {
-      geo = new THREE.IcosahedronGeometry(0.54, 1);
-    } else {
-      geo = new THREE.CylinderGeometry(0.54, 0.62, 0.52, 8);
-    }
-
-    const mat = new THREE.MeshStandardMaterial({
-      map: this.circuitTex,
-      color: hasFault ? PALETTE.crimsonFault : col,
-      emissive: hasFault ? PALETTE.crimsonFault : col,
-      emissiveIntensity: selected ? 0.85 : 0.36,
-      metalness: 0.58,
-      roughness: 0.28,
-    });
-
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.copy(pos);
-    mesh.userData = { pickKind: "node", pickId: node.id };
-    this.dynamicGroup.add(mesh);
-    this.pickables.push(mesh);
-
-    // Pedestal ring
-    const baseRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.68, 0.035, 10, 24),
-      new THREE.MeshBasicMaterial({ color: selected ? 0xffffff : col, transparent: true, opacity: selected ? 0.95 : 0.5 }),
+    // Built sculptural miniature station building straddling the track!
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.84, 0.92, 0.18, 8),
+      new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.55 }),
     );
-    baseRing.rotation.x = Math.PI / 2;
-    baseRing.position.set(pos.x, pos.y - 0.38, pos.z);
-    this.dynamicGroup.add(baseRing);
+    base.position.set(pos.x, 0.09, pos.z);
+    base.receiveShadow = true;
+    base.userData = { pickKind: "slot", pickId: slot.id };
+    this.slotsGroup.add(base);
+    this.pickables.push(base);
 
-    // Rotating Zero-Trust Sandbox hexagonal shield dome
-    if (node.sandboxed) {
-      const shield = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.92, 0),
-        new THREE.MeshBasicMaterial({
-          color: PALETTE.emeraldGov,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.58,
-        }),
-      );
-      shield.position.copy(pos);
-      this.dynamicGroup.add(shield);
-      this.sandboxShields.push(shield);
+    // Side pillars + overhead bridge roof so capsules roll right THROUGH the station!
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: meta.colorNum,
+      roughness: 0.35,
+      metalness: 0.15,
+    });
+    for (const side of [-0.62, 0.62]) {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.15, 0.32), bodyMat);
+      pillar.position.set(pos.x, 0.65, pos.z + side);
+      pillar.castShadow = true;
+      pillar.userData = { pickKind: "slot", pickId: slot.id };
+      this.slotsGroup.add(pillar);
+      this.pickables.push(pillar);
     }
 
-    // Pulsing crisis reticle
-    if ((node.crisisTarget && !node.inspected) || hasFault) {
-      const alertRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.95, 0.05, 10, 32),
-        new THREE.MeshBasicMaterial({
-          color: hasFault ? PALETTE.crimsonFault : PALETTE.amberWarn,
-          transparent: true,
-          opacity: 0.9,
-        }),
-      );
-      alertRing.rotation.x = Math.PI / 2;
-      alertRing.position.copy(pos);
-      this.dynamicGroup.add(alertRing);
-      this.crisisRings.push(alertRing);
-    }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.28, 1.65), bodyMat);
+    roof.position.set(pos.x, 1.32, pos.z);
+    roof.castShadow = true;
+    roof.userData = { pickKind: "slot", pickId: slot.id };
+    this.slotsGroup.add(roof);
+    this.pickables.push(roof);
 
-    // Projected crisp bilingual label
-    if (this.labelOverlay) {
-      const tag = document.createElement("div");
-      tag.className = `label-3d${selected ? " is-selected" : ""}${hasFault ? " is-fault" : ""}`;
-      tag.textContent = `${t(node.label, st.lang)} [L${node.authorityTier}]`;
-      this.labelOverlay.appendChild(tag);
-      this.labelTargets.push({
-        el: tag,
-        worldPos: new THREE.Vector3(pos.x, pos.y + 0.85, pos.z),
-      });
+    // Signature architectural topper (Dome / Beacon / Red Shunt Lever / Shield Spire)
+    let topperGeo: THREE.BufferGeometry = new THREE.OctahedronGeometry(0.28, 0);
+    if (slot.stationKind === "judge_observatory" || slot.stationKind === "memory_vault") {
+      topperGeo = new THREE.SphereGeometry(0.32, 16, 12);
+    } else if (slot.stationKind === "shunt_lever") {
+      topperGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.72, 10);
     }
-  }
-
-  private addEdgeMesh(
-    edgeId: string,
-    kind: HubRenderState["topology"]["edges"][number]["kind"],
-    from: THREE.Vector3,
-    to: THREE.Vector3,
-    uninspectedCrisis: boolean,
-    st: HubRenderState,
-  ): void {
-    const col = colorForEdgeKind(kind);
-    const selected = st.selectedEdgeId === edgeId;
-    const mid = from.clone().add(to).multiplyScalar(0.5);
-    mid.y += 0.55;
-
-    const curve = new THREE.QuadraticBezierCurve3(from, mid, to);
-    let tubeRadius = 0.042;
-    if (selected) {
-      tubeRadius = 0.068;
-    } else if (kind === "unbounded_link") {
-      tubeRadius = 0.058;
-    }
-    const tube = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 24, tubeRadius, 8, false),
+    const topper = new THREE.Mesh(
+      topperGeo,
       new THREE.MeshStandardMaterial({
-        color: selected ? 0xffffff : col,
-        emissive: col,
-        emissiveIntensity: selected ? 0.95 : 0.45,
+        color: selected ? 0x111827 : 0xfffaf0,
         roughness: 0.3,
-        metalness: 0.4,
+        metalness: 0.25,
       }),
     );
-    tube.userData = { pickKind: "edge", pickId: edgeId };
-    this.dynamicGroup.add(tube);
-    this.pickables.push(tube);
+    topper.position.set(pos.x, 1.72, pos.z);
+    topper.castShadow = true;
+    topper.userData = { pickKind: "slot", pickId: slot.id };
+    this.slotsGroup.add(topper);
+    this.pickables.push(topper);
+  }
 
-    // Interactive midpoint beacon
-    const beaconPos = curve.getPoint(0.5);
-    const beacon = new THREE.Mesh(
-      new THREE.SphereGeometry(uninspectedCrisis ? 0.22 : 0.14, 12, 12),
-      new THREE.MeshBasicMaterial({
-        color: uninspectedCrisis ? PALETTE.amberWarn : col,
-      }),
-    );
-    beacon.position.copy(beaconPos);
-    beacon.userData = { pickKind: "edge", pickId: edgeId };
-    this.dynamicGroup.add(beacon);
-    this.pickables.push(beacon);
+  private syncScene(st: DioramaRenderState): void {
+    if (this.builtTrackShape !== st.stage.trackShape) {
+      this.builtTrackShape = st.stage.trackShape;
+      this.rebuildTrack(st.stage.trackShape);
+    }
 
-    // Animated telemetry packet
-    const pkt = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0xffffff }),
-    );
-    this.packetGroup.add(pkt);
-    this.packets.push({
-      mesh: pkt,
-      curve,
-      speed: st.simulating ? 0.95 : 0.32,
-      offset: (edgeId.charCodeAt(edgeId.length - 1) * 0.23) % 1,
-    });
+    const slotsKey = `${st.stage.id}|${st.selectedSlotId}|${st.runtime.slots.map((s) => `${s.id}:${s.built ? 1 : 0}`).join(",")}`;
+    if (slotsKey !== this.lastSlotsKey) {
+      this.lastSlotsKey = slotsKey;
+      this.rebuildSlots(st);
+    }
+
+    // Update dynamic capsules, particles & crisp HTML labels
+    this.dynamicGroup.clear();
+    this.labelTargets = [];
+    if (this.overlay) this.overlay.replaceChildren();
+
+    // Remove previous capsule pickables while keeping slot pickables
+    this.pickables = this.pickables.filter((o) => (o.userData as { pickKind?: string }).pickKind === "slot");
+
+    // Slot labels
+    for (const slot of st.runtime.slots) {
+      const pos = this.toWorld(sampleTrackPoint(st.stage.trackShape, slot.progress), slot.built ? 2.15 : 0.75);
+      if (this.overlay) {
+        const el = document.createElement("div");
+        el.className = `diorama-tag ${slot.built ? "is-built" : "is-pad"}`;
+        el.textContent = slot.built ? `✓ ${t(slot.label, st.lang)}` : `+ ${t(slot.label, st.lang)}`;
+        this.overlay.appendChild(el);
+        this.labelTargets.push({ el, world: pos });
+      }
+    }
+
+    // Live moving & crashed Request Capsules
+    for (const cap of st.runtime.capsules) {
+      const pos = this.toWorld(sampleTrackPoint(st.stage.trackShape, cap.progress), 0.36);
+      const bob = cap.status === "moving" ? Math.sin(this.elapsed * 9 + cap.spawnTick) * 0.06 : 0;
+      pos.y += bob;
+      const col = cap.status === "crashed" ? DAYLIGHT.coral : threatColorNum(cap.threat);
+
+      const mesh = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.2, 0.32, 8, 14),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.3, metalness: 0.12 }),
+      );
+      mesh.rotation.z = Math.PI / 2;
+      mesh.position.copy(pos);
+      mesh.castShadow = true;
+      mesh.userData = { pickKind: "capsule", pickId: cap.id };
+      this.dynamicGroup.add(mesh);
+      this.pickables.push(mesh);
+
+      if (cap.threat !== "normal" || cap.status === "crashed") {
+        if (this.overlay) {
+          const el = document.createElement("div");
+          el.className = `diorama-bubble ${cap.status === "crashed" ? "is-crash" : ""}`;
+          el.textContent =
+            cap.status === "crashed"
+              ? `🔍 ${t(cap.label, st.lang)}`
+              : t(cap.label, st.lang);
+          this.overlay.appendChild(el);
+          this.labelTargets.push({ el, world: new THREE.Vector3(pos.x, pos.y + 0.65, pos.z) });
+        }
+      }
+    }
+
+    // Particle rings / smoke puffs
+    for (const p of st.runtime.particles) {
+      const pos = this.toWorld(sampleTrackPoint(st.stage.trackShape, p.progress), 0.5 + (1 - p.life) * 0.9);
+      let pCol = DAYLIGHT.emerald;
+      if (p.kind === "smoke") pCol = DAYLIGHT.smoke;
+      else if (p.kind === "shield") pCol = DAYLIGHT.cobalt;
+      const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18 + (1 - p.life) * 0.25, 10, 10),
+        new THREE.MeshBasicMaterial({ color: pCol, transparent: true, opacity: p.life * 0.75 }),
+      );
+      sphere.position.copy(pos);
+      this.dynamicGroup.add(sphere);
+    }
   }
 
   private updateCamera(): void {
-    if (!this.camera) {
-      return;
-    }
+    if (!this.camera) return;
     const x = Math.sin(this.yaw) * Math.cos(this.pitch) * this.radius;
-    const y = Math.sin(this.pitch) * this.radius + 0.35;
+    const y = Math.sin(this.pitch) * this.radius;
     const z = Math.cos(this.yaw) * Math.cos(this.pitch) * this.radius;
     this.camera.position.set(x, y, z);
-    this.camera.lookAt(0, 0.25, 0);
+    this.camera.lookAt(0, 0.2, 0);
   }
 
   private bindControls(dom: HTMLCanvasElement): void {
     this.boundDown = (e: PointerEvent) => {
       this.dragging = true;
       this.moved = false;
-      this.dragStartX = e.clientX;
-      this.dragStartY = e.clientY;
+      this.dragX = e.clientX;
+      this.dragY = e.clientY;
     };
     this.boundMove = (e: PointerEvent) => {
-      if (!this.dragging) {
-        return;
-      }
-      const dx = e.clientX - this.dragStartX;
-      const dy = e.clientY - this.dragStartY;
-      if (Math.hypot(dx, dy) > 4) {
-        this.moved = true;
-      }
-      this.dragStartX = e.clientX;
-      this.dragStartY = e.clientY;
-      this.yaw -= dx * 0.007;
-      this.pitch = Math.max(-0.45, Math.min(1.15, this.pitch + dy * 0.006));
+      if (!this.dragging) return;
+      const dx = e.clientX - this.dragX;
+      const dy = e.clientY - this.dragY;
+      if (Math.hypot(dx, dy) > 4) this.moved = true;
+      this.dragX = e.clientX;
+      this.dragY = e.clientY;
+      this.yaw = Math.max(-0.95, Math.min(0.95, this.yaw - dx * 0.006));
+      this.pitch = Math.max(0.38, Math.min(1.22, this.pitch + dy * 0.005));
       this.updateCamera();
     };
     this.boundUp = (e: PointerEvent) => {
-      if (this.dragging && !this.moved) {
-        this.pickAt(e);
-      }
+      if (this.dragging && !this.moved) this.pickAt(e);
       this.dragging = false;
     };
     this.boundWheel = (e: WheelEvent) => {
       e.preventDefault();
-      this.radius = Math.max(6.8, Math.min(20, this.radius + e.deltaY * 0.008));
+      this.radius = Math.max(7.2, Math.min(17, this.radius + e.deltaY * 0.008));
       this.updateCamera();
     };
-
     dom.addEventListener("pointerdown", this.boundDown);
     window.addEventListener("pointermove", this.boundMove);
     window.addEventListener("pointerup", this.boundUp);
@@ -558,9 +516,7 @@ export class OrbitalRenderer3D implements RendererAdapter {
   }
 
   private pickAt(e: PointerEvent): void {
-    if (!this.renderer || !this.camera) {
-      return;
-    }
+    if (!this.renderer || !this.camera) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -571,10 +527,10 @@ export class OrbitalRenderer3D implements RendererAdapter {
       return;
     }
     const data = hits[0].object.userData as { pickKind?: string; pickId?: string };
-    if (data.pickKind === "node" && data.pickId) {
-      this.callbacks.onSelectNode(data.pickId);
-    } else if (data.pickKind === "edge" && data.pickId) {
-      this.callbacks.onSelectEdge(data.pickId);
+    if (data.pickKind === "capsule" && data.pickId) {
+      this.callbacks.onSelectCapsule(data.pickId);
+    } else if (data.pickKind === "slot" && data.pickId) {
+      this.callbacks.onSelectSlot(data.pickId);
     }
   }
 
@@ -584,43 +540,27 @@ export class OrbitalRenderer3D implements RendererAdapter {
       this.lastTime = now;
       this.elapsed += dt;
 
-      if (this.starPoints) {
-        this.starPoints.rotation.y += dt * 0.015;
-      }
-      for (let i = 0; i < this.orbitalRings.length; i += 1) {
-        this.orbitalRings[i].rotation.z += dt * (i % 2 === 0 ? 0.06 : -0.05);
-      }
-      for (const s of this.sandboxShields) {
-        s.rotation.y += dt * 0.5;
-        s.rotation.x += dt * 0.25;
-      }
-      for (const r of this.crisisRings) {
-        const sc = 1 + Math.sin(this.elapsed * 5.2) * 0.16;
-        r.scale.set(sc, sc, 1);
-      }
-      for (const p of this.packets) {
-        const u = (this.elapsed * p.speed + p.offset) % 1;
-        p.mesh.position.copy(p.curve.getPoint(u));
+      for (const ring of this.padRings) {
+        const sc = 1 + Math.sin(this.elapsed * 4.5) * 0.09;
+        ring.scale.set(sc, sc, 1);
       }
 
-      if (this.composer) {
-        this.composer.render();
+      if (this.renderer && this.scene && this.camera) {
+        this.renderer.render(this.scene, this.camera);
+        this.projectLabels();
       }
-      this.projectLabels();
       this.rafId = requestAnimationFrame(frame);
     };
     this.rafId = requestAnimationFrame(frame);
   }
 
   private projectLabels(): void {
-    if (!this.camera || !this.renderer) {
-      return;
-    }
+    if (!this.camera || !this.renderer) return;
     const w = this.renderer.domElement.clientWidth;
     const h = this.renderer.domElement.clientHeight;
     const proj = new THREE.Vector3();
     for (const item of this.labelTargets) {
-      proj.copy(item.worldPos).project(this.camera);
+      proj.copy(item.world).project(this.camera);
       if (proj.z > 1) {
         item.el.style.display = "none";
       } else {

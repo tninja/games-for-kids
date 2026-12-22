@@ -1,85 +1,66 @@
-// Core TypeScript types for AgentOps Command (3-book AI Agents, Evals & ARE simulation).
+// Core TypeScript types for AgentOps Diorama V2:
+// Bright sunlit miniature pipeline tower-defense x Trace Forensics x Live Code Patching
+// covering 100% of all 3 AI Agents books (39 chapters, 552 sections, 140 figures).
 
 export type Lang = "zh" | "en";
 export type ViewMode = "2d" | "3d";
 export type BookId = "b1" | "b2" | "b3";
-export type TierId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-export type Stratum = "governance" | "execution" | "foundation";
+export type ActId = 1 | 2 | 3 | 4 | 5;
 
 export interface BilingualText {
   zh: string;
   en: string;
 }
 
-export type NodeKind =
-  | "llm_core"
-  | "agent_fsm"
-  | "mcp_tool"
-  | "sandbox"
-  | "memory_store"
-  | "rag_index"
-  | "eval_judge"
-  | "governance_gate"
-  | "signal_twin";
+export type StationKind =
+  | "fsm_gate"
+  | "trace_scanner"
+  | "signal_tower"
+  | "hitl_bridge"
+  | "rubric_desk"
+  | "pydantic_booth"
+  | "judge_observatory"
+  | "rag_library"
+  | "grpo_forge"
+  | "memory_vault"
+  | "cascade_switch"
+  | "flywheel_hub"
+  | "shunt_lever"
+  | "zero_trust_fort";
 
-export type EdgeKind =
-  | "control_flow"
-  | "tool_call"
-  | "retrieval_mem"
-  | "telemetry_eval"
-  | "policy_guard"
-  | "unbounded_link";
-
-export type FaultTag =
-  | "stateless_loop"
-  | "three_gulfs"
-  | "noisy_telemetry"
-  | "unbounded_autonomy"
-  | "open_coding_gap"
-  | "kappa_mismatch"
+export type CapsuleThreat =
+  | "normal"
+  | "loop_trap"
+  | "missing_field"
+  | "noisy_alert"
+  | "side_effect"
+  | "rubric_dispute"
   | "brittle_json"
-  | "judge_bias"
-  | "multiturn_drift"
-  | "chunk_bleed"
-  | "tool_arg_error"
+  | "judge_false_pos"
+  | "rag_bleed"
+  | "tool_bad_arg"
+  | "compute_heavy"
   | "memory_poison"
-  | "cold_start"
+  | "stale_cache"
   | "judge_drift"
-  | "cache_stale"
-  | "cascade_uncalibrated"
-  | "hallucination_amp"
-  | "sycophancy"
+  | "chaos_cascade"
   | "sandbox_escape"
-  | "prompt_injection";
+  | "prompt_injection"
+  | "agent_conflict";
 
-export type ControlModuleKind =
-  | "fsm_state_guard"
-  | "three_gulfs_trace"
-  | "semantic_signal_plane"
-  | "hitl_interrupt"
-  | "pydantic_mcp_contract"
-  | "llm_judge_calibrator"
-  | "rag_chunk_tuner"
-  | "tool_4stage_heatmap"
-  | "ab_mcts_posttrain"
-  | "quantized_cascade"
-  | "memory_hygiene_vault"
-  | "ci_drift_flywheel"
-  | "ace_chaos_probe"
-  | "emergency_shunt"
-  | "digital_twin_sim"
-  | "zero_trust_sandbox"
-  | "owasp_compass_shield"
-  | "are_multiagent_mesh";
+export type TrackShape =
+  | "s_curve"
+  | "loop_branch"
+  | "dual_rail"
+  | "orbital_ring"
+  | "fortress_hub";
 
-export type UnlockedTab =
-  | "workbench"
-  | "modules"
-  | "eval_lab"
+export type TuningKind =
+  | "kappa"
+  | "judge"
   | "rag_tools"
-  | "physics"
-  | "are_gov"
-  | "figures";
+  | "cache_cascade"
+  | "shunt_are";
 
 export type AreSpecialistId =
   | "observability"
@@ -92,246 +73,165 @@ export type AreSpecialistId =
   | "business_impact"
   | "learning";
 
-export type ReasoningPattern =
-  | "single_shot"
-  | "cot_react"
-  | "tot_mcts"
-  | "supervisor_swarm";
-
-export type AreReasoningMode =
-  | "detect_confirm_act"
-  | "simulate_compare_commit"
-  | "hypothesize_test_update"
-  | "predict_preempt_verify"
-  | "negotiate_yield_act";
-
-export type AuthorityLevel =
-  | "L1_shadow"
-  | "L2_approval"
-  | "L3_bounded_auto"
-  | "L4_unbounded";
-
-export type CoordinationMode =
-  | "uncoordinated"
-  | "delegation"
-  | "consensus_veto";
-
-export interface HubNode {
-  id: string;
-  label: BilingualText;
-  kind: NodeKind;
-  stratum: Stratum;
-  x: number; // -1..1
-  y: number; // -1..1
-  sandboxed: boolean;
-  contractValidated: boolean;
-  memoryHygiene: boolean;
-  cacheOptimized: boolean;
-  calibrated: boolean;
-  authorityTier: 0 | 1 | 2 | 3;
-  faultTag?: FaultTag;
-  crisisTarget?: boolean;
-  inspected?: boolean;
+export interface CodeBlueprint {
+  language: "python" | "yaml" | "json";
+  filename: string;
+  title: BilingualText;
+  brokenCode: string;
+  patchedCode: string;
+  explanation: BilingualText;
 }
 
-export interface HubEdge {
+export interface TrackSlot {
   id: string;
-  from: string;
-  to: string;
-  kind: EdgeKind;
+  progress: number; // 0.18..0.84 along the diorama track
+  stationKind: StationKind;
   label: BilingualText;
-  guarded: boolean;
-  retryBudget: number;
-  crisisTarget?: boolean;
-  inspected?: boolean;
+  handlesThreats: CapsuleThreat[];
+  built: boolean;
+  tuningKind?: TuningKind;
+  code: CodeBlueprint;
 }
 
-export interface EvalLabConfig {
-  openCodingDone: boolean;
-  axialTaxonomyMapped: boolean;
-  // Confusion matrix [bothPass, aOnly, bOnly, bothFail] for Cohen's Kappa
+export interface TraceChoice {
+  id: string;
+  label: BilingualText;
+  feedback: BilingualText;
+}
+
+export interface TraceCase {
+  id: string;
+  capsuleLabel: BilingualText;
+  threat: CapsuleThreat;
+  inputSnippet: string;
+  brokenOutputSnippet: string;
+  correctTagId: string;
+  choices: TraceChoice[];
+  bookRef: string;
+}
+
+export interface StageTuning {
   annotatorMatrix: [number, number, number, number];
   rubricAligned: boolean;
-  judgeTpr: number; // 0.50..0.99
-  judgeTnr: number; // 0.50..0.99
-  observedPassRate: number; // 0.10..0.95
-  samplingStrategy: "random" | "uncertainty" | "failure_driven";
-  reviewUiTier: "spreadsheet" | "custom_ui" | "evalgen_docwrangler";
-}
-
-export interface RagToolLabConfig {
-  chunkSize: number; // 128..1024
-  chunkOverlap: number; // 0..256
+  judgeTpr: number;
+  judgeTnr: number;
+  observedPassRate: number;
+  chunkSize: number;
+  chunkOverlap: number;
   retrievalMode: "bm25" | "dense" | "hybrid";
-  // Stage 1 Selection, Stage 2 Arg Gen, Stage 3 Execution, Stage 4 Output Handling
-  toolStageHardening: [boolean, boolean, boolean, boolean];
-  syntheticHardFilter: boolean;
-}
-
-export interface PhysicsLabConfig {
-  reasoningPattern: ReasoningPattern;
-  modelTier: "frontier_only" | "quantized_open" | "model_cascade";
-  cascadeConfidenceThreshold: number; // 0.40..0.95
-  semanticCacheTau: number; // 0.55..0.98
-  kvCachePrefixPinned: boolean;
-  streamingFallbackEnabled: boolean;
-  postTrainingMethod: "none" | "dpo" | "grpo_gspo";
-}
-
-export interface AreGovLabConfig {
-  areReasoningMode: AreReasoningMode;
-  authorityLevel: AuthorityLevel;
-  shuntThreshold: number; // 0.10..0.90
-  aceBlastCap: number; // 5..100
-  coordinationMode: CoordinationMode;
+  toolStages: [boolean, boolean, boolean, boolean];
+  semanticCacheTau: number;
+  cascadeThreshold: number;
+  kvCachePinned: boolean;
+  shuntPulled: boolean;
+  shuntThreshold: number;
+  aceBlastCap: number;
+  owaspCap: number;
+  authorityLevel: "L1_shadow" | "L2_approval" | "L3_bounded_auto" | "L4_unbounded";
+  coordinationMode: "uncoordinated" | "delegation" | "consensus_veto";
   activeAreAgents: AreSpecialistId[];
-  owaspScannerCap: number; // 0..100
   digitalTwinVerified: boolean;
 }
 
-export interface HubTopology {
-  nodes: HubNode[];
-  edges: HubEdge[];
-  enabledModules: ControlModuleKind[];
-  evalLab: EvalLabConfig;
-  ragToolLab: RagToolLabConfig;
-  physicsLab: PhysicsLabConfig;
-  areGovLab: AreGovLabConfig;
-}
-
-export interface HubMetrics {
-  accuracy: number; // 0..100 True Success Rate & task quality
-  resilience: number; // 0..100 Resilience & Agentic SLO
-  latency: number; // 0..100 Latency & throughput efficiency
-  cost: number; // 0..100 Compute & token cost efficiency
-  security: number; // 0..100 Zero-trust containment & threat defense
-  trust: number; // 0..100 Human trust, calibration & override governance
-}
-
-export interface EvalAnalytics {
-  percentAgreement: number; // 0..1
-  cohensKappa: number; // -1..1
-  trueSuccessRate: number; // 0..1 Rogan-Gladen corrected estimate
-  ciLow: number; // 0..1 Bootstrap 95% CI lower bound
-  ciHigh: number; // 0..1 Bootstrap 95% CI upper bound
-  ragPrecisionAtK: number; // 0..1
-  ragRecallAtK: number; // 0..1
-  ragMrr: number; // 0..1
-  ragNdcgAtK: number; // 0..1
-  // 4x4 Transition Failure Heatmap (rows/cols: Select, Args, Exec, Output)
-  transitionHeatmap: number[][];
-  costMultiplier: number; // 1.0..12.0x
-  cacheHitRate: number; // 0..1
-  cacheStaleRate: number; // 0..1
-  overrideRate: number; // 0..1
-  activeFaultCount: number;
-  unboundedEdgeCount: number;
-  uninspectedCrisisCount: number;
-}
-
-export type WaveKind =
-  | "user_traffic"
-  | "intent_shift"
-  | "rag_retrieval_storm"
-  | "tool_schema_fuzz"
-  | "judge_drift_wave"
-  | "cost_spike"
-  | "ace_chaos_fault"
-  | "memory_poison_attack"
-  | "indirect_injection"
-  | "multiagent_conflict";
-
-export interface StressWave {
-  id: string;
-  kind: WaveKind;
-  label: BilingualText;
-  description: BilingualText;
-  intensity: number; // 1..10
-  requiredModules?: ControlModuleKind[];
-}
-
-export interface WaveOutcome {
-  waveId: string;
-  label: BilingualText;
-  survived: boolean;
-  score: number; // 0..100
-  reason: BilingualText;
-  mitigatedBy: string[];
-}
-
-export interface ScenarioGoal {
-  requireAllInspected?: boolean;
-  requiredModules?: ControlModuleKind[];
-  forbidUnboundedLinks?: boolean;
-  requireAllFaultsCleared?: boolean;
+export interface StageGoal {
+  requiredSlotIds: string[];
+  requiredTraceIds: string[];
   minKappa?: number;
-  minTrueSuccessRate?: number;
-  maxJudgeBias?: number;
+  minJudgeTpr?: number;
+  minJudgeTnr?: number;
   minNdcg?: number;
   minHardenedToolStages?: number;
-  requireOpenAxialCoding?: boolean;
-  requireReviewUiTier?: "custom_ui" | "evalgen_docwrangler";
-  requireSampling?: "uncertainty" | "failure_driven";
-  requireReasoningPattern?: ReasoningPattern[];
-  requireModelTier?: Array<"quantized_open" | "model_cascade">;
-  requirePostTraining?: Array<"dpo" | "grpo_gspo">;
-  requireKvCache?: boolean;
-  requireStreamingFallback?: boolean;
   semanticCacheTauRange?: [number, number];
   cascadeThresholdRange?: [number, number];
-  requireAreReasoningMode?: AreReasoningMode[];
-  forbidAuthorityLevel?: AuthorityLevel[];
+  requireKvCache?: boolean;
   maxShuntThreshold?: number;
   maxAceBlastCap?: number;
+  forbidL4Authority?: boolean;
   requireDigitalTwin?: boolean;
-  requireCoordination?: CoordinationMode[];
+  minOwaspCap?: number;
+  requireConsensusVeto?: boolean;
   minAreAgents?: number;
-  minOwaspScannerCap?: number;
-  minMetrics: Partial<HubMetrics>;
+  targetCleanDeliveries: number;
 }
 
-export interface ScenarioDefinition {
+export interface StageDefinition {
   id: string;
-  tier: TierId;
+  act: ActId;
   code: string;
   books: BookId[];
   chapterRefs: string;
   title: BilingualText;
   subtitle: BilingualText;
-  caseBrief: BilingualText;
-  unlockedTabs: UnlockedTab[];
-  availableModules: ControlModuleKind[];
-  initialHub: HubTopology;
-  stressWaves: StressWave[];
-  goal: ScenarioGoal;
-  debtRisk: {
-    id: string;
-    label: BilingualText;
-    penalty: number;
-  };
+  brief: BilingualText;
+  trackShape: TrackShape;
+  slots: TrackSlot[];
+  traceCases: TraceCase[];
+  initialTuning: StageTuning;
+  goal: StageGoal;
   seed: number;
 }
 
-export interface SimulationReport {
-  scenarioId: string;
-  seed: number;
-  beforeMetrics: HubMetrics;
-  afterMetrics: HubMetrics;
-  analytics: EvalAnalytics;
-  waves: WaveOutcome[];
-  passed: boolean;
-  mastery: boolean;
-  debtPenaltyApplied: number;
-  debtCreated: number;
-  summary: BilingualText;
+export type CapsuleStatus = "moving" | "passed" | "crashed" | "blocked";
+
+export interface LiveCapsule {
+  id: string;
+  progress: number; // 0..1
+  speed: number;
+  threat: CapsuleThreat;
+  label: BilingualText;
+  traceCaseId: string;
+  status: CapsuleStatus;
+  crashedAtSlotId?: string;
+  ageAfterEnd: number; // seconds after reaching end/crash for fade-out
+  spawnTick: number;
 }
 
-export interface CoachFocus {
-  tab: UnlockedTab;
-  nodeId?: string;
-  edgeId?: string;
-  moduleKind?: ControlModuleKind;
-  controlHint?: string;
+export interface LiveParticle {
+  id: string;
+  progress: number;
+  kind: "spark" | "smoke" | "shield";
+  life: number; // 0..1
+}
+
+export interface StageRuntime {
+  stageId: string;
+  slots: TrackSlot[];
+  tuning: StageTuning;
+  stampedTraceIds: string[];
+  capsules: LiveCapsule[];
+  particles: LiveParticle[];
+  deliveredCount: number;
+  blockedCount: number;
+  crashedCount: number;
+  cleanStreak: number;
+  paused: boolean;
+  speedMultiplier: 1 | 2;
+  elapsedSec: number;
+  spawnAccumulator: number;
+  spawnCounter: number;
+  prngSeed: number;
+  mastered: boolean;
+}
+
+export interface StageAnalytics {
+  percentAgreement: number;
+  cohensKappa: number;
+  trueSuccessRate: number;
+  ciLow: number;
+  ciHigh: number;
+  ragPrecisionAtK: number;
+  ragRecallAtK: number;
+  ragMrr: number;
+  ragNdcgAtK: number;
+  transitionHeatmap: number[][];
+  cacheHitRate: number;
+  cacheStaleRate: number;
+  overrideRate: number;
+  costMultiplier: number;
+  accuracyScore: number;
+  safetyScore: number;
+  latencyScore: number;
+  costScore: number;
 }
 
 export interface CoachStep {
@@ -339,7 +239,8 @@ export interface CoachStep {
   done: boolean;
   action: BilingualText;
   reason: BilingualText;
-  focus?: CoachFocus;
+  focusKind: "slot" | "trace" | "tuning" | "watch";
+  focusId?: string;
 }
 
 export interface CoachGuide {
@@ -347,7 +248,7 @@ export interface CoachGuide {
   totalCount: number;
   steps: CoachStep[];
   nextStep: CoachStep | null;
-  readyToSimulate: boolean;
+  readyForMastery: boolean;
 }
 
 export interface CatalogBook {
@@ -410,33 +311,28 @@ export interface CatalogData {
   figures: CatalogFigure[];
 }
 
-export interface ScenarioProgress {
-  passed: boolean;
+export interface StageProgress {
   mastered: boolean;
-  bestScore: number;
-  committedAt: number;
-  debtAmount: number;
+  bestStreak: number;
+  completedAt: number;
 }
 
 export interface SaveState {
   version: number;
   lang: Lang;
   viewMode: ViewMode;
-  activeScenarioId: string;
+  activeStageId: string;
   musicVolume: number;
   sfxVolume: number;
   muted: boolean;
-  progress: Record<string, ScenarioProgress>;
-  hubMetrics: HubMetrics;
+  progress: Record<string, StageProgress>;
 }
 
-export interface HubRenderState {
+export interface DioramaRenderState {
   lang: Lang;
-  topology: HubTopology;
-  metrics: HubMetrics;
-  analytics: EvalAnalytics;
-  selectedNodeId: string | null;
-  selectedEdgeId: string | null;
-  simulating: boolean;
-  lastReport: SimulationReport | null;
+  stage: StageDefinition;
+  runtime: StageRuntime;
+  analytics: StageAnalytics;
+  selectedSlotId: string | null;
+  selectedCapsuleId: string | null;
 }

@@ -1,5 +1,5 @@
 const prefix = `agent_command:${self.registration.scope}:`;
-const cacheName = `${prefix}26e1a436dbd9f4a4`;
+const cacheName = `${prefix}d66589ce0ca23bcd`;
 const assetFiles = JSON.parse("[\"index.html\",\"style.css\",\"catalog.json\",\"app.js\"]");
 
 self.addEventListener("install", (event) => {

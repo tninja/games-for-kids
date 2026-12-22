@@ -146,61 +146,63 @@ function polishZhTerms(zh, en) {
   return s;
 }
 
-// Exact scenario mapping across all 3 books (39 chapters + Preface/Afterword -> S01..S28).
+// Exact scenario mapping across all 3 books (39 chapters + Preface/Afterword -> M01..M14).
 function scenarioFor(bookId, chapterNum, isAfterword) {
   if (bookId === "b1") {
     const map = {
-      1: "S01",
-      2: "S04",
-      3: "S13",
-      4: "S14",
-      5: "S08",
-      6: "S26",
-      7: "S17",
-      8: "S19",
-      9: "S19",
-      10: "S15",
-      11: "S20",
-      12: "S27",
+      1: "M01",
+      2: "M04",
+      3: "M09",
+      4: "M09",
+      5: "M06",
+      6: "M14",
+      7: "M11",
+      8: "M12",
+      9: "M12",
+      10: "M10",
+      11: "M11",
+      12: "M14",
     };
-    return map[chapterNum] || "S01";
+    return map[chapterNum] || "M01";
   }
   if (bookId === "b2") {
     const map = {
-      1: "S02",
-      2: "S02",
-      3: "S05",
-      4: "S06",
-      5: "S09",
-      6: "S10",
-      7: "S11",
-      8: "S12",
-      9: "S19",
-      10: "S16",
-      11: "S16",
-      12: "S21",
+      1: "M02",
+      2: "M02",
+      3: "M05",
+      4: "M05",
+      5: "M07",
+      6: "M07",
+      7: "M08",
+      8: "M08",
+      9: "M12",
+      10: "M10",
+      11: "M10",
+      12: "M11",
     };
-    return map[chapterNum] || "S02";
+    return map[chapterNum] || "M02";
   }
-  if (isAfterword) return "S28";
+  if (isAfterword) {
+    return "M14";
+  }
   const map = {
-    1: "S03",
-    2: "S03",
-    3: "S07",
-    4: "S07",
-    5: "S18",
-    6: "S18",
-    7: "S22",
-    8: "S22",
-    9: "S23",
-    10: "S23",
-    11: "S24",
-    12: "S25",
-    13: "S25",
-    14: "S28",
-    15: "S28",
+    1: "M03",
+    2: "M03",
+    3: "M03",
+    4: "M03",
+    5: "M12",
+    6: "M12",
+    7: "M13",
+    8: "M13",
+    9: "M13",
+    10: "M13",
+    11: "M13",
+    12: "M13",
+    13: "M13",
+    14: "M14",
+    15: "M14",
   };
-  return map[chapterNum] || "S03";
+  return map[chapterNum] || "M03";
 }
 
 function classifyFigureArchetype(captionEn, src, bookId, chapterNum) {

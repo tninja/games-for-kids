@@ -1,4 +1,4 @@
-// Barrel exports for AgentOps Command deterministic simulation core.
+// Barrel exports for AgentOps Diorama V2 pure simulation core.
 
 export * from "./coach";
 export * from "./metrics";

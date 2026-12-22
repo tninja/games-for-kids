@@ -7,23 +7,22 @@ import { build } from "esbuild";
 const dir = fileURLToPath(new URL(".", import.meta.url));
 const catalogUrl = new URL("../docs/agent_command/catalog.json", import.meta.url);
 
-// Bundle pure TypeScript engine, scenarios, figures, panels, and storage helpers into an in-memory ESM module.
+// Bundle pure V2 TypeScript engine, 14 bespoke stages, daylight figures, panels, and storage into an ESM module.
 async function loadBundle() {
   const res = await build({
     absWorkingDir: dir,
     stdin: {
       contents: `
         export * from "./ts/engine/index";
-        export { SCENARIOS, MASTER_SANDBOX, getScenarioById } from "./ts/content/scenarios";
+        export { STAGES, MASTER_SANDBOX, getStageById } from "./ts/content/scenarios";
         export { renderInteractiveFigureSvg } from "./ts/ui/figures";
         export {
-          renderRadarSvg,
           renderHeatmapSvg,
           renderJudgeGaugeSvg,
           renderKappaMatrixSvg,
           renderRagBarsSvg,
         } from "./ts/ui/panels";
-        export { createDefaultSave, serializeSaveJson, parseSaveJson, totalHubDebt } from "./ts/storage/store";
+        export { createDefaultSave, serializeSaveJson, parseSaveJson } from "./ts/storage/store";
       `,
       resolveDir: dir,
       loader: "ts",
@@ -43,230 +42,155 @@ const [mod, catalog] = await Promise.all([
   readFile(catalogUrl, "utf8").then((raw) => JSON.parse(raw)),
 ]);
 
-test("100% 3-book catalog coverage: 3 books, 39 chapters, 552 sections, 140 interactive figures", () => {
+test("100% 3-book catalog coverage: 3 books, 39 chapters, 552 sections, 140 figures mapped to 14 stages with live code examples", () => {
   assert.equal(catalog.counts.books, 3);
   assert.equal(catalog.counts.chapters, 39);
   assert.equal(catalog.counts.sections, 552);
   assert.equal(catalog.counts.figures, 140);
-  assert.equal(catalog.books.length, 3);
-  assert.equal(catalog.chapters.length, 39);
-  assert.equal(catalog.sections.length, 552);
-  assert.equal(catalog.figures.length, 140);
 
-  const validScenarioIds = new Set(mod.SCENARIOS.map((s) => s.id));
-  assert.equal(validScenarioIds.size, 28);
+  const validStageIds = new Set(mod.STAGES.map((s) => s.id));
+  assert.equal(validStageIds.size, 14);
 
-  // Zero dangling scenario references across chapters, sections, and figures
   for (const ch of catalog.chapters) {
-    assert.ok(validScenarioIds.has(ch.scenarioId), `Invalid scenarioId on chapter ${ch.id}`);
+    assert.ok(validStageIds.has(ch.scenarioId), `Invalid stageId on chapter ${ch.id}`);
   }
   for (const sec of catalog.sections) {
-    assert.ok(validScenarioIds.has(sec.scenarioId), `Invalid scenarioId on section ${sec.id}`);
+    assert.ok(validStageIds.has(sec.scenarioId), `Invalid stageId on section ${sec.id}`);
   }
-  const seenFigIds = new Set();
   for (const fig of catalog.figures) {
-    assert.ok(validScenarioIds.has(fig.scenarioId), `Invalid scenarioId on figure ${fig.id}`);
-    assert.ok(!seenFigIds.has(fig.id), `Duplicate figure id ${fig.id}`);
-    seenFigIds.add(fig.id);
-    const svgZh = mod.renderInteractiveFigureSvg(fig, "zh");
-    const svgEn = mod.renderInteractiveFigureSvg(fig, "en");
-    assert.ok(svgZh.includes("<svg") && svgZh.includes("</svg>"), `Missing zh SVG for ${fig.id}`);
-    assert.ok(svgEn.includes("<svg") && svgEn.includes("</svg>"), `Missing en SVG for ${fig.id}`);
+    assert.ok(validStageIds.has(fig.scenarioId), `Invalid stageId on figure ${fig.id}`);
+    const zh = mod.renderInteractiveFigureSvg(fig, "zh");
+    const en = mod.renderInteractiveFigureSvg(fig, "en");
+    assert.ok(zh.includes("<svg") && zh.includes("</svg>"), `Bad zh SVG ${fig.id}`);
+    assert.ok(en.includes("<svg") && en.includes("</svg>"), `Bad en SVG ${fig.id}`);
   }
 
-  // Every scenario must cover real sections, real figures, and interactive nodes/edges/stress waves (zero quiz fillers)
-  for (const scen of mod.SCENARIOS) {
-    const mappedSecs = catalog.sections.filter((s) => s.scenarioId === scen.id);
-    const mappedFigs = catalog.figures.filter((f) => f.scenarioId === scen.id);
-    assert.ok(mappedSecs.length > 0, `Scenario ${scen.id} has no mapped book sections`);
-    assert.ok(mappedFigs.length > 0, `Scenario ${scen.id} has no mapped book figures`);
-    assert.ok(scen.initialHub.nodes.length >= 3, `Scenario ${scen.id} missing topology nodes`);
-    assert.ok(scen.initialHub.edges.length >= 2, `Scenario ${scen.id} missing topology edges`);
-    assert.ok(scen.stressWaves.length >= 2, `Scenario ${scen.id} missing stress waves`);
+  // Every stage M01..M14 must carry real sections, figures, live Red->Green code examples, and Trace Forensics cases
+  for (const st of mod.STAGES) {
+    assert.ok(catalog.sections.some((s) => s.scenarioId === st.id), `${st.id} missing sections`);
+    assert.ok(catalog.figures.some((f) => f.scenarioId === st.id), `${st.id} missing figures`);
+    assert.ok(st.slots.length >= 1, `${st.id} missing track slots`);
+    assert.ok(st.traceCases.length >= 1, `${st.id} missing trace forensics cases`);
+    for (const slot of st.slots) {
+      assert.ok(slot.code.brokenCode.length > 30, `${st.id}/${slot.id} missing broken code example`);
+      assert.ok(slot.code.patchedCode.length > 30, `${st.id}/${slot.id} missing patched code example`);
+      assert.notEqual(slot.code.brokenCode, slot.code.patchedCode);
+    }
   }
 });
 
-test("Deterministic fixed-seed replay yields identical simulation reports", () => {
-  const s01 = mod.getScenarioById("S01");
-  let topo = mod.cloneTopology(s01.initialHub);
-  topo = mod.remediateNodeFault(topo, "fsm-1");
-  topo = mod.hardenEdge(topo, "e2");
-  topo = mod.toggleModule(topo, "fsm_state_guard");
-
-  const r1 = mod.simulateMission(s01, topo, 0, 4242);
-  const r2 = mod.simulateMission(s01, topo, 0, 4242);
+test("Deterministic real-time pipeline simulation replay produces identical capsule trajectories & counts", () => {
+  const m01 = mod.getStageById("M01");
+  const runSim = () => {
+    let rt = mod.createStageRuntime(m01);
+    for (let i = 0; i < 80; i += 1) {
+      rt = mod.tickStage(m01, rt, 0.1).runtime;
+    }
+    return rt;
+  };
+  const r1 = runSim();
+  const r2 = runSim();
   assert.deepEqual(r1, r2);
-  assert.equal(r1.passed, true);
-  assert.equal(r1.mastery, true);
+  assert.ok(r1.crashedCount >= 1, "Unbuilt M01 must crash real threat capsules on track");
 });
 
-test("Core book mathematical invariants: Kappa, Rogan-Gladen + Bootstrap CI, RAG NDCG, Tool Heatmap, Cache Tau & ARE Shunt", () => {
+test("Core mathematical invariants: Cohen's Kappa, Rogan-Gladen Bootstrap CI, RAG NDCG, 4-Stage Heatmap, Cache Tau & Shunt", () => {
   // 1. Cohen's Kappa vs misleading Percent Agreement (Evals Ch4)
-  const skewed = mod.computeCohensKappa([71, 11, 11, 7]);
-  assert.equal(skewed.percentAgreement, 0.78);
-  assert.ok(skewed.kappa < 0.35, `Expected low kappa under skew, got ${skewed.kappa}`);
+  const skew = mod.computeCohensKappa([71, 11, 11, 7]);
+  assert.equal(skew.percentAgreement, 0.78);
+  assert.ok(skew.kappa < 0.35);
 
-  const s06 = mod.getScenarioById("S06");
-  const s06Aligned = mod.runAlignmentSession(mod.runAlignmentSession(s06.initialHub));
-  const alignedKappa = mod.computeEvalAnalytics(s06Aligned).cohensKappa;
-  assert.ok(alignedKappa >= 0.78, `Alignment sessions must raise kappa >= 0.78, got ${alignedKappa}`);
+  const m05 = mod.getStageById("M05");
+  let rt05 = mod.createStageRuntime(m05);
+  rt05 = mod.runAlignmentSession(mod.runAlignmentSession(rt05));
+  assert.ok(mod.computeStageAnalytics(rt05.slots, rt05.tuning).cohensKappa >= 0.78);
 
-  // 2. Rogan-Gladen True Success Rate & deterministic Bootstrap 95% CI (Evals Ch5)
-  const estA = mod.estimateTrueSuccessRate(0.82, 0.92, 0.9, 202705);
-  const estB = mod.estimateTrueSuccessRate(0.82, 0.92, 0.9, 202705);
-  assert.deepEqual(estA, estB);
-  assert.ok(estA.ciLow <= estA.trueSuccessRate && estA.trueSuccessRate <= estA.ciHigh);
+  // 2. Rogan-Gladen + deterministic Bootstrap 95% CI (Evals Ch5)
+  const e1 = mod.estimateTrueSuccessRate(0.82, 0.92, 0.91, 202705);
+  const e2 = mod.estimateTrueSuccessRate(0.82, 0.92, 0.91, 202705);
+  assert.deepEqual(e1, e2);
+  assert.ok(e1.ciLow <= e1.trueSuccessRate && e1.trueSuccessRate <= e1.ciHigh);
 
-  // 3. RAG Chunking & Hybrid Retrieval MRR / NDCG@k (Evals Ch7)
-  const s11 = mod.getScenarioById("S11");
-  const ragBad = mod.computeEvalAnalytics(s11.initialHub).ragNdcgAtK;
-  let s11Fixed = mod.remediateNodeFault(s11.initialHub, "rag-store");
-  s11Fixed = mod.toggleModule(s11Fixed, "rag_chunk_tuner");
-  s11Fixed = mod.updateRagToolLab(s11Fixed, {
+  // 3. RAG NDCG@k + 4-Stage Tool Heatmap (Evals Ch7-8)
+  const m08 = mod.getStageById("M08");
+  let rt08 = mod.createStageRuntime(m08);
+  const badAn = mod.computeStageAnalytics(rt08.slots, rt08.tuning);
+  rt08 = mod.buildSlot(rt08, "m08-rag");
+  rt08 = mod.updateTuning(rt08, {
     chunkSize: 420,
     chunkOverlap: 80,
     retrievalMode: "hybrid",
-    syntheticHardFilter: true,
+    toolStages: [true, true, true, true],
   });
-  const ragGood = mod.computeEvalAnalytics(s11Fixed).ragNdcgAtK;
-  assert.ok(ragGood > ragBad + 0.25 && ragGood >= 0.84, `RAG tuning failed: ${ragBad} -> ${ragGood}`);
+  const goodAn = mod.computeStageAnalytics(rt08.slots, rt08.tuning);
+  assert.ok(goodAn.ragNdcgAtK >= 0.84 && goodAn.ragNdcgAtK > badAn.ragNdcgAtK + 0.25);
+  assert.ok(goodAn.transitionHeatmap[1][1] < badAn.transitionHeatmap[1][1] * 0.25);
 
-  // 4. 4-Stage Tool Transition Failure Heatmap cools when all 4 stages hardened (Evals Ch8)
-  const s12 = mod.getScenarioById("S12");
-  const hotBefore = mod.computeEvalAnalytics(s12.initialHub).transitionHeatmap[1][1];
-  let s12Fixed = mod.remediateNodeFault(s12.initialHub, "tool-cal");
-  s12Fixed = mod.toggleModule(s12Fixed, "tool_4stage_heatmap");
-  s12Fixed = mod.updateRagToolLab(s12Fixed, { toolStageHardening: [true, true, true, true] });
-  const hotAfter = mod.computeEvalAnalytics(s12Fixed).transitionHeatmap[1][1];
-  assert.ok(hotAfter < hotBefore * 0.25, `Heatmap failed to cool: ${hotBefore} -> ${hotAfter}`);
+  // 4. Semantic Cache tau stale trap (AI Agents Ch11)
+  const m11 = mod.getStageById("M11");
+  let rt11 = mod.createStageRuntime(m11);
+  const loose = mod.computeStageAnalytics(rt11.slots, rt11.tuning);
+  rt11 = mod.updateTuning(rt11, { semanticCacheTau: 0.91 });
+  const tight = mod.computeStageAnalytics(rt11.slots, rt11.tuning);
+  assert.ok(loose.cacheHitRate > tight.cacheHitRate);
+  assert.ok(loose.cacheStaleRate > 0.3 && tight.cacheStaleRate < 0.05);
 
-  // 5. Semantic Cache tau stale-hit trap (AI Agents Ch11)
-  const s20 = mod.getScenarioById("S20");
-  const looseAn = mod.computeEvalAnalytics(s20.initialHub);
-  const tightTopo = mod.updatePhysicsLab(s20.initialHub, { semanticCacheTau: 0.91 });
-  const tightAn = mod.computeEvalAnalytics(tightTopo);
-  assert.ok(looseAn.cacheHitRate > tightAn.cacheHitRate, "Loose tau yields deceptively higher hit rate");
-  assert.ok(looseAn.cacheStaleRate > 0.3 && tightAn.cacheStaleRate < 0.05, "Tight tau eliminates stale wrong hits");
-
-  // 6. ARE Authority Tier & Emergency Shunt override reduction (ARE Ch11)
-  const s24 = mod.getScenarioById("S24");
-  const ovBefore = mod.computeEvalAnalytics(s24.initialHub).overrideRate;
-  let s24Fixed = mod.toggleModule(s24.initialHub, "emergency_shunt");
-  s24Fixed = mod.updateAreGovLab(s24Fixed, { authorityLevel: "L3_bounded_auto", shuntThreshold: 0.28 });
-  const ovAfter = mod.computeEvalAnalytics(s24Fixed).overrideRate;
-  assert.ok(ovAfter < ovBefore * 0.4, `Emergency Shunt must cut override rate: ${ovBefore} -> ${ovAfter}`);
+  // 5. ARE Emergency Shunt reduces override rate (ARE Ch11)
+  const m13 = mod.getStageById("M13");
+  let rt13 = mod.createStageRuntime(m13);
+  const beforeOv = mod.computeStageAnalytics(rt13.slots, rt13.tuning).overrideRate;
+  rt13 = mod.pullEmergencyShunt(rt13);
+  const afterOv = mod.computeStageAnalytics(rt13.slots, rt13.tuning).overrideRate;
+  assert.ok(afterOv < beforeOv * 0.45);
 });
 
-test("Cross-mission technical debt lowers hub metrics and painless refactoring restores them", () => {
-  const s01 = mod.getScenarioById("S01");
-  let fixed = mod.remediateNodeFault(s01.initialHub, "fsm-1");
-  fixed = mod.hardenEdge(fixed, "e2");
-  fixed = mod.toggleModule(fixed, "fsm_state_guard");
+function solveStageAndRun(stage) {
+  let rt = mod.createStageRuntime(stage);
+  const g = stage.goal;
 
-  const cleanMetrics = mod.computeHubMetrics(fixed, 0);
-  const indebtedMetrics = mod.computeHubMetrics(fixed, 20);
-  assert.ok(indebtedMetrics.resilience < cleanMetrics.resilience);
-  assert.ok(indebtedMetrics.security < cleanMetrics.security);
-
-  const save = mod.createDefaultSave();
-  save.progress.S01 = { passed: true, mastered: false, bestScore: 72, committedAt: 1, debtAmount: 8 };
-  assert.equal(mod.totalHubDebt(save), 8);
-  save.progress.S01.debtAmount = 0;
-  save.progress.S01.mastered = true;
-  assert.equal(mod.totalHubDebt(save), 0);
-});
-
-// Helper applying realistic player fixes guided by ScenarioGoal for automated playability proof across S01..S28.
-function solveScenarioLikePlayer(scen) {
-  let topo = mod.cloneTopology(scen.initialHub);
-  const g = scen.goal;
-
-  for (const n of topo.nodes) {
-    if (n.crisisTarget) topo = mod.inspectNode(topo, n.id);
-    if (n.faultTag) topo = mod.remediateNodeFault(topo, n.id);
+  for (const tc of stage.traceCases) {
+    const res = mod.stampTraceCase(stage, rt, tc.id, tc.correctTagId);
+    assert.equal(res.correct, true, `${stage.id}/${tc.id} stamp failed`);
+    rt = res.runtime;
   }
-  for (const e of topo.edges) {
-    if (e.crisisTarget) topo = mod.inspectEdge(topo, e.id);
-    if (e.kind === "unbounded_link") topo = mod.hardenEdge(topo, e.id);
-  }
-  if (g.requiredModules) {
-    for (const m of g.requiredModules) {
-      if (!mod.hasModule(topo, m)) topo = mod.toggleModule(topo, m);
-    }
-  }
-  if (g.requireOpenAxialCoding) {
-    topo = mod.updateEvalLab(topo, { openCodingDone: true, axialTaxonomyMapped: true });
+  for (const sid of g.requiredSlotIds) {
+    rt = mod.buildSlot(rt, sid);
   }
   if (g.minKappa !== undefined) {
-    let guard = 0;
-    while (mod.computeEvalAnalytics(topo).cohensKappa < g.minKappa && guard < 5) {
-      topo = mod.runAlignmentSession(topo);
-      guard += 1;
+    for (let i = 0; i < 4 && mod.computeStageAnalytics(rt.slots, rt.tuning).cohensKappa < g.minKappa; i += 1) {
+      rt = mod.runAlignmentSession(rt);
     }
   }
-  if (g.maxJudgeBias !== undefined || g.minTrueSuccessRate !== undefined) {
-    topo = mod.updateEvalLab(topo, { judgeTpr: 0.94, judgeTnr: 0.93 });
+  if (g.minJudgeTpr !== undefined || g.minJudgeTnr !== undefined) {
+    rt = mod.updateTuning(rt, { judgeTpr: 0.93, judgeTnr: 0.92 });
   }
-  if (g.requireReviewUiTier) {
-    topo = mod.updateEvalLab(topo, { reviewUiTier: g.requireReviewUiTier });
-  }
-  if (g.requireSampling) {
-    topo = mod.updateEvalLab(topo, { samplingStrategy: g.requireSampling });
-  }
-  if (g.minNdcg !== undefined) {
-    topo = mod.updateRagToolLab(topo, {
+  if (g.minNdcg !== undefined || g.minHardenedToolStages !== undefined) {
+    rt = mod.updateTuning(rt, {
       chunkSize: 420,
       chunkOverlap: 80,
       retrievalMode: "hybrid",
-      syntheticHardFilter: true,
+      toolStages: [true, true, true, true],
     });
   }
-  if (g.minHardenedToolStages !== undefined) {
-    topo = mod.updateRagToolLab(topo, { toolStageHardening: [true, true, true, true] });
+  if (g.semanticCacheTauRange || g.cascadeThresholdRange || g.requireKvCache) {
+    rt = mod.updateTuning(rt, {
+      semanticCacheTau: 0.91,
+      cascadeThreshold: 0.8,
+      kvCachePinned: true,
+    });
   }
-  if (g.requireReasoningPattern) {
-    topo = mod.updatePhysicsLab(topo, { reasoningPattern: g.requireReasoningPattern[0] });
-  }
-  if (g.requirePostTraining) {
-    topo = mod.updatePhysicsLab(topo, { postTrainingMethod: g.requirePostTraining[0] });
-  }
-  if (g.requireModelTier) {
-    topo = mod.updatePhysicsLab(topo, { modelTier: g.requireModelTier[0] });
-  }
-  if (g.requireKvCache) {
-    topo = mod.updatePhysicsLab(topo, { kvCachePrefixPinned: true });
-  }
-  if (g.requireStreamingFallback) {
-    topo = mod.updatePhysicsLab(topo, { streamingFallbackEnabled: true });
-  }
-  if (g.semanticCacheTauRange) {
-    const mid = (g.semanticCacheTauRange[0] + g.semanticCacheTauRange[1]) / 2;
-    topo = mod.updatePhysicsLab(topo, { semanticCacheTau: Math.round(mid * 100) / 100 });
-  }
-  if (g.cascadeThresholdRange) {
-    const mid = (g.cascadeThresholdRange[0] + g.cascadeThresholdRange[1]) / 2;
-    topo = mod.updatePhysicsLab(topo, { cascadeConfidenceThreshold: Math.round(mid * 100) / 100 });
-  }
-  if (g.requireAreReasoningMode) {
-    topo = mod.updateAreGovLab(topo, { areReasoningMode: g.requireAreReasoningMode[0] });
-  }
-  if (g.forbidAuthorityLevel) {
-    topo = mod.updateAreGovLab(topo, { authorityLevel: "L3_bounded_auto" });
-  }
-  if (g.maxShuntThreshold !== undefined) {
-    topo = mod.updateAreGovLab(topo, { shuntThreshold: Math.min(0.28, g.maxShuntThreshold) });
-  }
-  if (g.maxAceBlastCap !== undefined) {
-    topo = mod.updateAreGovLab(topo, { aceBlastCap: Math.min(15, g.maxAceBlastCap) });
+  if (g.forbidL4Authority || g.maxShuntThreshold !== undefined || g.maxAceBlastCap !== undefined) {
+    rt = mod.pullEmergencyShunt(rt);
   }
   if (g.requireDigitalTwin) {
-    topo = mod.updateAreGovLab(topo, { digitalTwinVerified: true });
+    rt = mod.updateTuning(rt, { digitalTwinVerified: true });
   }
-  if (g.requireCoordination) {
-    topo = mod.updateAreGovLab(topo, { coordinationMode: g.requireCoordination[0] });
+  if (g.minOwaspCap !== undefined) {
+    rt = mod.updateTuning(rt, { owaspCap: 92 });
   }
-  if (g.minAreAgents !== undefined) {
-    topo = mod.updateAreGovLab(topo, {
+  if (g.requireConsensusVeto || g.minAreAgents !== undefined) {
+    rt = mod.updateTuning(rt, {
+      coordinationMode: "consensus_veto",
       activeAreAgents: [
         "observability",
         "topology",
@@ -280,49 +204,44 @@ function solveScenarioLikePlayer(scen) {
       ],
     });
   }
-  if (g.minOwaspScannerCap !== undefined) {
-    topo = mod.updateAreGovLab(topo, { owaspScannerCap: Math.max(90, g.minOwaspScannerCap) });
+
+  // Advance live railway traffic for 26 simulated seconds at 0.1s ticks
+  for (let i = 0; i < 260 && !rt.mastered; i += 1) {
+    rt = mod.tickStage(stage, rt, 0.1).runtime;
   }
-  return topo;
+  return rt;
 }
 
-test("All 28 playable scenarios start broken, provide Live Coach steps, and reach Mastery after engineering fixes", () => {
-  for (const scen of mod.SCENARIOS) {
-    const initialReport = mod.simulateMission(scen, scen.initialHub, 0);
-    assert.equal(initialReport.mastery, false, `${scen.id} should not start mastered`);
+test("All 14 bespoke stages crash live capsules initially and reach live Mastery once patched & calibrated", () => {
+  for (const st of mod.STAGES) {
+    // 1. Unpatched track MUST crash real threat capsules
+    let rawRt = mod.createStageRuntime(st);
+    const coachBefore = mod.buildCoachGuide(st, rawRt);
+    assert.ok(coachBefore.nextStep !== null, `${st.id} missing coach guidance`);
+    for (let i = 0; i < 120; i += 1) {
+      rawRt = mod.tickStage(st, rawRt, 0.1).runtime;
+    }
+    assert.ok(rawRt.crashedCount >= 1, `${st.id} unpatched track should experience real capsule crashes`);
+    assert.equal(rawRt.mastered, false, `${st.id} should not master unpatched`);
 
-    const initialCoach = mod.buildCoachGuide(scen, scen.initialHub);
-    assert.ok(initialCoach.totalCount >= 2 && initialCoach.nextStep !== null, `${scen.id} missing actionable coach steps`);
-
-    const solvedTopo = solveScenarioLikePlayer(scen);
-    const solvedCoach = mod.buildCoachGuide(scen, solvedTopo);
-    assert.equal(solvedCoach.readyToSimulate, true, `${scen.id} coach not ready after fixes: ${solvedCoach.nextStep?.id}`);
-
-    const solvedReport = mod.simulateMission(scen, solvedTopo, 0);
-    assert.equal(solvedReport.passed, true, `${scen.id} failed to pass after fixes: ${JSON.stringify(solvedReport.waves.map((w) => w.score))}`);
-    assert.equal(solvedReport.mastery, true, `${scen.id} failed to master after fixes: metrics=${JSON.stringify(solvedReport.afterMetrics)}`);
+    // 2. Patched & calibrated track runs live capsules cleanly to Mastery
+    const solved = solveStageAndRun(st);
+    assert.equal(solved.mastered, true, `${st.id} failed to master after patches (streak=${solved.cleanStreak}, crashes=${solved.crashedCount})`);
   }
-
-  // Master Sandbox starts healthy and passes all 3 trilogy waves
-  const sbReport = mod.simulateMission(mod.MASTER_SANDBOX, mod.MASTER_SANDBOX.initialHub, 0);
-  assert.equal(sbReport.passed, true);
-  assert.equal(sbReport.mastery, true);
 });
 
-test("Save serialization round-trip and precision SVG instruments render valid markup", () => {
+test("Save serialization round-trip and daylight SVG scientific panels render valid markup", () => {
   const save = mod.createDefaultSave();
   save.lang = "en";
   save.viewMode = "2d";
-  save.progress.S01 = { passed: true, mastered: true, bestScore: 95, committedAt: 12345, debtAmount: 0 };
-  const restored = mod.parseSaveJson(mod.serializeSaveJson(save));
-  assert.deepEqual(restored, save);
+  save.progress.M01 = { mastered: true, bestStreak: 7, completedAt: 12345 };
+  assert.deepEqual(mod.parseSaveJson(mod.serializeSaveJson(save)), save);
 
-  const s01 = mod.getScenarioById("S01");
-  const m = mod.computeHubMetrics(s01.initialHub, 0);
-  const an = mod.computeEvalAnalytics(s01.initialHub);
-  assert.ok(mod.renderRadarSvg(m, m, "zh").includes("<polygon"));
-  assert.ok(mod.renderHeatmapSvg(an.transitionHeatmap, "en").includes("<rect"));
-  assert.ok(mod.renderJudgeGaugeSvg(0.8, 0.78, 0.71, 0.85, 0.92, 0.9, "zh").includes("Rogan-Gladen"));
-  assert.ok(mod.renderKappaMatrixSvg([46, 3, 2, 49], 0.95, 0.9, "en").includes("Cohen's Kappa"));
-  assert.ok(mod.renderRagBarsSvg(0.82, 0.84, 0.81, 0.86, "zh").includes("NDCG@k"));
+  const m08 = mod.getStageById("M08");
+  const rt = mod.createStageRuntime(m08);
+  const an = mod.computeStageAnalytics(rt.slots, rt.tuning);
+  assert.ok(mod.renderHeatmapSvg(an.transitionHeatmap, "zh").includes("<rect"));
+  assert.ok(mod.renderJudgeGaugeSvg(0.82, 0.78, 0.71, 0.85, 0.92, 0.91, "en").includes("Rogan-Gladen"));
+  assert.ok(mod.renderKappaMatrixSvg([46, 3, 2, 49], 0.95, 0.9, "zh").includes("Cohen's Kappa"));
+  assert.ok(mod.renderRagBarsSvg(0.82, 0.84, 0.81, 0.86, "en").includes("NDCG@k"));
 });

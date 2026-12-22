@@ -51,7 +51,7 @@
       "number": 1,
       "titleEn": "From LLMs to Agents: The Foundational Blueprint",
       "titleZh": "从LLM到智能体：基础蓝图",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-ch02",
@@ -59,7 +59,7 @@
       "number": 2,
       "titleEn": "Architectures and Patterns: Planning, Reactivity, and Multi-Agent-Systems",
       "titleZh": "架构与模式：规划、反应性与多智能体系统",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-ch03",
@@ -67,7 +67,7 @@
       "number": 3,
       "titleEn": "Advanced Planning, Reasoning, and Scalable Execution in Agents",
       "titleZh": "智能体的高级规划、推理与可扩展执行",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-ch04",
@@ -75,7 +75,7 @@
       "number": 4,
       "titleEn": "Models Behind the Agents: Capabilities and Optimization",
       "titleZh": "智能体背后的模型：能力与优化",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-ch05",
@@ -83,7 +83,7 @@
       "number": 5,
       "titleEn": "From Prototypes to Production: Contracts, Tools, and Reliable Execution",
       "titleZh": "从原型到生产：合约、工具与可靠执行",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-ch06",
@@ -91,7 +91,7 @@
       "number": 6,
       "titleEn": "Secure Execution and Tool Governance",
       "titleZh": "安全执行与工具治理",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-ch07",
@@ -99,7 +99,7 @@
       "number": 7,
       "titleEn": "Deploying Agents in Real Products",
       "titleZh": "在实际产品中部署智能体",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-ch08",
@@ -107,7 +107,7 @@
       "number": 8,
       "titleEn": "Foundational Evaluation and Operational Observation of Agentic Systems",
       "titleZh": "智能体系的基础评估与操作观测",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-ch09",
@@ -115,7 +115,7 @@
       "number": 9,
       "titleEn": "Customized and Advanced Evaluation of Agentic Systems",
       "titleZh": "智能体系统的定制与高级评估",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-ch10",
@@ -123,7 +123,7 @@
       "number": 10,
       "titleEn": "Agent Memory: How Persistence Turns Agents into Evolving Systems",
       "titleZh": "智能体记忆：持久化如何将智能体转变为不断演化的系统",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-ch11",
@@ -131,7 +131,7 @@
       "number": 11,
       "titleEn": "From Compute to Cost: Designing Efficient Agentic Systems",
       "titleZh": "从计算到成本：设计高效的智能体系统",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-ch12",
@@ -139,7 +139,7 @@
       "number": 12,
       "titleEn": "Threat Modeling for AI Agents",
       "titleZh": "AI 智能体的威胁建模",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b2-ch01",
@@ -147,7 +147,7 @@
       "number": 1,
       "titleEn": "Introduction",
       "titleZh": "引言",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-ch02",
@@ -155,7 +155,7 @@
       "number": 2,
       "titleEn": "LLMs and Evaluation Basics",
       "titleZh": "LLM与评估基础",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-ch03",
@@ -163,7 +163,7 @@
       "number": 3,
       "titleEn": "Error Analysis",
       "titleZh": "误差分析",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-ch04",
@@ -171,7 +171,7 @@
       "number": 4,
       "titleEn": "Collaborative Evaluation Practices",
       "titleZh": "协作评估实践",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-ch05",
@@ -179,7 +179,7 @@
       "number": 5,
       "titleEn": "Implementing Automated Evaluators",
       "titleZh": "实现自动化评估器",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-ch06",
@@ -187,7 +187,7 @@
       "number": 6,
       "titleEn": "Evaluating Multi-Turn Conversations",
       "titleZh": "评估多轮对话",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-ch07",
@@ -195,7 +195,7 @@
       "number": 7,
       "titleEn": "Evaluating Retrieval-Augmented Generation",
       "titleZh": "评估检索增强生成",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-ch08",
@@ -203,7 +203,7 @@
       "number": 8,
       "titleEn": "Evaluating Tool Use and Complex Agents",
       "titleZh": "评估工具使用与复杂智能体",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-ch09",
@@ -211,7 +211,7 @@
       "number": 9,
       "titleEn": "Continuous Integration and Deployment for LLM Agents",
       "titleZh": "大语言模型智能体的持续集成与部署",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-ch10",
@@ -219,7 +219,7 @@
       "number": 10,
       "titleEn": "Interfaces for Human Review",
       "titleZh": "人工审核接口",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-ch11",
@@ -227,7 +227,7 @@
       "number": 11,
       "titleEn": "Data Analysis for Traces",
       "titleZh": "轨迹数据分析",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-ch12",
@@ -235,7 +235,7 @@
       "number": 12,
       "titleEn": "Improving LLM Agents",
       "titleZh": "改进LLM智能体",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b3-ch01",
@@ -245,7 +245,7 @@
       "titleZh": "向智能体工程的转变",
       "partEn": "Part I. Why Reliability Must Evolve",
       "partZh": "第一部分：可靠性为何必须演进",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-ch02",
@@ -255,7 +255,7 @@
       "titleZh": "智能体可观测性的基础",
       "partEn": "Part I. Why Reliability Must Evolve",
       "partZh": "第一部分：可靠性为何必须演进",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-ch03",
@@ -265,7 +265,7 @@
       "titleZh": "代理型韧性引擎",
       "partEn": "Part I. Why Reliability Must Evolve",
       "partZh": "第一部分：可靠性为何必须演进",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-ch04",
@@ -275,7 +275,7 @@
       "titleZh": "智能体可靠性架构",
       "partEn": "Part II. Applying Agentic Reliability to Core Workflows",
       "partZh": "第二部分：将智能体可靠性应用于核心工作流",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-ch05",
@@ -285,7 +285,7 @@
       "titleZh": "代理驱动的事件响应流水线",
       "partEn": "Part II. Applying Agentic Reliability to Core Workflows",
       "partZh": "第二部分：将智能体可靠性应用于核心工作流",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-ch06",
@@ -295,7 +295,7 @@
       "titleZh": "从变更到信心：代理式交付流水线",
       "partEn": "Part II. Applying Agentic Reliability to Core Workflows",
       "partZh": "第二部分：将智能体可靠性应用于核心工作流",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-ch07",
@@ -305,7 +305,7 @@
       "titleZh": "自主混沌工程",
       "partEn": "Part II. Applying Agentic Reliability to Core Workflows",
       "partZh": "第二部分：将智能体可靠性应用于核心工作流",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-ch08",
@@ -315,7 +315,7 @@
       "titleZh": "可观测性增强与事前情报",
       "partEn": "Part II. Applying Agentic Reliability to Core Workflows",
       "partZh": "第二部分：将智能体可靠性应用于核心工作流",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-ch09",
@@ -325,7 +325,7 @@
       "titleZh": "决策智能",
       "partEn": "Part III. Making Systems Reason",
       "partZh": "第三部分。使系统具备推理能力",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-ch10",
@@ -335,7 +335,7 @@
       "titleZh": "智能体推理模式",
       "partEn": "Part III. Making Systems Reason",
       "partZh": "第三部分。使系统具备推理能力",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-ch11",
@@ -345,7 +345,7 @@
       "titleZh": "受治理的自主权",
       "partEn": "Part III. Making Systems Reason",
       "partZh": "第三部分。使系统具备推理能力",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-ch12",
@@ -355,7 +355,7 @@
       "titleZh": "仿真驱动的可靠性",
       "partEn": "Part III. Making Systems Reason",
       "partZh": "第三部分。使系统具备推理能力",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-ch13",
@@ -365,7 +365,7 @@
       "titleZh": "代理式身份与从SRE到ARE的运维模式",
       "partEn": "Part IV. From SRE to ARE",
       "partZh": "第四部分。从SRE到ARE",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-ch14",
@@ -375,7 +375,7 @@
       "titleZh": "多智能体可靠性架构",
       "partEn": "Part IV. From SRE to ARE",
       "partZh": "第四部分。从SRE到ARE",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-ch15",
@@ -385,7 +385,7 @@
       "titleZh": "智能体可靠性生态系统",
       "partEn": "Part IV. From SRE to ARE",
       "partZh": "第四部分。从SRE到ARE",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     }
   ],
   "sections": [
@@ -396,7 +396,7 @@
       "level": 1,
       "titleEn": "Accompanying Website and Book Community",
       "titleZh": "配套网站与书籍社区",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s002",
@@ -405,7 +405,7 @@
       "level": 1,
       "titleEn": "Code for the book",
       "titleZh": "书籍的代码",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s003",
@@ -414,7 +414,7 @@
       "level": 1,
       "titleEn": "Finite and Hierarchical State Machines: The Base Paradigm of Agents",
       "titleZh": "有限状态机与层次状态机：智能体的基础范式",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s004",
@@ -423,7 +423,7 @@
       "level": 2,
       "titleEn": "Finite State Machines",
       "titleZh": "有限状态机",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s005",
@@ -432,7 +432,7 @@
       "level": 2,
       "titleEn": "Hierarchical State Machines",
       "titleZh": "分层状态机",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s006",
@@ -441,7 +441,7 @@
       "level": 2,
       "titleEn": "Mapping FSM/HSM to Agent Frameworks",
       "titleZh": "将FSM/HSM映射到智能体框架",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s007",
@@ -450,7 +450,7 @@
       "level": 1,
       "titleEn": "Foundations: From Static Models to Dynamic Agents",
       "titleZh": "基础：从静态模型到动态代理",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s008",
@@ -459,7 +459,7 @@
       "level": 1,
       "titleEn": "Modern LLMs are built for agentic tasks",
       "titleZh": "现代大语言模型是为代理任务而构建的。",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s009",
@@ -468,7 +468,7 @@
       "level": 2,
       "titleEn": "Giving the LLM a State",
       "titleZh": "给大语言模型加上状态",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s010",
@@ -477,7 +477,7 @@
       "level": 1,
       "titleEn": "Deus Ex Machina: What is Possibly Right Now?",
       "titleZh": "机械降神：当下可能存在什么？",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s011",
@@ -486,7 +486,7 @@
       "level": 1,
       "titleEn": "The AI Scientist: What Limited Autonomy Can Already Do",
       "titleZh": "人工智能科学家：有限自主性已经能做什么",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s012",
@@ -495,7 +495,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-s013",
@@ -504,7 +504,7 @@
       "level": 1,
       "titleEn": "Structured Reasoning and Action",
       "titleZh": "结构化推理与行动",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s014",
@@ -513,7 +513,7 @@
       "level": 2,
       "titleEn": "Letting Your AI Agents Think Out Loud",
       "titleZh": "让你的AI智能体大声思考",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s015",
@@ -522,7 +522,7 @@
       "level": 2,
       "titleEn": "Generating a Tree of Possibilities",
       "titleZh": "生成可能性树",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s016",
@@ -531,7 +531,7 @@
       "level": 1,
       "titleEn": "ToT as an engineering shortcut",
       "titleZh": "ToT 作为工程捷径",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s017",
@@ -540,7 +540,7 @@
       "level": 2,
       "titleEn": "How to Make Your Agent Take Action and Reflect",
       "titleZh": "如何让你的智能体采取行动并进行反思",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s018",
@@ -549,7 +549,7 @@
       "level": 1,
       "titleEn": "Surely You're Joking, AI Agent!",
       "titleZh": "《说来好笑，AI代理！》",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s019",
@@ -558,7 +558,7 @@
       "level": 2,
       "titleEn": "Designing Human-in-the-Loop Workflows",
       "titleZh": "设计人在环路工作流程",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s020",
@@ -567,7 +567,7 @@
       "level": 1,
       "titleEn": "Command in LangGraph",
       "titleZh": "LangGraph 命令行",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s021",
@@ -576,7 +576,7 @@
       "level": 1,
       "titleEn": "Interrupts and side effects",
       "titleZh": "中断与副作用",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s022",
@@ -585,7 +585,7 @@
       "level": 1,
       "titleEn": "Advanced Agent Paradigms: Supervisor and Hierarchical Agents",
       "titleZh": "高级代理范例：管理者和层级代理",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s023",
@@ -594,7 +594,7 @@
       "level": 2,
       "titleEn": "Building a Hierarchical Research Team",
       "titleZh": "构建分层研究团队",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s024",
@@ -603,7 +603,7 @@
       "level": 2,
       "titleEn": "Developing a Swarm of Agents",
       "titleZh": "开发智能体群",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s025",
@@ -612,7 +612,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-s026",
@@ -621,7 +621,7 @@
       "level": 1,
       "titleEn": "Beyond Zero Sum Games: From Rewards to Reasoning",
       "titleZh": "超越零和博弈：从奖赏到推理",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s027",
@@ -630,7 +630,7 @@
       "level": 1,
       "titleEn": "Agent improvement can happen at different layers",
       "titleZh": "智能体的改进可以在不同层面进行。",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s028",
@@ -639,7 +639,7 @@
       "level": 2,
       "titleEn": "Better in Groups: Why Relative Ranking Matters",
       "titleZh": "群体中的优势：为何相对排名至关重要",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s029",
@@ -648,7 +648,7 @@
       "level": 1,
       "titleEn": "Learning on a Leash: KL Divergence",
       "titleZh": "拴绳学习：KL散度",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s030",
@@ -657,7 +657,7 @@
       "level": 2,
       "titleEn": "From Token-Based Rewards to Sequence-Based Learning",
       "titleZh": "从Token奖励走向序列学习",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s031",
@@ -666,7 +666,7 @@
       "level": 3,
       "titleEn": "GRPO",
       "titleZh": "GRPO",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s032",
@@ -675,7 +675,7 @@
       "level": 1,
       "titleEn": "Who's Teaching What and How: PPO vs DPO vs GRPO vs GSPO",
       "titleZh": "谁在教什么以及如何教：PPO 对比 DPO 对比 GRPO 对比 GSPO",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s033",
@@ -684,7 +684,7 @@
       "level": 3,
       "titleEn": "GSPO",
       "titleZh": "全球公共产品采购",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s034",
@@ -693,7 +693,7 @@
       "level": 1,
       "titleEn": "Taking Off the Training Wheels: Teaching Agents How to Learn",
       "titleZh": "卸下训练轮：教会智能体如何学习",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s035",
@@ -702,7 +702,7 @@
       "level": 2,
       "titleEn": "Beyond Isolation: Why Absolute Scoring is Easier",
       "titleZh": "超越孤独：为什么绝对评分更简单",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s036",
@@ -711,7 +711,7 @@
       "level": 2,
       "titleEn": "The ART of Learning from Experience",
       "titleZh": "从经验中学习的艺术",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s037",
@@ -720,7 +720,7 @@
       "level": 1,
       "titleEn": "Test Time Compute: Balancing Size with Thought",
       "titleZh": "测试时计算：平衡规模与思考",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s038",
@@ -729,7 +729,7 @@
       "level": 2,
       "titleEn": "From Sampling to Search: Balancing Exploration and Exploitation",
       "titleZh": "从采样到搜索：探索与利用的平衡",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s039",
@@ -738,7 +738,7 @@
       "level": 2,
       "titleEn": "Adaptive Branching Monte Carlo Tree Search (AB-MCTS)",
       "titleZh": "自适应分支蒙特卡洛树搜索（AB-MCTS）",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s040",
@@ -747,7 +747,7 @@
       "level": 1,
       "titleEn": "Enabling General-Purpose Agentic Programs Through Post-Training and Search-Based Agents",
       "titleZh": "通过后训练和搜索增强智能体实现通用目的自主程序",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s041",
@@ -756,7 +756,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s042",
@@ -765,7 +765,7 @@
       "level": 1,
       "titleEn": "The Big Picture: Choosing the Right Architecture",
       "titleZh": "大局观：选择正确的架构",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s043",
@@ -774,7 +774,7 @@
       "level": 2,
       "titleEn": "Decoder-Only Models",
       "titleZh": "仅解码器模型",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s044",
@@ -783,7 +783,7 @@
       "level": 3,
       "titleEn": "KV caching: why it matters",
       "titleZh": "KV 缓存：为何重要",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s045",
@@ -792,7 +792,7 @@
       "level": 1,
       "titleEn": "Modernized Encoder-Decoder Architecture: Flash Attention T5",
       "titleZh": "现代化编码器-解码器架构：Flash Attention T5",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s046",
@@ -801,7 +801,7 @@
       "level": 1,
       "titleEn": "Softmax and the Haystack Problem",
       "titleZh": "Softmax与大海捞针问题",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s047",
@@ -810,7 +810,7 @@
       "level": 2,
       "titleEn": "Encoder-Only Models",
       "titleZh": "仅编码器模型",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s048",
@@ -819,7 +819,7 @@
       "level": 1,
       "titleEn": "Rotary Positional Embeddings (RoPE)",
       "titleZh": "旋转式位置编码 (Rotary Positional Embeddings, RoPE)",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s049",
@@ -828,7 +828,7 @@
       "level": 2,
       "titleEn": "Mixture of Experts Models",
       "titleZh": "混合专家模型",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s050",
@@ -837,7 +837,7 @@
       "level": 2,
       "titleEn": "Reasoning Models",
       "titleZh": "推理模型",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s051",
@@ -846,7 +846,7 @@
       "level": 3,
       "titleEn": "Thinking modes",
       "titleZh": "思维模式",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s052",
@@ -855,7 +855,7 @@
       "level": 3,
       "titleEn": "Thinking budget",
       "titleZh": "思考预算",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s053",
@@ -864,7 +864,7 @@
       "level": 1,
       "titleEn": "Every Token Counts",
       "titleZh": "每一个Token都算数",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s054",
@@ -873,7 +873,7 @@
       "level": 2,
       "titleEn": "Putting It All Together: Designing a Team of Experts",
       "titleZh": "融合贯通：设计一个专家团队",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s055",
@@ -882,7 +882,7 @@
       "level": 1,
       "titleEn": "Open vs. Closed Models: Why the Choice Matters",
       "titleZh": "开放模型与封闭模型：为何选择至关重要",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s056",
@@ -891,7 +891,7 @@
       "level": 1,
       "titleEn": "Optimizing Open Source Models",
       "titleZh": "优化开源模型",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s057",
@@ -900,7 +900,7 @@
       "level": 2,
       "titleEn": "LoRA and Adapters",
       "titleZh": "LoRA和适配器",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s058",
@@ -909,7 +909,7 @@
       "level": 2,
       "titleEn": "Quantization",
       "titleZh": "量化",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s059",
@@ -918,7 +918,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-s060",
@@ -927,7 +927,7 @@
       "level": 1,
       "titleEn": "Giving Your Agents the Right Contract: Managing Data Flow and LLM Output",
       "titleZh": "为您的智能体拟定合适的合同：管理数据流向与大型语言模型的输出",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s061",
@@ -936,7 +936,7 @@
       "level": 1,
       "titleEn": "The Brittle JSON Trap",
       "titleZh": "脆弱的JSON陷阱",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s062",
@@ -945,7 +945,7 @@
       "level": 2,
       "titleEn": "Keeping Costs in Check: Validating Data and Handoffs with Pydantic",
       "titleZh": "控制成本：使用Pydantic验证数据与交接",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s063",
@@ -954,7 +954,7 @@
       "level": 2,
       "titleEn": "Instructor: Thinking at the Failure Level, Not the Tooling Level",
       "titleZh": "指导原则：在失败层面而非工具层面进行思考",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s064",
@@ -963,7 +963,7 @@
       "level": 1,
       "titleEn": "Using OpenRouter",
       "titleZh": "使用OpenRouter",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s065",
@@ -972,7 +972,7 @@
       "level": 1,
       "titleEn": "Don't Overgeneralize Your Architecture",
       "titleZh": "不要过度泛化你的架构",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s066",
@@ -981,7 +981,7 @@
       "level": 1,
       "titleEn": "MCP: Your Agents Universal Remote Control",
       "titleZh": "MCP: 你的人工智能体万能遥控器",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s067",
@@ -990,7 +990,7 @@
       "level": 1,
       "titleEn": "MCP as a thin adapter layer",
       "titleZh": "MCP作为一个薄适配层",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s068",
@@ -999,7 +999,7 @@
       "level": 2,
       "titleEn": "Building a Simple MCP Server",
       "titleZh": "构建一个简单的MCP服务器",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s069",
@@ -1008,7 +1008,7 @@
       "level": 1,
       "titleEn": "gRPC for enterprise MCP deployments",
       "titleZh": "企业级MCP部署的gRPC",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s070",
@@ -1017,7 +1017,7 @@
       "level": 2,
       "titleEn": "Connect MCP Server with LangGraph",
       "titleZh": "用LangGraph对接MCP服务器",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s071",
@@ -1026,7 +1026,7 @@
       "level": 2,
       "titleEn": "Letting Your Agents Discover MCP Servers",
       "titleZh": "让你的代理发现MCP服务器",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s072",
@@ -1035,7 +1035,7 @@
       "level": 1,
       "titleEn": "Deep Agents: Planning Before Execution",
       "titleZh": "深度代理：先计划后执行",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s073",
@@ -1044,7 +1044,7 @@
       "level": 1,
       "titleEn": "Open Source and Easy to Extend",
       "titleZh": "开源且易于扩展",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s074",
@@ -1053,7 +1053,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-s075",
@@ -1062,7 +1062,7 @@
       "level": 1,
       "titleEn": "Tool Governance: System Prompts Aren't Containment",
       "titleZh": "工具治理：系统提示并非约束手段",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s076",
@@ -1071,7 +1071,7 @@
       "level": 1,
       "titleEn": "Product Requirement Prompts",
       "titleZh": "产品需求提示",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s077",
@@ -1080,7 +1080,7 @@
       "level": 1,
       "titleEn": "Sandboxing Agent Execution",
       "titleZh": "沙盒代理执行",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s078",
@@ -1089,7 +1089,7 @@
       "level": 2,
       "titleEn": "Runtime Isolation with Docker",
       "titleZh": "通过Docker实现运行时隔离",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s079",
@@ -1098,7 +1098,7 @@
       "level": 1,
       "titleEn": "Don't Underestimate Path Handling",
       "titleZh": "不要低估路径处理",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s080",
@@ -1107,7 +1107,7 @@
       "level": 1,
       "titleEn": "Zero-Trust UI as Implicit Firewall",
       "titleZh": "零信任用户界面作为隐式防火墙",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s081",
@@ -1116,7 +1116,7 @@
       "level": 1,
       "titleEn": "Isolation Beyond Docker",
       "titleZh": "超越Docker的隔离技术",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s082",
@@ -1125,7 +1125,7 @@
       "level": 2,
       "titleEn": "Isolated Coding Sandboxes in the Cloud",
       "titleZh": "云端隔离编码沙箱",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s083",
@@ -1134,7 +1134,7 @@
       "level": 1,
       "titleEn": "Other Sandbox Provider",
       "titleZh": "其他沙盒提供商",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s084",
@@ -1143,7 +1143,7 @@
       "level": 1,
       "titleEn": "Safeguarding Programmatic Tool Calling",
       "titleZh": "保护程序化工具调用",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s085",
@@ -1152,7 +1152,7 @@
       "level": 1,
       "titleEn": "Don't skip the sandbox",
       "titleZh": "不要跳过沙盒。",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s086",
@@ -1161,7 +1161,7 @@
       "level": 1,
       "titleEn": "Monty is experimental",
       "titleZh": "Monty是实验性的",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s087",
@@ -1170,7 +1170,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s088",
@@ -1179,7 +1179,7 @@
       "level": 1,
       "titleEn": "From MVP-Vibes to Production-Setup",
       "titleZh": "从MVP氛围到生产环境搭建",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s089",
@@ -1188,7 +1188,7 @@
       "level": 2,
       "titleEn": "Building a Diagnostic Lab",
       "titleZh": "建立诊断实验室",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s090",
@@ -1197,7 +1197,7 @@
       "level": 2,
       "titleEn": "Monitoring Your Agents",
       "titleZh": "监控您的智能体",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s091",
@@ -1206,7 +1206,7 @@
       "level": 1,
       "titleEn": "Monitoring Granularity",
       "titleZh": "监测粒度",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s092",
@@ -1215,7 +1215,7 @@
       "level": 2,
       "titleEn": "Hardening the Backbone",
       "titleZh": "加固骨干",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s093",
@@ -1224,7 +1224,7 @@
       "level": 1,
       "titleEn": "Streaming vs. Polling",
       "titleZh": "流式传输与轮询",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s094",
@@ -1233,7 +1233,7 @@
       "level": 1,
       "titleEn": "The Need for a Fallback Guy",
       "titleZh": "需要一个备选的人",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s095",
@@ -1242,7 +1242,7 @@
       "level": 1,
       "titleEn": "Strict JSON Mode Is Not the Cure",
       "titleZh": "严格JSON模式并非万能药。",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s096",
@@ -1251,7 +1251,7 @@
       "level": 1,
       "titleEn": "Valid JSON Doesn't Imply Stable Decisions",
       "titleZh": "有效的 JSON 不代表稳定的决策",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s097",
@@ -1260,7 +1260,7 @@
       "level": 1,
       "titleEn": "Inference Backends: Cold Starts, Caching, and Deployment Physics",
       "titleZh": "推理后端：冷启动、缓存与部署物理机制",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s098",
@@ -1269,7 +1269,7 @@
       "level": 1,
       "titleEn": "Scale to Zero Without Punishing Your Users",
       "titleZh": "缩减至零的同时不惩罚您的用户",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s099",
@@ -1278,7 +1278,7 @@
       "level": 1,
       "titleEn": "Don't Guess, Measure!",
       "titleZh": "不要猜测，要测量！",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s100",
@@ -1287,7 +1287,7 @@
       "level": 1,
       "titleEn": "Quantization Can Change Your Hardware Requirements",
       "titleZh": "量化可以改变你的硬件需求",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s101",
@@ -1296,7 +1296,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s102",
@@ -1305,7 +1305,7 @@
       "level": 1,
       "titleEn": "Stress-Testing Your Agents: Evaluation Before Deployment",
       "titleZh": "智能体压力测试：部署前的评估",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s103",
@@ -1314,7 +1314,7 @@
       "level": 1,
       "titleEn": "False Confidence",
       "titleZh": "虚假的自信",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s104",
@@ -1323,7 +1323,7 @@
       "level": 2,
       "titleEn": "Behavioral Stress Testing: Role Playing with Your Agents",
       "titleZh": "行为压力测试：与您的智能体进行角色扮演",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s105",
@@ -1332,7 +1332,7 @@
       "level": 1,
       "titleEn": "Writing Effective Evaluation Scenarios",
       "titleZh": "编写有效的评估场景",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s106",
@@ -1341,7 +1341,7 @@
       "level": 1,
       "titleEn": "Erratic User Intent Switch",
       "titleZh": "不稳定的用户意图切换",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s107",
@@ -1350,7 +1350,7 @@
       "level": 2,
       "titleEn": "Early Threat Testing: Hardening Agents During Development",
       "titleZh": "早期威胁测试：在开发过程中强化防御代理",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s108",
@@ -1359,7 +1359,7 @@
       "level": 1,
       "titleEn": "LLM Red Teaming Resources",
       "titleZh": "LLM挑战性测试资源",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s109",
@@ -1368,7 +1368,7 @@
       "level": 1,
       "titleEn": "Testing Coverage for AI and Agent Systems",
       "titleZh": "人工智能与代理系统的测试覆盖率",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s110",
@@ -1377,7 +1377,7 @@
       "level": 1,
       "titleEn": "Detecting Passive Failures",
       "titleZh": "检测被动故障",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s111",
@@ -1386,7 +1386,7 @@
       "level": 1,
       "titleEn": "Observing Agents in the Wild: Post Deployment Evaluation",
       "titleZh": "对野外代理的观察：部署后评估",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s112",
@@ -1395,7 +1395,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s113",
@@ -1404,7 +1404,7 @@
       "level": 1,
       "titleEn": "From Production Traces to Custom Benchmarks",
       "titleZh": "从生产轨迹到定制基准测试",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s114",
@@ -1413,7 +1413,7 @@
       "level": 1,
       "titleEn": "Don't Depend on User Feedback",
       "titleZh": "不要依赖用户反馈",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s115",
@@ -1422,7 +1422,7 @@
       "level": 1,
       "titleEn": "Sensitive Operations and Data Retention",
       "titleZh": "敏感操作与数据保留",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s116",
@@ -1431,7 +1431,7 @@
       "level": 1,
       "titleEn": "Benchmarks Aren't Static Artifacts",
       "titleZh": "基准测试并非静态产物",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s117",
@@ -1440,7 +1440,7 @@
       "level": 1,
       "titleEn": "Turn Your Repo Into a Benchmarkable Environment",
       "titleZh": "将你的仓库转化为可基准测试的环境",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s118",
@@ -1449,7 +1449,7 @@
       "level": 1,
       "titleEn": "Evaluating Long-Horizon Reasoning Across Visual Inputs",
       "titleZh": "评估长时序推理在视觉输入上的表现",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s119",
@@ -1458,7 +1458,7 @@
       "level": 1,
       "titleEn": "Real-World Software Bugs Go Beyond Python",
       "titleZh": "现实世界中的软件漏洞远不止于Python",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s120",
@@ -1467,7 +1467,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-s121",
@@ -1476,7 +1476,7 @@
       "level": 1,
       "titleEn": "Memory Poisoning Is Not Just Prompt Injection",
       "titleZh": "记忆污染不仅仅是提示注入",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s122",
@@ -1485,7 +1485,7 @@
       "level": 1,
       "titleEn": "Short-Term Memory and Time Travel",
       "titleZh": "短期记忆与时间旅行",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s123",
@@ -1494,7 +1494,7 @@
       "level": 1,
       "titleEn": "Memory Ghost from the Past",
       "titleZh": "来自过去的记忆幽灵",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s124",
@@ -1503,7 +1503,7 @@
       "level": 1,
       "titleEn": "Long-Term Memory: Turning Your Agent Into an Experienced Professional",
       "titleZh": "长时记忆：让你的智能体成为经验丰富的专业人士",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s125",
@@ -1512,7 +1512,7 @@
       "level": 1,
       "titleEn": "Verify Your User ID",
       "titleZh": "验证您的用户ID",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s126",
@@ -1521,7 +1521,7 @@
       "level": 1,
       "titleEn": "Skip Duplicates",
       "titleZh": "跳过重复项",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s127",
@@ -1530,7 +1530,7 @@
       "level": 2,
       "titleEn": "Episodic Memory",
       "titleZh": "情景记忆",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s128",
@@ -1539,7 +1539,7 @@
       "level": 2,
       "titleEn": "Semantic Memory",
       "titleZh": "语义记忆",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s129",
@@ -1548,7 +1548,7 @@
       "level": 2,
       "titleEn": "Procedural Memory",
       "titleZh": "程序性记忆",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s130",
@@ -1557,7 +1557,7 @@
       "level": 1,
       "titleEn": "Serialization, Encryption, and Memory Poisoning",
       "titleZh": "序列化、加密与内存毒化",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s131",
@@ -1566,7 +1566,7 @@
       "level": 1,
       "titleEn": "Memory Hygiene: Keeping Your Agent Memory Relevant and Smart",
       "titleZh": "记忆卫生：保持智能体记忆的相关性和智能性",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s132",
@@ -1575,7 +1575,7 @@
       "level": 1,
       "titleEn": "Memory Failure Propagation",
       "titleZh": "内存故障蔓延",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s133",
@@ -1584,7 +1584,7 @@
       "level": 1,
       "titleEn": "ID Collision Risks",
       "titleZh": "ID 冲突与碰撞风险",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s134",
@@ -1593,7 +1593,7 @@
       "level": 1,
       "titleEn": "The Memory Storage Decision is a Parallel Tax",
       "titleZh": "记忆存储决策是并行税",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s135",
@@ -1602,7 +1602,7 @@
       "level": 1,
       "titleEn": "Memory Topology: Designing Memory in Multi-Agent Systems",
       "titleZh": "记忆拓扑：在多智能体系统中设计记忆",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s136",
@@ -1611,7 +1611,7 @@
       "level": 1,
       "titleEn": "Nested Subgraphs",
       "titleZh": "嵌套子图",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s137",
@@ -1620,7 +1620,7 @@
       "level": 1,
       "titleEn": "Memory Requires Verification",
       "titleZh": "记忆需要验证",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s138",
@@ -1629,7 +1629,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-s139",
@@ -1638,7 +1638,7 @@
       "level": 1,
       "titleEn": "Why Infrastructure Matters for Agentic Systems",
       "titleZh": "基础设施为何对智能体系统至关重要",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s140",
@@ -1647,7 +1647,7 @@
       "level": 2,
       "titleEn": "Calculating the Memory Footprint for a Specific Model",
       "titleZh": "计算特定模型的内存占用",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s141",
@@ -1656,7 +1656,7 @@
       "level": 1,
       "titleEn": "Prices Won't be 100% Accurate",
       "titleZh": "价格并非100%准确",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s142",
@@ -1665,7 +1665,7 @@
       "level": 1,
       "titleEn": "Moving Data",
       "titleZh": "移动数据",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s143",
@@ -1674,7 +1674,7 @@
       "level": 1,
       "titleEn": "Deployment Spectrum and Regulatory Constraints",
       "titleZh": "部署频谱与监管约束",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s144",
@@ -1683,7 +1683,7 @@
       "level": 1,
       "titleEn": "Model Config Inspector",
       "titleZh": "模型配置检查器",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s145",
@@ -1692,7 +1692,7 @@
       "level": 2,
       "titleEn": "FlashAttention: Designing for Asymmetric Hardware Scaling",
       "titleZh": "FlashAttention：为非对称硬件扩展而设计",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s146",
@@ -1701,7 +1701,7 @@
       "level": 1,
       "titleEn": "The Importance of FlashAttention-4 in Deep Research Loops",
       "titleZh": "FlashAttention-4在深度研究循环中的重要性",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s147",
@@ -1710,7 +1710,7 @@
       "level": 1,
       "titleEn": "Agentic Cost Multiplier: Why Single-Call Estimates Aren't Enough",
       "titleZh": "智能体成本倍增因子：为什么单次调用估算不足",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s148",
@@ -1719,7 +1719,7 @@
       "level": 1,
       "titleEn": "Memoizing Agentic State Transitions: Progress-Aware Synthesis",
       "titleZh": "记忆化智能体状态转换：进展感知合成",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s149",
@@ -1728,7 +1728,7 @@
       "level": 1,
       "titleEn": "Related Work on Agent Caching",
       "titleZh": "关于智能体缓存的相关工作",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s150",
@@ -1737,7 +1737,7 @@
       "level": 1,
       "titleEn": "A High Cache Hit Rate Isn't Always Good",
       "titleZh": "高缓存命中率并不总是好事",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s151",
@@ -1746,7 +1746,7 @@
       "level": 1,
       "titleEn": "Semantic Threshold τ",
       "titleZh": "语义阈值 τ",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s152",
@@ -1755,7 +1755,7 @@
       "level": 1,
       "titleEn": "The Synthesize Step",
       "titleZh": "综合步骤",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s153",
@@ -1764,7 +1764,7 @@
       "level": 1,
       "titleEn": "Cache Time to Live (TTL)",
       "titleZh": "缓存生存时间（TTL）",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s154",
@@ -1773,7 +1773,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-s155",
@@ -1782,7 +1782,7 @@
       "level": 1,
       "titleEn": "Extending Threat Modeling to Agent Systems",
       "titleZh": "将威胁建模扩展至代理系统",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s156",
@@ -1791,7 +1791,7 @@
       "level": 1,
       "titleEn": "Classical IT Thinking: Components, Processes, and Protection Goals",
       "titleZh": "古典IT思维：组件、流程与保护目标",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s157",
@@ -1800,7 +1800,7 @@
       "level": 1,
       "titleEn": "Structured Threat Modeling with OWASP Threat Defense COMPASS",
       "titleZh": "基于OWASP威胁防御COMPASS的结构化威胁建模",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s158",
@@ -1809,7 +1809,7 @@
       "level": 1,
       "titleEn": "Social Engineering and Human-in-the-Loop",
       "titleZh": "社会工程与人机环路",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s159",
@@ -1818,7 +1818,7 @@
       "level": 1,
       "titleEn": "Understanding the AI Agent Threat Landscape",
       "titleZh": "理解AI代理威胁格局",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s160",
@@ -1827,7 +1827,7 @@
       "level": 1,
       "titleEn": "Indirect Prompt Injection",
       "titleZh": "间接提示注入",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s161",
@@ -1836,7 +1836,7 @@
       "level": 1,
       "titleEn": "Top Risks, Vulnerabilities, and Mitigations",
       "titleZh": "主要风险、漏洞与缓解措施",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s162",
@@ -1845,7 +1845,7 @@
       "level": 1,
       "titleEn": "Layered Defenses Across the Lifecycle",
       "titleZh": "贯穿生命周期的多层防御",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s163",
@@ -1854,7 +1854,7 @@
       "level": 2,
       "titleEn": "Red Teaming Your Agents",
       "titleZh": "红队测试您的智能体",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s164",
@@ -1863,7 +1863,7 @@
       "level": 1,
       "titleEn": "Benchmarking LLMs on Vulnerabilities and Defensive Capabilities",
       "titleZh": "基准测试LLM在漏洞与防御能力上的表现",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s165",
@@ -1872,7 +1872,7 @@
       "level": 1,
       "titleEn": "Reference Harness for Agentic Security Workflows",
       "titleZh": "Agentic安全工作流参考框架",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s166",
@@ -1881,7 +1881,7 @@
       "level": 2,
       "titleEn": "System-Level Defense for your Agents",
       "titleZh": "系统级防御，守护您的智能体",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s167",
@@ -1890,7 +1890,7 @@
       "level": 1,
       "titleEn": "Same Scanner, Different Deployments",
       "titleZh": "相同扫描仪，不同部署方式。",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s168",
@@ -1899,7 +1899,7 @@
       "level": 1,
       "titleEn": "Pattern Weights and Category Caps",
       "titleZh": "模式权重与类别上限",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s169",
@@ -1908,7 +1908,7 @@
       "level": 1,
       "titleEn": "Accompanying Website and Book Community",
       "titleZh": "配套网站与书籍社区",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-s170",
@@ -1917,7 +1917,7 @@
       "level": 1,
       "titleEn": "Conclusion",
       "titleZh": "结论",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b2-s001",
@@ -1926,7 +1926,7 @@
       "level": 1,
       "titleEn": "What Is an \"Agent\"?",
       "titleZh": "什么是\"代理\"？",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s002",
@@ -1935,7 +1935,7 @@
       "level": 1,
       "titleEn": "What is Evaluation?",
       "titleZh": "什么是评估？",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s003",
@@ -1944,7 +1944,7 @@
       "level": 1,
       "titleEn": "Evaluation Throughout the Lifecycle of an LLM",
       "titleZh": "大语言模型生命周期各阶段的评估",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s004",
@@ -1953,7 +1953,7 @@
       "level": 2,
       "titleEn": "Pre-training",
       "titleZh": "预训练",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s005",
@@ -1962,7 +1962,7 @@
       "level": 2,
       "titleEn": "Post-training",
       "titleZh": "训练后",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s006",
@@ -1971,7 +1971,7 @@
       "level": 2,
       "titleEn": "Application",
       "titleZh": "应用层",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s007",
@@ -1980,7 +1980,7 @@
       "level": 1,
       "titleEn": "Evaluation in Applications",
       "titleZh": "应用中的评估",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s008",
@@ -1989,7 +1989,7 @@
       "level": 1,
       "titleEn": "The Three Gulfs of LLM Application Development",
       "titleZh": "LLM应用开发的三大鸿沟",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s009",
@@ -1998,7 +1998,7 @@
       "level": 1,
       "titleEn": "Example: Email Processing Pipeline",
       "titleZh": "示例：邮件处理流程",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s010",
@@ -2007,7 +2007,7 @@
       "level": 2,
       "titleEn": "The Gulf of Comprehension (Between the Developer and Data)",
       "titleZh": "理解的鸿沟（开发者与数据之间）",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s011",
@@ -2016,7 +2016,7 @@
       "level": 2,
       "titleEn": "The Gulf of Specification (Between the Developer and the LLM Pipeline)",
       "titleZh": "规范鸿沟（开发者的意图与大型语言模型管道之间的差距）",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s012",
@@ -2025,7 +2025,7 @@
       "level": 2,
       "titleEn": "The Gulf of Generalization (Between the Data and the LLM Pipeline)",
       "titleZh": "泛化鸿沟（数据与大语言模型管道之间）",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s013",
@@ -2034,7 +2034,7 @@
       "level": 1,
       "titleEn": "Why the Three Gulfs Framework Matters",
       "titleZh": "三大鸿沟框架为何重要",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s014",
@@ -2043,7 +2043,7 @@
       "level": 1,
       "titleEn": "Why LLM Pipeline Evaluation is Challenging",
       "titleZh": "为什么LLM流水线评估具有挑战性",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s015",
@@ -2052,7 +2052,7 @@
       "level": 1,
       "titleEn": "The LLM Evaluation Lifecycle: Bridging the Gulfs with Evaluation",
       "titleZh": "大语言模型评估生命周期：用评估跨越鸿沟",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s016",
@@ -2061,7 +2061,7 @@
       "level": 2,
       "titleEn": "Analyze",
       "titleZh": "分析",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s017",
@@ -2070,7 +2070,7 @@
       "level": 2,
       "titleEn": "Measure",
       "titleZh": "衡量",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s018",
@@ -2079,7 +2079,7 @@
       "level": 2,
       "titleEn": "Improve",
       "titleZh": "改进",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s019",
@@ -2088,7 +2088,7 @@
       "level": 1,
       "titleEn": "Putting it Together",
       "titleZh": "结合起来看",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s020",
@@ -2097,7 +2097,7 @@
       "level": 1,
       "titleEn": "Components of LLM Applications",
       "titleZh": "LLM 应用的组成部分",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s021",
@@ -2106,7 +2106,7 @@
       "level": 2,
       "titleEn": "Single-step LLM calls",
       "titleZh": "单步LLM调用",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s022",
@@ -2115,7 +2115,7 @@
       "level": 2,
       "titleEn": "Conversations",
       "titleZh": "对话",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s023",
@@ -2124,7 +2124,7 @@
       "level": 2,
       "titleEn": "Retrieval",
       "titleZh": "检索",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s024",
@@ -2133,7 +2133,7 @@
       "level": 2,
       "titleEn": "Tools",
       "titleZh": "工具",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s025",
@@ -2142,7 +2142,7 @@
       "level": 2,
       "titleEn": "Agents",
       "titleZh": "智能体",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s026",
@@ -2151,7 +2151,7 @@
       "level": 1,
       "titleEn": "Fundamentals of Prompting",
       "titleZh": "提示设计基础",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s027",
@@ -2160,7 +2160,7 @@
       "level": 2,
       "titleEn": "Prompts for Single LLM Calls",
       "titleZh": "用于单次大模型调用的提示词",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s028",
@@ -2169,7 +2169,7 @@
       "level": 2,
       "titleEn": "Retrieval Fundamentals",
       "titleZh": "检索基础",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s029",
@@ -2178,7 +2178,7 @@
       "level": 2,
       "titleEn": "Tools and Agents",
       "titleZh": "工具与智能体",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s030",
@@ -2187,7 +2187,7 @@
       "level": 1,
       "titleEn": "Evaluation Setups",
       "titleZh": "评估设置",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s031",
@@ -2196,7 +2196,7 @@
       "level": 2,
       "titleEn": "Absolute Evaluation",
       "titleZh": "绝对评价",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s032",
@@ -2205,7 +2205,7 @@
       "level": 2,
       "titleEn": "Comparative Evaluation",
       "titleZh": "比较评估",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s033",
@@ -2214,7 +2214,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-s034",
@@ -2223,7 +2223,7 @@
       "level": 1,
       "titleEn": "Example: Real Estate Agent Assistant",
       "titleZh": "例子：房地产经纪人助理",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s035",
@@ -2232,7 +2232,7 @@
       "level": 1,
       "titleEn": "Establishing Terminology",
       "titleZh": "建立专业术语",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s036",
@@ -2241,7 +2241,7 @@
       "level": 1,
       "titleEn": "Creating a Starting Dataset of Traces",
       "titleZh": "创建初始轨迹数据集",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s037",
@@ -2250,7 +2250,7 @@
       "level": 2,
       "titleEn": "Defining Dimensions",
       "titleZh": "定义维度",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s038",
@@ -2259,7 +2259,7 @@
       "level": 2,
       "titleEn": "Generating Tuples and Queries",
       "titleZh": "生成元组和查询",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s039",
@@ -2268,7 +2268,7 @@
       "level": 1,
       "titleEn": "Open Coding: Reading and Labeling Traces",
       "titleZh": "开放编码：读取与标注轨迹",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s040",
@@ -2277,7 +2277,7 @@
       "level": 1,
       "titleEn": "Axial Coding: Structuring Failure Modes",
       "titleZh": "轴向编码：故障模式结构化",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s041",
@@ -2286,7 +2286,7 @@
       "level": 1,
       "titleEn": "Labeling Traces with Structured Failure Modes",
       "titleZh": "用结构化故障模式标记痕迹",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s042",
@@ -2295,7 +2295,7 @@
       "level": 1,
       "titleEn": "Iteration and Refinement",
       "titleZh": "迭代与优化",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s043",
@@ -2304,7 +2304,7 @@
       "level": 1,
       "titleEn": "A Note on Exhaustive Labeling",
       "titleZh": "关于穷举标注的说明",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s044",
@@ -2313,7 +2313,7 @@
       "level": 1,
       "titleEn": "Common Pitfalls",
       "titleZh": "常见陷阱",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s045",
@@ -2322,7 +2322,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s046",
@@ -2331,7 +2331,7 @@
       "level": 1,
       "titleEn": "When a Single Expert Is Enough",
       "titleZh": "当一位专家足矣",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s047",
@@ -2340,7 +2340,7 @@
       "level": 1,
       "titleEn": "A Collaborative Annotation Workflow",
       "titleZh": "协作标注工作流",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s048",
@@ -2349,7 +2349,7 @@
       "level": 1,
       "titleEn": "Measuring Inter-Annotator Agreement",
       "titleZh": "衡量标注者间一致性",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s049",
@@ -2358,7 +2358,7 @@
       "level": 2,
       "titleEn": "Percent Agreement: Simple but Misleading",
       "titleZh": "百分比一致性：简单但具有误导性",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s050",
@@ -2367,7 +2367,7 @@
       "level": 2,
       "titleEn": "Cohen's Kappa: Adjusting for Chance",
       "titleZh": "科恩卡帕系数：调整随机一致性的度量",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s051",
@@ -2376,7 +2376,7 @@
       "level": 1,
       "titleEn": "Example: Computing Cohen's Kappa",
       "titleZh": "示例: 计算Cohen's Kappa系数",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s052",
@@ -2385,7 +2385,7 @@
       "level": 2,
       "titleEn": "Interpreting Kappa Scores",
       "titleZh": "解释卡帕得分",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s053",
@@ -2394,7 +2394,7 @@
       "level": 2,
       "titleEn": "Python Implementation",
       "titleZh": "Python 实现",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s054",
@@ -2403,7 +2403,7 @@
       "level": 2,
       "titleEn": "When to Use Other Metrics",
       "titleZh": "何时使用其他指标",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s055",
@@ -2412,7 +2412,7 @@
       "level": 1,
       "titleEn": "Facilitating Alignment Sessions",
       "titleZh": "促进对齐会话",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s056",
@@ -2421,7 +2421,7 @@
       "level": 2,
       "titleEn": "Preparing for the Session",
       "titleZh": "准备会议",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s057",
@@ -2430,7 +2430,7 @@
       "level": 2,
       "titleEn": "Running the Session",
       "titleZh": "运行会话",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s058",
@@ -2439,7 +2439,7 @@
       "level": 2,
       "titleEn": "Techniques for Improving the Rubric",
       "titleZh": "提高评分标准的技巧",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s059",
@@ -2448,7 +2448,7 @@
       "level": 2,
       "titleEn": "What to Avoid",
       "titleZh": "应避免的事项",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s060",
@@ -2457,7 +2457,7 @@
       "level": 2,
       "titleEn": "Escalation",
       "titleZh": "升级",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s061",
@@ -2466,7 +2466,7 @@
       "level": 2,
       "titleEn": "Save Everything",
       "titleZh": "保存一切",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s062",
@@ -2475,7 +2475,7 @@
       "level": 1,
       "titleEn": "Common Pitfalls",
       "titleZh": "常见陷阱",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s063",
@@ -2484,7 +2484,7 @@
       "level": 2,
       "titleEn": "Skipping Independent Annotation",
       "titleZh": "跳过独立注释",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s064",
@@ -2493,7 +2493,7 @@
       "level": 2,
       "titleEn": "Starting with a Vague Rubric",
       "titleZh": "从一份模糊的评分标准开始",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s065",
@@ -2502,7 +2502,7 @@
       "level": 2,
       "titleEn": "Using Only Percent Agreement",
       "titleZh": "仅使用百分比一致性",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s066",
@@ -2511,7 +2511,7 @@
       "level": 2,
       "titleEn": "Focusing on Past Labels Instead of Future Consistency",
       "titleZh": "纠结于过去的标签，而非追求未来的持续。",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s067",
@@ -2520,7 +2520,7 @@
       "level": 2,
       "titleEn": "Failing to Close the Loop",
       "titleZh": "未能形成闭环",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s068",
@@ -2529,7 +2529,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-s069",
@@ -2538,7 +2538,7 @@
       "level": 1,
       "titleEn": "Defining the Right Metrics (What to Measure)",
       "titleZh": "定义正确的指标（衡量什么）",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s070",
@@ -2547,7 +2547,7 @@
       "level": 1,
       "titleEn": "Implementing Metrics (How to Measure)",
       "titleZh": "实施指标（如何衡量）",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s071",
@@ -2556,7 +2556,7 @@
       "level": 1,
       "titleEn": "Writing LLM-as-Judge Prompts",
       "titleZh": "编写大语言模型裁判提示",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s072",
@@ -2565,7 +2565,7 @@
       "level": 1,
       "titleEn": "Data Splits for Designing and Validating LLM-as-Judge",
       "titleZh": "设计和验证LLM作为评判者的数据拆分",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s073",
@@ -2574,7 +2574,7 @@
       "level": 1,
       "titleEn": "Iterative Prompt Refinement for the LLM-as-Judge",
       "titleZh": "面向LLM-as-Judge的迭代提示优化",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s074",
@@ -2583,7 +2583,7 @@
       "level": 1,
       "titleEn": "Why TPR and TNR instead of Precision and Recall?",
       "titleZh": "为什么要用TPR和TNR而不是精确率和召回率？",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s075",
@@ -2592,7 +2592,7 @@
       "level": 2,
       "titleEn": "When to Stop Refining",
       "titleZh": "何时停止打磨",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s076",
@@ -2601,7 +2601,7 @@
       "level": 2,
       "titleEn": "If Alignment Stalls",
       "titleZh": "如果对齐停滞不前",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s077",
@@ -2610,7 +2610,7 @@
       "level": 1,
       "titleEn": "Estimating True Success Rates with Imperfect Judges",
       "titleZh": "用不完美的评委估算真实成功率",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s078",
@@ -2619,7 +2619,7 @@
       "level": 2,
       "titleEn": "Step 1: Measure Judge Accuracy",
       "titleZh": "第一步：衡量评判准确性",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s079",
@@ -2628,7 +2628,7 @@
       "level": 2,
       "titleEn": "Step 2: Observe Raw Success Rate",
       "titleZh": "第二步：观察原始成功率",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s080",
@@ -2637,7 +2637,7 @@
       "level": 2,
       "titleEn": "Step 3: Correct the Observed Success Rate",
       "titleZh": "第3步：修正观察到的成功率",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s081",
@@ -2646,7 +2646,7 @@
       "level": 2,
       "titleEn": "Step 4: Quantify Uncertainty with a Bootstrap",
       "titleZh": "第4步：使用自助法量化不确定性",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s082",
@@ -2655,7 +2655,7 @@
       "level": 1,
       "titleEn": "Using an LLM-as-Judge to Estimate the Success Rate for Some Evaluation Metric",
       "titleZh": "使用大语言模型作为裁判来估算某些评估指标的成功率",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s083",
@@ -2664,7 +2664,7 @@
       "level": 1,
       "titleEn": "Python Code for Estimating Success Rates",
       "titleZh": "用于估算成功率Python代码",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s084",
@@ -2673,7 +2673,7 @@
       "level": 1,
       "titleEn": "LLM-as-Judge Alignment Priorities",
       "titleZh": "基于LLM的评估对齐优先级",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s085",
@@ -2682,7 +2682,7 @@
       "level": 1,
       "titleEn": "Optional: Group-wise Metrics for Evaluating Multiple Outputs",
       "titleZh": "可选：用于评估多个输出结果的分组指标",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s086",
@@ -2691,7 +2691,7 @@
       "level": 1,
       "titleEn": "Common Pitfalls",
       "titleZh": "常见陷阱",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s087",
@@ -2700,7 +2700,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s088",
@@ -2709,7 +2709,7 @@
       "level": 1,
       "titleEn": "Evaluating at Different Levels",
       "titleZh": "在不同层面上进行评估",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s089",
@@ -2718,7 +2718,7 @@
       "level": 2,
       "titleEn": "Session Level",
       "titleZh": "会话级别",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s090",
@@ -2727,7 +2727,7 @@
       "level": 2,
       "titleEn": "Turn Level",
       "titleZh": "转向级别",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s091",
@@ -2736,7 +2736,7 @@
       "level": 2,
       "titleEn": "Conversational Coherence and Memory",
       "titleZh": "对话连贯性与记忆",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s092",
@@ -2745,7 +2745,7 @@
       "level": 1,
       "titleEn": "Practical Strategies for Multi-Turn Evaluation",
       "titleZh": "多轮评估的实用策略",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s093",
@@ -2754,7 +2754,7 @@
       "level": 2,
       "titleEn": "Collecting Traces",
       "titleZh": "收集痕迹",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s094",
@@ -2763,7 +2763,7 @@
       "level": 2,
       "titleEn": "Isolating Failures",
       "titleZh": "隔离故障",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s095",
@@ -2772,7 +2772,7 @@
       "level": 2,
       "titleEn": "Perturbation Testing",
       "titleZh": "扰动测试",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s096",
@@ -2781,7 +2781,7 @@
       "level": 1,
       "titleEn": "Automated Evaluation of Multi-Turn Traces",
       "titleZh": "多轮交互轨迹的自动化评估",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s097",
@@ -2790,7 +2790,7 @@
       "level": 1,
       "titleEn": "Addressing Common Pitfalls",
       "titleZh": "应对常见陷阱",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s098",
@@ -2799,7 +2799,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-s099",
@@ -2808,7 +2808,7 @@
       "level": 1,
       "titleEn": "Overview",
       "titleZh": "概述",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s100",
@@ -2817,7 +2817,7 @@
       "level": 1,
       "titleEn": "Synthetically Generating Query-Answer Pairs",
       "titleZh": "合成生成问答对",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s101",
@@ -2826,7 +2826,7 @@
       "level": 2,
       "titleEn": "Creating Harder Synthetic Queries",
       "titleZh": "生成更具挑战性的合成查询",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s102",
@@ -2835,7 +2835,7 @@
       "level": 1,
       "titleEn": "Generating a Hard Synthetic Question",
       "titleZh": "生成一个高难度的合成问题",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s103",
@@ -2844,7 +2844,7 @@
       "level": 2,
       "titleEn": "Filtering Synthetic Questions",
       "titleZh": "过滤合成问题",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s104",
@@ -2853,7 +2853,7 @@
       "level": 1,
       "titleEn": "Metrics for Retrieval Quality",
       "titleZh": "检索质量指标",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s105",
@@ -2862,7 +2862,7 @@
       "level": 2,
       "titleEn": "Precision@k and Recall@k",
       "titleZh": "Precision@k 和 Recall@k",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s106",
@@ -2871,7 +2871,7 @@
       "level": 2,
       "titleEn": "Mean Reciprocal Rank (MRR)",
       "titleZh": "平均倒数排名（MRR）",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s107",
@@ -2880,7 +2880,7 @@
       "level": 2,
       "titleEn": "Normalized Discounted Cumulative Gain (NDCG@k)",
       "titleZh": "归一化折损累计增益（NDCG@k）",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s108",
@@ -2889,7 +2889,7 @@
       "level": 1,
       "titleEn": "Evaluating and Optimizing Chunking Strategies",
       "titleZh": "评估与优化分块策略",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s109",
@@ -2898,7 +2898,7 @@
       "level": 2,
       "titleEn": "Tuning Chunk Size and Overlap",
       "titleZh": "调整分块大小与重叠部分",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s110",
@@ -2907,7 +2907,7 @@
       "level": 2,
       "titleEn": "Other Chunking Approaches",
       "titleZh": "其他分块方法",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s111",
@@ -2916,7 +2916,7 @@
       "level": 1,
       "titleEn": "Evaluating Generation Quality",
       "titleZh": "评估生成质量",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s112",
@@ -2925,7 +2925,7 @@
       "level": 1,
       "titleEn": "Common Pitfalls",
       "titleZh": "常见陷阱",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s113",
@@ -2934,7 +2934,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s114",
@@ -2943,7 +2943,7 @@
       "level": 1,
       "titleEn": "What Are Tools and Why Do LLMs Use Them?",
       "titleZh": "什么是工具，以及为什么大语言模型（LLMs）会使用它们？",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s115",
@@ -2952,7 +2952,7 @@
       "level": 1,
       "titleEn": "The Spectrum of Agency",
       "titleZh": "能动性频谱",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s116",
@@ -2961,7 +2961,7 @@
       "level": 1,
       "titleEn": "Evaluating Tool Calls",
       "titleZh": "评估工具调用",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s117",
@@ -2970,7 +2970,7 @@
       "level": 2,
       "titleEn": "Stage 1: Tool Selection",
       "titleZh": "步骤一：工具选择",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s118",
@@ -2979,7 +2979,7 @@
       "level": 2,
       "titleEn": "Stage 2: Argument Generation",
       "titleZh": "第二阶段：论点生成",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s119",
@@ -2988,7 +2988,7 @@
       "level": 2,
       "titleEn": "Stage 3: Execution",
       "titleZh": "阶段三：执行",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s120",
@@ -2997,7 +2997,7 @@
       "level": 2,
       "titleEn": "Stage 4: Output Handling",
       "titleZh": "第四阶段：输出处理",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s121",
@@ -3006,7 +3006,7 @@
       "level": 2,
       "titleEn": "Why Evaluate Each Stage Separately",
       "titleZh": "为什么单独评估每个阶段",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s122",
@@ -3015,7 +3015,7 @@
       "level": 1,
       "titleEn": "Debugging Multi-Step Traces",
       "titleZh": "多步骤追踪调试",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s123",
@@ -3024,7 +3024,7 @@
       "level": 2,
       "titleEn": "Traceability",
       "titleZh": "可追溯性",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s124",
@@ -3033,7 +3033,7 @@
       "level": 2,
       "titleEn": "From Traces to Systemic Patterns",
       "titleZh": "从痕迹到系统性模式",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s125",
@@ -3042,7 +3042,7 @@
       "level": 2,
       "titleEn": "The Transition Failure Heatmap",
       "titleZh": "过渡失败热力图",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s126",
@@ -3051,7 +3051,7 @@
       "level": 2,
       "titleEn": "Investigating Hotspots",
       "titleZh": "调查热点",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s127",
@@ -3060,7 +3060,7 @@
       "level": 2,
       "titleEn": "Evolving the Heatmap Over Time",
       "titleZh": "热力图随时间演变",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s128",
@@ -3069,7 +3069,7 @@
       "level": 1,
       "titleEn": "Handling Complex Input Data",
       "titleZh": "处理复杂的输入数据",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s129",
@@ -3078,7 +3078,7 @@
       "level": 2,
       "titleEn": "Images",
       "titleZh": "图片",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s130",
@@ -3087,7 +3087,7 @@
       "level": 2,
       "titleEn": "Long Documents",
       "titleZh": "长文档",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s131",
@@ -3096,7 +3096,7 @@
       "level": 2,
       "titleEn": "PDF Documents",
       "titleZh": "PDF 文档",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s132",
@@ -3105,7 +3105,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-s133",
@@ -3114,7 +3114,7 @@
       "level": 1,
       "titleEn": "CI: Building a Safety Net Against Regressions",
       "titleZh": "持续集成：构建抵御回归的安全网",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s134",
@@ -3123,7 +3123,7 @@
       "level": 2,
       "titleEn": "Common Mistakes with CI",
       "titleZh": "持续集成常见错误",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s135",
@@ -3132,7 +3132,7 @@
       "level": 2,
       "titleEn": "Revisiting Prompts When Models Improve",
       "titleZh": "当模型改进时，重新审视提示",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s136",
@@ -3141,7 +3141,7 @@
       "level": 1,
       "titleEn": "CD and Online Monitoring",
       "titleZh": "CD与在线监测",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s137",
@@ -3150,7 +3150,7 @@
       "level": 2,
       "titleEn": "Observability",
       "titleZh": "可观测性",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s138",
@@ -3159,7 +3159,7 @@
       "level": 2,
       "titleEn": "Running Automated Evaluators in Production",
       "titleZh": "在生产中运行自动化评估器",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s139",
@@ -3168,7 +3168,7 @@
       "level": 2,
       "titleEn": "Guardrails",
       "titleZh": "防护栏",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s140",
@@ -3177,7 +3177,7 @@
       "level": 2,
       "titleEn": "Judge Drift",
       "titleZh": "漂流法官",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s141",
@@ -3186,7 +3186,7 @@
       "level": 1,
       "titleEn": "The Continuous Improvement Flywheel",
       "titleZh": "持续改进飞轮",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s142",
@@ -3195,7 +3195,7 @@
       "level": 1,
       "titleEn": "Common Pitfalls",
       "titleZh": "常见陷阱",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s143",
@@ -3204,7 +3204,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-s144",
@@ -3213,7 +3213,7 @@
       "level": 1,
       "titleEn": "The Case for Custom Review Interfaces",
       "titleZh": "自定义审查界面的论据",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s145",
@@ -3222,7 +3222,7 @@
       "level": 2,
       "titleEn": "Essential Interface Elements",
       "titleZh": "基本界面元素",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s146",
@@ -3231,7 +3231,7 @@
       "level": 2,
       "titleEn": "Features That Improve Review Speed and Quality",
       "titleZh": "提升审稿速度与质量的特点",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s147",
@@ -3240,7 +3240,7 @@
       "level": 2,
       "titleEn": "Case Study: EvalGen",
       "titleZh": "案例分析：EvalGen",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s148",
@@ -3249,7 +3249,7 @@
       "level": 1,
       "titleEn": "Selecting Traces for Human Review",
       "titleZh": "选择供人工审查的轨迹",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s149",
@@ -3258,7 +3258,7 @@
       "level": 2,
       "titleEn": "Random Sampling",
       "titleZh": "随机抽样",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s150",
@@ -3267,7 +3267,7 @@
       "level": 2,
       "titleEn": "Uncertainty Sampling",
       "titleZh": "不确定性抽样",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s151",
@@ -3276,7 +3276,7 @@
       "level": 2,
       "titleEn": "Failure-Driven Sampling",
       "titleZh": "失败驱动采样",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s152",
@@ -3285,7 +3285,7 @@
       "level": 1,
       "titleEn": "Navigating Trace Groups and Discovering Patterns",
       "titleZh": "浏览轨迹组并发现模式",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s153",
@@ -3294,7 +3294,7 @@
       "level": 2,
       "titleEn": "Clustering",
       "titleZh": "聚类",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s154",
@@ -3303,7 +3303,7 @@
       "level": 2,
       "titleEn": "Search and Similarity Tools",
       "titleZh": "搜索与相似度工具",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s155",
@@ -3312,7 +3312,7 @@
       "level": 1,
       "titleEn": "Integrating Human Review into Engineering Workflows",
       "titleZh": "将人工审查融入工程工作流程",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s156",
@@ -3321,7 +3321,7 @@
       "level": 1,
       "titleEn": "Example Walkthrough: Reviewing Real Estate Assistant Emails",
       "titleZh": "示例演练：审查房地产助理邮件",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s157",
@@ -3330,7 +3330,7 @@
       "level": 2,
       "titleEn": "Starting with a Spreadsheet",
       "titleZh": "从电子表格开始",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s158",
@@ -3339,7 +3339,7 @@
       "level": 2,
       "titleEn": "A Simple Custom UI",
       "titleZh": "一个简单的自定义UI",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s159",
@@ -3348,7 +3348,7 @@
       "level": 2,
       "titleEn": "An Advanced Review Interface",
       "titleZh": "高级审阅界面",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s160",
@@ -3357,7 +3357,7 @@
       "level": 1,
       "titleEn": "Case Study: DocWrangler for Prompt Refinement",
       "titleZh": "案例分析：DocWrangler用于提示优化",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s161",
@@ -3366,7 +3366,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s162",
@@ -3375,7 +3375,7 @@
       "level": 1,
       "titleEn": "EDA and Clustering to Surface Hypotheses",
       "titleZh": "EDA与聚类以发掘假设",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s163",
@@ -3384,7 +3384,7 @@
       "level": 2,
       "titleEn": "Clustering",
       "titleZh": "聚类",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s164",
@@ -3393,7 +3393,7 @@
       "level": 2,
       "titleEn": "Beyond Clustering",
       "titleZh": "超越聚类",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s165",
@@ -3402,7 +3402,7 @@
       "level": 1,
       "titleEn": "Semantic Search to Find Related Traces",
       "titleZh": "语义搜索以查找相关轨迹",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s166",
@@ -3411,7 +3411,7 @@
       "level": 1,
       "titleEn": "Using AI Coding Assistants",
       "titleZh": "使用AI编程助手",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s167",
@@ -3420,7 +3420,7 @@
       "level": 1,
       "titleEn": "Putting It Together",
       "titleZh": "整合在一起",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-s168",
@@ -3429,7 +3429,7 @@
       "level": 1,
       "titleEn": "Accuracy Optimization",
       "titleZh": "精度优化",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s169",
@@ -3438,7 +3438,7 @@
       "level": 2,
       "titleEn": "Low Effort: Prompt Refinement",
       "titleZh": "低成本：提示改进",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s170",
@@ -3447,7 +3447,7 @@
       "level": 2,
       "titleEn": "Medium Effort: Changing How the Agent Works",
       "titleZh": "中等难度：改变代理的工作方式",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s171",
@@ -3456,7 +3456,7 @@
       "level": 2,
       "titleEn": "High Effort: Model-Level Changes",
       "titleZh": "高强度：模型层级改动",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s172",
@@ -3465,7 +3465,7 @@
       "level": 1,
       "titleEn": "Cost Optimization",
       "titleZh": "成本优化",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s173",
@@ -3474,7 +3474,7 @@
       "level": 2,
       "titleEn": "Match Model Size to Task Complexity",
       "titleZh": "匹配模型大小与任务复杂度",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s174",
@@ -3483,7 +3483,7 @@
       "level": 2,
       "titleEn": "Cut Token Usage",
       "titleZh": "减少Token使用量",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s175",
@@ -3492,7 +3492,7 @@
       "level": 2,
       "titleEn": "Make Prompts Cache-Friendly",
       "titleZh": "使提示更易于缓存优化",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s176",
@@ -3501,7 +3501,7 @@
       "level": 2,
       "titleEn": "Batching",
       "titleZh": "批处理",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s177",
@@ -3510,7 +3510,7 @@
       "level": 2,
       "titleEn": "Distillation",
       "titleZh": "蒸馏",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s178",
@@ -3519,7 +3519,7 @@
       "level": 2,
       "titleEn": "Model Cascades",
       "titleZh": "模型串联",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s179",
@@ -3528,7 +3528,7 @@
       "level": 1,
       "titleEn": "Offline Calibration for a Model Cascade",
       "titleZh": "模型级联的离线校准",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s180",
@@ -3537,7 +3537,7 @@
       "level": 1,
       "titleEn": "Closing: The Lifecycle Continues",
       "titleZh": "总结：生命周期持续进行",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-s181",
@@ -3546,7 +3546,7 @@
       "level": 1,
       "titleEn": "Next Steps",
       "titleZh": "下一步行动",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b3-s001",
@@ -3555,7 +3555,7 @@
       "level": 1,
       "titleEn": "The Unsustainable Scaling Crisis in SRE",
       "titleZh": "SRE中不可持续的扩容危机",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s002",
@@ -3564,7 +3564,7 @@
       "level": 1,
       "titleEn": "Defining the Agentic System",
       "titleZh": "定义代理系统",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s003",
@@ -3573,7 +3573,7 @@
       "level": 1,
       "titleEn": "Why Maturity Determines the Return on Agentic Systems",
       "titleZh": "为什么成熟度决定了代理系统的回报",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s004",
@@ -3582,7 +3582,7 @@
       "level": 1,
       "titleEn": "Intent as the Missing Abstraction",
       "titleZh": "意图作为缺失的抽象",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s005",
@@ -3591,7 +3591,7 @@
       "level": 1,
       "titleEn": "Trust Boundaries and the Limits of Autonomy",
       "titleZh": "信任边界与自主性的局限",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s006",
@@ -3600,7 +3600,7 @@
       "level": 1,
       "titleEn": "From Reactive Operations to Systems That Reason",
       "titleZh": "从被动响应式运维到具备推理能力的系统",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s007",
@@ -3609,7 +3609,7 @@
       "level": 1,
       "titleEn": "Reframing Reliability for the Agentic Age",
       "titleZh": "为智能体时代重新构想可靠性",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s008",
@@ -3618,7 +3618,7 @@
       "level": 1,
       "titleEn": "Observability Beyond Visibility",
       "titleZh": "超越可见性的可观测性",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s009",
@@ -3627,7 +3627,7 @@
       "level": 1,
       "titleEn": "Signals, Semantics, and Decision Relevance",
       "titleZh": "信号、语义与决策相关性",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s010",
@@ -3636,7 +3636,7 @@
       "level": 1,
       "titleEn": "Designing Telemetry for Reasoning Systems",
       "titleZh": "为推理系统设计遥测",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s011",
@@ -3645,7 +3645,7 @@
       "level": 1,
       "titleEn": "Relationships, Dependency Graphs, and Ownership Intelligence",
       "titleZh": "关系、依赖图与所有权情报",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s012",
@@ -3654,7 +3654,7 @@
       "level": 1,
       "titleEn": "Control, Governance, and Decision Boundaries",
       "titleZh": "控制、治理与决策边界",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s013",
@@ -3663,7 +3663,7 @@
       "level": 1,
       "titleEn": "Failure Modes, Limits, and Antipatterns",
       "titleZh": "故障模式、限制和反模式",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s014",
@@ -3672,7 +3672,7 @@
       "level": 1,
       "titleEn": "Maturity Prerequisites and Readiness Signals",
       "titleZh": "成熟度前提条件与就绪信号",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s015",
@@ -3681,7 +3681,7 @@
       "level": 1,
       "titleEn": "Defining and Measuring What \"Good\" Looks Like",
       "titleZh": "定义并衡量\"良好\"的表现是什么样子",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s016",
@@ -3690,7 +3690,7 @@
       "level": 1,
       "titleEn": "From Foundations to Action",
       "titleZh": "从基础到行动",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s017",
@@ -3699,7 +3699,7 @@
       "level": 1,
       "titleEn": "The Core Resilience Loop: Detect, Reason, Act, and Learn",
       "titleZh": "核心韧性循环：检测、推理、行动和学习",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s018",
@@ -3708,7 +3708,7 @@
       "level": 1,
       "titleEn": "Failure as a Learning Signal",
       "titleZh": "失败作为学习信号",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s019",
@@ -3717,7 +3717,7 @@
       "level": 1,
       "titleEn": "Bounded Exploration: Hypotheses and Steady State",
       "titleZh": "有界探索：假设与稳态",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s020",
@@ -3726,7 +3726,7 @@
       "level": 1,
       "titleEn": "Adaptive Recovery Strategies",
       "titleZh": "自适应恢复策略",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s021",
@@ -3735,7 +3735,7 @@
       "level": 1,
       "titleEn": "Agentic SLOs for Resilience and Decision Quality",
       "titleZh": "面向韧性与决策质量的智能体SLO",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s022",
@@ -3744,7 +3744,7 @@
       "level": 1,
       "titleEn": "Accountability Boundaries in Self-Healing Systems",
       "titleZh": "自愈系统中的问责边界",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s023",
@@ -3753,7 +3753,7 @@
       "level": 1,
       "titleEn": "Failure Modes of Self-Healing Systems",
       "titleZh": "自愈系统的失效模式",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s024",
@@ -3762,7 +3762,7 @@
       "level": 1,
       "titleEn": "From Self-Healing to Systemic Resilience",
       "titleZh": "从自愈到系统韧性",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s025",
@@ -3771,7 +3771,7 @@
       "level": 1,
       "titleEn": "From Tools to Systems: Reframing the Reliability Stack",
       "titleZh": "从工具到系统：重新构建可靠性栈",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s026",
@@ -3780,7 +3780,7 @@
       "level": 1,
       "titleEn": "The Four Core Planes of Agentic Reliability",
       "titleZh": "智能体可靠性的四大核心层面",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s027",
@@ -3789,7 +3789,7 @@
       "level": 1,
       "titleEn": "The Signal Plane: Designing for Machine Consumption",
       "titleZh": "信号层：为机器消费而设计",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s028",
@@ -3798,7 +3798,7 @@
       "level": 1,
       "titleEn": "The Reasoning Plane: From Signals to Decisions",
       "titleZh": "推理平面：从信号到决策",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s029",
@@ -3807,7 +3807,7 @@
       "level": 1,
       "titleEn": "The Execution Plane: Acting Without Losing Control",
       "titleZh": "执行平面：在不失去控制的情况下采取行动",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s030",
@@ -3816,7 +3816,7 @@
       "level": 1,
       "titleEn": "The Governance Plane: Encoding Trust and Accountability",
       "titleZh": "治理平面：编码信任与问责制",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s031",
@@ -3825,7 +3825,7 @@
       "level": 1,
       "titleEn": "Human in the Loop as a Control Circuit",
       "titleZh": "人在回路作为控制电路",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s032",
@@ -3834,7 +3834,7 @@
       "level": 1,
       "titleEn": "Reference Architecture: Putting It All Together",
       "titleZh": "参考架构：整合所有内容",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s033",
@@ -3843,7 +3843,7 @@
       "level": 1,
       "titleEn": "The Agentic Reliability Maturity Model",
       "titleZh": "智能体可靠性成熟度模型",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s034",
@@ -3852,7 +3852,7 @@
       "level": 1,
       "titleEn": "Summary",
       "titleZh": "摘要",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-s035",
@@ -3861,7 +3861,7 @@
       "level": 1,
       "titleEn": "From Alerts to Situational Awareness",
       "titleZh": "从警报 to 情境意识",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s036",
@@ -3870,7 +3870,7 @@
       "level": 1,
       "titleEn": "Agentic Incident Detection and Confidence Scoring",
       "titleZh": "自主事件检测与置信度评分",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s037",
@@ -3879,7 +3879,7 @@
       "level": 1,
       "titleEn": "Timeline Construction and Change Awareness",
       "titleZh": "时间线构建与变更感知",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s038",
@@ -3888,7 +3888,7 @@
       "level": 1,
       "titleEn": "Impact Analysis and Blast Radius Estimation",
       "titleZh": "影响分析与爆炸半径估算",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s039",
@@ -3897,7 +3897,7 @@
       "level": 1,
       "titleEn": "Recommendation Generation and Action Planning",
       "titleZh": "推荐生成与行动规划",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s040",
@@ -3906,7 +3906,7 @@
       "level": 1,
       "titleEn": "Autonomous Execution Within Accountability Boundaries",
       "titleZh": "在问责边界内的自主执行",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s041",
@@ -3915,7 +3915,7 @@
       "level": 1,
       "titleEn": "Human-in-the-Loop in Incident Response",
       "titleZh": "事件响应中的人在回路",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s042",
@@ -3924,7 +3924,7 @@
       "level": 1,
       "titleEn": "Postincident Learning and Feedback Loops",
       "titleZh": "事件后学习与反馈循环",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s043",
@@ -3933,7 +3933,7 @@
       "level": 1,
       "titleEn": "Measuring Incident Response in an Agentic World",
       "titleZh": "在代理化世界中衡量事件响应",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s044",
@@ -3942,7 +3942,7 @@
       "level": 1,
       "titleEn": "One Incident, Five Maturity Levels",
       "titleZh": "一个事件，五个成熟度级别",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s045",
@@ -3951,7 +3951,7 @@
       "level": 1,
       "titleEn": "From Response to Design",
       "titleZh": "从响应到设计",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s046",
@@ -3960,7 +3960,7 @@
       "level": 1,
       "titleEn": "From Static Pipelines to Decision-Aware Delivery",
       "titleZh": "从静态流水线到决策感知型交付",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s047",
@@ -3969,7 +3969,7 @@
       "level": 1,
       "titleEn": "A Framework for Expressing Change Intent",
       "titleZh": "一个表达变更意图的框架",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s048",
@@ -3978,7 +3978,7 @@
       "level": 1,
       "titleEn": "A Reusable Change Risk Scoring Model",
       "titleZh": "可复用的变更风险评分模型",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s049",
@@ -3987,7 +3987,7 @@
       "level": 1,
       "titleEn": "Predicting Impact and Enforcing Guardrails",
       "titleZh": "预测影响并实施防护措施",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s050",
@@ -3996,7 +3996,7 @@
       "level": 1,
       "titleEn": "Autonomous Testing and Continuous Validation Loops",
       "titleZh": "自主测试与持续验证循环",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s051",
@@ -4005,7 +4005,7 @@
       "level": 1,
       "titleEn": "Decision Enforcement and Human Control Circuits",
       "titleZh": "决策执行与人类控制回路",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s052",
@@ -4014,7 +4014,7 @@
       "level": 1,
       "titleEn": "Advanced Delivery Patterns and Failure Containment",
       "titleZh": "高级交付模式与故障遏制",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s053",
@@ -4023,7 +4023,7 @@
       "level": 1,
       "titleEn": "Operating and Learning in Agentic Delivery Systems",
       "titleZh": "在代理交付系统中的运营与学习",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s054",
@@ -4032,7 +4032,7 @@
       "level": 1,
       "titleEn": "Delivery as a Decision System",
       "titleZh": "配送作为决策系统",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-s055",
@@ -4041,7 +4041,7 @@
       "level": 1,
       "titleEn": "The ACE Paradigm Shift: Fragility as a First-Class Signal",
       "titleZh": "ACE范式转变：脆弱性作为一等信号",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s056",
@@ -4050,7 +4050,7 @@
       "level": 1,
       "titleEn": "Emergent Behavior in Agentic Systems",
       "titleZh": "代理系统中的涌现行为",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s057",
@@ -4059,7 +4059,7 @@
       "level": 1,
       "titleEn": "Machine-Led Hypothesis Mining",
       "titleZh": "机器主导的假设挖掘",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s058",
@@ -4068,7 +4068,7 @@
       "level": 1,
       "titleEn": "Validation as Code: Making Assumptions Executable",
       "titleZh": "验证即代码：让假设可执行",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s059",
@@ -4077,7 +4077,7 @@
       "level": 1,
       "titleEn": "Chaos as a CI/CD and Runtime Primitive",
       "titleZh": "混沌作为CI/CD和运行时原语",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s060",
@@ -4086,7 +4086,7 @@
       "level": 1,
       "titleEn": "Bounded Blast Radius and Safety Architecture",
       "titleZh": "有界爆炸半径与安全架构",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s061",
@@ -4095,7 +4095,7 @@
       "level": 1,
       "titleEn": "Failure Amplification and Hallucination Propagation",
       "titleZh": "失败放大与幻觉传播",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s062",
@@ -4104,7 +4104,7 @@
       "level": 1,
       "titleEn": "Closed Learning Loops for Resilience",
       "titleZh": "韧性的闭环学习",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s063",
@@ -4113,7 +4113,7 @@
       "level": 1,
       "titleEn": "Measuring Learning, Trust, and Resilience",
       "titleZh": "衡量学习、信任和韧性",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s064",
@@ -4122,7 +4122,7 @@
       "level": 1,
       "titleEn": "From Experiments to Operating Reality",
       "titleZh": "从实验到运营现实",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s065",
@@ -4131,7 +4131,7 @@
       "level": 1,
       "titleEn": "From Raw Signals to Situational Awareness",
       "titleZh": "从原始信号到态势感知",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s066",
@@ -4140,7 +4140,7 @@
       "level": 1,
       "titleEn": "Preincident Controls and Intelligent Guardrails",
       "titleZh": "事前控制与智能防护栏",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s067",
@@ -4149,7 +4149,7 @@
       "level": 1,
       "titleEn": "From Signals to Context",
       "titleZh": "从信号到上下文",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s068",
@@ -4158,7 +4158,7 @@
       "level": 1,
       "titleEn": "Preincident Action: Scaling, Isolation, Migration",
       "titleZh": "事件前行动：扩展、隔离、迁移",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s069",
@@ -4167,7 +4167,7 @@
       "level": 1,
       "titleEn": "AI-Drafted Root-Cause Analyses (RCAs) as a Reliability Control",
       "titleZh": "AI起草的根本原因分析（RCA）作为可靠性控制",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s070",
@@ -4176,7 +4176,7 @@
       "level": 1,
       "titleEn": "Predictive Reliability Signal: Predicting Risk Before Failure",
       "titleZh": "预测性可靠性信号：在故障发生前预测风险",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s071",
@@ -4185,7 +4185,7 @@
       "level": 1,
       "titleEn": "Automated Prevention: Turning Anticipation into Safe Action",
       "titleZh": "自动化预防：将预判转化为安全行动",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s072",
@@ -4194,7 +4194,7 @@
       "level": 1,
       "titleEn": "Coordinating Preventive Actions: Control Orchestration",
       "titleZh": "协调预防性行动：控制编排",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s073",
@@ -4203,7 +4203,7 @@
       "level": 1,
       "titleEn": "Observability as a Decision Substrate",
       "titleZh": "可观测性作为决策基础",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s074",
@@ -4212,7 +4212,7 @@
       "level": 1,
       "titleEn": "Decision Graphs: Modeling Agentic Choice",
       "titleZh": "决策图：建模智能体选择",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s075",
@@ -4221,7 +4221,7 @@
       "level": 1,
       "titleEn": "Multihypothesis Reasoning",
       "titleZh": "多假设推理",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s076",
@@ -4230,7 +4230,7 @@
       "level": 1,
       "titleEn": "Evidence Aggregation and Grounding",
       "titleZh": "证据聚合与事实依据",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s077",
@@ -4239,7 +4239,7 @@
       "level": 1,
       "titleEn": "Confidence, Calibration, and Why It Matters",
       "titleZh": "信心、校准及其重要性",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s078",
@@ -4248,7 +4248,7 @@
       "level": 1,
       "titleEn": "Trade-off Modeling: Reasoning Under Constraint",
       "titleZh": "权衡建模：约束条件下的推理",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s079",
@@ -4257,7 +4257,7 @@
       "level": 1,
       "titleEn": "Decision Budgets and Reasoning Cost",
       "titleZh": "决策预算与推理成本",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s080",
@@ -4266,7 +4266,7 @@
       "level": 1,
       "titleEn": "Why Traces and the Audit of Reasoning",
       "titleZh": "为什么需要轨迹和推理审计",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s081",
@@ -4275,7 +4275,7 @@
       "level": 1,
       "titleEn": "Decision Quality in Practice",
       "titleZh": "实践中的决策质量",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s082",
@@ -4284,7 +4284,7 @@
       "level": 1,
       "titleEn": "Failure Modes of Decision Systems",
       "titleZh": "决策系统的失效模式",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s083",
@@ -4293,7 +4293,7 @@
       "level": 1,
       "titleEn": "From Decisions to Patterns",
       "titleZh": "从决策到模式",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s084",
@@ -4302,7 +4302,7 @@
       "level": 1,
       "titleEn": "Pattern: Detect, Confirm, Act",
       "titleZh": "模式：检测、确认、行动",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s085",
@@ -4311,7 +4311,7 @@
       "level": 1,
       "titleEn": "Pattern: Simulate, Compare, Commit",
       "titleZh": "模式：模拟、比较、提交",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s086",
@@ -4320,7 +4320,7 @@
       "level": 1,
       "titleEn": "Pattern: Hypothesize, Test, Update",
       "titleZh": "模式：假设、测试、更新",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s087",
@@ -4329,7 +4329,7 @@
       "level": 1,
       "titleEn": "Pattern: Predict, Preempt, Verify",
       "titleZh": "模式：预测、抢占、验证",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s088",
@@ -4338,7 +4338,7 @@
       "level": 1,
       "titleEn": "Pattern: Negotiate, Yield, Act",
       "titleZh": "模式：谈判、让步、行动",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s089",
@@ -4347,7 +4347,7 @@
       "level": 1,
       "titleEn": "Antipatterns and Misapplications",
       "titleZh": "反模式与误用",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s090",
@@ -4356,7 +4356,7 @@
       "level": 1,
       "titleEn": "From Patterns to Governance",
       "titleZh": "从模式到治理",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s091",
@@ -4365,7 +4365,7 @@
       "level": 1,
       "titleEn": "Intent Expression and Policy Surface",
       "titleZh": "意图表达与策略表面",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s092",
@@ -4374,7 +4374,7 @@
       "level": 1,
       "titleEn": "Dynamic Guardrails",
       "titleZh": "动态护栏",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s093",
@@ -4383,7 +4383,7 @@
       "level": 1,
       "titleEn": "The Emergency Shunt",
       "titleZh": "紧急分流",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s094",
@@ -4392,7 +4392,7 @@
       "level": 1,
       "titleEn": "Authority Tiers and the Human Control Circuit",
       "titleZh": "权威层级与人类控制回路",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s095",
@@ -4401,7 +4401,7 @@
       "level": 1,
       "titleEn": "Override Rates, Suggestion Acceptance, and Trust Telemetry",
       "titleZh": "覆盖率、建议接受度和信任遥测",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s096",
@@ -4410,7 +4410,7 @@
       "level": 1,
       "titleEn": "Operating the Reasoning Control Plane",
       "titleZh": "操作推理控制平面",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s097",
@@ -4419,7 +4419,7 @@
       "level": 1,
       "titleEn": "Demotion and Escalation Mechanics",
       "titleZh": "降级与升级机制",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s098",
@@ -4428,7 +4428,7 @@
       "level": 1,
       "titleEn": "Governance as a Learning System",
       "titleZh": "治理作为一个学习系统",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s099",
@@ -4437,7 +4437,7 @@
       "level": 1,
       "titleEn": "Failure Modes of Governance",
       "titleZh": "治理的失效模式",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s100",
@@ -4446,7 +4446,7 @@
       "level": 1,
       "titleEn": "From Governance to Simulation",
       "titleZh": "从治理到模拟",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s101",
@@ -4455,7 +4455,7 @@
       "level": 1,
       "titleEn": "Building the Digital Twin of the System",
       "titleZh": "构建系统的数字孪生",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s102",
@@ -4464,7 +4464,7 @@
       "level": 1,
       "titleEn": "Scenario Libraries and Coverage",
       "titleZh": "场景库与覆盖率",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s103",
@@ -4473,7 +4473,7 @@
       "level": 1,
       "titleEn": "Simulating Agent Behavior Before Production",
       "titleZh": "在生产前模拟代理行为",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s104",
@@ -4482,7 +4482,7 @@
       "level": 1,
       "titleEn": "Continuous Simulation in the CI/CD Pipeline",
       "titleZh": "CI/CD 管道中的持续仿真",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s105",
@@ -4491,7 +4491,7 @@
       "level": 1,
       "titleEn": "Validating Reliability Properties via Simulation",
       "titleZh": "通过模拟验证可靠性属性",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s106",
@@ -4500,7 +4500,7 @@
       "level": 1,
       "titleEn": "Calibrating Confidence Through Simulation",
       "titleZh": "通过模拟校准信心",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s107",
@@ -4509,7 +4509,7 @@
       "level": 1,
       "titleEn": "Drift, Sycophancy, and Simulation as Truth",
       "titleZh": "漂移、谄媚与作为真相的模拟",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s108",
@@ -4518,7 +4518,7 @@
       "level": 1,
       "titleEn": "Building a Reliable Simulation Stack",
       "titleZh": "构建可靠的仿真技术栈",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s109",
@@ -4527,7 +4527,7 @@
       "level": 1,
       "titleEn": "Operating Simulation as Production Infrastructure",
       "titleZh": "将仿真作为生产基础设施来运营",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s110",
@@ -4536,7 +4536,7 @@
       "level": 1,
       "titleEn": "From Simulation to the Operating Model",
       "titleZh": "从模拟到运营模式",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s111",
@@ -4545,7 +4545,7 @@
       "level": 1,
       "titleEn": "From Operator to Engineer of Reasoning Systems",
       "titleZh": "从操作员到推理系统工程师",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s112",
@@ -4554,7 +4554,7 @@
       "level": 1,
       "titleEn": "Agent Identity, Provenance, and Accountability",
       "titleZh": "代理身份、来源与问责",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s113",
@@ -4563,7 +4563,7 @@
       "level": 1,
       "titleEn": "Building the ARE Operating Model",
       "titleZh": "构建ARE运营模型",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s114",
@@ -4572,7 +4572,7 @@
       "level": 1,
       "titleEn": "Roles in the ARE-Enabled Organization",
       "titleZh": "在支持ARE的组织中的角色",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s115",
@@ -4581,7 +4581,7 @@
       "level": 1,
       "titleEn": "Trust, Authority, and the Evolution of On-Call",
       "titleZh": "信任、权威与值班的演变",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s116",
@@ -4590,7 +4590,7 @@
       "level": 1,
       "titleEn": "Skills, Career Paths, and the Senior IC in ARE",
       "titleZh": "技能、职业路径以及ARE中的高级独立贡献者",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s117",
@@ -4599,7 +4599,7 @@
       "level": 1,
       "titleEn": "Decision Rights, Accountability Flow, and Ownership",
       "titleZh": "决策权、问责流程与所有权",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s118",
@@ -4608,7 +4608,7 @@
       "level": 1,
       "titleEn": "Communication and Coordination Across Teams",
       "titleZh": "跨团队沟通与协调",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s119",
@@ -4617,7 +4617,7 @@
       "level": 1,
       "titleEn": "From SRE to ARE: The Operating Transition",
       "titleZh": "从SRE到ARE：运营转型",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s120",
@@ -4626,7 +4626,7 @@
       "level": 1,
       "titleEn": "From Operating Model to Multiagent Architecture",
       "titleZh": "从运营模式到多智能体架构",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-s121",
@@ -4635,7 +4635,7 @@
       "level": 1,
       "titleEn": "The Multiagent Reference Architecture",
       "titleZh": "多智能体参考架构",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s122",
@@ -4644,7 +4644,7 @@
       "level": 1,
       "titleEn": "The SRE Orchestrator: Reasoning at the System Level",
       "titleZh": "SRE编排器：系统级推理",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s123",
@@ -4653,7 +4653,7 @@
       "level": 1,
       "titleEn": "Agent Contracts and Interagent Protocols",
       "titleZh": "代理合约与代理间协议",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s124",
@@ -4662,7 +4662,7 @@
       "level": 1,
       "titleEn": "Communication Patterns Across Agents",
       "titleZh": "代理之间的沟通模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s125",
@@ -4671,7 +4671,7 @@
       "level": 1,
       "titleEn": "Coordination Patterns: Consensus, Veto, Delegation",
       "titleZh": "协调模式：共识、否决、授权",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s126",
@@ -4680,7 +4680,7 @@
       "level": 1,
       "titleEn": "Conflict Resolution and Intent Reconciliation",
       "titleZh": "冲突解决与意图协调",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s127",
@@ -4689,7 +4689,7 @@
       "level": 1,
       "titleEn": "Failure Isolation in a Multiagent System",
       "titleZh": "多智能体系统中的故障隔离",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s128",
@@ -4698,7 +4698,7 @@
       "level": 1,
       "titleEn": "Observing the Multiagent System",
       "titleZh": "观察多智能体系统",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s129",
@@ -4707,7 +4707,7 @@
       "level": 1,
       "titleEn": "Scaling the Architecture: From Pilot to Production",
       "titleZh": "扩展架构：从试点到生产",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s130",
@@ -4716,7 +4716,7 @@
       "level": 1,
       "titleEn": "From Architecture to Ecosystem",
       "titleZh": "从架构到生态系统",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s131",
@@ -4725,7 +4725,7 @@
       "level": 1,
       "titleEn": "Reading This Chapter: The Per-Agent Template",
       "titleZh": "阅读本章：按代理模板",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s132",
@@ -4734,7 +4734,7 @@
       "level": 1,
       "titleEn": "The Observability Agent",
       "titleZh": "可观测性代理",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s133",
@@ -4743,7 +4743,7 @@
       "level": 2,
       "titleEn": "Purpose",
       "titleZh": "目的",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s134",
@@ -4752,7 +4752,7 @@
       "level": 2,
       "titleEn": "Inputs",
       "titleZh": "输入",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s135",
@@ -4761,7 +4761,7 @@
       "level": 2,
       "titleEn": "Outputs",
       "titleZh": "输出",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s136",
@@ -4770,7 +4770,7 @@
       "level": 2,
       "titleEn": "Authority Footprint",
       "titleZh": "权威足迹",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s137",
@@ -4779,7 +4779,7 @@
       "level": 2,
       "titleEn": "Owner Role",
       "titleZh": "所有者角色",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s138",
@@ -4788,7 +4788,7 @@
       "level": 2,
       "titleEn": "Failure Modes",
       "titleZh": "失效模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s139",
@@ -4797,7 +4797,7 @@
       "level": 1,
       "titleEn": "The Topology Agent",
       "titleZh": "拓扑代理",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s140",
@@ -4806,7 +4806,7 @@
       "level": 2,
       "titleEn": "Purpose",
       "titleZh": "目的",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s141",
@@ -4815,7 +4815,7 @@
       "level": 2,
       "titleEn": "Inputs",
       "titleZh": "输入",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s142",
@@ -4824,7 +4824,7 @@
       "level": 2,
       "titleEn": "Outputs",
       "titleZh": "输出",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s143",
@@ -4833,7 +4833,7 @@
       "level": 2,
       "titleEn": "Authority Footprint",
       "titleZh": "权威足迹",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s144",
@@ -4842,7 +4842,7 @@
       "level": 2,
       "titleEn": "Owner Role",
       "titleZh": "所有者角色",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s145",
@@ -4851,7 +4851,7 @@
       "level": 2,
       "titleEn": "Failure Modes",
       "titleZh": "失效模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s146",
@@ -4860,7 +4860,7 @@
       "level": 1,
       "titleEn": "The Policy Agent",
       "titleZh": "策略代理",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s147",
@@ -4869,7 +4869,7 @@
       "level": 2,
       "titleEn": "Purpose",
       "titleZh": "目的",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s148",
@@ -4878,7 +4878,7 @@
       "level": 2,
       "titleEn": "Inputs",
       "titleZh": "输入",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s149",
@@ -4887,7 +4887,7 @@
       "level": 2,
       "titleEn": "Outputs",
       "titleZh": "输出",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s150",
@@ -4896,7 +4896,7 @@
       "level": 2,
       "titleEn": "Authority Footprint",
       "titleZh": "权威足迹",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s151",
@@ -4905,7 +4905,7 @@
       "level": 2,
       "titleEn": "Owner Role",
       "titleZh": "所有者角色",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s152",
@@ -4914,7 +4914,7 @@
       "level": 2,
       "titleEn": "Failure Modes",
       "titleZh": "失效模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s153",
@@ -4923,7 +4923,7 @@
       "level": 1,
       "titleEn": "The Release Agent",
       "titleZh": "脱模剂",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s154",
@@ -4932,7 +4932,7 @@
       "level": 2,
       "titleEn": "Purpose",
       "titleZh": "目的",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s155",
@@ -4941,7 +4941,7 @@
       "level": 2,
       "titleEn": "Inputs",
       "titleZh": "输入",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s156",
@@ -4950,7 +4950,7 @@
       "level": 2,
       "titleEn": "Outputs",
       "titleZh": "输出",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s157",
@@ -4959,7 +4959,7 @@
       "level": 2,
       "titleEn": "Authority Footprint",
       "titleZh": "权威足迹",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s158",
@@ -4968,7 +4968,7 @@
       "level": 2,
       "titleEn": "Owner Role",
       "titleZh": "所有者角色",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s159",
@@ -4977,7 +4977,7 @@
       "level": 2,
       "titleEn": "Failure Modes",
       "titleZh": "失效模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s160",
@@ -4986,7 +4986,7 @@
       "level": 1,
       "titleEn": "The Capacity Agent",
       "titleZh": "容量代理",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s161",
@@ -4995,7 +4995,7 @@
       "level": 2,
       "titleEn": "Purpose",
       "titleZh": "目的",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s162",
@@ -5004,7 +5004,7 @@
       "level": 2,
       "titleEn": "Inputs",
       "titleZh": "输入",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s163",
@@ -5013,7 +5013,7 @@
       "level": 2,
       "titleEn": "Outputs",
       "titleZh": "输出",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s164",
@@ -5022,7 +5022,7 @@
       "level": 2,
       "titleEn": "Authority Footprint",
       "titleZh": "权威足迹",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s165",
@@ -5031,7 +5031,7 @@
       "level": 2,
       "titleEn": "Owner Role",
       "titleZh": "所有者角色",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s166",
@@ -5040,7 +5040,7 @@
       "level": 2,
       "titleEn": "Failure Modes",
       "titleZh": "失效模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s167",
@@ -5049,7 +5049,7 @@
       "level": 1,
       "titleEn": "The Health Agent",
       "titleZh": "健康代理人",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s168",
@@ -5058,7 +5058,7 @@
       "level": 2,
       "titleEn": "Purpose",
       "titleZh": "目的",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s169",
@@ -5067,7 +5067,7 @@
       "level": 2,
       "titleEn": "Inputs",
       "titleZh": "输入",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s170",
@@ -5076,7 +5076,7 @@
       "level": 2,
       "titleEn": "Outputs",
       "titleZh": "输出",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s171",
@@ -5085,7 +5085,7 @@
       "level": 2,
       "titleEn": "Authority Footprint",
       "titleZh": "权威足迹",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s172",
@@ -5094,7 +5094,7 @@
       "level": 2,
       "titleEn": "Owner Role",
       "titleZh": "所有者角色",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s173",
@@ -5103,7 +5103,7 @@
       "level": 2,
       "titleEn": "Failure Modes",
       "titleZh": "失效模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s174",
@@ -5112,7 +5112,7 @@
       "level": 1,
       "titleEn": "The Test Agent",
       "titleZh": "测试代理",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s175",
@@ -5121,7 +5121,7 @@
       "level": 2,
       "titleEn": "Purpose",
       "titleZh": "目的",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s176",
@@ -5130,7 +5130,7 @@
       "level": 2,
       "titleEn": "Inputs",
       "titleZh": "输入",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s177",
@@ -5139,7 +5139,7 @@
       "level": 2,
       "titleEn": "Outputs",
       "titleZh": "输出",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s178",
@@ -5148,7 +5148,7 @@
       "level": 2,
       "titleEn": "Authority Footprint",
       "titleZh": "权威足迹",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s179",
@@ -5157,7 +5157,7 @@
       "level": 2,
       "titleEn": "Owner Role",
       "titleZh": "所有者角色",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s180",
@@ -5166,7 +5166,7 @@
       "level": 2,
       "titleEn": "Failure Modes",
       "titleZh": "失效模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s181",
@@ -5175,7 +5175,7 @@
       "level": 1,
       "titleEn": "The Business Impact Agent",
       "titleZh": "商业影响代理",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s182",
@@ -5184,7 +5184,7 @@
       "level": 2,
       "titleEn": "Purpose",
       "titleZh": "目的",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s183",
@@ -5193,7 +5193,7 @@
       "level": 2,
       "titleEn": "Inputs",
       "titleZh": "输入",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s184",
@@ -5202,7 +5202,7 @@
       "level": 2,
       "titleEn": "Outputs",
       "titleZh": "输出",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s185",
@@ -5211,7 +5211,7 @@
       "level": 2,
       "titleEn": "Authority Footprint",
       "titleZh": "权威足迹",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s186",
@@ -5220,7 +5220,7 @@
       "level": 2,
       "titleEn": "Owner Role",
       "titleZh": "所有者角色",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s187",
@@ -5229,7 +5229,7 @@
       "level": 2,
       "titleEn": "Failure Modes",
       "titleZh": "失效模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s188",
@@ -5238,7 +5238,7 @@
       "level": 1,
       "titleEn": "The Learning Agent",
       "titleZh": "学习 Agent",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s189",
@@ -5247,7 +5247,7 @@
       "level": 2,
       "titleEn": "Purpose",
       "titleZh": "目的",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s190",
@@ -5256,7 +5256,7 @@
       "level": 2,
       "titleEn": "Inputs",
       "titleZh": "输入",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s191",
@@ -5265,7 +5265,7 @@
       "level": 2,
       "titleEn": "Outputs",
       "titleZh": "输出",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s192",
@@ -5274,7 +5274,7 @@
       "level": 2,
       "titleEn": "Authority Footprint",
       "titleZh": "权威足迹",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s193",
@@ -5283,7 +5283,7 @@
       "level": 2,
       "titleEn": "Owner Role",
       "titleZh": "所有者角色",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s194",
@@ -5292,7 +5292,7 @@
       "level": 2,
       "titleEn": "Failure Modes",
       "titleZh": "失效模式",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s195",
@@ -5301,7 +5301,7 @@
       "level": 1,
       "titleEn": "Adding New Agents to the Ecosystem",
       "titleZh": "向生态系统添加新代理",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s196",
@@ -5310,7 +5310,7 @@
       "level": 1,
       "titleEn": "The Ecosystem at Maturity",
       "titleZh": "成熟期的生态系统",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s197",
@@ -5320,7 +5320,7 @@
       "level": 1,
       "titleEn": "The Human in the System",
       "titleZh": "系统中的人",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s198",
@@ -5330,7 +5330,7 @@
       "level": 1,
       "titleEn": "The Skills That Compound",
       "titleZh": "能产生复利效应的技能",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s199",
@@ -5340,7 +5340,7 @@
       "level": 1,
       "titleEn": "What the Reader Should Do Monday Morning",
       "titleZh": "读者周一早上应该做什么",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s200",
@@ -5350,7 +5350,7 @@
       "level": 1,
       "titleEn": "Open Problems and the Road Ahead",
       "titleZh": "开放问题与未来之路",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-s201",
@@ -5360,7 +5360,7 @@
       "level": 1,
       "titleEn": "A Closing Note: Reliability as a Human Enterprise",
       "titleZh": "结语：可靠性作为一项人类事业",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     }
   ],
   "figures": [
@@ -5372,7 +5372,7 @@
       "captionEn": "Figure 1-1. An LLM agent cycles through reasoning, acting, and observing feedback until the goal is met.",
       "captionZh": "图 1-1. 大语言模型代理通过循环执行推理、行动和观察反馈，直至达成目标。",
       "archetype": "decision-graph",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-fig-002",
@@ -5382,7 +5382,7 @@
       "captionEn": "Figure 1-2. High level overview of a finite state machine for tool use.",
       "captionZh": "图1-2. 工具使用的有限状态机高层概览。",
       "archetype": "agent-topology",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-fig-003",
@@ -5392,7 +5392,7 @@
       "captionEn": "Figure 1-3. Overview of a hierarchical state machine with history marker hat records the last active substate.",
       "captionZh": "图1-3. 带有历史标记的分层状态机概览，该标记记录了最后活动的子状态。",
       "archetype": "agent-topology",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-fig-004",
@@ -5402,7 +5402,7 @@
       "captionEn": "Figure 1-4. Baseline agent architecture: an LLM alone can only predict text, but with planning, memory, and tools it becomes a usable agentic system.",
       "captionZh": "图 1-4. 基础智能体架构：LLM 本身只能预测文本，但结合规划、记忆和工具后，便可成为一个可用的智能体系统。",
       "archetype": "tool-contract",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-fig-005",
@@ -5412,7 +5412,7 @@
       "captionEn": "Figure 1-5. A stateless agent treats every call independently, while a stateful agent reads from and writes to shared state at every step.",
       "captionZh": "图1-5. 无状态代理每次调用独立处理，而有状态代理则会在每一步操作中读写共享状态。",
       "archetype": "agent-topology",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-fig-006",
@@ -5422,7 +5422,7 @@
       "captionEn": "Figure 1-6. In orchestrated autonomy, decision points are predefined in the workflow. In full autonomy, the LLM could generate new tools, actions, or decision paths to reach its go",
       "captionZh": "图1-6. 在编排式自主性中，决策点在工作流中预定义；而在完全自主性中，大型语言模型（LLM）可能生成新工具、执行动作或创建决策路径，以实现其目标。",
       "archetype": "tool-contract",
-      "scenarioId": "S01"
+      "scenarioId": "M01"
     },
     {
       "id": "b1-fig-007",
@@ -5432,7 +5432,7 @@
       "captionEn": "Figure 2-1. Single-step (left) versus ReAct (right) agent workflows. The single-step side shows the tool result as the output to emphasize the non-iterative path. Production system",
       "captionZh": "图2-1. 单步（左侧）与ReAct（右侧）智能体工作流程。单步侧将工具结果直接展示为输出，以强调其非迭代路径。生产系统可能会直接返回该结果，或将其传回大语言模型进行最终回复的格式化处理。",
       "archetype": "agent-topology",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-fig-008",
@@ -5442,7 +5442,7 @@
       "captionEn": "Figure 2-2. Control-flow diagram comparing CoT and ToT.",
       "captionZh": "图2-2. 比较思维链（CoT）与思维树（ToT）的控制流图",
       "archetype": "agent-topology",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-fig-009",
@@ -5452,7 +5452,7 @@
       "captionEn": "Figure 2-3. Control-flow diagram of a ReAct agent. This loop is the operational form of the policy π ( a t | c t ) .",
       "captionZh": "图2-3. ReAct智能体的控制流图。该循环是策略π(at|ct)的运行形式。",
       "archetype": "agent-topology",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-fig-010",
@@ -5462,7 +5462,7 @@
       "captionEn": "Figure 2-4. Comparison of single, supervisor, and hierarchical agent architectures.",
       "captionZh": "图2-4 单智能体、监督式与分层式智能体架构对比图",
       "archetype": "agent-topology",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-fig-011",
@@ -5472,7 +5472,7 @@
       "captionEn": "Figure 2-5. Final application with a hierarchical architecture.",
       "captionZh": "图2-5 采用分层架构的最终应用",
       "archetype": "agent-topology",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-fig-012",
@@ -5482,7 +5482,7 @@
       "captionEn": "Figure 2-6. Flow diagram for the research team.",
       "captionZh": "图2-6. 研究团队流程图。",
       "archetype": "agent-topology",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-fig-013",
@@ -5492,7 +5492,7 @@
       "captionEn": "Figure 2-7. Flow-chart for writing team.",
       "captionZh": "图2-7. 编写小组的流程图",
       "archetype": "agent-topology",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-fig-014",
@@ -5502,7 +5502,7 @@
       "captionEn": "Figure 2-8. Handoff flow between a swarm of agents.",
       "captionZh": "图2-8. 智能体集群间的交接流程。",
       "archetype": "agent-topology",
-      "scenarioId": "S04"
+      "scenarioId": "M04"
     },
     {
       "id": "b1-fig-015",
@@ -5512,7 +5512,7 @@
       "captionEn": "Figure 3-1. Rollout timeline showing initialization, sequential actions, reward assignment, and trajectory capture.",
       "captionZh": "图3-1. 示初始化、顺序行动、奖励分配与轨迹捕获的推进时间线。",
       "archetype": "model-reasoning",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-016",
@@ -5522,7 +5522,7 @@
       "captionEn": "Figure 3-2. Agent learning loop: from action to feedback to improvement",
       "captionZh": "图3-2 智能体学习循环：从行动到反馈再到改进",
       "archetype": "model-reasoning",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-017",
@@ -5532,7 +5532,7 @@
       "captionEn": "Figure 3-3. High-level GRPO mechanics: group-normalized rewards combined with a reference policy KL term.",
       "captionZh": "图 3-3 高层级 GRPO 机制：基于组归一化的奖励与参考策略 KL 项相结合。",
       "archetype": "eval-workflow",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-018",
@@ -5542,7 +5542,7 @@
       "captionEn": "Figure 3-4. Unlike GRPO, which evaluates at the token level, GSPO computes rewards and KL divergence over complete sequences.",
       "captionZh": "图3-4. 与GRPO在词元级别评估不同，GSPO基于完整序列计算奖励和KL散度。",
       "archetype": "model-reasoning",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-019",
@@ -5552,7 +5552,7 @@
       "captionEn": "Figure 3-5. RULER training loop: trajectories are ranked by an LLM-as-judge, normalized by GRPO, and used to update the policy iteratively.",
       "captionZh": "图3-5. RULER训练循环：轨迹由作为评判者的大模型排名，经由GRPO标准化，并用于迭代更新策略。",
       "archetype": "judge-calibration",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-020",
@@ -5562,7 +5562,7 @@
       "captionEn": "Figure 3-6. Flat sampling strategies: repeated sampling versus sequential refinement",
       "captionZh": "图3-6. 平面采样策略：重复采样与顺序细化",
       "archetype": "model-reasoning",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-021",
@@ -5572,7 +5572,7 @@
       "captionEn": "Figure 3-7. Monte Carlo Tree Search applied to LLM reasoning",
       "captionZh": "图3-7：蒙特卡洛树搜索在大语言模型推理中的应用",
       "archetype": "agent-topology",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-022",
@@ -5582,7 +5582,7 @@
       "captionEn": "Figure 3-8. Comparison of MCTS with AB-MCTS",
       "captionZh": "图3-8 MCTS与AB-MCTS对比",
       "archetype": "agent-topology",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-023",
@@ -5592,7 +5592,7 @@
       "captionEn": "Figure 3-9. Tree structure and posterior predictive distributions for AB-MCTS-M. Image adopted from Yuichi Inoue et al.",
       "captionZh": "图3-9. AB-MCTS-M的树结构及后验预测分布。图片引用自Yuichi Inoue等人。",
       "archetype": "agent-topology",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-024",
@@ -5602,7 +5602,7 @@
       "captionEn": "Figure 3-10. AB-MCTS-A tree structure with CONT and GEN nodes. Image adopted from Yuichi Inoue et al.",
       "captionZh": "图3-10. 包含CONT节点和GEN节点的AB-MCTS-A树结构。图像取自Yuichi Inoue等人。",
       "archetype": "agent-topology",
-      "scenarioId": "S13"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-025",
@@ -5612,7 +5612,7 @@
       "captionEn": "Figure 4-1. Overview of a decoder only architecture, where y + L represents the final output transformation, meaning that the decoder's hidden state y is passed through the learned",
       "captionZh": "图 4-1. 仅解码器架构总览，其中 y+L 表示最终输出变换，即解码器的隐藏状态 y 会通过已学习的输出层 L，为下一个词元生成逻辑值。",
       "archetype": "model-reasoning",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-026",
@@ -5622,7 +5622,7 @@
       "captionEn": "Figure 4-2. Abstracted encoder-only architecture.",
       "captionZh": "图4-2 抽象的编码器专用架构",
       "archetype": "model-reasoning",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-027",
@@ -5632,7 +5632,7 @@
       "captionEn": "Figure 4-3. Throughput comparison of the two most recent modernized BERT architectures, ModernBERT and NeoBERT. Image is taken from NeoBERT, Lola Le Breton et al.",
       "captionZh": "图4-3：两个最新现代化BERT架构（ModernBERT与NeoBERT）的吞吐量对比。图像取自NeoBERT，Lola Le Breton等。",
       "archetype": "model-reasoning",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-028",
@@ -5642,7 +5642,7 @@
       "captionEn": "Figure 4-4. Illustration of Rotary Position Embedding(RoPE). Image adapted from: Jianlin Su et al.",
       "captionZh": "图4-4. 旋转位置编码（RoPE）示意图. 图片来源：苏剑林等人。",
       "archetype": "model-reasoning",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-029",
@@ -5652,7 +5652,7 @@
       "captionEn": "Figure 4-5. High-level overview of Mixture of Experts architecture.",
       "captionZh": "图4-5：混合专家架构的高层概览。",
       "archetype": "model-reasoning",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-030",
@@ -5662,7 +5662,7 @@
       "captionEn": "Figure 4-6. Illustration of the research team implemented in LangGraph.",
       "captionZh": "图4-6. LangGraph中研究团队实现的示意图。",
       "archetype": "model-reasoning",
-      "scenarioId": "S14"
+      "scenarioId": "M09"
     },
     {
       "id": "b1-fig-031",
@@ -5672,7 +5672,7 @@
       "captionEn": "Figure 5-1. AI Agent lifecycle with explicit control points.",
       "captionZh": "图5-1 具有显式控制点的AI 智能体生命周期。",
       "archetype": "eval-lifecycle",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-fig-032",
@@ -5682,7 +5682,7 @@
       "captionEn": "Figure 5-2. In a production-grade agentic system, you are essentially running two distinct types of \"Correction Loops\". One happens inside the model's generation window (Instructor",
       "captionZh": "图5-2 在生产级智能体系统中，本质上运行着两种不同类型的\"纠错循环\"。一种发生在模型的生成窗口内（指导器），另一种发生在系统的工作流中（LangGraph + Pydantic）。",
       "archetype": "tool-contract",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-fig-033",
@@ -5692,7 +5692,7 @@
       "captionEn": "Figure 5-3. Moving from hardcoded tools to tool discovery.",
       "captionZh": "图5-3. 从硬编码工具转向工具发现。",
       "archetype": "tool-contract",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-fig-034",
@@ -5702,7 +5702,7 @@
       "captionEn": "Figure 5-4. Overview of deep agent components.",
       "captionZh": "图5-4. 深度智能体组件概览。",
       "archetype": "agent-topology",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-fig-035",
@@ -5712,7 +5712,7 @@
       "captionEn": "Figure 5-5. Example of subagent setup.",
       "captionZh": "图5-5. 子代理设置示例。",
       "archetype": "agent-topology",
-      "scenarioId": "S08"
+      "scenarioId": "M06"
     },
     {
       "id": "b1-fig-036",
@@ -5722,7 +5722,7 @@
       "captionEn": "Figure 6-1. A governance control plane that forces all tool execution through explicit approval, budgets, and audit gates.",
       "captionZh": "图6-1. 一种治理控制平面，强制所有工具执行需经过明确审批、预算和审计关口。",
       "archetype": "tool-contract",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-fig-037",
@@ -5732,7 +5732,7 @@
       "captionEn": "Figure 6-2. Path validation flow.",
       "captionZh": "图 6-2. 路径验证流程。",
       "archetype": "agent-topology",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-fig-038",
@@ -5742,7 +5742,7 @@
       "captionEn": "Figure 6-3. The key security benefit is that Streamlit never touches the outside world directly. All external API calls (sucha as OpenRouter or Exa) go through FastAPI (Port 8010),",
       "captionZh": "图6-3. 关键安全优势在于Streamlit从不直接接触外部世界。所有外部API调用（例如OpenRouter或Exa）都通过运行在Streamlit旁Docker容器内的FastAPI（端口8010）进行。文件路径永远不会逃逸出该容器。",
       "archetype": "security-defense",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-fig-039",
@@ -5752,7 +5752,7 @@
       "captionEn": "Figure 6-4. Sandbox state transitions.",
       "captionZh": "图6-4. 沙箱状态转换",
       "archetype": "transition-heatmap",
-      "scenarioId": "S26"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-fig-040",
@@ -5762,7 +5762,7 @@
       "captionEn": "Figure 7-1. The agent deployment lifecycle: from MVP to production through continuous evaluation",
       "captionZh": "图7-1. 智能体部署生命周期：从MVP到生产的持续评估过程",
       "archetype": "eval-lifecycle",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-041",
@@ -5772,7 +5772,7 @@
       "captionEn": "Figure 7-2. Iterative diagnostic loop showing how observation feeds back into continuous system refinement.",
       "captionZh": "图7 - 2。迭代诊断循环展示了观察如何反馈到系统的持续优化中。",
       "archetype": "agent-topology",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-042",
@@ -5782,7 +5782,7 @@
       "captionEn": "Figure 7-3. Illustrative loop how you can monitor behavior and turn it into system improvements.",
       "captionZh": "图 7-3. 行为监测并转化为系统改进的示例环路",
       "archetype": "agent-topology",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-043",
@@ -5792,7 +5792,7 @@
       "captionEn": "Figure 7-4. Flow of conversation compaction: summarize the middle, preserve instructions and recent turns.",
       "captionZh": "图7-4．会话压缩流程：概括中间内容，保留指令和近期对话轮次。",
       "archetype": "agent-topology",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-044",
@@ -5802,7 +5802,7 @@
       "captionEn": "Figure 7-5. Three-tier fallback pipeline for agent output, progressively escalating from strict decoding to validation and emergency canonicalization.",
       "captionZh": "图7-5. 智能体输出的三层回退机制，依次从严格解码升级至验证与紧急规范化处理阶段",
       "archetype": "agent-topology",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-045",
@@ -5812,7 +5812,7 @@
       "captionEn": "Figure 7-6. The inference lifecycle transitions from initial weight loading to steady state performance through sequential hardware and software phases.",
       "captionZh": "图7-6 推理生命周期从初始权重加载通过顺序的硬件和软件阶段过渡到稳态性能。",
       "archetype": "transition-heatmap",
-      "scenarioId": "S17"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-046",
@@ -5822,7 +5822,7 @@
       "captionEn": "Figure 8-1. Overview of evaluation and benchmarking agent lifecycle",
       "captionZh": "图8-1. 评估与基准测试智能体的生命周期概览",
       "archetype": "eval-lifecycle",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-fig-047",
@@ -5832,7 +5832,7 @@
       "captionEn": "Figure 8-2. Behavioral evaluation and vulnerability testing should be treated as early stage activities. This avoids the risk of refining a system around weaknesses that could have",
       "captionZh": "图8-2. 行为评估与漏洞测试应被视为早期阶段活动。这可以避免围绕本可更早发现且修复成本低得多的弱点来优化系统所带来的风险。",
       "archetype": "agent-topology",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-fig-048",
@@ -5842,7 +5842,7 @@
       "captionEn": "Figure 8-3. Illustrative behavioral stress-testing loop, which helps you run structured scenarios, score outputs, prioritize problematic cases for expert review, and refine the sys",
       "captionZh": "图8-3：示例性行为压力测试流程，该流程可帮助您运行结构化场景、对输出进行评分、优先处理需专家评审的问题案例，并根据发现结果优化系统。",
       "archetype": "agent-topology",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-fig-049",
@@ -5852,7 +5852,7 @@
       "captionEn": "Figure 8-4. Example evaluation dashboard for subject matter experts.",
       "captionZh": "图8-4 专家评估仪表盘示例",
       "archetype": "agent-topology",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-fig-050",
@@ -5862,7 +5862,7 @@
       "captionEn": "Figure 8-5. Iterative behavioral stress testing loop during agent development.",
       "captionZh": "图8-5. 代理开发过程中的迭代行为压力测试循环。",
       "archetype": "agent-topology",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-fig-051",
@@ -5872,7 +5872,7 @@
       "captionEn": "Figure 8-6. Iterative evaluations cycle after deployment.",
       "captionZh": "图8-6 部署后的迭代评估循环",
       "archetype": "agent-topology",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-fig-052",
@@ -5882,7 +5882,7 @@
       "captionEn": "Figure 9-1. Example of a custom benchmark lifecycle, where you, as the developer, are part of the process.",
       "captionZh": "图 9-1：自定义基准测试生命周期示例，其中你作为开发者是过程的一部分。",
       "archetype": "eval-lifecycle",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-fig-053",
@@ -5892,7 +5892,7 @@
       "captionEn": "Figure 9-2. High-level workflow for turning a repository into an executable benchmark",
       "captionZh": "图9-2. 将仓库转化为可执行基准测试的高层级工作流",
       "archetype": "agent-topology",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b1-fig-054",
@@ -5902,7 +5902,7 @@
       "captionEn": "Figure 10-1. Checkpointed execution allows rewind, modification, and branching.",
       "captionZh": "图10-1。断点执行允许回退、修改和分支。",
       "archetype": "agent-topology",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-fig-055",
@@ -5912,7 +5912,7 @@
       "captionEn": "Figure 10-2. While episodic memory is \"what happened\", procedural memory is \"how we do things better now\", and semantic memory is \"what we know\".",
       "captionZh": "图10-2。情景记忆是\"发生了什么\"，程序性记忆是\"我们如何更好地做事\"，语义记忆是\"我们知道什么\"。",
       "archetype": "memory-graph",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-fig-056",
@@ -5922,7 +5922,7 @@
       "captionEn": "Figure 10-3. Memory governance prevents bloat and bias accumulation.",
       "captionZh": "图10-3：内存管理防止膨胀与偏见累积。",
       "archetype": "memory-graph",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-fig-057",
@@ -5932,7 +5932,7 @@
       "captionEn": "Figure 10-4. On the left both agents have a separate memory, on the right all three agents write their data into one shared memory pool.",
       "captionZh": "图10-4. 左侧两个智能体各自拥有独立记忆，右侧三个智能体将各自数据写入同一共享记忆池。",
       "archetype": "memory-graph",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-fig-058",
@@ -5942,7 +5942,7 @@
       "captionEn": "Figure 10-5. Hybrid memory combines local autonomy and a shared consistency layer, which is most scalable in production systems.",
       "captionZh": "图10-5. 混合内存结合了局部自治与共享一致性层，在生产系统中具有最佳扩展性。",
       "archetype": "memory-graph",
-      "scenarioId": "S15"
+      "scenarioId": "M10"
     },
     {
       "id": "b1-fig-059",
@@ -5952,7 +5952,7 @@
       "captionEn": "Figure 11-1. Naive attention computation. The full Q K T matrix is materialized in high-bandwidth memory (HBM), followed by softmax and multiplication with V . Memory traffic scale",
       "captionZh": "图 11-1. 简单的注意力计算。完整的 QKV 矩阵在高带宽内存（HBM）中实例化，随后进行 softmax 和与 V 相乘。内存访问量随 N² 规模扩展，使得长上下文长度下该操作受带宽瓶颈限制。",
       "archetype": "memory-graph",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-060",
@@ -5962,7 +5962,7 @@
       "captionEn": "Figure 11-2. FlashAttention (tiled attention). Attention is computed in tiles that are streamed through on-chip memory (SRAM). Intermediate results are accumulated online, avoiding",
       "captionZh": "图11-2：FlashAttention（分块注意力计算）。注意力通过分块方式进行计算，这些数据块会流经片上存储器（SRAM）。中间结果在线累积，避免了完整N×N矩阵的显式构造，显著减少了内存数据搬运量。",
       "archetype": "cost-cascade",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-061",
@@ -5972,7 +5972,7 @@
       "captionEn": "Figure 11-3. Estimated token usage multiplier by architecture",
       "captionZh": "图11-3 按架构估算的令牌使用倍数",
       "archetype": "agent-topology",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-062",
@@ -5982,7 +5982,7 @@
       "captionEn": "Figure 11-4. Topology breakeven for the same agentic workflow under three deployment policies. Self-hosted and hybrid costs rise in steps because GPUs are provisioned discretely, w",
       "captionZh": "图11-4 同一智能体工作流在三种部署策略下的拓扑盈亏平衡点。自托管与混合部署的成本呈阶梯式增长，因为GPU按单位离散配置；而以API为主的部署则随请求量近似连续扩展。",
       "archetype": "cost-cascade",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-063",
@@ -5992,7 +5992,7 @@
       "captionEn": "Figure 11-5. High-level control flow for memoized planner decisions in a progress-aware agent swarm. Previously computed planner decisions can be reused when the same or an equival",
       "captionZh": "图 11-5：进度感知智能体集群中记忆化规划决策的高级控制流。当遇到相同或等价的事实定义状态时，可复用先前计算得到的规划决策，用直接检索替代重复的思考模式。",
       "archetype": "rag-retrieval",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-064",
@@ -6002,7 +6002,7 @@
       "captionEn": "Figure 11-6. Cumulative LLM calls vs cumulative steps, 47% of LLM calls were avoided.",
       "captionZh": "图11-6 累积LLM调用次数与累积步骤数，47%的LLM调用被避免了。",
       "archetype": "agent-topology",
-      "scenarioId": "S20"
+      "scenarioId": "M11"
     },
     {
       "id": "b1-fig-065",
@@ -6012,7 +6012,7 @@
       "captionEn": "Figure 12-1. Layered threat model for agent systems, showing how failures can propagate across model, orchestration, tool, and memory layers.",
       "captionZh": "图12-1. 智能体系统的分层威胁模型，展示了失败如何跨越模型层、编排层、工具层和记忆层进行传播。",
       "archetype": "tool-contract",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-fig-066",
@@ -6022,7 +6022,7 @@
       "captionEn": "Figure 12-2. Mapping agent system layers to confidentiality, integrity, and availability helps identify which properties are at risk and how critical each layer is for the overall ",
       "captionZh": "图12-2. 将代理系统层映射到机密性、完整性和可用性有助于识别哪些属性面临风险以及每层对整体系统的关键程度。",
       "archetype": "agent-topology",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-fig-067",
@@ -6032,7 +6032,7 @@
       "captionEn": "Figure 12-3. High-level view of the AI agent threat landscape, showing how risks emerge from execution, inputs, autonomy, and downstream effects.",
       "captionZh": "图12-3. AI 智能体威胁全景概述，展示风险如何从执行、输入、自主性及下游效应中产生。",
       "archetype": "security-defense",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-fig-068",
@@ -6042,7 +6042,7 @@
       "captionEn": "Figure 12-4. Illustration of the propagation of a compromised intent.",
       "captionZh": "图12-4展示受损意图传播的示意图",
       "archetype": "agent-topology",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b1-fig-069",
@@ -6052,7 +6052,7 @@
       "captionEn": "Figure 12-5. Iterative red teaming cycle for agent systems.",
       "captionZh": "图12-5：代理系统的迭代红队循环。",
       "archetype": "agent-topology",
-      "scenarioId": "S27"
+      "scenarioId": "M14"
     },
     {
       "id": "b2-fig-001",
@@ -6062,7 +6062,7 @@
       "captionEn": "Figure 1-1. Three Gulfs Model of Challenges in LLM Pipeline Development. Adapted from Steering Semantic Data Processing with DocWrangler Shankar 2025.",
       "captionZh": "图1-1. 大语言模型流水线开发挑战的三大鸿沟模型。改编自《利用DocWrangler Shankar 2025引导语义数据处理》",
       "archetype": "three-gulfs",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-fig-002",
@@ -6072,7 +6072,7 @@
       "captionEn": "Figure 1-2. The Analyze-Measure-Improve evaluation lifecycle. This iterative framework bridges the Three Gulfs by using evaluation to systematically understand failures (Analyze), ",
       "captionZh": "图1-2：\"分析—测量—改进\"评估生命周期图。这一迭代框架通过评估系统性地理解失败（分析）、量化失败（测量）并修复失败（改进），从而连接起三大鸿沟。",
       "archetype": "three-gulfs",
-      "scenarioId": "S02"
+      "scenarioId": "M02"
     },
     {
       "id": "b2-fig-003",
@@ -6082,7 +6082,7 @@
       "captionEn": "Figure 3-1. Anthropic's visualization of the iterative process for creating strong empirical evaluations. This cycle emphasizes developing test cases, engineering and refining prom",
       "captionZh": "图3-1：Anthropic关于创建强实证评估的迭代过程可视化。该循环强调开发测试案例、工程与优化提示词，并针对初始案例和保留评估进行测试。图片来源：Anthropic Anthropic 2024。",
       "archetype": "agent-topology",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-fig-004",
@@ -6092,7 +6092,7 @@
       "captionEn": "Figure 3-2. A detailed breakdown of the \"Analyze\" stage within our evaluation lifecycle. These steps operationalize the early part of error analysis, moving from raw data to a stru",
       "captionZh": "图3-2. 评估生命周期中\"分析\"阶段的详细拆解。这些步骤将错误分析的早期部分系统化操作，实现从原始数据到管道失效模式结构化理解的转变。",
       "archetype": "eval-workflow",
-      "scenarioId": "S05"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-fig-005",
@@ -6102,7 +6102,7 @@
       "captionEn": "Figure 4-1. The collaborative evaluation workflow moves through these phases: preparation (assembling the team, drafting rubrics, selecting traces, and labeling independently), mea",
       "captionZh": "图4-1：协作评估流程经历了以下阶段：准备阶段（组建团队、起草评分标准、选择痕迹样本及独立标注）、度量与对齐阶段（计算一致性、开展对齐讨论、修订评分标准这一迭代循环）以及收尾阶段（生成金标准评分标准与标注数据集）。图片由Gemini 3.0 Pro生成。",
       "archetype": "eval-workflow",
-      "scenarioId": "S06"
+      "scenarioId": "M05"
     },
     {
       "id": "b2-fig-006",
@@ -6112,7 +6112,7 @@
       "captionEn": "Figure 5-1. Workflow for building an LLM-as-Judge evaluator.",
       "captionZh": "图5-1 构建LLM-as-Judge评估器的工作流程。",
       "archetype": "judge-calibration",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-fig-007",
@@ -6122,7 +6122,7 @@
       "captionEn": "Figure 5-2. Workflow for estimating the true success rate with bias correction and confidence intervals.",
       "captionZh": "图5-2：含偏差校正与置信区间的真实成功率估算工作流。",
       "archetype": "judge-calibration",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-fig-008",
@@ -6132,7 +6132,7 @@
       "captionEn": "Figure 5-3. How different judge errors bias the raw pass rate and how bias-correction recovers the true 80%. Note: These plots assume fixed TPR/TNR for illustration. In practice, t",
       "captionZh": "图 5-3：不同判断误差对原始通过率的偏倚影响，以及偏倚校正如何恢复真实的80%通过率。注：这些曲线图为了说明效果而假定固定的TPR/TNR数值。实际应用中，这些比率是根据我们的数据估算得出的，其可靠性随标注样本的增加而提高。",
       "archetype": "judge-calibration",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-fig-009",
@@ -6142,7 +6142,7 @@
       "captionEn": "tnr sensitivity",
       "captionZh": "tnr sensitivity",
       "archetype": "judge-calibration",
-      "scenarioId": "S09"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-fig-010",
@@ -6152,7 +6152,7 @@
       "captionEn": "Figure 6-1. Three levels of multi-turn evaluation. Start at the session level, then drill into turns and coherence when failures are found.",
       "captionZh": "图 6-1：多轮评估的三个层面。从对话层面开始，发现缺陷后深入单轮与连贯性层面。",
       "archetype": "eval-lifecycle",
-      "scenarioId": "S10"
+      "scenarioId": "M07"
     },
     {
       "id": "b2-fig-011",
@@ -6162,7 +6162,7 @@
       "captionEn": "Figure 7-1. Two-stage retrieval in RAG. Stage 1 retrieves a broad set of candidates, prioritizing high recall. Stage 2 reranks and selects a smaller, focused subset for the LLM. Ea",
       "captionZh": "图7-1: RAG中的两阶段检索。第一阶段检索广泛候选集，优先保证高召回率。第二阶段对候选进行重排序并筛选出更精简的聚焦子集，供大语言模型使用。每个阶段使用独立且恰当的指标进行评估。",
       "archetype": "rag-retrieval",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-fig-012",
@@ -6172,7 +6172,7 @@
       "captionEn": "Figure 7-2. Generating synthetic QA pairs for retrieval evaluation. Documents are split into chunks (the same units the retriever indexes). For each chunk, an LLM extracts a salien",
       "captionZh": "图7-2 面向检索评估生成合成问答对。将文档分割成与检索器索引单元相同的文本块。针对每个文本块，由大语言模型抽取关键事实信息并编写对应问题。文本块、事实信息与问题三者共同构成（问题，答案，上下文）三元组，通过构建方式即可明确正确的检索目标。",
       "archetype": "rag-retrieval",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-fig-013",
@@ -6182,7 +6182,7 @@
       "captionEn": "Figure 7-3. The DCG position discount. A document's contribution to DCG drops sharply as its rank increases, which is why putting relevant documents at the top matters.",
       "captionZh": "图7-3 DCG位置折扣。文档对DCG的贡献随其排名上升而急剧下降，这正是将相关文档置于顶部至关重要的原因。",
       "archetype": "rag-retrieval",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-fig-014",
@@ -6192,7 +6192,7 @@
       "captionEn": "Figure 7-4. Fixed-size chunking with overlap. Each chunk is 256 tokens, with 128 tokens of overlap between consecutive chunks. Content near boundaries appears in two chunks.",
       "captionZh": "图 7-4. 带重叠的固定大小分块。每个分块为 256 个词元，相邻分块间存在 128 个词元的重叠。边界附近的内容会出现在两个分块中。",
       "archetype": "rag-retrieval",
-      "scenarioId": "S11"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-fig-015",
@@ -6202,7 +6202,7 @@
       "captionEn": "Figure 8-1. The tool calling cycle. The LLM selects a tool, generates arguments, processes the result, and either responds or loops back for another tool call.",
       "captionZh": "图 8-1. 工具调用循环。LLM 选择一个工具，生成参数，处理结果，然后决定是回复还是循环回下一次工具调用。",
       "archetype": "tool-contract",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-fig-016",
@@ -6212,7 +6212,7 @@
       "captionEn": "Figure 8-2. The four stages of a tool call. Each stage depends on the previous one, and errors cascade forward.",
       "captionZh": "图8-2 工具调用的四个阶段。每个阶段依赖于前一个阶段，错误会向前级联。",
       "archetype": "cost-cascade",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-fig-017",
@@ -6222,7 +6222,7 @@
       "captionEn": "Figure 8-3. Transition failure heatmap for a simplified agent with four states: ParseReq (parse the request), GenArgs (generate tool arguments), ExecTool (execute the tool), and Ha",
       "captionZh": "图8-3. 简化代理的状态转移失败热力图（包含四个状态）：解析请求（ParseReq）、生成工具参数（GenArgs）、执行工具（ExecTool）和处理输出（HandleOut）。颜色深浅显示失败频率。从GenArgs到ExecTool的\"热点区\"（12次失败）表明参数生成时产生的调用在执行阶段会失效。",
       "archetype": "transition-heatmap",
-      "scenarioId": "S12"
+      "scenarioId": "M08"
     },
     {
       "id": "b2-fig-018",
@@ -6232,7 +6232,7 @@
       "captionEn": "Figure 9-1. The continuous improvement flywheel. Each cycle through the loop adds new test cases to CI and refines the agent.",
       "captionZh": "图9-1 持续改进飞轮。每次循环都会为CI添加新的测试用例并优化智能体。",
       "archetype": "eval-lifecycle",
-      "scenarioId": "S19"
+      "scenarioId": "M12"
     },
     {
       "id": "b2-fig-019",
@@ -6242,7 +6242,7 @@
       "captionEn": "Figure 10-1. The EvalGen v2 interface (the publicly available version integrated into ChainForge). The UI presents one trace at a time, allows binary grading, supports editable lab",
       "captionZh": "图10-1 EvalGen v2界面（集成于ChainForge的公开版本）。该用户界面一次呈现一条追踪记录，支持二元评分机制，允许编辑标签与公开代码，并可基于自动化大模型评判员的分歧曝光高不确定性案例。",
       "archetype": "judge-calibration",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-fig-020",
@@ -6252,7 +6252,7 @@
       "captionEn": "Figure 10-2. A basic custom interface for reviewing real estate assistant emails. Client info and generated text appear side by side, with \"Good Email\" and \"Bad Email\" buttons and ",
       "captionZh": "图10-2. 用于评审房产助手邮件的基本自定义界面。客户信息与生成文本并排显示，\"好邮件\"与\"差邮件\"按钮及可选自由评论文本框。",
       "archetype": "eval-workflow",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-fig-021",
@@ -6262,7 +6262,7 @@
       "captionEn": "Figure 10-3. Cluster view showing groups of emails (such as property-focused or client-focused examples) that reviewers can drill into.",
       "captionZh": "图10-3. 集群视图显示电子邮件分组（如聚焦房产或客户的实例），供审核人员深入查看。",
       "archetype": "eval-workflow",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-fig-022",
@@ -6272,7 +6272,7 @@
       "captionEn": "Figure 10-4. Bulk tagging interface for labeling all traces in a cluster with a shared failure mode (such as \"Tone too casual\").",
       "captionZh": "图10-4 批量标注接口，用于为聚类中的所有追踪标注共享故障模式（例如\"语气过于随意\"）。",
       "archetype": "eval-workflow",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-fig-023",
@@ -6282,7 +6282,7 @@
       "captionEn": "Figure 10-5. An advanced custom UI for individual trace review of the real estate assistant. This view presents client information, the full email for grading, and structured feedb",
       "captionZh": "图10-5：针对房地产助手单条轨迹复核的高级自定义界面。该视图呈现客户信息、用于评分的完整邮件内容，以及具有预定义故障模式（如\"语气不符\"、\"缺少预算\"、\"功能幻觉\"）的结构化反馈选项。上下文信息如轨迹ID和代理版本也同时可见。",
       "archetype": "eval-workflow",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-fig-024",
@@ -6292,7 +6292,7 @@
       "captionEn": "Figure 10-6. The DocWrangler interface for reviewing document-level outputs. Users view the document, the model's extracted output, and the associated prompt side by side. Reviewer",
       "captionZh": "图10-6. DocWrangler界面用于审查文档级别输出。用户可并排查看文档、模型提取的输出及相关提示。审阅者在单个会话中留下开放式编码注释以识别问题，并检查多个示例。",
       "archetype": "eval-workflow",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-fig-025",
@@ -6302,7 +6302,7 @@
       "captionEn": "Figure 10-7. Prompt improvement workflow in DocWrangler. Based on accumulated user feedback, the interface generates a revised version of the original prompt, displayed alongside t",
       "captionZh": "图10-7 DocWrangler中的提示词优化流程。基于累积的用户反馈，界面会生成原始提示词的修订版本，并与当前提示词并列展示。用户可查看两者，选择接受、拒绝或进一步编辑更新内容。",
       "archetype": "eval-workflow",
-      "scenarioId": "S16"
+      "scenarioId": "M10"
     },
     {
       "id": "b2-fig-026",
@@ -6312,7 +6312,7 @@
       "captionEn": "Figure 12-1. KV cache prefix reuse. Requests that share a constant prefix (a) get a cache hit on the second request. Putting varying data first (b) prevents caching.",
       "captionZh": "图12-1. KV缓存前缀复用。共享常量前缀的请求(a)在第二次请求时获得缓存命中；将变化数据置于首位(b)则会阻碍缓存生效。",
       "archetype": "cost-cascade",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-fig-027",
@@ -6322,7 +6322,7 @@
       "captionEn": "Figure 12-2. A model cascade. The proxy handles queries it is confident about. Uncertain queries escalate to the oracle.",
       "captionZh": "图12-2 模型级联架构。代理（proxy）处理其确信的查询，不确定的查询则升级至预测器（oracle）。",
       "archetype": "cost-cascade",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b2-fig-028",
@@ -6332,7 +6332,7 @@
       "captionEn": "Figure 12-3. Turning logprobs into a confidence score for a binary classification task. We convert each logprob to a probability with exp(), normalize, and read off the confidence.",
       "captionZh": "图12-3 将logprobs转换为二元分类任务的置信度分数。我们通过exp()将每个logprob转换为概率，进行归一化，然后读取置信度。",
       "archetype": "cost-cascade",
-      "scenarioId": "S21"
+      "scenarioId": "M11"
     },
     {
       "id": "b3-fig-001",
@@ -6342,7 +6342,7 @@
       "captionEn": "Figure 1-1. The three properties of an agentic system, anchored by intent",
       "captionZh": "图 1-1. 智能体系统的三个属性，以意图为锚点",
       "archetype": "are-governance",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-002",
@@ -6352,7 +6352,7 @@
       "captionEn": "Figure 1-2. Agentic return as a function of operational maturity",
       "captionZh": "图1-2. 智能体收益作为运营成熟度的函数",
       "archetype": "are-governance",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-003",
@@ -6362,7 +6362,7 @@
       "captionEn": "Figure 1-3. Reactive operations versus continuous reasoning",
       "captionZh": "图1-3. 反应式操作与连续推理",
       "archetype": "agent-topology",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-004",
@@ -6372,7 +6372,7 @@
       "captionEn": "Figure 2-1. Visibility versus decision-ready observability: the same checkout-latency signal shown as a dashboard average versus the semantically annotated version—same data, diffe",
       "captionZh": "图 2-1. 可见性与决策就绪的可观测性对比：同一个结账延迟信号，分别以仪表盘平均值和语义注释版本呈现——相同的数据，不同的形态。",
       "archetype": "rag-retrieval",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-005",
@@ -6382,7 +6382,7 @@
       "captionEn": "Figure 2-2. A typed topology graph with ownership overlay (the structure the Topology Agent maintains)",
       "captionZh": "图2-2. 一种带有所有权覆盖层的带类型拓扑图（拓扑代理维护的结构）",
       "archetype": "are-governance",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-006",
@@ -6392,7 +6392,7 @@
       "captionEn": "Figure 2-3. The five failure modes of agentic observability. Each is invisible from the dashboard.",
       "captionZh": "图2-3. 代理可观测性的五种失效模式。每一种在仪表盘上都不可见。",
       "archetype": "are-governance",
-      "scenarioId": "S03"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-007",
@@ -6402,7 +6402,7 @@
       "captionEn": "Figure 3-1. The DRAL loop: detect, reason, act, learn",
       "captionZh": "图3-1. DRAL循环：检测、推理、行动、学习",
       "archetype": "are-governance",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-008",
@@ -6412,7 +6412,7 @@
       "captionEn": "Figure 3-2. The five flagship Agentic SLOs, mapped to the DRAL beats they measure",
       "captionZh": "图3-2. 五个旗舰Agentic SLO，映射到它们所测量的DRAL节拍",
       "archetype": "are-governance",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-009",
@@ -6422,7 +6422,7 @@
       "captionEn": "Figure 3-3. The accountability boundary surrounds the autonomy boundary. Execution moves; accountability does not.",
       "captionZh": "图3-3. 问责边界围绕着自主边界。执行可移动；问责不可移动。",
       "archetype": "are-governance",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-010",
@@ -6432,7 +6432,7 @@
       "captionEn": "Figure 3-4. The five failure modes of self-healing systems. Each is a design failure, surfaced by the five flagship SLOs.",
       "captionZh": "图3-4. 自愈系统的五种故障模式。每一种都是设计上的失败，由五个旗舰SLOI揭示出来。",
       "archetype": "are-governance",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-011",
@@ -6442,7 +6442,7 @@
       "captionEn": "Figure 4-1. The four core planes of agentic reliability. Each plane has a single responsibility; the boundaries are explicit interfaces.",
       "captionZh": "图4-1. 代理可靠性的四个核心层面。每个层面都有单一职责；边界是明确的接口。",
       "archetype": "are-governance",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-012",
@@ -6452,7 +6452,7 @@
       "captionEn": "Figure 4-2. Three modes of human-in-the-loop: above, in, and on the loop, each with its own cadence and job",
       "captionZh": "图4-2. 人在回路的三种模式：回路之上、回路之中和回路之上，每种模式都有其自身的节奏和任务",
       "archetype": "are-governance",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-013",
@@ -6462,7 +6462,7 @@
       "captionEn": "Figure 4-3. The agentic reliability reference architecture: four planes, one continuous loop, humans engaged at three points",
       "captionZh": "图4-3. 智能体可靠性参考架构：四个平面，一个持续循环，人类在三个点参与",
       "archetype": "are-governance",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-014",
@@ -6472,7 +6472,7 @@
       "captionEn": "Figure 4-4. The agentic reliability maturity model: five levels by three dimensions with the trust ceiling at the L2 → L3 transition",
       "captionZh": "图4-4. 代理可靠性成熟度模型：三个维度上的五个级别，信任上限位于L2→L3过渡处",
       "archetype": "transition-heatmap",
-      "scenarioId": "S07"
+      "scenarioId": "M03"
     },
     {
       "id": "b3-fig-015",
@@ -6482,7 +6482,7 @@
       "captionEn": "Figure 5-1. Three candidate actions for the baseline scenario: the agent surfaces all three; the policy authorizes one.",
       "captionZh": "图5-1. 基线场景的三个候选行动：智能体呈现全部三个；策略授权其中一个。",
       "archetype": "are-governance",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-fig-016",
@@ -6492,7 +6492,7 @@
       "captionEn": "Figure 5-2. The DRAL loop applied to the baseline scenario, beat by beat, from detection through learning",
       "captionZh": "图5-2. 逐拍应用于基线场景的DRAL循环，从检测到学习",
       "archetype": "are-governance",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-fig-017",
@@ -6502,7 +6502,7 @@
       "captionEn": "Figure 5-3. The five flagship SLOs measured against the baseline scenario, against the 30-day band for tier-1 services at L3 maturity",
       "captionZh": "图5-3. 五项旗舰SLO在基线场景下与L3成熟度一级服务的30天带进行对比测量",
       "archetype": "are-governance",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-fig-018",
@@ -6512,7 +6512,7 @@
       "captionEn": "Figure 5-4. The same incident at each of the five maturity levels, illustrative figures for the baseline scenario (not measured production data). This is the chapter's set piece. T",
       "captionZh": "图5-4. 五个成熟度级别中每个级别发生的同一事件，基线场景的示例性图示（非实测生产数据）。这是本章的核心部分。L2向L3过渡时的信任上限是每一个采纳工作都必须规划的。",
       "archetype": "transition-heatmap",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-fig-019",
@@ -6522,7 +6522,7 @@
       "captionEn": "Figure 6-1. Decision-aware delivery pipeline. The CI/CD is on the bottom with the decision layer above it and agents producing inputs and capturing outcomes. The pipeline does not ",
       "captionZh": "图6-1. 决策感知交付流水线。CI/CD位于底部，其上方是决策层，由代理产生输入并捕获结果。流水线本身不变，但其做出的决策会变。",
       "archetype": "chaos-twin",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-fig-020",
@@ -6532,7 +6532,7 @@
       "captionEn": "Figure 6-2. Change risk score: four components that are weighted and combined. The same change is scored at two different moments. Two of the four components respond to current con",
       "captionZh": "图6-2. 变更风险评分：四个组成部分加权并合并。同一变更在两个不同时刻被评分。四个组成部分中有两个对当前条件作出响应。",
       "archetype": "are-governance",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-fig-021",
@@ -6542,7 +6542,7 @@
       "captionEn": "Figure 6-3. Guardrail policy: CRS bands are mapped to delivery behavior. The team writes the policy once; the system enforces it every release.",
       "captionZh": "图6-3. 护栏策略：CRS等级映射到交付行为。团队编写一次策略；系统在每次发布时执行该策略。",
       "archetype": "chaos-twin",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-fig-022",
@@ -6552,7 +6552,7 @@
       "captionEn": "Figure 6-4. Each of the four delivery patterns is keyed to the CRS component that triggers it. The patterns combine, and the hardest changes use several at once.",
       "captionZh": "图6-4。四种交付模式各自与触发它的CRS组件相对应。这些模式相互结合，最艰难的变革会同时使用几种模式。",
       "archetype": "chaos-twin",
-      "scenarioId": "S18"
+      "scenarioId": "M12"
     },
     {
       "id": "b3-fig-023",
@@ -6562,7 +6562,7 @@
       "captionEn": "Figure 7-1. The Chaos Agent pipeline, showing signal plane inputs through narrative synthesis and hypothesis scoring to bounded experiments. Outcomes feed the Learning Agent, which",
       "captionZh": "图7-1. 混沌代理流水线，展示了信号平面输入通过叙事合成和假设评分到有界实验的过程。结果反馈给学习代理，由其精炼未来的假设。",
       "archetype": "are-governance",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-024",
@@ -6572,7 +6572,7 @@
       "captionEn": "Figure 7-2. Hallucination propagation chain and the five validation defenses that interrupt it at the belief-formation layer",
       "captionZh": "圖 7-2. 幻覺傳播鏈與在信念形成層將其打斷的五道驗證防禦",
       "archetype": "are-governance",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-025",
@@ -6582,7 +6582,7 @@
       "captionEn": "Figure 8-1. Context enrichment layer: three responsibilities (enrichment, correlation, projection) sitting between the signal plane and the reasoning plane. The grounding chain run",
       "captionZh": "图8-1. 上下文丰富层：位于信号平面与推理平面之间的三项职责（丰富、关联、投影）。接地链从推理回溯至原始信号。",
       "archetype": "are-governance",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-026",
@@ -6592,7 +6592,7 @@
       "captionEn": "Figure 8-2. Signals, reasoning, and action across the preincident window. The intervention at 14:30 was earlier than a human would have escalated and smaller than an incident-time ",
       "captionZh": "图8-2. 事件前窗口内的信号、推理与行动。14:30的干预比人工升级更早，且规模小于事件发生时响应所需。",
       "archetype": "chaos-twin",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-027",
@@ -6602,7 +6602,7 @@
       "captionEn": "Figure 8-3. Predictive reliability signal: structure and lifecycle. There are five fields, four phases, and a full grounding chain back to raw telemetry.",
       "captionZh": "图8-3. 预测可靠性信号：结构与生命周期。共有五个字段、四个阶段，以及一条完整回溯到原始遥测数据的接地链。",
       "archetype": "eval-lifecycle",
-      "scenarioId": "S22"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-028",
@@ -6612,7 +6612,7 @@
       "captionEn": "Figure 9-1. Decision graph for \"p99 latency breached\": four weighted hypotheses, 14 leaves, and the highlighted walk showing the chosen path. The agent considered all alternatives;",
       "captionZh": "图9-1.\"p99延迟超限\"的决策图：四个加权假设、14个叶子节点，以及显示所选路径的高亮遍历。该代理考虑了所有备选方案；Why Trace同时记录了被拒绝的方案和最终选定的方案。",
       "archetype": "decision-graph",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-029",
@@ -6622,7 +6622,7 @@
       "captionEn": "Figure 9-2. Calibration curve from the 1,000-decision example. Aggregate CE of 6.6% is within the L4 band; the bin-level breakdown reveals systematic overconfidence above 70% state",
       "captionZh": "图9-2. 来自1,000次决策示例的校准曲线。总体CE为6.6%，处于L4区间内；分箱级别的细分揭示了在所述置信度高于70%时存在系统性过度自信。治理政策应参考该曲线，而不仅仅是总体数据。",
       "archetype": "are-governance",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-030",
@@ -6632,7 +6632,7 @@
       "captionEn": "Figure 9-3. Why Trace: six structured fields for the baseline payment-service decision. Each field is inspectable, challengeable, and traceable to the underlying data the architect",
       "captionZh": "图9-3. 为什么追踪：基线 payment-service 决策的六个结构化字段。每个字段都是可检查、可质疑的，并且可追溯到架构所依据的底层数据。",
       "archetype": "decision-graph",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-031",
@@ -6642,7 +6642,7 @@
       "captionEn": "Figure 10-1. Five reasoning patterns: each has a three-stage spine, a workflow from Part II it maps to, and a named antipattern that surfaces when the structural commitment is skip",
       "captionZh": "图 10-1. 五种推理模式：每一种都有一个三阶段的主干、一个它映射到的第二部分工作流，以及一个在跳过结构性承诺时浮现的具名反模式。",
       "archetype": "decision-graph",
-      "scenarioId": "S23"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-032",
@@ -6652,7 +6652,7 @@
       "captionEn": "Figure 11-1. Dynamic guardrail tightening through a postmortem window. The threshold rises fast on incident detection (Tue), holds elevated through the postmortem window (Wed), and",
       "captionZh": "图11-1. 通过事后复盘窗口的动态护栏收紧。阈值在事件检测时（周二）快速上升，在事后复盘窗口内（周三）保持高位，并通过恢复尾段（周四至周五）回落至基线。该架构的行为与阈值轨迹相呼应。",
       "archetype": "chaos-twin",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-033",
@@ -6662,7 +6662,7 @@
       "captionEn": "Figure 11-2. The authority tier ladder: four tiers from T0 (suggest only) to T3 (autonomous with audit), each with its declared autonomy, escalation triggers, and promotion gate cr",
       "captionZh": "图11-2. 权限层级阶梯：从T0（仅建议）到T3（自主并接受审计）的四个层级，每个层级都声明了其自主权、升级触发条件和晋升门槛标准。晋升是缓慢且基于证据的；降级是快速且由警报触发的。",
       "archetype": "are-governance",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-034",
@@ -6672,7 +6672,7 @@
       "captionEn": "Figure 11-3. Promotion (left) requires multimonth evidence accumulation; demotion (right) fires automatically on alarm or manually on operator judgment. Recovery from demotion is n",
       "captionZh": "图11-3。晋升（左侧）需要多个月的证据积累；降级（右侧）会在警报触发时自动执行，或根据操作员判断手动执行。降级后的恢复不是自动的；被降级的类别必须通过标准晋升准则重新赢得晋升资格。",
       "archetype": "are-governance",
-      "scenarioId": "S24"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-035",
@@ -6682,7 +6682,7 @@
       "captionEn": "Figure 12-1. The simulation stack as a layered build sequence. Topology and change events at the base, then signal generation, agent-in-the-loop simulation, scenario library, and c",
       "captionZh": "图 12-1. 仿真栈作为分层构建序列。基座是拓扑与变更事件，然后是信号生成、环路中的代理仿真、场景库，以及持续验证（位于顶层）。一致性强制执行以自身的节奏并行运行。",
       "archetype": "chaos-twin",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-036",
@@ -6692,7 +6692,7 @@
       "captionEn": "Figure 12-2. Promotion-via-simulation flow. An eligibility check (from Chapter 11 ) triggers a scenario subset selection, simulation run, and structured evaluation report; the gove",
       "captionZh": "图12-2. 通过模拟进行推广的流程。资格检查（来自第11章）触发场景子集选择、模拟运行和结构化评估报告；治理决策（批准、推迟、拒绝）基于模拟器产生的证据。",
       "archetype": "are-governance",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-037",
@@ -6702,7 +6702,7 @@
       "captionEn": "Figure 12-3. Calibration evolution across three quarters as simulation data is introduced. The high-confidence-bin CE improved from 0.24 to 0.09, the kind of improvement production",
       "captionZh": "图12-3。随着模拟数据的引入，校准在三个季度内的演变。高置信度分箱的CE从0.24改善至0.09，这种改善若仅靠生产数据则需要六到八个季度才能实现。只有在孪生体的信号生成已针对留出的生产结果进行独立验证的情况下，这一增益才可信。第12章指出了该失效模式（模拟谄媚），即自撰孪生体会恰好产生这类讨喜的数字，以及使其保持诚实的防御措施。",
       "archetype": "chaos-twin",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-038",
@@ -6712,7 +6712,7 @@
       "captionEn": "Figure 13-1. Agent identity record (left) and IIT chain of custody (right). The identity record is what the governance machinery consumes; the IIT chain is what makes \"on whose beh",
       "captionZh": "图13-1. 代理身份记录（左）与IIT监管链（右）。身份记录是治理机制所消费的内容；IIT链则使\"代表谁\"采取的行动能够端到端可审计。",
       "archetype": "are-governance",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-039",
@@ -6722,7 +6722,7 @@
       "captionEn": "Figure 13-2. The ARE Operating Model: four organizational layers mapped to the four architectural planes discussed in \"The Four Core Planes of Agentic Reliability\" . The mapping is",
       "captionZh": "图 13-2. ARE 运营模型：四个组织层级映射到\"智能体可靠性的四个核心平面\"中讨论的四个架构平面。这种映射是有意为之：团队的结构与系统的结构组合成一个单一连贯的设计。",
       "archetype": "are-governance",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-040",
@@ -6732,7 +6732,7 @@
       "captionEn": "Figure 13-3. The SRE-to-ARE transition path: five phases over 24–30 months, with milestone events marked above each phase. Phases overlap because work composes rather than stacks; ",
       "captionZh": "图 13-3. 从 SRE 到 ARE 的过渡路径：24–30 个月内经历五个阶段，每个阶段上方标注了里程碑事件。各阶段相互重叠，因为工作是组合而非堆叠的；后面的阶段延续前面阶段的工作，而不是取代它们。",
       "archetype": "transition-heatmap",
-      "scenarioId": "S25"
+      "scenarioId": "M13"
     },
     {
       "id": "b3-fig-041",
@@ -6742,7 +6742,7 @@
       "captionEn": "Figure 14-1. The multiagent reliability reference architecture. Six structural components compose into the baseline ARE deployment: the human boundary at the top, the governance pl",
       "captionZh": "图 14-1. 多智能体可靠性参考架构。六个结构组件组成基线 ARE 部署：顶部的人类边界、承载策略与审计的治理平面、协调来自推理平面各专业智能体候选方案的 SRE 编排器、充实生产遥测数据的信号平面、执行有界操作的动作执行平面，以及并行运行以持续验证的模拟器。",
       "archetype": "are-governance",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-fig-042",
@@ -6752,7 +6752,7 @@
       "captionEn": "Figure 14-2. The three coordination patterns (consensus, veto, delegation) as a decision tree with three worked applications. Choice of pattern is per-action-class, recorded in the",
       "captionZh": "图14-2. 三种协调模式（共识、否决、授权）作为决策树及三个应用实例。模式的选择按动作类别进行，记录在策略界面中。随着架构信心的增长，动作类别通常趋向于授权。",
       "archetype": "agent-topology",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     },
     {
       "id": "b3-fig-043",
@@ -6762,7 +6762,7 @@
       "captionEn": "Figure 14-3. The SRE orchestrator's five-step intent reconciliation algorithm applied to the baseline Capacity Agent (scale-out) versus Release Agent (rollback) example. The algori",
       "captionZh": "图14-3. SRE编排器的五步意图协调算法应用于基线容量代理（横向扩展）与发布代理（回滚）示例。该算法在给定输入下是确定性的，可重放以进行回溯分析，并且是由意图驱动而非置信度驱动。",
       "archetype": "are-governance",
-      "scenarioId": "S28"
+      "scenarioId": "M14"
     }
   ]
 }

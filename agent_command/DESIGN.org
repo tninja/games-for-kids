@@ -89,3 +89,9 @@
 - [[file:/Users/kangtu/Download/books/ai_agents/Evals for AI Engineers - CN - DeepSeek - Shreya Shankar.epub][Book 2 EPUB: Evals for AI Engineers (Shreya Shankar & Hamel Husain)]] / [[file:/Users/kangtu/Download/books/ai_agents/Evals for AI Engineers - CN - DeepSeek - Shreya Shankar.md][Markdown]]
 - [[file:/Users/kangtu/Download/books/ai_agents/Agentic Reliability Engineering - CN - David Jambor.epub][Book 3 EPUB: Agentic Reliability Engineering (Dávid Jámbor)]] / [[file:/Users/kangtu/Download/books/ai_agents/Agentic Reliability Engineering - CN - David Jambor.md][Markdown]]
 - 仓库架构参照：[[file:../package.json][package.json]]、[[file:../docs/index.html][docs/index.html]]、[[file:../ddia_game/DESIGN.org][ddia_game/DESIGN.org]]、[[file:../agentic_foundry/DESIGN.org][agentic_foundry/DESIGN.org]]、[[file:../evo_citadel/DESIGN.org][evo_citadel/DESIGN.org]]、[[file:../evo_citadel/ts/engine/coach.ts][evo_citadel 实时引导教练参考]]
+
+* V2 全面重设计记录：智控工坊（AgentOps Diorama）
+因 V1 版暗黑深蓝仪表盘与「左图右表单滑条」结构与 =evo_citadel= 过于相似且缺少实时游玩手感与真实代码示例，经用户确认后实施 V2 彻底重构：
+- 全新美术主题：明亮日光微缩实景沙盘（暖象牙白陶瓷桌面、橡木边框、真实日光柔和投影、珊瑚红/翡翠绿/钴蓝/琥珀金立体微缩建筑，支持 =V= 键无缝热切 Three.js 3D 日光微缩沙盘与高分屏 Canvas 2D 日光建筑蓝图）。
+- 全新核心玩法：实时流水线塔防 × Trace 法医拆弹 × 游玩中实时红/绿代码蓝图。带着真实原书场景气泡的请求胶囊沿弯曲铁轨实时行驶（支持 =1×/2×= 倍速与 =Space= 随时暂停）；玩家既可直接在轨道虚线槽位原地升起微缩站台，也可点击冒烟翻车胶囊冻结时间进入 =Papers, Please= 风格 Trace 法医台盖下根因印章，同时在底部常驻的红/绿代码蓝图卡中边玩边看地道 Python/YAML 故障代码与生产补丁代码（并支持反向一键“应用此补丁到轨道站台”）。
+- 5 幕 14 个高密度特色大关（=M01=–=M14= + =SANDBOX=）：仍由 =docs/agent_command/catalog.json= 保持三书 39 章、552 个正文实质小节与 140 处日光重绘交互图解 100% 双向全覆盖，并保留全部核心数学引擎（Cohen's Kappa、Rogan-Gladen + Bootstrap 95% CI、RAG NDCG/MRR、4×4 工具转移失败热力图、语义缓存 τ 陷阱、Model Cascade、Emergency Shunt 急停拉闸与 9 大 ARE 专业 Agent）。
