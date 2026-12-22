@@ -1,0 +1,422 @@
+{
+  "harbor": {
+    "name": ["Dataflow Atoll", "数据流环礁"],
+    "tag": ["Chapter 13 · A Philosophy of Streaming Systems", "第 13 章 · 流式系统的哲学"],
+    "title": ["Dataflow Atoll Harbor", "数据流环礁港口"],
+    "doneTitle": ["Dataflow Atoll Certified", "数据流环礁已认证"],
+    "brief": [
+      "Welcome to Dataflow Atoll (Chapter 13)! Synthesize batch and streaming into an end-to-end dataflow architecture—from Kappa reprocessing and unbundled local stream-table joins to pushing state to offline clients, client-generated end-to-end request IDs, timeliness vs. integrity, and self-auditing Merkle logs—covering all 37 Chapter 13 leaf topics and 1 sidebar.",
+      "欢迎来到数据流环礁（第 13 章）！将批处理与流处理融会贯通为端到端数据流架构：从 Kappa 重算与解耦数据库、用本地流-表连接替代脆弱 RPC，到向离线终端推送状态、客户端唯一请求 ID、时效性与完整性分离及自审计 Merkle 日志，完整覆盖第 13 章全部 37 个末级主题与 1 篇侧栏。"
+    ],
+    "doneBrief": [
+      "All 5 dataflow philosophy pillars passed the Dataflow Atoll Audit! Your architecture now evolves reversibly, avoids fragile RPCs, pushes state end-to-end, enforces strong integrity without unnecessary coordination, and verifies itself.",
+      "5 项流式哲学支柱已全部通过环礁联合评审！你的系统具备可逆演进、零脆弱 RPC、端到端状态推送、免过度协调的强完整性与端到端自审计能力。"
+    ],
+    "clue": [
+      "Tap the 5 harbor stations—Kappa Yard, Unbundled Quay, Live Push Spire, Integrity Vault, and Audit Observatory—to inspect each streaming philosophy pillar.",
+      "点击 5 处港口站点——Kappa 船坞、解耦码头、实时推送塔、完整性金库与审计观星台——逐一查看流式系统的核心哲学。"
+    ],
+    "openWorkbench": ["Open Chapter 13 workbench", "打开第 13 章实验工作台"],
+    "enterHarbor": ["Enter Dataflow Atoll Harbor", "进入数据流环礁港口"],
+    "sailTo13": ["Sail to Dataflow Atoll (Ch. 13)", "航行至数据流环礁（第 13 章）"],
+    "sailTo14": ["Sail to Beacon of Ethics (Ch. 14)", "航行至伦理灯塔（第 14 章）"],
+    "roles": {
+      "kappa": [
+        "Kappa Yard",
+        "Kappa 船坞",
+        "Derive specialized indexes and views from one source of truth, migrate gradually side-by-side (dual-gauge rails), and unify batch + streaming in a single Kappa codebase.",
+        "从单一真相源派生多类专用视图，采用双轨并行方式可逆迁移（如宽窄轨铁路），并用单一 Kappa 代码库统一历史重算与实时流处理。"
+      ],
+      "unbundle": [
+        "Unbundled Quay",
+        "解耦码头",
+        "Unbundle write synchronization via event logs and idempotent consumers instead of fragile synchronous RPC meshes, replacing remote exchange-rate lookups with local stream-table joins.",
+        "用事件日志与幂等消费者解耦跨库写同步，用本地流-表连接取代实时远程汇率 RPC（「最快最可靠的跨网请求就是不发网络请求」）。"
+      ],
+      "observe": [
+        "Live Push Spire",
+        "实时推送塔",
+        "Extend the write path across Fig. 13-1 all the way to offline-capable client UIs via SSE/WebSockets + consumer offsets, and record read events for causal provenance and multishard joins.",
+        "沿图 13-1 将写路径延伸至离线客户端界面（SSE/WebSocket + 断线偏移量续传），并将读请求也视为事件以记录因果溯源并支撑多分片连接。"
+      ],
+      "e2e": [
+        "Integrity Vault",
+        "完整性金库",
+        "Apply the End-to-End Argument with client-generated request IDs, execute multishard payments without 2PC (Fig. 13-2), and separate integrity from timeliness via compensating transactions.",
+        "践行端到端原则传递客户端唯一 request_id，以无 2PC 数据流实现多分片转账（图 13-2），并用补偿机制分离强完整性与宽松时效性。"
+      ],
+      "audit": [
+        "Audit Observatory",
+        "审计观星台",
+        "Never blindly trust mutable databases against bugs or silent bit rot: combine immutable event logs, deterministic derivations, tested backup restores, and Merkle-tree / Certificate Transparency proofs.",
+        "面对软件 Bug 与静默硬件位翻转切勿盲信数据库：结合不可变事件日志、确定性派生、定期恢复演练与 Merkle 树/证书透明化等可审计工具。"
+      ]
+    }
+  },
+  "common": {
+    "workbenchTitle": ["Dataflow Atoll Workbench", "数据流环礁工作台"],
+    "deployMission": ["Deploy to Dataflow Atoll", "部署到数据流环礁"],
+    "returnToDeploy": ["Sail to Dataflow Atoll (1 turn)", "航行至数据流环礁部署（1 回合）"],
+    "passMission": ["Dataflow design verified! Ready to deploy.", "数据流哲学方案达标！可以部署到港口。"],
+    "previewMission": ["Design verified! Sail to Dataflow Atoll to deploy.", "实验已达标！航行至数据流环礁即可部署。"],
+    "guideDeploy": ["Design ready! Click Deploy to Dataflow Atoll.", "指标已达标！点击「部署到数据流环礁」保存进度。"],
+    "guideReturn": ["Passed! Sail to Dataflow Atoll (1 turn) to deploy.", "已达标！航行至数据流环礁（1 回合）即可完成部署。"],
+    "guideSynthNeed": ["Deploy all 5 Dataflow Atoll pillars first, then certify.", "请先完成并部署全部 5 项数据流支柱，再进行联合评审。"],
+    "guideSynthReady": ["All 5 pillars passed! Certify Chapter 13.", "5 项支柱全部通过！点击「通过评审并认证第 13 章」。"],
+    "guideSynthDone": ["Chapter 13 certified! Sail to the finale: Chapter 14 (Beacon of Ethics).", "第 13 章已通关！扬帆驶向终章——第 14 章（伦理灯塔）！"],
+    "openReview": ["Open Review Cards", "前往复习卡"]
+  },
+  "tabs": {
+    "integration_unify": ["1. Integration & Kappa", "1. 集成与Kappa统一"],
+    "unbundling_dataflow": ["2. Unbundle & RPC", "2. 解耦与数据流"],
+    "observing_state": ["3. Push & Read Events", "3. 状态推送与读事件"],
+    "e2e_constraints": ["4. E2E & Integrity", "4. 端到端与完整性"],
+    "trust_verify": ["5. Trust, but Verify", "5. 信任但需验证"],
+    "synthesis": ["Atoll Audit", "环礁联合评审"]
+  },
+  "checkpoints": {
+    "cp13_kappa_vs_lambda": [
+      "How does the Kappa architecture improve on the older Lambda architecture when unifying historical reprocessing and real-time stream processing?",
+      "在统一历史数据重算与实时流处理时，Kappa 架构相比早期的 Lambda 架构好在哪里？",
+      "Kappa runs ONE unified stream-processing codebase over a replayable event log (using event-time windows and exactly-once semantics), avoiding Lambda's double maintenance and subtle batch-vs-stream divergence",
+      "Kappa 基于可重放事件日志只维护一套统一的流处理代码（结合事件时间窗口与精确一次语义），避免 Lambda 双套代码维护以及批流逻辑微妙漂移",
+      "Kappa requires maintaining separate MapReduce, Storm, and manual SQL merge layers forever",
+      "Kappa 要求永久同时维护 MapReduce、Storm 和手工 SQL 合并三套独立系统",
+      "Spot on! With modern engines like Apache Flink and Beam unifying bounded/unbounded execution, one logic codebase handles both live streams and historical backfills.",
+      "判断正确！借助 Flink、Beam 等统一有界/无界执行的现代引擎，一套业务代码即可兼顾实时流与历史重算回溯。",
+      "Maintaining two separate batch and stream codebases plus a merge layer is the exact pain point of Lambda that Kappa was invented to replace.",
+      "同时维护批处理与流处理两套代码再手工合并，正是 Lambda 架构的痛点——Kappa 正是为消除这一负担而生的。"
+    ],
+    "cp13_causality_gradual_mig": [
+      "Why does DDIA compare side-by-side derived-view migrations to 1846 dual-gauge railways (sidebar), and why can cross-service total order still miss subtle causality like 'unfriend then message'?",
+      "为什么原书把双轨派生视图迁移比作 1846 年的宽窄双轨铁路（侧栏）？为什么跨独立存储操作仍会出现「先删好友再发私信」的因果乱序？",
+      "In-place destructive `ALTER TABLE` locks are always reversible instantly, and separate microservices automatically share a single global causal clock",
+      "原地破坏性 `ALTER TABLE` 永远能瞬间无损回滚，且独立微服务会自动共享单一全局因果时钟",
+      "Building a new derived view side-by-side from the immutable log lets you verify and roll back safely (zero downtime); capturing causality across separate stores requires explicit causal metadata or unified logs",
+      "从不可变日志并行构建新派生视图可安全验证并随时切回旧轨（零停机可逆）；跨多个存储捕获因果关系则必须显式记录因果依赖或合入同一有序日志",
+      "In-place migrations destroy old layouts and make rollbacks hazardous; separate microservices with no shared log or causal tokens can easily deliver a message before the unfriend event.",
+      "原地迁移会破坏旧结构导致回滚极险；若不同服务间没有共享日志或因果令牌，私信事件完全可能比删好友事件更早到达。",
+      "Exactly! Just as adding a third rail let both broad- and standard-gauge trains run together during Britain's gauge conversion, parallel derived views make schema evolution reversible.",
+      "判断正确！正如英国铺设第三条钢轨让宽轨与标轨列车并行过渡，并行构建新派生视图让数据模型演进真正可逆。"
+    ],
+    "cp13_unbundling_vs_federation": [
+      "What is the key architectural difference between Federated Databases (polystores like Trino / Postgres FDW) and Unbundled Databases (event logs + idempotent consumers)—and when should you NOT unbundle?",
+      "联邦数据库（如 Trino / Postgres FDW）与解耦数据库（事件日志 + 幂等消费者）的核心区别是什么？又在什么情况下不该过早解耦？",
+      "Federation unifies READS across diverse engines, while unbundling synchronizes WRITES asynchronously with fault isolation; if a single integrated database meets your needs, don't unbundle prematurely (breadth vs. depth)",
+      "联邦数据库旨在统一多引擎的「读」查询，解耦架构则通过异步日志同步多系统的「写」并隔离故障；若单一集成数据库足以胜任，则切勿过早解耦（广度与深度权衡）",
+      "Unbundling replaces every database with a single global synchronous lock, and you should always split a 10-table app across 8 separate engines on day one",
+      "解耦用单一全局同步锁取代所有数据库，且哪怕只有 10 张表的小应用也应从第一天就拆成 8 种引擎",
+      "Spot on! Unbundling shines for cross-engine breadth and loose coupling across teams, whereas an integrated DB offers unmatched depth and simplicity when one engine suffices.",
+      "判断正确！解耦擅长跨存储系统的广度组合与团队松耦合，但当单一数据库就能满足需求时，集成系统的简洁与深度无可替代。",
+      "Remember DDIA's balanced warning: unbundling adds operational complexity—only unbundle when no single database covers your full set of read/write access patterns.",
+      "切记原书的务实提醒：解耦会带来运维复杂度——只有当没有任何单一数据库能覆盖全部读写模式时，才值得组合解耦。"
+    ],
+    "cp13_stream_vs_rpc": [
+      "In an e-commerce checkout that needs currency exchange rates, why is joining against a local stream-replicated rate table often better than making a synchronous RPC call to a currency microservice?",
+      "在需要查询汇率的电商结账场景中，为什么用本地流同步的汇率表做流-表连接，通常优于同步发起 RPC 调用汇率微服务？",
+      "Synchronous RPCs automatically succeed even when the remote currency service is crashed and the network is down",
+      "即便远程汇率服务崩溃且网络断开，同步 RPC 也能自动成功返回",
+      "Subscribing to an exchange-rate change stream keeps a local copy so checkout makes zero network calls ('fastest, most reliable network request is no network request at all'), isolating faults and cutting tail latency",
+      "订阅汇率变更流维护本地副本后，结账零跨网调用（「最快最可靠的网络请求就是不发网络请求」），大幅降低尾延迟并实现故障隔离",
+      "Wait—synchronous RPCs couple your checkout uptime and tail latency directly to every downstream service it calls!",
+      "注意！同步 RPC 会把结账服务的可用性与尾延迟直接绑死在每一个被调用的下游服务上！",
+      "Exactly! Plus, logging the subscribed rate stream naturally records which exact exchange rate was used for every order (auditability + deterministic replay).",
+      "判断正确！不仅容忍汇率服务短时故障，还能天然记录每笔订单当时采用的汇率版本，便于审计与重放。"
+    ],
+    "cp13_write_read_boundary": [
+      "In Figure 13-1, how do the 'write path' (eager precomputation) and 'read path' (lazy on-demand query) meet—and how do reactive UIs + SSE/WebSockets extend the write path?",
+      "在图 13-1 中，「写路径」（急切预计算）与「读路径」（惰性按需查询）如何交汇？响应式前端与 SSE/WebSocket 又如何延伸写路径？",
+      "Derived datasets (caches, indexes, materialized views) sit at the boundary trading write work for fast reads; pushing state streams to offline-capable clients with consumer offsets extends the write path all the way to the user's screen",
+      "派生数据集（缓存、索引、物化视图）位于读写交界，用写时预计算换取快速读取；通过推送状态流与离线客户端偏移量续传，写路径一直延伸到用户屏幕上",
+      "The write path can never touch caches or indexes, and browsers must poll full database tables every second forever",
+      "写路径绝不能更新缓存或索引，浏览器只能永远每秒轮询整张数据库表",
+      "Spot on! Shifting the boundary toward the write path (as in spreadsheets, React/Elm, and SSE/WebSocket subscriptions) turns passive pull apps into live reactive dataflows.",
+      "判断正确！把边界向写路径推进（就像电子表格、React/Elm 与 SSE/WebSocket 订阅），就能让应用从被动轮询变为实时响应式数据流。",
+      "Caches, secondary indexes, and materialized views are literally the boundary between write-path precomputation and read-path query execution (Fig. 13-1).",
+      "缓存、二级索引与物化视图正是图 13-1 中写路径预计算与读路径查询执行的交汇边界。"
+    ],
+    "cp13_reads_as_events": [
+      "What does DDIA mean by 'reads are events too', and what practical benefits come from routing read requests through a stream processor and logging them?",
+      "原书为何提出「读请求也是事件（Reads are events too）」？把读请求接入流处理器并记入日志有什么实际好处？",
+      "Logging read events forces every GET request to execute a 3-phase distributed lock across all global datacenters",
+      "记录读事件会强制每个 GET 请求在全球数据中心执行三阶段分布式锁",
+      "A one-off read is a point-in-time stream-table join (and a subscription is a persistent join); logging read events captures causal provenance (e.g., which shipping date a user saw before buying) and supports multishard joins",
+      "单次读是一次性流-表连接，订阅则是持久流-表连接；记录读事件可保留因果溯源（如用户下单前看到的预计送达日期），并支持多分片关联分析",
+      "Not at all—treating reads as stream events avoids global locks and treats point queries and live subscriptions under one unified join model.",
+      "完全不会——把读视为流事件恰恰避免全局锁，把一次性查询和持久订阅统一到同一套流-表连接模型下。",
+      "Exactly! Recording what a user saw before acting solves tricky causal bugs (like inventory/price seen before checkout) and powers distributed fraud/reputation joins.",
+      "判断正确！记录用户下单前究竟看到了什么库存或到货日期，既能解决因果溯源难题，又能高效支撑跨分片风控关联。"
+    ],
+    "cp13_e2e_request_id": [
+      "According to the End-to-End Argument (Saltzer, Reed & Clark 1984; Examples 13-1 & 13-2), why do TCP deduplication and database 2PC still fail to prevent a user from accidentally transferring $11 twice ($22)?",
+      "根据端到端原则（Saltzer/Reed/Clark 1984；示例 13-1 与 13-2），为什么 TCP 去重和数据库 2PC 仍无法阻止用户重试超时 HTTP 请求导致把 11 美元转两次（共 22 美元）？",
+      "Lower layers cannot know two separate HTTP retries represent one user intent—you must pass a client-generated unique `request_id` end-to-end all the way to a database `UNIQUE` constraint (Example 13-2)",
+      "底层协议无法识别两次独立 HTTP 重试源于同一用户意图——必须把客户端生成的唯一 `request_id` 端到端透传至数据库的 `UNIQUE` 唯一约束（示例 13-2）",
+      "TCP checksums automatically deduplicate browser form clicks across different TCP connections and user reloads",
+      "TCP 校验和会自动跨不同 TCP 连接与页面刷新对浏览器表单点击去重",
+      "Spot on! Exact-once at the transport or broker layer is insufficient—correctness requires an end-to-end idempotency token originating at the client.",
+      "判断正确！仅在传输层或消息代理层做精确一次远远不够——真正的正确性需要从客户端源头贯通到存储唯一约束的端到端幂等键。",
+      "TCP only deduplicates packets within a single socket stream; once a user clicks Retry after a network timeout, it's a brand-new HTTP request unless the client reuses the same `request_id`.",
+      "TCP 仅在单条连接内对报文去重；超时后用户再点重试会发起全新 HTTP 请求，唯有客户端复用同一个 `request_id` 才能端到端去重。"
+    ],
+    "cp13_timeliness_vs_integrity": [
+      "How does DDIA distinguish Timeliness from Integrity—and how does Figure 13-2 execute a multishard bank transfer without blocking 2PC?",
+      "原书如何区分「时效性（Timeliness）」与「完整性（Integrity）」？图 13-2 又是如何在不用阻塞式 2PC 的前提下完成跨分片银行转账的？",
+      "Timeliness means never losing money and Integrity means low latency; multishard payments always require global XA 2PC locks",
+      "时效性指账目不错乱，完整性指低延迟；跨分片转账永远必须使用全局 XA 2PC 锁",
+      "Timeliness means seeing up-to-date state (violations are temporary, e.g., eventual consistency), whereas Integrity means no corruption/duplicates/loss (violations are permanent!); Fig. 13-2 atomically logs the request on the source shard and derives deterministic credit/debit/fee events deduplicated by `request_id`",
+      "时效性指看到最新状态（违背只是暂时的，即最终一致），完整性指数据无损坏/重复/丢失（违背则是永久灾难！）；图 13-2 在源分片原子写入请求事件，再靠 `request_id` 去重确定性派生借记/贷记/手续费事件",
+      "Watch out—those two definitions are swapped! Seeing a slightly stale balance is a temporary timeliness lag; duplicating a transfer or losing money is a permanent integrity failure.",
+      "注意定义说反了！短暂看到旧余额只是时效性延迟（稍后会追平），而重复扣款或账目丢失则是永久的完整性破坏！",
+      "Exactly! Streaming dataflow decouples integrity (which is non-negotiable!) from timeliness (which many businesses can relax slightly), eliminating slow cross-shard 2PC locks.",
+      "判断正确！流式数据流把绝不可妥协的「完整性」与可适度放宽的「时效性」解耦，从而摆脱脆弱阻塞的跨分片 2PC。"
+    ],
+    "cp13_coordination_avoidance": [
+      "What are 'loosely interpreted constraints' and 'coordination-avoiding data systems'—for example, when selling airline seats or the last warehouse item across multi-region datacenters?",
+      "什么是「宽松解释的约束」与「避免协调的数据系统」？例如在跨多地域数据中心售卖机票座位或最后一件库存商品时如何应用？",
+      "Accept orders locally without blocking global consensus (staying fast and partition-tolerant), then handle rare overbookings asynchronously via apology, upgrade, or compensating transactions—preserving integrity without upfront linearizability",
+      "本地接收订单而不阻塞等待全球共识（兼顾低延迟与分区容错），对极罕见的超卖通过异步道歉、升舱或补偿事务善后——无需事前线性一致即可守住业务完整性",
+      "Never use compensating transactions and always halt all global sales whenever any transoceanic link adds 50 ms of latency",
+      "绝不使用补偿事务，只要跨洋链路增加 50 毫秒延迟就立刻暂停全球一切销售",
+      "Spot on! Even real-world banking (check bouncing / overdraft fees) and airlines rely on post-hoc apologies and compensating transactions instead of synchronous global locks.",
+      "判断正确！现实中的航空超售升舱、银行透支冲正早已用「事后补偿/道歉」取代全局强协调锁，从而兼得高可用与完整性。",
+      "Halting every region on network hiccups sacrifices availability for strict timeliness that the business often doesn't even require.",
+      "一旦跨区网络抖动就让全球停摆，是为了业务未必强求的实时时效性而白白牺牲可用性。"
+    ],
+    "cp13_trust_but_verify": [
+      "Why does DDIA urge engineers to 'Trust, but Verify' even mature databases (MySQL, PostgreSQL, S3), and how do immutable event logs + Merkle trees / Certificate Transparency help?",
+      "为什么原书告诫工程师即便面对成熟数据库（MySQL、PostgreSQL、S3）也要「信任，但需验证（Trust, but Verify）」？不可变事件日志与 Merkle 树/证书透明化如何助力？",
+      "Mature databases are mathematically bug-free and disk hardware never experiences silent bit rot, so backup restore testing is unnecessary",
+      "成熟数据库数学上绝无 Bug，磁盘硬件也永不发生静默位翻转，因此无需演练备份恢复",
+      "Software bugs and silent hardware corruption happen even in top systems; immutable logs + deterministic derivations enable continuous end-to-end integrity audits, tested restores, and lightweight cryptographic tamper-evidence (Merkle trees) without heavy blockchain consensus",
+      "顶级系统也会遭遇软件 Bug 与静默硬件损坏；不可变日志 + 确定性派生支持持续端到端完整性核对、定期恢复演练，并可用轻量级密码学 Merkle 树证明日志未被篡改（无需笨重区块链共识）",
+      "Real-world incidents prove even battle-tested databases and storage hardware suffer silent corruption—if you never test restoring your backups, you don't really have backups!",
+      "真实事故反复证明，再成熟的数据库与硬件也会发生静默损坏——从不演练恢复的备份，等同于没有备份！",
+      "Spot on! Self-auditing systems check end-to-end invariants continuously rather than discovering months-old silent corruption only after customers complain.",
+      "判断正确！自审计系统持续做端到端核验，而不是等数月后用户投诉才发现账目早已静默损坏。"
+    ]
+  },
+  "diagrams": {
+    "iSrc": ["Single Source Log", "单一真相事件日志"],
+    "iKap": ["Unified Kappa Engine", "统一 Kappa 处理引擎"],
+    "iMig": ["Side-by-Side Views", "双轨并行派生视图"],
+    "uStream": ["FX Rate CDC Stream", "汇率 CDC 变更流"],
+    "uLocal": ["Local Stream-Table Join", "本地流-表连接"],
+    "uSvc": ["Isolated Checkout", "故障隔离结账服务"],
+    "oWrite": ["Write Path (Eager)", "写路径（急切预计算）"],
+    "oPush": ["SSE/WS + Offset Sync", "实时推送 + 偏移续传"],
+    "oRead": ["Read Events & Client", "读事件溯源与离线端"],
+    "eReq": ["Client `request_id`", "客户端唯一 request_id"],
+    "eFlow": ["Multishard Dataflow", "无 2PC 多分片数据流"],
+    "eComp": ["Integrity + Compensate", "强完整性 + 异步补偿"],
+    "vLog": ["Immutable Event Log", "不可变追加事件日志"],
+    "vMerk": ["Merkle / CT Proof", "Merkle 树防篡改证明"],
+    "vAud": ["E2E Self-Auditor", "端到端自审计与演练"]
+  },
+  "missions": {
+    "integration_unify": {
+      "title": ["Mission 1 · Data Integration & Kappa Unification", "任务 1 · 数据集成、双轨演进与 Kappa 统一"],
+      "source": ["Chapter 13 / Data Integration & Batch/Stream Unification", "第 13 章 / 数据集成与批流统一"],
+      "brief": [
+        "Your platform maintains search, cache, and analytics derived from core orders while migrating to a new v2 schema. Avoid XA 2PC coupling and Lambda's duplicate batch/stream codebases, and make migration reversible like dual-gauge railways.",
+        "平台需从核心订单同步派生搜索、缓存与分析视图，并向 v2 新模式平滑迁移。请摆脱 XA 2PC 与 Lambda 双套代码负担，像宽窄双轨铁路一样实现零停机可逆演进。"
+      ],
+      "targets": [
+        "Target · Schema wave ON, 1 unified codebase, 0 causal drift, Reversible zero-downtime migration YES",
+        "目标 · 开启模式演进波、统一代码库 = 1、因果漂移 = 0、支持零停机可逆迁移"
+      ],
+      "assumptions": [
+        "Simulated schema wave: global XA 2PC fails across heterogeneous stores (9 drift); Lambda duplicates logic across 2 codebases (6 drift); Kappa replayable log + unified Flink/Beam engine + side-by-side derived views hits 1 codebase, 0 drift, and instant rollback.",
+        "模拟演进波：全局 XA 2PC 在异构库间失效（9 处漂移）；Lambda 维护 2 套批流代码产生 6 处逻辑漂移；Kappa 可重放日志 + 统一引擎 + 并行双轨视图达到 1 套代码、零漂移与随时回滚。"
+      ],
+      "metrics": {
+        "code": ["Logic codebases", "业务逻辑代码套数"],
+        "drift": ["Causal / logic drift", "因果与批流漂移"],
+        "rev": ["Reversible migration", "双轨可逆迁移"]
+      },
+      "controls": {
+        "mode": ["Integration & batch/stream architecture", "数据集成与批流统一架构"],
+        "mode_xa_2pc_everywhere": ["Heterogeneous XA / 2PC across DB, search & cache", "跨库、搜索、缓存强推异构 XA / 2PC"],
+        "mode_xa_2pc_everywhere_info": ["Weakest-link availability & most engines don't even support XA", "木桶效应拖垮可用性，且多数搜索/缓存不支持 XA"],
+        "mode_dual_lambda_pipelines": ["Lambda architecture (separate batch + speed codebases)", "Lambda 架构（批处理与实时流各写一套代码）"],
+        "mode_dual_lambda_pipelines_info": ["2 codebases drift subtly & merging batch/stream views is brittle", "两套代码易微妙漂移，批流合并层维护痛苦"],
+        "mode_kappa_derived_views": ["Kappa architecture (replayable log + unified stream/batch engine)", "Kappa 架构（可重放日志 + 统一流批引擎派生视图）"],
+        "mode_kappa_derived_views_info": ["1 codebase handles live & historical reprocessing with event-time", "单一代码库兼顾实时流与历史重放，彻底消除批流漂移"],
+        "side": ["Build v2 derived view side-by-side (dual-gauge rails) before switching traffic", "采用双轨并行构建 v2 派生视图（宽窄轨铁路法则），验证无误再切流"],
+        "wave": ["Trigger major v2 schema evolution & historical backfill", "触发大规模 v2 模式演进与历史全量重算"]
+      },
+      "advice": {
+        "enableWave": ["Enable the v2 schema evolution wave to test reprocessing and rollback.", "请开启 v2 模式演进与历史重算场景以检验可逆性。"],
+        "xaBad": ["Heterogeneous XA 2PC hurts availability and fails across modern search/cache engines. Switch to Kappa derived dataflows.", "异构 XA 2PC 不可靠且拖垮可用性，请改用 Kappa 派生数据流。"],
+        "lambdaTwo": ["Lambda requires 2 separate codebases that subtly diverge. Unify on Kappa.", "Lambda 需要维护两套批流代码且容易漂移，请统一为 Kappa 架构。"],
+        "needSide": ["Enable side-by-side derived views (dual-gauge railway migration) so you can verify and roll back with zero downtime.", "请开启双轨并行构建新视图（宽窄轨迁移法），确保零停机验证与随时回滚。"]
+      }
+    },
+    "unbundling_dataflow": {
+      "title": ["Mission 2 · Unbundling Databases & Dataflow vs. RPC", "任务 2 · 解耦数据库与流式数据流替代同步 RPC"],
+      "source": ["Chapter 13 / Unbundling Databases & Dataflow Apps", "第 13 章 / 解耦数据库与围绕数据流设计应用"],
+      "brief": [
+        "Your checkout service converts prices across 30 currencies. During an exchange-rate microservice brownout, synchronous RPC chains spike checkout P99 to 965 ms. Unbundle write sync and eliminate the hot-path network call.",
+        "结账服务支持 30 种货币实时换算。当汇率微服务发生降级抖动时，同步 RPC 链导致结账 P99 飙升至 965 毫秒。请用解耦数据流消除热路径跨网调用。"
+      ],
+      "targets": [
+        "Target · FX brownout ON, Checkout P99 < 30 ms, Fault contained YES, Write sync decoupled YES",
+        "目标 · 开启汇率服务抖动、结账 P99 < 30 ms、故障完全隔离、写同步解耦"
+      ],
+      "assumptions": [
+        "Simulated FX brownout: synchronous RPC spikes to 965 ms; read-only federation (FDW/Trino) hits 440 ms without solving write sync; unbundled event log + local CDC stream-table join serves checkout locally in 19 ms with zero dependency on live FX RPCs.",
+        "模拟汇率服务抖动：同步 RPC 飙升至 965 ms；仅靠联邦只读查询（FDW/Trino）仍达 440 ms 且未解耦写同步；解耦事件日志 + 本地流-表连接将结账稳在 19 ms，彻底隔离下游抖动。"
+      ],
+      "metrics": {
+        "p99": ["Checkout P99", "结账 P99 延迟"],
+        "iso": ["FX fault contained", "下游故障隔离"],
+        "dec": ["Unbundled write sync", "写同步事件解耦"]
+      },
+      "controls": {
+        "mode": ["Cross-service data access pattern", "跨服务数据交互与组合模式"],
+        "mode_synchronous_rpc_mesh": ["Synchronous RPC call to currency service on every checkout", "每次结账同步发起 RPC 查汇率微服务"],
+        "mode_synchronous_rpc_mesh_info": ["Cascading tail latency (965 ms) & outage coupling on FX brownout", "尾延迟级联放大（965 ms），汇率服务一抖结账就崩"],
+        "mode_read_only_federation": ["Federated read query (FDW / Trino) across live service DBs", "跨服务库做联邦只读查询（FDW / Trino）"],
+        "mode_read_only_federation_info": ["Unifies reads, but does not synchronize writes or isolate live latency", "仅统一查询入口，既未解耦写同步也未隔离跨网延迟"],
+        "mode_unbundled_dataflow_join": ["Unbundled event logs + reactive dataflow derivation", "解耦事件日志 + 电子表格般响应式数据流派生"],
+        "mode_unbundled_dataflow_join_info": ["Decouples write sync across specialized engines with loose coupling", "以事件日志与幂等消费者解耦异构写同步与团队边界"],
+        "localJoin": ["Subscribe to exchange-rate stream into a local table join (zero network RPC at checkout)", "订阅汇率变更流维护本地只读表，结账就地做流-表连接（零网络请求）"],
+        "brownout": ["Inject exchange-rate microservice brownout (+900 ms)", "注入汇率微服务降级抖动（+900 ms）"]
+      },
+      "advice": {
+        "enableBrownout": ["Enable the FX microservice brownout to test fault containment.", "请开启汇率微服务抖动以检验故障隔离能力。"],
+        "rpcSlow": ["Synchronous RPC pushed checkout P99 to 965 ms during the brownout! Switch to unbundled dataflow.", "同步 RPC 在下游抖动时把结账拖到 965 ms！请切换为解耦数据流架构。"],
+        "fedReadsOnly": ["Federated queries unify reads, not asynchronous write sync or fault isolation. Use unbundled dataflow.", "联邦数据库只解决跨库读查询，无法解耦写同步与隔离故障，请改用解耦数据流。"],
+        "needLocalJoin": ["Subscribe to the FX rate stream into a local stream-table join—the fastest network request is no network request at all!", "请启用本地汇率流-表连接——最快、最可靠的网络请求就是根本不发网络请求！"]
+      }
+    },
+    "observing_state": {
+      "title": ["Mission 3 · Observing Derived State & Reads as Events", "任务 3 · 观察派生状态、离线端推送与读即事件"],
+      "source": ["Chapter 13 / Observing Derived State & Read Events", "第 13 章 / 观察派生状态与将读请求视为事件"],
+      "brief": [
+        "Extend the write path (Fig. 13-1) all the way to mobile clients that frequently ride through subway tunnels, and record what shipping estimate each shopper actually saw before clicking Buy.",
+        "将图 13-1 的写路径一直延伸到频频穿过地铁隧道的移动端界面，并完整记录每位用户在点击下单前究竟看到了哪一版配送时效。"
+      ],
+      "targets": [
+        "Target · Mobile disconnect storm ON, Stale UI ≤ 2 s, Offline offset resume YES, Read provenance logged YES",
+        "目标 · 开启地铁断网风暴、界面陈旧 ≤ 2 秒、离线偏移量续传、读事件因果留痕"
+      ],
+      "assumptions": [
+        "Simulated subway disconnects: stateless HTTP polling lags 50 s; SSE/WebSocket push without read-event logging updates UI fast but loses causal provenance; end-to-end event push + client consumer offsets + logged read events keeps UI lag at 1 s with full causal auditability.",
+        "模拟地铁断网风暴：无状态轮询滞后 50 秒；仅做推送不记录读事件会丢失因果上下文；端到端状态流推送 + 客户端偏移量续传 + 读事件日志将延迟压至 1 秒并完整留存因果溯源。"
+      ],
+      "metrics": {
+        "stale": ["UI staleness", "界面状态陈旧度"],
+        "off": ["Offline offset sync", "离线偏移量续传"],
+        "prov": ["Read-event provenance", "读事件因果留痕"]
+      },
+      "controls": {
+        "mode": ["Client state observation & read path", "客户端状态观察与读路径设计"],
+        "mode_stateless_poll_only": ["Stateless request/response HTTP polling only", "传统无状态 HTTP 定时轮询"],
+        "mode_stateless_poll_only_info": ["50 s stale UI, wasted bandwidth & broken experience offline", "界面滞后 50 秒、空耗带宽且离线即不可用"],
+        "mode_push_without_read_log": ["SSE / WebSocket push only (reads not logged as events)", "仅用 SSE / WebSocket 推送（不把读请求记为事件）"],
+        "mode_push_without_read_log_info": ["Live UI updates, but cannot prove what price/ETA user saw before buying", "能实时刷新，但无法追溯下单前用户看到的因果状态"],
+        "mode_e2e_push_and_read_events": ["End-to-end state push (Fig. 13-1) + Reads as stream-table join events", "端到端状态流推送（图 13-1）+ 将读请求作为流-表连接事件记录"],
+        "mode_e2e_push_and_read_events_info": ["Reactive UIs + causal provenance & multishard read-event joins", "响应式实时终端 + 完整因果溯源与多分片读事件关联"],
+        "offset": ["Keep stateful offline-capable client cache & resume stream by consumer offset on reconnect", "维护有状态离线客户端本地缓存，断网重连后按消费者偏移量精准续传"],
+        "storm": ["Simulate subway mobile disconnect & reconnect storm", "开启地铁通勤移动端频繁断网重连风暴"]
+      },
+      "advice": {
+        "enableStorm": ["Enable the mobile disconnect storm to test end-to-end client state.", "请开启移动端断网风暴以检验离线续传与推送体验。"],
+        "pollStale": ["Stateless HTTP polling leaves UIs 50 s stale. Extend the write path with end-to-end push + read events.", "无状态轮询导致界面滞后 50 秒，请将写路径延伸至端到端状态推送与读事件。"],
+        "needReadLog": ["Push alone doesn't log causal provenance. Treat reads as events too (stream-table join + read log).", "仅做推送无法证明用户下单前看到了什么，请将读请求也作为事件记录。"],
+        "needOffset": ["Give offline-capable clients a local state cache and consumer offset so subway reconnects resume seamlessly.", "请开启有状态离线客户端与消费者偏移量续传，让重连后无缝补齐变更。"]
+      }
+    },
+    "e2e_constraints": {
+      "title": ["Mission 4 · End-to-End Correctness, Multishard Flow & Integrity", "任务 4 · 端到端正确性、无 2PC 多分片流与完整性"],
+      "source": ["Chapter 13 / End-to-End Argument, Constraints & Integrity", "第 13 章 / 端到端原则、约束执行与时效性/完整性"],
+      "brief": [
+        "Users transfer $11 across sharded accounts (Example 13-1 & Fig. 13-2) while retrying timed-out requests during a cross-region network partition. Prevent double transfers (integrity!) without blocking global 2PC locks.",
+        "用户在跨分片账户间转账 11 美元（示例 13-1 与图 13-2），并在跨区网络分区期间多次重试超时请求。请在不依赖阻塞式全局 2PC 的前提下，绝不发生重复转账（强完整性）！"
+      ],
+      "targets": [
+        "Target · Retry & partition ON, 0 double transfers, Integrity preserved YES, Multi-region available YES",
+        "目标 · 开启重试与分区、重复转账 = 0、严守强完整性、保持多区高可用"
+      ],
+      "assumptions": [
+        "Simulated retries + partition: relying on TCP/2PC without client `request_id` causes 12 double transfers; blocking multishard 2PC avoids duplicates on paper but stalls across partitions; end-to-end client `request_id` + sharded dataflow (Fig. 13-2) + loosely interpreted compensating policy achieves 0 double transfers and multi-region availability.",
+        "模拟超时重试与网络分区：缺少客户端 `request_id` 导致 12 笔重复扣款；阻塞式跨分片 2PC 在分区时全局卡死；端到端 `request_id` + 无 2PC 多分片数据流（图 13-2）+ 补偿策略实现零重复扣款与多区高可用。"
+      ],
+      "metrics": {
+        "dup": ["Double transfers", "重复扣款笔数"],
+        "integ": ["Strong integrity", "强完整性保障"],
+        "avail": ["Multi-region availability", "多地域高可用"]
+      },
+      "controls": {
+        "mode": ["Multishard payment & deduplication architecture", "跨分片支付与端到端去重架构"],
+        "mode_tcp_2pc_no_req_id": ["Rely on TCP dedup + broker acks (no client `request_id`)", "仅依赖 TCP 去重与代理确认（无客户端 `request_id`）"],
+        "mode_tcp_2pc_no_req_id_info": ["User HTTP retries create 12 duplicate $11 transfers (Example 13-1)", "用户重试超时 HTTP 请求酿成 12 笔重复扣款（示例 13-1）"],
+        "mode_blocking_multishard_2pc": ["Synchronous cross-region 2PC + global uniqueness lock", "跨地域阻塞式 2PC + 全局强同步唯一锁"],
+        "mode_blocking_multishard_2pc_info": ["Stalls all regions during partitions even when timeliness can relax", "跨区一分区全盘阻塞，为非刚需时效性牺牲可用性"],
+        "mode_e2e_req_id_dataflow": ["End-to-end client `request_id` + Multishard Dataflow (Fig. 13-2)", "端到端客户端 `request_id` + 无 2PC 多分片数据流（图 13-2）"],
+        "mode_e2e_req_id_dataflow_info": ["Atomic log on source shard + deterministic idempotent credit/debit/fees", "源分片原子写请求事件 + 幂等派生借记/贷记/手续费，零重复零 2PC"],
+        "comp": ["Decouple timeliness from integrity: use loosely interpreted constraints + compensating apologies when needed", "分离时效性与完整性：在可容忍超卖/透支场景采用宽松约束与异步补偿事务"],
+        "fault": ["Inject timed-out HTTP retries + cross-region network partition", "注入超时 HTTP 重试与跨地域网络分区"]
+      },
+      "advice": {
+        "enableFault": ["Enable HTTP retries and the cross-region partition to test end-to-end integrity.", "请开启超时重试与跨区网络分区以检验端到端完整性。"],
+        "noReqId": ["TCP and brokers cannot deduplicate user HTTP retries (12 double transfers)! Pass a client `request_id` end-to-end.", "TCP 与消息代理无法对用户重试去重（发生 12 笔重复扣款）！必须端到端透传客户端 `request_id`。"],
+        "twoPcBlocks": ["Global blocking 2PC sacrifices multi-region availability. Use Fig. 13-2 multishard dataflow with `request_id`.", "全局阻塞式 2PC 牺牲了多区可用性，请改用图 13-2 的无 2PC 多分片数据流。"],
+        "needComp": ["Enable loosely interpreted constraints + compensating transactions to build a coordination-avoiding system.", "请启用宽松约束与补偿事务，在严守完整性的同时避免不必要的跨区同步协调。"]
+      }
+    },
+    "trust_verify": {
+      "title": ["Mission 5 · Trust, but Verify — Self-Auditing Data Systems", "任务 5 · 信任但需验证：可自审计的数据系统"],
+      "source": ["Chapter 13 / Trust, but Verify", "第 13 章 / 信任，但需验证"],
+      "brief": [
+        "Even mature relational engines and cloud disks suffer rare software bugs and silent bit rot. Make your ledger self-auditing end-to-end with cryptographic tamper-evidence instead of blindly trusting mutable tables.",
+        "再成熟的关系数据库与云盘也难逃偶发软件 Bug 与静默位翻转。请摒弃对可变表的盲目信任，构建具备密码学防篡改能力的端到端自审计账本。"
+      ],
+      "targets": [
+        "Target · Silent bug/bit-rot ON, 0 undetected corruptions, Deterministic audit & restore test YES, Merkle tamper-evident YES",
+        "目标 · 开启静默损坏注入、漏检损坏 = 0、确定性自审计与恢复演练、Merkle 防篡改证明"
+      ],
+      "assumptions": [
+        "Simulated silent bit rot + subtle app bug: blind trust in mutable tables misses 15 corruptions; periodic manual spot-checks miss 5; immutable event logs + Merkle-tree / Certificate Transparency proofs + continuous end-to-end auditing & backup restore drills catch 100% (0 undetected).",
+        "模拟静默位翻转与隐藏 Bug：盲信可变表漏检 15 处损坏；人工抽查仍漏检 5 处；不可变事件日志 + Merkle 树/证书透明化证明 + 端到端持续自审计与恢复演练实现零漏检。"
+      ],
+      "metrics": {
+        "miss": ["Undetected corruptions", "漏检静默损坏"],
+        "aud": ["Deterministic E2E audit", "确定性端到端审计"],
+        "merk": ["Merkle tamper-evidence", "Merkle 防篡改证明"]
+      },
+      "controls": {
+        "mode": ["Integrity verification & audit posture", "数据完整性核验与审计机制"],
+        "mode_blind_trust_mutable_db": ["Blindly trust mutable database ACID promises", "盲目信任可变数据库的 ACID 承诺"],
+        "mode_blind_trust_mutable_db_info": ["15 silent bugs/bit-rot corruptions go unnoticed for months", "15 处静默 Bug 或硬件位翻转潜伏数月无人察觉"],
+        "mode_manual_spot_checks": ["Ad-hoc manual SQL spot-checks & untested backups", "偶尔人工 SQL 抽查，备份从未做过恢复演练"],
+        "mode_manual_spot_checks_info": ["Misses 5 subtle corruptions; untested backups often fail during real disaster", "仍漏检 5 处损坏；从未演练的备份往往在真灾难时无法恢复"],
+        "mode_self_auditing_merkle_log": ["Immutable event log + Merkle-tree / Certificate Transparency proofs", "不可变事件日志 + Merkle 树 / 证书透明化密码学校验"],
+        "mode_self_auditing_merkle_log_info": ["Lightweight append-only tamper-evidence without heavy blockchain BFT", "无需笨重区块链共识，轻量证明追加日志未被篡改"],
+        "e2eAud": ["Run continuous end-to-end deterministic re-derivation checks & regular backup restore drills", "持续执行端到端确定性重算核对，并定期演练真实备份恢复"],
+        "rot": ["Inject subtle storage-engine bug + silent hardware bit rot", "注入隐蔽存储引擎 Bug 与静默硬件位翻转"]
+      },
+      "advice": {
+        "enableRot": ["Enable the subtle bug & silent bit-rot test to verify audit coverage.", "请开启隐蔽 Bug 与静默位翻转测试以检验审计覆盖率。"],
+        "blindBad": ["Blindly trusting mutable DBs missed 15 silent corruptions! Build an immutable self-auditing log with Merkle proofs.", "盲信可变数据库漏检了 15 处静默损坏！请改用不可变日志 + Merkle 防篡改校验。"],
+        "manualMiss": ["Manual spot checks still missed 5 corruptions. Automate cryptographic tamper-evidence with a Merkle log.", "人工抽查仍漏检 5 处，请采用自动化 Merkle 树防篡改日志。"],
+        "needE2eAud": ["Enable continuous end-to-end deterministic auditing and real backup restore drills so zero corruptions slip through.", "请开启端到端确定性重算核对与定期备份恢复演练，把漏检降至零。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Dataflow Atoll Audit · Chapter 13 Synthesis", "数据流环礁联合评审 · 第 13 章综合演练"],
+      "source": ["Chapter 13 / Summary", "第 13 章 / 总结"],
+      "brief": [
+        "Run the Dataflow Atoll Audit across all 5 philosophy pillars—Kappa unification, unbundled local joins, end-to-end client push + read events, `request_id` integrity without 2PC, and Merkle self-auditing.",
+        "在模式演进、下游抖动、地铁断网、跨区重试分区与静默位翻转五重夹击下，对 Kappa 统一、解耦数据流、端到端状态推送、无 2PC 强完整性与 Merkle 自审计 5 大支柱执行联合评审。"
+      ],
+      "run": ["Run Dataflow Atoll Audit", "运行环礁联合评审"],
+      "complete": ["Certify Chapter 13", "通过评审并认证第 13 章"],
+      "needAll": ["Deploy all 5 Dataflow Atoll missions first before certifying.", "请先完成并部署全部 5 项环礁任务，再进行最终认证。"],
+      "passedMsg": ["All 5 streaming philosophy pillars passed! Ready to certify Chapter 13.", "5 项流式哲学支柱全部通过！可以认证第 13 章。"],
+      "failedMsg": ["One or more deployed dataflow pillars failed the stress audit—re-tune the red cards.", "部分已部署方案未通过综合压力检验，请回到标红标签页调整。"],
+      "certified": ["Chapter 13 mastered! All 37 Streaming Philosophy topics are now certified.", "第 13 章已通关！《流式系统的哲学》全部 37 个末级主题均已掌握。"]
+    }
+  }
+}

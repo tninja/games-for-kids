@@ -1,0 +1,277 @@
+{
+  "harbor": {
+    "name": ["Beacon of Ethics", "伦理灯塔"],
+    "tag": ["Chapter 14 · Doing the Right Thing", "第 14 章 · 做正确的事情"],
+    "title": ["Beacon of Ethics Harbor", "伦理灯塔港口"],
+    "doneTitle": ["Sea of Data Complete · Beacon Lit!", "全书通关 · 伦理灯塔已点亮！"],
+    "brief": [
+      "Welcome to the final island: Beacon of Ethics (Chapter 14). Every system we engineer affects real people. Confront algorithmic bias and feedback loops, defend privacy as a decision right with genuine consent, and treat personal data as a toxic asset requiring minimization and dignity—covering all 9 Chapter 14 leaf topics.",
+      "欢迎抵达终章岛屿——伦理灯塔（第 14 章）。我们构建的每一个数据系统都在深刻影响真实的人。直面预测算法的偏见与反馈回路，守护作为「自主决定权」的隐私与真正知情同意，并以数据最小化与敬畏之心治理「有毒资产」，完整覆盖第 14 章全部 9 个末级主题。"
+    ],
+    "doneBrief": [
+      "All 3 ethics pillars passed the Beacon of Ethics Audit! You have lit the final lighthouse—open Review Cards anytime to keep all 133 DDIA concepts razor-sharp.",
+      "3 项伦理支柱已全部通过灯塔联合评审！你已点亮数据之海的最后一座灯塔——随时可打开复习卡巩固全书 133 道核心概念题。"
+    ],
+    "clue": [
+      "Tap the 3 harbor stations—Fairness Lighthouse, Consent Sanctuary, and Stewardship Vault—to examine the human impact of data-intensive systems.",
+      "点击 3 处港口站点——公平灯塔、同意庇护所与最小化金库——审视数据密集型系统对人类社会的深远影响。"
+    ],
+    "openWorkbench": ["Open Chapter 14 workbench", "打开第 14 章实验工作台"],
+    "enterHarbor": ["Enter Beacon of Ethics Harbor", "进入伦理灯塔港口"],
+    "sailTo14": ["Sail to Beacon of Ethics (Ch. 14)", "航行至伦理灯塔（第 14 章）"],
+    "roles": {
+      "fairness": [
+        "Fairness Lighthouse",
+        "公平灯塔",
+        "Prevent 'algorithmic prisons': audit proxy bias (like postal codes), reject evading responsibility behind statistical models, provide transparent human recourse, and model feedback loops with systems thinking.",
+        "防范「算法牢笼」：审计邮编/IP 等代理偏见，绝不拿统计模型推卸人的责任，提供透明的人工申诉救济渠道，并用系统思维警惕自我强化反馈回路。"
+      ],
+      "privacy": [
+        "Consent Sanctuary",
+        "同意庇护所",
+        "Replace 'data' with 'surveillance' as a gut check: privacy is the freedom to choose what to reveal to whom (not keeping everything secret), backed by freely given, specific, revocable consent without dark patterns.",
+        "试着把「数据」替换成「监控」来反思：隐私并非藏匿秘密，而是自主决定向谁披露什么的权利；拒绝暗黑模式与社交胁迫，坚守自由、具体、可无损撤回的知情同意。"
+      ],
+      "steward": [
+        "Stewardship Vault",
+        "最小化金库",
+        "Personal data is a hazardous 'toxic asset' (the pollution problem of the information age). Practice GDPR data minimization, delete data once its legitimate purpose ends, and cultivate ongoing participatory ethics.",
+        "个人数据是信息时代的污染难题与「有毒资产」。践行数据最小化原则，在合法用途结束后及时彻底销毁数据，并将尊重人的尊严融入持续的工程文化。"
+      ]
+    }
+  },
+  "common": {
+    "workbenchTitle": ["Beacon of Ethics Workbench", "伦理灯塔工作台"],
+    "deployMission": ["Deploy to Beacon of Ethics", "部署到伦理灯塔"],
+    "returnToDeploy": ["Sail to Beacon of Ethics (1 turn)", "航行至伦理灯塔部署（1 回合）"],
+    "passMission": ["Ethical safeguard verified! Ready to deploy.", "伦理治理方案达标！可以部署到港口。"],
+    "previewMission": ["Safeguard verified! Sail to Beacon of Ethics to deploy.", "实验已达标！航行至伦理灯塔即可部署。"],
+    "guideDeploy": ["Safeguard ready! Click Deploy to Beacon of Ethics.", "指标已达标！点击「部署到伦理灯塔」保存进度。"],
+    "guideReturn": ["Passed! Sail to Beacon of Ethics (1 turn) to deploy.", "已达标！航行至伦理灯塔（1 回合）即可完成部署。"],
+    "guideSynthNeed": ["Deploy all 3 Beacon of Ethics pillars first, then certify.", "请先完成并部署全部 3 项伦理支柱，再进行最终认证。"],
+    "guideSynthReady": ["All 3 pillars passed! Light the Beacon & certify Chapter 14.", "3 项支柱全部通过！点击「通过评审并认证第 14 章」。"],
+    "guideSynthDone": ["Chapter 14 certified! Review all 133 DDIA cards across Chapters 1–14.", "第 14 章已通关！前往复习卡回顾全书第 1 至 14 章全部 133 道概念题吧。"],
+    "openReview": ["Open Review Cards (All 14 Chapters)", "前往复习卡（全书 14 章）"]
+  },
+  "tabs": {
+    "predictive_ethics": ["1. Bias & Feedback Loops", "1. 偏见、责任与反馈回路"],
+    "privacy_surveillance": ["2. Privacy & Consent", "2. 隐私、监控与同意"],
+    "toxic_assets_stewardship": ["3. Toxic Assets & Purge", "3. 有毒资产与最小化"],
+    "synthesis": ["Beacon Audit", "灯塔终章评审"]
+  },
+  "checkpoints": {
+    "cp14_proxy_bias": [
+      "Why does DDIA quote 'machine learning is like money laundering for bias'—even if you delete explicit protected columns like race or gender from training data?",
+      "为什么原书引用「机器学习就像替偏见洗钱」——即便你已经从训练集中删除了种族、性别等显式受保护字段？",
+      "Models learn historical discrimination through correlated proxy variables (such as postal codes, IP addresses, or spending patterns) and codify past bias behind a veneer of mathematical objectivity",
+      "模型会通过邮编、IP 地址、消费习惯等高度相关的代理变量学到历史歧视，并披着数学客观的外衣将其固化放大",
+      "Deleting one protected column guarantees mathematical fairness and removes all responsibility from engineers",
+      "只要删除受保护列就能保证数学绝对公平，工程师也无需再对决策结果承担任何责任",
+      "Spot on! You cannot evade human accountability by blaming a statistical model—systems that make high-stakes decisions about people need bias audits, transparency, and meaningful human appeal.",
+      "判断正确！绝不能拿统计模型当挡箭牌逃避人的责任——凡是深刻影响个人命运的自动化系统，都必须具备偏见审计、透明度与有效的人工申诉救济。",
+      "Historical datasets carry deep structural correlations; removing a single column leaves proxy variables intact, and statistical distributions still fail real individuals.",
+      "历史数据中潜藏着紧密的相关代理特征，单删一列无法消除歧视，且基于群体概率的预测总会在具体个体身上出错。"
+    ],
+    "cp14_feedback_loops": [
+      "How can automated scoring and recommendation systems create harmful self-reinforcing feedback loops (such as credit-score hiring spirals or algorithmic gas-price collusion), and what mindset helps detect them?",
+      "自动化评分与推荐系统如何制造有害的自我强化反馈回路（如按信用分招聘的贫困螺旋、或德国加油站算法默契涨价），应以什么思维防范？",
+      "Predictive models only observe the world passively and can never alter the future environment they measure",
+      "预测模型只是被动观察世界，绝不可能反过来改变它所测量的未来环境",
+      "Decisions change people's future data (denied jobs worsen credit scores, filter bubbles polarize users, pricing bots learn to collude)—detecting unintended consequences requires systems thinking across the whole socio-technical loop",
+      "模型决策会改写未来的输入数据（拒录导致信用分更差、信息茧房加剧极化、定价机器人学会默契提价）——识别此类非预期后果必须对整个社会技术闭环运用系统思维",
+      "Remember the book's warning: predictive analytics doesn't just forecast reality—it actively shapes reality, creating self-fulfilling prophecies!",
+      "切记原书警示：预测分析绝非旁观者，它在积极塑造现实，极易制造自我实现的预言！",
+      "Exactly! Systems thinking forces us to trace how outputs feed back into tomorrow's inputs—avoiding algorithmic prisons and runaway social harm.",
+      "判断正确！系统思维促使我们追踪输出如何回流为明天的输入，避免造出无法上诉的「算法牢笼」与失控社会危害。"
+    ],
+    "cp14_privacy_definition": [
+      "How does DDIA define Privacy—and why is the 'if you have nothing to hide, you have nothing to fear' framing mistaken?",
+      "原书如何定义「隐私（Privacy）」？为什么「不做亏心事就不怕被看」的说法是错误的？",
+      "Privacy does NOT mean keeping everything secret; it means the freedom to choose what to reveal, to whom, and under what conditions—surveillance transfers that decision right from individuals to profit-maximizing corporations",
+      "隐私绝非「把一切藏成秘密」，而是自主选择向谁、在何种条件下披露什么信息的自由；监控资本主义将这一决定权从个人夺走并交给逐利机构",
+      "Privacy means encrypting all public books so nobody can ever share anything with friends",
+      "隐私意味着把所有公开信息都锁死，任何人永远不能与朋友分享任何内容",
+      "Spot on! Even people who gladly share photos with friends still deserve privacy—the right to decide boundaries rather than having behavioral profiles extracted and sold invisibly.",
+      "判断正确！乐于向朋友分享生活的人同样需要隐私——核心在于「谁掌握披露的决定权」，而不是把行为画像暗中抽取、交易和操控。",
+      "Not at all—DDIA emphasizes that privacy is about personal autonomy and choice over disclosure, not total secrecy.",
+      "恰恰相反，原书强调隐私的核心是个人对披露边界的自主权与控制力，而非绝对保密。"
+    ],
+    "cp14_meaningful_consent": [
+      "Why is clicking 'I agree' on a 20-page legalese Terms of Service often NOT genuine informed consent—and what standard does GDPR set?",
+      "为什么在 20 页晦涩法律条款上点击「我同意」往往不算真正的知情同意？GDPR 对有效同意确立了什么标准？",
+      "Because users love reading dense legal prose and network effects never make opting out socially costly",
+      "因为用户都很爱细读冗长法律条文，且网络效应从不增加退出服务的社交成本",
+      "Asymmetric extraction, dark patterns, and social network lock-in strip away real freedom of choice; GDPR requires consent to be freely given, specific, informed, unambiguous (no pre-ticked boxes), and revocable without detriment",
+      "不对等的数据攫取、暗黑诱导模式与社交网络锁定剥夺了真实选择自由；GDPR 要求同意必须自由给予、目的具体、充分知情、明确无歧义（禁止默认勾选）且可无损撤回",
+      "When declining tracking locks you out of essential social, school, or work networks, a click-through wall is coercion, not free consent.",
+      "当拒绝追踪意味着被排斥在社交、学习或工作网络之外时，强迫点击的弹窗本质上是胁迫而非自由同意。",
+      "Exactly! Replacing the word 'data' with 'surveillance' exposes how one-sided most consent flows really are.",
+      "判断正确！试着把产品方案里的「数据」换成「监控」，许多单向攫取流程的不对等本质就会一览无遗。"
+    ],
+    "cp14_toxic_asset": [
+      "Why do Bruce Schneier and DDIA describe hoarded personal data as a 'toxic asset' (and compare it to Industrial Revolution pollution)?",
+      "为什么 Bruce Schneier 和原书把囤积的个人数据称为「有毒资产」（并将其比作工业革命时期的环境污染）？",
+      "Personal data is hazardous material ('the new uranium'): breaches, bankruptcy asset sales, unscrupulous future leaders, or authoritarian regimes can turn stored data against the people who trusted you—making privacy the environmental challenge of the information age",
+      "个人数据如同危险品（「新铀矿」）：数据泄露、破产清算转卖、未来不道德的管理层或威权政府都可能让囤积数据反噬信任你的用户——隐私正是信息时代的环保难题",
+      "Hoarded personal data has zero security liability and can never be leaked, subpoenaed, or sold during bankruptcy",
+      "囤积个人数据没有任何安全负债，绝不会被泄露、传唤或在公司破产时变卖",
+      "Spot on! Even well-intentioned companies suffer breaches or get acquired—collecting unnecessary personal data is poor civic hygiene.",
+      "判断正确！再善意的公司也可能遭遇入侵、并购或破产清算——囤积非必要个人数据本质上是糟糕的公共卫生与巨大负债。",
+      "History is full of breaches and bankruptcy data auctions! Data you don't store cannot be stolen, leaked, or abused later.",
+      "历史上充斥着数据泄露与破产变卖用户数据的案例！只有你不留存的数据，才永远不会被窃取、泄露或滥用。"
+    ],
+    "cp14_data_minimization": [
+      "How does the principle of Data Minimization (e.g., GDPR) clash with 'collect everything just in case' culture, and what should ethical engineers practice day-to-day?",
+      "数据最小化原则（如 GDPR）与「先全收着以防万一」的大数据文化有何冲突？有伦理自觉的工程师日常该如何践行？",
+      "Never delete logs and treat ethics as a one-time legal checkbox handled only by lawyers after launch",
+      "永远不删任何个人日志，把伦理当成上线后只交由法务勾一次的合规表",
+      "Collect personal data only for specified, explicit, legitimate purposes, purge or anonymize it promptly when no longer needed, and treat ethics as an ongoing participatory engineering responsibility grounded in human dignity",
+      "仅出于具体、明确、合法的目的收集最小必要数据，用途结束即及时彻底销毁或安全匿名化，并将尊重人的尊严作为贯穿日常工程实践的持续责任",
+      "Wait—DDIA explicitly warns that ethics is NOT a one-time checkbox or someone else's job; engineers build the architecture that either enables or prevents harm!",
+      "注意！原书明确提醒：伦理绝不是一次性的合规打勾，也不是只推给法务的事——决定系统是否作恶的架构，正出自工程师之手！",
+      "Spot on! Data you don't hold can't be breached or compelled—minimizing retention protects both your users' dignity and your organization's risk.",
+      "判断正确！不持有即零泄露风险——坚持最小化收集与按期彻底销毁，既守护了用户的尊严，也保护了组织自身。"
+    ]
+  },
+  "diagrams": {
+    "pData": ["Historical Data", "历史训练数据"],
+    "pMod": ["Scoring Model", "预测评分模型"],
+    "pLoop": ["Appeal & Systems Loop", "人工申诉与反馈审计"],
+    "sUser": ["Individual User", "真实用户个体"],
+    "sGate": ["Consent Boundary", "知情同意边界"],
+    "sUse": ["Scoped Processing", "受限用途处理"],
+    "tCol": ["Minimized Collection", "最小化采集"],
+    "tVault": ["Encrypted Scoped Store", "加密受限存储"],
+    "tPurge": ["TTL Purge & Dignity", "到期销毁与尊严审计"]
+  },
+  "missions": {
+    "predictive_ethics": {
+      "title": ["Mission 1 · Predictive Analytics, Bias & Feedback Loops", "任务 1 · 预测分析、代理偏见与反馈回路"],
+      "source": ["Chapter 14 / Predictive Analytics", "第 14 章 / 预测分析"],
+      "brief": [
+        "Your company plans to automate loan and job-applicant screening using historical records. Prevent an unappealable 'algorithmic prison' driven by proxy bias and self-reinforcing poverty spirals.",
+        "公司计划基于历史记录自动化审批贷款与求职筛选。请防范由代理偏见与自我强化贫困螺旋酿成的无处申诉「算法牢笼」。"
+      ],
+      "targets": [
+        "Target · Historical skew ON, 0% unfair proxy denials, Human appeal recourse YES, Feedback loop guarded YES",
+        "目标 · 开启历史偏见输入、代理歧视拒批 = 0%、透明人工申诉救济、反馈回路系统监控"
+      ],
+      "assumptions": [
+        "Simulated biased history: opaque black-box scoring inflicts 34% unfair denials; simply dropping race/gender columns still inflicts 21% via postal-code proxies; bias-audited models + transparent explanations + human appeal + systems-thinking feedback monitoring drops unfair unappealable denials to 0%.",
+        "模拟含偏见历史数据：黑盒模型造成 34% 不公拒批；仅删显式敏感列仍通过邮编代理造成 21% 歧视；偏见审计 + 透明解释 + 人工申诉救济 + 系统思维反馈监控将不公拒批降至 0%。"
+      ],
+      "metrics": {
+        "deny": ["Unfair proxy denials", "代理偏见拒批率"],
+        "rec": ["Human recourse", "人工申诉救济"],
+        "loop": ["Feedback-loop guard", "反馈回路系统监控"]
+      },
+      "controls": {
+        "mode": ["Automated decision-making design", "自动化决策与风控设计"],
+        "mode_opaque_blackbox_proxies": ["Opaque black-box ML on raw historical outcomes", "直接用原始历史结果训练不透明黑盒模型"],
+        "mode_opaque_blackbox_proxies_info": ["Launders historical discrimination (34% unfair denials) with no appeal", "替历史偏见洗钱（34% 歧视拒批）且无处申诉"],
+        "mode_drop_protected_col_only": ["Delete race/gender columns only, keep postal code & proxies", "仅删除种族/性别列，保留邮编与行为代理特征"],
+        "mode_drop_protected_col_only_info": ["Proxies reconstruct bias (21% unfair denials) behind 'objective math'", "代理变量仍重建偏见（21%），并披上客观外衣"],
+        "mode_accountable_systems_audit": ["Bias-audited transparent scoring + human accountability", "偏见审计可解释评分 + 明确人工问责机制"],
+        "mode_accountable_systems_audit_info": ["Audits disparate impact & rejects hiding behind probabilistic models", "审计代理偏见，拒绝拿统计模型逃避人的责任"],
+        "appeal": ["Provide clear human appeal/recourse & monitor socio-technical feedback loops via systems thinking", "提供清晰的人工申诉救济通道，并以系统思维持续监控自我强化反馈回路"],
+        "skew": ["Test with historically discriminatory training dataset", "注入包含历史结构性歧视的训练数据集"]
+      },
+      "advice": {
+        "enableSkew": ["Enable the historically skewed dataset to expose proxy bias.", "请开启含历史偏见数据集以检验模型公平性。"],
+        "blackboxBad": ["Opaque black-box ML launders historical bias (34% unfair denials). Switch to bias-audited accountable design.", "黑盒模型在替历史偏见洗钱（34% 不公拒批），请改用偏见审计与人工问责设计。"],
+        "proxyLeak": ["Deleting explicit columns isn't enough—postal codes and behavior act as proxies (21% bias). Audit disparate impact.", "单删敏感列远远不够，邮编与消费特征仍是偏见代理（21%），请执行完整公平性审计。"],
+        "needAppeal": ["Probabilistic models inevitably err on real individuals! Add human appeal recourse and feedback-loop monitoring.", "统计模型必然在具体个体上出错！请开启人工申诉救济与系统思维反馈回路监控。"]
+      }
+    },
+    "privacy_surveillance": {
+      "title": ["Mission 2 · Privacy as Autonomy, Surveillance & Consent", "任务 2 · 隐私自主权、监控反思与知情同意"],
+      "source": ["Chapter 14 / Surveillance, Consent & Privacy", "第 14 章 / 监控、同意与选择自由、隐私与数据使用"],
+      "brief": [
+        "Your social app has strong network effects—users can't easily leave without losing friends. Design a tracking and consent model that respects privacy as a decision right rather than coercive surveillance.",
+        "你的社交应用拥有强大网络效应——用户若退出就会失去亲友联络。请设计尊重隐私决定权的同意机制，拒绝暗黑模式与变相监控。"
+      ],
+      "targets": [
+        "Target · Network-effect pressure ON, 0% coerced opt-in, Privacy decision right YES, Freely revocable consent YES",
+        "目标 · 开启网络效应压力、胁迫勾选 = 0%、守住隐私决定权、可无损自由撤回同意"
+      ],
+      "assumptions": [
+        "Simulated network-effect platform: dark-pattern surveillance coerces 88% of users; buried opt-out legalese still coerces 54%; explicit opt-in privacy controls + plain-language GDPR consent revocable without social penalty reaches 0% coercion.",
+        "模拟高网络效应平台：暗黑模式监控胁迫 88% 用户；深藏法律条款的退出开关仍变相胁迫 54%；显式自主隐私控制 + 通俗具体且可无损撤回的 GDPR 同意机制实现零胁迫。"
+      ],
+      "metrics": {
+        "coerc": ["Coerced opt-ins", "变相胁迫同意率"],
+        "right": ["User decision right", "隐私自主决定权"],
+        "cons": ["Genuine GDPR consent", "真正知情可撤回同意"]
+      },
+      "controls": {
+        "mode": ["Tracking & consent architecture", "隐私边界与知情同意架构"],
+        "mode_dark_pattern_surveillance": ["Pre-ticked behavioral surveillance + gambling engagement hooks", "默认勾选全域行为监控 + 赌博式成瘾留存设计"],
+        "mode_dark_pattern_surveillance_info": ["Coerces 88% of users; turns users into surveillance products", "胁迫 88% 用户，把人变成监控与行为画像商品"],
+        "mode_buried_opt_out_notice": ["20-page legalese wall + hidden opt-out that degrades core app", "20 页晦涩条款弹窗 + 深藏关闭开关且拒签就禁用核心功能"],
+        "mode_buried_opt_out_notice_info": ["Network lock-in forces 54% to click Agree without real choice", "社交锁定迫使 54% 用户被迫点同意，毫无选择自由"],
+        "mode_user_controlled_consent": ["Privacy-by-default: user decides what to share with whom", "默认隐私保护：用户自主决定向谁、在何条件下披露信息"],
+        "mode_user_controlled_consent_info": ["Restores privacy as a decision right with clear, specific opt-in", "把隐私决定权还给个人，具体明确、绝不默认勾选"],
+        "revoke": ["Make consent granular, plain-language, and withdrawable anytime without service detriment (GDPR)", "采用通俗细粒度选项，支持随时一键撤回同意且不惩罚核心功能使用（GDPR）"],
+        "net": ["Test under high social network-effect switching cost", "开启高社交网络效应与退出成本场景"]
+      },
+      "advice": {
+        "enableNet": ["Enable network-effect pressure to test whether consent is truly free.", "请开启高网络效应场景以检验同意是否真正自由。"],
+        "darkBad": ["Replace 'data' with 'surveillance': dark patterns coerce 88% of users! Restore user-controlled privacy.", "试着把「数据」换成「监控」：暗黑模式胁迫了 88% 用户！请改用默认隐私保护。"],
+        "buriedBad": ["Buried legalese under social lock-in isn't informed consent (54% coerced). Give users clear opt-in control.", "社交锁定下的冗长条款弹窗绝非真正知情同意（54% 胁迫），请把披露决定权交还用户。"],
+        "needRevoke": ["Consent must be granular and revocable anytime without losing core service access. Enable penalty-free revocation.", "有效同意必须细粒度且可随时无损撤回，请开启无惩罚撤回机制。"]
+      }
+    },
+    "toxic_assets_stewardship": {
+      "title": ["Mission 3 · Data as Toxic Assets & Minimization", "任务 3 · 有毒资产治理、数据最小化与工程文化"],
+      "source": ["Chapter 14 / Assets, Industrial Revolution & Legislation", "第 14 章 / 数据资产与权力、工业革命警示与立法自律"],
+      "brief": [
+        "A zero-day breach and a sweeping legal subpoena hit your platform simultaneously. Treat personal data like hazardous material—minimize collection, purge expired records, and uphold human dignity.",
+        "零日安全入侵与宽泛数据调取令同时袭来。请像对待危险品一样审慎治理个人数据：最小化采集、到期彻底销毁，并建立尊重人类尊严的持续伦理文化。"
+      ],
+      "targets": [
+        "Target · Breach/subpoena ON, 0 exposed personal records, Data minimization YES, Ongoing ethics culture YES",
+        "目标 · 开启入侵与调取事件、暴露个人记录 = 0、践行数据最小化、持续伦理工程文化"
+      ],
+      "assumptions": [
+        "Simulated breach/subpoena: hoarding everything forever exposes 4.8M personal records; written policies without automated deletion still expose 1.9M; strict GDPR data minimization + automated TTL purge/crypto-shredding + ongoing dignity reviews exposes 0 unnecessary records.",
+        "模拟入侵与调取事件：无限期全量囤积导致 480 万条个人记录暴露；仅有纸面制度不自动清理仍暴露 190 万条；严格数据最小化 + 到期自动彻底销毁 + 持续伦理评审将非必要暴露降至 0。"
+      ],
+      "metrics": {
+        "exp": ["Exposed personal records", "暴露非必要个人记录"],
+        "min": ["Data minimization", "数据最小化原则"],
+        "cult": ["Ongoing dignity culture", "持续伦理与销毁治理"]
+      },
+      "controls": {
+        "mode": ["Personal data retention & stewardship", "个人数据留存与风险治理策略"],
+        "mode_hoard_all_data_forever": ["Collect & hoard all user traces forever ('just in case')", "「以防万一」永久全量采集并囤积用户轨迹"],
+        "mode_hoard_all_data_forever_info": ["4.8M records exposed as a toxic asset on breach or acquisition", "沦为巨型有毒资产：一旦泄露或转卖暴露 480 万条记录"],
+        "mode_policy_only_no_purge": ["Privacy PDF policy only (no technical minimization or purge)", "仅靠纸面隐私政策（技术上不限制采集、不自动清理）"],
+        "mode_policy_only_no_purge_info": ["Still leaks 1.9M stale records because engineers never delete old data", "旧数据从未真正删除，入侵时仍暴露 190 万条记录"],
+        "mode_minimize_purge_encrypt": ["Data minimization (purpose-bound) + least-privilege encryption", "GDPR 数据最小化（限定合法用途）+ 最小权限加密存储"],
+        "mode_minimize_purge_encrypt_info": ["Collect only what's genuinely needed—data you don't have can't leak", "只收集真正必要的最小数据——不持有即零泄露风险"],
+        "purge": ["Enforce automated TTL hard-deletion / crypto-shredding & treat ethics as ongoing engineering culture", "强制执行到期自动硬销毁/加密销毁，并将尊重人的尊严作为持续工程文化而非一次性打勾"],
+        "breach": ["Simulate zero-day breach + broad data subpoena / acquisition", "注入零日入侵与宽泛数据调取/并购移交事件"]
+      },
+      "advice": {
+        "enableBreach": ["Enable the breach & subpoena stress test to measure toxic-asset liability.", "请开启入侵与调取压力场景以评估有毒资产风险。"],
+        "hoardBad": ["Hoarding 'data exhaust' forever exposed 4.8M personal records! Adopt strict data minimization.", "无限期囤积「数据尾气」导致 480 万条记录暴露！请践行严格的数据最小化。"],
+        "policyWeak": ["Paper policies without technical enforcement still leaked 1.9M records. Implement technical minimization + encryption.", "仅有纸面政策不落地技术治理仍泄露 190 万条，请实施技术层面的数据最小化与加密。"],
+        "needPurge": ["Delete personal data promptly once its purpose ends (TTL purge) and foster ongoing participatory ethics.", "请在合法用途结束后强制到期彻底销毁（TTL 清理），并将伦理审查融入日常工程文化。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Beacon of Ethics Audit · Chapter 14 Grand Finale", "伦理灯塔联合评审 · 第 14 章终章通关"],
+      "source": ["Chapter 14 / Summary", "第 14 章 / 总结"],
+      "brief": [
+        "Run the final Beacon of Ethics Audit across algorithmic fairness, privacy & genuine consent, and toxic-asset data minimization to certify Chapter 14 and complete all 14 chapters of DDIA!",
+        "在历史偏见、网络效应锁定与入侵调取压力下，对算法公平与问责、隐私自主与同意、以及有毒资产最小化 3 大支柱执行终章联合评审，点亮全书最后一座灯塔！"
+      ],
+      "run": ["Run Beacon of Ethics Audit", "运行灯塔终章评审"],
+      "complete": ["Light the Beacon & Certify Chapter 14", "点亮灯塔并认证第 14 章"],
+      "needAll": ["Deploy all 3 Beacon of Ethics missions first before certifying.", "请先完成并部署全部 3 项伦理灯塔任务，再进行终章认证。"],
+      "passedMsg": ["All 3 ethics pillars passed! Light the Beacon to certify Chapter 14.", "3 项伦理支柱全部通过！点击点亮伦理灯塔并认证第 14 章。"],
+      "failedMsg": ["One or more ethics pillars failed the audit—re-tune the red cards.", "部分已部署方案未通过终章评审，请回到标红标签页调整。"],
+      "certified": ["Congratulations, Captain! Chapter 14 is certified—every single chapter of DDIA 2nd Edition is now playable and mastered!", "恭喜船长！第 14 章已通关——《数据密集型应用系统设计》（第二版）全书 14 章全部主题已尽收囊中！"]
+    }
+  }
+}

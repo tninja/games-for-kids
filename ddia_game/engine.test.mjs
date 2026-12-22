@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./review";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -255,6 +255,55 @@ const {
   runBatchAudit,
   deployCh11,
   completeCh11Synthesis,
+  ch12LeafTopics,
+  ch12MissionTopics,
+  ch12Sidebars,
+  ch12Summary,
+  topicToCh12Tab,
+  initialMessagingLogs,
+  initialCdcImmutability,
+  initialStreamUsesTime,
+  initialStreamJoins,
+  initialStreamFaults,
+  qualifiesMessagingLogs,
+  qualifiesCdcImmutability,
+  qualifiesStreamUsesTime,
+  qualifiesStreamJoins,
+  qualifiesStreamFaults,
+  runStreamAudit,
+  deployCh12,
+  completeCh12Synthesis,
+  ch13LeafTopics,
+  ch13MissionTopics,
+  ch13Sidebars,
+  ch13Summary,
+  topicToCh13Tab,
+  initialIntegrationUnify,
+  initialUnbundlingDataflow,
+  initialObservingState,
+  initialE2eConstraints,
+  initialTrustVerify,
+  qualifiesIntegrationUnify,
+  qualifiesUnbundlingDataflow,
+  qualifiesObservingState,
+  qualifiesE2eConstraints,
+  qualifiesTrustVerify,
+  runPhilosophyAudit,
+  deployCh13,
+  completeCh13Synthesis,
+  ch14LeafTopics,
+  ch14MissionTopics,
+  ch14Summary,
+  topicToCh14Tab,
+  initialPredictiveEthics,
+  initialPrivacySurveillance,
+  initialToxicAssets,
+  qualifiesPredictiveEthics,
+  qualifiesPrivacySurveillance,
+  qualifiesToxicAssets,
+  runEthicsAudit,
+  deployCh14,
+  completeCh14Synthesis,
   chapterLearningStats,
   takeTurn,
   isChapterFinished,
@@ -361,6 +410,27 @@ test("bilingual index preserves nested and standalone leaves, summaries and side
   for (const id of ch11Leaves) assert.ok(topicToCh11Tab(id));
   for (const sb of ch11Sidebars) assert.ok(topicToCh11Tab(sb));
   assert.equal(topicToCh11Tab(ch11Summary), "synthesis");
+  // Every Chapter 12 leaf topic (38 total), sidebar (2), and summary maps cleanly.
+  const ch12Leaves = leaves.filter((row) => row[0] === 12).map((row) => row[2]);
+  assert.deepEqual(new Set(ch12Leaves), new Set(ch12LeafTopics));
+  assert.equal(ch12Leaves.length, 38);
+  for (const id of ch12Leaves) assert.ok(topicToCh12Tab(id));
+  for (const sb of ch12Sidebars) assert.ok(topicToCh12Tab(sb));
+  assert.equal(topicToCh12Tab(ch12Summary), "synthesis");
+  // Every Chapter 13 leaf topic (37 total), sidebar (1), and summary maps cleanly.
+  const ch13Leaves = leaves.filter((row) => row[0] === 13).map((row) => row[2]);
+  assert.deepEqual(new Set(ch13Leaves), new Set(ch13LeafTopics));
+  assert.equal(ch13Leaves.length, 37);
+  for (const id of ch13Leaves) assert.ok(topicToCh13Tab(id));
+  for (const sb of ch13Sidebars) assert.ok(topicToCh13Tab(sb));
+  assert.equal(topicToCh13Tab(ch13Summary), "synthesis");
+  // Every Chapter 14 leaf topic (9 total) and summary maps cleanly.
+  const ch14Leaves = leaves.filter((row) => row[0] === 14).map((row) => row[2]);
+  assert.deepEqual(new Set(ch14Leaves), new Set(ch14LeafTopics));
+  assert.equal(ch14Leaves.length, 9);
+  for (const id of ch14Leaves) assert.ok(topicToCh14Tab(id));
+  assert.equal(topicToCh14Tab(ch14Summary), "synthesis");
+  assert.equal(engine.playableLeafTopics.length, 325);
 });
 
 test("Figure 6-3 reproduces an old snapshot after acknowledgment, even if A catches up in transit", () => {
@@ -754,6 +824,79 @@ test("Chapter 5 & Chapter 6 deterministic simulators validate encoding evolution
     }).passed,
     true,
   );
+
+  // Chapter 12: 5 Event Rapids pillars + Stream Audit
+  assert.equal(qualifiesMessagingLogs(initialMessagingLogs), false);
+  const m12Good = { mode: "partitioned_log_broker", offsetsAndDlq: true, offlineConsumerReplay: true };
+  assert.equal(qualifiesMessagingLogs(m12Good), true);
+  assert.equal(qualifiesCdcImmutability(initialCdcImmutability), false);
+  const c12Good = { mode: "cdc_outbox_compacted", snapshotAndImmutableViews: true, concurrentUpdates: true };
+  assert.equal(qualifiesCdcImmutability(c12Good), true);
+  assert.equal(qualifiesStreamUsesTime(initialStreamUsesTime), false);
+  const t12Good = { mode: "event_time_ivm_retract", threeTsClockOffset: true, backlogAndOfflineDevices: true };
+  assert.equal(qualifiesStreamUsesTime(t12Good), true);
+  assert.equal(qualifiesStreamJoins(initialStreamJoins), false);
+  const j12Good = { mode: "local_cdc_table_versioned", windowAndScdVersion: true, taxRateMidQuarterChange: true };
+  assert.equal(qualifiesStreamJoins(j12Good), true);
+  assert.equal(qualifiesStreamFaults(initialStreamFaults), false);
+  const f12Good = { mode: "barrier_tx_idempotent_offset", durableStateChangelog: true, workerCrashDuringReplay: true };
+  assert.equal(qualifiesStreamFaults(f12Good), true);
+  assert.equal(
+    runStreamAudit({
+      messaging_logs: m12Good,
+      cdc_immutability: c12Good,
+      stream_uses_time: t12Good,
+      stream_joins: j12Good,
+      stream_faults: f12Good,
+    }).passed,
+    true,
+  );
+
+  // Chapter 13: 5 Dataflow Atoll pillars + Philosophy Audit
+  assert.equal(qualifiesIntegrationUnify(initialIntegrationUnify), false);
+  const i13Good = { mode: "kappa_derived_views", sideBySideMigration: true, schemaEvolutionWave: true };
+  assert.equal(qualifiesIntegrationUnify(i13Good), true);
+  assert.equal(qualifiesUnbundlingDataflow(initialUnbundlingDataflow), false);
+  const u13Good = { mode: "unbundled_dataflow_join", localStreamTableJoin: true, fxServiceBrownout: true };
+  assert.equal(qualifiesUnbundlingDataflow(u13Good), true);
+  assert.equal(qualifiesObservingState(initialObservingState), false);
+  const o13Good = { mode: "e2e_push_and_read_events", offlineOffsetSync: true, mobileDisconnectStorm: true };
+  assert.equal(qualifiesObservingState(o13Good), true);
+  assert.equal(qualifiesE2eConstraints(initialE2eConstraints), false);
+  const e13Good = { mode: "e2e_req_id_dataflow", compensatingPolicy: true, clientRetryAndPartition: true };
+  assert.equal(qualifiesE2eConstraints(e13Good), true);
+  assert.equal(qualifiesTrustVerify(initialTrustVerify), false);
+  const v13Good = { mode: "self_auditing_merkle_log", e2eAuditAndRestoreTest: true, silentBitRotOrBug: true };
+  assert.equal(qualifiesTrustVerify(v13Good), true);
+  assert.equal(
+    runPhilosophyAudit({
+      integration_unify: i13Good,
+      unbundling_dataflow: u13Good,
+      observing_state: o13Good,
+      e2e_constraints: e13Good,
+      trust_verify: v13Good,
+    }).passed,
+    true,
+  );
+
+  // Chapter 14: 3 Beacon of Ethics pillars + Ethics Audit
+  assert.equal(qualifiesPredictiveEthics(initialPredictiveEthics), false);
+  const p14Good = { mode: "accountable_systems_audit", humanAppealAndFeedbackCheck: true, historicalSkewInput: true };
+  assert.equal(qualifiesPredictiveEthics(p14Good), true);
+  assert.equal(qualifiesPrivacySurveillance(initialPrivacySurveillance), false);
+  const s14Good = { mode: "user_controlled_consent", revocableWithoutPenalty: true, networkEffectPressure: true };
+  assert.equal(qualifiesPrivacySurveillance(s14Good), true);
+  assert.equal(qualifiesToxicAssets(initialToxicAssets), false);
+  const t14Good = { mode: "minimize_purge_encrypt", ttlPurgeAndDignityReview: true, breachOrSubpoenaEvent: true };
+  assert.equal(qualifiesToxicAssets(t14Good), true);
+  assert.equal(
+    runEthicsAudit({
+      predictive_ethics: p14Good,
+      privacy_surveillance: s14Good,
+      toxic_assets_stewardship: t14Good,
+    }).passed,
+    true,
+  );
 });
 
 test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and v1-to-v2 save migration work", () => {
@@ -778,7 +921,7 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.deepEqual(world.missedCheckpoints, ["cp_backend"]);
   assert.equal(recordReviewAnswer(world, "cp_backend", 1), true);
   assert.deepEqual(world.missedCheckpoints, []);
-  assert.equal(allReviewCards.length, 107);
+  assert.equal(allReviewCards.length, 133);
   assert.equal(filterReviewCards(world, "all", 1).length, 8);
   assert.equal(filterReviewCards(world, "all", 6).length, 11);
   assert.equal(filterReviewCards(world, "all", 7).length, 8);
@@ -786,6 +929,9 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(filterReviewCards(world, "all", 9).length, 10);
   assert.equal(filterReviewCards(world, "all", 10).length, 10);
   assert.equal(filterReviewCards(world, "all", 11).length, 8);
+  assert.equal(filterReviewCards(world, "all", 12).length, 10);
+  assert.equal(filterReviewCards(world, "all", 13).length, 10);
+  assert.equal(filterReviewCards(world, "all", 14).length, 6);
   assert.equal(recordCheckpoint(world, "cp_derived", 0), true);
   assert.equal(deployCh1(world, { mission: "analytics", config: aGood }), true);
   assert.equal(world.masteredTopics.length, 4);
@@ -954,12 +1100,11 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(world.masteredTopics.length, 85);
   assert.deepEqual(finishedChapters(world), [1, 2, 3, 4, 5]);
 
-  // Field-note island scout badge persistence (Island 12 Captain's Decision)
-  assert.equal(isIslandScouted(world, 12), false);
+  // Legacy decisionsSolved persistence stays backward-compatible (all 14 islands are now playable)
   assert.equal(recordIslandDecision(world, 12, 1), false);
-  assert.equal(isIslandScouted(world, 12), false);
   assert.equal(recordIslandDecision(world, 12, 2), true);
-  assert.equal(isIslandScouted(world, 12), true);
+  assert.ok(world.decisionsSolved.includes(12));
+  assert.equal(isIslandScouted(world, 12), false);
 
   // Manual turn step updates turn counter deterministically
   const prevTurn = world.seconds;
@@ -1172,6 +1317,107 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
     finished: true,
   });
 
+  // Sail from Island 11 to Island 12 (1 turn) and complete Chapter 12 (38 leaf topics)
+  assert.equal(startVoyage(world, 12), true);
+  assert.equal(isDockedAt(world, 12), true);
+  for (const [cpId, ans] of Object.entries(engine.ch12CheckpointAnswers)) {
+    assert.equal(recordCheckpoint(world, cpId, ans), true);
+  }
+  assert.equal(
+    deployCh12(world, { mission: "messaging_logs", config: { mode: "partitioned_log_broker", offsetsAndDlq: true, offlineConsumerReplay: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh12(world, { mission: "cdc_immutability", config: { mode: "cdc_outbox_compacted", snapshotAndImmutableViews: true, concurrentUpdates: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh12(world, { mission: "stream_uses_time", config: { mode: "event_time_ivm_retract", threeTsClockOffset: true, backlogAndOfflineDevices: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh12(world, { mission: "stream_joins", config: { mode: "local_cdc_table_versioned", windowAndScdVersion: true, taxRateMidQuarterChange: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh12(world, { mission: "stream_faults", config: { mode: "barrier_tx_idempotent_offset", durableStateChangelog: true, workerCrashDuringReplay: true } }),
+    true,
+  );
+  assert.equal(completeCh12Synthesis(world), true);
+  assert.equal(world.masteredTopics.length, 279);
+  assert.deepEqual(chapterLearningStats(world, 12), {
+    mastered: 38,
+    totalTopics: 38,
+    pillarsDone: 5,
+    pillarsTotal: 5,
+    finished: true,
+  });
+
+  // Sail from Island 12 to Island 13 (1 turn) and complete Chapter 13 (37 leaf topics)
+  assert.equal(startVoyage(world, 13), true);
+  assert.equal(isDockedAt(world, 13), true);
+  for (const [cpId, ans] of Object.entries(engine.ch13CheckpointAnswers)) {
+    assert.equal(recordCheckpoint(world, cpId, ans), true);
+  }
+  assert.equal(
+    deployCh13(world, { mission: "integration_unify", config: { mode: "kappa_derived_views", sideBySideMigration: true, schemaEvolutionWave: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh13(world, { mission: "unbundling_dataflow", config: { mode: "unbundled_dataflow_join", localStreamTableJoin: true, fxServiceBrownout: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh13(world, { mission: "observing_state", config: { mode: "e2e_push_and_read_events", offlineOffsetSync: true, mobileDisconnectStorm: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh13(world, { mission: "e2e_constraints", config: { mode: "e2e_req_id_dataflow", compensatingPolicy: true, clientRetryAndPartition: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh13(world, { mission: "trust_verify", config: { mode: "self_auditing_merkle_log", e2eAuditAndRestoreTest: true, silentBitRotOrBug: true } }),
+    true,
+  );
+  assert.equal(completeCh13Synthesis(world), true);
+  assert.equal(world.masteredTopics.length, 316);
+  assert.deepEqual(chapterLearningStats(world, 13), {
+    mastered: 37,
+    totalTopics: 37,
+    pillarsDone: 5,
+    pillarsTotal: 5,
+    finished: true,
+  });
+
+  // Sail from Island 13 to Island 14 (1 turn) and complete Chapter 14 (9 leaf topics -> 325/325 = 100% of DDIA!)
+  assert.equal(startVoyage(world, 14), true);
+  assert.equal(isDockedAt(world, 14), true);
+  for (const [cpId, ans] of Object.entries(engine.ch14CheckpointAnswers)) {
+    assert.equal(recordCheckpoint(world, cpId, ans), true);
+  }
+  assert.equal(
+    deployCh14(world, { mission: "predictive_ethics", config: { mode: "accountable_systems_audit", humanAppealAndFeedbackCheck: true, historicalSkewInput: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh14(world, { mission: "privacy_surveillance", config: { mode: "user_controlled_consent", revocableWithoutPenalty: true, networkEffectPressure: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh14(world, { mission: "toxic_assets_stewardship", config: { mode: "minimize_purge_encrypt", ttlPurgeAndDignityReview: true, breachOrSubpoenaEvent: true } }),
+    true,
+  );
+  assert.equal(completeCh14Synthesis(world), true);
+  assert.equal(world.masteredTopics.length, 325);
+  assert.deepEqual(finishedChapters(world), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  assert.deepEqual(chapterLearningStats(world, 14), {
+    mastered: 9,
+    totalTopics: 9,
+    pillarsDone: 3,
+    pillarsTotal: 3,
+    finished: true,
+  });
+
   // Round-trip v2 save & reject tampered v2 saves
   world.speed = 0;
   const restored = restore(JSON.stringify(world));
@@ -1201,6 +1447,12 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   delete legacyV2.ch10SynthesisPassed;
   delete legacyV2.ch11Deployments;
   delete legacyV2.ch11SynthesisPassed;
+  delete legacyV2.ch12Deployments;
+  delete legacyV2.ch12SynthesisPassed;
+  delete legacyV2.ch13Deployments;
+  delete legacyV2.ch13SynthesisPassed;
+  delete legacyV2.ch14Deployments;
+  delete legacyV2.ch14SynthesisPassed;
   delete legacyV2.decisionsSolved;
   delete legacyV2.missedCheckpoints;
   assert.deepEqual(restore(JSON.stringify(legacyV2)), freshWorld());
@@ -1268,7 +1520,10 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     ch8 = resource("ch8"),
     ch9 = resource("ch9"),
     ch10 = resource("ch10"),
-    ch11 = resource("ch11");
+    ch11 = resource("ch11"),
+    ch12 = resource("ch12"),
+    ch13 = resource("ch13"),
+    ch14 = resource("ch14");
   const { entries } = resource("catalog");
   const bilingual = (pair) => assert.ok(pair?.length === 2 && pair.every((text) => text?.trim()));
   for (const [chapter, level, id, en] of entries) {
@@ -1444,5 +1699,47 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch11.tabs[m]);
     bilingual(ch11.missions[m].title);
     bilingual(ch11.missions[m].brief);
+  }
+  for (const [id, cp] of Object.entries(ch12.checkpoints)) {
+    assert.equal(cp.length, 10, "Ch12 checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch12 checkpoint: " + id);
+  }
+  for (const [k, pair] of Object.entries(ch12.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(ch12MissionTopics)) {
+    bilingual(ch12.tabs[m]);
+    bilingual(ch12.missions[m].title);
+    bilingual(ch12.missions[m].brief);
+  }
+  for (const [id, cp] of Object.entries(ch13.checkpoints)) {
+    assert.equal(cp.length, 10, "Ch13 checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch13 checkpoint: " + id);
+  }
+  for (const [k, pair] of Object.entries(ch13.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(ch13MissionTopics)) {
+    bilingual(ch13.tabs[m]);
+    bilingual(ch13.missions[m].title);
+    bilingual(ch13.missions[m].brief);
+  }
+  for (const [id, cp] of Object.entries(ch14.checkpoints)) {
+    assert.equal(cp.length, 10, "Ch14 checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch14 checkpoint: " + id);
+  }
+  for (const [k, pair] of Object.entries(ch14.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(ch14MissionTopics)) {
+    bilingual(ch14.tabs[m]);
+    bilingual(ch14.missions[m].title);
+    bilingual(ch14.missions[m].brief);
   }
 });

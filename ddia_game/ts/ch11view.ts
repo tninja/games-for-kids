@@ -281,7 +281,7 @@ export function renderCh11WorkbenchHtml(ctx: Ch2RenderCtx) {
     const banner = nextStepBanner(allDeployed && passed ? 3 : 2, allDeployed, passed, world.ch11SynthesisPassed, synthMsg);
     const actionBlock = world.ch11SynthesisPassed
       ? `<p class="feedback">${esc(p(s.certified))}</p>` +
-        focusWrap(btn("review", esc(p(c11.openReview)), "primary"), true, p(c1.nextStepTag))
+        focusWrap(btn("sail-12", esc(p(c11.sailTo12)), "primary"), true, p(c1.nextStepTag))
       : passed && !docked11
         ? focusWrap(btn("sail-11", esc(p(c11.returnToDeploy)), "primary"), true, p(c1.pointerDeploy))
         : focusWrap(btn("ch11certify", esc(p(s.complete)), "primary", !(passed && docked11)), passed && docked11, p(c1.pointerCertify));

@@ -273,6 +273,78 @@ import {
   type OrchestrationConfig,
   type UnixStorageConfig,
 } from "./ch11";
+import {
+  ch12CheckpointAnswers,
+  ch12LeafTopics,
+  ch12MissionCheckpoints,
+  ch12Missions,
+  ch12MissionTopics,
+  emptyCh12Deployments,
+  isValidCdcImmutabilityConfig,
+  isValidMessagingLogsConfig,
+  isValidStreamFaultsConfig,
+  isValidStreamJoinsConfig,
+  isValidStreamUsesTimeConfig,
+  qualifiesCdcImmutability,
+  qualifiesMessagingLogs,
+  qualifiesStreamFaults,
+  qualifiesStreamJoins,
+  qualifiesStreamUsesTime,
+  runStreamAudit,
+  type CdcImmutabilityConfig,
+  type Ch12Deployments,
+  type Ch12MissionId,
+  type MessagingLogsConfig,
+  type StreamFaultsConfig,
+  type StreamJoinsConfig,
+  type StreamUsesTimeConfig,
+} from "./ch12";
+import {
+  ch13CheckpointAnswers,
+  ch13LeafTopics,
+  ch13MissionCheckpoints,
+  ch13Missions,
+  ch13MissionTopics,
+  emptyCh13Deployments,
+  isValidE2eConstraintsConfig,
+  isValidIntegrationUnifyConfig,
+  isValidObservingStateConfig,
+  isValidTrustVerifyConfig,
+  isValidUnbundlingDataflowConfig,
+  qualifiesE2eConstraints,
+  qualifiesIntegrationUnify,
+  qualifiesObservingState,
+  qualifiesTrustVerify,
+  qualifiesUnbundlingDataflow,
+  runPhilosophyAudit,
+  type Ch13Deployments,
+  type Ch13MissionId,
+  type E2eConstraintsConfig,
+  type IntegrationUnifyConfig,
+  type ObservingStateConfig,
+  type TrustVerifyConfig,
+  type UnbundlingDataflowConfig,
+} from "./ch13";
+import {
+  ch14CheckpointAnswers,
+  ch14LeafTopics,
+  ch14MissionCheckpoints,
+  ch14Missions,
+  ch14MissionTopics,
+  emptyCh14Deployments,
+  isValidPredictiveEthicsConfig,
+  isValidPrivacySurveillanceConfig,
+  isValidToxicAssetsConfig,
+  qualifiesPredictiveEthics,
+  qualifiesPrivacySurveillance,
+  qualifiesToxicAssets,
+  runEthicsAudit,
+  type Ch14Deployments,
+  type Ch14MissionId,
+  type PredictiveEthicsConfig,
+  type PrivacySurveillanceConfig,
+  type ToxicAssetsConfig,
+} from "./ch14";
 
 export const topic = "sec_replication_ryw";
 export const policies = ["near", "primary", "wait", "position"] as const;
@@ -374,8 +446,8 @@ export function qualifies(report: Report) {
   return report.failures === 0 && report.p99 < 100 && report.leaderPercent <= 50;
 }
 
-export type PlayableIsland = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
-export const playableIslands: readonly PlayableIsland[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export type PlayableIsland = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+export const playableIslands: readonly PlayableIsland[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 export const playableLeafTopics: readonly string[] = [
   ...ch1LeafTopics,
   ...ch2LeafTopics,
@@ -389,6 +461,9 @@ export const playableLeafTopics: readonly string[] = [
   ...ch9LeafTopics,
   ...ch10LeafTopics,
   ...ch11LeafTopics,
+  ...ch12LeafTopics,
+  ...ch13LeafTopics,
+  ...ch14LeafTopics,
 ];
 export const allCheckpointAnswers: Record<string, number> = {
   ...checkpointAnswers,
@@ -402,6 +477,9 @@ export const allCheckpointAnswers: Record<string, number> = {
   ...ch9CheckpointAnswers,
   ...ch10CheckpointAnswers,
   ...ch11CheckpointAnswers,
+  ...ch12CheckpointAnswers,
+  ...ch13CheckpointAnswers,
+  ...ch14CheckpointAnswers,
 };
 
 export interface World {
@@ -450,6 +528,12 @@ export interface World {
   ch10SynthesisPassed: boolean;
   ch11Deployments: Ch11Deployments;
   ch11SynthesisPassed: boolean;
+  ch12Deployments: Ch12Deployments;
+  ch12SynthesisPassed: boolean;
+  ch13Deployments: Ch13Deployments;
+  ch13SynthesisPassed: boolean;
+  ch14Deployments: Ch14Deployments;
+  ch14SynthesisPassed: boolean;
   decisionsSolved: number[];
   missedCheckpoints: string[];
 }
@@ -501,6 +585,12 @@ export function freshWorld(): World {
     ch10SynthesisPassed: false,
     ch11Deployments: emptyCh11Deployments(),
     ch11SynthesisPassed: false,
+    ch12Deployments: emptyCh12Deployments(),
+    ch12SynthesisPassed: false,
+    ch13Deployments: emptyCh13Deployments(),
+    ch13SynthesisPassed: false,
+    ch14Deployments: emptyCh14Deployments(),
+    ch14SynthesisPassed: false,
     decisionsSolved: [],
     missedCheckpoints: [],
   };
@@ -579,6 +669,18 @@ export function ch11DeployedCount(world: World) {
   return ch11Missions.filter((m) => world.ch11Deployments[m] !== null).length;
 }
 
+export function ch12DeployedCount(world: World) {
+  return ch12Missions.filter((m) => world.ch12Deployments[m] !== null).length;
+}
+
+export function ch13DeployedCount(world: World) {
+  return ch13Missions.filter((m) => world.ch13Deployments[m] !== null).length;
+}
+
+export function ch14DeployedCount(world: World) {
+  return ch14Missions.filter((m) => world.ch14Deployments[m] !== null).length;
+}
+
 export function isChapterFinished(world: World, chapter: number) {
   if (chapter === 1) return world.ch1SynthesisPassed;
   if (chapter === 2) return world.ch2SynthesisPassed;
@@ -591,6 +693,9 @@ export function isChapterFinished(world: World, chapter: number) {
   if (chapter === 9) return world.ch9SynthesisPassed;
   if (chapter === 10) return world.ch10SynthesisPassed;
   if (chapter === 11) return world.ch11SynthesisPassed;
+  if (chapter === 12) return world.ch12SynthesisPassed;
+  if (chapter === 13) return world.ch13SynthesisPassed;
+  if (chapter === 14) return world.ch14SynthesisPassed;
   return false;
 }
 
@@ -616,7 +721,13 @@ export function chapterLearningStats(world: World, chapter: PlayableIsland) {
                       ? ch9LeafTopics
                       : chapter === 10
                         ? ch10LeafTopics
-                        : ch11LeafTopics;
+                        : chapter === 11
+                          ? ch11LeafTopics
+                          : chapter === 12
+                            ? ch12LeafTopics
+                            : chapter === 13
+                              ? ch13LeafTopics
+                              : ch14LeafTopics;
   const mastered = topics.filter((id) => world.masteredTopics.includes(id)).length;
   const pillarsDone =
     chapter === 1
@@ -639,8 +750,14 @@ export function chapterLearningStats(world: World, chapter: PlayableIsland) {
                       ? ch9DeployedCount(world)
                       : chapter === 10
                         ? ch10DeployedCount(world)
-                        : ch11DeployedCount(world);
-  const pillarsTotal = chapter === 1 || chapter === 7 || chapter === 11 ? 4 : 5;
+                        : chapter === 11
+                          ? ch11DeployedCount(world)
+                          : chapter === 12
+                            ? ch12DeployedCount(world)
+                            : chapter === 13
+                              ? ch13DeployedCount(world)
+                              : ch14DeployedCount(world);
+  const pillarsTotal = chapter === 14 ? 3 : chapter === 1 || chapter === 7 || chapter === 11 ? 4 : 5;
   return {
     mastered,
     totalTopics: topics.length,
@@ -778,6 +895,18 @@ export function ch10MissionCheckpointsComplete(world: World, mission: Ch10Missio
 
 export function ch11MissionCheckpointsComplete(world: World, mission: Ch11MissionId) {
   return ch11MissionCheckpoints[mission].every((id) => world.ch1Checkpoints.includes(id));
+}
+
+export function ch12MissionCheckpointsComplete(world: World, mission: Ch12MissionId) {
+  return ch12MissionCheckpoints[mission].every((id) => world.ch1Checkpoints.includes(id));
+}
+
+export function ch13MissionCheckpointsComplete(world: World, mission: Ch13MissionId) {
+  return ch13MissionCheckpoints[mission].every((id) => world.ch1Checkpoints.includes(id));
+}
+
+export function ch14MissionCheckpointsComplete(world: World, mission: Ch14MissionId) {
+  return ch14MissionCheckpoints[mission].every((id) => world.ch1Checkpoints.includes(id));
 }
 
 export function recordCheckpoint(world: World, id: string, choice: number) {
@@ -1289,6 +1418,133 @@ export function completeCh11Synthesis(world: World) {
   return true;
 }
 
+export type Ch12MissionConfig =
+  | { mission: "messaging_logs"; config: MessagingLogsConfig }
+  | { mission: "cdc_immutability"; config: CdcImmutabilityConfig }
+  | { mission: "stream_uses_time"; config: StreamUsesTimeConfig }
+  | { mission: "stream_joins"; config: StreamJoinsConfig }
+  | { mission: "stream_faults"; config: StreamFaultsConfig };
+
+export function deployCh12(world: World, payload: Ch12MissionConfig) {
+  if (!isDockedAt(world, 12)) return false;
+  if (!ch12MissionCheckpointsComplete(world, payload.mission)) return false;
+  const next: Ch12Deployments = { ...world.ch12Deployments };
+  if (payload.mission === "messaging_logs") {
+    if (!qualifiesMessagingLogs(payload.config)) return false;
+    next.messaging_logs = { ...payload.config };
+  } else if (payload.mission === "cdc_immutability") {
+    if (!qualifiesCdcImmutability(payload.config)) return false;
+    next.cdc_immutability = { ...payload.config };
+  } else if (payload.mission === "stream_uses_time") {
+    if (!qualifiesStreamUsesTime(payload.config)) return false;
+    next.stream_uses_time = { ...payload.config };
+  } else if (payload.mission === "stream_joins") {
+    if (!qualifiesStreamJoins(payload.config)) return false;
+    next.stream_joins = { ...payload.config };
+  } else {
+    if (!qualifiesStreamFaults(payload.config)) return false;
+    next.stream_faults = { ...payload.config };
+  }
+  world.ch12Deployments = next;
+  if (world.ch12SynthesisPassed && !runStreamAudit(world.ch12Deployments).passed) {
+    world.ch12SynthesisPassed = false;
+  }
+  markExplored(world, ch12MissionTopics[payload.mission]);
+  addUnique(world.masteredTopics, ch12MissionTopics[payload.mission]);
+  takeTurn(world);
+  return true;
+}
+
+export function completeCh12Synthesis(world: World) {
+  if (!isDockedAt(world, 12)) return false;
+  if (!runStreamAudit(world.ch12Deployments).passed) return false;
+  world.ch12SynthesisPassed = true;
+  takeTurn(world);
+  return true;
+}
+
+export type Ch13MissionConfig =
+  | { mission: "integration_unify"; config: IntegrationUnifyConfig }
+  | { mission: "unbundling_dataflow"; config: UnbundlingDataflowConfig }
+  | { mission: "observing_state"; config: ObservingStateConfig }
+  | { mission: "e2e_constraints"; config: E2eConstraintsConfig }
+  | { mission: "trust_verify"; config: TrustVerifyConfig };
+
+export function deployCh13(world: World, payload: Ch13MissionConfig) {
+  if (!isDockedAt(world, 13)) return false;
+  if (!ch13MissionCheckpointsComplete(world, payload.mission)) return false;
+  const next: Ch13Deployments = { ...world.ch13Deployments };
+  if (payload.mission === "integration_unify") {
+    if (!qualifiesIntegrationUnify(payload.config)) return false;
+    next.integration_unify = { ...payload.config };
+  } else if (payload.mission === "unbundling_dataflow") {
+    if (!qualifiesUnbundlingDataflow(payload.config)) return false;
+    next.unbundling_dataflow = { ...payload.config };
+  } else if (payload.mission === "observing_state") {
+    if (!qualifiesObservingState(payload.config)) return false;
+    next.observing_state = { ...payload.config };
+  } else if (payload.mission === "e2e_constraints") {
+    if (!qualifiesE2eConstraints(payload.config)) return false;
+    next.e2e_constraints = { ...payload.config };
+  } else {
+    if (!qualifiesTrustVerify(payload.config)) return false;
+    next.trust_verify = { ...payload.config };
+  }
+  world.ch13Deployments = next;
+  if (world.ch13SynthesisPassed && !runPhilosophyAudit(world.ch13Deployments).passed) {
+    world.ch13SynthesisPassed = false;
+  }
+  markExplored(world, ch13MissionTopics[payload.mission]);
+  addUnique(world.masteredTopics, ch13MissionTopics[payload.mission]);
+  takeTurn(world);
+  return true;
+}
+
+export function completeCh13Synthesis(world: World) {
+  if (!isDockedAt(world, 13)) return false;
+  if (!runPhilosophyAudit(world.ch13Deployments).passed) return false;
+  world.ch13SynthesisPassed = true;
+  takeTurn(world);
+  return true;
+}
+
+export type Ch14MissionConfig =
+  | { mission: "predictive_ethics"; config: PredictiveEthicsConfig }
+  | { mission: "privacy_surveillance"; config: PrivacySurveillanceConfig }
+  | { mission: "toxic_assets_stewardship"; config: ToxicAssetsConfig };
+
+export function deployCh14(world: World, payload: Ch14MissionConfig) {
+  if (!isDockedAt(world, 14)) return false;
+  if (!ch14MissionCheckpointsComplete(world, payload.mission)) return false;
+  const next: Ch14Deployments = { ...world.ch14Deployments };
+  if (payload.mission === "predictive_ethics") {
+    if (!qualifiesPredictiveEthics(payload.config)) return false;
+    next.predictive_ethics = { ...payload.config };
+  } else if (payload.mission === "privacy_surveillance") {
+    if (!qualifiesPrivacySurveillance(payload.config)) return false;
+    next.privacy_surveillance = { ...payload.config };
+  } else {
+    if (!qualifiesToxicAssets(payload.config)) return false;
+    next.toxic_assets_stewardship = { ...payload.config };
+  }
+  world.ch14Deployments = next;
+  if (world.ch14SynthesisPassed && !runEthicsAudit(world.ch14Deployments).passed) {
+    world.ch14SynthesisPassed = false;
+  }
+  markExplored(world, ch14MissionTopics[payload.mission]);
+  addUnique(world.masteredTopics, ch14MissionTopics[payload.mission]);
+  takeTurn(world);
+  return true;
+}
+
+export function completeCh14Synthesis(world: World) {
+  if (!isDockedAt(world, 14)) return false;
+  if (!runEthicsAudit(world.ch14Deployments).passed) return false;
+  world.ch14SynthesisPassed = true;
+  takeTurn(world);
+  return true;
+}
+
 function validCh6Config(d: unknown): d is Config {
   const c = d as Config;
   return (
@@ -1377,6 +1633,12 @@ export function restore(raw: string): World {
   if (w.ch10SynthesisPassed === undefined) w.ch10SynthesisPassed = false;
   if (w.ch11Deployments === undefined) w.ch11Deployments = emptyCh11Deployments();
   if (w.ch11SynthesisPassed === undefined) w.ch11SynthesisPassed = false;
+  if (w.ch12Deployments === undefined) w.ch12Deployments = emptyCh12Deployments();
+  if (w.ch12SynthesisPassed === undefined) w.ch12SynthesisPassed = false;
+  if (w.ch13Deployments === undefined) w.ch13Deployments = emptyCh13Deployments();
+  if (w.ch13SynthesisPassed === undefined) w.ch13SynthesisPassed = false;
+  if (w.ch14Deployments === undefined) w.ch14Deployments = emptyCh14Deployments();
+  if (w.ch14SynthesisPassed === undefined) w.ch14SynthesisPassed = false;
   if (w.decisionsSolved === undefined) w.decisionsSolved = [];
   if (w.missedCheckpoints === undefined) w.missedCheckpoints = [];
 
@@ -1392,8 +1654,24 @@ export function restore(raw: string): World {
   const ch9 = w.ch9Deployments;
   const ch10 = w.ch10Deployments;
   const ch11 = w.ch11Deployments;
+  const ch12 = w.ch12Deployments;
+  const ch13 = w.ch13Deployments;
+  const ch14 = w.ch14Deployments;
   const validIsland = (n: unknown): n is PlayableIsland =>
-    n === 1 || n === 2 || n === 3 || n === 4 || n === 5 || n === 6 || n === 7 || n === 8 || n === 9 || n === 10 || n === 11;
+    n === 1 ||
+    n === 2 ||
+    n === 3 ||
+    n === 4 ||
+    n === 5 ||
+    n === 6 ||
+    n === 7 ||
+    n === 8 ||
+    n === 9 ||
+    n === 10 ||
+    n === 11 ||
+    n === 12 ||
+    n === 13 ||
+    n === 14;
   const uniqueStrings = (arr: unknown, allowed: readonly string[]) =>
     Array.isArray(arr) &&
     arr.every((x) => typeof x === "string" && allowed.includes(x)) &&
@@ -1435,7 +1713,10 @@ export function restore(raw: string): World {
           w.location === 8 ||
           w.location === 9 ||
           w.location === 10 ||
-          w.location === 11) &&
+          w.location === 11 ||
+          w.location === 12 ||
+          w.location === 13 ||
+          w.location === 14) &&
           w.voyage !== 0))) ||
     typeof w.prefaceSeen !== "boolean" ||
     typeof w.witnessed !== "boolean" ||
@@ -1450,6 +1731,9 @@ export function restore(raw: string): World {
     typeof w.ch9SynthesisPassed !== "boolean" ||
     typeof w.ch10SynthesisPassed !== "boolean" ||
     typeof w.ch11SynthesisPassed !== "boolean" ||
+    typeof w.ch12SynthesisPassed !== "boolean" ||
+    typeof w.ch13SynthesisPassed !== "boolean" ||
+    typeof w.ch14SynthesisPassed !== "boolean" ||
     !uniqueStrings(w.exploredTopics, playableLeafTopics) ||
     !uniqueStrings(w.masteredTopics, playableLeafTopics) ||
     !(w.masteredTopics as string[]).every((id) => (w.exploredTopics as string[]).includes(id)) ||
@@ -1478,7 +1762,13 @@ export function restore(raw: string): World {
     !ch10 ||
     typeof ch10 !== "object" ||
     !ch11 ||
-    typeof ch11 !== "object"
+    typeof ch11 !== "object" ||
+    !ch12 ||
+    typeof ch12 !== "object" ||
+    !ch13 ||
+    typeof ch13 !== "object" ||
+    !ch14 ||
+    typeof ch14 !== "object"
   )
     throw new Error("Invalid voyage");
 
@@ -1780,6 +2070,104 @@ export function restore(raw: string): World {
       throw new Error("Invalid voyage");
   }
   if (w.ch11SynthesisPassed && !runBatchAudit(ch11).passed) throw new Error("Invalid voyage");
+
+  if (
+    ch12.messaging_logs !== null &&
+    (!isValidMessagingLogsConfig(ch12.messaging_logs) || !qualifiesMessagingLogs(ch12.messaging_logs))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch12.cdc_immutability !== null &&
+    (!isValidCdcImmutabilityConfig(ch12.cdc_immutability) || !qualifiesCdcImmutability(ch12.cdc_immutability))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch12.stream_uses_time !== null &&
+    (!isValidStreamUsesTimeConfig(ch12.stream_uses_time) || !qualifiesStreamUsesTime(ch12.stream_uses_time))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch12.stream_joins !== null &&
+    (!isValidStreamJoinsConfig(ch12.stream_joins) || !qualifiesStreamJoins(ch12.stream_joins))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch12.stream_faults !== null &&
+    (!isValidStreamFaultsConfig(ch12.stream_faults) || !qualifiesStreamFaults(ch12.stream_faults))
+  )
+    throw new Error("Invalid voyage");
+
+  for (const m of ch12Missions) {
+    const deployed = ch12[m] !== null;
+    const allMastered = ch12MissionTopics[m].every((id) => (w.masteredTopics as string[]).includes(id));
+    const anyMastered = ch12MissionTopics[m].some((id) => (w.masteredTopics as string[]).includes(id));
+    if (deployed !== allMastered || anyMastered !== allMastered) throw new Error("Invalid voyage");
+    if (deployed && !ch12MissionCheckpoints[m].every((id) => (w.ch1Checkpoints as string[]).includes(id)))
+      throw new Error("Invalid voyage");
+  }
+  if (w.ch12SynthesisPassed && !runStreamAudit(ch12).passed) throw new Error("Invalid voyage");
+
+  if (
+    ch13.integration_unify !== null &&
+    (!isValidIntegrationUnifyConfig(ch13.integration_unify) || !qualifiesIntegrationUnify(ch13.integration_unify))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch13.unbundling_dataflow !== null &&
+    (!isValidUnbundlingDataflowConfig(ch13.unbundling_dataflow) || !qualifiesUnbundlingDataflow(ch13.unbundling_dataflow))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch13.observing_state !== null &&
+    (!isValidObservingStateConfig(ch13.observing_state) || !qualifiesObservingState(ch13.observing_state))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch13.e2e_constraints !== null &&
+    (!isValidE2eConstraintsConfig(ch13.e2e_constraints) || !qualifiesE2eConstraints(ch13.e2e_constraints))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch13.trust_verify !== null &&
+    (!isValidTrustVerifyConfig(ch13.trust_verify) || !qualifiesTrustVerify(ch13.trust_verify))
+  )
+    throw new Error("Invalid voyage");
+
+  for (const m of ch13Missions) {
+    const deployed = ch13[m] !== null;
+    const allMastered = ch13MissionTopics[m].every((id) => (w.masteredTopics as string[]).includes(id));
+    const anyMastered = ch13MissionTopics[m].some((id) => (w.masteredTopics as string[]).includes(id));
+    if (deployed !== allMastered || anyMastered !== allMastered) throw new Error("Invalid voyage");
+    if (deployed && !ch13MissionCheckpoints[m].every((id) => (w.ch1Checkpoints as string[]).includes(id)))
+      throw new Error("Invalid voyage");
+  }
+  if (w.ch13SynthesisPassed && !runPhilosophyAudit(ch13).passed) throw new Error("Invalid voyage");
+
+  if (
+    ch14.predictive_ethics !== null &&
+    (!isValidPredictiveEthicsConfig(ch14.predictive_ethics) || !qualifiesPredictiveEthics(ch14.predictive_ethics))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch14.privacy_surveillance !== null &&
+    (!isValidPrivacySurveillanceConfig(ch14.privacy_surveillance) || !qualifiesPrivacySurveillance(ch14.privacy_surveillance))
+  )
+    throw new Error("Invalid voyage");
+  if (
+    ch14.toxic_assets_stewardship !== null &&
+    (!isValidToxicAssetsConfig(ch14.toxic_assets_stewardship) || !qualifiesToxicAssets(ch14.toxic_assets_stewardship))
+  )
+    throw new Error("Invalid voyage");
+
+  for (const m of ch14Missions) {
+    const deployed = ch14[m] !== null;
+    const allMastered = ch14MissionTopics[m].every((id) => (w.masteredTopics as string[]).includes(id));
+    const anyMastered = ch14MissionTopics[m].some((id) => (w.masteredTopics as string[]).includes(id));
+    if (deployed !== allMastered || anyMastered !== allMastered) throw new Error("Invalid voyage");
+    if (deployed && !ch14MissionCheckpoints[m].every((id) => (w.ch1Checkpoints as string[]).includes(id)))
+      throw new Error("Invalid voyage");
+  }
+  if (w.ch14SynthesisPassed && !runEthicsAudit(ch14).passed) throw new Error("Invalid voyage");
 
   return w as World;
 }

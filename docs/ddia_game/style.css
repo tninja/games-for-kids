@@ -1406,6 +1406,58 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 38%;
   top: 61%;
 }
+.ch12role-logs {
+  left: 22%;
+  top: 40%;
+}
+.ch12role-cdc {
+  left: 49%;
+  top: 26%;
+}
+.ch12role-time {
+  left: 74%;
+  top: 38%;
+}
+.ch12role-joins {
+  left: 34%;
+  top: 61%;
+}
+.ch12role-faults {
+  left: 75%;
+  top: 61%;
+}
+.ch13role-kappa {
+  left: 22%;
+  top: 40%;
+}
+.ch13role-unbundle {
+  left: 49%;
+  top: 26%;
+}
+.ch13role-observe {
+  left: 74%;
+  top: 38%;
+}
+.ch13role-e2e {
+  left: 34%;
+  top: 61%;
+}
+.ch13role-audit {
+  left: 75%;
+  top: 61%;
+}
+.ch14role-fairness {
+  left: 26%;
+  top: 36%;
+}
+.ch14role-privacy {
+  left: 52%;
+  top: 30%;
+}
+.ch14role-steward {
+  left: 75%;
+  top: 46%;
+}
 .guide-filters {
   margin: 10px 0 4px;
 }

@@ -1,0 +1,422 @@
+{
+  "harbor": {
+    "name": ["Event Rapids", "流处理急滩"],
+    "tag": ["Chapter 12 · Stream Processing", "第 12 章 · 流处理"],
+    "title": ["Event Rapids Harbor", "流处理急滩港口"],
+    "doneTitle": ["Event Rapids Certified", "流处理急滩已认证"],
+    "brief": [
+      "Welcome to Event Rapids (Chapter 12)! Master unbounded event streams—from partitioned Kafka logs, CDC outboxes, and immutable event sourcing to event-time windows, incremental view maintenance (IVM), time-dependent stream joins, and idempotent fault tolerance—covering all 38 Chapter 12 leaf topics and 2 sidebars.",
+      "欢迎来到流处理急滩（第 12 章）！直面永不停歇的无界事件流：从分区日志代理、CDC 发件箱与不可变事件溯源，到事件时间窗口、增量视图维护（IVM）、时变流连接与幂等容错，完整覆盖第 12 章全部 38 个末级主题与 2 篇侧栏。"
+    ],
+    "doneBrief": [
+      "All 5 streaming pillars passed the Event Rapids Audit! Your pipelines now replay partitioned logs, capture CDC cleanly, track event time with IVM, enrich streams deterministically, and recover without duplicate side effects.",
+      "5 项流处理支柱已全部通过急滩联合评审！你的流水线已具备分区重放、无竞态 CDC、事件时间 IVM、确定性流连接与无重复副作用容错能力。"
+    ],
+    "clue": [
+      "Tap the 5 harbor stations—Log Sluice, CDC Outbox Pier, Event-Time Watch, Join Foundry, and Barrier Lock—to inspect each stream-processing mechanism.",
+      "点击 5 处港口站点——日志水闸、CDC 发件码头、事件时间哨塔、连接工坊与屏障船闸——逐一探查流处理的核心机制。"
+    ],
+    "openWorkbench": ["Open Chapter 12 workbench", "打开第 12 章实验工作台"],
+    "enterHarbor": ["Enter Event Rapids Harbor", "进入流处理急滩港口"],
+    "sailTo12": ["Sail to Event Rapids (Ch. 12)", "航行至流处理急滩（第 12 章）"],
+    "sailTo13": ["Sail to Dataflow Atoll (Ch. 13)", "航行至数据流环礁（第 13 章）"],
+    "roles": {
+      "logs": [
+        "Log Sluice",
+        "日志水闸",
+        "Log-based brokers (Kafka, Kinesis, tiered Iceberg logs) persist partitioned append-only logs with consumer offsets, circular disk retention, and non-destructive replay without slow consumers blocking fast ones.",
+        "基于日志的消息代理（Kafka、Kinesis 及分级对象存储日志）以分区追加日志持久保存事件，靠消费者偏移量与环形磁盘缓冲实现非破坏性重放，且慢消费者不会拖垮他人。"
+      ],
+      "cdc": [
+        "CDC Outbox Pier",
+        "CDC 发件码头",
+        "Eliminate dual-write race conditions by making one database the leader and streaming changes via CDC (Debezium + initial snapshot + log compaction + Outbox table) or immutable event sourcing.",
+        "让单一数据库作主库并通过 CDC（Debezium + 初始快照 + 日志压缩 + Outbox 发件箱表）或不可变事件溯源同步派生系统，彻底消除双写竞态与部分失败。"
+      ],
+      "time": [
+        "Event-Time Watch",
+        "事件时间哨塔",
+        "Maintain materialized views via Incremental View Maintenance (IVM), separate event time from processing time (Fig. 12-8), adjust skewed device clocks with three timestamps, and emit straggler corrections.",
+        "借助增量视图维护（IVM）只重算变更增量；区分事件时间与处理时间（图 12-8），用三时间戳法校正终端时钟偏移，并妥善处理迟到事件与四类窗口。"
+      ],
+      "joins": [
+        "Join Foundry",
+        "连接工坊",
+        "Perform window joins (stream-stream), local CDC-backed stream enrichment (stream-table), and materialized view deltas (table-table), versioning slowly changing dimensions (SCD) like tax rates for deterministic replay.",
+        "支撑窗口流-流连接、基于本地 CDC 副本的流-表丰富以及表-表增量维护，并对税率等缓慢变化维度（SCD）做版本化以保证重放结果确定一致。"
+      ],
+      "faults": [
+        "Barrier Lock",
+        "屏障船闸",
+        "Combine Flink checkpoint barriers or internal atomic transactions with idempotent offset-fenced external sinks and durable compacted state changelogs so crashes never duplicate external side effects.",
+        "将 Flink 检查点屏障或流内原子事务与基于单调偏移量的幂等外部汇、持久化压缩状态日志结合，确保节点崩溃重试绝不产生重复外部副作用。"
+      ]
+    }
+  },
+  "common": {
+    "workbenchTitle": ["Event Rapids Workbench", "流处理急滩工作台"],
+    "deployMission": ["Deploy to Event Rapids", "部署到流处理急滩"],
+    "returnToDeploy": ["Sail to Event Rapids (1 turn)", "航行至流处理急滩部署（1 回合）"],
+    "passMission": ["Stream pipeline verified! Ready to deploy.", "流处理方案达标！可以部署到港口。"],
+    "previewMission": ["Pipeline verified! Sail to Event Rapids to deploy.", "实验已达标！航行至流处理急滩即可部署。"],
+    "guideDeploy": ["Pipeline ready! Click Deploy to Event Rapids.", "指标已达标！点击「部署到流处理急滩」保存进度。"],
+    "guideReturn": ["Passed! Sail to Event Rapids (1 turn) to deploy.", "已达标！航行至流处理急滩（1 回合）即可完成部署。"],
+    "guideSynthNeed": ["Deploy all 5 Event Rapids pillars first, then certify.", "请先完成并部署全部 5 项流处理支柱，再进行联合评审。"],
+    "guideSynthReady": ["All 5 pillars passed! Certify Chapter 12.", "5 项支柱全部通过！点击「通过评审并认证第 12 章」。"],
+    "guideSynthDone": ["Chapter 12 certified! Sail onward to Chapter 13 (Dataflow Atoll).", "第 12 章已通关！继续扬帆前往第 13 章（数据流环礁）吧。"],
+    "openReview": ["Open Review Cards", "前往复习卡"]
+  },
+  "tabs": {
+    "messaging_logs": ["1. Logs & Brokers", "1. 消息与日志代理"],
+    "cdc_immutability": ["2. CDC & Immutability", "2. CDC与不可变性"],
+    "stream_uses_time": ["3. IVM & Event Time", "3. 增量视图与时间"],
+    "stream_joins": ["4. Stream Joins", "4. 流连接与时变"],
+    "stream_faults": ["5. Fault Tolerance", "5. 容错与幂等"],
+    "synthesis": ["Rapids Audit", "急滩联合评审"]
+  },
+  "checkpoints": {
+    "cp12_log_vs_amqp": [
+      "What is the fundamental advantage of a log-based message broker (Kafka / Kinesis) over traditional AMQP/JMS message brokers?",
+      "与传统 AMQP/JMS 消息代理相比，基于日志的消息代理（Kafka / Kinesis）最根本的优势是什么？",
+      "Reading does not delete messages: partitioned append-only logs keep consumer offsets (like LSNs), enabling non-destructive replay, fan-out, and isolating slow consumers",
+      "读取不会删除消息：分区追加日志仅记录消费者偏移量（类似 LSN），支持非破坏性重放、多订阅扇出，且慢消费者不会拖慢其他消费者",
+      "Log-based brokers delete every message immediately upon delivery so no disk storage is ever needed",
+      "基于日志的代理在投递后立刻删除每条消息，因此完全不需要磁盘存储",
+      "Spot on! Because consumers only track an integer offset per partition, adding a new consumer or replaying yesterday's events after a bug fix is cheap and safe.",
+      "判断正确！每个消费者组只需记录一个整数偏移量，新增订阅者或修完 Bug 后重放历史事件都安全廉价，不会干扰现有消费者。",
+      "That describes traditional transient AMQP/JMS queues—log-based brokers persist messages in a circular disk buffer (or tiered object storage) specifically so consumers can replay them.",
+      "那恰恰是传统 AMQP/JMS 队列的做法；日志型代理特意用环形磁盘缓冲（或分级对象存储）持久化消息，以支持任意偏移量重放。"
+    ],
+    "cp12_redelivery_dlq": [
+      "In a traditional load-balanced message queue with multiple consumers (Fig. 12-2), what happens when Consumer 2 crashes on message m3 and the broker redelivers it—and how should poison-pill messages be handled?",
+      "在多消费者负载均衡的传统消息队列（图 12-2）中，消费者 2 处理消息 m3 崩溃导致代理重新投递会发生什么？面对反复崩溃的「毒丸消息」又该如何处理？",
+      "Load-balanced redelivery strictly preserves global FIFO order and never needs Dead Letter Queues",
+      "负载均衡重投会严格保持全局 FIFO 顺序，永远不需要死信队列（DLQ）",
+      "Redelivery can reorder messages (m4 processed before redelivered m3), and unprocessable poison-pill messages should be quarantined to a Dead Letter Queue (DLQ) after limited retries",
+      "重投会导致消息乱序（m4 可能先于重投的 m3 被处理）；反复导致崩溃的毒丸消息在有限重试后应隔离进死信队列（DLQ）避免阻塞后续消息",
+      "Careful! Figure 12-2 shows that redelivering m3 after m4 was already handed to Consumer 1 breaks causal ordering between related messages.",
+      "注意！图 12-2 正展示了这一经典陷阱：m4 已发给消费者 1，m3 崩溃后重投就会排在 m4 之后被处理，破坏因果顺序。",
+      "Exactly! Partitioning related messages to one consumer preserves per-key order, while a DLQ stops a single malformed poison-pill record from wedging the pipeline forever.",
+      "判断正确！按关键键路由到同一分区/消费者可保证键内有序，而 DLQ 能把畸形毒丸消息隔离出去，防止整条队列永久卡死。"
+    ],
+    "cp12_dual_write_outbox": [
+      "Why do application dual writes (writing to both PostgreSQL and Elasticsearch) cause silent data divergence (Fig. 12-4), and how does the CDC Outbox pattern (sidebar) solve schema coupling?",
+      "为什么应用层双写（同时写 PostgreSQL 和 Elasticsearch）会导致静默数据不一致（图 12-4）？CDC 发件箱（Outbox）侧栏模式又如何解决模式耦合？",
+      "Concurrent dual writes can arrive in opposite orders across stores (or suffer partial failures); writing public events to an Outbox table inside the same DB transaction lets CDC stream a stable contract without leaking internal tables",
+      "并发双写可能以相反顺序抵达两个库（或发生部分失败）；在同一数据库事务内把公开事件写入 Outbox 表，再由 CDC 流式抽取，既保证单一有序真相源又不暴露内部表结构",
+      "Application dual writes automatically form a globally linearizable transaction across heterogeneous databases",
+      "应用层双写会自动在异构数据库之间构成全局线性一致事务",
+      "Spot on! One database acts as the single leader ordering writes, and the transactional Outbox decouples internal database schema refactors from downstream CDC consumers.",
+      "判断正确！由单一数据库定序可彻底消除双写竞态，而同事务 Outbox 表让内部表结构重构不会破坏下游 CDC 消费者的契约。",
+      "Without a single leader or atomic commit protocol, two concurrent clients updating DB and search index easily interleave in opposite orders and diverge permanently.",
+      "缺乏单主定序或原子提交协议时，两个并发客户端对数据库与搜索索引的更新很容易交错乱序，造成永久数据漂移。"
+    ],
+    "cp12_cdc_vs_es_compact": [
+      "Why does log compaction work cleanly for CDC streams but NOT directly for high-level Event Sourcing logs?",
+      "为什么日志压缩（Log Compaction）天然适用于 CDC 变更流，却不能直接套用于高层事件溯源（Event Sourcing）日志？",
+      "Event Sourcing stores only the latest column snapshot per primary key, so earlier events are always redundant",
+      "事件溯源只存每个主键的最新列快照，因此早期事件永远多余",
+      "CDC records the full new state per key (so retaining only the latest value + tombstones suffices), whereas Event Sourcing logs domain intents (e.g., 'reserved seat') where later events do not override earlier ones—compaction requires periodic snapshots instead",
+      "CDC 每条记录包含该键的完整新状态（保留最新值与墓碑即可重建全貌），而事件溯源记录领域意图（如「预订座位」），后一条事件并不覆盖前一条，需靠定期快照来截断历史",
+      "That's backwards! CDC reflects mutable row-level state transitions; Event Sourcing captures immutable user-intent events that must be folded from the start (or from a snapshot).",
+      "正好说反了！CDC 反映行级状态快照；事件溯源记录不可变的业务意图事件，必须从头（或从快照）依次折叠计算当前状态。",
+      "Right on! Plus remember immutability's limitations: GDPR/right-to-be-forgotten deletion cannot simply append a tombstone—it requires techniques like Datomic excision, shunning, or crypto-shredding.",
+      "判断正确！同时别忘了不可变性的局限：面对 GDPR 等“被遗忘权”硬删除要求，不能只追加墓碑，还需借助裁剪（excision）或加密销毁（crypto-shredding）等手段。"
+    ],
+    "cp12_event_vs_proc_time": [
+      "When a stream processor restarts after a 1-minute outage and drains a backlog of events (Fig. 12-8), what goes wrong if you bucket requests by processing time instead of event time?",
+      "当流处理器宕机 1 分钟后重启并快速消费积压事件时（图 12-8），若按「处理时间」而非「事件时间」分桶统计，会出现什么问题？",
+      "Processing time produces a fake drop to zero during the outage followed by a giant phantom traffic spike during catch-up, whereas event time places every event in the window when it actually occurred",
+      "按处理时间会画出宕机期归零、恢复期暴涨的虚假流量尖峰；按事件时间则能把每条事件准确归入其真实发生的窗口",
+      "Processing time always matches mobile device clocks accurately even when users are offline on an airplane",
+      "即便用户手机处于飞行模式离线，处理时间也总能准确对齐事件发生的真实时刻",
+      "Exactly! Just like Star Wars release order vs episode chronology, conflating processing time with event time corrupts metrics whenever queues back up or devices go offline.",
+      "判断正确！就像《星球大战》的上映顺序与剧情时间线不同，一旦出现积压或离线设备，把处理时间当事件时间就会制造假尖峰并扭曲统计。",
+      "Processing time is simply the server's wall clock at the moment it processes the record—it has no idea when an offline airplane user actually clicked.",
+      "处理时间只是服务器处理消息那一刻的时钟，完全不知道离线用户在飞机上究竟是何时触发的事件。"
+    ],
+    "cp12_ivm_and_windows": [
+      "How does Incremental View Maintenance (IVM, e.g., Materialize / RisingWave / Feldera) improve on classic `REFRESH MATERIALIZED VIEW`, and what distinguishes hopping, sliding, and session windows?",
+      "增量视图维护（IVM，如 Materialize / RisingWave / Feldera）相比传统 `REFRESH MATERIALIZED VIEW` 好在哪里？跳跃（Hopping）、滑动（Sliding）与会话（Session）窗口又如何区分？",
+      "IVM recomputes the entire underlying table from scratch on every event, and all window types have fixed non-overlapping boundaries",
+      "IVM 每来一条事件就全表重算一遍底层数据，且所有窗口类型都具有固定互不重叠的边界",
+      "IVM updates only affected deltas incrementally as events arrive; hopping windows have fixed length & hop step, sliding windows span a fixed duration around events, and session windows group per-user activity until an inactivity gap",
+      "IVM 在事件到达时仅增量更新受影响的变更差值；跳跃窗口定长定步长重叠，滑动窗口按事件周边固定时长滚动，会话窗口则按用户不活跃间隔动态切分",
+      "Full recomputation from scratch is what traditional `REFRESH MATERIALIZED VIEW` does—IVM specifically avoids scanning unchanged rows by propagating small deltas.",
+      "全表从头重算是传统 `REFRESH MATERIALIZED VIEW` 的做法——IVM 的价值恰恰在于只传播微小增量、避免全量扫描。",
+      "Spot on! And remember DDIA's note on stream analytics: probabilistic sketches (Bloom filters, HyperLogLog) are optional memory optimizations—stream processing is NOT inherently approximate!",
+      "判断正确！同时牢记原书对流分析的澄清：布隆过滤器、HyperLogLog 等概率结构只是可选的内存优化，流处理本身并不天然意味着近似计算！"
+    ],
+    "cp12_stream_table_join": [
+      "In a stream–table join (enriching user activity events with user profiles), why does a stream processor maintain a local copy of the profile table fed by CDC instead of querying the remote user DB over RPC per event?",
+      "在流-表连接（用用户档案丰富用户活动事件流）中，为什么流处理器要把档案表通过 CDC 同步到本地状态存储，而不是每来一条事件就发 RPC 查远程用户库？",
+      "Per-event network RPCs are slow, fragile, and overload the production database, whereas a local hash/LSM copy fed by a CDC changelog enriches events at wire speed with zero external DB load",
+      "逐条发网络 RPC 延迟高、脆弱且会压垮线上用户库；而通过 CDC 变更日志维护的本地状态副本可以零外部数据库压力、高速就地完成丰富连接",
+      "Stream processors cannot open network connections and can only join static CSV files compiled into the binary",
+      "流处理器无法建立网络连接，只能连接编译进二进制里的静态 CSV 文件",
+      "Exactly! A stream–table join is effectively a stream–stream join where the table's changelog has an infinite window starting from the beginning of time.",
+      "判断正确！流-表连接本质上就是窗口延伸至时间起点的流-流连接（用 CDC 变更流不断更新本地只读副本）。",
+      "Stream processors certainly have network access—avoiding remote RPCs inside the hot loop is a deliberate throughput, tail-latency, and fault-isolation architecture choice.",
+      "流处理器当然有网络能力——不在热路径里发远程 RPC，是出于高吞吐、低尾延迟与故障隔离的刻意架构选择。"
+    ],
+    "cp12_scd_time_join": [
+      "Suppose an invoice stream joins with a tax-rate table whose rate changed mid-quarter (Slowly Changing Dimension). If you later reprocess the invoice stream, why is joining against the latest compacted tax table non-deterministic?",
+      "假设发票事件流需要连接一张季度中改过税率的表（缓慢变化维度 SCD）。若日后重放发票流，直接去连接最新压缩后的税率表为什么会导致结果非确定？",
+      "Because log compaction always preserves every historical tax rate forever in strict chronological order",
+      "因为日志压缩永远会按严格时间顺序永久保留历史上的每一版税率",
+      "The latest table overwrote the historical tax rate, so replaying old invoices applies today's rate; fixing this requires referencing a unique tax-rate version ID (which disables compaction) or embedding the rate in the invoice event",
+      "最新表已覆盖历史税率，重放旧发票会误用今天的税率；必须为每版税率赋予唯一版本 ID 引用（这会使该表无法压缩）或直接把当时税率反范式写入发票事件",
+      "Careful! Log compaction discards older values for the same key—that's precisely why joining by mutable region key loses the tax rate that applied when the sale occurred.",
+      "注意！日志压缩会丢弃同一键的旧值——正因如此，按可变地区键连接会丢失销售当时生效的历史税率。",
+      "Spot on! Versioning each Slowly Changing Dimension record makes the join deterministic across replays, at the cost of disabling log compaction for that dimension table.",
+      "判断正确！为缓慢变化维度的每次变更分配唯一版本 ID（或在源事件内嵌快照）即可让重放完全确定，代价是该维度表不能做日志压缩。"
+    ],
+    "cp12_checkpoint_side_effect": [
+      "Flink's barrier checkpoints and Spark's microbatches recover internal operator state cleanly on crash. Why do they NOT by themselves prevent duplicate external side effects (such as sending two emails or charging a card twice)?",
+      "Flink 的检查点屏障和 Spark 微批都能在崩溃后优雅恢复内部算子状态。为什么仅靠它们本身无法阻止重复的外部副作用（如发两封邮件或重复扣款）？",
+      "Checkpoints roll back internal state and replay messages since the last barrier, but already-emitted external API calls or emails cannot be rolled back by the stream processor alone",
+      "检查点只能回滚内部状态并从上次屏障重放消息，已经发往外部系统的邮件或扣款请求无法被流处理器单方面撤回",
+      "Flink barriers automatically reverse sent SMTP emails and recall bank transfers across the internet",
+      "Flink 屏障会自动撤回已发送的 SMTP 邮件并回滚跨银行转账",
+      "Exactly! Achieving effectively-once external effects requires either atomic commit within a closed ecosystem or idempotent sinks (e.g., deduplicating by partition + monotonic Kafka offset).",
+      "判断正确！要实现外部「等效精确一次」，要么在闭环系统内做原子提交，要么靠幂等外部汇（例如结合分区与单调递增 Kafka 偏移量去重）。",
+      "No stream engine can un-send an email! Once a side effect leaves the stream framework, you need idempotence or end-to-end deduplication.",
+      "任何流引擎都无法撤回已发出的邮件！一旦副作用离开流框架边界，就必须依靠幂等性或端到端去重。"
+    ],
+    "cp12_idempotent_offset": [
+      "How does attaching Kafka's monotonically increasing message offset (plus fencing against zombie tasks) make writing from a stream processor to an external key-value store idempotent?",
+      "为什么在把流处理结果写入外部键值存储时附带 Kafka 单调递增的消息偏移量（并防范僵尸任务），就能让写入具备幂等性？",
+      "Offsets encrypt every payload so network packets can never be dropped or retried",
+      "偏移量会加密每条负载，使网络数据包永远不会丢包或重试",
+      "The external store checks the stored offset and ignores any update with an older/equal offset, so replayed messages or fenced-off zombie nodes cannot overwrite newer state or double-apply changes",
+      "外部存储检查已记录的偏移量并忽略小于或等于它的更新，因此重放的消息或被隔离的僵尸节点既不会覆盖更新的状态，也不会重复累加变更",
+      "Offsets don't prevent retries—they make retries safe! Even if a crashed worker replays messages from the last checkpoint, the sink skips already-applied offsets.",
+      "偏移量并不会阻止重试，而是让重试变得安全！即使故障节点从上次检查点重放消息，外部汇也会跳过已应用过的偏移量。",
+      "Spot on! Deterministic replay + monotonic offset metadata + fencing against split-brain workers turns at-least-once delivery into clean effectively-once state updates.",
+      "判断正确！确定性重算 + 单调偏移量元数据 + 僵尸节点隔离，就能把至少一次投递稳健升级为等效精确一次状态更新。"
+    ]
+  },
+  "diagrams": {
+    "mProd": ["Producers", "事件生产者"],
+    "mBroker": ["Broker / Log Partitions", "代理 / 分区日志"],
+    "mCons": ["Consumers & Offsets", "多消费者与偏移量"],
+    "cDb": ["Primary DB + Outbox", "主库 + Outbox 表"],
+    "cCdc": ["CDC / Compaction", "CDC 与日志压缩"],
+    "cViews": ["Search / Cache Views", "搜索 / 缓存派生视图"],
+    "tDev": ["Offline Devices (3 TS)", "离线终端（三时间戳）"],
+    "tWin": ["Event-Time Windows", "事件时间窗口与迟到"],
+    "tIvm": ["IVM Materialized View", "IVM 增量物化视图"],
+    "jEvt": ["Invoice / Click Stream", "发票 / 点击事件流"],
+    "jTbl": ["Local CDC Table (SCD)", "本地 CDC 版本化表"],
+    "jOut": ["Deterministic Output", "确定性连接输出"],
+    "fOp": ["Stateful Operator + Log", "有状态算子 + 状态日志"],
+    "fChk": ["Barriers / Atomic Tx", "检查点屏障 / 流内事务"],
+    "fSink": ["Idempotent Offset Sink", "偏移量幂等外部汇"]
+  },
+  "missions": {
+    "messaging_logs": {
+      "title": ["Mission 1 · Messaging Systems & Log-Based Brokers", "任务 1 · 消息系统与基于日志的消息代理"],
+      "source": ["Chapter 12 / Messaging & Log-Based Brokers", "第 12 章 / 消息系统与日志型消息代理"],
+      "brief": [
+        "Orders and clicks stream nonstop to analytics, fraud, and search consumers. One analytics consumer goes offline for 4 hours while a poison-pill event hits the queue. Choose a broker architecture that preserves per-key order, replays cleanly, and isolates slow consumers.",
+        "订单与点击事件持续涌向分析、风控和搜索三个下游。此时分析服务离线 4 小时，同时队列里出现了一条毒丸消息。请选择合适的消息底座，保证键内有序、可重放且慢消费者不拖垮他人。"
+      ],
+      "targets": [
+        "Target · Offline replay ON, 0 reordered/lost messages, Replayable partitioned log YES, Slow consumer isolated YES",
+        "目标 · 开启离线重放负载、乱序/丢消息 = 0、支持分区日志重放、慢消费者互不干扰"
+      ],
+      "assumptions": [
+        "Simulated multi-consumer burst: direct UDP/webhooks lose 42 events while consumer is offline; load-balanced AMQP deletes acked events and reorders 11 on crash redelivery (Fig. 12-2); partitioned log broker (Kafka/Kinesis) + consumer offsets + DLQ achieves 0 loss/reordering and clean replay.",
+        "模拟多消费者突发：直连 UDP/Webhook 在消费者离线时丢失 42 条；传统 AMQP 负载均衡重投造成 11 条乱序且阅后即焚（图 12-2）；分区日志代理 + 消费者偏移量 + 死信队列（DLQ）实现零丢失零乱序且支持重放。"
+      ],
+      "metrics": {
+        "lost": ["Lost / reordered", "丢失 / 乱序事件"],
+        "replay": ["Partitioned replay", "分区日志重放"],
+        "iso": ["Slow consumer isolated", "慢消费者隔离"]
+      },
+      "controls": {
+        "mode": ["Stream transport & broker", "事件传输与代理架构"],
+        "mode_direct_udp_webhooks": ["Direct messaging (UDP multicast / webhooks)", "生产者直连消费者（UDP / Webhook）"],
+        "mode_direct_udp_webhooks_info": ["No broker buffer: offline consumers silently drop messages", "缺少代理缓冲：消费者一离线就丢消息"],
+        "mode_amqp_load_balanced": ["Traditional AMQP/JMS load-balanced queue", "传统 AMQP/JMS 负载均衡队列"],
+        "mode_amqp_load_balanced_info": ["Deletes acked messages; crash redelivery reorders events (Fig. 12-2)", "确认即删除无法重放；崩溃重投破坏顺序（图 12-2）"],
+        "mode_partitioned_log_broker": ["Log-based broker (Kafka / Kinesis / tiered object log)", "基于日志的消息代理（Kafka / Kinesis / 分级对象日志）"],
+        "mode_partitioned_log_broker_info": ["Append-only partitions on circular disk; non-destructive fan-out & replay", "分区追加写环形缓冲；非破坏性多消费与历史重放"],
+        "dlq": ["Track per-partition consumer offsets (LSN) & route poison pills to a Dead Letter Queue (DLQ)", "按分区追踪消费者偏移量（LSN），并将毒丸消息隔离进死信队列（DLQ）"],
+        "offline": ["Simulate 4-hour offline consumer + poison-pill burst", "开启消费者离线 4 小时与毒丸消息突发"]
+      },
+      "advice": {
+        "enableOffline": ["Enable the offline-consumer + poison-pill scenario to verify durability.", "请开启消费者离线与毒丸突发场景以检验可靠性。"],
+        "directLoss": ["Direct messaging drops 42 events while the analytics consumer is offline. Switch to a log-based broker.", "直连模式在消费者离线时丢失了 42 条消息，请改用基于日志的消息代理。"],
+        "amqpReorder": ["Traditional load-balanced queues delete acked messages and reorder redeliveries (Fig. 12-2). Switch to a partitioned log broker.", "传统负载均衡队列会阅后即焚并在重投时乱序（图 12-2），请改用分区日志代理。"],
+        "needDlq": ["Track consumer offsets per partition and quarantine poison pills to a DLQ so slow/stuck consumers never block others.", "请开启分区偏移量追踪与 DLQ 死信隔离，避免毒丸消息或慢消费者卡死整个管道。"]
+      }
+    },
+    "cdc_immutability": {
+      "title": ["Mission 2 · CDC, Outbox & Immutable Event Sourcing", "任务 2 · 变更数据捕获（CDC）、发件箱与不可变事件"],
+      "source": ["Chapter 12 / Databases, CDC & Immutability", "第 12 章 / 数据库与流、CDC 与不可变性"],
+      "brief": [
+        "Keep PostgreSQL, Elasticsearch, and Redis in sync under concurrent updates without dual-write race conditions (Fig. 12-4) or leaking internal DB table schemas to downstream teams.",
+        "在高并发更新下保持 PostgreSQL、Elasticsearch 与 Redis 同步，彻底消除双写竞态（图 12-4），同时防止内部数据库表结构变更破坏下游服务。"
+      ],
+      "targets": [
+        "Target · Concurrent updates ON, 0 divergent keys, Outbox schema decoupling YES, Snapshot + immutable views YES",
+        "目标 · 开启并发更新、数据漂移键 = 0、Outbox 解耦模式、支持初始快照与多视图派生"
+      ],
+      "assumptions": [
+        "Simulated concurrent updates: application dual writes diverge 18 keys (Fig. 12-4); naive log polling without initial snapshot misses 9 keys; CDC + transactional Outbox + consistent snapshot + log compaction / immutable views hits 0 divergence.",
+        "模拟并发更新：应用双写造成 18 个键永久漂移（图 12-4）；无初始快照轮询遗漏 9 个键；CDC + 同事务 Outbox 发件箱 + 一致性初始快照 + 日志压缩/多视图派生实现零漂移。"
+      ],
+      "metrics": {
+        "div": ["Divergent keys", "主从漂移键数"],
+        "outbox": ["Outbox decoupled", "Outbox 模式解耦"],
+        "views": ["Snapshot & multi-views", "快照与多视图派生"]
+      },
+      "controls": {
+        "mode": ["Cross-system synchronization strategy", "跨系统数据同步策略"],
+        "mode_app_dual_writes": ["Application dual writes (DB + Search + Cache)", "应用层直接双写（数据库 + 搜索 + 缓存）"],
+        "mode_app_dual_writes_info": ["Race conditions & partial failures leave systems permanently out of sync", "并发乱序与部分失败导致各库永久不一致（图 12-4）"],
+        "mode_polling_no_snapshot": ["Tail WAL / triggers without initial snapshot or contract", "裸抓 WAL / 触发器但无初始快照与契约隔离"],
+        "mode_polling_no_snapshot_info": ["Misses pre-existing rows & breaks consumers on internal schema migrations", "遗漏历史数据，且内部改表结构直接打崩下游"],
+        "mode_cdc_outbox_compacted": ["CDC + Transactional Outbox + Log Compaction (Debezium / Change Stream)", "CDC + 同事务 Outbox 表 + 日志压缩（Debezium / 变更流）"],
+        "mode_cdc_outbox_compacted_info": ["Single DB leader orders writes; Outbox publishes stable domain events", "单主库定序消除竞态，Outbox 发布稳定领域契约"],
+        "snap": ["Bootstrap with consistent initial snapshot (DBLog) & derive multiple views from immutable log", "用一致性初始快照（如 DBLog）冷启动，并从不可变事件日志派生多个读视图"],
+        "race": ["Enable high-concurrency multi-client updates", "开启多客户端高并发交错更新"]
+      },
+      "advice": {
+        "enableRace": ["Enable concurrent updates to expose dual-write race conditions.", "请开启并发更新以暴露双写竞态问题。"],
+        "dualBad": ["Dual writes caused 18 permanently divergent keys (Fig. 12-4). Switch to CDC + Transactional Outbox.", "应用双写造成了 18 个键永久不一致（图 12-4），请改用 CDC + 同事务 Outbox。"],
+        "pollMiss": ["Tailing raw tables without snapshots/Outbox misses history and couples schemas. Upgrade to CDC + Outbox + compaction.", "裸抓内部表既漏历史又耦合表结构，请升级为 CDC + Outbox + 日志压缩。"],
+        "needSnap": ["Enable consistent initial snapshots and immutable multi-view derivation so new consumers bootstrap cleanly.", "请开启一致性初始快照与多视图派生，让新接入的搜索/缓存视图完整冷启动。"]
+      }
+    },
+    "stream_uses_time": {
+      "title": ["Mission 3 · Stream Uses, IVM & Event-Time Windows", "任务 3 · 流处理用途、增量视图维护与事件时间"],
+      "source": ["Chapter 12 / Uses of Streams, IVM & Time", "第 12 章 / 流处理用途、IVM 与时间推理"],
+      "brief": [
+        "Maintain live materialized dashboards and CEP fraud alerts across mobile users who briefly go offline and reconnect during a 1-minute consumer restart (Fig. 12-8). Avoid phantom traffic spikes and full-table refreshes.",
+        "面向偶发离线的移动端用户维护实时物化视图看板与 CEP 风控告警，同时经历流处理器 1 分钟宕机重启（图 12-8）。请避免虚假流量尖峰与全表重算。"
+      ],
+      "targets": [
+        "Target · Backlog & offline devices ON, 0% phantom spike, IVM delta maintenance YES, Straggler correction YES",
+        "目标 · 开启积压与离线终端、虚假尖峰 = 0%、IVM 增量维护、迟到事件准确修正"
+      ],
+      "assumptions": [
+        "Simulated restart + skewed mobile clocks: processing time + full refresh causes a 240% phantom spike (Fig. 12-8); event time dropping stragglers still skews metrics by 28% without 3-timestamp clock correction; event time + IVM + straggler retractions + 3-timestamp offset hits 0% distortion.",
+        "模拟重启积压与时钟偏移：处理时间 + 全表刷新制造 240% 虚假尖峰（图 12-8）；直接丢弃迟到事件且不校正终端时钟仍有 28% 偏差；事件时间 + IVM 增量视图 + 迟到修正 + 三时间戳校正实现零失真。"
+      ],
+      "metrics": {
+        "spike": ["Phantom metric spike", "虚假尖峰失真"],
+        "ivm": ["IVM delta updates", "IVM 增量更新"],
+        "strag": ["Straggler & clock accuracy", "迟到与时钟准确"]
+      },
+      "controls": {
+        "mode": ["Windowing & view maintenance strategy", "时间窗口与视图维护策略"],
+        "mode_processing_time_full_refresh": ["Processing-time windows + periodic `REFRESH MATERIALIZED VIEW`", "处理时间窗口 + 定时全表 `REFRESH MATERIALIZED VIEW`"],
+        "mode_processing_time_full_refresh_info": ["Creates fake spikes on backlog catch-up & scans entire table repeatedly", "积压追赶时制造假尖峰，全表重算开销大"],
+        "mode_event_time_drop_stragglers": ["Event-time windows, silently drop all stragglers", "事件时间窗口，但静默丢弃所有迟到事件"],
+        "mode_event_time_drop_stragglers_info": ["Avoids restart spikes, but loses offline mobile activity without retractions", "避免了重启假尖峰，却丢失离线用户的迟到统计"],
+        "mode_event_time_ivm_retract": ["Event-time windows (tumbling/session) + IVM deltas + straggler corrections", "事件时间窗口（滚动/会话）+ IVM 增量维护 + 迟到事件修正"],
+        "mode_event_time_ivm_retract_info": ["Updates only changed deltas incrementally & emits clean window corrections", "仅增量传播变更差值，并对迟到事件发布准确修正"],
+        "threeTs": ["Record 3 timestamps (event_dev, send_dev, recv_srv) to estimate & subtract device clock offset", "记录三时间戳（设备事件时间、设备发送时间、服务端接收时间）估算并扣除终端时钟偏移"],
+        "backlog": ["Simulate 1-minute restart backlog + offline mobile users", "开启 1 分钟重启积压与离线移动设备场景"]
+      },
+      "advice": {
+        "enableBacklog": ["Enable the restart backlog & offline-device scenario to test event time.", "请开启重启积压与离线终端场景以检验事件时间语义。"],
+        "procSpike": ["Processing time created a 240% phantom spike during catch-up (Fig. 12-8)! Switch to event-time windows + IVM.", "处理时间在追赶积压时制造了 240% 虚假尖峰（图 12-8）！请改用事件时间窗口 + IVM。"],
+        "dropLoss": ["Silently dropping stragglers loses late offline events and skips IVM. Switch to IVM + straggler corrections.", "直接丢弃迟到事件会损失离线用户数据，请切换为 IVM 增量视图 + 迟到修正。"],
+        "needThreeTs": ["Skewed phone clocks still distort event times by 28%. Enable 3-timestamp clock-offset estimation.", "手机本地时钟不准仍会造成 28% 窗口偏差，请启用三时间戳时钟偏移估算。"]
+      }
+    },
+    "stream_joins": {
+      "title": ["Mission 4 · Stream Joins & Time-Dependent Dimensions", "任务 4 · 流连接与缓慢变化维度（SCD）"],
+      "source": ["Chapter 12 / Stream Joins & Time Dependence", "第 12 章 / 流连接与连接的时间依赖性"],
+      "brief": [
+        "Enrich high-rate invoice events with tax rates, join search+click windows, and maintain `posts ⋈ follows` views—while ensuring replaying last month's invoices reproduces the exact tax rate valid at the time of each sale.",
+        "用税率表丰富高吞吐发票事件流、做搜索-点击窗口连接并维护 `posts ⋈ follows` 物化视图；同时保证重放上月发票时，每张发票严格复现销售当时生效的历史税率。"
+      ],
+      "targets": [
+        "Target · Mid-quarter tax change ON, Throughput ≥ 80k/s, Local CDC enrichment YES, Deterministic replay YES",
+        "目标 · 开启季度中税率变更、吞吐 ≥ 80k/s、本地 CDC 丰富连接、重放结果完全确定"
+      ],
+      "assumptions": [
+        "Simulated invoice enrichment: remote RPC per event crawls at 3k/s; local CDC table overwritten in-place hits 82k/s but replaying old invoices applies the wrong new tax rate; local CDC table with versioned SCD tax-rate IDs + window state hits 96k/s and replays deterministically.",
+        "模拟发票丰富流：逐条发远程 RPC 吞吐仅 3k/s；本地覆盖式 CDC 表虽达 82k/s，但重放旧发票会误套新税率；本地 CDC 表结合版本化 SCD 税率 ID 与窗口状态达到 96k/s 且重放完全确定。"
+      ],
+      "metrics": {
+        "tput": ["Join throughput", "连接处理吞吐"],
+        "local": ["Local CDC state", "本地 CDC 状态"],
+        "det": ["Deterministic tax replay", "重放税率确定性"]
+      },
+      "controls": {
+        "mode": ["Stream–table join & dimension strategy", "流-表连接与维度状态策略"],
+        "mode_remote_rpc_enrichment": ["Query remote tax DB over network RPC per invoice", "每条发票发网络 RPC 查远程税率库"],
+        "mode_remote_rpc_enrichment_info": ["3k/s bottleneck, high tail latency & crushes production tax DB", "吞吐仅 3k/s、尾延迟高且压垮线上数据库"],
+        "mode_latest_table_overwrite": ["Local CDC table overwritten with latest tax rate (compacted)", "本地 CDC 表原地覆盖最新税率（开启日志压缩）"],
+        "mode_latest_table_overwrite_info": ["Fast 82k/s, but replaying historical invoices uses wrong current tax rate", "速度快（82k/s），但重放历史发票会误用今天的新税率"],
+        "mode_local_cdc_table_versioned": ["Local CDC table with versioned SCD IDs + stateful window/table-table joins", "本地 CDC 版本化 SCD 表 + 有状态窗口与表-表增量连接"],
+        "mode_local_cdc_table_versioned_info": ["96k/s local lookup & immutable tax-rate versions make replays deterministic", "96k/s 就地查询，不可变税率版本保证历史重放分毫不差"],
+        "scd": ["Reference unique tax-rate version ID (disable compaction on SCD) & index stream-stream windows", "在发票事件引用唯一税率版本 ID（对该维度禁用压缩）并为窗口连接建立本地状态索引"],
+        "tax": ["Simulate mid-quarter tax-rate change + historical stream replay", "开启季度中税率变更并触发历史流重放审计"]
+      },
+      "advice": {
+        "enableTax": ["Enable the mid-quarter tax change + replay test to verify SCD determinism.", "请开启季度中税率变更与重放审计以检验时间依赖性。"],
+        "rpcSlow": ["Per-event remote RPCs crawl at 3k/s and overload the DB. Move the table into a local CDC-fed state store.", "逐条发远程 RPC 吞吐仅 3k/s 且压垮线上库，请改为本地 CDC 状态副本连接。"],
+        "overwriteWrong": ["Overwriting the latest tax rate breaks historical replay! Version each tax-rate change (SCD).", "原地覆盖最新税率会导致历史发票重放算错税额！请改为版本化 SCD 表。"],
+        "needScd": ["Enable versioned SCD IDs and local window indexing so replays stay 100% deterministic.", "请勾选唯一税率版本 ID 与窗口索引，确保重放与原计算完全一致。"]
+      }
+    },
+    "stream_faults": {
+      "title": ["Mission 5 · Fault Tolerance, Checkpoints & Idempotence", "任务 5 · 流容错、检查点屏障与幂等外部汇"],
+      "source": ["Chapter 12 / Fault Tolerance & Idempotence", "第 12 章 / 流处理容错、原子提交与幂等性"],
+      "brief": [
+        "A stateful payment-aggregation worker crashes mid-batch and restarts from its checkpoint while another zombie task lags behind. Guarantee zero duplicate charges or corrupted counters.",
+        "一个有状态支付聚合节点在中途崩溃并从检查点恢复，同时还有一个迟滞的僵尸任务仍在发包。请保证零重复外部扣款、状态无损重建。"
+      ],
+      "targets": [
+        "Target · Crash during replay ON, 0 duplicate side effects, Clean state rebuild YES, Effectively-once YES",
+        "目标 · 开启重放中崩溃、重复外部副作用 = 0、状态无损重建、达到等效精确一次"
+      ],
+      "assumptions": [
+        "Simulated crash + zombie worker: raw at-least-once leaks 14 duplicate external writes; Flink/Spark checkpoints alone protect internal state but still emit 6 duplicate external side effects; barrier checkpoints + internal atomic tx + offset-fenced idempotent sink + compacted state changelog hits 0 duplicates.",
+        "模拟重放崩溃与僵尸节点：裸至少一次产生 14 次重复外部写；仅靠检查点虽护住内部状态，但外部汇仍出现 6 次重复副作用；屏障检查点 + 流内原子事务 + 偏移量栅栏幂等汇 + 压缩状态日志实现零重复。"
+      ],
+      "metrics": {
+        "dup": ["Duplicate side effects", "重复外部副作用"],
+        "state": ["Durable state rebuild", "状态无损重建"],
+        "eonce": ["Effectively-once", "等效精确一次"]
+      },
+      "controls": {
+        "mode": ["Fault-tolerance & sink strategy", "容错与外部汇写入策略"],
+        "mode_at_least_once_raw_sink": ["At-least-once replay + non-idempotent external sink", "至少一次重放 + 非幂等外部汇"],
+        "mode_at_least_once_raw_sink_info": ["Every crash replays & double-applies external writes (14 duplicates)", "每次崩溃重放都导致外部重复写（14 次重复）"],
+        "mode_checkpoint_only_external": ["Microbatch / Flink barrier checkpoints only (no sink idempotence)", "仅用微批 / Flink 检查点屏障（外部汇未做幂等）"],
+        "mode_checkpoint_only_external_info": ["Internal state recovers, but already-sent external calls still duplicate (6x)", "内部状态能恢复，但已发出的外部调用仍重复 6 次"],
+        "mode_barrier_tx_idempotent_offset": ["Barrier checkpoints + Atomic tx + Idempotent offset-fenced sink", "检查点屏障 + 流内原子事务 + 单调偏移量栅栏幂等汇"],
+        "mode_barrier_tx_idempotent_offset_info": ["Sink rejects old/duplicate offsets & fences zombies: 0 duplicates", "外部汇按单调偏移量去重并拦截僵尸节点：零重复"],
+        "changelog": ["Persist operator state to durable checkpoints / compacted Kafka changelog topic for fast rebuild", "将算子本地状态持久化到检查点或 Kafka 压缩变更日志主题，实现快速无损重建"],
+        "crash": ["Inject worker crash + zombie node during checkpoint replay", "注入检查点重放期间的工作节点崩溃与僵尸发包"]
+      },
+      "advice": {
+        "enableCrash": ["Enable the crash + zombie scenario to test effectively-once recovery.", "请开启崩溃与僵尸场景以检验等效精确一次恢复能力。"],
+        "rawDup": ["Raw at-least-once replay caused 14 duplicate external side effects! Add checkpoints and idempotent offset sinks.", "裸至少一次重放引发了 14 次重复外部副作用！请升级为检查点 + 偏移量幂等汇。"],
+        "chkOnly": ["Checkpoints alone cannot roll back external side effects (6 duplicates). Add monotonic offset idempotence + fencing.", "仅靠检查点无法撤回外部副作用（仍有 6 次重复），请结合单调偏移量幂等与栅栏隔离。"],
+        "needChangelog": ["Persist operator state to durable checkpoints or a compacted changelog so failed nodes rebuild state cleanly.", "请开启持久化检查点或压缩状态变更日志，确保故障后有状态算子可快速无损重建。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Event Rapids Audit · Chapter 12 Synthesis", "流处理急滩联合评审 · 第 12 章综合演练"],
+      "source": ["Chapter 12 / Summary", "第 12 章 / 总结"],
+      "brief": [
+        "Run the Event Rapids Audit across all 5 streaming pillars—log brokers, CDC/immutability, event-time IVM, time-dependent joins, and effectively-once fault tolerance—under concurrent storms, offline clients, and crashes.",
+        "在并发更新、离线终端、税率变更与节点崩溃的综合压力下，对日志代理、CDC/不可变性、事件时间 IVM、流连接与等效精确一次容错 5 大支柱执行联合评审。"
+      ],
+      "run": ["Run Event Rapids Audit", "运行急滩联合评审"],
+      "complete": ["Certify Chapter 12", "通过评审并认证第 12 章"],
+      "needAll": ["Deploy all 5 Event Rapids missions first before certifying.", "请先完成并部署全部 5 项急滩任务，再进行最终认证。"],
+      "passedMsg": ["All 5 streaming pillars passed! Ready to certify Chapter 12.", "5 项流处理支柱全部通过！可以认证第 12 章。"],
+      "failedMsg": ["One or more deployed streaming pillars failed the stress audit—re-tune the red cards.", "部分已部署方案未通过综合压力检验，请回到标红标签页调整。"],
+      "certified": ["Chapter 12 mastered! All 38 Stream Processing topics are now certified.", "第 12 章已通关！《流处理》全部 38 个末级主题均已掌握。"]
+    }
+  }
+}
