@@ -1,0 +1,102 @@
+#+TITLE: 演化之城：活体架构生态纪（EvoCitadel: Living Architecture）｜《Building Evolutionary Architectures (2nd Ed.)》游戏设计
+#+DATE: 2026-12-21
+
+* 问题
+将 Neal Ford、Rebecca Parsons、Patrick Kua 与 Pramod Sadalage 所著《Building Evolutionary Architectures（第 2 版）》的全部实质内容，转化为一款由浅入深、强交互因果反馈、支持 2D 与 3D 双视图自由切换的浏览器拓扑沙盒与世代演化模拟游戏。玩家从一座单细胞单体堡垒起步，亲手铺设适应度哨兵（Fitness Functions）、拆分独立架构量子（Architectural Quanta）、实施数据库双根蜕壳迁移（Expand/Contract）、扫除技术与治理反模式，并通过逆康威定律重组跨职能守护小队，逐步将系统演化为可永续演进的企业级“活体生态城（Bio-Citadel）”，切身理解“受引导的增量多维演化（Guided, Incremental Change Across Multiple Dimensions）”的适用边界、多维权衡与长期代价。
+
+* 约束
+- 100% 覆盖原书实质内容（已只读核查 =/Users/kangtu/Download/books/Building Evolutionary Architectures, 2nd E - Neal Ford.md=，共 15,720 行 / 约 792 KB）：
+  - 覆盖 Foreword（第 1/2 版）、Preface、全部 3 篇 9 章（Part I Mechanics Ch1–4、Part II Structure Ch5–6、Part III Impact Ch7–9）；
+  - 覆盖正文 184 个各级实质小节（51 个一级小节、97 个二级小节、36 个三级小节；按章分布 Ch1=9、Ch2=13、Ch3=5、Ch4=30、Ch5=23、Ch6=16、Ch7=29、Ch8=15、Ch9=44）；
+  - 覆盖全部 20 个独立 Case Studies、20 个 Sidebars、108 张编号插图（=Figure 1-1= 至 =Figure 9-14=；按章分布 Ch1=3、Ch2=5、Ch3=11、Ch4=26、Ch5=22、Ch6=13、Ch7=12、Ch8=2、Ch9=14）以及贯穿全书（提及 146 次）的 PenultimateWidgets 示范公司故事线。
+- 纯前端静态构建与离线部署：沿用仓库 =TypeScript + esbuild= 构建链，源码置于 =evo_citadel/=，编译产物输出至 =docs/evo_citadel/=（配套 npm 脚本 =typecheck:evo_citadel=、=build:evo_citadel=、=test:evo_citadel=），支持 GitHub Pages、Service Worker 离线缓存与 IndexedDB 本地存档（含 JSON 导入/导出）。
+- 版权与本地伴读边界：公开静态产物仅包含原创改编文本与 108 张原创重绘的生态城交互图解，绝不随站点分发受版权保护的原书长段落或原始插图；因本地当前仅有 =.md= 文件（无 =.epub= 与 =Images/= 目录），提供可选的本地 IndexedDB =.md= 原书伴读仓，供玩家在本机挂载原书 =.md= 实现关卡与原文段落一键对照。
+- 完整中英双语一键切换：默认简体中文，关键架构术语中英并列（如“适应度函数 Fitness Function”“架构量子 Architectural Quantum”“同生性 Connascence”“逆康威运动 Inverse Conway Maneuver”）；ArchUnit 规则、契约 Schema、度量表达式与追踪日志保留地道英文。
+- 音画与体验底线（全面超越 =ddia_game=）：禁止纯文字二选一占位关、禁止静态网页下拉表单实验台、禁止粗糙纯色几何块、禁止单振荡器刺耳蜂鸣与浏览器机械 =speechSynthesis= TTS。
+- 非目标（Non-goals）：游戏运行期不连接外部后端或付费 LLM API（全部拓扑、耦合、迁移与组织演化由离线确定性离散事件引擎驱动，保证零延迟与测试可重现）；本设计阶段不编写业务代码、不修改 =package.json= 或仓库构建状态。
+
+* 决策
+** 核心比喻：活体生态城（Living Bio-Citadel）
+原书第 2 章（约第 2130 行）明确指出：演化架构并非等待百万年的“盲目随机生物自然突变”，而是通过适应度函数施加约束的“定向人工选育（Guided Evolution）”。本作将书名双重核心词——Evolutionary（生物选育）与 Architecture（建筑结构）——合二为一，打造深海发光生物建筑学风格的 PenultimateWidgets 活体生态城：
+- 软件系统 = 活体珊瑚与发光菌丝构筑的生态城（由单细胞巨型堡垒逐步演化为独立浮岛群落）。
+- 适应度函数（Fitness Functions） = 基因剪枝筛、免疫哨塔与风洞选择压（完整映射原子/整体、触发/持续/定时、静态/动态、自动/手动、主动/涌现与领域特定七大维度）。
+- 同生性与耦合度量（Connascence & Ca/Ce） = 菌丝连线粗细、依赖方向锁与主序列承重平衡图（痛苦区 vs 无用区）。
+- 架构量子（Architectural Quanta） = 独立可部署与独立繁殖的浮岛生态舱（连体共生 = 单体/共享数据库；异步花粉通道 = 事件驱动解耦；玻璃护壳与光桥 = Sidecar 与 Service Mesh；独立营养港 = Data Mesh 数据产品量子）。
+- 演化式数据（Expand/Contract） = 地下根系双根蜕壳过渡（旧根与新根共存迁移，零停机剥离共享数据库根系）。
+- 架构反模式（Ch8） = 生态病灶与退化瘟疫（Vendor King = 单一寄主病；Big Ball of Mud = 癌变黏菌团；Last 10% Trap = 基因锁死；Inappropriate Governance = 窒息硬壳；Leaky Abstractions = 漏水外壳；Resume-Driven Development = 炫技杂草）。
+- 康威定律（Ch9） = 城区守护小队边界环（按职能孤岛划圈会在演化中自动催生跨区强耦合菌丝，按业务能力编组跨职能小队并控制认知负荷则促成量子解耦——即逆康威运动）。
+
+** 统一三拍式关卡闭环与六维适应度权衡
+以统一数据驱动引擎承载全部 9 章 22 关（彻底杜绝 Ch8–9 退化为文字问答或对话树）：
+1. 第一拍「病灶直击（Crisis Inspection）」：原书 20 个 Case Studies 具象为生态城实时异象（如评分服务改版引爆依赖环、共享根系锁死发布、每日 60 次分裂中突发零日漏洞），玩家直接在 2D 或 3D 城邦上点击闪烁病灶定位受损维度。
+2. 第二拍「可视化工程改造（Hands-on Engineering）」：
+   - Part I（Ch1–4 力学与治理）：在部署流水线导流渠插拔各类适应度哨兵；积木拼装 ArchUnit 五类规则（包/类/继承/注解/层级）；通过抽离抽象接口把城区移出主序列“痛苦区/无用区”；设定金丝雀分流与混沌探针。
+   - Part II（Ch5–6 结构与数据）：亲手切割连体珊瑚为独立架构量子并观察静态/动态同生性降级；在同步呼吸管与异步花粉通道间权衡动态耦合（通信/一致性/协调）与契约光谱；分三步操作地下双根蜕壳（Expand -> Migrate -> Contract）零停机解耦共享数据库；加装 Sidecar 护壳、Service Mesh 与 Data Mesh 营养港。
+   - Part III（Ch7–9 迁移、反模式与组织）：架设防腐层屏障（ACL）与可弃架构试验岛；诊断并摘除 Ch8 全部技术、治理与商业病灶；在城区上直接拖拽重划团队边界环亲眼验证康威定律与逆康威运动，同时在 CFO 面板切换项目制与产品制生态保育预算。
+3. 第三拍「推进世代与反事实回放（Simulate Era & Counterfactual Replay）」：放出“常规业务演进 + 突发灾难波（需求突变、流量 10×、依赖停更、60 次/天部署洪流、零日漏洞）”，实时播放生命脉冲、红绿免疫激光与腐化蔓延动画，呈现改造前后反事实雷达图，满意后正式部署回主城。
+
+系统级多维适应度（System-Wide Fitness Function）与跨章技术债：
+- 主城持续维护 6 个相互牵制的核心维度：① 可演化性（Evolvability / 低耦合度）、② 发布速度（Cycle Time）、③ 韧性与可用性（Resiliency）、④ 性能吞吐（Performance）、⑤ 安全与合规（Security & Legality）、⑥ 组织心智与预算（Cognitive Load & Budget）。
+- 跨章真实反噬但绝不死档：前期若走捷径（保留共享数据库根系、省略防腐层、加装窒息式人工审批门），短期能省预算过关，但会在后续高阶时代爆发真实连锁腐化；玩家可随时返回主城执行无痛重构返修（Refactor & Re-Simulate）消除旧债。
+- 双轨进度计量：分离“时代主线通关”与“全书 100% 知识掌握度（Mastery）”，另设全解锁大师自由沙盒（Master Sandbox）供随时自由搭建验证。
+
+** 2D 与 3D 双视图全交互架构及模块划分
+- 引擎与视图解耦：纯 TypeScript 确定性核心 =engine/=（零 DOM/WebGL 依赖）持续产出统一场景快照 =CitadelRenderState=，通过插件式 =RendererAdapter= 同步驱动两个全功能视图：
+  - 3D 立体视图（=render3d.ts=，Three.js，默认启动并永久记忆偏好）：构建垂直三层纵深生态城——空中治理环（适应度哨塔、部署流水线导流渠、金丝雀与混沌猴探针）、中层浮岛城区（架构量子浮岛、Sidecar 外壳、Service Mesh 光桥、团队工会光环）、地下根系层（共享数据库纠缠根系、Expand/Contract 双根蜕壳、Data Mesh 营养港）；采用精致模块化生态建筑、程序纹理 PBR 材质、柔和 Bloom 泛光、大气纵深与射线点选编辑。
+  - 2D 战术视图（=render2d.ts=，PixiJS 8）：同源手绘发光生物建筑俯视蓝图，适合高密度依赖剪枝、同生性检查与低配设备运行；WebGL 不可用时自动平滑回退 2D。
+  - 热切换与共用精密面板：点击顶部 =2D / 3D= 按钮或按快捷键 =V= 随时秒切，当前选中节点、编辑状态与演化播放帧零丢失；高密度工程面板（DSM 依赖矩阵、Ca/Ce 主序列区、ArchUnit 积木编辑器、六维雷达图与 108 张交互重绘原书图解）由统一叠加式 SVG/HTML 界面承载。
+- 音频体验：=audio/= 提供多层 Web Audio 动态生态音景（温润马林巴/弦乐氛围随城邦健康度动态变调）与分层拟音（菌丝生长、基因剪枝、免疫射线共鸣、双根蜕壳水声、腐化低频警报），内置配乐/音效独立音量与静音开关。
+- 源码目录分层（=evo_citadel/ts/=）：
+  - =engine/=：纯 TS 确定性离散事件模拟、依赖图/同生性/量子/Ca-Ce 计算、世代压力波、康威定律团队耦合与跨章债务引擎；
+  - =render/=：=adapter.ts=、=render2d.ts=（PixiJS 8）、=render3d.ts=（Three.js 三层生态城与 PBR 材质/特效）；
+  - =audio/=：多层 Web Audio 动态音景与拟音合成器；
+  - =ui/=：SVG 精密分析面板、渐进解锁 HUD、=catalog.json= 双向覆盖追踪器与大师沙盒控制器；
+  - =content/=：5 时代 22 关双语数据、20 个 Case Studies 脚本与 108 张交互图解定义；
+  - =reader/=：IndexedDB 本地存档导入导出与可选本地 =.md= 原书伴读解析挂载器。
+
+** 五时代 22 关全书 100% 递进映射（Easy -> Hard）
+采用硬件式渐进界面解锁（第 1 关仅呈现 1 座单体堡垒、1 个外部变更波与 1 道适应度门禁，30 秒零压迫上手），底层由 =catalog.json= 建立“五时代 22 关 <-> 原书 9 章 184 实质小节 / 20 个 Case Studies / 20 个 Sidebars / 108 张重绘插图”的双向直达追踪：
+
+| 时代 | 难度与解锁形态 | 原书章节与图数 | 关卡拆分、核心工程机制与 20 个 Case Studies 全映射 |
+|------+----------------+----------------+----------------------------------------------------|
+| 一、萌芽与选育 | 入门｜单细胞堡垒 | Ch1–Ch2（3 关，8 图） | S01：生态剧变与架构退化（Guided/Incremental/Multi-Dimensional，Fig 1-1~1-3）；S02：适应度函数分类矩阵与循环依赖拦截（Fig 2-1~2-3）；S03：触发/持续/定时节奏与系统级多维权衡（Case Study: Triggered or Continuous?，Fig 2-4~2-5） |
+| 二、增量脉动与自动治理 | 基础｜流水线与空中治理环 | Ch3–Ch4（6 关，37 图） | S04：零停机并行多版本演进与部署流水线扇出（Fig 3-1~3-6）；S05：账单服务治理与 API/CDC 消费者驱动契约（Case Studies: PenultimateWidgets' Invoicing Service, Validating API Consistency，Fig 3-7~3-11）；S06：Ca/Ce 传入传出耦合、DSM、主序列距离（痛苦区 vs 无用区）、导入方向与圈复杂度赶羊治理（Fig 4-1~4-8）；S07：OSS 开源合规、无障碍 A11y、ArchUnit 五类规则积木与 Linter（Fig 4-9~4-14）；S08：可用性探针、金丝雀压测、迁移研判、通信治理与 Correlation ID、DevOps（Case Studies: Availability, Load-Testing Along with Canary Releases, What to Port?, Choosing How to Implement，Fig 4-15~4-21）；S09：企业平台化、保真度函数、清单式治理与文档化（Case Study: Architectural Restructuring While Deploying 60 Times per Day，Fig 4-22~4-26） |
+| 三、量子拓扑与根系蜕壳 | 进阶｜浮岛量子与地下根系 | Ch5–Ch6（5 关，35 图） | S10：静态/动态同生性（强度/局部性/度）与限界上下文交汇（Fig 5-1）；S11：架构量子粒度、静态耦合（单体/微前端/共享库）、动态耦合三维（通信/一致性/协调）与契约光谱（Fig 5-2~5-13）；S12：微服务演进、有效复用（抽象+低易变性）、六边形/Sidecar/Service Mesh 与 Data Mesh 数据产品量子（Case Study: Microservices as an Evolutionary Architecture，Fig 5-14~5-22）；S13：演化式数据库设计、Expand/Contract 三阶段双根蜕壳、共享库三方案、2PC 与数据质量（Case Study: Evolving PenultimateWidgets' Routing，Fig 6-1~6-6）；S14：原生约束转适应度函数、事件数据复制与缓存、剥离触发器/存储过程、关系型转非关系型（Case Study: Evolving from Relational to Nonrelational，Fig 6-7~6-13） |
+| 四、演进准则与腐化扫雷 | 困难｜生态防线与除害 | Ch7–Ch8（4 关，14 图） | S15：五大演化原则（最后责任时刻/波斯特尔法则/可测试性/康威定律）、三步力学、绿地/存量/COTS、单体迁移与共享依赖拆分/复制（Fig 7-1~7-8）；S16：九大架构准则（去无谓差异/可逆决策/防腐层 ACL/可弃架构与 Twitter Fail Whale/外部变更隔离/库 vs 框架/内部版本化）与 FF 驱动架构（Case Study: Evolving PenultimateWidgets' Ratings，Fig 7-9~7-12）；S17：技术反模式扫雷——最后 10% 陷阱与低代码、复用陷阱、商王 Vendor King、漏水抽象、简历驱动开发 RDD（Case Study: Reuse at PenultimateWidgets，Fig 8-1~8-2）；S18：治理与商业陷阱——过度治理、发布缓慢、产品定制化、核心系统硬做报表、超长规划周期（Case Study: "Just Enough" Governance at PenultimateWidgets） |
+| 五、组织共生与终极试炼 | 精通 Boss｜全城组织共生 | Ch9（4 关，14 图） | S19：逆康威运动与团队拓扑——跨职能小队、按业务能力编组、平衡认知负荷、产品思维代项目思维、团队规模与耦合（Fig 9-1~9-4）；S20：实验文化、CFO 预算模型（Fig 9-5）与四类实验媒介实战（Case Studies: UDP communications, Security dependencies, Concurrency fitness function, Fidelity fitness function，Fig 9-6~9-10）；S21：企业级应急与边界雕刻——零日安全漏洞全城协同、从传统集成架构雕刻限界上下文、起步策略与企业落地（Case Studies: Zero-Day Security Vulnerability, Enterprise Architecture at PenultimateWidgets，Fig 9-11~9-14）；S22：终极 Boss 试炼——未来 AI 适应度函数与生成式测试 + “何时不该演化（Big Ball of Mud / 压倒性特性 / 战略可弃架构 / 短期关停）”六维终极风暴 |
+
+* 备选方案
+- 世界观比喻对比：
+  - 纯生物学定向演化保护区：贴合书名与育种比喻，但在呈现数据库迁移、API 契约与服务网格时结构直觉偏弱；
+  - 文化模因实验室（Meme Ecosystem）：非常契合 Ch8–9 组织文化与反模式讽刺，但映射 Ch4–6 耦合指标、Expand/Contract 与 Data Mesh 需要过多二次转译；
+  - 边飞边换引擎的机械浮空城：工程重构直觉极强，但与 Evolutionary / Fitness Function 词源联系弱，且与仓库 =agentic_foundry= 的蒸汽机械工坊气质重叠；
+  - 写实科技公司十年长跑：零转译成本，但容易沦为严肃仪表盘，缺少游戏幻想感与视觉吸引力。故选用融合生物学定向选育与建筑结构的“活体生态城”。
+- 玩法类型对比：
+  - 纯肉鸽卡牌构筑：难以精细展示依赖环、DSM 矩阵与 Expand/Contract 三阶段时序；
+  - 独立架构外科手术解谜：单关爽但缺少十年跨世代演化的连续历史感；
+  - 宏观城市经营 Tycoon：易偏向数值点选而弱化代码级治理实操；
+  - Ch8–9 改剧情对话树：会造成后两章互动感明显断层。故全 9 章统一采用“活体拓扑沙盒 + 世代压力演化 + 20 案例危机”。
+- 渲染视图对比：
+  - 仅 2D 视图：缺少空中治理/中层量子/地下根系的三层立体纵深震撼感；
+  - 仅 3D 视图：高密度依赖连线、DSM 矩阵与复杂剪枝操作不如 2D 俯视图直观清晰；
+  - 3D 仅观赏不可编辑：切入 3D 后无法动手会打断沉浸感。故采用单一确定性引擎驱动 2D 与 3D 双视图全交互热切换 + 共用 SVG 精密分析面板。
+
+* 验证
+** 设计阶段已核实的原始资料事实
+- 只读核查 =/Users/kangtu/Download/books/Building Evolutionary Architectures, 2nd E - Neal Ford.md=（15,720 行 / 791,771 字节）：精确统计 3 篇 9 章（Ch1 起于第 560 行、Ch9 止于第 13,341 行 Index 前）、184 个正文实质小节、20 个 Case Studies、20 个 Sidebars、108 张编号插图与 146 次 PenultimateWidgets 提及；核实本地无配套 =.epub= 与 =Images/= PNG 目录。
+- 只读核查仓库环境：=package.json= 已内置 =pixi.js ^8.24.0=、=three ^0.187.0=、=esbuild ^0.25.0=、=typescript ^5.8.0=；已对照 =ddia_game/=、=agentic_foundry/= 与 =van_helsing_game/= 的构建与测试惯例。当前处于纯设计阶段，未改动源码或执行测试。
+
+** 实现阶段验收标准
+- 全书 100% 覆盖自动化门禁（=node --test evo_citadel/engine.test.mjs=）：校验 =catalog.json= 完整映射 9 章、184 个实质小节、20 个 Case Studies、20 个 Sidebars 与 108 张重绘交互图解，断言零悬空引用、零纯文字二选一占位关。
+- 确定性引擎与核心演化机制测试：验证相同拓扑、配置与随机种子下事件帧重放 100% 一致；自动化复现并验证循环依赖检测、Ca/Ce 与主序列距离偏移、ArchUnit 规则拦截、静/动态同生性与量子拆分、Expand/Contract 三阶段零停机迁移、康威定律自动生耦合与逆康威解耦、六维适应度权衡与跨章技术债反噬。
+- 双视图与端到端质量门：=npm run typecheck:evo_citadel=、=npm run build:evo_citadel=（含 =--check= 产物一致校验）、=npm run test:evo_citadel= 全通过；验证 2D <-> 3D 热切换（按键 =V= 与顶栏按钮）选中态与模拟进度零丢失、WebGL 不可用自动回退 2D、中英双语切换、多层 Web Audio 独立音量与静音开关、本地 =.md= 伴读仓挂载及 IndexedDB 存档恢复。
+
+* 待定问题
+- 实现阶段里程碑切分（留待进入实现工作流前细化）：建议 M1 交付纯 TS 确定性核心、2D/3D 双视图热切换骨架、完整 =catalog.json= 双向追踪器与时代一（Ch1–2）全部可玩关卡，随后按时代二至时代五逐批交付并持续通过全量自动化回归。
+- 3D 资产与打包体积控制：默认采用模块化程序几何体与程序化 PBR 贴图（兼顾精致度与纯前端加载速度）；若后续引入外部 =.glb= 模型需同步评估静态资源体积与 Service Worker 缓存策略。
+- 本地无原图的前提假设：全部 108 张图解以原书 =.md= 中的图题、=alt= 语义描述及上下文正文为准进行原创活体生态城动态重绘；若后续补充本地 =.epub=，可将伴读仓平滑扩展以支持原图对照。
+
+* 原始来源
+- [[file:../.ai.code.files/task_20261221_building_evolutionary_architectures_neal_ford.org::*Design][原始任务需求（task_20261221_building_evolutionary_architectures_neal_ford.org 第 9–13 行）]]
+- [[file:/Users/kangtu/Download/books/Building Evolutionary Architectures, 2nd E - Neal Ford.md][Building Evolutionary Architectures, 2nd Edition - Neal Ford, Rebecca Parsons, Patrick Kua, Pramod Sadalage (Markdown)]]
+- 仓库架构与构建参照：[[file:../package.json][package.json]]、[[file:../ddia_game/DESIGN.org][ddia_game/DESIGN.org]]、[[file:../agentic_foundry/DESIGN.org][agentic_foundry/DESIGN.org]]、[[file:../van_helsing_game/ts/build.mjs][van_helsing_game/ts/build.mjs]]

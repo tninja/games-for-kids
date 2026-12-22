@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>演化之城：活体架构生态纪 · EvoCitadel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="evo-topbar" class="topbar"></header>
+  <nav id="evo-scenario-strip" class="scenario-strip" aria-label="Eras and Scenarios"></nav>
+  <section id="evo-beat-banner" class="beat-banner"></section>
+
+  <main class="workspace">
+    <section class="stage-col">
+      <div class="viewport-wrap">
+        <div id="citadel-viewport" class="citadel-viewport"></div>
+        <div id="viewport-hint" class="viewport-hint"></div>
+      </div>
+      <footer id="evo-dock" class="sim-dock"></footer>
+    </section>
+
+    <aside id="evo-cockpit" class="cockpit"></aside>
+  </main>
+
+  <div id="evo-modal" class="modal-overlay" role="dialog" aria-modal="true"></div>
+  <div id="evo-toast" class="toast" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
