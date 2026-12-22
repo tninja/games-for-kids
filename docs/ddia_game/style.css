@@ -1390,6 +1390,22 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 75%;
   top: 61%;
 }
+.ch11role-unix {
+  left: 24%;
+  top: 40%;
+}
+.ch11role-orch {
+  left: 52%;
+  top: 28%;
+}
+.ch11role-flow {
+  left: 75%;
+  top: 40%;
+}
+.ch11role-serve {
+  left: 38%;
+  top: 61%;
+}
 .guide-filters {
   margin: 10px 0 4px;
 }

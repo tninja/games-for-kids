@@ -2,8 +2,8 @@
   "tab": ["Review", "复习卡"],
   "title": ["Concept Review & Mistake Cards", "错题本与概念复习卡"],
   "subtitle": [
-    "Review every concept checkpoint across the Preface and Chapters 1–10. Mistakes made in workbenches are collected automatically—answer them right here to clear them from your mistake notebook.",
-    "集中复习序言与第 1 至第 10 章的全部概念核验题。平时在实验场答错的题会自动收进错题本，在这里重新答对即可移出错题本。"
+    "Review every concept checkpoint across the Preface and Chapters 1–11. Mistakes made in workbenches are collected automatically—answer them right here to clear them from your mistake notebook.",
+    "集中复习序言与第 1 至第 11 章的全部概念核验题。平时在实验场答错的题会自动收进错题本，在这里重新答对即可移出错题本。"
   ],
   "totalCards": ["Total cards", "总题库"],
   "masteredCards": ["Mastered", "已掌握"],

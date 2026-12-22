@@ -62,6 +62,7 @@ import {
   ch8DeployedCount,
   ch9DeployedCount,
   ch10DeployedCount,
+  ch11DeployedCount,
   chapterLearningStats,
   completeCh1Synthesis,
   deploy,
@@ -245,6 +246,24 @@ import {
   syncCh10FromWorld,
   type Ch10Role,
 } from "./ch10view";
+import { ch11MissionTopics, ch11Sidebars, ch11Summary, topicToCh11Tab, type Ch11Tab } from "./ch11";
+import {
+  batchHarborPins,
+  certifyCurrentCh11,
+  ch11AnchorForTab,
+  ch11RoleInfoHtml,
+  ch11Tab,
+  deployCurrentCh11,
+  handleCh11Input,
+  handleCh11Pick,
+  renderCh11WorkbenchHtml,
+  resetCh11History,
+  runCh11Simulation,
+  setCh11Role,
+  setCh11Tab,
+  syncCh11FromWorld,
+  type Ch11Role,
+} from "./ch11view";
 import {
   answerReviewCard,
   jumpToReviewCard,
@@ -268,6 +287,7 @@ import ch7Data from "../../docs/ddia_game/ch7.json";
 import ch8Data from "../../docs/ddia_game/ch8.json";
 import ch9Data from "../../docs/ddia_game/ch9.json";
 import ch10Data from "../../docs/ddia_game/ch10.json";
+import ch11Data from "../../docs/ddia_game/ch11.json";
 import decisions from "../../docs/ddia_game/decisions.json";
 import { stops, canServe, explanations } from "./lesson";
 import { openBook, bookCache } from "./reader";
@@ -349,7 +369,7 @@ const persist = () =>
   });
 
 function activePlayableIsland(): PlayableIsland {
-  return selected >= 1 && selected <= 10 ? (selected as PlayableIsland) : world.location;
+  return selected >= 1 && selected <= 11 ? (selected as PlayableIsland) : world.location;
 }
 
 function stats(island: PlayableIsland) {
@@ -375,7 +395,7 @@ function renderQuickJump() {
       const n = ch[0];
       const finished = isChapterFinished(world, n);
       const scouted = isIslandScouted(world, n);
-      const isPlayable = n <= 10;
+      const isPlayable = n <= 11;
       const prefix = finished ? "★" : scouted ? "✓" : "";
       const cls =
         "qj-btn" +
@@ -402,7 +422,8 @@ function navigation() {
     isDockedAt(world, 7) ||
     isDockedAt(world, 8) ||
     isDockedAt(world, 9) ||
-    isDockedAt(world, 10);
+    isDockedAt(world, 10) ||
+    isDockedAt(world, 11);
   el("tabs").innerHTML = (["map", "port", "lab", "book", "review"] as const)
     .map((v) => {
       const label =
@@ -673,6 +694,7 @@ function voyage() {
   const showCh8 = harbor ? harborIsland === 8 : selected === 8;
   const showCh9 = harbor ? harborIsland === 9 : selected === 9;
   const showCh10 = harbor ? harborIsland === 10 : selected === 10;
+  const showCh11 = harbor ? harborIsland === 11 : selected === 11;
   const bookOnly =
     !harbor &&
     !showCh1 &&
@@ -684,7 +706,8 @@ function voyage() {
     !showCh7 &&
     !showCh8 &&
     !showCh9 &&
-    !showCh10;
+    !showCh10 &&
+    !showCh11;
 
   if (showCh1) {
     const h = ch1Data.harbor;
@@ -935,10 +958,36 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("review", t("review"), "reference")
+          ? btn("isle-11", html(pair(ch11Data.harbor.sailTo11)), "reference")
           : btn("openCh10", html(pair(h.openWorkbench)), docked10 ? "" : "reference")
       }
       ${stats(10)}
+      <p class="fine">${t("clock")}</p>
+    </aside>`;
+  } else if (showCh11) {
+    const h = ch11Data.harbor;
+    const count = ch11DeployedCount(world);
+    const docked11 = isDockedAt(world, 11);
+    const primaryBtn = harbor
+      ? btn("openCh11", html(pair(h.openWorkbench)), "primary")
+      : docked11
+        ? btn("arrive-11", html(pair(h.enterHarbor)), "primary")
+        : btn("sail-11", html(pair(h.sailTo11)), "primary");
+    const doneBadge = world.ch11SynthesisPassed
+      ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
+      : "";
+    main.innerHTML = `${harbor ? "" : prologueBanner() || bookInfo()}<aside class="mission">
+      <small class="tag">${html(pair(h.tag))} · ${count}/4${doneBadge}</small>
+      <h1>${html(pair(world.ch11SynthesisPassed ? h.doneTitle : h.title))}</h1>
+      <p>${html(pair(harbor ? h.clue : world.ch11SynthesisPassed ? h.doneBrief : h.brief))}</p>
+      ${harbor ? ch11RoleInfoHtml(isZh()) : ""}
+      ${primaryBtn}
+      ${
+        harbor
+          ? btn("review", t("review"), "reference")
+          : btn("openCh11", html(pair(h.openWorkbench)), docked11 ? "" : "reference")
+      }
+      ${stats(11)}
       <p class="fine">${t("clock")}</p>
     </aside>`;
   } else {
@@ -973,7 +1022,9 @@ function voyage() {
                     ? faultHarborPins(world, isZh())
                     : showCh10
                       ? quorumHarborPins(world, isZh())
-                      : harborPins(false)
+                      : showCh11
+                        ? batchHarborPins(world, isZh())
+                        : harborPins(false)
     : islands
         .map(([x, y], i) => {
           const n = i + 1;
@@ -1000,7 +1051,9 @@ function voyage() {
                               ? ` ${ch9DeployedCount(world)}/5`
                               : !finished && n === 10 && ch10DeployedCount(world) > 0
                                 ? ` ${ch10DeployedCount(world)}/5`
-                                : "";
+                                : !finished && n === 11 && ch11DeployedCount(world) > 0
+                                  ? ` ${ch11DeployedCount(world)}/4`
+                                  : "";
           const badge = finished
             ? `<span class="pin-star" aria-label="${html(pair(ch1Data.common.chapterDoneBadge))}">★</span>`
             : scouted
@@ -1027,7 +1080,9 @@ function voyage() {
                               ? html(pair(ch9Data.harbor.name))
                               : i === 9
                                 ? html(pair(ch10Data.harbor.name))
-                                : "";
+                                : i === 10
+                                  ? html(pair(ch11Data.harbor.name))
+                                  : "";
           return `<button style="left:${x / 10}%;top:${(y + 39) / 6.4}%" class="pin ${
             selected === n ? "selected " : ""
           }${finished ? "finished" : scouted ? "scouted" : ""}" title="${nameOf(chapters[i]).replace(/"/g, "&quot;")}" data-action="isle-${n}">${badge}${String(
@@ -1139,6 +1194,13 @@ function guide(query = "", chapter = selected) {
           ((ch10Sidebars as readonly string[]).includes(row[2]) ||
             row[2] === ch10Summary ||
             ch10MissionTopics[ch10Mapped === "synthesis" ? "linearizability_cap" : ch10Mapped].includes(row[2]));
+        const ch11Mapped = row[0] === 11 ? topicToCh11Tab(row[2]) : undefined;
+        const ch11Btn =
+          row[0] === 11 &&
+          ch11Mapped &&
+          ((ch11Sidebars as readonly string[]).includes(row[2]) ||
+            row[2] === ch11Summary ||
+            ch11MissionTopics[ch11Mapped === "synthesis" ? "unix_storage" : ch11Mapped].includes(row[2]));
         const hasBtn = Boolean(
           isCh6Playable ||
             ch1Btn ||
@@ -1150,7 +1212,8 @@ function guide(query = "", chapter = selected) {
             ch7Btn ||
             ch8Btn ||
             ch9Btn ||
-            ch10Btn,
+            ch10Btn ||
+            ch11Btn,
         );
         const isMastered =
           isCh6Playable
@@ -1177,7 +1240,9 @@ function guide(query = "", chapter = selected) {
                                 ? world.ch9SynthesisPassed
                                 : row[2] === ch10Summary
                                   ? world.ch10SynthesisPassed
-                                  : row[2] === "sidebar_declarative"
+                                  : row[2] === ch11Summary
+                                    ? world.ch11SynthesisPassed
+                                    : row[2] === "sidebar_declarative"
                                     ? world.ch3Deployments.relational_doc !== null
                                     : row[2] === "sidebar_semantic_web"
                                       ? world.ch3Deployments.graphs !== null
@@ -1214,7 +1279,12 @@ function guide(query = "", chapter = selected) {
                                                                   ? world.ch10Deployments.consensus_practice !== null
                                                                   : row[2] === "sidebar_config_management"
                                                                     ? world.ch10Deployments.coordination_services !== null
-                                                                    : world.masteredTopics.includes(row[2]);
+                                                                    : row[2] === "sidebar_shared_nothing"
+                                                                      ? world.ch11Deployments.unix_storage !== null
+                                                                      : row[2] === "sec_map_reduce_functional" ||
+                                                                          row[2] === "sec_batch_sql_cdwh"
+                                                                        ? world.ch11Deployments.dataflow_shuffle !== null
+                                                                        : world.masteredTopics.includes(row[2]);
         return {
           row,
           isCh6Playable,
@@ -1238,6 +1308,8 @@ function guide(query = "", chapter = selected) {
           ch9Btn,
           ch10Mapped,
           ch10Btn,
+          ch11Mapped,
+          ch11Btn,
           hasBtn,
           isMastered,
         };
@@ -1249,7 +1321,7 @@ function guide(query = "", chapter = selected) {
             ? mapped.filter((item) => item.hasBtn && !item.isMastered)
             : mapped;
       if (!children.length) return "";
-      const playableChapter = ch[0] >= 1 && ch[0] <= 10;
+      const playableChapter = ch[0] >= 1 && ch[0] <= 11;
       const chapterDone = isChapterFinished(world, ch[0]);
       const chapterScouted = isIslandScouted(world, ch[0]);
       const chapterStatus = chapterDone
@@ -1274,7 +1346,9 @@ function guide(query = "", chapter = selected) {
                           ? `<small class="chapter-badge progress">${t("available")} · ${ch9DeployedCount(world)}/5</small>`
                           : ch[0] === 10 && ch10DeployedCount(world) > 0
                             ? `<small class="chapter-badge progress">${t("available")} · ${ch10DeployedCount(world)}/5</small>`
-                            : chapterScouted
+                            : ch[0] === 11 && ch11DeployedCount(world) > 0
+                              ? `<small class="chapter-badge progress">${t("available")} · ${ch11DeployedCount(world)}/4</small>`
+                              : chapterScouted
                               ? `<small class="chapter-badge scouted">${html(pair(ch3Data.common.scoutBadge))}</small>`
                               : `<small>${t(playableChapter ? "available" : "later")}</small>`;
       return (
@@ -1306,6 +1380,8 @@ function guide(query = "", chapter = selected) {
               ch9Btn,
               ch10Mapped,
               ch10Btn,
+              ch11Mapped,
+              ch11Btn,
               isMastered,
             }) => `<div class="entry depth${row[1]}" id="ch${row[0]}-${row[2]}">
           ${row[1] === 4 ? t("side") + " · " : ""}${nameOf(row)}
@@ -1321,7 +1397,8 @@ function guide(query = "", chapter = selected) {
           ${ch7Btn ? btn("ch7go-" + ch7Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
           ${ch8Btn ? btn("ch8go-" + ch8Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
           ${ch9Btn ? btn("ch9go-" + ch9Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
-          ${ch10Btn ? btn("ch10go-" + ch10Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}</div>`,
+          ${ch10Btn ? btn("ch10go-" + ch10Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}
+          ${ch11Btn ? btn("ch11go-" + ch11Mapped, t(isMastered ? "mastered" : "available") + " →", "primary") : ""}</div>`,
           )
           .join("") +
         "</details>"
@@ -1445,7 +1522,8 @@ function renderCheckpointGroup(
         (ch7Data.checkpoints as Record<string, string[]>)[id] ??
         (ch8Data.checkpoints as Record<string, string[]>)[id] ??
         (ch9Data.checkpoints as Record<string, string[]>)[id] ??
-        (ch10Data.checkpoints as Record<string, string[]>)[id];
+        (ch10Data.checkpoints as Record<string, string[]>)[id] ??
+        (ch11Data.checkpoints as Record<string, string[]>)[id];
       const verified = world.ch1Checkpoints.includes(id);
       const isNext = id === firstPending;
       const rightChoice = allCheckpointAnswers[id];
@@ -2086,6 +2164,19 @@ function renderCh10Workbench() {
   });
 }
 
+function renderCh11Workbench() {
+  main.innerHTML = renderCh11WorkbenchHtml({
+    world,
+    zh: isZh(),
+    entries,
+    readButton,
+    renderCheckpointGroup,
+    choiceCards,
+    focusWrap,
+    nextStepBanner,
+  });
+}
+
 function timeline() {
   const frame = frames[cursor];
   const positions = { C: 74, L: 270, A: 466, B: 662 };
@@ -2254,6 +2345,7 @@ function render() {
     else if (labChapter === 8) renderCh8Workbench();
     else if (labChapter === 9) renderCh9Workbench();
     else if (labChapter === 10) renderCh10Workbench();
+    else if (labChapter === 11) renderCh11Workbench();
     else if (ch6Tab !== "ryw") renderCh6ExtraWorkbench();
     else guided ? lesson() : laboratory();
   } else voyage();
@@ -2444,15 +2536,29 @@ function openCh10Tab(tab: Ch10Tab) {
   openView("lab");
 }
 
+function openCh11Tab(tab: Ch11Tab) {
+  selected = 11;
+  labChapter = 11;
+  setCh11Tab(tab);
+  if (tab !== "synthesis") {
+    markExplored(world, ch11MissionTopics[tab]);
+    persist();
+  }
+  runCh11Simulation(tab, world, isZh());
+  openView("lab");
+}
+
 function openView(next: View) {
   running = false;
   view = next;
   window.scrollTo(0, 0);
   if (view === "lab") {
-    if (selected >= 1 && selected <= 10) labChapter = selected as PlayableIsland;
+    if (selected >= 1 && selected <= 11) labChapter = selected as PlayableIsland;
     if (labChapter === 6) {
       if (ch6Tab === "ryw") markExplored(world, [topic]);
       else if (ch6Tab !== "synthesis") markExplored(world, ch6MissionTopics[ch6Tab]);
+    } else if (labChapter === 11 && ch11Tab !== "synthesis") {
+      markExplored(world, ch11MissionTopics[ch11Tab]);
     } else if (labChapter === 10 && ch10Tab !== "synthesis") {
       markExplored(world, ch10MissionTopics[ch10Tab]);
     } else if (labChapter === 9 && ch9Tab !== "synthesis") {
@@ -2475,7 +2581,7 @@ function openView(next: View) {
     persist();
   }
   if (view === "port") {
-    if (selected < 1 || selected > 10) selected = world.location;
+    if (selected < 1 || selected > 11) selected = world.location;
     if (!isDockedAt(world, selected as PlayableIsland)) selected = world.location;
     role = "C";
   }
@@ -2503,6 +2609,7 @@ function replaceVoyage(next: typeof world) {
   resetCh8History();
   resetCh9History();
   resetCh10History();
+  resetCh11History();
   cpFeedback = {};
   feedback = undefined;
   decision = undefined;
@@ -2516,6 +2623,7 @@ function replaceVoyage(next: typeof world) {
   syncCh8FromWorld(world);
   syncCh9FromWorld(world);
   syncCh10FromWorld(world);
+  syncCh11FromWorld(world);
   resetReviewState(world);
   reset();
   persist();
@@ -2626,6 +2734,12 @@ document.addEventListener("click", (event) => {
     el("markers").innerHTML = quorumHarborPins(world, isZh());
     return;
   }
+  if (key.startsWith("ch11role-")) {
+    setCh11Role(key.slice(9) as Ch11Role);
+    el("ch11role").outerHTML = ch11RoleInfoHtml(isZh());
+    el("markers").innerHTML = batchHarborPins(world, isZh());
+    return;
+  }
   if (key.startsWith("gfilter-")) {
     guideFilter = key.slice(8) as GuideFilter;
     const searchEl = document.getElementById("search") as HTMLInputElement | null;
@@ -2643,7 +2757,7 @@ document.addEventListener("click", (event) => {
     const n = Number(key.slice(6));
     decision = undefined;
     selected = n;
-    if (n <= 10 && (view === "lab" || view === "port")) {
+    if (n <= 11 && (view === "lab" || view === "port")) {
       if (n === 1) return openCh1Tab(ch1Tab);
       if (n === 2) return openCh2Tab(ch2Tab);
       if (n === 3) return openCh3Tab(ch3Tab);
@@ -2653,7 +2767,8 @@ document.addEventListener("click", (event) => {
       if (n === 7) return openCh7Tab(ch7Tab);
       if (n === 8) return openCh8Tab(ch8Tab);
       if (n === 9) return openCh9Tab(ch9Tab);
-      return openCh10Tab(ch10Tab);
+      if (n === 10) return openCh10Tab(ch10Tab);
+      return openCh11Tab(ch11Tab);
     }
     return openView("map");
   }
@@ -2667,6 +2782,7 @@ document.addEventListener("click", (event) => {
   if (key === "openCh8") return openCh8Tab(ch8Tab);
   if (key === "openCh9") return openCh9Tab(ch9Tab);
   if (key === "openCh10") return openCh10Tab(ch10Tab);
+  if (key === "openCh11") return openCh11Tab(ch11Tab);
   if (key.startsWith("ch1tab-")) return openCh1Tab(key.slice(7) as WorkbenchTab);
   if (key.startsWith("ch1go-")) return openCh1Tab(key.slice(6) as WorkbenchTab);
   if (key.startsWith("ch2tab-")) return openCh2Tab(key.slice(7) as Ch2Tab);
@@ -2687,6 +2803,8 @@ document.addEventListener("click", (event) => {
   if (key.startsWith("ch9go-")) return openCh9Tab(key.slice(6) as Ch9Tab);
   if (key.startsWith("ch10tab-")) return openCh10Tab(key.slice(8) as Ch10Tab);
   if (key.startsWith("ch10go-")) return openCh10Tab(key.slice(7) as Ch10Tab);
+  if (key.startsWith("ch11tab-")) return openCh11Tab(key.slice(8) as Ch11Tab);
+  if (key.startsWith("ch11go-")) return openCh11Tab(key.slice(7) as Ch11Tab);
   if (key === "ch1source") {
     selected = 1;
     const anchor = ch1AnchorForTab(ch1Tab);
@@ -2757,6 +2875,13 @@ document.addEventListener("click", (event) => {
     el("ch10-" + anchor)?.scrollIntoView({ block: "center" });
     return;
   }
+  if (key === "ch11source") {
+    selected = 11;
+    const anchor = ch11AnchorForTab(ch11Tab);
+    openView("book");
+    el("ch11-" + anchor)?.scrollIntoView({ block: "center" });
+    return;
+  }
   if (key === "ch1sim") {
     runCh1Simulation(ch1Tab);
     return;
@@ -2806,6 +2931,11 @@ document.addEventListener("click", (event) => {
     renderCh10Workbench();
     return;
   }
+  if (key === "ch11sim") {
+    runCh11Simulation(ch11Tab, world, isZh());
+    renderCh11Workbench();
+    return;
+  }
   if (key === "wbFocusNext") {
     const target = document.querySelector(".next-focus");
     if (target) {
@@ -2833,6 +2963,7 @@ document.addEventListener("click", (event) => {
     else if (view === "lab" && labChapter === 8) renderCh8Workbench();
     else if (view === "lab" && labChapter === 9) renderCh9Workbench();
     else if (view === "lab" && labChapter === 10) renderCh10Workbench();
+    else if (view === "lab" && labChapter === 11) renderCh11Workbench();
     else if (view === "lab" && labChapter === 6) {
       if (ch6Tab === "ryw") laboratory();
       else renderCh6ExtraWorkbench();
@@ -3038,6 +3169,27 @@ document.addEventListener("click", (event) => {
     renderCh10Workbench();
     return;
   }
+  if (key.startsWith("ch11pick-")) {
+    const [, group, val] = key.split("-");
+    handleCh11Pick(group, val, world, isZh());
+    renderCh11Workbench();
+    return;
+  }
+  if (key === "ch11deploy") {
+    if (deployCurrentCh11(world)) {
+      persist();
+      return openCh11Tab(ch11Tab);
+    }
+    return;
+  }
+  if (key === "ch11certify") {
+    if (certifyCurrentCh11(world)) {
+      persist();
+      return openView("port");
+    }
+    renderCh11Workbench();
+    return;
+  }
   if (key.startsWith("ch6pick-")) {
     config.policy = key.slice(8) as Policy;
     reset();
@@ -3202,7 +3354,8 @@ document.addEventListener("click", (event) => {
     key === "sail-7" ||
     key === "sail-8" ||
     key === "sail-9" ||
-    key === "sail-10"
+    key === "sail-10" ||
+    key === "sail-11"
   ) {
     const target: PlayableIsland =
       key === "sail-1"
@@ -3223,7 +3376,9 @@ document.addEventListener("click", (event) => {
                       ? 9
                       : key === "sail-10"
                         ? 10
-                        : 6;
+                        : key === "sail-11"
+                          ? 11
+                          : 6;
     selected = target;
     startVoyage(world, target);
     persist();
@@ -3275,6 +3430,10 @@ document.addEventListener("click", (event) => {
   }
   if (key === "arrive-10") {
     selected = 10;
+    return openView("port");
+  }
+  if (key === "arrive-11") {
+    selected = 11;
     return openView("port");
   }
   if (key === "source") {
@@ -3389,6 +3548,11 @@ main.onchange = (event) => {
     renderCh10Workbench();
     return;
   }
+  if (field.id.startsWith("ch11-")) {
+    handleCh11Input(field, world, isZh());
+    renderCh11Workbench();
+    return;
+  }
   if (field.id.startsWith("ch1-")) {
     if (field.id === "ch1-a-mode") ch1Analytics.mode = field.value as AnalyticsMode;
     if (field.id === "ch1-a-cache") ch1Analytics.cache = field.checked;
@@ -3449,6 +3613,7 @@ async function start() {
   syncCh8FromWorld(world);
   syncCh9FromWorld(world);
   syncCh10FromWorld(world);
+  syncCh11FromWorld(world);
   reset();
   if (location.protocol !== "file:" && "Worker" in window) {
     worker = new Worker("worker.js");

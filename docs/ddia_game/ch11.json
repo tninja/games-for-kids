@@ -1,0 +1,348 @@
+{
+  "harbor": {
+    "name": ["Batch Foundry", "批处理工坊"],
+    "tag": ["Chapter 11 · Batch Processing", "第 11 章 · 批处理"],
+    "title": ["Batch Foundry Harbor", "批处理工坊港口"],
+    "doneTitle": ["Batch Foundry Certified", "批处理工坊已认证"],
+    "brief": [
+      "Welcome to Batch Foundry (Chapter 11), the gateway to Part III: Derived Data. Process immutable bounded datasets at petabyte scale—from Unix mergesort pipelines and cloud object stores to workflow DAGs, Spark/Flink dataflow shuffles, and serving derived outputs—covering all 18 Chapter 11 leaf topics.",
+      "欢迎来到批处理工坊（第 11 章），开启全书第三部分「派生数据」。从 Unix 外部归并管道与云对象存储，到工作流 DAG、Spark/Flink 数据流混洗，再到安全回灌派生结果，完整掌握第 11 章全部 18 个末级主题。"
+    ],
+    "doneBrief": [
+      "All 4 batch pipelines passed the Batch Foundry Audit! Your offline jobs process immutable datasets safely with human fault tolerance and zero live-DB impact.",
+      "4 项批处理支柱已通过批处理工坊联合评审！你的离线流水线已具备人工容错、弹性混洗与零干扰派生服务能力。"
+    ],
+    "clue": [
+      "Tap the 4 harbor stations—Pipe & Object Yard, DAG Dispatch, Shuffle Foundry, and Derived Quay—to inspect each batch processing layer.",
+      "点击 4 处港口站点——管道与对象货场、DAG 调度台、混洗工坊与派生码头——查看批处理系统的核心层次。"
+    ],
+    "openWorkbench": ["Open Chapter 11 workbench", "打开第 11 章实验工作台"],
+    "enterHarbor": ["Enter Batch Foundry Harbor", "进入批处理工坊港口"],
+    "sailTo11": ["Sail to Batch Foundry (Ch. 11)", "航行至批处理工坊（第 11 章）"],
+    "roles": {
+      "unix": [
+        "Pipe & Object Yard",
+        "管道与对象货场",
+        "External mergesort (GNU sort) spills sequentially when working sets exceed RAM; cloud object stores decouple compute from storage with immutable files and time-travel rollback.",
+        "当工作集超出内存时，Unix 外部归并排序按顺序溢写磁盘不 OOM；云对象存储通过不可变对象与时间旅行快照实现计算与存储解耦及人工容错。"
+      ],
+      "orch": [
+        "DAG Dispatch",
+        "DAG 调度台",
+        "Kubernetes/YARN executors isolate tasks with cgroups while Airflow/Dagster/Prefect orchestrate multi-job DAGs; task-level lineage/checkpoints thrive on cheap preemptible spot VMs.",
+        "Kubernetes/YARN 执行器借助 cgroups 隔离任务，Airflow/Dagster/Prefect 编排多作业 DAG；任务级血缘重算与检查点让批作业放心利用廉价抢占式实例。"
+      ],
+      "flow": [
+        "Shuffle Foundry",
+        "混洗工坊",
+        "Dataflow engines (Spark, Flink) fuse operators, pipeline stages, run SQL cost-based optimizers and lazy DataFrames, and use deterministic hash-sort shuffles + secondary sort-merge joins.",
+        "数据流引擎（Spark、Flink）融合算子、流水线执行并结合 SQL 代价优化器与惰性 DataFrame，通过确定性哈希排序混洗与二级排序归并连接高效聚合。"
+      ],
+      "serve": [
+        "Derived Quay",
+        "派生码头",
+        "Power ETL, Iceberg lakehouse OLAP, and ML/LLM prep (Ray/Kubeflow), then serve derived outputs via a Kafka DMZ buffer or bulk-loaded SST/DB files instead of direct row-by-row DB writes.",
+        "支撑 ETL、Iceberg 湖仓分析与 ML/LLM 预处理（Ray/Kubeflow），并通过 Kafka DMZ 缓冲或批量导入预构建 SST/DB 文件回灌线上，避免直接逐行写压垮生产库。"
+      ]
+    }
+  },
+  "common": {
+    "workbenchTitle": ["Batch Foundry Workbench", "批处理工坊工作台"],
+    "deployMission": ["Deploy to Batch Foundry", "部署到批处理工坊"],
+    "returnToDeploy": ["Sail to Batch Foundry (1 turn)", "航行至批处理工坊部署（1 回合）"],
+    "passMission": ["Batch pipeline verified! Ready to deploy.", "批处理方案达标！可以部署到港口。"],
+    "previewMission": ["Pipeline verified! Sail to Batch Foundry to deploy.", "实验已达标！航行至批处理工坊即可部署。"],
+    "guideDeploy": ["Pipeline ready! Click Deploy to Batch Foundry.", "指标已达标！点击「部署到批处理工坊」保存进度。"],
+    "guideReturn": ["Passed! Sail to Batch Foundry (1 turn) to deploy.", "已达标！航行至批处理工坊（1 回合）即可完成部署。"],
+    "guideSynthNeed": ["Deploy all 4 Batch Foundry pillars first, then certify.", "请先完成并部署全部 4 项批处理支柱，再进行联合评审。"],
+    "guideSynthReady": ["All 4 pillars passed! Certify Chapter 11.", "4 项支柱全部通过！点击「通过评审并认证第 11 章」。"],
+    "guideSynthDone": ["Chapter 11 certified! Open Review Cards or scout later islands.", "第 11 章已通关！可前往复习卡巩固，或继续勘探后续岛屿。"],
+    "openReview": ["Open Review Cards", "前往复习卡"]
+  },
+  "tabs": {
+    "unix_storage": ["1. Unix & Storage", "1. Unix与对象存储"],
+    "orchestration_faults": ["2. Orchestration", "2. 编排与容错"],
+    "dataflow_shuffle": ["3. Dataflow & Join", "3. 数据流与混洗"],
+    "batch_serving": ["4. Use Cases & Serve", "4. 用例与派生服务"],
+    "synthesis": ["Foundry Audit", "批处理联合评审"]
+  },
+  "checkpoints": {
+    "cp11_sort_vs_hash": [
+      "When distinct keys (URLs) exceed available RAM, why does Unix `sort | uniq -c` beat a naive in-memory Python hash table?",
+      "当日志中不同 URL 的工作集超出单机可用内存时，为什么 Unix `sort | uniq -c` 优于朴素的内存 Python 哈希表？",
+      "GNU sort spills sorted chunks sequentially to disk and merges them (external mergesort), scaling beyond RAM without OOMing",
+      "GNU sort 会自动将排序分段顺序溢写到磁盘再归并（外部归并排序），突破内存限制不 OOM 且顺序 I/O 高效",
+      "Unix pipelines store every key inside a distributed lock server so disks are never touched",
+      "Unix 管道会把全部键存进分布式锁服务器，因此完全不碰磁盘",
+      "Exactly! An in-memory hash table needs random access to the entire working set; mergesort streams sequentially to disk and GNU sort parallelizes across CPU cores.",
+      "判断正确！内存哈希表需要对整个工作集随机访问，超出内存即 OOM；外部归并排序采用磁盘顺序读写且 GNU sort 自动多核并行。",
+      "Unix tools run locally without any distributed lock server—the secret is disk-spilling external mergesort with sequential I/O.",
+      "Unix 工具只在单机运行，并不涉及分布式锁服务器——关键在于磁盘顺序溢写的外部归并排序。"
+    ],
+    "cp11_object_vs_dfs": [
+      "How do cloud object stores (like Amazon S3) differ fundamentally from POSIX / HDFS distributed filesystems?",
+      "云对象存储（如 Amazon S3）与 POSIX / HDFS 分布式文件系统最根本的区别是什么？",
+      "Object stores support POSIX file locking, hard links, and atomic instant directory renames natively",
+      "对象存储原生支持 POSIX 文件锁、硬链接和原子级目录瞬间重命名",
+      "Objects are immutable (`get`/`put`), have no real directories (prefix `list` acts like recursive `ls -R`, renames are non-atomic copy+delete), and decouple compute scaling from storage",
+      "对象写入即不可变（`get`/`put`）、没有真实目录（前缀列表等同递归 `ls -R`，重命名是非原子的复制+删除），且计算与存储解耦可独立扩展",
+      "Watch out! Object stores lack hard links, locks, and atomic directory renames—renaming a 'directory' requires copying and deleting every object under that prefix.",
+      "注意！对象存储没有硬链接、文件锁和原子目录重命名——“重命名目录”实际要逐个复制并删除该前缀下的每个对象。",
+      "Spot on! Decoupled compute/storage lets clusters scale CPU/RAM independently of petabytes of data, while open table formats (Iceberg) add atomic snapshots and time travel on top.",
+      "判断正确！计算与存储解耦让 CPU/内存按需弹性伸缩，上层开放表格式（如 Iceberg）再补齐原子切换与时间旅行能力。"
+    ],
+    "cp11_gang_vs_heuristic": [
+      "Why do cluster schedulers (Kubernetes / YARN) use heuristics like DRF, priorities, and bin-packing rather than always holding all cores via gang scheduling?",
+      "为什么集群调度器（Kubernetes / YARN）通常采用 DRF、优先级队列和装箱启发式算法，而不总是先预留全套资源（成组调度 / Gang Scheduling）？",
+      "Optimal cluster scheduling is NP-hard, and gang scheduling leaves reserved nodes idle and risks deadlock or starvation under competing jobs",
+      "最优集群调度是 NP-hard 问题；成组调度在等待凑齐核数时会让已预留节点闲置浪费，还容易引发死锁或饥饿",
+      "Kubernetes and YARN forbid running more than one task at a time on any cluster",
+      "Kubernetes 和 YARN 禁止在集群上同时运行超过一个任务",
+      "Correct! Holding 80 cores idle while waiting for 20 more wastes cluster capacity and can deadlock if two jobs each wait for the other's reserved cores.",
+      "判断正确！为凑齐 100 核而让 80 核空等会大幅拉低利用率，多个作业互相占着核等对方释放还会死锁；因此工程上采用 DRF/优先级/装箱等启发式调度。",
+      "Orchestrators run thousands of parallel tasks isolated via Linux cgroups—heuristics exist to balance fairness and utilization without gang-scheduling deadlocks.",
+      "编排系统依靠 Linux cgroups 并行运行成千上万个任务；采用启发式算法是为了在公平性与利用率间取得平衡并避免成组调度死锁。"
+    ],
+    "cp11_spot_recovery": [
+      "Why are batch jobs well suited to cheap spot / preemptible VMs, and how do Spark and Flink survive frequent task preemptions?",
+      "为什么批处理作业特别适合使用廉价的抢占式 / Spot 实例，Spark 和 Flink 又是如何承受频繁任务被抢占（kill）的？",
+      "Spot VMs guarantee zero preemptions and never terminate running batch jobs",
+      "Spot 实例保证永不被抢占，绝不会中断正在运行的批处理任务",
+      "Immutable inputs let individual tasks retry without side effects: Spark tracks lineage to recompute lost in-memory state, and Flink restores periodic checkpoints",
+      "输入不可变使单个任务可无副作用独立重试：Spark 靠血缘（Lineage）重算丢失的内存中间态，Flink 靠周期性检查点（Checkpoint）恢复，无需整作业重跑",
+      "Actually preemptions happen MORE frequently than hardware faults on spot VMs! Batch works great on them precisely because tasks are idempotent and independently retryable.",
+      "恰恰相反，Spot 实例上的主动抢占比硬件故障更频繁！批处理能放心用 Spot，正是因为输入不可变、任务可细粒度无副作用重试。",
+      "Exactly! Unlike MapReduce (which materialized every stage to DFS), Spark recomputes lost partitions via lineage and Flink rolls back to periodic snapshots.",
+      "判断正确！不同于 MapReduce 每步都将中间结果落盘 DFS，Spark 靠血缘重算、Flink 靠周期检查点，既快又能从容应对抢占。"
+    ],
+    "cp11_shuffle_secondary_sort": [
+      "In a distributed sort-merge join between clickstream events and user profiles (Fig. 11-3), what do 'shuffle' and 'secondary sort' achieve?",
+      "在点击流事件与用户档案表的分布式排序归并连接（图 11-3）中，「混洗（Shuffle）」与「二级排序（Secondary Sort）」分别起什么作用？",
+      "Shuffle hash-partitions and sorts by user ID (not randomly!), and secondary sort places each user's profile before their events so the reducer joins with 1 user in RAM and 0 RPCs",
+      "混洗按用户 ID 哈希分区并排序（绝非随机打乱！），二级排序保证用户档案先于其点击事件到达，使 Reducer 内存中只需放 1 条用户记录且零网络 RPC",
+      "Shuffle randomly permutes rows like playing cards so every reducer must call the live user database over RPC for every click",
+      "混洗像洗扑克牌一样随机打乱记录，迫使每个 Reducer 每读一条点击都发 RPC 去查线上用户库",
+      "Spot on (Shuffle is not random + Fig. 11-3)! Keeping one user profile in a local variable while streaming their sorted events avoids OOM and eliminates slow random RPCs.",
+      "判断正确（《Shuffle 不是随机的》+ 图 11-3）！按 user ID 归并且档案排在最前，Reducer 只需一个局部变量即可流式拼完该用户全部点击事件，零 RPC、极低内存。",
+      "Remember the book's warning: in batch processing, 'shuffle' produces a deterministic sorted order—not random cards—and avoids calling live external databases from reducers!",
+      "切记原书提醒：批处理里的 Shuffle 产出的是确定性有序数据，绝不是随机洗牌，更不应该在 Reducer 里逐条发 RPC 查外部库！"
+    ],
+    "cp11_pandas_vs_spark_df": [
+      "How does a distributed DataFrame in Spark differ from a local Pandas DataFrame?",
+      "Spark 中的分布式 DataFrame 与本地 Pandas DataFrame 有什么关键区别？",
+      "Spark executes every DataFrame call eagerly in memory on one indexed thread, identical to Pandas",
+      "Spark 和 Pandas 完全一样，每调一个方法就立刻在单机带索引内存中急切执行",
+      "Pandas runs eagerly on an indexed, ordered in-memory table; Spark translates DataFrame calls into a lazy optimized query plan on a distributed dataflow engine (generally unindexed/unordered)",
+      "Pandas 在本地带索引有序内存中急切执行；Spark 先把 DataFrame 调用编译为惰性查询计划并做代价优化再交由分布式数据流引擎执行（且通常无索引、无固定行序）",
+      "Careful! Migrating Pandas code blindly to Spark can cause surprises because distributed DataFrames are lazy, unindexed, and generally unordered.",
+      "注意！把本地 Pandas 代码直接搬上分布式 DataFrame 常会踩坑，正是因为分布式 DataFrame 惰性优化且通常不保证行序和索引。",
+      "Right! Spark (and Flink/Daft) compile DataFrame operations into optimized physical plans; tools like Daft even share Apache Arrow columnar memory across client and server.",
+      "判断正确！Spark/Flink 会将 DataFrame 编译为优化后的物理执行计划；Daft 等新引擎甚至基于 Apache Arrow 打通客户端与服务端列存执行。"
+    ],
+    "cp11_direct_db_write": [
+      "Why is writing row-by-row directly from parallel batch tasks into a live production database an anti-pattern?",
+      "为什么直接从并行批处理任务里用客户端库逐行写入线上生产数据库是反模式？",
+      "Per-record network RPCs are slow, parallel batch tasks can overwhelm live queries, and task retries create externally visible side effects that break all-or-nothing guarantees",
+      "逐行网络 RPC 极慢、大量并行任务容易把线上库打垮影响正常查询，且失败任务重试会产生外部可见的脏副作用，破坏全有或全无保证",
+      "Batch frameworks physically cannot open TCP sockets to databases",
+      "批处理框架在物理上无法向数据库发起 TCP 连接",
+      "Spot on! Direct external writes leak partial output from failed/retried jobs and starve production traffic—decouple with Kafka/streams or bulk-loaded DB files.",
+      "判断正确！直接写外部库会让失败或重试任务的半成品提前暴露并拖垮线上查询，必须通过流缓冲或离线构建数据库文件批量导入来解耦。",
+      "Technically you *can* open a DB client inside a mapper/reducer if firewalls allow, which is exactly why teams fall into this trap—the real problems are throughput, prod overload, and broken atomicity.",
+      "只要防火墙放行，代码里确实连得上线上库——正因如此才容易踩坑！真正的问题在于吞吐低、压垮线上流量和破坏批作业原子性。"
+    ],
+    "cp11_serving_derived": [
+      "What are the two recommended DDIA 2e patterns for serving batch-computed outputs (recommendations, search indexes, features) to live traffic?",
+      "第二版推荐用哪两种模式将批处理预计算结果（推荐列表、搜索索引、特征）安全接入线上服务系统？",
+      "Overwrite production OLTP tables row-by-row during peak hours without throttling or job-completion markers",
+      "在业务高峰期不限速地逐行覆盖生产 OLTP 表，也不加作业完成标记",
+      "Push through a streaming buffer (e.g., Kafka in a DMZ with downstream throttling + completion visibility) OR build database/SST files inside the batch job and bulk-load / atomically swap versions",
+      "经由流系统缓冲（如 DMZ 中的 Kafka，下游限速消费 + 作业完成通知后对外可见），或在批作业内直接构建数据库/SST 文件再批量导入并原子切换版本",
+      "Unthrottled row-by-row writes during peak traffic crush production latency and leak half-finished batch runs.",
+      "高峰期不限速逐行写既会打爆线上尾延迟，又会让未跑完的半成品数据泄露给用户。",
+      "Exactly! Kafka decouples batch and serving networks (Venice/Pinot/Druid/Elasticsearch ingest natively), while bulk SST/file import (TiDB Lightning, RocksDB SST) enables fast atomic dataset swaps.",
+      "判断正确！Kafka 起到顺序写缓冲、多下游复用与 DMZ 隔离作用；离线构库批量导入（如 TiDB Lightning、RocksDB SST、Venice 混合存储）则支持极速原子切换。"
+    ]
+  },
+  "diagrams": {
+    "uInput": ["500 GB Logs", "500 GB 不可变日志"],
+    "uSort": ["External Sort / Storage", "外部归并 / 存储层"],
+    "uSnap": ["Time-Travel Output", "时间旅行输出"],
+    "oDag": ["Workflow DAG (60 jobs)", "工作流 DAG (60 作业)"],
+    "oSched": ["Scheduler & cgroups", "调度器与 cgroups"],
+    "oSpot": ["Spot VMs & Recovery", "抢占实例与容错"],
+    "dFlow": ["Dataflow Plan (SQL/DF)", "数据流计划 (SQL/DF)"],
+    "dShuf": ["Hash-Sort Shuffle", "哈希排序混洗"],
+    "dJoin": ["Secondary Sort-Merge", "二级排序归并连接"],
+    "sBatch": ["ETL / Lakehouse / ML", "ETL / 湖仓 / ML 产出"],
+    "sBridge": ["Kafka DMZ / Bulk SST", "Kafka 缓冲 / SST 批导"],
+    "sProd": ["Live Serving Store", "线上服务存储"]
+  },
+  "missions": {
+    "unix_storage": {
+      "title": ["Mission 1 · Unix External Sort & Cloud Object Storage", "任务 1 · Unix 外部排序与分布式存储层"],
+      "source": ["Chapter 11 / Unix Tools, DFS & Object Stores", "第 11 章 / Unix 工具、分布式文件系统与对象存储"],
+      "brief": [
+        "Analyze a 500 GB clickstream log whose distinct URLs overflow single-node RAM, then scale to petabytes in the cloud with decoupled compute and human fault tolerance (rollback on buggy code).",
+        "分析一份 500 GB 点击流日志（不同 URL 工作集超出单机内存），并将其扩展至云端 PB 级批处理，要求计算存储弹性解耦且支持代码出错一键回滚（人工容错）。"
+      ],
+      "targets": [
+        "Target · Exceeds-RAM dataset ON, 0 OOM crashes, Elastic compute scaling YES, Human-fault rollback YES",
+        "目标 · 开启超内存数据集、OOM 崩溃 = 0、计算弹性解耦、支持人工容错回滚"
+      ],
+      "assumptions": [
+        "Simulated 500 GB pipeline: in-memory hash table + shared NAS OOMs 8 times; co-located fixed HDFS avoids OOM via mergesort but couples compute & storage scaling; external mergesort + cloud object store (S3) + immutable time-travel snapshots passes every target.",
+        "模拟 500 GB 流水线：内存哈希表 + NAS 触发 8 次 OOM；固定 HDFS 虽可排序落盘但计算存储紧耦合；外部归并排序 + 云对象存储 + 不可变时间旅行快照全面达标。"
+      ],
+      "metrics": {
+        "oom": ["OOM crashes", "内存溢出次数"],
+        "elastic": ["Decoupled compute scale", "计算存储弹性解耦"],
+        "rollback": ["Human-fault time travel", "人工容错时间旅行"]
+      },
+      "controls": {
+        "mode": ["Processing & storage foundation", "排序与存储底座"],
+        "mode_in_memory_local_nas": ["In-memory Python hash table + shared NAS", "单机内存哈希表 + 共享 NAS"],
+        "mode_in_memory_local_nas_info": ["OOMs when distinct keys exceed RAM; centralized NAS bottleneck", "工作集超内存即 OOM，共享盘成为瓶颈"],
+        "mode_dfs_fixed_colocated": ["External mergesort + co-located fixed HDFS", "外部归并 + 固定存算一体 HDFS"],
+        "mode_dfs_fixed_colocated_info": ["Data locality is great, but CPU/RAM scale is tied to storage nodes", "数据本地性好，但计算资源与存储节点绑定难以独立扩缩"],
+        "mode_ext_sort_object_store": ["External mergesort + Cloud Object Store (S3 / Iceberg)", "外部归并排序 + 云对象存储（S3 / Iceberg）"],
+        "mode_ext_sort_object_store_info": ["Sequential disk spill (no OOM) + decoupled compute & erasure-coded storage", "顺序溢写不 OOM，计算与纠删码对象存储完全解耦"],
+        "tt": ["Keep inputs immutable & version outputs (open table time travel for human fault tolerance)", "保持输入不可变并按目录/表版本输出（支持时间旅行回滚代码错误）"],
+        "big": ["Enable 500 GB dataset exceeding single-node RAM", "开启超出单机内存的 500 GB 巨量日志"]
+      },
+      "advice": {
+        "enableBig": ["Enable the 500 GB exceeds-RAM dataset to test out-of-core scaling.", "请开启 500 GB 超内存数据集以检验外存排序与云扩展能力。"],
+        "oomBad": ["An in-memory hash table crashes with OOM when distinct keys exceed RAM. Switch to external mergesort + cloud object storage.", "不同键数量超内存时哈希表会 OOM，请改用外部归并排序 + 云对象存储。"],
+        "coupled": ["Fixed co-located DFS couples compute capacity to storage capacity. Use cloud object storage so CPU/RAM scales independently.", "存算一体固定集群难以独立弹性扩缩计算，请改用云对象存储。"],
+        "needTimeTravel": ["Without immutable versioned outputs (time travel), buggy batch code overwrites good data. Enable immutable time-travel snapshots.", "未保留不可变版本输出时，带 Bug 的批作业会覆盖旧结果，请开启时间旅行快照实现人工容错。"]
+      }
+    },
+    "orchestration_faults": {
+      "title": ["Mission 2 · Job Orchestration, Workflow DAGs & Spot Faults", "任务 2 · 分布式任务编排、工作流 DAG 与抢占容错"],
+      "source": ["Chapter 11 / Job Orchestration, Workflows & Faults", "第 11 章 / 任务编排、工作流调度与故障处理"],
+      "brief": [
+        "Schedule a 60-job daily analytics DAG across a shared Kubernetes/YARN cluster using cheap spot/preemptible VMs. Keep utilization high and prevent preemptions from restarting entire multi-hour jobs.",
+        "在共享 Kubernetes/YARN 集群上用廉价抢占式（Spot）实例运行 60 作业的每日分析 DAG。请保持高集群利用率，并避免单任务被抢占导致耗时数小时的整作业重跑。"
+      ],
+      "targets": [
+        "Target · Spot preemption burst ON, Cluster util ≥ 80%, Wasted recompute ≤ 10%, DAG auto-recovery YES",
+        "目标 · 开启 Spot 抢占突发、集群利用率 ≥ 80%、无效重算 ≤ 10%、DAG 自动容错恢复"
+      ],
+      "assumptions": [
+        "Simulated 60-job DAG on spot VMs: gang scheduling idles cores (41% util) and restarts whole jobs (72% waste); manual cron + DFS scripts hit 64% util / 38% waste; Airflow/Dagster DAG + DRF/bin-packing heuristics + cgroups isolation + task-level lineage/checkpoint retries reach 88% util with only 6% waste.",
+        "模拟 60 作业 Spot 集群：成组调度闲置严重（利用率 41%）且整作业重跑浪费 72%；手工 cron 仅 64% 利用率；工作流 DAG 调度器 + DRF/装箱启发式 + cgroups 隔离 + 任务级血缘/检查点重试达到 88% 利用率、仅 6% 重算。"
+      ],
+      "metrics": {
+        "util": ["Cluster utilization", "集群资源利用率"],
+        "waste": ["Wasted recomputation", "故障无效重算占比"],
+        "dag": ["DAG & task recovery", "DAG 任务级自愈"]
+      },
+      "controls": {
+        "mode": ["Cluster & workflow orchestrator", "集群与工作流编排策略"],
+        "mode_gang_whole_job_retry": ["Gang scheduling + restart whole job on fault", "成组调度（全核预留）+ 故障整作业重跑"],
+        "mode_gang_whole_job_retry_info": ["Idles reserved cores (risks deadlock) & wastes hours on 1 preemption", "预留空等拉低利用率且易死锁，单次抢占浪费数小时"],
+        "mode_manual_cron_dfs": ["Manual cron scripts + full DFS sync every step", "手工 cron 脚本 + 每步全量写 DFS"],
+        "mode_manual_cron_dfs_info": ["Fragile multi-team dependencies & heavy DFS replication I/O", "跨团队 60 作业依赖难管理，中间落盘开销沉重"],
+        "mode_dag_heuristic_lineage": ["Workflow DAG (Airflow/Dagster) + Heuristic scheduler + Lineage/Checkpoints", "工作流 DAG（Airflow/Dagster）+ 启发式调度 + 血缘/检查点"],
+        "mode_dag_heuristic_lineage_info": ["High utilization (DRF/bin-packing) & fast recovery on spot VMs", "启发式调度维持高利用率，血缘/检查点轻松应对 Spot 抢占"],
+        "cgroups": ["Enforce Linux cgroups isolation & task-granularity retries (Spark lineage / Flink checkpoints)", "启用 Linux cgroups 资源隔离与单任务粒度重试（Spark 血缘 / Flink 检查点）"],
+        "spot": ["Inject frequent spot / preemptible VM preemptions", "注入高频抢占式（Spot）实例回收中断"]
+      },
+      "advice": {
+        "enableSpot": ["Enable the spot preemption burst to verify fault tolerance.", "请开启 Spot 实例抢占突发以检验任务容错能力。"],
+        "gangIdle": ["Gang scheduling leaves reserved cores idle (41% util) and whole-job retries waste 72% compute. Switch to DAG + heuristic scheduling.", "成组调度导致利用率仅 41% 且整作业重跑浪费 72%，请改用工作流 DAG + 启发式调度。"],
+        "cronFragile": ["Manual cron scripts struggle with 60-job dependencies and DFS overhead. Adopt a workflow DAG orchestrator with lineage/checkpoints.", "手工 cron 难以治理 60 作业复杂依赖，请采用工作流 DAG 调度器与血缘/检查点。"],
+        "needTaskRetry": ["Without cgroups isolation and task-granularity retries, noisy tasks and preemptions waste 38% compute. Enable them.", "缺少 cgroups 隔离与任务粒度重试时重算浪费高达 38%，请开启任务级隔离与重试。"]
+      }
+    },
+    "dataflow_shuffle": {
+      "title": ["Mission 3 · Dataflow Engines, Shuffle & Sort-Merge Joins", "任务 3 · 数据流引擎、混洗与排序归并连接"],
+      "source": ["Chapter 11 / MapReduce, Dataflow, Shuffle & SQL/DF", "第 11 章 / MapReduce、数据流、混洗与查询模型"],
+      "brief": [
+        "Join a petabyte activity clickstream with a sharded user profile table (Figs. 11-2 & 11-3) and empower analysts/data scientists via SQL and DataFrames without MapReduce's DFS materialization tax.",
+        "将 PB 级用户活动点击流与分片用户档案表连接（图 11-2 与 11-3），并向分析师与数据科学家提供 SQL/DataFrame 接口，消除 MapReduce 每阶段强写 DFS 的性能税。"
+      ],
+      "targets": [
+        "Target · Petabyte join ON, Job duration ≤ 35 min, Reducer RAM per key OK, Optimizer pipelined YES",
+        "目标 · 开启 PB 级连接负载、作业耗时 ≤ 35 分钟、Reducer 单键低内存、优化器流水线执行"
+      ],
+      "assumptions": [
+        "Simulated PB join: single-machine eager Pandas stalls/OOMs; raw MapReduce takes 185 min due to mandatory sorts, DFS writes, and JVM restarts; Spark/Flink dataflow engine with SQL/DataFrame cost-based optimizer + hash-sort shuffle + secondary sort-merge join finishes in 28 min with 1 user in RAM.",
+        "模拟 PB 级连接：单机急切 Pandas 无法承受；原始 MapReduce 因强制排序、每步写 DFS 与反复启 JVM 耗时 185 分钟；Spark/Flink 数据流引擎结合 SQL/DataFrame 优化器 + 哈希排序混洗 + 二级排序归并连接仅需 28 分钟且内存仅存 1 条用户记录。"
+      ],
+      "metrics": {
+        "dur": ["Job runtime", "作业总耗时"],
+        "ram": ["1-user Reducer RAM", "单用户低内存归并"],
+        "pipe": ["Pipelined optimizer", "优化器与算子流水线"]
+      },
+      "controls": {
+        "mode": ["Batch processing engine & API", "批处理引擎与编程模型"],
+        "mode_raw_mapreduce_jobs": ["Chained raw MapReduce jobs", "多段原始 MapReduce 串联作业"],
+        "mode_raw_mapreduce_jobs_info": ["Forces sort + DFS write every stage; no pipelining; manual joins", "每阶段强制排序落盘 DFS、无流水线、手写连接繁琐"],
+        "mode_eager_single_pandas": ["Local eager Pandas DataFrame", "本地单机急切 Pandas DataFrame"],
+        "mode_eager_single_pandas_info": ["Great for small data, but cannot scale to petabyte sharded joins", "适合小数据集，无法扩展至 PB 级分布式连接"],
+        "mode_dataflow_sql_df": ["Dataflow Engine (Spark/Flink) + SQL & Lazy DataFrames", "数据流引擎（Spark/Flink）+ SQL 与惰性 DataFrame"],
+        "mode_dataflow_sql_df_info": ["Fuses map/filter, cost-based join plans, reuses JVMs & pipelines", "融合算子、代价优化连接顺序、复用进程并支持流水线执行"],
+        "secSort": ["Use hash-sort shuffle + secondary sort-merge join (profile before events, Fig. 11-3)", "启用哈希排序混洗 + 二级排序归并连接（用户档案先于点击流到达，图 11-3）"],
+        "pb": ["Enable petabyte clickstream ⋈ sharded user-profile join", "开启 PB 级点击流 ⋈ 分片用户表连接负载"]
+      },
+      "advice": {
+        "enablePb": ["Enable the petabyte join workload to compare batch models fairly.", "请开启 PB 级连接负载以检验分布式引擎性能。"],
+        "pandasSmall": ["Local eager Pandas cannot process sharded petabyte tables. Switch to a distributed Dataflow engine with SQL/DataFrames.", "本地 Pandas 无法处理 PB 级分片表，请改用支持 SQL/DataFrame 的分布式数据流引擎。"],
+        "mrSlow": ["Chained MapReduce jobs waste 185 min on mandatory sorts, DFS writes, and JVM restarts. Upgrade to a Dataflow engine.", "串联 MapReduce 因强制写 DFS 与无流水线耗时 185 分钟，请升级为 Spark/Flink 数据流引擎。"],
+        "needSecSort": ["Enable secondary sort-merge join (Fig. 11-3) so each reducer holds only 1 user record in RAM with zero external RPCs.", "请启用二级排序归并连接（图 11-3），让每个 Reducer 只需在内存保留 1 条用户记录即可完成零 RPC 流式连接。"]
+      }
+    },
+    "batch_serving": {
+      "title": ["Mission 4 · Batch Use Cases & Serving Derived Data", "任务 4 · 批处理用例与安全回灌派生数据"],
+      "source": ["Chapter 11 / ETL, Lakehouse, ML & Serving Derived Data", "第 11 章 / ETL、湖仓分析、机器学习与派生数据服务"],
+      "brief": [
+        "Your Iceberg lakehouse and Ray/Spark ML pipeline just computed fresh recommendations and search indexes. Push them into live serving databases during peak traffic without crushing prod P99 or leaking half-finished runs.",
+        "你的 Iceberg 湖仓与 Ray/Spark 机器学习流水线刚算完最新推荐与搜索索引。请在业务高峰期把派生结果安全送入线上服务库，绝不能拖垮线上 P99 或泄露未跑完的半成品。"
+      ],
+      "targets": [
+        "Target · Peak traffic ON, Prod DB P99 < 40 ms, Partial-job leaks = 0, DMZ isolated YES",
+        "目标 · 开启业务高峰、线上库 P99 < 40 ms、半成品泄露 = 0、网络 DMZ 隔离"
+      ],
+      "assumptions": [
+        "Simulated peak-hour serving load: direct parallel DB row writes spike prod P99 to 680 ms and leak 19 partial retries; unbuffered streams without completion markers still expose 11 partial states; Kafka DMZ buffer (with throttled ingestion + completion notification) or bulk-loading prebuilt SST/DB files holds prod P99 at 24 ms with 0 leaks.",
+        "模拟高峰期派生回灌：并行直写生产库将 P99 打爆至 680 ms 并泄露 19 次半成品；无完成标记的流仍暴露 11 次不一致中间态；Kafka DMZ 缓冲（下游限速 + 完成后可见通知）或离线构库批量导入 SST/原子切版可将线上 P99 稳在 24 ms 且 0 泄露。"
+      ],
+      "metrics": {
+        "p99": ["Live prod DB P99", "线上生产库 P99"],
+        "leaks": ["Partial-output leaks", "半成品可见泄露"],
+        "dmz": ["DMZ & backpressure", "DMZ 隔离与背压"]
+      },
+      "controls": {
+        "mode": ["Derived-data serving architecture", "派生数据回灌架构"],
+        "mode_direct_row_db_writes": ["Direct row-by-row writes from batch tasks to prod DB", "批任务直接逐行写入线上生产数据库"],
+        "mode_direct_row_db_writes_info": ["Slow RPCs, overwhelms prod DB & leaks retried partial runs", "逐行 RPC 极慢、打垮线上库，失败重试破坏原子性"],
+        "mode_unbuffered_stream_no_commit": ["Stream output immediately visible mid-job", "流式输出在作业未结束前即刻对外可见"],
+        "mode_unbuffered_stream_no_commit_info": ["Smooths write spikes, but queries see mixed old/new half-runs", "虽平滑写入峰值，但查询会看到新旧混杂的半成品"],
+        "mode_dmz_stream_or_bulk_sst": ["Kafka DMZ stream buffer OR Batch-built SST/DB bulk load", "Kafka DMZ 流缓冲 或 离线构库 SST/DB 批量导入"],
+        "mode_dmz_stream_or_bulk_sst_info": ["Throttled sequential ingest (Venice/Pinot) or fast RocksDB/TiDB bulk load", "顺序写限速隔离（Venice/Pinot）或极速批量导入（RocksDB/TiDB）"],
+        "atomic": ["Enforce job-completion visibility signal / atomic version swap (all-or-nothing)", "启用作业完成对外可见信号或原子版本切换（守住全有或全无语义）"],
+        "peak": ["Enable peak live user traffic + mid-batch task retry", "开启线上流量高峰 + 批作业中途任务重试"]
+      },
+      "advice": {
+        "enablePeak": ["Enable peak live traffic & task retries to test production safety.", "请开启高峰流量与任务重试以验证线上安全隔离。"],
+        "directBad": ["Direct parallel writes from batch jobs spike live DB P99 to 680 ms and leak retries. Switch to Kafka DMZ buffer or bulk SST load.", "批任务直写生产库将线上 P99 飙至 680 ms 且泄露脏写，请改用 Kafka DMZ 缓冲或批量导入。"],
+        "needAtomic": ["Even with streaming, hold ingested records invisible until the batch job signals completion—or bulk-load and atomically swap versions.", "流式回灌必须等作业发来「完成通知」后再对外可见（或离线构库原子切版），请勾选原子切换/完成信号。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Batch Foundry · End-to-End Batch Pipeline Audit", "批处理工坊 · 端到端批处理联合评审"],
+      "source": ["Chapter 11 / Summary", "第 11 章 / 总结"],
+      "brief": [
+        "Run all 4 deployed Batch Foundry pillars together under a 500 GB clickstream burst, spot VM preemptions, a petabyte sort-merge join, and peak live-traffic derived serving.",
+        "同时触发 500 GB 超内存日志、Spot 抢占风暴、PB 级排序归并连接与高峰期派生回灌，综合检验第 11 章 4 项支柱的端到端可靠性与吞吐。"
+      ],
+      "run": ["Re-run Batch Foundry Audit", "重新运行批处理评审"],
+      "complete": ["Certify Chapter 11 & Master All 18 Topics", "通过评审并认证第 11 章（掌握 18 主题）"],
+      "needAll": ["Deploy all 4 Chapter 11 pillars before certifying.", "请先完成并部署第 11 章全部 4 项任务。"],
+      "passedMsg": ["All 4 Batch Foundry pillars passed! Ready to certify Chapter 11.", "全部 4 项批处理支柱通过评审！可以认证第 11 章。"],
+      "failedMsg": ["One or more pillars failed the combined audit. Revisit the highlighted mission.", "部分支柱未通过联合评审，请回到对应任务调整。"],
+      "certified": ["★ Chapter 11 certified! All 18 leaf topics mastered.", "★ 第 11 章已通关！已掌握本章全部 18 个末级主题。"]
+    }
+  }
+}
