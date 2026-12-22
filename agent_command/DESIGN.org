@@ -1,0 +1,91 @@
+#+TITLE: 智控枢机（AgentOps Command）｜AI Agents 三书融合工程与评估总控游戏设计
+#+DATE: 2026-12-21
+
+* 问题
+将 =/Users/kangtu/Download/books/ai_agents= 中三本高度互补的 O'Reilly 著作——Nicole Koenigstein《AI Agents: The Definitive Guide》、Shreya Shankar & Hamel Husain《Evals for AI Engineers》与 Dávid Jámbor《Agentic Reliability Engineering》——的全部实质内容，转化为一款由浅入深、强交互因果反馈、支持 2D/3D 热切换的纯前端策略模拟与评估实验游戏《智控枢机（AgentOps Command）》。玩家从一台“单步调用试验台”起步，亲手构建状态机、多智能体路由、MCP 工具总线、记忆库与零信任沙盒，开展误差编码、协作标注、LLM-as-Judge 统计校准、RAG/工具评估与轨迹深挖，最终将其演进为具备四平面治理、数字孪生仿真、Emergency Shunt 紧急分流闸与 9 大 ARE 专业 Agent 生态的“轨道智能体总控枢纽”，透彻掌握每项工程机制在什么条件下生效、量化权衡与失效边界是什么。
+
+* 约束与非目标
+- 100% 覆盖三书全部实质内容（已只读核查目录下 6 个 =.epub= / =.md= 文件）：
+  - 书 1（Nicole Koenigstein，O'Reilly Early Release 2026，中英双语）：12 章、170 个正文小节标题、69 处 =<figure>= 技术插图（EPUB 4.67 MB，MD 1.63 MB / 25,197 行）；
+  - 书 2（Shreya Shankar & Hamel Husain，O'Reilly Early Release 2027，DeepSeek 中英双语）：Preface + 12 章、181 个正文实质小节（排除 13 处 Early Release 提示节）、28 处 =<figure>= 图表（14 张内嵌 PNG + 14 处原书 SVG 图表引用；EPUB 12.93 MB，MD 796 KB / 13,127 行）；
+  - 书 3（Dávid Jámbor，O'Reilly Early Release 2027，中英双语）：Preface + 4 篇 15 章 + Afterword、201 个正文实质小节（排除 15 处 Early Release 提示节，含 Ch15 9 大专业运维 Agent 模板）、43 处 =<figure>= 技术插图（EPUB 7.33 MB，MD 2.27 MB / 29,421 行）；
+  - 三书合计 39 章（另含 2 篇 Preface、1 篇 Afterword）、552 个正文实质小节与 140 处技术图表。技术含义以英文原意为准，中文版用于术语校对。
+- 纯前端静态离线架构：源码位于 =agent_command/=，沿用仓库 =TypeScript + esbuild= 构建至 =docs/agent_command/=，在实现阶段接入 =package.json=（=typecheck:agent_command=、=build:agent_command=、=test:agent_command=）与 =docs/index.html=；本地存档使用 IndexedDB（支持 JSON 导入/导出），配合 Service Worker 支持 GitHub Pages 离线运行。
+- 版权、术语与引导规范：
+  - 公开静态产物仅包含原创改编文本与 140 张原创重绘的可交互向量/画布图解，绝不打包分发受版权保护的原书长段落或原始截图；
+  - 界面不放置“查看原文 / 原文阅读器 / 本地挂载 EPUB”入口，避免出现点开后空窗或死链的割裂体验；
+  - 完整支持中英双语一键切换（默认简体中文，并列英文原书规范工程术语，如 =FSM/HSM=、=Three Gulfs=、=Open/Axial Coding=、=Cohen's Kappa=、=TPR/TNR True Success Rate=、=NDCG@k=、=Transition Failure Heatmap=、=Model Cascade=、=Emergency Shunt=、=OWASP COMPASS=）；视觉与音效负责科幻总控氛围，UI 按钮、节点、指标与提示严格保留权威工程术语，拒绝晦涩幻想黑话；
+  - 内置实时分步教练（下一步操作建议、一键定位焦点、节点/边上下文诊断与原书原理解释）。
+- 音画与体验底线（全面超越 =ddia_game=）：禁止纯文字二选一占位关、静态网页下拉表单与单选题、粗糙几何色块、单振荡器刺耳蜂鸣与浏览器机械 =speechSynthesis= TTS。
+- 非目标（Non-goals）：游戏运行期不连接外部后端或付费 LLM API（全部推理流、工具调用、误差分布、裁判偏差、混沌扰动与红队攻防由离线确定性离散事件引擎驱动，保证零延迟与测试可复现）；本设计阶段不改动业务源码、测试、=package.json= 或仓库构建状态。
+
+* 核心设计决策
+** 世界观与 2D / 3D 热切换双视图架构
+采用「轨道智能体总控台 × 赛博评估实验场（Agent Mission Control & Eval Lab）」，在题材与美术风格上与仓库已有 =ddia_game=（航海）、=agentic_foundry=（魔导蒸汽铸造坊）及 =evo_citadel=（深海发光活体珊瑚生态城）清晰区分。
+- 单一引擎驱动双视图：纯 TypeScript 确定性核心 =engine/=（零 DOM/WebGL 依赖）持续输出统一场景快照，经插件式 =RendererAdapter= 同步驱动两个全交互视图：
+  - 3D 立体轨道总控舱（=render3d.ts=，Three.js，默认启动并持久化用户偏好）：模块化精密科幻舱体、程序化 PBR 材质、柔和泛光与动态信号光包粒子流，按三层垂直空间纵深映射三书体系——
+    - 顶层（治理、评估与权威控制面）：ARE Governance Plane（Authority Tiers 权限分层、Dynamic Guardrails、Emergency Shunt 紧急分流闸、SRE Orchestrator 共识/否决环）+ Eval Microscope（三大鸿沟警报、LLM-as-Judge TPR/TNR 校准台、Judge Drift 监测、热力图投影）；
+    - 中层（智能体推理、编排与安全沙盒舱）：FSM/HSM 状态机、CoT/ToT/ReAct/Swarm 编排核、MCP 万能工具总线、Docker/云端零信任隔离沙盒、OWASP COMPASS 防御扫描护盾、5 大 ARE 推理模式与 Ch15 9 大专业运维 Agent 舱；
+    - 底层（信号、记忆与推理算力底座）：模型引擎（Decoder/Encoder/MoE/RoPE/LoRA/量化）、RAG 检索与切块仓、短/长期记忆库（情景/语义/程序性 + 记忆卫生与防投毒阀）、FlashAttention 与语义缓存、KV-Cache/Model Cascade 路由、Signal Plane 语义遥测与 Digital Twin 数字孪生台。
+  - 2D 精密战术蓝图（=render2d.ts=，高分屏 HTML5 Canvas 2D；实现备注：本地 =node_modules/= 现仅安装 =three= 而未安装 =pixi.js=，采用高分屏 Canvas 2D 可零新增依赖且在 WebGL 不可用时保证真正平滑回退）：同源高对比度赛博俯视蓝图，适合高密度连线、状态转移失败热力图排障与低配设备运行。
+  - 无损热切与共用精密仪器面板：点击顶栏 =2D / 3D= 按钮或按快捷键 =V= 随时秒切，当前选中节点、连线编辑态与模拟回放帧零丢失；高密度统计与工程视图（Open/Axial 标注台、Cohen's Kappa 一致性矩阵、TPR/TNR 与 Rogan-Gladen 真实成功率 Bootstrap 区间图、RAG MRR/NDCG@k 曲线、Transition Failure Heatmap、Decision Graphs 及 140 张重绘交互图解）由共用 SVG/HTML 叠加面板承载。
+- 分层音频（=audio/=）：Web Audio 多层自适应科技氛围音景（冷静合成器垫乐随系统健康度与警报等级动态变调）+ 物理拟音（继电器吸合、脉冲扫频、校准锁相和弦、沙盒护盾拦截、Emergency Shunt 机械拉闸），提供配乐/音效独立音量与静音开关。
+
+** 统一四拍互动闭环、渐进式界面与六维跨关因果
+全 28 关共用一套数据驱动确定性引擎，把统计评估、红队建模与 SRE→ARE 组织分工全部纳入可视化实操，彻底消灭纯文字题卡与静态表单：
+1. 第一拍「信号与轨迹取证（Inspect Trace / Signal）」：在 3D/2D 轨道舱或实时 Trace 显微镜中点击闪烁异常（如邮件管道漏需求、房产助理编报价、4 阶段工具卡参数校验、缓存高命中返错答、记忆幽灵跨用户串号、自愈 Agent 放大故障），定位根因并完成误差标签或脆弱点指认。
+2. 第二拍「架构、评估与治理布线（Wire & Tune）」：直接动手改拓扑或调精密台——连线 FSM/HSM、ReAct/Swarm、MCP、记忆拓扑与 Model Cascade；做 Open/Axial 误差归因与拉齐 Cohen's Kappa；微调 LLM-as-Judge 门槛观察 TPR/TNR 敏感度与校正后真实成功率区间；调节 RAG Chunk Size/Overlap 对比 MRR/NDCG@k；设置 Authority Tiers 权限等级与 Emergency Shunt 熔断阈值；编排 9 大 ARE Agent 的 Consensus/Veto/Delegation 协调规则。
+3. 第三拍「放流压测与混沌/红队攻击波（Simulate & Stress）」：一键释放“真实用户请求流 + 自主混沌工程（ACE）故障 + 红队间接提示注入/记忆投毒风暴”，实时观看信号光包流转、护盾拦截、拉闸分流、转移失败热力图变色及改造前后反事实指标对比。
+4. 第四拍「并入主枢纽与跨关演进（Commit & Evolve）」：采用硬件式渐进 UI 解锁（S01 仅呈现单步调用核与基础 Trace，30 秒零压迫上手，随进度逐步点亮评估台、RAG 仓、记忆库、权限闸与多代理编排环）。主枢纽持续联动 6 维核心指标：真实准确率（True Success Rate）、韧性与 SLO（Resilience）、延迟与吞吐（Latency / Throughput）、算力成本效率（Cost Efficiency）、安全与隔离度（Security & Containment）、人类信任与可控度（Trust & Override Rate）。前期走捷径（跳过沙盒、不校准裁判、语义缓存阈值 τ 放太松、不设 Emergency Shunt）会在高阶风暴中触发真实连锁反噬（Judge Drift 漂移、失败放大级联、记忆污染蔓延），但绝不死档，支持随时一键返修并重放验证。
+
+** 七阶 28 关全三书 100% 递进映射（Easy -> Hard）
+底层由 =catalog.json= 建立“七阶 28 关 <-> 三书 39 章 / 552 实质小节 / 140 处重绘交互图解”的双向直达与分书掌握度统计，另设全解锁大师自由沙盒（Master Sandbox）：
+
+| 阶段 | 难度与枢纽解锁形态 | 关卡与对应原书范围（共 28 关 / 39 章） |
+|------+--------------------+----------------------------------------|
+| T1 基础蓝图与语义信号 | 入门｜单机试验台 | S01 FSM/HSM 状态机与有限自主（书1 Ch1）；S02 LLM 应用组件、三大鸿沟与评估生命周期（书2 Pref/Ch1–2）；S03 SRE 极限、意图抽象与语义遥测信号面（书3 Pref/Ch1–2） |
+| T2 推理编排、误差编码与韧性引擎 | 基础｜编排核与标注显微镜 | S04 CoT/ToT/ReAct/HITL/Swarm 多代理模式（书1 Ch2）；S05 误差分析 Open/Axial Coding（书2 Ch3）；S06 协作标注与 Cohen's Kappa 对齐（书2 Ch4）；S07 Detect-Reason-Act-Learn 韧性引擎与 ARE 四平面骨架（书3 Ch3–4） |
+| T3 契约工具、RAG 与自动化裁判 | 进阶｜MCP 总线与裁判校准台 | S08 脆弱 JSON 陷阱、Pydantic/Instructor 与 MCP 万能总线（书1 Ch5）；S09 代码断言、LLM-as-Judge、TPR/TNR 与真实成功率 Bootstrap 校正（书2 Ch5）；S10 多轮对话评估与扰动测试（书2 Ch6）；S11 RAG 合成题、切块优化与 MRR/NDCG@k（书2 Ch7）；S12 4 阶段工具评估与状态转移失败热力图（书2 Ch8） |
+| T4 模型引擎、记忆拓扑与轨迹深挖 | 中高｜推理引擎与记忆库 | S13 RL 后训练（PPO/DPO/GRPO/GSPO）、ART 与测试时搜索 AB-MCTS（书1 Ch3）；S14 模型架构（Decoder/Encoder/MoE/RoPE）、开源 vs 闭源与 LoRA/量化（书1 Ch4）；S15 短/长期记忆（情景/语义/程序）、防投毒卫生与多代理记忆拓扑（书1 Ch10）；S16 人工审查界面（EvalGen/DocWrangler）、采样与轨迹聚类 EDA（书2 Ch10–11） |
+| T5 生产部署、变更交付与算力物理 | 困难｜生产集群与成本调度 | S17 生产诊断台、流式/回退、冷启动与推理后端物理（书1 Ch7）；S18 AI 事故响应流水线与变更意图/风险交付流（书3 Ch5–6）；S19 压力测试、生产 Trace 转定制基准与 CI/CD + Judge Drift 飞轮（书1 Ch8–9 + 书2 Ch9）；S20 算力倍增因子、FlashAttention 与语义缓存命中陷阱（书1 Ch11）；S21 精度三档优化、KV-Cache 前缀与 Model Cascade 离线校准（书2 Ch12） |
+| T6 自主混沌、决策智能与数字孪生 | 高阶｜治理控制面与孪生舱 | S22 自主混沌工程 ACE（假说挖掘/抑制失败放大）与事前预测预防（书3 Ch7–8）；S23 Decision Graphs、置信度校准与 5 大 Agent 推理模式（书3 Ch9–10）；S24 受治理自主权：Authority Tiers、Dynamic Guardrails、Emergency Shunt 与 Trust Telemetry（书3 Ch11）；S25 数字孪生仿真防谄媚与 SRE→ARE 身份溯源及组织分工（书3 Ch12–13） |
+| T7 零信任攻防与 ARE 全生态终极 Boss | 精通 Boss｜轨道总控枢纽全启 | S26 工具治理≠系统提示、Docker/云端隔离沙盒与零信任 UI 防火墙（书1 Ch6）；S27 OWASP COMPASS 威胁建模、间接提示注入、红队基准与多层系统扫描防御（书1 Ch12）；S28 多代理可靠性编排（SRE Orchestrator、Consensus/Veto/Delegation）与 9 大 ARE 专业 Agent 生态全链路终极风暴（书3 Ch14–15 + Afterword） |
+
+** 模块目录规划（=agent_command/ts/=）
+- =engine/=：纯 TS 确定性离散事件引擎（状态机/多代理路由、误差统计、Cohen's Kappa、TPR/TNR Rogan-Gladen + Bootstrap CI、RAG 指标、工具失败热力图、记忆与语义缓存、Model Cascade、ACE 混沌、权限治理与跨关债务）+ =coach.ts= 实时分步教练；
+- =render/=：=adapter.ts=、=render2d.ts=（高分屏 Canvas 2D 精密赛博蓝图）、=render3d.ts=（Three.js 三层轨道总控舱）；
+- =audio/=：Web Audio 多层自适应科技氛围音景与物理拟音合成器；
+- =ui/=：渐进解锁 HUD、SVG 精密仪器面板（热力图/标注台/校准曲线/决策图）、140 张原创重绘交互图解、三书双向直达目录与大师沙盒控制器；
+- =content/=：7 阶 28 关双语关卡脚本与 =catalog.json= 覆盖索引；
+- =storage/=：IndexedDB 本地存档、偏好记忆与 JSON 导入/导出。
+
+* 备选方案
+- 游戏风格对比：
+  - 肉鸽战术卡牌构筑：单局重玩爽感强，但难以直观呈现状态机拓扑、转移失败热力图、统计置信区间与多轮轨迹调试；
+  - 赛博刑侦破案 / 事故法庭：贴合《Evals》误差分析与威胁建模，但弱化了从单步调用逐步扩建为多代理轨道集群的长期建造爽感；
+  - AI 工程创业大亨：偏宏观资金与算力经营，容易稀释底层状态机、RAG、MCP、裁判校准与沙盒治理的工程实操精度。
+  故采用融“流式建造编排 + 轨迹取证校准 + 混沌红队压测”于一体的「轨道智能体总控台 × 赛博评估实验场」。
+- 章节编排对比：三书分轨独立战役或 39 章严格 1:1 拆关会在基础定义、评估、交付等交汇章节造成难度折返与重复疲劳；七阶 28 关融合主线 + 三书独立双向直达目录兼顾平滑递进与零遗漏。
+- 视图、跨关与伴读对比：纯 2D 缺少三层架构空间纵深；每关重置削弱长期技术债与返修体验；保留无内置原文的“原书阅读器”按钮会造成空窗死链。三者均已在设计讨论中明确取舍。
+
+* 验证
+** 设计阶段已只读核实的事实
+- 已核查 =/Users/kangtu/Download/books/ai_agents= 全部 6 个文件：精确统计 3 本书共 39 章（+ 2 篇 Preface、1 篇 Afterword）、552 个正文实质小节与 140 处 =<figure>= 技术图表（含书 2 中 14 张 PNG + 14 处 SVG 引用）。
+- 已核查仓库构建与依赖环境：=package.json= 声明了 =three ^0.187.0=、=esbuild ^0.25.0=、=typescript ^5.8.0=、=pixi.js ^8.24.0=；实测本地 =node_modules/= 已安装 =three=、=esbuild=、=typescript=，未安装 =pixi.js=（故 2D 渲染适配器明确采用零新增依赖的高分屏 Canvas 2D，参照 =evo_citadel= 实证方案）。当前为纯设计阶段，未改动任何业务源码或运行测试。
+
+** 实现阶段验收标准
+- 三书 100% 覆盖自动化校验（=node --test agent_command/engine.test.mjs=）：断言 =catalog.json= 完整映射三书 39 章、552 个正文实质小节与 140 张原创重绘交互图解，零悬空引用、零纯文字二选一占位关。
+- 确定性引擎与核心机制复现测试：固定种子下事件帧重放 100% 一致；自动化验证 FSM/HSM、Open/Axial、Cohen's Kappa、TPR/TNR Rogan-Gladen 校正与 Bootstrap CI、RAG MRR/NDCG@k、4 阶段工具失败热力图、记忆投毒与语义缓存 τ 陷阱、Model Cascade 精度/成本权衡、ACE 失败放大抑制、Emergency Shunt 降级拦截、OWASP 红队防线、9 大 ARE Agent 共识/否决与六维跨关债务反噬。
+- 工程与交互质量门：=npm run typecheck:agent_command=、=npm run build:agent_command=（含 =--check= 产物一致校验）、=npm run test:agent_command= 全绿；验证 2D/3D 热切（快捷键 =V=）选中态与回放帧零丢失、WebGL 不可用平滑回退 2D、中英双语切换、实时分步教练引导、多层音频独立开关与 IndexedDB 存档恢复。
+
+* 待定问题与剩余假设
+- 实现里程碑切分（留待独立「实现设计」流程细化）：建议 M1 交付纯 TS 确定性核心、2D/3D 热切换骨架、=coach.ts= 实时教练、完整 =catalog.json= 三书追踪器与 T1（S01–S03）全部可玩关卡，随后按 T2–T7 逐批交付并持续通过全量自动化回归门禁。
+- 书 2 中 14 处未打包进 EPUB 的 SVG 图表引用与三书全部插图，实现时均依据原书正文上下文、图题与数据结构原创重绘为可交互图解；若三本 Early Release 后续发布新版，可通过比对 =catalog.json= 小节锚点增量同步。
+- 3D 资源体积假设：默认采用模块化程序几何体与程序 PBR 材质以保证秒开与离线缓存友好；如后续引入外部 =.glb= 模型需同步评估静态包体与 Service Worker 缓存策略。
+
+* 原始来源
+- [[file:../.ai.code.files/task_20261221_ai_agents_complete_guide.org::*Design][原始任务需求（task_20261221_ai_agents_complete_guide.org 第 9–13 行）]]
+- [[file:/Users/kangtu/Download/books/ai_agents/AI Agents_ The Definitive Guide - CN - Nicole Koenigstein.epub][Book 1 EPUB: AI Agents: The Definitive Guide (Nicole Koenigstein)]] / [[file:/Users/kangtu/Download/books/ai_agents/AI Agents_ The Definitive Guide - CN - Nicole Koenigstein.md][Markdown]]
+- [[file:/Users/kangtu/Download/books/ai_agents/Evals for AI Engineers - CN - DeepSeek - Shreya Shankar.epub][Book 2 EPUB: Evals for AI Engineers (Shreya Shankar & Hamel Husain)]] / [[file:/Users/kangtu/Download/books/ai_agents/Evals for AI Engineers - CN - DeepSeek - Shreya Shankar.md][Markdown]]
+- [[file:/Users/kangtu/Download/books/ai_agents/Agentic Reliability Engineering - CN - David Jambor.epub][Book 3 EPUB: Agentic Reliability Engineering (Dávid Jámbor)]] / [[file:/Users/kangtu/Download/books/ai_agents/Agentic Reliability Engineering - CN - David Jambor.md][Markdown]]
+- 仓库架构参照：[[file:../package.json][package.json]]、[[file:../docs/index.html][docs/index.html]]、[[file:../ddia_game/DESIGN.org][ddia_game/DESIGN.org]]、[[file:../agentic_foundry/DESIGN.org][agentic_foundry/DESIGN.org]]、[[file:../evo_citadel/DESIGN.org][evo_citadel/DESIGN.org]]、[[file:../evo_citadel/ts/engine/coach.ts][evo_citadel 实时引导教练参考]]

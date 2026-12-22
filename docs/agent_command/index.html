@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智控枢机 · AgentOps Command</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="ac-topbar" class="topbar"></header>
+  <nav id="ac-tier-strip" class="tier-strip" aria-label="Tiers and Scenarios"></nav>
+  <section id="ac-beat-banner" class="beat-banner"></section>
+
+  <main class="workspace">
+    <section class="stage-col">
+      <div class="viewport-wrap">
+        <div id="ac-viewport" class="orbital-viewport"></div>
+        <div id="ac-viewport-hint" class="viewport-hint"></div>
+      </div>
+      <footer id="ac-dock" class="sim-dock"></footer>
+    </section>
+
+    <aside id="ac-cockpit" class="cockpit"></aside>
+  </main>
+
+  <div id="ac-modal" class="modal-overlay" role="dialog" aria-modal="true" hidden></div>
+  <div id="ac-toast" class="toast" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

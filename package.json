@@ -51,7 +51,10 @@
     "test:van_helsing_game": "npm run build:van_helsing_game && node van_helsing_game/test_van_helsing_game.mjs",
     "typecheck:evo_citadel": "tsc --noEmit -p evo_citadel/tsconfig.json",
     "build:evo_citadel": "node evo_citadel/build.mjs",
-    "test:evo_citadel": "npm run build:evo_citadel && node evo_citadel/build.mjs --check && node --test evo_citadel/engine.test.mjs"
+    "test:evo_citadel": "npm run build:evo_citadel && node evo_citadel/build.mjs --check && node --test evo_citadel/engine.test.mjs",
+    "typecheck:agent_command": "tsc --noEmit -p agent_command/tsconfig.json",
+    "build:agent_command": "node agent_command/build.mjs",
+    "test:agent_command": "npm run build:agent_command && node agent_command/build.mjs --check && node --test agent_command/engine.test.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
