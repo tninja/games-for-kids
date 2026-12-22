@@ -6,6 +6,8 @@ import ch5Data from "../../docs/ddia_game/ch5.json";
 import ch6Data from "../../docs/ddia_game/ch6.json";
 import ch7Data from "../../docs/ddia_game/ch7.json";
 import ch8Data from "../../docs/ddia_game/ch8.json";
+import ch9Data from "../../docs/ddia_game/ch9.json";
+import ch10Data from "../../docs/ddia_game/ch10.json";
 import reviewData from "../../docs/ddia_game/review.json";
 import { ch6Checkpoints, missionCheckpoints, missions, prefaceCheckpoints } from "./ch1";
 import { ch2MissionCheckpoints, ch2Missions } from "./ch2";
@@ -15,6 +17,8 @@ import { ch5MissionCheckpoints, ch5Missions } from "./ch5";
 import { ch6MissionCheckpoints, ch6Missions } from "./ch6";
 import { ch7MissionCheckpoints, ch7Missions } from "./ch7";
 import { ch8MissionCheckpoints, ch8Missions } from "./ch8";
+import { ch9MissionCheckpoints, ch9Missions } from "./ch9";
+import { ch10MissionCheckpoints, ch10Missions } from "./ch10";
 import { allCheckpointAnswers, recordReviewAnswer, type World } from "./engine";
 
 export type ReviewDeckMode = "missed" | "mastered" | "unseen" | "all";
@@ -42,6 +46,8 @@ function buildAllReviewCards(): ReviewCard[] {
   const c6 = ch6Data.checkpoints as Record<string, string[]>;
   const c7 = ch7Data.checkpoints as Record<string, string[]>;
   const c8 = ch8Data.checkpoints as Record<string, string[]>;
+  const c9 = ch9Data.checkpoints as Record<string, string[]>;
+  const c10 = ch10Data.checkpoints as Record<string, string[]>;
 
   for (const id of prefaceCheckpoints) {
     cards.push({ id, chapter: 0, labAction: "reopenPreface", anchor: "preface", cp: c1[id] });
@@ -87,6 +93,16 @@ function buildAllReviewCards(): ReviewCard[] {
   for (const m of ch8Missions) {
     for (const id of ch8MissionCheckpoints[m]) {
       cards.push({ id, chapter: 8, labAction: "ch8go-" + m, anchor: "ch_transactions", cp: c8[id] });
+    }
+  }
+  for (const m of ch9Missions) {
+    for (const id of ch9MissionCheckpoints[m]) {
+      cards.push({ id, chapter: 9, labAction: "ch9go-" + m, anchor: "ch_distributed", cp: c9[id] });
+    }
+  }
+  for (const m of ch10Missions) {
+    for (const id of ch10MissionCheckpoints[m]) {
+      cards.push({ id, chapter: 10, labAction: "ch10go-" + m, anchor: "ch_consistency", cp: c10[id] });
     }
   }
   return cards;
@@ -214,7 +230,7 @@ export function renderReviewHtml(world: World, zh: boolean, readButton: (ch: num
     })
     .join("");
 
-  const chapterButtons = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+  const chapterButtons = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     .map((ch) =>
       btn("revCh-" + ch, esc(ch === -1 ? p(r.chAll) : chapterName(ch)), chapterFilter === ch ? "active" : ""),
     )

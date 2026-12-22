@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./review";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./review";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -203,6 +203,42 @@ const {
   runTransactionAudit,
   deployCh8,
   completeCh8Synthesis,
+  ch9LeafTopics,
+  ch9MissionTopics,
+  ch9Sidebars,
+  ch9Summary,
+  topicToCh9Tab,
+  initialUnreliableNet,
+  initialClocksPauses,
+  initialQuorumFencing,
+  initialByzantineModels,
+  initialFormalDst,
+  qualifiesUnreliableNet,
+  qualifiesClocksPauses,
+  qualifiesQuorumFencing,
+  qualifiesByzantineModels,
+  qualifiesFormalDst,
+  runFaultAudit,
+  deployCh9,
+  completeCh9Synthesis,
+  ch10LeafTopics,
+  ch10MissionTopics,
+  ch10Sidebars,
+  ch10Summary,
+  topicToCh10Tab,
+  initialLinearizability,
+  initialLogicalClocks,
+  initialConsensusFaces,
+  initialConsensusPractice,
+  initialCoordination,
+  qualifiesLinearizability,
+  qualifiesLogicalClocks,
+  qualifiesConsensusFaces,
+  qualifiesConsensusPractice,
+  qualifiesCoordination,
+  runConsensusAudit,
+  deployCh10,
+  completeCh10Synthesis,
   chapterLearningStats,
   takeTurn,
   isChapterFinished,
@@ -288,6 +324,20 @@ test("bilingual index preserves nested and standalone leaves, summaries and side
   for (const id of ch8Leaves) assert.ok(topicToCh8Tab(id));
   for (const sb of ch8Sidebars) assert.ok(topicToCh8Tab(sb));
   assert.equal(topicToCh8Tab(ch8Summary), "synthesis");
+  // Every Chapter 9 leaf topic (27 total), sidebar (4), and summary maps cleanly.
+  const ch9Leaves = leaves.filter((row) => row[0] === 9).map((row) => row[2]);
+  assert.deepEqual(new Set(ch9Leaves), new Set(ch9LeafTopics));
+  assert.equal(ch9Leaves.length, 27);
+  for (const id of ch9Leaves) assert.ok(topicToCh9Tab(id));
+  for (const sb of ch9Sidebars) assert.ok(topicToCh9Tab(sb));
+  assert.equal(topicToCh9Tab(ch9Summary), "synthesis");
+  // Every Chapter 10 leaf topic (23 total), sidebar (5), and summary maps cleanly.
+  const ch10Leaves = leaves.filter((row) => row[0] === 10).map((row) => row[2]);
+  assert.deepEqual(new Set(ch10Leaves), new Set(ch10LeafTopics));
+  assert.equal(ch10Leaves.length, 23);
+  for (const id of ch10Leaves) assert.ok(topicToCh10Tab(id));
+  for (const sb of ch10Sidebars) assert.ok(topicToCh10Tab(sb));
+  assert.equal(topicToCh10Tab(ch10Summary), "synthesis");
 });
 
 test("Figure 6-3 reproduces an old snapshot after acknowledgment, even if A catches up in transit", () => {
@@ -604,6 +654,60 @@ test("Chapter 5 & Chapter 6 deterministic simulators validate encoding evolution
     }).passed,
     true,
   );
+
+  // Chapter 9: 5 Fault Strait defenses + Fault Audit
+  assert.equal(qualifiesUnreliableNet(initialUnreliableNet), false);
+  const n9Good = { mode: "adaptive_phi_app_ack", appIdempotentAck: true, noisyNeighborBurst: true };
+  assert.equal(qualifiesUnreliableNet(n9Good), true);
+  assert.equal(qualifiesClocksPauses(initialClocksPauses), false);
+  const c9Good = { mode: "monotonic_plus_uncertainty", drainBeforeGc: true, ntpSkewAndPause: true };
+  assert.equal(qualifiesClocksPauses(c9Good), true);
+  assert.equal(qualifiesQuorumFencing(initialQuorumFencing), false);
+  const q9Good = { mode: "monotonic_fencing_token", replicaHighBits: true, zombieAndDelayStorm: true };
+  assert.equal(qualifiesQuorumFencing(q9Good), true);
+  assert.equal(qualifiesByzantineModels(initialByzantineModels), false);
+  const b9Good = { mode: "partial_sync_weak_guards", detectLimpingNodes: true, partitionAndSlowNic: true };
+  assert.equal(qualifiesByzantineModels(b9Good), true);
+  assert.equal(qualifiesFormalDst(initialFormalDst), false);
+  const f9Good = { mode: "spec_plus_dst", seedDeterminism: true, rareEdgeFaults: true };
+  assert.equal(qualifiesFormalDst(f9Good), true);
+  assert.equal(
+    runFaultAudit({
+      unreliable_networks: n9Good,
+      clocks_pauses: c9Good,
+      quorum_fencing: q9Good,
+      byzantine_models: b9Good,
+      formal_dst: f9Good,
+    }).passed,
+    true,
+  );
+
+  // Chapter 10: 5 Quorum Citadel pillars + Consensus Audit
+  assert.equal(qualifiesLinearizability(initialLinearizability), false);
+  const l10Good = { mode: "consensus_linearizable", quorumReadCheck: true, crossChannelRace: true };
+  assert.equal(qualifiesLinearizability(l10Good), true);
+  assert.equal(qualifiesLogicalClocks(initialLogicalClocks), false);
+  const i10Good = { mode: "oracle_batch_or_truetime", batchPersistReplicate: true, crossDevicePrivacy: true };
+  assert.equal(qualifiesLogicalClocks(i10Good), true);
+  assert.equal(qualifiesConsensusFaces(initialConsensusFaces), false);
+  const f10Good = { mode: "total_order_shared_log", strictMajorityQuorum: true, nodeCrashDrill: true };
+  assert.equal(qualifiesConsensusFaces(f10Good), true);
+  assert.equal(qualifiesConsensusPractice(initialConsensusPractice), false);
+  const p10Good = { mode: "raft_up_to_date_prevote", linearizableQuorumReads: true, leaderFailAndFlakyLink: true };
+  assert.equal(qualifiesConsensusPractice(p10Good), true);
+  assert.equal(qualifiesCoordination(initialCoordination), false);
+  const c10Good = { mode: "zk_metadata_plus_observers", ephemeralWatchFence: true, thousandShardCluster: true };
+  assert.equal(qualifiesCoordination(c10Good), true);
+  assert.equal(
+    runConsensusAudit({
+      linearizability_cap: l10Good,
+      logical_clocks_ids: i10Good,
+      consensus_faces: f10Good,
+      consensus_practice: p10Good,
+      coordination_services: c10Good,
+    }).passed,
+    true,
+  );
 });
 
 test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and v1-to-v2 save migration work", () => {
@@ -628,11 +732,13 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.deepEqual(world.missedCheckpoints, ["cp_backend"]);
   assert.equal(recordReviewAnswer(world, "cp_backend", 1), true);
   assert.deepEqual(world.missedCheckpoints, []);
-  assert.equal(allReviewCards.length, 79);
+  assert.equal(allReviewCards.length, 99);
   assert.equal(filterReviewCards(world, "all", 1).length, 8);
   assert.equal(filterReviewCards(world, "all", 6).length, 11);
   assert.equal(filterReviewCards(world, "all", 7).length, 8);
   assert.equal(filterReviewCards(world, "all", 8).length, 10);
+  assert.equal(filterReviewCards(world, "all", 9).length, 10);
+  assert.equal(filterReviewCards(world, "all", 10).length, 10);
   assert.equal(recordCheckpoint(world, "cp_derived", 0), true);
   assert.equal(deployCh1(world, { mission: "analytics", config: aGood }), true);
   assert.equal(world.masteredTopics.length, 4);
@@ -801,12 +907,12 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(world.masteredTopics.length, 85);
   assert.deepEqual(finishedChapters(world), [1, 2, 3, 4, 5]);
 
-  // Field-note island scout badge persistence (Island 9 Captain's Decision)
-  assert.equal(isIslandScouted(world, 9), false);
-  assert.equal(recordIslandDecision(world, 9, 1), false);
-  assert.equal(isIslandScouted(world, 9), false);
-  assert.equal(recordIslandDecision(world, 9, 2), true);
-  assert.equal(isIslandScouted(world, 9), true);
+  // Field-note island scout badge persistence (Island 11 Captain's Decision)
+  assert.equal(isIslandScouted(world, 11), false);
+  assert.equal(recordIslandDecision(world, 11, 2), false);
+  assert.equal(isIslandScouted(world, 11), false);
+  assert.equal(recordIslandDecision(world, 11, 1), true);
+  assert.equal(isIslandScouted(world, 11), true);
 
   // Manual turn step updates turn counter deterministically
   const prevTurn = world.seconds;
@@ -913,6 +1019,79 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
     finished: true,
   });
 
+  // Sail from Island 8 to Island 9 (1 turn) and complete Chapter 9 (27 leaf topics)
+  assert.equal(startVoyage(world, 9), true);
+  assert.equal(isDockedAt(world, 9), true);
+  for (const [cpId, ans] of Object.entries(engine.ch9CheckpointAnswers)) {
+    assert.equal(recordCheckpoint(world, cpId, ans), true);
+  }
+  assert.equal(
+    deployCh9(world, { mission: "unreliable_networks", config: { mode: "adaptive_phi_app_ack", appIdempotentAck: true, noisyNeighborBurst: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh9(world, { mission: "clocks_pauses", config: { mode: "monotonic_plus_uncertainty", drainBeforeGc: true, ntpSkewAndPause: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh9(world, { mission: "quorum_fencing", config: { mode: "monotonic_fencing_token", replicaHighBits: true, zombieAndDelayStorm: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh9(world, { mission: "byzantine_models", config: { mode: "partial_sync_weak_guards", detectLimpingNodes: true, partitionAndSlowNic: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh9(world, { mission: "formal_dst", config: { mode: "spec_plus_dst", seedDeterminism: true, rareEdgeFaults: true } }),
+    true,
+  );
+  assert.equal(completeCh9Synthesis(world), true);
+  assert.equal(world.masteredTopics.length, 200);
+  assert.deepEqual(chapterLearningStats(world, 9), {
+    mastered: 27,
+    totalTopics: 27,
+    pillarsDone: 5,
+    pillarsTotal: 5,
+    finished: true,
+  });
+
+  // Sail from Island 9 to Island 10 (1 turn) and complete Chapter 10 (23 leaf topics)
+  assert.equal(startVoyage(world, 10), true);
+  assert.equal(isDockedAt(world, 10), true);
+  for (const [cpId, ans] of Object.entries(engine.ch10CheckpointAnswers)) {
+    assert.equal(recordCheckpoint(world, cpId, ans), true);
+  }
+  assert.equal(
+    deployCh10(world, { mission: "linearizability_cap", config: { mode: "consensus_linearizable", quorumReadCheck: true, crossChannelRace: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh10(world, { mission: "logical_clocks_ids", config: { mode: "oracle_batch_or_truetime", batchPersistReplicate: true, crossDevicePrivacy: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh10(world, { mission: "consensus_faces", config: { mode: "total_order_shared_log", strictMajorityQuorum: true, nodeCrashDrill: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh10(world, { mission: "consensus_practice", config: { mode: "raft_up_to_date_prevote", linearizableQuorumReads: true, leaderFailAndFlakyLink: true } }),
+    true,
+  );
+  assert.equal(
+    deployCh10(world, { mission: "coordination_services", config: { mode: "zk_metadata_plus_observers", ephemeralWatchFence: true, thousandShardCluster: true } }),
+    true,
+  );
+  assert.equal(completeCh10Synthesis(world), true);
+  assert.equal(world.masteredTopics.length, 223);
+  assert.deepEqual(finishedChapters(world), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(chapterLearningStats(world, 10), {
+    mastered: 23,
+    totalTopics: 23,
+    pillarsDone: 5,
+    pillarsTotal: 5,
+    finished: true,
+  });
+
   // Round-trip v2 save & reject tampered v2 saves
   world.speed = 0;
   const restored = restore(JSON.stringify(world));
@@ -936,6 +1115,10 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   delete legacyV2.ch7SynthesisPassed;
   delete legacyV2.ch8Deployments;
   delete legacyV2.ch8SynthesisPassed;
+  delete legacyV2.ch9Deployments;
+  delete legacyV2.ch9SynthesisPassed;
+  delete legacyV2.ch10Deployments;
+  delete legacyV2.ch10SynthesisPassed;
   delete legacyV2.decisionsSolved;
   delete legacyV2.missedCheckpoints;
   assert.deepEqual(restore(JSON.stringify(legacyV2)), freshWorld());
@@ -1000,7 +1183,9 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     ch5 = resource("ch5"),
     ch6 = resource("ch6"),
     ch7 = resource("ch7"),
-    ch8 = resource("ch8");
+    ch8 = resource("ch8"),
+    ch9 = resource("ch9"),
+    ch10 = resource("ch10");
   const { entries } = resource("catalog");
   const bilingual = (pair) => assert.ok(pair?.length === 2 && pair.every((text) => text?.trim()));
   for (const [chapter, level, id, en] of entries) {
@@ -1134,5 +1319,33 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch8.tabs[m]);
     bilingual(ch8.missions[m].title);
     bilingual(ch8.missions[m].brief);
+  }
+  for (const [id, cp] of Object.entries(ch9.checkpoints)) {
+    assert.equal(cp.length, 10, "Ch9 checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch9 checkpoint: " + id);
+  }
+  for (const [k, pair] of Object.entries(ch9.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(ch9MissionTopics)) {
+    bilingual(ch9.tabs[m]);
+    bilingual(ch9.missions[m].title);
+    bilingual(ch9.missions[m].brief);
+  }
+  for (const [id, cp] of Object.entries(ch10.checkpoints)) {
+    assert.equal(cp.length, 10, "Ch10 checkpoint must have 5 EN/ZH pairs: " + id);
+    cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
+    assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch10 checkpoint: " + id);
+  }
+  for (const [k, pair] of Object.entries(ch10.diagrams)) {
+    bilingual(pair);
+    assert.ok(k);
+  }
+  for (const m of Object.keys(ch10MissionTopics)) {
+    bilingual(ch10.tabs[m]);
+    bilingual(ch10.missions[m].title);
+    bilingual(ch10.missions[m].brief);
   }
 });

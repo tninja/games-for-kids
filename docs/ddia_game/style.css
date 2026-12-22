@@ -1350,6 +1350,46 @@ aside button.option-card.chosen:hover:not(:disabled) {
   left: 75%;
   top: 61%;
 }
+.ch9role-net {
+  left: 22%;
+  top: 40%;
+}
+.ch9role-clock {
+  left: 49%;
+  top: 26%;
+}
+.ch9role-fence {
+  left: 74%;
+  top: 38%;
+}
+.ch9role-model {
+  left: 34%;
+  top: 61%;
+}
+.ch9role-dst {
+  left: 75%;
+  top: 61%;
+}
+.ch10role-lin {
+  left: 22%;
+  top: 40%;
+}
+.ch10role-clock {
+  left: 49%;
+  top: 26%;
+}
+.ch10role-faces {
+  left: 74%;
+  top: 38%;
+}
+.ch10role-raft {
+  left: 34%;
+  top: 61%;
+}
+.ch10role-coord {
+  left: 75%;
+  top: 61%;
+}
 .guide-filters {
   margin: 10px 0 4px;
 }

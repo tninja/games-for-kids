@@ -1,0 +1,414 @@
+{
+  "harbor": {
+    "name": ["Fault Strait", "故障海峡"],
+    "tag": ["Chapter 9 · The Trouble with Distributed Systems", "第 9 章 · 分布式系统的困境"],
+    "title": ["Fault Strait Harbor", "故障海峡港口"],
+    "doneTitle": ["Fault Strait Fortified", "故障海峡已加固"],
+    "brief": [
+      "Welcome to Fault Strait (Chapter 9). Packets drop or linger in switch queues, quartz clocks drift, threads freeze mid-lease, and limping nodes crawl at 1 Kb/s. Master all 5 fault defenses covering all 27 Chapter 9 leaf topics.",
+      "欢迎来到故障海峡（第 9 章）。数据包会在交换机队列丢包或滞留、石英钟会漂移、进程会在租约中途停顿、跛行节点会以 1 Kb/s 龟速拖垮服务。通过 5 项实战任务，完整掌握第 9 章全部 27 个末级主题。"
+    ],
+    "doneBrief": [
+      "All 5 fault defenses passed the Fault Strait Reliability Audit! Sail south to Quorum Citadel (Chapter 10) for linearizability and consensus.",
+      "5 项故障防线已通过故障海峡可靠性联合评审！继续南下前往 10 号岛「共识要塞」（第 10 章），探索线性一致性与共识算法。"
+    ],
+    "clue": [
+      "Tap the 5 harbor stations—Packet Pier, Clock Tower, Fencing Gate, System Watch, and DST Drydock—to inspect each distributed failure mode.",
+      "点击 5 处港口站点——分组码头、时钟塔、围栏闸门、模型哨站与确定性船坞——查看每类分布式故障的应对防线。"
+    ],
+    "openWorkbench": ["Open Chapter 9 workbench", "打开第 9 章实验工作台"],
+    "enterHarbor": ["Enter Fault Strait Harbor", "进入故障海峡港口"],
+    "sailTo9": ["Sail to Fault Strait (Ch. 9)", "航行至故障海峡（第 9 章）"],
+    "roles": {
+      "net": [
+        "Packet Pier",
+        "分组码头",
+        "Asynchronous packet networks optimize utilization for bursty traffic, but queueing and noisy neighbors create unbounded delays; TCP ACKs only prove kernel receipt, not app processing.",
+        "异步分组网络通过动态共享提高突发流量利用率，但交换机排队与吵闹邻居会造成无界延迟；TCP 确认只代表内核收到包，不代表应用处理完成。"
+      ],
+      "clock": [
+        "Clock Tower",
+        "时钟塔",
+        "Monotonic clocks measure local durations safely; wall-clock LWW silently drops writes under NTP skew, while confidence intervals (TrueTime/ClockBound) and GC traffic draining contain timing hazards.",
+        "单调时钟适合测量本机耗时；墙上时钟 LWW 在 NTP 偏移下会静默丢写，置信区间（TrueTime/ClockBound）与 GC 前摘流能有效约束时钟与停顿风险。"
+      ],
+      "fence": [
+        "Fencing Gate",
+        "围栏闸门",
+        "Majority quorums override a node's own view; monotonic fencing tokens checked by storage (or high-order timestamp bits across replicas) block both paused zombies and delayed packets.",
+        "多数决高于节点自身判断；由存储层校验的单调递增围栏令牌（或写入多副本时间戳高位）能同时拦住停顿僵尸与网络滞留旧包。"
+      ],
+      "model": [
+        "System Watch",
+        "模型哨站",
+        "Datacenter protocols assume partial synchrony + crash-recovery, preserve safety always, watch for fail-slow limping nodes, and use checksums/TLS/multi-NTP instead of costly full BFT.",
+        "数据中心算法通常基于部分同步 + 崩溃恢复模型：安全性任何时刻不可破，同时警惕慢故障跛行节点，并以校验和/TLS/多 NTP 替代高昂的完全拜占庭容错。"
+      ],
+      "dst": [
+        "DST Drydock",
+        "确定性船坞",
+        "Combine TLA+ protocol specs with Deterministic Simulation Testing (FoundationDB Flow, TigerBeetle, Antithesis) to test real code faster than wall-clock time with 100% seed replay.",
+        "将 TLA+ 规范检查与确定性模拟测试（FoundationDB Flow、TigerBeetle、Antithesis）结合，以超实时速度检验真实代码并按随机种子 100% 复现极端故障。"
+      ]
+    }
+  },
+  "common": {
+    "workbenchTitle": ["Fault Strait Workbench", "故障海峡工作台"],
+    "deployMission": ["Deploy to Fault Strait", "部署到故障海峡"],
+    "returnToDeploy": ["Sail to Fault Strait (1 turn)", "航行至故障海峡部署（1 回合）"],
+    "passMission": ["Fault defense verified! Ready to deploy.", "故障防线达标！可以部署到港口。"],
+    "previewMission": ["Defense verified! Sail to Fault Strait to deploy.", "实验已达标！航行至故障海峡即可部署。"],
+    "guideDeploy": ["Defense ready! Click Deploy to Fault Strait.", "指标已达标！点击「部署到故障海峡」保存进度。"],
+    "guideReturn": ["Passed! Sail to Fault Strait (1 turn) to deploy.", "已达标！航行至故障海峡（1 回合）即可完成部署。"],
+    "guideSynthNeed": ["Deploy all 5 Fault Strait defenses first, then certify.", "请先完成并部署全部 5 项故障防线，再进行联合评审。"],
+    "guideSynthReady": ["All 5 defenses passed! Certify Chapter 9.", "5 项防线全部通过！点击「通过评审并认证第 9 章」。"],
+    "guideSynthDone": ["Chapter 9 certified! Continue to Chapter 10 (Quorum Citadel).", "第 9 章已通关！可继续前往第 10 章（共识要塞）。"]
+  },
+  "tabs": {
+    "unreliable_networks": ["1. Networks & TCP", "1. 网络与超时"],
+    "clocks_pauses": ["2. Clocks & Pauses", "2. 时钟与停顿"],
+    "quorum_fencing": ["3. Quorum & Fencing", "3. 多数决与围栏"],
+    "byzantine_models": ["4. Models & BFT", "4. 系统模型与BFT"],
+    "formal_dst": ["5. Formal & DST", "5. 形式化与DST"],
+    "synthesis": ["Fault Audit", "可靠性评审"]
+  },
+  "checkpoints": {
+    "cp9_tcp_ack": [
+      "Does a TCP acknowledgment prove the remote application finished processing your request?",
+      "收到 TCP 确认包（ACK）能证明远端应用程序已经成功处理完你的请求吗？",
+      "Yes — TCP guarantees end-to-end application delivery and never duplicates across reconnects",
+      "能 — TCP 保证端到端应用层交付，且重连重发绝不会产生重复",
+      "No — TCP ACK only proves the remote OS kernel received the packet; you need an application-level reply",
+      "不能 — TCP ACK 仅表明远端操作系统内核收到了包，必须依赖应用层明确响应（并配合幂等重试）",
+      "Not quite! DDIA 2e notes that a TCP ACK only means the remote OS kernel buffered the packet—the application can crash before handling it, and TCP deduplication stops when you reconnect.",
+      "不对哦！第二版指出：TCP ACK 仅表示远端操作系统内核收到了数据包，应用可能在读取前崩溃，且 TCP 去重仅限单条连接，重连重发仍会重复。",
+      "Correct! Only a positive application-level response confirms the request was processed; pair it with idempotent retries when connections drop.",
+      "判断正确！只有远端应用层显式返回的响应才能确认请求已处理完成，断线重试时还需配合幂等设计。"
+    ],
+    "cp9_packet_vs_circuit": [
+      "Why do datacenters and the internet use packet switching (Ethernet/IP) instead of fixed-bandwidth circuits?",
+      "为什么数据中心和互联网普遍采用分组交换（以太网/IP），而不是像传统电话网那样预留固定带宽电路？",
+      "Dynamic bandwidth sharing maximizes utilization and lowers cost for bursty traffic, trading bounded delay for queueing",
+      "动态共享带宽最适合突发流量，显著提高线路利用率并降低成本，代价是存在排队与无界延迟",
+      "Packet switching physically guarantees zero switch queueing and fixed maximum round-trip latency",
+      "分组交换在物理层保证交换机零排队且具备固定的最大往返时延",
+      "Correct! Static circuit partitioning (e.g., ISDN 16 bits every 250 µs) guarantees bounded delay but wastes idle capacity; packet networks dynamically share links for bursty data traffic.",
+      "判断正确！静态电路划分（如 ISDN 每 250 微秒 16 比特）虽有界延迟但闲置浪费严重；分组网络动态共享带宽，更适合突发的数据流量。",
+      "Actually it's the opposite: fixed telephone circuits avoid queueing and give bounded delay, whereas packet switching introduces switch queues and unbounded delays to maximize utilization.",
+      "正好相反：预留带宽的固定电路才能避免排队并保证有界延迟；分组交换为了提高利用率与降低成本，必然引入交换机排队和无界延迟。"
+    ],
+    "cp9_monotonic_vs_tod": [
+      "Which local clock should measure request timeouts and elapsed durations on a node?",
+      "在单机上测量请求超时或耗时（时间间隔）时，应该使用哪类时钟？",
+      "Time-of-day clock (CLOCK_REALTIME / currentTimeMillis) because NTP keeps it accurate",
+      "墙上时钟（CLOCK_REALTIME / currentTimeMillis），因为有 NTP 校准",
+      "Monotonic clock (CLOCK_MONOTONIC / nanoTime) because it never jumps backward on NTP resets or leap seconds",
+      "单调时钟（CLOCK_MONOTONIC / nanoTime），因为它保证单调递增，不会因 NTP 强行重置或闰秒而倒退",
+      "Careful! Time-of-day clocks can jump backward or forward during NTP resets or leap seconds, producing negative or wildly wrong elapsed durations.",
+      "注意！墙上时钟在 NTP 强行重置或闰秒时会前后跳变，用它相减算耗时可能得到负数或错误超时。",
+      "Spot on! Monotonic clocks act like a local stopwatch guaranteed to move forward (NTP only slews their rate smoothly), though their raw values cannot be compared across different machines.",
+      "判断正确！单调时钟如同本地秒表，保证只向前走（NTP 仅平滑微调速率），专门用来测耗时与超时（但不能跨机器比较绝对值）。"
+    ],
+    "cp9_lww_clock_skew": [
+      "Why is wall-clock Last-Write-Wins (LWW) dangerous for ordering writes across nodes?",
+      "为什么在多节点间依赖墙上时钟执行「最后写入胜出（LWW）」存在严重风险？",
+      "Even a few milliseconds of NTP clock skew can give a causally later write an earlier timestamp and silently drop it",
+      "即便只有几毫秒的 NTP 时钟偏移，因果上更晚的写入也可能拿到更小的时间戳而被静默丢弃",
+      "Wall clocks always throw a fatal exception whenever two nodes differ by more than 1 ms",
+      "只要两台机器时钟相差超过 1 毫秒，数据库就会立刻抛出致命异常阻止写入",
+      "Exactly (Fig. 9-3)! Client B increments x=1→2 causally after A, yet a 3 ms skew stamps x=2 at 42.003s vs x=1 at 42.004s, silently discarding x=2 without error.",
+      "判断正确（图 9-3）！客户端 B 在读取 x=1 后将其递增为 2，但仅 3 毫秒的时钟偏移就让 x=2 拿到 42.003s（小于 42.004s），导致更新被静默丢弃且毫无报错。",
+      "If only it crashed loudly! In reality, skewed clocks fail silently—causing subtle data loss without any error reported to the application.",
+      "要是真会直接报错反倒容易发现！现实中时钟偏移往往静默发生，不报任何错误就直接丢弃较新的写入。"
+    ],
+    "cp9_fencing_token": [
+      "How do fencing tokens prevent a paused 'zombie' leaseholder or delayed packet from corrupting storage?",
+      "围栏令牌（Fencing Token）如何阻止停顿苏醒的「僵尸租约持有者」或网络滞留旧包破坏存储数据？",
+      "The lock service issues monotonically increasing tokens, and the storage server rejects writes with a token lower than already seen",
+      "锁服务每次授予租约都签发单调递增的令牌，存储服务记录已见最高令牌并拒绝携带更低令牌的写入",
+      "The client checks its own local wall clock right before sending the write so no pause can ever happen",
+      "客户端只要在发写前再读一次本机墙上时钟确认租约没过期，就绝不会发生停顿并发写",
+      "Spot on (Fig. 9-6)! Storage must check the token (e.g., rejecting 33 after seeing 34, or using S3 conditional writes / high-order LWW bits across replicas).",
+      "判断正确（图 9-6）！存储层必须校验令牌（如见过 34 后拒绝 33，或配合对象存储条件写 / 多副本时间戳高位）才能真正兜底。",
+      "Even if a client checks its clock right before writing, a GC pause or network delay can happen between the check and storage receipt—only storage-side fencing stops it.",
+      "即便客户端发写前一刻检查了时钟，停顿或网络延迟仍可能发生在检查之后、写入到达存储之前，必须由存储层校验围栏令牌。"
+    ],
+    "cp9_stonith_gap": [
+      "Why is shutting down a suspected zombie node (STONITH) insufficient on its own?",
+      "为什么仅靠强制关闭或断电疑似僵尸节点（STONITH）本身并不足以根治脑裂写入？",
+      "Powering down a node takes too much electricity in modern datacenters",
+      "强制断电会消耗数据中心过多电力",
+      "A write packet sent just before the node crashed or shut down can still linger in the network and arrive after a new leaseholder starts writing",
+      "旧节点在崩溃或断电前一刻发出的写请求仍可能滞留在网络中，并在新租约持有者写入之后才迟到抵达存储层",
+      "Power cost isn't the flaw—the real issue is asynchronous network delay (Fig. 9-5) plus the risk of nodes shutting each other down or acting too late.",
+      "症结不在电费，而在于异步网络延迟（图 9-5）：旧包可能在断电前就已发出，且节点还可能互相断电或出手太晚。",
+      "Right (Fig. 9-5)! Even without a GC pause, an in-flight packet delayed on the network arrives after lease expiry—only storage-enforced fencing tokens block it.",
+      "判断正确（图 9-5）！哪怕没有进程停顿，旧节点宕机前已发出的滞留网络包依然会在新主接管后迟到，只有存储侧围栏令牌才能将其拦截。"
+    ],
+    "cp9_safety_liveness": [
+      "How do safety and liveness properties differ in distributed algorithms under partial synchrony?",
+      "在部分同步模型下，分布式算法的「安全性（Safety）」与「活性（Liveness）」有何核心区别？",
+      "Safety must ALWAYS hold (violations cannot be undone); liveness ('eventually') may pause during outages until a majority/network recovers",
+      "安全性在任何故障下都必须始终成立（一旦破坏不可挽回）；活性（“最终”）允许在网络中断期间暂停，待多数节点与网络恢复后再达成",
+      "Liveness must hold even if every machine crashes, whereas safety only needs to hold eventually",
+      "即使所有机器全部宕机，活性也必须成立，而安全性只需要“最终”满足即可",
+      "Exactly! Uniqueness and monotonic tokens are safety properties (always preserved); availability and eventual consistency are liveness properties (subject to majority survival and eventual recovery).",
+      "判断正确！唯一性与单调递增属于安全性（绝不妥协），可用性与最终一致性属于活性（以多数节点存活且网络最终恢复为前提）。",
+      "Reversed! No algorithm can make progress if every machine crashes (liveness needs caveats), whereas safety must NEVER be violated even during total outages.",
+      "说反了！所有机器都宕机时任何算法都无法满足活性（活性允许附带前提条件），但安全性在任何故障下都绝不能被破坏。"
+    ],
+    "cp9_bft_datacenter": [
+      "Why do most datacenter databases skip full Byzantine Fault Tolerance (BFT) and use crash-recovery + weak-lying guards?",
+      "为什么绝大多数数据中心数据库不采用完全拜占庭容错（BFT），而是基于崩溃恢复模型配合「防弱式谎言」手段？",
+      "BFT protocols are free to run but banned by cloud providers",
+      "BFT 协议运行零开销，只是被云厂商禁止使用",
+      "BFT is expensive, needs >2/3 honest nodes, and cannot stop a bug shared by identical replicas; checksums, TLS, auth, and multi-NTP are far more practical",
+      "完全 BFT 开销高昂、要求超 2/3 诚实节点，且防不住所有节点共有的软件 Bug；应用层校验和、TLS、鉴权与多 NTP 源更务实有效",
+      "Not banned—they're simply costly (requiring >2/3 honest nodes) and cannot protect against a software bug or compromise shared across identical nodes.",
+      "并不是被禁止，而是完全 BFT 通信与硬件代价高昂，且当所有节点运行同一套代码时根本防不住共性 Bug 或统一攻破。",
+      "Right! Full BFT fits aerospace radiation or mutually untrusting blockchains; inside one org's datacenter, crash-recovery plus pragmatic weak-lying defenses wins.",
+      "判断正确！完全 BFT 适用于航天抗辐射或互不信任的区块链；同一组织的数据中心内部采用崩溃恢复模型 + 校验和/TLS/多 NTP 校验才最具性价比。"
+    ],
+    "cp9_model_vs_dst": [
+      "What key advantage does Deterministic Simulation Testing (DST) add beyond TLA+ model checking and live fault injection?",
+      "相比纯 TLA+ 模型检查和线上故障注入，确定性模拟测试（DST）带来的核心优势是什么？",
+      "DST replaces the need to ever write application code by running everything on a single real-time hardware clock",
+      "DST 用单块实时硬件时钟替代了所有业务代码编写",
+      "DST runs the actual implementation under mocked deterministic network/clocks, exploring failures faster than real time and replaying any bug seed 100% deterministically",
+      "DST 在可控的确定性模拟网络与时钟下直接运行真实实现代码，能超实时探索海量故障路径并按种子 100% 复现任意触发的 Bug",
+      "DST doesn't replace application code or run on wall-clock time—it runs your real code with mocked clocks and network so timeouts happen in microseconds and seeds replay identically.",
+      "DST 并非替代业务代码，也不是按真实时钟跑——它通过模拟网络与时钟加速执行真实代码，并让任意失败种子精确重现。",
+      "Exactly! TLA+ specs can drift from real code, and live chaos tests (Jepsen) are hard to replay identically; DST (FoundationDB Flow, TigerBeetle, Antithesis) combines real code with deterministic replay.",
+      "判断正确！TLA+ 规范可能与真实代码脱节，真实环境故障注入又难以精确复现；DST（FoundationDB、TigerBeetle、Antithesis）兼具运行真实代码与确定性重放优势。"
+    ],
+    "cp9_determinism_pitfall": [
+      "Even after mocking network I/O, clocks, and RNG in DST, what can still break determinism?",
+      "即使在 DST 中已经用模拟组件替换了网络 I/O、时钟与随机数，还有什么可能破坏确定性？",
+      "Nondeterministic hash-table iteration order or unpredictable resource limits such as OOM / stack overflow",
+      "编程语言中哈希表不确定的迭代顺序，或内存分配失败（OOM）、栈溢出等资源上限",
+      "Using deterministic single-threaded event loops always makes every system nondeterministic",
+      "使用单线程事件循环必然会导致所有系统变成不确定性执行",
+      "Spot on (The Power of Determinism sidebar)! True determinism requires auditing subtle sources like randomized hash-map iteration order and resource exhaustion.",
+      "判断正确（《决定论的威力》侧栏）！即便替换了时钟与网络，哈希表遍历顺序与内存/栈耗尽仍可能引入不确定性，需要格外小心。",
+      "Actually single-threaded event loops (as in TigerBeetle or FrostDB) are a primary way to achieve determinism—subtle leaks come from hash iteration order or OOM/stack limits.",
+      "正好相反：单线程事件循环（如 TigerBeetle、FrostDB）正是实现确定性的核心手段；隐藏的不确定性往往来自哈希表遍历顺序或 OOM/栈溢出。"
+    ]
+  },
+  "diagrams": {
+    "netNodeA": ["Sender App", "发送方应用"],
+    "netSwitch": ["Switch Queue", "交换机队列"],
+    "netNodeB": ["Remote Node", "远端节点"],
+    "clockWall": ["Wall Clock + NTP", "墙上时钟 + NTP"],
+    "clockMono": ["Monotonic / Interval", "单调时钟 / 置信区间"],
+    "fenceLock": ["Lock Service", "锁服务"],
+    "fenceZombie": ["Zombie (tok 33)", "僵尸 (令牌33)"],
+    "fenceActive": ["New Owner (tok 34)", "新主 (令牌34)"],
+    "fenceStore": ["Storage Check", "存储令牌校验"],
+    "modelSpec": ["System Model", "系统模型"],
+    "modelGuard": ["Safety & Guards", "安全性与防线"],
+    "dstSpec": ["TLA+ Spec", "TLA+ 规范"],
+    "dstSim": ["Deterministic Sim", "确定性模拟运行"]
+  },
+  "missions": {
+    "unreliable_networks": {
+      "title": ["Mission 1 · Unreliable Networks, TCP Limits & Timeouts", "任务 1 · 不可靠网络、TCP 局限与超时策略"],
+      "source": ["Chapter 9 / Unreliable Networks & Timeouts", "第 9 章 / 不可靠的网络与超时"],
+      "brief": [
+        "Shared-nothing clusters suffer partial failures, switch queueing, and noisy neighbors. Choose an adaptive timeout & transport strategy that avoids false-dead cascades, confirms app processing, and keeps link utilization high.",
+        "无共享集群面临部分失败、交换机排队与吵闹邻居干扰。请选择合理的超时与通信策略，既避免误判存活节点引发级联雪崩，又确认应用层处理成功并保持高线路利用率。"
+      ],
+      "targets": [
+        "Target · Noisy-neighbor burst ON, 0 false-dead nodes, app outcome confirmed, link utilization ≥ 70%",
+        "目标 · 开启吵闹邻居突发、误判宕机节点 = 0、应用结果可确认、链路利用率 ≥ 70%"
+      ],
+      "assumptions": [
+        "Simulated packet network: fixed aggressive timeouts misclassify queued nodes under bursts; static circuits drop utilization to 18%; Phi Accrual adaptive timeouts + application-level idempotent ACKs handle unbounded delays safely.",
+        "模拟分组网络：固定短超时在突发排队下误判 14 个存活节点；纯静态电路利用率仅 18%；Phi Accrual 自适应超时 + 应用层幂等确认可稳健应对无界延迟。"
+      ],
+      "metrics": {
+        "falseDead": ["False-dead nodes", "误判宕机数"],
+        "unknownOutcome": ["Outcome ambiguous", "结果存在歧义"],
+        "utilization": ["Link utilization", "链路利用率"]
+      },
+      "controls": {
+        "mode": ["Network & failure detector", "网络与故障检测策略"],
+        "mode_aggressive_fixed_tcp": ["Fixed short timeout (TCP only)", "固定短超时（仅信 TCP）"],
+        "mode_aggressive_fixed_tcp_info": ["Quick to suspect slow nodes; triggers failover cascades", "极易误判排队慢节点，触发级联切换雪崩"],
+        "mode_circuit_static_only": ["Static circuit reservation", "纯静态电路预留"],
+        "mode_circuit_static_only_info": ["Bounded delay like ISDN, but wastes idle capacity", "类似 ISDN 有界延迟，但突发流量下利用率极低"],
+        "mode_adaptive_phi_app_ack": ["Packet network + Phi Accrual adaptive timeout", "分组网络 + Phi Accrual 自适应超时"],
+        "mode_adaptive_phi_app_ack_info": ["Tracks RTT jitter distribution; high utilization & safe detection", "动态跟踪往返抖动分布，兼顾高利用率与低误判"],
+        "appAck": ["Require application-level ACK + idempotent retry (beyond TCP ACK)", "要求应用层显式 ACK + 幂等重试（不只依赖 TCP ACK）"],
+        "burst": ["Enable noisy-neighbor switch congestion burst", "开启吵闹邻居交换机拥塞突发"]
+      },
+      "advice": {
+        "enableBurst": ["Turn on the noisy-neighbor congestion burst to verify real datacenter variance.", "请开启吵闹邻居拥塞突发，检验真实数据中心延迟波动。"],
+        "falsePos": ["Fixed aggressive timeouts declare queued live nodes dead and overload peers. Switch to adaptive Phi Accrual detection.", "固定短超时会把排队中的存活节点误判为宕机并引发雪崩，请改用自适应 Phi Accrual 检测。"],
+        "lowUtil": ["Static circuits waste most link capacity under bursty workloads. Use packet switching with adaptive timeouts.", "静态电路在突发流量下严重浪费链路带宽，请采用分组交换 + 自适应超时。"],
+        "needAppAck": ["TCP ACK only means the remote OS kernel received bytes. Enable application-level ACK + idempotent retry.", "TCP ACK 仅代表远端内核收到了数据，请启用应用层确认与幂等重试。"]
+      }
+    },
+    "clocks_pauses": {
+      "title": ["Mission 2 · Unreliable Clocks, TrueTime & Process Pauses", "任务 2 · 不可靠时钟、置信区间与进程停顿"],
+      "source": ["Chapter 9 / Unreliable Clocks & Process Pauses", "第 9 章 / 不可靠的时钟与进程暂停"],
+      "brief": [
+        "NTP resets jump time-of-day clocks backward, 3 ms skew breaks wall-clock LWW (Fig. 9-3), and GC/VM pauses freeze threads mid-request. Fix duration measurement, event ordering, and GC tail latency.",
+        "NTP 重置会让墙上时钟倒跳，3 毫秒偏移就会破坏 LWW 写入顺序（图 9-3），GC/虚拟机停顿会让线程在请求中途冻结。请修复耗时测量、事件排序与 GC 尾延迟。"
+      ],
+      "targets": [
+        "Target · Skew+pause drill ON, 0 silent LWW drops, 0 timeout jump bugs, GC tail < 50 ms",
+        "目标 · 开启偏移与停顿压测、LWW 静默丢写 = 0、超时跳变故障 = 0、GC 尾延迟 < 50 ms"
+      ],
+      "assumptions": [
+        "Simulated cluster under 35 ms NTP skew & GC pause: wall-clock LWW drops 27 causal updates and miscomputes 9 timeouts; monotonic clocks + uncertainty-interval wait (TrueTime/ClockBound) or logical clocks + pre-GC traffic drain meet all targets.",
+        "模拟 35 ms NTP 偏移与 GC 停顿：墙上时钟 LWW 静默丢弃 27 次因果写入并触发 9 次超时错算；改用单调时钟测耗时 + 置信区间/逻辑时钟排序，并配合 GC 前摘流即可全部达标。"
+      ],
+      "metrics": {
+        "lwwDrops": ["Silent LWW drops", "LWW 静默丢写"],
+        "timeoutBugs": ["Timeout jump bugs", "超时跳变故障"],
+        "gcTail": ["GC pause tail P99", "GC 尾延迟 P99"]
+      },
+      "controls": {
+        "mode": ["Clock & ordering architecture", "时钟与事件排序方案"],
+        "mode_wall_clock_lww": ["Wall-clock timeouts + NTP LWW", "墙上时钟测超时 + NTP 戳 LWW"],
+        "mode_wall_clock_lww_info": ["NTP resets break timeouts; skew silently discards newer writes", "NTP 重置破坏超时计算；时钟偏移静默丢弃因果新写"],
+        "mode_monotonic_plus_uncertainty": ["Monotonic durations + Confidence-interval / Logical ordering", "单调时钟测耗时 + 置信区间/逻辑时钟排序"],
+        "mode_monotonic_plus_uncertainty_info": ["Safe local stopwatches; waits out TrueTime/ClockBound uncertainty", "本机超时永不倒跳；通过置信区间等待或逻辑时钟守住因果顺序"],
+        "drainGc": ["Tune modern GC (ZGC/G1) + drain traffic before planned GC/restarts", "启用低停顿 GC（ZGC/G1）并在计划 GC/重启前提前摘除流量"],
+        "stress": ["Inject NTP clock skew & stop-the-world GC pause", "注入 NTP 时钟偏移与 STW 垃圾回收停顿"]
+      },
+      "advice": {
+        "enableStress": ["Enable the NTP skew & GC pause drill to validate clock safety.", "请开启 NTP 偏移与 GC 停顿压测以检验时钟防线。"],
+        "fixClock": ["Wall clocks jump and drift across nodes. Switch to monotonic durations + confidence-interval / logical ordering.", "墙上时钟会跳变与偏移，请切换为单调时钟测耗时 + 置信区间/逻辑时钟排序。"],
+        "fixGc": ["Unmitigated stop-the-world GC spikes P99 above 1.4 s. Enable modern GC tuning + pre-GC traffic draining.", "未处理的 STW GC 让尾延迟飙升至 1.4 秒以上，请启用低停顿 GC 与计划摘流。"]
+      }
+    },
+    "quorum_fencing": {
+      "title": ["Mission 3 · Majority Quorums & Fencing Tokens", "任务 3 · 多数决原则与围栏令牌"],
+      "source": ["Chapter 9 / The Majority Rules & Fencing Tokens", "第 9 章 / 多数决原则与围栏令牌"],
+      "brief": [
+        "Client 1 holds lease #33, pauses or sends a delayed packet, and Client 2 takes lease #34 (Figs. 9-4 to 9-7). Stop split-brain file corruption on both single storage and multi-replica stores.",
+        "客户端 1 持租约 33 发生停顿或发出滞留包，期间客户端 2 接管租约 34（图 9-4 至 9-7）。请在单存储与多副本存储下彻底阻断脑裂写坏数据。"
+      ],
+      "targets": [
+        "Target · Zombie+delay storm ON, 0 corrupted files, delayed packets blocked, multi-replica fencing safe",
+        "目标 · 开启僵尸与滞留包风暴、数据损坏 = 0、拦截网络滞留包、多副本围栏生效"
+      ],
+      "assumptions": [
+        "Simulated lease handover under pause + 60s delayed packet: lease-only corrupts 16 files; STONITH still allows 6 delayed-packet corruptions; storage-verified monotonic fencing tokens + high-order bits in multi-replica timestamps block 100% of stale writes.",
+        "模拟停顿 + 60 秒网络滞留包切换：仅靠租约损坏 16 份文件；仅靠 STONITH 仍被滞留包破坏 6 份；存储层校验单调递增围栏令牌 + 多副本时间戳高位可 100% 拦住过期写入。"
+      ],
+      "metrics": {
+        "corrupted": ["Corrupted files", "损坏文件数"],
+        "delayedBlocked": ["Delayed packet blocked", "拦截滞留旧包"],
+        "multiReplica": ["Multi-replica fenced", "多副本围栏"]
+      },
+      "controls": {
+        "mode": ["Split-brain fencing mechanism", "脑裂围栏机制"],
+        "mode_lease_only": ["Timed lease check on client only", "仅客户端自检租约超时"],
+        "mode_lease_only_info": ["Paused zombies and delayed packets corrupt storage", "停顿僵尸与滞留包都会写坏存储"],
+        "mode_stonith_only": ["Power off suspected zombie (STONITH)", "强制断电疑似僵尸（STONITH）"],
+        "mode_stonith_only_info": ["Still fails against in-flight packets sent before shutdown", "无法拦截断电前已发出、滞留在网络中的旧写包"],
+        "mode_monotonic_fencing_token": ["Monotonic fencing token verified by storage", "存储层校验单调递增围栏令牌"],
+        "mode_monotonic_fencing_token_info": ["Rejects token 33 after seeing 34 (or via conditional writes)", "存储见到 34 后永久拒绝 33（或借助条件写校验）"],
+        "highBits": ["Embed fencing token in high-order timestamp bits across replicas (Fig. 9-7)", "在多副本时间戳高位嵌入围栏令牌（图 9-7，34... 恒大于 33...）"],
+        "storm": ["Inject zombie GC pause + 60s delayed network packet", "注入僵尸进程停顿 + 60 秒滞留网络包"]
+      },
+      "advice": {
+        "enableStorm": ["Enable the zombie & delayed packet storm to test fencing.", "请开启僵尸停顿与滞留包风暴以检验围栏防线。"],
+        "needToken": ["Neither client leases nor STONITH stop delayed network packets. Switch to storage-verified monotonic fencing tokens.", "客户端租约与 STONITH 都拦不住网络滞留旧包，请改用存储层校验的单调递增围栏令牌。"],
+        "needReplicaBits": ["Protect leaderless/multi-replica writes too by placing the fencing token in high-order timestamp bits (Fig. 9-7).", "请勾选「多副本时间戳高位嵌入令牌」（图 9-7），确保少数失联副本后续也被 Quorum 读修复覆盖。"]
+      }
+    },
+    "byzantine_models": {
+      "title": ["Mission 4 · Byzantine Faults, System Models & Safety/Liveness", "任务 4 · 拜占庭故障、系统模型与安全性/活性"],
+      "source": ["Chapter 9 / Byzantine Faults & System Model", "第 9 章 / 拜占庭故障与系统模型"],
+      "brief": [
+        "Choose the right theoretical system model and practical defenses for an internal datacenter cluster facing partitions, packet corruption, and a fail-slow 'limping node' crawling at 1 Kb/s.",
+        "为内部数据中心集群选择合适的理论系统模型与工程防线，稳妥应对网络分区、数据包损坏以及以 1 Kb/s 龟速响应的「跛行/慢故障节点」。"
+      ],
+      "targets": [
+        "Target · Partition+slow-NIC ON, Safety always holds, protocol overhead ≤ 25%, limping nodes detected",
+        "目标 · 开启分区与慢网卡故障、安全性始终成立、协议开销 ≤ 25%、识别跛行慢节点"
+      ],
+      "assumptions": [
+        "Simulated datacenter model comparison: synchronous crash-stop breaks safety when delays exceed bounds; full BFT adds 260% overhead without fixing shared bugs; partial synchrony + crash-recovery + app checksums/TLS/multi-NTP + tail-latency gray-failure detection hits every target.",
+        "模拟数据中心模型对比：同步崩溃停止模型在延迟超界时破坏安全性；完全 BFT 增加 260% 开销且防不住共同 Bug；部分同步 + 崩溃恢复 + 校验和/TLS/多 NTP + 慢节点灰度故障检测全面达标。"
+      ],
+      "metrics": {
+        "safety": ["Safety always holds", "安全性始终成立"],
+        "overhead": ["Protocol overhead", "协议额外开销"],
+        "limping": ["Limping node handled", "跛行节点治理"]
+      },
+      "controls": {
+        "mode": ["System model & trust boundary", "系统模型与信任边界"],
+        "mode_sync_crash_stop": ["Synchronous + crash-stop assumption", "同步网络 + 崩溃停止假设"],
+        "mode_sync_crash_stop_info": ["Assumes fixed max delay; violates safety during real pauses", "假设延迟有固定上界，真实停顿或分区下会破坏安全性"],
+        "mode_full_bft_datacenter": ["Full Byzantine Fault Tolerance (BFT)", "全量拜占庭容错（BFT）"],
+        "mode_full_bft_datacenter_info": ["Heavy >2/3 voting overhead; overkill for single-org datacenter", "超 2/3 投票开销沉重，同一组织内网性价比过低且防不住共性 Bug"],
+        "mode_partial_sync_weak_guards": ["Partial synchrony + crash-recovery + weak-lying guards", "部分同步 + 崩溃恢复 + 防弱式谎言校验"],
+        "mode_partial_sync_weak_guards_info": ["Safety always holds; app checksums, TLS & multi-NTP guard corruption", "安全性永不破，辅以应用校验和、TLS 与多 NTP 防弱式谎言"],
+        "limping": ["Monitor throughput/latency SLOs to isolate fail-slow limping nodes", "监控吞吐与尾延迟指标，自动隔离“健康检查能过但龟速”的跛行节点"],
+        "fault": ["Inject network partition & 1 Kb/s fail-slow NIC", "注入网络分区与 1 Kb/s 慢故障网卡"]
+      },
+      "advice": {
+        "enableFault": ["Enable the partition & fail-slow NIC scenario to stress the system model.", "请开启分区与慢网卡故障场景以检验系统模型。"],
+        "syncBreaks": ["Synchronous timing assumptions break safety as soon as delays spike. Adopt partial synchrony + crash-recovery.", "同步模型在真实网络延迟突增时会破坏安全性，请改用部分同步 + 崩溃恢复模型。"],
+        "bftCost": ["Full BFT costs 260% overhead inside a trusted org datacenter. Use partial synchrony + pragmatic weak-lying guards.", "内部数据中心启用全量 BFT 开销高达 260%，请改用部分同步 + 应用校验和/TLS/多 NTP 防线。"],
+        "needLimping": ["Simple liveness pings miss gray-failure limping nodes. Enable SLO-based limping-node detection.", "简单心跳探活发现不了龟速跛行节点，请启用基于吞吐/尾延迟的慢故障隔离。"]
+      }
+    },
+    "formal_dst": {
+      "title": ["Mission 5 · Formal Methods, Fault Injection & DST", "任务 5 · 形式化方法、故障注入与确定性模拟测试"],
+      "source": ["Chapter 9 / Formal Methods & DST", "第 9 章 / 形式化方法与确定性模拟测试"],
+      "brief": [
+        "Rare combinations of partitions, crashes, and reorderings hide deep bugs. Build a verification pipeline that tests real implementation code faster than wall-clock time and replays every failure deterministically.",
+        "分区、宕机与乱序的罕见组合会隐藏深层 Bug。请搭建一套验证体系，能以超实时速度检验真实代码，并对任意触发的故障实现 100% 确定性复现。"
+      ],
+      "targets": [
+        "Target · Rare edge faults ON, impl bugs caught ≥ 95%, deterministic seed replay YES, speedup ≥ 50×",
+        "目标 · 开启罕见组合故障、实现层 Bug 捕获率 ≥ 95%、种子可确定性复现、模拟加速 ≥ 50×"
+      ],
+      "assumptions": [
+        "Simulated verification pipeline: TLA+ alone checks simplified specs (45% impl bugs); live chaos (Jepsen) catches 72% at 1× speed without deterministic replay; TLA+ spec + Deterministic Simulation Testing (mocked clock/net/I/O + audited determinism) catches 98% at 120× speed.",
+        "模拟验证流水线：仅写 TLA+ 规范易与代码脱节（45%）；仅靠真实环境混沌测试为 1× 实时且难精确复现（72%）；TLA+ 规范 + 确定性模拟测试（DST）配合严格消除哈希乱序等不确定性，可 120× 加速捕获 98% 故障并 100% 复现。"
+      ],
+      "metrics": {
+        "caught": ["Impl bugs caught", "实现层 Bug 捕获"],
+        "replay": ["Seed replayable", "种子精确复现"],
+        "speedup": ["Simulated speedup", "模拟加速倍率"]
+      },
+      "controls": {
+        "mode": ["Verification & testing pipeline", "验证与测试架构"],
+        "mode_spec_only_tla": ["Model checking only (TLA+ / FizzBee)", "仅做模型检查（TLA+ / FizzBee）"],
+        "mode_spec_only_tla_info": ["Finds protocol flaws, but spec can drift from actual code", "擅长发现协议逻辑缺陷，但规范可能与真实实现脱节"],
+        "mode_live_chaos_only": ["Live fault injection only (Jepsen / Chaos)", "仅做真实环境故障注入（Jepsen / 混沌工程）"],
+        "mode_live_chaos_only_info": ["Tests real code, but runs at 1× real time & hard to replay", "直接检验真实代码，但只能 1× 实时运行且偶发 Bug 难复现"],
+        "mode_spec_plus_dst": ["TLA+ spec + Deterministic Simulation Testing (DST)", "TLA+ 规范 + 确定性模拟测试（DST）"],
+        "mode_spec_plus_dst_info": ["Mocks net/clock/I/O around real code (FoundationDB / TigerBeetle)", "在真实代码外注入确定性网络/时钟模拟，超实时探索海量状态"],
+        "seedDet": ["Control RNG, single event loop & audit hash-map order for 100% determinism", "锁定随机种子、单事件循环并消除哈希表遍历乱序以保证 100% 确定性"],
+        "rare": ["Inject rare multi-fault partition + crash + clock-jump matrix", "注入罕见多故障组合（分区 + 崩溃 + 时钟跳变）"]
+      },
+      "advice": {
+        "enableRare": ["Enable the rare multi-fault matrix to evaluate the verification pipeline.", "请开启罕见多故障组合压测以评估验证体系。"],
+        "specDrift": ["Model checking alone misses implementation bugs where code drifts from spec. Add DST to test actual code.", "纯模型检查抓不到实现与规范脱节的 Bug，请结合确定性模拟测试（DST）。"],
+        "noReplay": ["Live fault injection runs at wall-clock speed and struggles to replay exact race timings. Pair with DST.", "纯线上故障注入只能 1× 实时运行且难精确重放竞态，请引入 DST。"],
+        "auditDet": ["Without locking down RNG and hash iteration order, DST seeds won't replay identically. Enable full determinism control.", "未锁定随机种子与哈希遍历顺序时无法精确重放故障，请启用完整确定性控制。"]
+      }
+    },
+    "synthesis": {
+      "title": ["Fault Strait · Distributed Reliability Audit", "故障海峡 · 分布式可靠性联合评审"],
+      "source": ["Chapter 9 / Summary", "第 9 章 / 总结"],
+      "brief": [
+        "Run all 5 deployed Fault Strait defenses together under simultaneous switch bursts, NTP skew, zombie delayed packets, fail-slow limping nodes, and multi-fault DST seeds.",
+        "同时注入交换机拥塞突发、NTP 偏移、僵尸滞留包、跛行慢节点与罕见多故障种子，检验 5 项已部署防线能否联合守住分布式系统的安全性与可靠性。"
+      ],
+      "run": ["Re-run Fault Strait Audit", "重新运行可靠性评审"],
+      "complete": ["Certify Chapter 9 & Master All 27 Topics", "通过评审并认证第 9 章（掌握 27 主题）"],
+      "needAll": ["Deploy all 5 Chapter 9 defenses before certifying.", "请先完成并部署第 9 章全部 5 项任务。"],
+      "passedMsg": ["All 5 Fault Strait defenses passed! Ready to certify Chapter 9.", "全部 5 项故障防线通过联合评审！可以认证第 9 章。"],
+      "failedMsg": ["One or more defenses failed the combined fault drill. Revisit the highlighted mission.", "部分防线未通过联合故障演练，请回到对应任务调整。"],
+      "certified": ["★ Chapter 9 certified! All 27 leaf topics mastered.", "★ 第 9 章已通关！已掌握本章全部 27 个末级主题。"]
+    }
+  }
+}
