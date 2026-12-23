@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "book": {
     "titleEn": "Building Evolutionary Architectures, 2nd Edition",
     "titleZh": "构建演化式软件架构（第 2 版）",
@@ -19,7 +19,8 @@
     "caseStudies": 20,
     "sidebars": 20,
     "figures": 108,
-    "scenarios": 22,
+    "scenarios": 9,
+    "techs": 20,
     "eras": 5
   },
   "frontmatter": [
@@ -28,21 +29,21 @@
       "titleEn": "Foreword to the First Edition",
       "titleZh": "第一版序言",
       "line": 105,
-      "scenarioId": "S01"
+      "scenarioId": "CH1"
     },
     {
       "id": "fm-foreword-2",
       "titleEn": "Foreword to the Second Edition",
       "titleZh": "第二版序言",
       "line": 179,
-      "scenarioId": "S01"
+      "scenarioId": "CH1"
     },
     {
       "id": "fm-preface",
       "titleEn": "Preface & PenultimateWidgets",
       "titleZh": "前言与 PenultimateWidgets 示范生态",
       "line": 236,
-      "scenarioId": "S01"
+      "scenarioId": "CH1"
     }
   ],
   "chapters": [
@@ -164,7 +165,8 @@
       "titleZh": "软件演化的挑战",
       "line": 580,
       "anchor": "ch01.xhtml_idm45887154475520",
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "isCaseStudy": false
     },
     {
@@ -175,7 +177,8 @@
       "titleZh": "演化架构",
       "line": 799,
       "anchor": "ch01.xhtml_idm45887154416144",
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "isCaseStudy": false
     },
     {
@@ -186,7 +189,8 @@
       "titleZh": "受引导的变更",
       "line": 820,
       "anchor": "ch01.xhtml_idm45887154978432",
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "isCaseStudy": false
     },
     {
@@ -197,7 +201,8 @@
       "titleZh": "增量变更",
       "line": 870,
       "anchor": "ch01.xhtml_idm45887158702976",
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "isCaseStudy": false
     },
     {
@@ -208,7 +213,8 @@
       "titleZh": "多维架构特性",
       "line": 916,
       "anchor": "ch01.xhtml_idm45887154509136",
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "isCaseStudy": false
     },
     {
@@ -219,7 +225,8 @@
       "titleZh": "万变之中如何做长期规划",
       "line": 1064,
       "anchor": "ch01.xhtml_idm45887154673712",
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "isCaseStudy": false
     },
     {
@@ -230,7 +237,8 @@
       "titleZh": "如何防止架构随时间退化",
       "line": 1143,
       "anchor": "ch01.xhtml_idm45887155058816",
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "isCaseStudy": false
     },
     {
@@ -241,7 +249,8 @@
       "titleZh": "为何命名为演化式？",
       "line": 1183,
       "anchor": "ch01.xhtml_idm45887154467792",
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "isCaseStudy": false
     },
     {
@@ -252,7 +261,8 @@
       "titleZh": "本章小结",
       "line": 1274,
       "anchor": "ch01.xhtml_idm45887154507520",
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "isCaseStudy": false
     },
     {
@@ -263,7 +273,8 @@
       "titleZh": "什么是适应度函数？",
       "line": 1360,
       "anchor": "ch02.xhtml_idm45887155146496",
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "isCaseStudy": false
     },
     {
@@ -274,7 +285,8 @@
       "titleZh": "适应度函数分类",
       "line": 1617,
       "anchor": "ch02.xhtml_idm45887154521600",
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "isCaseStudy": false
     },
     {
@@ -285,7 +297,8 @@
       "titleZh": "作用域：原子 vs 整体",
       "line": 1624,
       "anchor": "ch02.xhtml_idm45887154441040",
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "isCaseStudy": false
     },
     {
@@ -296,7 +309,8 @@
       "titleZh": "节奏：触发式 vs 持续式 vs 定时式",
       "line": 1672,
       "anchor": "ch02.xhtml_atomic_continual",
-      "scenarioId": "S03",
+      "scenarioId": "CH2",
+      "techId": "T03",
       "isCaseStudy": false
     },
     {
@@ -307,7 +321,8 @@
       "titleZh": "案例：触发式还是持续式？",
       "line": 1786,
       "anchor": "ch02.xhtml_idm45887154835968",
-      "scenarioId": "S03",
+      "scenarioId": "CH2",
+      "techId": "T03",
       "isCaseStudy": true
     },
     {
@@ -318,7 +333,8 @@
       "titleZh": "结果：静态 vs 动态",
       "line": 1869,
       "anchor": "ch02.xhtml_idm45887154963744",
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "isCaseStudy": false
     },
     {
@@ -329,7 +345,8 @@
       "titleZh": "调用方式：自动 vs 手动",
       "line": 1901,
       "anchor": "ch02.xhtml_idm45887154482656",
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "isCaseStudy": false
     },
     {
@@ -340,7 +357,8 @@
       "titleZh": "主动性：有意设计 vs 涌现发现",
       "line": 1940,
       "anchor": "ch02.xhtml_idm45887155654704",
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "isCaseStudy": false
     },
     {
@@ -351,7 +369,8 @@
       "titleZh": "覆盖面：领域特定适应度函数",
       "line": 1977,
       "anchor": "ch02.xhtml_idm45887154878192",
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "isCaseStudy": false
     },
     {
@@ -362,7 +381,8 @@
       "titleZh": "谁来编写适应度函数？",
       "line": 2021,
       "anchor": "ch02.xhtml_idm45887155295936",
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "isCaseStudy": false
     },
     {
@@ -373,7 +393,8 @@
       "titleZh": "适应度函数测试框架在哪里？",
       "line": 2056,
       "anchor": "ch02.xhtml_idm45887154549824",
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "isCaseStudy": false
     },
     {
@@ -384,7 +405,8 @@
       "titleZh": "结果导向 vs 具体实现",
       "line": 2085,
       "anchor": "ch02.xhtml_idm45887154455056",
-      "scenarioId": "S03",
+      "scenarioId": "CH2",
+      "techId": "T03",
       "isCaseStudy": false
     },
     {
@@ -395,7 +417,8 @@
       "titleZh": "本章小结",
       "line": 2205,
       "anchor": "ch02.xhtml_idm45887154652048",
-      "scenarioId": "S03",
+      "scenarioId": "CH2",
+      "techId": "T03",
       "isCaseStudy": false
     },
     {
@@ -406,7 +429,8 @@
       "titleZh": "增量变更",
       "line": 2264,
       "anchor": "ch03.xhtml_idm45887158904752",
-      "scenarioId": "S04",
+      "scenarioId": "CH3",
+      "techId": "T04",
       "isCaseStudy": false
     },
     {
@@ -417,7 +441,8 @@
       "titleZh": "部署流水线",
       "line": 2402,
       "anchor": "ch03.xhtml_deployment_pipelines_section",
-      "scenarioId": "S04",
+      "scenarioId": "CH3",
+      "techId": "T04",
       "isCaseStudy": false
     },
     {
@@ -428,7 +453,8 @@
       "titleZh": "案例：PenultimateWidgets 账单服务治理",
       "line": 2617,
       "anchor": "ch03.xhtml_idm45887155082176",
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "isCaseStudy": true
     },
     {
@@ -439,7 +465,8 @@
       "titleZh": "案例：在自动构建中校验 API 一致性",
       "line": 2750,
       "anchor": "ch03.xhtml_idm45887154435856",
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "isCaseStudy": true
     },
     {
@@ -450,7 +477,8 @@
       "titleZh": "本章小结",
       "line": 2910,
       "anchor": "ch03.xhtml_idm45887154956752",
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "isCaseStudy": false
     },
     {
@@ -461,7 +489,8 @@
       "titleZh": "以适应度函数实现架构治理",
       "line": 2985,
       "anchor": "ch04.xhtml_idm45887158456576",
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "isCaseStudy": false
     },
     {
@@ -472,7 +501,8 @@
       "titleZh": "基于代码的适应度函数",
       "line": 3108,
       "anchor": "ch04.xhtml_idm45887154820208",
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "isCaseStudy": false
     },
     {
@@ -483,7 +513,8 @@
       "titleZh": "传入耦合（Ca）与传出耦合（Ce）",
       "line": 3128,
       "anchor": "ch04.xhtml_idm45887155633984",
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "isCaseStudy": false
     },
     {
@@ -494,7 +525,8 @@
       "titleZh": "抽象度、不稳定性与主序列距离",
       "line": 3226,
       "anchor": "ch04.xhtml_sec-abstractness-instability-and-distance-from-the-main-sequence",
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "isCaseStudy": false
     },
     {
@@ -505,7 +537,8 @@
       "titleZh": "导入依赖的方向性",
       "line": 3402,
       "anchor": "ch04.xhtml_idm45887154670784",
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "isCaseStudy": false
     },
     {
@@ -516,7 +549,8 @@
       "titleZh": "圈复杂度与“赶羊式”治理",
       "line": 3459,
       "anchor": "ch04.xhtml_idm45887155516944",
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "isCaseStudy": false
     },
     {
@@ -527,7 +561,8 @@
       "titleZh": "开箱即用治理工具",
       "line": 3609,
       "anchor": "ch04.xhtml_idm45887155380736",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -538,7 +573,8 @@
       "titleZh": "开源库许可证合规校验",
       "line": 3620,
       "anchor": "ch04.xhtml_idm45887155377728",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -549,7 +585,8 @@
       "titleZh": "无障碍（A11y）与其他架构特性",
       "line": 3679,
       "anchor": "ch04.xhtml_idm45887155475648",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -560,7 +597,8 @@
       "titleZh": "ArchUnit 架构规则引擎",
       "line": 3698,
       "anchor": "ch04.xhtml_idm45887155470432",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -571,7 +609,8 @@
       "titleZh": "包依赖规则校验",
       "line": 3712,
       "anchor": "ch04.xhtml_idm45887158517024",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -582,7 +621,8 @@
       "titleZh": "类依赖访问校验",
       "line": 3787,
       "anchor": "ch04.xhtml_idm45887158516432",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -593,7 +633,8 @@
       "titleZh": "继承层次校验",
       "line": 3827,
       "anchor": "ch04.xhtml_idm45887155756224",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -604,7 +645,8 @@
       "titleZh": "注解规范校验",
       "line": 3872,
       "anchor": "ch04.xhtml_idm45887155755984",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -615,7 +657,8 @@
       "titleZh": "分层架构校验",
       "line": 3917,
       "anchor": "ch04.xhtml_idm45887156151584",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -626,7 +669,8 @@
       "titleZh": "用于代码治理的 Linter",
       "line": 3994,
       "anchor": "ch04.xhtml_idm45887155412784",
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "isCaseStudy": false
     },
     {
@@ -637,7 +681,8 @@
       "titleZh": "案例：可用性适应度函数",
       "line": 4023,
       "anchor": "ch04.xhtml_idm45887157881200",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": true
     },
     {
@@ -648,7 +693,8 @@
       "titleZh": "案例：金丝雀发布协同负载压测",
       "line": 4071,
       "anchor": "ch04.xhtml_idm45887157871424",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": true
     },
     {
@@ -659,7 +705,8 @@
       "titleZh": "案例：该迁移哪些功能？",
       "line": 4132,
       "anchor": "ch04.xhtml_idm45887155593888",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": true
     },
     {
@@ -670,7 +717,8 @@
       "titleZh": "你已经在使用的适应度函数",
       "line": 4172,
       "anchor": "ch04.xhtml_idm45887155587856",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": false
     },
     {
@@ -681,7 +729,8 @@
       "titleZh": "集成架构治理",
       "line": 4210,
       "anchor": "ch04.xhtml_idm45887155706944",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": false
     },
     {
@@ -692,7 +741,8 @@
       "titleZh": "微服务通信治理",
       "line": 4226,
       "anchor": "ch04.xhtml_sec-ms-comm",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": false
     },
     {
@@ -703,7 +753,8 @@
       "titleZh": "案例：选择适应度函数的实现路径",
       "line": 4372,
       "anchor": "ch04.xhtml_idm45887155702784",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": true
     },
     {
@@ -714,7 +765,8 @@
       "titleZh": "DevOps 与混沌工程",
       "line": 4490,
       "anchor": "ch04.xhtml_idm45887150817792",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": false
     },
     {
@@ -725,7 +777,8 @@
       "titleZh": "企业级架构平台",
       "line": 4638,
       "anchor": "ch04.xhtml_idm45887150502688",
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": false
     },
     {
@@ -736,7 +789,8 @@
       "titleZh": "案例：日均部署 60 次同时重构架构",
       "line": 4770,
       "anchor": "ch04.xhtml_ARwhileD60TD",
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": true
     },
     {
@@ -747,7 +801,8 @@
       "titleZh": "保真度适应度函数",
       "line": 4909,
       "anchor": "ch04.xhtml_idm45887150469136",
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": false
     },
     {
@@ -758,7 +813,8 @@
       "titleZh": "适应度函数是检查清单，而非惩罚大棒",
       "line": 4944,
       "anchor": "ch04.xhtml_idm45887150502096",
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": false
     },
     {
@@ -769,7 +825,8 @@
       "titleZh": "适应度函数文档化",
       "line": 4981,
       "anchor": "ch04.xhtml_idm45887150175600",
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": false
     },
     {
@@ -780,7 +837,8 @@
       "titleZh": "本章小结",
       "line": 5143,
       "anchor": "ch04.xhtml_idm45887149952000",
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "isCaseStudy": false
     },
     {
@@ -791,7 +849,8 @@
       "titleZh": "可演化架构的结构基础",
       "line": 5231,
       "anchor": "ch05.xhtml_idm45887149941952",
-      "scenarioId": "S10",
+      "scenarioId": "CH5",
+      "techId": "T09",
       "isCaseStudy": false
     },
     {
@@ -802,7 +861,8 @@
       "titleZh": "同生性（Connascence）",
       "line": 5245,
       "anchor": "ch05.xhtml_idm45887149939376",
-      "scenarioId": "S10",
+      "scenarioId": "CH5",
+      "techId": "T09",
       "isCaseStudy": false
     },
     {
@@ -813,7 +873,8 @@
       "titleZh": "同生性（Connascence）",
       "line": 5296,
       "anchor": "ch05.xhtml_idm45887149811888",
-      "scenarioId": "S10",
+      "scenarioId": "CH5",
+      "techId": "T09",
       "isCaseStudy": false
     },
     {
@@ -824,7 +885,8 @@
       "titleZh": "同生性（Connascence）",
       "line": 5366,
       "anchor": "ch05.xhtml_sec-dyn-con",
-      "scenarioId": "S10",
+      "scenarioId": "CH5",
+      "techId": "T09",
       "isCaseStudy": false
     },
     {
@@ -835,7 +897,8 @@
       "titleZh": "同生性（Connascence）",
       "line": 5436,
       "anchor": "ch05.xhtml_idm45887149756352",
-      "scenarioId": "S10",
+      "scenarioId": "CH5",
+      "techId": "T09",
       "isCaseStudy": false
     },
     {
@@ -846,7 +909,8 @@
       "titleZh": "同生性（Connascence）",
       "line": 5528,
       "anchor": "ch05.xhtml_idm45887149660208",
-      "scenarioId": "S10",
+      "scenarioId": "CH5",
+      "techId": "T09",
       "isCaseStudy": false
     },
     {
@@ -857,7 +921,8 @@
       "titleZh": "架构量子与粒度",
       "line": 5606,
       "anchor": "ch05.xhtml_idm45887149643872",
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "isCaseStudy": false
     },
     {
@@ -868,7 +933,8 @@
       "titleZh": "独立可部署性",
       "line": 5690,
       "anchor": "ch05.xhtml_independently_deployable_quantum_criteria",
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "isCaseStudy": false
     },
     {
@@ -879,7 +945,8 @@
       "titleZh": "高功能内聚",
       "line": 5740,
       "anchor": "ch05.xhtml_idm45887149615152",
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "isCaseStudy": false
     },
     {
@@ -890,7 +957,8 @@
       "titleZh": "高静态耦合边界",
       "line": 5770,
       "anchor": "ch05.xhtml_idm45887149608048",
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "isCaseStudy": false
     },
     {
@@ -901,7 +969,8 @@
       "titleZh": "动态量子耦合",
       "line": 6011,
       "anchor": "ch05.xhtml_sec-dynamic-coupling",
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "isCaseStudy": false
     },
     {
@@ -912,7 +981,8 @@
       "titleZh": "通信方式（同步 vs 异步）",
       "line": 6047,
       "anchor": "ch05.xhtml_idm45887149545040",
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "isCaseStudy": false
     },
     {
@@ -923,7 +993,8 @@
       "titleZh": "一致性（强一致 vs 最终一致）",
       "line": 6119,
       "anchor": "ch05.xhtml_idm45887149526144",
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "isCaseStudy": false
     },
     {
@@ -934,7 +1005,8 @@
       "titleZh": "协调模式（编排 vs 编舞）",
       "line": 6141,
       "anchor": "ch05.xhtml_idm45887149521376",
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "isCaseStudy": false
     },
     {
@@ -945,7 +1017,8 @@
       "titleZh": "契约光谱与消费者驱动契约",
       "line": 6198,
       "anchor": "ch05.xhtml_sec_contracts",
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "isCaseStudy": false
     },
     {
@@ -956,7 +1029,8 @@
       "titleZh": "演化架构",
       "line": 6404,
       "anchor": "ch05.xhtml_microservices_section",
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "isCaseStudy": true
     },
     {
@@ -967,7 +1041,8 @@
       "titleZh": "代码与能力复用模式",
       "line": 6687,
       "anchor": "ch05.xhtml_sec_reuse",
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "isCaseStudy": false
     },
     {
@@ -978,7 +1053,8 @@
       "titleZh": "有效复用 = 抽象 + 低易变性",
       "line": 6777,
       "anchor": "ch05.xhtml_idm45887149148944",
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "isCaseStudy": false
     },
     {
@@ -989,7 +1065,8 @@
       "titleZh": "Sidecar 与服务网格：正交运维耦合",
       "line": 6793,
       "anchor": "ch05.xhtml_idm45887149146320",
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "isCaseStudy": false
     },
     {
@@ -1000,7 +1077,8 @@
       "titleZh": "数据网格：正交数据耦合",
       "line": 6990,
       "anchor": "ch05.xhtml_sec_data_mesh",
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "isCaseStudy": false
     },
     {
@@ -1011,7 +1089,8 @@
       "titleZh": "数据网格定义",
       "line": 7012,
       "anchor": "ch05.xhtml_idm45887149100208",
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "isCaseStudy": false
     },
     {
@@ -1022,7 +1101,8 @@
       "titleZh": "数据产品量子",
       "line": 7078,
       "anchor": "ch05.xhtml_idm45887149090240",
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "isCaseStudy": false
     },
     {
@@ -1033,7 +1113,8 @@
       "titleZh": "本章小结",
       "line": 7212,
       "anchor": "ch05.xhtml_idm45887149168432",
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "isCaseStudy": false
     },
     {
@@ -1044,7 +1125,8 @@
       "titleZh": "演化式数据库设计",
       "line": 7262,
       "anchor": "ch06.xhtml_idm45887149049952",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": false
     },
     {
@@ -1055,7 +1137,8 @@
       "titleZh": "Schema 增量演化",
       "line": 7278,
       "anchor": "ch06.xhtml_idm45887149046016",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": false
     },
     {
@@ -1066,7 +1149,8 @@
       "titleZh": "共享数据库集成解耦",
       "line": 7419,
       "anchor": "ch06.xhtml_idm45887149045424",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": false
     },
     {
@@ -1077,7 +1161,8 @@
       "titleZh": "方案一：无集成点、无遗留数据",
       "line": 7501,
       "anchor": "ch06.xhtml_idm45887148844176",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": false
     },
     {
@@ -1088,7 +1173,8 @@
       "titleZh": "方案二：有遗留数据、无集成点",
       "line": 7528,
       "anchor": "ch06.xhtml_idm45887148809056",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": false
     },
     {
@@ -1099,7 +1185,8 @@
       "titleZh": "方案三：既有遗留数据又有集成点",
       "line": 7558,
       "anchor": "ch06.xhtml_idm45887148699024",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": false
     },
     {
@@ -1110,7 +1197,8 @@
       "titleZh": "不当的数据纠缠",
       "line": 7653,
       "anchor": "ch06.xhtml_idm45887148881504",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": false
     },
     {
@@ -1121,7 +1209,8 @@
       "titleZh": "两阶段提交（2PC）分布式事务",
       "line": 7727,
       "anchor": "ch06.xhtml_sec_transactions",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": false
     },
     {
@@ -1132,7 +1221,8 @@
       "titleZh": "数据时效与质量",
       "line": 7818,
       "anchor": "ch06.xhtml_idm45887148409168",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": false
     },
     {
@@ -1143,7 +1233,8 @@
       "titleZh": "案例：演化 PenultimateWidgets 路由数据",
       "line": 7885,
       "anchor": "ch06.xhtml_idm45887148367264",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "isCaseStudy": true
     },
     {
@@ -1154,7 +1245,8 @@
       "titleZh": "从数据库原生约束转向适应度函数",
       "line": 7988,
       "anchor": "ch06.xhtml_idm45887148344256",
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "isCaseStudy": false
     },
     {
@@ -1165,7 +1257,8 @@
       "titleZh": "参照完整性迁移",
       "line": 8014,
       "anchor": "ch06.xhtml_idm45887148340368",
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "isCaseStudy": false
     },
     {
@@ -1176,7 +1269,8 @@
       "titleZh": "受控数据复制与缓存",
       "line": 8059,
       "anchor": "ch06.xhtml_idm45887148331472",
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "isCaseStudy": false
     },
     {
@@ -1187,7 +1281,8 @@
       "titleZh": "剥离触发器与存储过程",
       "line": 8160,
       "anchor": "ch06.xhtml_idm45887148301472",
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "isCaseStudy": false
     },
     {
@@ -1198,7 +1293,8 @@
       "titleZh": "案例：关系型转向非关系型数据存储",
       "line": 8230,
       "anchor": "ch06.xhtml_idm45887148284784",
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "isCaseStudy": true
     },
     {
@@ -1209,7 +1305,8 @@
       "titleZh": "本章小结",
       "line": 8294,
       "anchor": "ch06.xhtml_idm45887148272896",
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "isCaseStudy": false
     },
     {
@@ -1220,7 +1317,8 @@
       "titleZh": "演化架构",
       "line": 8357,
       "anchor": "ch07.xhtml_idm45887148261424",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1231,7 +1329,8 @@
       "titleZh": "最后责任时刻",
       "line": 8364,
       "anchor": "ch07.xhtml_idm45887148259824",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1242,7 +1341,8 @@
       "titleZh": "面向可演化性设计与开发",
       "line": 8395,
       "anchor": "ch07.xhtml_idm45887148253584",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1253,7 +1353,8 @@
       "titleZh": "波斯特尔法则（宽进严出）",
       "line": 8423,
       "anchor": "ch07.xhtml_idm45887148247904",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1264,7 +1365,8 @@
       "titleZh": "面向可测试性架构",
       "line": 8472,
       "anchor": "ch07.xhtml_idm45887148235344",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1275,7 +1377,8 @@
       "titleZh": "康威定律",
       "line": 8501,
       "anchor": "ch07.xhtml_idm45887148230384",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1286,7 +1389,8 @@
       "titleZh": "演化构建三步力学",
       "line": 8518,
       "anchor": "ch07.xhtml_idm45887148226336",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1297,7 +1401,8 @@
       "titleZh": "第一步：识别受演化影响的维度",
       "line": 8527,
       "anchor": "ch07.xhtml_idm45887148223280",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1308,7 +1413,8 @@
       "titleZh": "第二步：为每个维度定义适应度函数",
       "line": 8552,
       "anchor": "ch07.xhtml_idm45887148217472",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1319,7 +1425,8 @@
       "titleZh": "部署流水线",
       "line": 8575,
       "anchor": "ch07.xhtml_idm45887148212912",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1330,7 +1437,8 @@
       "titleZh": "绿地新建项目",
       "line": 8623,
       "anchor": "ch07.xhtml_idm45887148204272",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1341,7 +1449,8 @@
       "titleZh": "改造存量架构",
       "line": 8651,
       "anchor": "ch07.xhtml_idm45887148200704",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1352,7 +1461,8 @@
       "titleZh": "恰当的耦合与内聚",
       "line": 8668,
       "anchor": "ch07.xhtml_idm45887148194032",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1363,7 +1473,8 @@
       "titleZh": "商用现货软件（COTS）的影响",
       "line": 8768,
       "anchor": "ch07.xhtml_idm45887148176672",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1374,7 +1485,8 @@
       "titleZh": "迁移架构路径",
       "line": 8858,
       "anchor": "ch07.xhtml_migrating_architectures_xref",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1385,7 +1497,8 @@
       "titleZh": "架构迁移步骤",
       "line": 8931,
       "anchor": "ch07.xhtml_idm45887148143200",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1396,7 +1509,8 @@
       "titleZh": "演化模块间依赖与共享库拆分",
       "line": 9050,
       "anchor": "ch07.xhtml_idm45887148116160",
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "isCaseStudy": false
     },
     {
@@ -1407,7 +1521,8 @@
       "titleZh": "演化架构",
       "line": 9263,
       "anchor": "ch07.xhtml_idm45887148156960",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1418,7 +1533,8 @@
       "titleZh": "消除无谓差异与雪花服务器",
       "line": 9301,
       "anchor": "ch07.xhtml_idm45887148051392",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1429,7 +1545,8 @@
       "titleZh": "让关键架构决策可逆",
       "line": 9419,
       "anchor": "ch07.xhtml_idm45887148032688",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1440,7 +1557,8 @@
       "titleZh": "优先可演化而非可预测",
       "line": 9459,
       "anchor": "ch07.xhtml_idm45887148019792",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1451,7 +1569,8 @@
       "titleZh": "构建防腐层（ACL）",
       "line": 9508,
       "anchor": "ch07.xhtml_idm45887148004768",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1462,7 +1581,8 @@
       "titleZh": "善用可弃架构（Sacrificial Architecture）",
       "line": 9642,
       "anchor": "ch07.xhtml_idm45887148004112",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1473,7 +1593,8 @@
       "titleZh": "缓解外部生态变更冲击",
       "line": 9750,
       "anchor": "ch07.xhtml_idm45887147946640",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1484,7 +1605,8 @@
       "titleZh": "升级库 vs 升级框架",
       "line": 9868,
       "anchor": "ch07.xhtml_idm45887147921408",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1495,7 +1617,8 @@
       "titleZh": "服务内部版本化演进",
       "line": 9941,
       "anchor": "ch07.xhtml_service_versioning",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1506,7 +1629,8 @@
       "titleZh": "案例：演化 PenultimateWidgets 评分服务",
       "line": 9985,
       "anchor": "ch07.xhtml_idm45887147895056",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": true
     },
     {
@@ -1517,7 +1641,8 @@
       "titleZh": "适应度函数驱动架构（FFDA）",
       "line": 10081,
       "anchor": "ch07.xhtml_idm45887148058288",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1528,7 +1653,8 @@
       "titleZh": "本章小结",
       "line": 10156,
       "anchor": "ch07.xhtml_idm45887147856976",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "isCaseStudy": false
     },
     {
@@ -1539,7 +1665,8 @@
       "titleZh": "技术架构陷阱与反模式",
       "line": 10214,
       "anchor": "ch08.xhtml_idm45887147841744",
-      "scenarioId": "S17",
+      "scenarioId": "CH8",
+      "techId": "T16",
       "isCaseStudy": false
     },
     {
@@ -1550,7 +1677,8 @@
       "titleZh": "反模式：最后 10% 陷阱与低代码/无代码",
       "line": 10221,
       "anchor": "ch08.xhtml_last_10_trap",
-      "scenarioId": "S17",
+      "scenarioId": "CH8",
+      "techId": "T16",
       "isCaseStudy": false
     },
     {
@@ -1561,7 +1689,8 @@
       "titleZh": "案例：PenultimateWidgets 过度复用教训",
       "line": 10283,
       "anchor": "ch08.xhtml_idm45887147828208",
-      "scenarioId": "S17",
+      "scenarioId": "CH8",
+      "techId": "T16",
       "isCaseStudy": true
     },
     {
@@ -1572,7 +1701,8 @@
       "titleZh": "反模式：商王（Vendor King）",
       "line": 10352,
       "anchor": "ch08.xhtml_vendor_king",
-      "scenarioId": "S17",
+      "scenarioId": "CH8",
+      "techId": "T16",
       "isCaseStudy": false
     },
     {
@@ -1583,7 +1713,8 @@
       "titleZh": "陷阱：漏水抽象",
       "line": 10443,
       "anchor": "ch08.xhtml_idm45887147796208",
-      "scenarioId": "S17",
+      "scenarioId": "CH8",
+      "techId": "T16",
       "isCaseStudy": false
     },
     {
@@ -1594,7 +1725,8 @@
       "titleZh": "陷阱：简历驱动开发（RDD）",
       "line": 10558,
       "anchor": "ch08.xhtml_idm45887147795616",
-      "scenarioId": "S17",
+      "scenarioId": "CH8",
+      "techId": "T16",
       "isCaseStudy": false
     },
     {
@@ -1605,7 +1737,8 @@
       "titleZh": "增量变更",
       "line": 10592,
       "anchor": "ch08.xhtml_idm45887147762608",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "isCaseStudy": false
     },
     {
@@ -1616,7 +1749,8 @@
       "titleZh": "反模式：不当治理",
       "line": 10611,
       "anchor": "ch08.xhtml_idm45887147756400",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "isCaseStudy": false
     },
     {
@@ -1627,7 +1761,8 @@
       "titleZh": "案例：“恰到好处”的治理",
       "line": 10750,
       "anchor": "ch08.xhtml_idm45887147729552",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "isCaseStudy": true
     },
     {
@@ -1638,7 +1773,8 @@
       "titleZh": "陷阱：发布速度缓慢",
       "line": 10796,
       "anchor": "ch08.xhtml_idm45887147716944",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "isCaseStudy": false
     },
     {
@@ -1649,7 +1785,8 @@
       "titleZh": "商业与规划陷阱",
       "line": 10910,
       "anchor": "ch08.xhtml_idm45887147716352",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "isCaseStudy": false
     },
     {
@@ -1660,7 +1797,8 @@
       "titleZh": "陷阱：无节制产品定制化",
       "line": 10926,
       "anchor": "ch08.xhtml_sec_customization",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "isCaseStudy": false
     },
     {
@@ -1671,7 +1809,8 @@
       "titleZh": "反模式：在核心记录系统上硬做报表",
       "line": 10979,
       "anchor": "ch08.xhtml_idm45887147673024",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "isCaseStudy": false
     },
     {
@@ -1682,7 +1821,8 @@
       "titleZh": "陷阱：超长僵化规划周期",
       "line": 11037,
       "anchor": "ch08.xhtml_idm45887147664688",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "isCaseStudy": false
     },
     {
@@ -1693,7 +1833,8 @@
       "titleZh": "本章小结",
       "line": 11094,
       "anchor": "ch08.xhtml_idm45887147654224",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "isCaseStudy": false
     },
     {
@@ -1704,7 +1845,8 @@
       "titleZh": "组织与团队因素",
       "line": 11141,
       "anchor": "ch09.xhtml_idm45887147641840",
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "isCaseStudy": false
     },
     {
@@ -1715,7 +1857,8 @@
       "titleZh": "康威定律",
       "line": 11155,
       "anchor": "ch09.xhtml_sec_conway",
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "isCaseStudy": false
     },
     {
@@ -1726,7 +1869,8 @@
       "titleZh": "默认组建跨职能小队",
       "line": 11321,
       "anchor": "ch09.xhtml_idm45887147596528",
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "isCaseStudy": false
     },
     {
@@ -1737,7 +1881,8 @@
       "titleZh": "围绕业务能力而非技术层划队",
       "line": 11512,
       "anchor": "ch09.xhtml_idm45887147563152",
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "isCaseStudy": false
     },
     {
@@ -1748,7 +1893,8 @@
       "titleZh": "平衡团队认知负荷与业务边界",
       "line": 11552,
       "anchor": "ch09.xhtml_idm45887147555872",
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "isCaseStudy": false
     },
     {
@@ -1759,7 +1905,8 @@
       "titleZh": "以产品思维替代项目思维",
       "line": 11619,
       "anchor": "ch09.xhtml_idm45887147538656",
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "isCaseStudy": false
     },
     {
@@ -1770,7 +1917,8 @@
       "titleZh": "避免过度膨胀的大团队",
       "line": 11676,
       "anchor": "ch09.xhtml_idm45887147527504",
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "isCaseStudy": false
     },
     {
@@ -1781,7 +1929,8 @@
       "titleZh": "团队耦合特征",
       "line": 11736,
       "anchor": "ch09.xhtml_idm45887147507648",
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "isCaseStudy": false
     },
     {
@@ -1792,7 +1941,8 @@
       "titleZh": "组织文化",
       "line": 11764,
       "anchor": "ch09.xhtml_idm45887147500576",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": false
     },
     {
@@ -1803,7 +1953,8 @@
       "titleZh": "鼓励实验的工程文化",
       "line": 11858,
       "anchor": "ch09.xhtml_idm45887147499984",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": false
     },
     {
@@ -1814,7 +1965,8 @@
       "titleZh": "CFO 视角与预算模式转型",
       "line": 11964,
       "anchor": "ch09.xhtml_idm45887147463728",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": false
     },
     {
@@ -1825,7 +1977,8 @@
       "titleZh": "演化架构的商业论证",
       "line": 12037,
       "anchor": "ch09.xhtml_idm45887147427968",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": false
     },
     {
@@ -1836,7 +1989,8 @@
       "titleZh": "假设驱动与数据驱动开发",
       "line": 12061,
       "anchor": "ch09.xhtml_idm45887147422784",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": false
     },
     {
@@ -1847,7 +2001,8 @@
       "titleZh": "作为实验媒介的适应度函数",
       "line": 12171,
       "anchor": "ch09.xhtml_idm45887147422160",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": false
     },
     {
@@ -1858,7 +2013,8 @@
       "titleZh": "通信方式（同步 vs 异步）",
       "line": 12190,
       "anchor": "ch09.xhtml_idm45887147396896",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": true
     },
     {
@@ -1869,7 +2025,8 @@
       "titleZh": "案例：安全依赖漏洞扫描实验",
       "line": 12263,
       "anchor": "ch09.xhtml_idm45887147374432",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": true
     },
     {
@@ -1880,7 +2037,8 @@
       "titleZh": "案例：并发能力验证适应度函数",
       "line": 12304,
       "anchor": "ch09.xhtml_idm45887147365136",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": true
     },
     {
@@ -1891,7 +2049,8 @@
       "titleZh": "案例：保真度等价响应验证实验",
       "line": 12370,
       "anchor": "ch09.xhtml_idm45887147347120",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "isCaseStudy": true
     },
     {
@@ -1902,7 +2061,8 @@
       "titleZh": "构建企业级适应度函数",
       "line": 12417,
       "anchor": "ch09.xhtml_idm45887147336352",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -1913,7 +2073,8 @@
       "titleZh": "案例：企业级零日安全漏洞应急",
       "line": 12437,
       "anchor": "ch09.xhtml_idm45887147329824",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": true
     },
     {
@@ -1924,7 +2085,8 @@
       "titleZh": "集成架构治理",
       "line": 12508,
       "anchor": "ch09.xhtml_idm45887147317072",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -1935,7 +2097,8 @@
       "titleZh": "从何处着手落地？",
       "line": 12643,
       "anchor": "ch09.xhtml_idm45887147280688",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -1946,7 +2109,8 @@
       "titleZh": "低垂果实切入",
       "line": 12658,
       "anchor": "ch09.xhtml_idm45887147277168",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -1957,7 +2121,8 @@
       "titleZh": "最高价值优先",
       "line": 12692,
       "anchor": "ch09.xhtml_idm45887147271936",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -1968,7 +2133,8 @@
       "titleZh": "测试体系先行",
       "line": 12716,
       "anchor": "ch09.xhtml_idm45887147268608",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -1979,7 +2145,8 @@
       "titleZh": "基础设施先行",
       "line": 12749,
       "anchor": "ch09.xhtml_idm45887147263056",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -1990,7 +2157,8 @@
       "titleZh": "企业级架构平台",
       "line": 12830,
       "anchor": "ch09.xhtml_idm45887147253232",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": true
     },
     {
@@ -2001,7 +2169,8 @@
       "titleZh": "演化架构的未来图景",
       "line": 12872,
       "anchor": "ch09.xhtml_idm45887147246592",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2012,7 +2181,8 @@
       "titleZh": "基于 AI 的适应度函数",
       "line": 12900,
       "anchor": "ch09.xhtml_idm45887147240720",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2023,7 +2193,8 @@
       "titleZh": "测试体系先行",
       "line": 12925,
       "anchor": "ch09.xhtml_idm45887147234256",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2034,7 +2205,8 @@
       "titleZh": "为何采用（或何时不该采用）？",
       "line": 12953,
       "anchor": "ch09.xhtml_idm45887147228032",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2045,7 +2217,8 @@
       "titleZh": "演化架构",
       "line": 12961,
       "anchor": "ch09.xhtml_idm45887147226576",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2056,7 +2229,8 @@
       "titleZh": "可预测 vs 可演化",
       "line": 12975,
       "anchor": "ch09.xhtml_idm45887147221648",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2067,7 +2241,8 @@
       "titleZh": "规模化扩张",
       "line": 13011,
       "anchor": "ch09.xhtml_idm45887147213520",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2078,7 +2253,8 @@
       "titleZh": "高阶业务能力",
       "line": 13052,
       "anchor": "ch09.xhtml_idm45887147204064",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2089,7 +2265,8 @@
       "titleZh": "将交付周期作为核心商业指标",
       "line": 13075,
       "anchor": "ch09.xhtml_idm45887147200464",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2100,7 +2277,8 @@
       "titleZh": "在量子级隔离架构特性",
       "line": 13117,
       "anchor": "ch09.xhtml_idm45887147189360",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2111,7 +2289,8 @@
       "titleZh": "权宜修补（适应）vs 根本演化",
       "line": 13142,
       "anchor": "ch09.xhtml_idm45887147186720",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2122,7 +2301,8 @@
       "titleZh": "演化架构",
       "line": 13187,
       "anchor": "ch09.xhtml_idm45887147177552",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2133,7 +2313,8 @@
       "titleZh": "大泥球（Big Ball of Mud）无法直接演化",
       "line": 13199,
       "anchor": "ch09.xhtml_idm45887147173152",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2144,7 +2325,8 @@
       "titleZh": "其他架构特性占据压倒性权重",
       "line": 13225,
       "anchor": "ch09.xhtml_idm45887147167808",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2155,7 +2337,8 @@
       "titleZh": "战略性可弃架构",
       "line": 13254,
       "anchor": "ch09.xhtml_idm45887147162528",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2166,7 +2349,8 @@
       "titleZh": "短期内计划关停的业务",
       "line": 13283,
       "anchor": "ch09.xhtml_idm45887147154800",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     },
     {
@@ -2177,7 +2361,8 @@
       "titleZh": "本章小结",
       "line": 13301,
       "anchor": "ch09.xhtml_idm45887147151248",
-      "scenarioId": "S22",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "isCaseStudy": false
     }
   ],
@@ -2189,7 +2374,8 @@
       "titleZh": "案例：触发式还是持续式？",
       "line": 1786,
       "anchor": "ch02.xhtml_idm45887154835968",
-      "scenarioId": "S03",
+      "scenarioId": "CH2",
+      "techId": "T03",
       "sectionId": "sec-2-5"
     },
     {
@@ -2199,7 +2385,8 @@
       "titleZh": "案例：PenultimateWidgets 账单服务治理",
       "line": 2617,
       "anchor": "ch03.xhtml_idm45887155082176",
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "sectionId": "sec-3-3"
     },
     {
@@ -2209,7 +2396,8 @@
       "titleZh": "案例：在自动构建中校验 API 一致性",
       "line": 2750,
       "anchor": "ch03.xhtml_idm45887154435856",
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "sectionId": "sec-3-4"
     },
     {
@@ -2219,7 +2407,8 @@
       "titleZh": "案例：可用性适应度函数",
       "line": 4023,
       "anchor": "ch04.xhtml_idm45887157881200",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "sectionId": "sec-4-17"
     },
     {
@@ -2229,7 +2418,8 @@
       "titleZh": "案例：金丝雀发布协同负载压测",
       "line": 4071,
       "anchor": "ch04.xhtml_idm45887157871424",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "sectionId": "sec-4-18"
     },
     {
@@ -2239,7 +2429,8 @@
       "titleZh": "案例：该迁移哪些功能？",
       "line": 4132,
       "anchor": "ch04.xhtml_idm45887155593888",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "sectionId": "sec-4-19"
     },
     {
@@ -2249,7 +2440,8 @@
       "titleZh": "案例：选择适应度函数的实现路径",
       "line": 4372,
       "anchor": "ch04.xhtml_idm45887155702784",
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "sectionId": "sec-4-23"
     },
     {
@@ -2259,7 +2451,8 @@
       "titleZh": "案例：日均部署 60 次同时重构架构",
       "line": 4770,
       "anchor": "ch04.xhtml_ARwhileD60TD",
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "sectionId": "sec-4-26"
     },
     {
@@ -2269,7 +2462,8 @@
       "titleZh": "演化架构",
       "line": 6404,
       "anchor": "ch05.xhtml_microservices_section",
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "sectionId": "sec-5-16"
     },
     {
@@ -2279,7 +2473,8 @@
       "titleZh": "案例：演化 PenultimateWidgets 路由数据",
       "line": 7885,
       "anchor": "ch06.xhtml_idm45887148367264",
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "sectionId": "sec-6-10"
     },
     {
@@ -2289,7 +2484,8 @@
       "titleZh": "案例：关系型转向非关系型数据存储",
       "line": 8230,
       "anchor": "ch06.xhtml_idm45887148284784",
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "sectionId": "sec-6-15"
     },
     {
@@ -2299,7 +2495,8 @@
       "titleZh": "案例：演化 PenultimateWidgets 评分服务",
       "line": 9985,
       "anchor": "ch07.xhtml_idm45887147895056",
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "sectionId": "sec-7-27"
     },
     {
@@ -2309,7 +2506,8 @@
       "titleZh": "案例：PenultimateWidgets 过度复用教训",
       "line": 10283,
       "anchor": "ch08.xhtml_idm45887147828208",
-      "scenarioId": "S17",
+      "scenarioId": "CH8",
+      "techId": "T16",
       "sectionId": "sec-8-3"
     },
     {
@@ -2319,7 +2517,8 @@
       "titleZh": "案例：“恰到好处”的治理",
       "line": 10750,
       "anchor": "ch08.xhtml_idm45887147729552",
-      "scenarioId": "S18",
+      "scenarioId": "CH8",
+      "techId": "T17",
       "sectionId": "sec-8-9"
     },
     {
@@ -2329,7 +2528,8 @@
       "titleZh": "通信方式（同步 vs 异步）",
       "line": 12190,
       "anchor": "ch09.xhtml_idm45887147396896",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "sectionId": "sec-9-15"
     },
     {
@@ -2339,7 +2539,8 @@
       "titleZh": "案例：安全依赖漏洞扫描实验",
       "line": 12263,
       "anchor": "ch09.xhtml_idm45887147374432",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "sectionId": "sec-9-16"
     },
     {
@@ -2349,7 +2550,8 @@
       "titleZh": "案例：并发能力验证适应度函数",
       "line": 12304,
       "anchor": "ch09.xhtml_idm45887147365136",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "sectionId": "sec-9-17"
     },
     {
@@ -2359,7 +2561,8 @@
       "titleZh": "案例：保真度等价响应验证实验",
       "line": 12370,
       "anchor": "ch09.xhtml_idm45887147347120",
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "sectionId": "sec-9-18"
     },
     {
@@ -2369,7 +2572,8 @@
       "titleZh": "案例：企业级零日安全漏洞应急",
       "line": 12437,
       "anchor": "ch09.xhtml_idm45887147329824",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "sectionId": "sec-9-20"
     },
     {
@@ -2379,7 +2583,8 @@
       "titleZh": "企业级架构平台",
       "line": 12830,
       "anchor": "ch09.xhtml_idm45887147253232",
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "sectionId": "sec-9-27"
     }
   ],
@@ -2391,7 +2596,8 @@
       "titleZh": "Why We Didn't Have Microservices in the Year 2000",
       "line": 661,
       "anchor": "ch01.xhtml_idm45887158972096",
-      "scenarioId": "S01"
+      "scenarioId": "CH1",
+      "techId": "T01"
     },
     {
       "id": "sb-1-2",
@@ -2400,7 +2606,8 @@
       "titleZh": "The Many Names of Architecture Characteristics",
       "line": 721,
       "anchor": "ch01.xhtml_idm45887155717920",
-      "scenarioId": "S01"
+      "scenarioId": "CH1",
+      "techId": "T01"
     },
     {
       "id": "sb-1-3",
@@ -2409,7 +2616,8 @@
       "titleZh": "Do Agile Projects Need Architecture?",
       "line": 760,
       "anchor": "ch01.xhtml_idm45887154866640",
-      "scenarioId": "S01"
+      "scenarioId": "CH1",
+      "techId": "T01"
     },
     {
       "id": "sb-2-4",
@@ -2418,7 +2626,8 @@
       "titleZh": "Synthetic Transactions",
       "line": 1701,
       "anchor": "ch02.xhtml_idm45887154593744",
-      "scenarioId": "S03"
+      "scenarioId": "CH2",
+      "techId": "T03"
     },
     {
       "id": "sb-2-5",
@@ -2427,7 +2636,8 @@
       "titleZh": "企业级架构平台",
       "line": 2105,
       "anchor": "ch02.xhtml_idm45887158936800",
-      "scenarioId": "S03"
+      "scenarioId": "CH2",
+      "techId": "T03"
     },
     {
       "id": "sb-3-6",
@@ -2436,7 +2646,8 @@
       "titleZh": "部署流水线",
       "line": 2420,
       "anchor": "ch03.xhtml_idm45887155464352",
-      "scenarioId": "S04"
+      "scenarioId": "CH3",
+      "techId": "T04"
     },
     {
       "id": "sb-3-7",
@@ -2445,7 +2656,8 @@
       "titleZh": "QA in Production",
       "line": 2576,
       "anchor": "ch03.xhtml_idm45887154586464",
-      "scenarioId": "S04"
+      "scenarioId": "CH3",
+      "techId": "T04"
     },
     {
       "id": "sb-4-8",
@@ -2454,7 +2666,8 @@
       "titleZh": "圈复杂度与“赶羊式”治理",
       "line": 3532,
       "anchor": "ch04.xhtml_idm45887158478224",
-      "scenarioId": "S06"
+      "scenarioId": "CH4",
+      "techId": "T06"
     },
     {
       "id": "sb-4-9",
@@ -2463,7 +2676,8 @@
       "titleZh": "Chaos Engineering",
       "line": 4509,
       "anchor": "ch04.xhtml_sec-chaos",
-      "scenarioId": "S08"
+      "scenarioId": "CH4",
+      "techId": "T08"
     },
     {
       "id": "sb-4-10",
@@ -2472,7 +2686,8 @@
       "titleZh": "Frozen Caveman Antipattern",
       "line": 4705,
       "anchor": "ch04.xhtml_frozen-caveman",
-      "scenarioId": "S09"
+      "scenarioId": "CH4",
+      "techId": "T08"
     },
     {
       "id": "sb-5-11",
@@ -2481,7 +2696,8 @@
       "titleZh": "Sapir-Whorf Hypothesis",
       "line": 5274,
       "anchor": "ch05.xhtml_sb_sw",
-      "scenarioId": "S10"
+      "scenarioId": "CH5",
+      "techId": "T09"
     },
     {
       "id": "sb-5-12",
@@ -2490,7 +2706,8 @@
       "titleZh": "Orthogonal Coupling",
       "line": 6951,
       "anchor": "ch05.xhtml_sb-orthogonal-coupling",
-      "scenarioId": "S12"
+      "scenarioId": "CH5",
+      "techId": "T11"
     },
     {
       "id": "sb-6-13",
@@ -2499,7 +2716,8 @@
       "titleZh": "Data Teams, Vendors, and Tool Choices",
       "line": 7681,
       "anchor": "ch06.xhtml_idm45887148415184",
-      "scenarioId": "S13"
+      "scenarioId": "CH6",
+      "techId": "T12"
     },
     {
       "id": "sb-7-14",
@@ -2508,7 +2726,8 @@
       "titleZh": "Refactoring Versus Restructuring",
       "line": 8730,
       "anchor": "ch07.xhtml_idm45887148184992",
-      "scenarioId": "S15"
+      "scenarioId": "CH7",
+      "techId": "T14"
     },
     {
       "id": "sb-7-15",
@@ -2517,7 +2736,8 @@
       "titleZh": "The Hazards of Snowflakes",
       "line": 9372,
       "anchor": "ch07.xhtml_idm45887148039920",
-      "scenarioId": "S16"
+      "scenarioId": "CH7",
+      "techId": "T15"
     },
     {
       "id": "sb-7-16",
@@ -2526,7 +2746,8 @@
       "titleZh": "The 11 Lines of Code That Broke the Internet",
       "line": 9778,
       "anchor": "ch07.xhtml_idm45887147939520",
-      "scenarioId": "S16"
+      "scenarioId": "CH7",
+      "techId": "T15"
     },
     {
       "id": "sb-8-17",
@@ -2535,7 +2756,8 @@
       "titleZh": "Forced Decoupling",
       "line": 10696,
       "anchor": "ch08.xhtml_idm45887147741920",
-      "scenarioId": "S18"
+      "scenarioId": "CH8",
+      "techId": "T17"
     },
     {
       "id": "sb-9-18",
@@ -2544,7 +2766,8 @@
       "titleZh": "Amazon's \"Two Pizza\" Teams",
       "line": 11429,
       "anchor": "ch09.xhtml_idm45887147574960",
-      "scenarioId": "S19"
+      "scenarioId": "CH9",
+      "techId": "T18"
     },
     {
       "id": "sb-9-19",
@@ -2553,7 +2776,8 @@
       "titleZh": "DevOps 与混沌工程",
       "line": 11472,
       "anchor": "ch09.xhtml_idm45887147568448",
-      "scenarioId": "S19"
+      "scenarioId": "CH9",
+      "techId": "T18"
     },
     {
       "id": "sb-9-20",
@@ -2562,7 +2786,8 @@
       "titleZh": "基础设施先行",
       "line": 12776,
       "anchor": "ch09.xhtml_idm45887147258640",
-      "scenarioId": "S21"
+      "scenarioId": "CH9",
+      "techId": "T20"
     }
   ],
   "figures": [
@@ -2575,7 +2800,8 @@
       "altEn": "bea2 0101",
       "anchor": "ch01.xhtml_fig_arch_overview",
       "line": 699,
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -2587,7 +2813,8 @@
       "altEn": "bea2 0102",
       "anchor": "ch01.xhtml_fig_ff_definition",
       "line": 1009,
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "archetype": "sentinel-shield"
     },
     {
@@ -2599,7 +2826,8 @@
       "altEn": "bea2 0103",
       "anchor": "ch01.xhtml_programming_language_evolution",
       "line": 1085,
-      "scenarioId": "S01",
+      "scenarioId": "CH1",
+      "techId": "T01",
       "archetype": "metric-curve"
     },
     {
@@ -2611,7 +2839,8 @@
       "altEn": "fitness functions encompass a wide variety of tools and techniques",
       "anchor": "ch02.xhtml_ch02-ff_scope",
       "line": 1401,
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "archetype": "sentinel-shield"
     },
     {
@@ -2623,7 +2852,8 @@
       "altEn": "A cycle exists when components have a cyclic dependency.",
       "anchor": "ch02.xhtml_ch02-comp-cycles",
       "line": 1451,
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "archetype": "cycle-graph"
     },
     {
@@ -2635,7 +2865,8 @@
       "altEn": "Component cycles represented as packages in Java.",
       "anchor": "ch02.xhtml_ch02-java-cycles",
       "line": 1480,
-      "scenarioId": "S02",
+      "scenarioId": "CH2",
+      "techId": "T02",
       "archetype": "cycle-graph"
     },
     {
@@ -2647,7 +2878,8 @@
       "altEn": "Set of orchestrated microservices, where communication should not exist between nonorchestrator services",
       "anchor": "ch02.xhtml_ch02-cont-vs-triggered-orchestration",
       "line": 1802,
-      "scenarioId": "S03",
+      "scenarioId": "CH2",
+      "techId": "T03",
       "archetype": "quantum-topology"
     },
     {
@@ -2659,7 +2891,8 @@
       "altEn": "bea2 0205",
       "anchor": "ch02.xhtml_fig_system_vs_indiv_ff",
       "line": 2166,
-      "scenarioId": "S03",
+      "scenarioId": "CH2",
+      "techId": "T03",
       "archetype": "sentinel-shield"
     },
     {
@@ -2671,7 +2904,8 @@
       "altEn": "bea2 0301",
       "anchor": "ch03.xhtml_fig_widgetco_initial",
       "line": 2279,
-      "scenarioId": "S04",
+      "scenarioId": "CH3",
+      "techId": "T04",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -2683,7 +2917,8 @@
       "altEn": "bea2 0302",
       "anchor": "ch03.xhtml_fig_widgetco_intermediate",
       "line": 2308,
-      "scenarioId": "S04",
+      "scenarioId": "CH3",
+      "techId": "T04",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -2695,7 +2930,8 @@
       "altEn": "bea2 0303",
       "anchor": "ch03.xhtml_fig_widgetco_final",
       "line": 2328,
-      "scenarioId": "S04",
+      "scenarioId": "CH3",
+      "techId": "T04",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -2707,7 +2943,8 @@
       "altEn": "bea2 0305",
       "anchor": "ch03.xhtml_fig_pipeline_stages",
       "line": 2469,
-      "scenarioId": "S04",
+      "scenarioId": "CH3",
+      "techId": "T04",
       "archetype": "pipeline"
     },
     {
@@ -2719,7 +2956,8 @@
       "altEn": "bea2 0306",
       "anchor": "ch03.xhtml_fig_deployment_pipeline_ff",
       "line": 2491,
-      "scenarioId": "S04",
+      "scenarioId": "CH3",
+      "techId": "T04",
       "archetype": "pipeline"
     },
     {
@@ -2731,7 +2969,8 @@
       "altEn": "bea2 0307",
       "anchor": "ch03.xhtml_fig_pipeline_fanout",
       "line": 2529,
-      "scenarioId": "S04",
+      "scenarioId": "CH3",
+      "techId": "T04",
       "archetype": "pipeline"
     },
     {
@@ -2743,7 +2982,8 @@
       "altEn": "bea2 0308",
       "anchor": "ch03.xhtml_penwid_pipeline",
       "line": 2663,
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "archetype": "pipeline"
     },
     {
@@ -2755,7 +2995,8 @@
       "altEn": "Consistency fitness function as part of deployment pipeline",
       "anchor": "ch03.xhtml_ch03-consistency-st01",
       "line": 2772,
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "archetype": "pipeline"
     },
     {
@@ -2767,7 +3008,8 @@
       "altEn": "Second stage of consistency verification",
       "anchor": "ch03.xhtml_ch03-consistency-st02",
       "line": 2820,
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "archetype": "pipeline"
     },
     {
@@ -2779,7 +3021,8 @@
       "altEn": "Third stage of consistency verification, for integration architecture",
       "anchor": "ch03.xhtml_ch03-consistency-st03",
       "line": 2849,
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "archetype": "pipeline"
     },
     {
@@ -2791,7 +3034,8 @@
       "altEn": "bea2 0312",
       "anchor": "ch03.xhtml_fig_cdc",
       "line": 2858,
-      "scenarioId": "S05",
+      "scenarioId": "CH3",
+      "techId": "T05",
       "archetype": "pipeline"
     },
     {
@@ -2803,7 +3047,8 @@
       "altEn": "Overview of fitness functions",
       "anchor": "ch04.xhtml_ch04-overview",
       "line": 3087,
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "archetype": "sentinel-shield"
     },
     {
@@ -2815,7 +3060,8 @@
       "altEn": "Component-level coupling in a big ball of mud architecture",
       "anchor": "ch04.xhtml_evar_0403",
       "line": 3157,
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "archetype": "cycle-graph"
     },
     {
@@ -2827,7 +3073,8 @@
       "altEn": "JDepend view of coupling relationships",
       "anchor": "ch04.xhtml_fig-decomposition-patterns-tf-matrix",
       "line": 3182,
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "archetype": "dsm-matrix"
     },
     {
@@ -2839,7 +3086,8 @@
       "altEn": "Dependency Structure Matrix from IntelliJ",
       "anchor": "ch04.xhtml_ch04-intellij-DSM",
       "line": 3213,
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "archetype": "dsm-matrix"
     },
     {
@@ -2851,7 +3099,8 @@
       "altEn": "Distance from the Main Sequence illustration",
       "anchor": "ch04.xhtml_ch-measuring-normalized",
       "line": 3326,
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "archetype": "main-sequence"
     },
     {
@@ -2863,7 +3112,8 @@
       "altEn": "Zones of Uselessness and Pain illustrated",
       "anchor": "ch04.xhtml_ch-measuring-zones",
       "line": 3349,
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "archetype": "main-sequence"
     },
     {
@@ -2875,7 +3125,8 @@
       "altEn": "NDepend output for Distance from the Main Sequence for the NUnit testing library",
       "anchor": "ch04.xhtml_ch04-ndepend",
       "line": 3365,
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "archetype": "main-sequence"
     },
     {
@@ -2887,7 +3138,8 @@
       "altEn": "Cyclomatic Complexity illustration",
       "anchor": "ch04.xhtml_fig_simplecc",
       "line": 3517,
-      "scenarioId": "S06",
+      "scenarioId": "CH4",
+      "techId": "T06",
       "archetype": "metric-curve"
     },
     {
@@ -2899,7 +3151,8 @@
       "altEn": "Declarative package dependencies in Java",
       "anchor": "ch04.xhtml_ch04-AU-class-dep",
       "line": 3721,
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "archetype": "archunit-layers"
     },
     {
@@ -2911,7 +3164,8 @@
       "altEn": "Package dependency governance",
       "anchor": "ch04.xhtml_ch04-AU-Package_Dependency_Checks2",
       "line": 3753,
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "archetype": "archunit-layers"
     },
     {
@@ -2923,7 +3177,8 @@
       "altEn": "Class dependency checks allowing and disallowing",
       "anchor": "ch04.xhtml_ch04-AU-Class_Dependency_Checks",
       "line": 3797,
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "archetype": "module-split"
     },
     {
@@ -2935,7 +3190,8 @@
       "altEn": "Governing inheritance dependencies",
       "anchor": "ch04.xhtml_ch04-AU-Inheritance_Checks",
       "line": 3845,
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "archetype": "archunit-layers"
     },
     {
@@ -2947,7 +3203,8 @@
       "altEn": "Governing proper annotation use",
       "anchor": "ch04.xhtml_ch04-AU-Annotation_Checks",
       "line": 3886,
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "archetype": "archunit-layers"
     },
     {
@@ -2959,7 +3216,8 @@
       "altEn": "Using components to define a layered architecture",
       "anchor": "ch04.xhtml_ch04-AU-layer-check",
       "line": 3933,
-      "scenarioId": "S07",
+      "scenarioId": "CH4",
+      "techId": "T07",
       "archetype": "archunit-layers"
     },
     {
@@ -2971,7 +3229,8 @@
       "altEn": "Availabilty verificatino fitness function",
       "anchor": "ch04.xhtml_ch09-ex-ff-availabilty",
       "line": 4048,
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "sentinel-shield"
     },
     {
@@ -2983,7 +3242,8 @@
       "altEn": "Canary Releasing auto-scaling to prove support and increase confidence",
       "anchor": "ch04.xhtml_ch04-ex-ff-canary",
       "line": 4100,
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "pipeline"
     },
     {
@@ -2995,7 +3255,8 @@
       "altEn": "Governing communication between microservices",
       "anchor": "ch04.xhtml_ch04-cont-vs-triggered-orchestration",
       "line": 4281,
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "quantum-topology"
     },
     {
@@ -3007,7 +3268,8 @@
       "altEn": "Grading message governance",
       "anchor": "ch04.xhtml_ch04-grade-setup",
       "line": 4387,
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "message-flow"
     },
     {
@@ -3019,7 +3281,8 @@
       "altEn": "Counting the number of messages sent and received",
       "anchor": "ch04.xhtml_ch04-grade-FF2",
       "line": 4408,
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "message-flow"
     },
     {
@@ -3031,7 +3294,8 @@
       "altEn": "Using correlation ids to ensure reliability",
       "anchor": "ch04.xhtml_ch04-grade-FF1",
       "line": 4432,
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "message-flow"
     },
     {
@@ -3043,7 +3307,8 @@
       "altEn": "Chart showing the reliability of messages in an orchestrated workflow",
       "anchor": "ch04.xhtml_ch04-msg-ff-chart",
       "line": 4463,
-      "scenarioId": "S08",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "message-flow"
     },
     {
@@ -3055,7 +3320,8 @@
       "altEn": "Applications as ad hoc compositions of services",
       "anchor": "ch04.xhtml_ch09-platform-setup",
       "line": 4655,
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3067,7 +3333,8 @@
       "altEn": "Building platforms to hide implementation details",
       "anchor": "ch04.xhtml_ch09-platform-solution",
       "line": 4676,
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "module-split"
     },
     {
@@ -3079,7 +3346,8 @@
       "altEn": "Governance workflow with Jupyter notebook",
       "anchor": "ch04.xhtml_ch04-jupyter-workflow",
       "line": 5089,
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3091,7 +3359,8 @@
       "altEn": "The output of graph analysis",
       "anchor": "ch04.xhtml_ch04-jupyter-output",
       "line": 5112,
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "dsm-matrix"
     },
     {
@@ -3103,7 +3372,8 @@
       "altEn": "fitness functions act as guard rails no matter what the road is made from",
       "anchor": "ch04.xhtml_ch04-guardrails",
       "line": 5163,
-      "scenarioId": "S09",
+      "scenarioId": "CH4",
+      "techId": "T08",
       "archetype": "sentinel-shield"
     },
     {
@@ -3115,7 +3385,8 @@
       "altEn": "The strength of connascence provides a good refactoring guide",
       "anchor": "ch05.xhtml_ch-modularity-conn-strength",
       "line": 5462,
-      "scenarioId": "S10",
+      "scenarioId": "CH5",
+      "techId": "T09",
       "archetype": "spectrum-scale"
     },
     {
@@ -3127,7 +3398,8 @@
       "altEn": "architecture topologies with a quantum of one",
       "anchor": "ch05.xhtml_fig-arch-vs-design-single-quantum-1",
       "line": 5795,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "quantum-topology"
     },
     {
@@ -3139,7 +3411,8 @@
       "altEn": "user interface and database both represent coupling points in architecture",
       "anchor": "ch05.xhtml_fig-arch-vs-design-mediator-quantum",
       "line": 5824,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "quantum-topology"
     },
     {
@@ -3151,7 +3424,8 @@
       "altEn": "A broker EDA can still be a single architecture quantum because of a common coupling point",
       "anchor": "ch05.xhtml_fig-arch-vs-design-single-quantum-EDA",
       "line": 5847,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "quantum-topology"
     },
     {
@@ -3163,7 +3437,8 @@
       "altEn": "An event-driven architecture with two quanta",
       "anchor": "ch05.xhtml_fig-discerning-multi-quanta-EDA",
       "line": 5888,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "quantum-topology"
     },
     {
@@ -3175,7 +3450,8 @@
       "altEn": "microservices are highly decoupled and can therefore form individual quanta",
       "anchor": "ch05.xhtml_fig-discerning-microservice-api-quanta",
       "line": 5904,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "quantum-topology"
     },
     {
@@ -3187,7 +3463,8 @@
       "altEn": "Tightly coupling a user interface reduces the quantum to one",
       "anchor": "ch05.xhtml_fig-discerning-mono-ui-quantum",
       "line": 5928,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "quantum-topology"
     },
     {
@@ -3199,7 +3476,8 @@
       "altEn": "Micro-frontends allow for services + user interfaces to form a single architecture quantum",
       "anchor": "ch05.xhtml_fig-discerning-microFE-quanta",
       "line": 5960,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "quantum-topology"
     },
     {
@@ -3211,7 +3489,8 @@
       "altEn": "an integration database coupling two systems",
       "anchor": "ch05.xhtml_fig-discerning-aq-shared-db",
       "line": 5989,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "expand-contract"
     },
     {
@@ -3223,7 +3502,8 @@
       "altEn": "synchronous call waits for return from receiver",
       "anchor": "ch05.xhtml_fig-discern-sync-base",
       "line": 6060,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "message-flow"
     },
     {
@@ -3235,7 +3515,8 @@
       "altEn": "Asynchronous communication allows parallel behavior",
       "anchor": "ch05.xhtml_fig-discern-async-base",
       "line": 6085,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "message-flow"
     },
     {
@@ -3247,7 +3528,8 @@
       "altEn": "Dimensions of dynamic quantum coupling",
       "anchor": "ch05.xhtml_fig-discern-aq-dyn-dimensions",
       "line": 6165,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "quantum-topology"
     },
     {
@@ -3259,7 +3541,8 @@
       "altEn": "spectrum of contract types",
       "anchor": "ch05.xhtml_fig-contracts-spectrum",
       "line": 6239,
-      "scenarioId": "S11",
+      "scenarioId": "CH5",
+      "techId": "T10",
       "archetype": "pipeline"
     },
     {
@@ -3271,7 +3554,8 @@
       "altEn": "bea2 0514",
       "anchor": "ch05.xhtml_fig_arch_quanta",
       "line": 6428,
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "archetype": "quantum-topology"
     },
     {
@@ -3283,7 +3567,8 @@
       "altEn": "bea2 0515",
       "anchor": "ch05.xhtml_fig_embeddeddomain",
       "line": 6470,
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3295,7 +3580,8 @@
       "altEn": "bea2 0516",
       "anchor": "ch05.xhtml_fig_msAsDomainPerspective",
       "line": 6496,
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "archetype": "quantum-topology"
     },
     {
@@ -3307,7 +3593,8 @@
       "altEn": "hexagonal architecture pattern illustration",
       "anchor": "ch05.xhtml_fig-reuse-patterns-hexagonal",
       "line": 6841,
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "archetype": "mesh-sidecar"
     },
     {
@@ -3319,7 +3606,8 @@
       "altEn": "two services with similar operational capabilities",
       "anchor": "ch05.xhtml_fig-reuse-patterns-ms-premesh",
       "line": 6868,
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "archetype": "mesh-sidecar"
     },
     {
@@ -3331,7 +3619,8 @@
       "altEn": "microservices including a sidecar component and service plane",
       "anchor": "ch05.xhtml_fig-reuse-patterns-sidecar-service-pane",
       "line": 6892,
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "archetype": "quantum-topology"
     },
     {
@@ -3343,7 +3632,8 @@
       "altEn": "illustration of a service mesh linkage",
       "anchor": "ch05.xhtml_fig-reuse-patterns-servicemesh",
       "line": 6929,
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "archetype": "mesh-sidecar"
     },
     {
@@ -3355,7 +3645,8 @@
       "altEn": "Structure of a Data Product Quantum",
       "anchor": "ch05.xhtml_fig-data-mesh-domain",
       "line": 7099,
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "archetype": "quantum-topology"
     },
     {
@@ -3367,7 +3658,8 @@
       "altEn": "data and operational sidecars",
       "anchor": "ch05.xhtml_fig-data-mesh-data-sidecar",
       "line": 7136,
-      "scenarioId": "S12",
+      "scenarioId": "CH5",
+      "techId": "T11",
       "archetype": "quantum-topology"
     },
     {
@@ -3379,7 +3671,8 @@
       "altEn": "bea2 0601",
       "anchor": "ch06.xhtml_fig_integ_in_database",
       "line": 7430,
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "archetype": "expand-contract"
     },
     {
@@ -3391,7 +3684,8 @@
       "altEn": "bea2 0602",
       "anchor": "ch06.xhtml_fig_expand_contract",
       "line": 7459,
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "archetype": "pipeline"
     },
     {
@@ -3403,7 +3697,8 @@
       "altEn": "bea2 0603",
       "anchor": "ch06.xhtml_fig_expandcontract_states",
       "line": 7482,
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "archetype": "pipeline"
     },
     {
@@ -3415,7 +3710,8 @@
       "altEn": "bea2 0604",
       "anchor": "ch06.xhtml_fig_widgetco_route_start",
       "line": 7907,
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "archetype": "expand-contract"
     },
     {
@@ -3427,7 +3723,8 @@
       "altEn": "bea2 0605",
       "anchor": "ch06.xhtml_fig_widgetco_routes_middle",
       "line": 7930,
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "archetype": "expand-contract"
     },
     {
@@ -3439,7 +3736,8 @@
       "altEn": "bea2 0606",
       "anchor": "ch06.xhtml_fig_widgetco_routes_end",
       "line": 7949,
-      "scenarioId": "S13",
+      "scenarioId": "CH6",
+      "techId": "T12",
       "archetype": "expand-contract"
     },
     {
@@ -3451,7 +3749,8 @@
       "altEn": "Using event-based data synchronization to handle referential integrity",
       "anchor": "ch06.xhtml_ch06-data-sync",
       "line": 8037,
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3463,7 +3762,8 @@
       "altEn": "Managing shared information in a distributed architecture",
       "anchor": "ch06.xhtml_ch06-data-dupe1",
       "line": 8090,
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3475,7 +3775,8 @@
       "altEn": "Modeling shared information as a service",
       "anchor": "ch06.xhtml_ch06-data-dupe2",
       "line": 8102,
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3487,7 +3788,8 @@
       "altEn": "Using caching for read-only access",
       "anchor": "ch06.xhtml_ch06-data-dupe3",
       "line": 8123,
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3499,7 +3801,8 @@
       "altEn": "bea2 0611",
       "anchor": "ch06.xhtml_fig_extract-from-database",
       "line": 8185,
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "archetype": "expand-contract"
     },
     {
@@ -3511,7 +3814,8 @@
       "altEn": "Building a broader data context to preserve store procedures",
       "anchor": "ch06.xhtml_ch06-data-domain",
       "line": 8209,
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3523,7 +3827,8 @@
       "altEn": "PenultimateWidgets migration from a monolith to a microservices architecture",
       "anchor": "ch06.xhtml_ch06-PW-migration",
       "line": 8259,
-      "scenarioId": "S14",
+      "scenarioId": "CH6",
+      "techId": "T13",
       "archetype": "quantum-topology"
     },
     {
@@ -3535,7 +3840,8 @@
       "altEn": "bea2 0701",
       "anchor": "ch07.xhtml_img_servicebase_start",
       "line": 8958,
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "archetype": "expand-contract"
     },
     {
@@ -3547,7 +3853,8 @@
       "altEn": "bea2 0702",
       "anchor": "ch07.xhtml_fig_servicebase_end",
       "line": 8987,
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3559,7 +3866,8 @@
       "altEn": "bea2 0703",
       "anchor": "ch07.xhtml_fig_sharedlib",
       "line": 9062,
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "archetype": "module-split"
     },
     {
@@ -3571,7 +3879,8 @@
       "altEn": "bea2 0704",
       "anchor": "ch07.xhtml_fig_shared_red",
       "line": 9080,
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "archetype": "module-split"
     },
     {
@@ -3583,7 +3892,8 @@
       "altEn": "bea2 0705",
       "anchor": "ch07.xhtml_fig_shared_split",
       "line": 9096,
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "archetype": "module-split"
     },
     {
@@ -3595,7 +3905,8 @@
       "altEn": "Three classes with differing cohesion levels",
       "anchor": "ch07.xhtml_ch07-LCOM",
       "line": 9120,
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "archetype": "module-split"
     },
     {
@@ -3607,7 +3918,8 @@
       "altEn": "bea2 0707",
       "anchor": "ch07.xhtml_fig_shared_jar",
       "line": 9162,
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "archetype": "module-split"
     },
     {
@@ -3619,7 +3931,8 @@
       "altEn": "bea2 0708",
       "anchor": "ch07.xhtml_fig_shared_duplicate",
       "line": 9176,
-      "scenarioId": "S15",
+      "scenarioId": "CH7",
+      "techId": "T14",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3631,7 +3944,8 @@
       "altEn": "bea2 0709",
       "anchor": "ch07.xhtml_fail_whale",
       "line": 9684,
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "archetype": "metric-curve"
     },
     {
@@ -3643,7 +3957,8 @@
       "altEn": "bea2 0710",
       "anchor": "ch07.xhtml_fig_widgetco_star_interior_before",
       "line": 10001,
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "archetype": "ecosystem-dimensions"
     },
     {
@@ -3655,7 +3970,8 @@
       "altEn": "bea2 0711",
       "anchor": "ch07.xhtml_fig_widgetco_star_interior_transition",
       "line": 10024,
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "archetype": "expand-contract"
     },
     {
@@ -3667,7 +3983,8 @@
       "altEn": "bea2 0712",
       "anchor": "ch07.xhtml_fig_widgetco_star_interior_end",
       "line": 10054,
-      "scenarioId": "S16",
+      "scenarioId": "CH7",
+      "techId": "T15",
       "archetype": "expand-contract"
     },
     {
@@ -3679,7 +3996,8 @@
       "altEn": "bea2 0801",
       "anchor": "ch08.xhtml_fig_2005_tech_stack",
       "line": 10478,
-      "scenarioId": "S17",
+      "scenarioId": "CH8",
+      "techId": "T16",
       "archetype": "module-split"
     },
     {
@@ -3691,7 +4009,8 @@
       "altEn": "bea2 0802",
       "anchor": "ch08.xhtml_fig_2016_techstack",
       "line": 10494,
-      "scenarioId": "S17",
+      "scenarioId": "CH8",
+      "techId": "T16",
       "archetype": "module-split"
     },
     {
@@ -3703,7 +4022,8 @@
       "altEn": "Layered architectures facilitate separating team members by technical capabilities",
       "anchor": "ch09.xhtml_ch09-teams-layers",
       "line": 11228,
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "archetype": "archunit-layers"
     },
     {
@@ -3715,7 +4035,8 @@
       "altEn": "Building microservices yet maintaining layers increases communication overhead",
       "anchor": "ch09.xhtml_ch09-teams-ms-layers",
       "line": 11247,
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "archetype": "archunit-layers"
     },
     {
@@ -3727,7 +4048,8 @@
       "altEn": "Using the Inverse Conway Maneuver to simplify communication",
       "anchor": "ch09.xhtml_ch09-teams-inverse",
       "line": 11307,
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "archetype": "message-flow"
     },
     {
@@ -3739,7 +4061,8 @@
       "altEn": "geometric representation of connection networks",
       "anchor": "ch09.xhtml_fig_link_chart",
       "line": 11704,
-      "scenarioId": "S19",
+      "scenarioId": "CH9",
+      "techId": "T18",
       "archetype": "conway-teams"
     },
     {
@@ -3751,7 +4074,8 @@
       "altEn": "bea2 0905",
       "anchor": "ch09.xhtml_rebeccas_graph",
       "line": 11984,
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "archetype": "quantum-topology"
     },
     {
@@ -3763,7 +4087,8 @@
       "altEn": "Custom monitoring tool for ETL communication",
       "anchor": "ch09.xhtml_ch09-ex-ff-upd-setup",
       "line": 12206,
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "archetype": "message-flow"
     },
     {
@@ -3775,7 +4100,8 @@
       "altEn": "fitness function",
       "anchor": "ch09.xhtml_ch09-ex-ff-upd",
       "line": 12246,
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "archetype": "sentinel-shield"
     },
     {
@@ -3787,7 +4113,8 @@
       "altEn": "Security scanning during continuous integration",
       "anchor": "ch09.xhtml_ch09-ex-ff-security",
       "line": 12281,
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "archetype": "sentinel-shield"
     },
     {
@@ -3799,7 +4126,8 @@
       "altEn": "Verifying levels of concurrency",
       "anchor": "ch09.xhtml_ch09-ex-ff-concurrecy",
       "line": 12326,
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "archetype": "metric-curve"
     },
     {
@@ -3811,7 +4139,8 @@
       "altEn": "Fidelity fitness function to ensure equivalent responses",
       "anchor": "ch09.xhtml_ch09-ex-ff-fidelity",
       "line": 12390,
-      "scenarioId": "S20",
+      "scenarioId": "CH9",
+      "techId": "T19",
       "archetype": "sentinel-shield"
     },
     {
@@ -3823,7 +4152,8 @@
       "altEn": "Bounded context identified within existing architecture layers",
       "anchor": "ch09.xhtml_ch09-bounded-contexts-in-layered-arch-domain",
       "line": 12523,
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "archetype": "archunit-layers"
     },
     {
@@ -3835,7 +4165,8 @@
       "altEn": "A traditional layered architecture, both components and monolithic database",
       "anchor": "ch09.xhtml_ch09-bounded-contexts-in-layered-arch-setup",
       "line": 12569,
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "archetype": "archunit-layers"
     },
     {
@@ -3847,7 +4178,8 @@
       "altEn": "An embedded bounded context within another architecture",
       "anchor": "ch09.xhtml_ch09-bounded-contexts-in-layered-arch-domain-0913",
       "line": 12589,
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "archetype": "quantum-topology"
     },
     {
@@ -3859,7 +4191,8 @@
       "altEn": "Carving out a bounded context within a layered architecture",
       "anchor": "ch09.xhtml_ch09-bounded-contexts-in-layered-arch-ff",
       "line": 12627,
-      "scenarioId": "S21",
+      "scenarioId": "CH9",
+      "techId": "T20",
       "archetype": "archunit-layers"
     }
   ]

@@ -1079,13 +1079,345 @@ html, body {
   font-size: 0.86rem;
 }
 
+.year-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.18);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.civ-timeline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.timeline-arrow {
+  color: rgba(126, 249, 255, 0.35);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.timeline-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #0b2233;
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.timeline-node:hover {
+  border-color: var(--cyan);
+  transform: translateY(-1px);
+}
+
+.timeline-node.is-done {
+  border-color: var(--emerald);
+  color: #c5fce4;
+}
+
+.timeline-node.is-master {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.timeline-node.is-current {
+  background: linear-gradient(135deg, #21a676, #3ef2a5);
+  border-color: var(--emerald);
+  color: #03151e;
+  font-weight: 800;
+}
+
+.tl-year {
+  font-size: 0.68rem;
+  opacity: 0.85;
+  font-family: ui-monospace, monospace;
+}
+
+.tl-ch {
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.advisor-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+
+.advisor-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #081c2b;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.advisor-pill:hover {
+  background: #0f2c42;
+}
+
+.advisor-pill.mood-ok { border-color: rgba(62, 242, 165, 0.45); }
+.advisor-pill.mood-warn { border-color: rgba(255, 209, 102, 0.65); background: rgba(255, 209, 102, 0.06); }
+.advisor-pill.mood-alert { border-color: rgba(255, 77, 109, 0.75); background: rgba(255, 77, 109, 0.09); }
+
+.adv-role {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cyan);
+}
+
+.adv-text {
+  font-size: 0.72rem;
+  color: #d6eef6;
+  line-height: 1.32;
+}
+
+.inline-tech-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+
+.modal-wide {
+  width: min(1140px, 96vw);
+}
+
+.tech-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: #071926;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.rp-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.16);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.tech-tree-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(180px, 1fr));
+  gap: 10px;
+  overflow-x: auto;
+  margin-bottom: 14px;
+}
+
+.tech-era-col {
+  background: #071a27;
+  border: 1px solid rgba(36, 83, 110, 0.65);
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.tech-era-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--cyan);
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(36, 83, 110, 0.5);
+}
+
+.tech-era-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tech-node {
+  text-align: left;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #0b2233;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.tech-node.is-unlocked {
+  border-color: var(--emerald);
+  background: rgba(18, 72, 66, 0.5);
+}
+
+.tech-node.is-available {
+  border-color: var(--gold);
+  background: rgba(255, 209, 102, 0.12);
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.2);
+}
+
+.tech-node.is-locked {
+  opacity: 0.58;
+}
+
+.tech-node.is-selected {
+  outline: 2px solid #ffffff;
+}
+
+.tech-node-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--cyan);
+  font-family: ui-monospace, monospace;
+}
+
+.tech-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin: 3px 0;
+}
+
+.tech-short {
+  font-size: 0.7rem;
+  color: var(--muted);
+  line-height: 1.32;
+}
+
+.tech-foot {
+  margin-top: 5px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.tech-node.is-unlocked .tech-foot {
+  color: var(--emerald);
+}
+
+.civilopedia-card {
+  background: linear-gradient(180deg, #0b263a 0%, #071926 100%);
+  border: 1px solid var(--emerald);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.civilopedia-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 14px;
+}
+
+.tech-unlocks-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(62, 242, 165, 0.12);
+  border: 1px solid rgba(62, 242, 165, 0.4);
+  font-size: 0.75rem;
+  color: #cffce8;
+}
+
+.civilopedia-foot {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wonder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.wonder-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #071a27;
+  border: 1px solid rgba(36, 83, 110, 0.55);
+  opacity: 0.55;
+}
+
+.wonder-card.is-built {
+  opacity: 1;
+  border-color: var(--gold);
+  background: rgba(255, 209, 102, 0.08);
+}
+
+.wonder-icon {
+  font-size: 1.5rem;
+}
+
+.wonder-name {
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.wonder-eff {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.chron-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chron-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #071a27;
+  border: 1px solid var(--border);
+}
+
+.chron-year {
+  font-family: ui-monospace, monospace;
+  font-weight: 800;
+  color: var(--gold);
+}
+
 .muted {
   color: var(--muted);
 }
 
 @media (max-width: 980px) {
-  .workspace {
+  .workspace, .civilopedia-grid {
     grid-template-columns: 1fr;
+  }
+  .advisor-bar {
+    grid-template-columns: repeat(2, 1fr);
   }
   .cockpit {
     max-height: none;

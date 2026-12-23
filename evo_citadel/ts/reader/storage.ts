@@ -95,17 +95,35 @@ async function kvDelete(key: string): Promise<void> {
   });
 }
 
-export async function loadSaveData(): Promise<SaveData> {
-  const fallback = createInitialSave();
-  const stored = await kvGet<Partial<SaveData>>(SAVE_KEY);
-  if (!stored) return fallback;
+function normalizeViewMode(mode: unknown): "2.5d" | "2d" {
+  return mode === "2d" ? "2d" : "2.5d";
+}
+
+function migrateSave(stored: Partial<SaveData>): SaveData {
+  const base = createInitialSave();
+  // Cleanly upgrade legacy v1 (S01..S22) and legacy "3d" viewMode saves
+  if ((stored.version || 1) < 2) {
+    return {
+      ...base,
+      lang: stored.lang === "en" ? "en" : "zh",
+      viewMode: normalizeViewMode(stored.viewMode),
+      musicVolume: typeof stored.musicVolume === "number" ? stored.musicVolume : base.musicVolume,
+      sfxVolume: typeof stored.sfxVolume === "number" ? stored.sfxVolume : base.sfxVolume,
+      muted: Boolean(stored.muted),
+    };
+  }
   return {
-    ...fallback,
+    ...base,
     ...stored,
+    version: 2,
+    viewMode: normalizeViewMode(stored.viewMode),
     persistentDimensions: {
-      ...fallback.persistentDimensions,
+      ...base.persistentDimensions,
       ...(stored.persistentDimensions || {}),
     },
+    unlockedTechs: Array.isArray(stored.unlockedTechs) ? stored.unlockedTechs : [],
+    builtWonders: Array.isArray(stored.builtWonders) ? stored.builtWonders : [],
+    chronicle: Array.isArray(stored.chronicle) ? stored.chronicle : [],
     completedScenarios: Array.isArray(stored.completedScenarios)
       ? stored.completedScenarios
       : [],
@@ -122,6 +140,12 @@ export async function loadSaveData(): Promise<SaveData> {
   };
 }
 
+export async function loadSaveData(): Promise<SaveData> {
+  const stored = await kvGet<Partial<SaveData>>(SAVE_KEY);
+  if (!stored) return createInitialSave();
+  return migrateSave(stored);
+}
+
 export async function persistSaveData(save: SaveData): Promise<void> {
   await kvSet(SAVE_KEY, save);
 }
@@ -134,28 +158,7 @@ export function parseSaveJson(raw: string): SaveData | null {
   try {
     const parsed = JSON.parse(raw) as Partial<SaveData>;
     if (!parsed || typeof parsed !== "object") return null;
-    const base = createInitialSave();
-    return {
-      ...base,
-      ...parsed,
-      persistentDimensions: {
-        ...base.persistentDimensions,
-        ...(parsed.persistentDimensions || {}),
-      },
-      completedScenarios: Array.isArray(parsed.completedScenarios)
-        ? parsed.completedScenarios
-        : [],
-      masteredScenarios: Array.isArray(parsed.masteredScenarios)
-        ? parsed.masteredScenarios
-        : [],
-      inspectedFigures: Array.isArray(parsed.inspectedFigures)
-        ? parsed.inspectedFigures
-        : [],
-      inspectedSections: Array.isArray(parsed.inspectedSections)
-        ? parsed.inspectedSections
-        : [],
-      debtLedger: Array.isArray(parsed.debtLedger) ? parsed.debtLedger : [],
-    };
+    return migrateSave(parsed);
   } catch {
     return null;
   }

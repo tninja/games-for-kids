@@ -1,7 +1,7 @@
 // Canonical domain types for EvoCitadel: Living Architecture.
 
 export type Language = "zh" | "en";
-export type ViewMode = "3d" | "2d";
+export type ViewMode = "2.5d" | "2d";
 
 export interface BilingualText {
   zh: string;
@@ -296,17 +296,104 @@ export interface ScenarioGoal {
   requireStrategicDecision?: "evolve" | "sacrificial" | "rewrite_mud" | "sunset";
 }
 
+export type TechId =
+  | "T01" | "T02" | "T03" | "T04" | "T05"
+  | "T06" | "T07" | "T08" | "T09" | "T10"
+  | "T11" | "T12" | "T13" | "T14" | "T15"
+  | "T16" | "T17" | "T18" | "T19" | "T20";
+
+export interface CivilopediaLesson {
+  headline: BilingualText;
+  plainExplain: BilingualText;
+  keyPoints: BilingualText[];
+  workedExample: {
+    title: BilingualText;
+    code: string;
+    caption: BilingualText;
+  };
+  figureId: string;
+}
+
+export interface TechNode {
+  id: TechId;
+  chapter: number; // 1..9
+  era: number; // 1..5
+  col: number; // Layout column inside era (0..2)
+  name: BilingualText;
+  shortDesc: BilingualText;
+  costRp: number;
+  prerequisites: TechId[];
+  unlocksTools: UnlockedTool[];
+  unlocksSentinels: SentinelKind[];
+  lesson: CivilopediaLesson;
+}
+
+export interface WonderDefinition {
+  id: string;
+  chapter: number;
+  icon: string;
+  name: BilingualText;
+  effect: BilingualText;
+  color: number;
+}
+
+export type AdvisorRole = "architect" | "devops" | "data" | "cfo";
+
+export interface AdvisorMessage {
+  role: AdvisorRole;
+  name: BilingualText;
+  icon: string;
+  mood: "ok" | "warn" | "alert";
+  text: BilingualText;
+  focusTab?: "workbench" | "sentinels" | "metrics" | "data_org" | "tech";
+}
+
+export interface ChronicleEntry {
+  chapterId: string;
+  year: number;
+  title: BilingualText;
+  wonderName: BilingualText;
+  mastery: boolean;
+  quantaCount: number;
+  evolvability: number;
+}
+
+export interface ChapterExpansion {
+  addNodes?: CitadelNode[];
+  addEdges?: CitadelEdge[];
+  addArchUnitRules?: ArchUnitRule[];
+  mutateNodes?: Array<{
+    id: string;
+    patch: Partial<
+      Pick<
+        CitadelNode,
+        "abstractness" | "cyclomaticComplexity" | "antipattern" | "crisisTarget" | "health" | "teamId" | "kind"
+      >
+    >;
+  }>;
+  mutateData?: Partial<DataEvolutionState>;
+  mutatePipeline?: Partial<PipelineConfig>;
+  mutateOrg?: Partial<OrgConfig>;
+}
+
 export interface ScenarioDefinition {
-  id: string; // S01..S22 or SANDBOX
+  id: string; // CH1..CH9 or SANDBOX
+  chapterNumber: number; // 1..9 (0 for SANDBOX)
+  year: number; // 2016..2026
   era: number; // 1..5
   chapters: number[];
   title: BilingualText;
   subtitle: BilingualText;
+  storyBridge: BilingualText; // Explicit narrative continuity link from the previous year!
   briefing: BilingualText;
   crisisPrompt: BilingualText;
   debrief: BilingualText;
   unlockedTools: UnlockedTool[];
+  requiredTechs: TechId[];
   recommendedSentinels: SentinelKind[];
+  rewardRp: number;
+  wonder: WonderDefinition;
+  expansion?: ChapterExpansion;
   initialCitadel: CitadelTopology;
   stressWaves: StressWave[];
   passGoal: ScenarioGoal;
@@ -328,6 +415,13 @@ export interface SaveData {
   sfxVolume: number;
   muted: boolean;
   currentScenarioId: string;
+  currentYear: number;
+  researchPoints: number;
+  unlockedTechs: TechId[];
+  builtWonders: string[];
+  empireTopology: CitadelTopology | null;
+  empireChapterReached: number; // Highest chapter whose expansion was merged into empireTopology
+  chronicle: ChronicleEntry[];
   completedScenarios: string[];
   masteredScenarios: string[];
   inspectedFigures: string[];
@@ -355,6 +449,7 @@ export interface CatalogSection {
   line: number;
   anchor: string;
   scenarioId: string;
+  techId?: string;
   isCaseStudy: boolean;
 }
 
@@ -366,6 +461,7 @@ export interface CatalogCaseStudy {
   line: number;
   anchor: string;
   scenarioId: string;
+  techId?: string;
   sectionId: string;
 }
 
@@ -377,6 +473,7 @@ export interface CatalogSidebar {
   line: number;
   anchor: string;
   scenarioId: string;
+  techId?: string;
 }
 
 export type FigureArchetype =
@@ -406,6 +503,7 @@ export interface CatalogFigure {
   anchor: string;
   line: number;
   scenarioId: string;
+  techId?: string;
   archetype: FigureArchetype;
 }
 
@@ -426,6 +524,7 @@ export interface BookCatalog {
     sidebars: number;
     figures: number;
     scenarios: number;
+    techs?: number;
     eras: number;
   };
   frontmatter: Array<{
@@ -451,4 +550,7 @@ export interface CitadelRenderState {
   activeFrame: SimulationFrame | null;
   lang: Language;
   beat: "inspect" | "engineer" | "simulate";
+  era: number; // 1..5 drives visual era metamorphosis
+  year: number;
+  builtWonders: WonderDefinition[];
 }

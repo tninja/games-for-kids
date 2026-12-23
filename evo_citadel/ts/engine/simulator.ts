@@ -912,24 +912,31 @@ export function simulateEra(
 
 export function createInitialSave(): SaveData {
   return {
-    version: 1,
+    version: 2,
     lang: "zh",
-    viewMode: "3d",
+    viewMode: "2.5d",
     musicVolume: 0.35,
     sfxVolume: 0.65,
     muted: false,
-    currentScenarioId: "S01",
+    currentScenarioId: "CH1",
+    currentYear: 2016,
+    researchPoints: 2,
+    unlockedTechs: [],
+    builtWonders: [],
+    empireTopology: null,
+    empireChapterReached: 1,
+    chronicle: [],
     completedScenarios: [],
     masteredScenarios: [],
     inspectedFigures: [],
     inspectedSections: [],
     persistentDimensions: {
-      evolvability: 60,
-      cycleTime: 62,
-      resiliency: 58,
-      performance: 68,
-      security: 54,
-      cognitiveBudget: 64,
+      evolvability: 64,
+      cycleTime: 66,
+      resiliency: 60,
+      performance: 70,
+      security: 56,
+      cognitiveBudget: 68,
     },
     debtLedger: [],
     totalGenerationsSimulated: 0,
@@ -947,15 +954,43 @@ export function deployReportToCitadel(
   save: SaveData,
   scenario: ScenarioDefinition,
   report: SimulationReport,
+  liveTopology?: CitadelTopology,
 ): SaveData {
   const next: SaveData = JSON.parse(JSON.stringify(save)) as SaveData;
   next.totalGenerationsSimulated += report.frames.length;
 
-  if (report.passed && !next.completedScenarios.includes(scenario.id)) {
+  const firstClear = report.passed && !next.completedScenarios.includes(scenario.id);
+  if (firstClear) {
     next.completedScenarios.push(scenario.id);
+    if (scenario.chapterNumber > 0) {
+      next.researchPoints += scenario.rewardRp;
+    }
   }
   if (report.mastery && !next.masteredScenarios.includes(scenario.id)) {
     next.masteredScenarios.push(scenario.id);
+  }
+
+  // Persist the player's actual living empire architecture & build the era's Wonder!
+  if (scenario.chapterNumber > 0 && liveTopology) {
+    next.empireTopology = cloneTopology(liveTopology);
+    next.empireChapterReached = Math.max(next.empireChapterReached, scenario.chapterNumber);
+    next.currentYear = Math.max(next.currentYear, scenario.year);
+  }
+  if (report.passed && scenario.chapterNumber > 0 && !next.builtWonders.includes(scenario.wonder.id)) {
+    next.builtWonders.push(scenario.wonder.id);
+  }
+  if (report.passed && scenario.chapterNumber > 0) {
+    next.chronicle = next.chronicle.filter((c) => c.chapterId !== scenario.id);
+    next.chronicle.push({
+      chapterId: scenario.id,
+      year: scenario.year,
+      title: scenario.title,
+      wonderName: scenario.wonder.name,
+      mastery: report.mastery,
+      quantaCount: report.afterMetrics.quantumCount,
+      evolvability: report.after.evolvability,
+    });
+    next.chronicle.sort((a, b) => a.year - b.year);
   }
 
   // Blend persistent Citadel dimensions smoothly with the newly deployed era
@@ -970,7 +1005,6 @@ export function deployReportToCitadel(
   };
 
   if (report.debtDelta > 0 && report.debtReason) {
-    // Replace any existing debt for this scenario rather than duplicating
     next.debtLedger = next.debtLedger.filter((d) => d.scenarioId !== scenario.id);
     next.debtLedger.push({
       scenarioId: scenario.id,
@@ -978,7 +1012,6 @@ export function deployReportToCitadel(
       label: report.debtReason,
     });
   } else if (report.mastery) {
-    // Mastery removes debt for this scenario and optionally trims one older debt entry
     next.debtLedger = next.debtLedger.filter((d) => d.scenarioId !== scenario.id);
     if (report.debtDelta < 0 && next.debtLedger.length > 0) {
       next.debtLedger[0].severity = Math.max(0, next.debtLedger[0].severity - 3);

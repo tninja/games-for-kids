@@ -45,47 +45,48 @@ const PART_INFO = {
   9: { id: "part-3", en: "Part III: Impact", zh: "第三篇：组织与影响" },
 };
 
-// Map any line number inside Ch1..Ch9 to the exact scenario S01..S22.
-function scenarioForLine(chapter, line) {
-  if (chapter === 1) return "S01";
+// Map any line number inside Ch1..Ch9 to the exact continuous chapter CH1..CH9 and Tech T01..T20.
+function chapterIdFor(chapter) {
+  return `CH${chapter}`;
+}
+
+function techForLine(chapter, line) {
+  if (chapter === 1) return "T01";
   if (chapter === 2) {
-    if (line < 1672) return "S02";
-    if (line < 1869) return "S03"; // Cadence & Case Study Triggered or Continuous?
-    if (line < 2085) return "S02"; // Static/Dynamic, Automated/Manual, Intentional/Emergent, Domain, Who/Where
-    return "S03"; // Outcomes vs Implementations, System-wide fitness function, Summary
+    if (line < 1672) return "T02";
+    if (line < 1869) return "T03";
+    if (line < 2085) return "T02";
+    return "T03";
   }
   if (chapter === 3) {
-    if (line < 2617) return "S04"; // Incremental change & Deployment pipelines
-    return "S05"; // PenultimateWidgets Invoicing, API Consistency, CDC, Summary
+    if (line < 2617) return "T04";
+    return "T05";
   }
   if (chapter === 4) {
-    if (line < 3609) return "S06"; // Governance overview & Code-based Ca/Ce/Main Sequence/Imports/CC
-    if (line < 4023) return "S07"; // Turnkey tools, OSS legality, A11y, ArchUnit, Linters
-    if (line < 4638) return "S08"; // Availability, Canary, What to port, Integration Comm, DevOps
-    return "S09"; // Enterprise Architecture, 60x/day restructuring, Fidelity, Checklist, Documenting, Summary
+    if (line < 3609) return "T06";
+    if (line < 4023) return "T07";
+    return "T08";
   }
   if (chapter === 5) {
-    if (line < 5606) return "S10"; // Connascence & Bounded Context intersection
-    if (line < 6404) return "S11"; // Architectural Quanta, Static/Dynamic Coupling, Contracts
-    return "S12"; // Microservices case study, Reuse patterns, Sidecars/Service Mesh, Data Mesh, Summary
+    if (line < 5606) return "T09";
+    if (line < 6404) return "T10";
+    return "T11";
   }
   if (chapter === 6) {
-    if (line < 7988) return "S13"; // Evolutionary DB, Expand/Contract, Shared DB, 2PC, Age/Quality, Routing
-    return "S14"; // Native to Fitness Function, RI, Duplication, Triggers/Stored Procs, Rel->Nonrel, Summary
+    if (line < 7988) return "T12";
+    return "T13";
   }
   if (chapter === 7) {
-    if (line < 9263) return "S15"; // Principles, Mechanics, Greenfield/Retrofitting/COTS, Migrating, Module Interactions
-    return "S16"; // Guidelines (Variability, Reversible, ACL, Sacrificial, External, Lib/Framework, Versioning, Ratings, FFDA, Summary)
+    if (line < 9263) return "T14";
+    return "T15";
   }
   if (chapter === 8) {
-    if (line < 10592) return "S17"; // Technical Architecture antipatterns & pitfalls
-    return "S18"; // Incremental Change & Business Concerns pitfalls/antipatterns, Summary
+    if (line < 10592) return "T16";
+    return "T17";
   }
-  // Chapter 9
-  if (line < 11764) return "S19"; // Don't Fight Conway's Law & team topology
-  if (line < 12417) return "S20"; // Culture, Experimentation, CFO, Hypothesis-driven, Experimental Media (4 case studies)
-  if (line < 12872) return "S21"; // Enterprise FF, Zero-Day, Carving Bounded Contexts, Where to Start, Enterprise at PW
-  return "S22"; // Future State (AI FF, Generative Testing), Why / Why Not, Summary
+  if (line < 11764) return "T18";
+  if (line < 12417) return "T19";
+  return "T20";
 }
 
 function classifyFigureArchetype(caption) {
@@ -334,7 +335,8 @@ for (let idx = 0; idx < chapters.length; idx += 1) {
       const am = lines[k - 1].match(/\{#([a-zA-Z0-9_.-]+)/);
       if (am) anchor = am[1];
     }
-    const scenarioId = scenarioForLine(ch.chapter, ln);
+    const scenarioId = chapterIdFor(ch.chapter);
+    const techId = techForLine(ch.chapter, ln);
     const id = `sec-${ch.chapter}-${seq}`;
     const isCaseStudy = /case study/i.test(titleEn);
     const item = {
@@ -346,6 +348,7 @@ for (let idx = 0; idx < chapters.length; idx += 1) {
       line: ln,
       anchor,
       scenarioId,
+      techId,
       isCaseStudy,
     };
     sections.push(item);
@@ -358,6 +361,7 @@ for (let idx = 0; idx < chapters.length; idx += 1) {
         line: ln,
         anchor,
         scenarioId,
+        techId,
         sectionId: id,
       });
     }
@@ -383,7 +387,8 @@ for (const m of text.matchAll(sidebarRe)) {
     titleZh: zhHintForTitle(titleEn),
     line: ln,
     anchor: am ? am[1] : `sidebar-${ln}`,
-    scenarioId: scenarioForLine(chNum, ln),
+    scenarioId: chapterIdFor(chNum),
+    techId: techForLine(chNum, ln),
   });
 }
 
@@ -409,19 +414,20 @@ for (const m of text.matchAll(figRe)) {
     altEn,
     anchor: idM ? idM[1] : `fig-${num}`,
     line: ln,
-    scenarioId: scenarioForLine(chNum, ln),
+    scenarioId: chapterIdFor(chNum),
+    techId: techForLine(chNum, ln),
     archetype: classifyFigureArchetype(captionEn),
   });
 }
 
 const frontmatter = [
-  { id: "fm-foreword-1", titleEn: "Foreword to the First Edition", titleZh: "第一版序言", line: 105, scenarioId: "S01" },
-  { id: "fm-foreword-2", titleEn: "Foreword to the Second Edition", titleZh: "第二版序言", line: 179, scenarioId: "S01" },
-  { id: "fm-preface", titleEn: "Preface & PenultimateWidgets", titleZh: "前言与 PenultimateWidgets 示范生态", line: 236, scenarioId: "S01" },
+  { id: "fm-foreword-1", titleEn: "Foreword to the First Edition", titleZh: "第一版序言", line: 105, scenarioId: "CH1" },
+  { id: "fm-foreword-2", titleEn: "Foreword to the Second Edition", titleZh: "第二版序言", line: 179, scenarioId: "CH1" },
+  { id: "fm-preface", titleEn: "Preface & PenultimateWidgets", titleZh: "前言与 PenultimateWidgets 示范生态", line: 236, scenarioId: "CH1" },
 ];
 
 const catalog = {
-  version: 1,
+  version: 2,
   book: {
     titleEn: "Building Evolutionary Architectures, 2nd Edition",
     titleZh: "构建演化式软件架构（第 2 版）",
@@ -436,7 +442,8 @@ const catalog = {
     caseStudies: caseStudies.length,
     sidebars: sidebars.length,
     figures: figures.length,
-    scenarios: 22,
+    scenarios: 9,
+    techs: 20,
     eras: 5,
   },
   frontmatter,

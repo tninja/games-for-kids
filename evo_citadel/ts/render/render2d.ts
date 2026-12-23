@@ -305,6 +305,34 @@ export class BioCitadelRenderer2D implements RendererAdapter {
       this.drawPolygon(ctx, sx, sy, s.enabled ? 8.5 : 6.5, 4, Math.PI / 4);
       ctx.fill();
     }
+
+    // Permanent Built Architecture Wonders glowing along upper corners (Civilization II Empire Growth!)
+    if (state.builtWonders.length > 0) {
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#ffd166";
+      const label =
+        state.lang === "zh"
+          ? `🏛 架构奇观 ${state.builtWonders.length}/9 · ${state.year}`
+          : `🏛 Wonders ${state.builtWonders.length}/9 · ${state.year}`;
+      ctx.fillText(label, w - 16, 22);
+      for (let i = 0; i < state.builtWonders.length; i += 1) {
+        const wonder = state.builtWonders[i];
+        const wx = w - 22 - i * 24;
+        const wy = 42;
+        ctx.fillStyle = rgba(wonder.color, 0.24);
+        ctx.strokeStyle = hex(wonder.color);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(wx, wy, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff8dc";
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(wonder.icon, wx, wy + 4);
+      }
+    }
     ctx.restore();
 
     // 4. Organic Bezier Hyphae Edges & animated packets

@@ -76,10 +76,9 @@ function buildStructuralSteps(
   const goal = scenario.passGoal;
 
   // 1. Dependency cycles
-  const initialHadCycle = scenario.initialCitadel.edges.length > 0 && (goal.maxCycles === 0 || metrics.cycles.length > 0);
-  if (goal.maxCycles === 0 || metrics.cycles.length > 0) {
+  if (metrics.cycles.length > 0 || scenario.chapterNumber === 1 || scenario.chapterNumber === 2) {
     const cycEdge = findCyclicEdge(topology, metrics);
-    if (initialHadCycle && (metrics.cycles.length > 0 || scenario.id === "S01" || scenario.id === "S02" || scenario.id === "S03" || scenario.id === "S06" || scenario.id === "S22")) {
+    if (metrics.cycles.length > 0 || scenario.chapterNumber <= 2) {
       steps.push({
         id: "step-cycles",
         done: metrics.cycles.length === 0,
@@ -289,44 +288,33 @@ function buildDataQuantaSteps(
     });
   }
 
-  // 4. Tight sync/strict edges or missing ACL when library_break / vendor_lockin / traffic_10x / connascence applies
-  const hasTightEdge = topology.edges.some(
-    (e) => e.kind === "sync_rpc" || e.kind === "contract_strict",
+  // 4. Tight sync/strict edges on chapters focusing on contracts & dynamic coupling
+  const tightEdge = topology.edges.find(
+    (e) =>
+      e.kind === "contract_strict" ||
+      (e.kind === "sync_rpc" && e.id !== "e-cat-db"),
   );
   const tightMatters =
-    scenario.stressWaves.some(
-      (w) =>
-        w.kind === "traffic_10x" ||
-        w.kind === "rating_v2_rollout" ||
-        w.kind === "feature_mutation",
-    ) &&
-    hasTightEdge &&
-    (scenario.id === "S04" ||
-      scenario.id === "S05" ||
-      scenario.id === "S08" ||
-      scenario.id === "S10" ||
-      scenario.id === "S12" ||
-      scenario.id === "S15" ||
-      scenario.id === "S16");
+    Boolean(tightEdge) &&
+    (scenario.chapterNumber === 2 ||
+      scenario.chapterNumber === 3 ||
+      scenario.chapterNumber === 5 ||
+      scenario.chapterNumber === 7 ||
+      scenario.chapterNumber === 8);
 
-  if (tightMatters) {
-    const tightEdge = topology.edges.find(
-      (e) => e.kind === "sync_rpc" || e.kind === "contract_strict",
-    );
+  if (tightMatters && tightEdge) {
     steps.push({
       id: "step-loosen-edges",
-      done: !tightEdge,
-      action: tightEdge
-        ? {
-            zh: `选中紧耦合连线 ${tightEdge.from} → ${tightEdge.to}，点击【改为异步事件】或【改为 CDC 消费者驱动契约】`,
-            en: `Select tight link ${tightEdge.from} -> ${tightEdge.to} -> switch to Async Event or CDC Contract`,
-          }
-        : { zh: "紧耦合调用已转为异步/CDC 契约", en: "Tight links converted to Async / CDC" },
+      done: false,
+      action: {
+        zh: `选中紧耦合连线 ${tightEdge.from} → ${tightEdge.to}，点击【改为异步事件】或【改为 CDC 消费者驱动契约】`,
+        en: `Select tight link ${tightEdge.from} -> ${tightEdge.to} -> switch to Async Event or CDC Contract`,
+      },
       reason: {
         zh: "原书 Ch3 & Ch5（Fig 5-1, 5-10~5-13）：同步阻塞与严格契约会放大故障传导和同生性成本；宽松 CDC 契约与异步事件显著提升韧性与可演化性。",
         en: "Ch3 & Ch5 (Fig 5-1, 5-10..5-13): sync RPC and strict contracts amplify failures and connascence; CDC & async events isolate change.",
       },
-      focus: tightEdge ? { tab: "workbench", edgeId: tightEdge.id } : undefined,
+      focus: { tab: "workbench", edgeId: tightEdge.id },
     });
   }
 

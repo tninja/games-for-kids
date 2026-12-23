@@ -7,18 +7,32 @@ import { build } from "esbuild";
 const dir = fileURLToPath(new URL(".", import.meta.url));
 const catalogUrl = new URL("../docs/evo_citadel/catalog.json", import.meta.url);
 
-// Bundle pure TypeScript engine, scenarios, figures, and storage helpers into an ESM module in memory.
+// Bundle pure TypeScript engine, continuous Civ-II campaign, tech tree, figures, and storage helpers in memory.
 async function loadBundle() {
   const res = await build({
     absWorkingDir: dir,
     stdin: {
       contents: `
         export * from "./ts/engine/index";
-        export { SCENARIOS, MASTER_SANDBOX, getScenarioById } from "./ts/content/scenarios";
-        export { LESSONS, getLessonForScenario } from "./ts/content/lessons";
+        export {
+          CAMPAIGN_CHAPTERS,
+          MASTER_SANDBOX,
+          WONDERS,
+          getChapterById,
+          applyChapterExpansion,
+          applyHealthyEvolutionForChapter,
+          synthesizeBaselineForChapter,
+        } from "./ts/content/campaign";
+        export {
+          TECH_TREE,
+          getTechById,
+          getTechsForChapter,
+          canResearchTech,
+          deriveUnlockedTools,
+        } from "./ts/content/techTree";
         export { renderInteractiveFigureSvg } from "./ts/ui/figures";
         export { renderRadarSvg, renderMainSequenceSvg, renderDsmHtml } from "./ts/ui/panels";
-        export { serializeSaveJson, parseSaveJson, extractBookExcerpt } from "./ts/reader/storage";
+        export { serializeSaveJson, parseSaveJson } from "./ts/reader/storage";
       `,
       resolveDir: dir,
       loader: "ts",
@@ -38,7 +52,7 @@ const [mod, catalog] = await Promise.all([
   readFile(catalogUrl, "utf8").then((raw) => JSON.parse(raw)),
 ]);
 
-test("100% book catalog coverage: 9 chapters, 184 sections, 20 case studies, 20 sidebars, 108 figures", () => {
+test("100% book catalog coverage: 9 chapters, 184 sections, 20 case studies, 20 sidebars, 108 figures mapped to CH1..CH9 & T01..T20", () => {
   assert.equal(catalog.counts.parts, 3);
   assert.equal(catalog.counts.chapters, 9);
   assert.equal(catalog.counts.sections, 184);
@@ -51,22 +65,25 @@ test("100% book catalog coverage: 9 chapters, 184 sections, 20 case studies, 20 
   assert.equal(catalog.sidebars.length, 20);
   assert.equal(catalog.figures.length, 108);
 
-  const validScenarioIds = new Set(mod.SCENARIOS.map((s) => s.id));
-  assert.equal(validScenarioIds.size, 22);
+  const validChapterIds = new Set(mod.CAMPAIGN_CHAPTERS.map((c) => c.id));
+  const validTechIds = new Set(mod.TECH_TREE.map((t) => t.id));
+  assert.equal(validChapterIds.size, 9);
+  assert.equal(validTechIds.size, 20);
 
-  // Zero dangling scenario references across sections, case studies, sidebars, and figures
   for (const sec of catalog.sections) {
-    assert.ok(validScenarioIds.has(sec.scenarioId), `Invalid scenarioId on section ${sec.id}`);
+    assert.ok(validChapterIds.has(sec.scenarioId), `Invalid scenarioId on section ${sec.id}`);
+    assert.ok(validTechIds.has(sec.techId), `Invalid techId on section ${sec.id}`);
   }
   for (const cs of catalog.caseStudies) {
-    assert.ok(validScenarioIds.has(cs.scenarioId), `Invalid scenarioId on case study ${cs.id}`);
+    assert.ok(validChapterIds.has(cs.scenarioId), `Invalid scenarioId on case study ${cs.id}`);
+    assert.ok(validTechIds.has(cs.techId), `Invalid techId on case study ${cs.id}`);
   }
   for (const sb of catalog.sidebars) {
-    assert.ok(validScenarioIds.has(sb.scenarioId), `Invalid scenarioId on sidebar ${sb.id}`);
+    assert.ok(validChapterIds.has(sb.scenarioId), `Invalid scenarioId on sidebar ${sb.id}`);
   }
   const seenFigs = new Set();
   for (const fig of catalog.figures) {
-    assert.ok(validScenarioIds.has(fig.scenarioId), `Invalid scenarioId on figure ${fig.id}`);
+    assert.ok(validChapterIds.has(fig.scenarioId), `Invalid scenarioId on figure ${fig.id}`);
     assert.ok(!seenFigs.has(fig.number), `Duplicate figure ${fig.number}`);
     seenFigs.add(fig.number);
     const svgZh = mod.renderInteractiveFigureSvg(fig, "zh");
@@ -74,338 +91,193 @@ test("100% book catalog coverage: 9 chapters, 184 sections, 20 case studies, 20 
     assert.ok(svgZh.includes("<svg") && svgZh.includes("</svg>"), `Missing zh SVG for ${fig.id}`);
     assert.ok(svgEn.includes("<svg") && svgEn.includes("</svg>"), `Missing en SVG for ${fig.id}`);
   }
-
-  // Every scenario must cover real sections and have interactive topology & stress waves (zero quiz fillers)
-  for (const scen of mod.SCENARIOS) {
-    const mapped = catalog.sections.filter((s) => s.scenarioId === scen.id);
-    assert.ok(mapped.length > 0, `Scenario ${scen.id} has no mapped book sections`);
-    assert.ok(scen.initialCitadel.nodes.length >= 3, `Scenario ${scen.id} missing topology nodes`);
-    assert.ok(scen.initialCitadel.edges.length >= 2, `Scenario ${scen.id} missing topology edges`);
-    assert.ok(scen.stressWaves.length >= 2, `Scenario ${scen.id} missing stress waves`);
-  }
 });
 
-test("Deterministic simulation replay: identical topology and seed yield identical reports", () => {
-  const s01 = mod.getScenarioById("S01");
-  let topo = mod.cloneTopology(s01.initialCitadel);
-  topo = mod.pruneEdge(topo, "e2");
-  topo = mod.toggleSentinel(topo, "cycle_guard");
-
-  const r1 = mod.simulateEra(s01, topo, 0);
-  const r2 = mod.simulateEra(s01, topo, 0);
-  assert.deepEqual(r1, r2);
-  assert.equal(r1.passed, true);
-  assert.equal(r1.mastery, true);
-});
-
-test("Core architecture mechanics: cycles, Ca/Ce Main Sequence, ArchUnit, Quanta, Expand/Contract & Conway's Law", () => {
-  // 1. Cycle detection & pruning (S02)
-  const s02 = mod.getScenarioById("S02");
-  assert.equal(mod.computeEngineeringMetrics(s02.initialCitadel).cycles.length, 1);
-  const s02Fixed = mod.pruneEdge(s02.initialCitadel, "e3");
-  assert.equal(mod.computeEngineeringMetrics(s02Fixed).cycles.length, 0);
-
-  // 2. Ca/Ce Zone of Pain & Zone of Uselessness -> Main Sequence (S06)
-  const s06 = mod.getScenarioById("S06");
-  const mBefore = mod.computeEngineeringMetrics(s06.initialCitadel);
-  const painNode = mBefore.coupling.find((c) => c.nodeId === "core-eng");
-  const uselessNode = mBefore.coupling.find((c) => c.nodeId === "ghost-api");
-  assert.equal(painNode.zone, "zone_of_pain");
-  assert.equal(uselessNode.zone, "zone_of_uselessness");
-  let s06Fixed = mod.pruneEdge(s06.initialCitadel, "e5");
-  s06Fixed = mod.adjustNodeAbstractness(s06Fixed, "core-eng", 0.72);
-  s06Fixed = mod.adjustNodeAbstractness(s06Fixed, "ghost-api", -0.6);
-  const mAfter = mod.computeEngineeringMetrics(s06Fixed);
-  assert.ok(mAfter.avgDistance < mBefore.avgDistance);
-  assert.equal(mAfter.coupling.find((c) => c.nodeId === "core-eng").zone, "main_sequence");
-
-  // 3. ArchUnit layer & package violation detection (S07)
-  const s07 = mod.getScenarioById("S07");
-  assert.ok(mod.computeEngineeringMetrics(s07.initialCitadel).archUnitViolations.length >= 2);
-  let s07Fixed = mod.pruneEdge(s07.initialCitadel, "e3");
-  s07Fixed = mod.pruneEdge(s07Fixed, "e4");
-  assert.equal(mod.computeEngineeringMetrics(s07Fixed).archUnitViolations.length, 0);
-
-  // 4. Architectural Quanta collapse & split (S11)
-  const s11 = mod.getScenarioById("S11");
-  assert.equal(mod.computeEngineeringMetrics(s11.initialCitadel).quantumCount, 1);
-  let s11Fixed = mod.advanceExpandContract(s11.initialCitadel, "contract");
-  s11Fixed = mod.splitNodeIntoQuantum(s11Fixed, "search-svc");
-  s11Fixed = mod.splitNodeIntoQuantum(s11Fixed, "cart-svc");
-  assert.ok(mod.computeEngineeringMetrics(s11Fixed).quantumCount >= 3);
-
-  // 5. Expand/Contract zero-downtime DB migration (S13)
-  const s13 = mod.getScenarioById("S13");
-  const s13Fail = mod.simulateEra(s13, s13.initialCitadel);
-  assert.equal(s13Fail.passed, false);
-  let s13Fixed = mod.advanceExpandContract(s13.initialCitadel, "expand");
-  s13Fixed = mod.advanceExpandContract(s13Fixed, "migrate");
-  s13Fixed = mod.advanceExpandContract(s13Fixed, "contract");
-  s13Fixed = mod.updateDataConfig(s13Fixed, { hasTwoPhaseCommit: false });
-  s13Fixed = mod.toggleSentinel(s13Fixed, "fidelity_check");
-  const s13Pass = mod.simulateEra(s13, s13Fixed);
-  assert.equal(s13Pass.passed, true);
-
-  // 6. Conway's Law silos vs Inverse Conway cross-functional squads (S19)
-  const s19 = mod.getScenarioById("S19");
-  const dragBefore = mod.computeEngineeringMetrics(s19.initialCitadel).conwayMisalignment;
-  let s19Fixed = mod.updateOrgConfig(s19.initialCitadel, {
-    teamMode: "cross_functional_capabilities",
-    teamSize: 7,
-    budgetMode: "product_continuous",
-    experimentationCulture: true,
-  });
-  const dragAfter = mod.computeEngineeringMetrics(s19Fixed).conwayMisalignment;
-  assert.ok(dragAfter < dragBefore, "Inverse Conway must reduce misalignment");
-  assert.equal(dragAfter, 0);
-});
-
-test("Real multi-dimensional trade-offs and persistent cross-chapter debt + painless refactor", () => {
-  const sb = mod.MASTER_SANDBOX;
-  const cleanMetrics = mod.computeEngineeringMetrics(sb.initialCitadel);
-  const cleanDims = mod.computeSixDimensions(sb.initialCitadel, cleanMetrics);
-
-  // Switching to manual review board genuinely degrades Cycle Time
-  const manualTopo = mod.updatePipelineConfig(sb.initialCitadel, {
-    governanceMode: "manual_board",
-  });
-  const manualDims = mod.computeSixDimensions(
-    manualTopo,
-    mod.computeEngineeringMetrics(manualTopo),
-  );
-  assert.ok(
-    manualDims.cycleTime < cleanDims.cycleTime - 15,
-    "Manual governance board must noticeably penalize Cycle Time",
-  );
-
-  // Persistent Citadel debt lifecycle
+test("10-Year Civilization II Continuous Evolution (2016 CH1 -> 2026 CH9) on ONE persistent living architecture", () => {
   let save = mod.createInitialSave();
-  const syntheticShortcutReport = {
-    seed: 1,
-    before: cleanDims,
-    after: cleanDims,
-    beforeMetrics: cleanMetrics,
-    afterMetrics: cleanMetrics,
-    frames: [{ tick: 1 }],
-    interceptedCount: 1,
-    corruptionEvents: 0,
-    violations: [],
-    passed: true,
-    mastery: false,
-    debtDelta: 6,
-    debtReason: { zh: "捷径债", en: "Shortcut debt" },
-  };
-  save = mod.deployReportToCitadel(save, mod.getScenarioById("S04"), syntheticShortcutReport);
-  assert.equal(mod.totalDebtPenalty(save), 6);
-  assert.ok(save.completedScenarios.includes("S04"));
+  let liveTopo = mod.cloneTopology(mod.CAMPAIGN_CHAPTERS[0].initialCitadel);
+  assert.equal(liveTopo.nodes.length, 3);
+  assert.equal(save.currentYear, 2016);
+  assert.equal(save.researchPoints, 2);
 
-  // Painless Citadel Refactor eliminates accrued debt
-  save = mod.refactorCitadelDebt(save);
-  assert.equal(mod.totalDebtPenalty(save), 0);
-
-  // Save JSON round-trip & local Markdown excerpt parser
-  const parsed = mod.parseSaveJson(mod.serializeSaveJson(save));
-  assert.deepEqual(parsed.completedScenarios, save.completedScenarios);
-  const excerpt = mod.extractBookExcerpt(
-    { filename: "book.md", size: 100, mountedAt: "", lines: ["# Heading", "Line [two]{.keep}", "Line three"] },
-    1,
-    5,
-  );
-  assert.ok(excerpt.includes("Line two"));
-});
-
-// Helper applying authentic player engineering moves to verify EVERY scenario S01..S22 is
-// broken initially AND provably solvable to Mastery via interactive player actions.
-function engineerScenarioToMastery(scen) {
-  let topo = mod.cloneTopology(scen.initialCitadel);
-
-  // 1. Inspect all crisis targets
-  for (const n of topo.nodes) topo = mod.inspectTarget(topo, n.id);
-  for (const e of topo.edges) topo = mod.inspectTarget(topo, e.id);
-
-  // 2. Purge all antipattern lesions
-  for (const n of topo.nodes) {
-    if (n.antipattern !== "none") topo = mod.purgeNodeAntipattern(topo, n.id);
-  }
-
-  // 3. Complete Expand/Contract & clean legacy DB bottlenecks when present
-  if (
-    topo.edges.some((e) => e.kind === "shared_db") ||
-    topo.data.hasTwoPhaseCommit ||
-    topo.data.hasTriggersOrStoredProcs ||
-    scen.passGoal.requireExpandContract
-  ) {
-    topo = mod.advanceExpandContract(topo, "contract");
-    topo = mod.updateDataConfig(topo, {
-      hasTwoPhaseCommit: false,
-      hasTriggersOrStoredProcs: false,
-      referentialIntegrityMode: "event_ff",
-      dataDuplicationMode: scen.id === "S12" ? "data_mesh" : "event_sync",
-      storageModel: scen.id === "S14" ? "polyglot_nonrelational" : topo.data.storageModel,
-    });
-  }
-
-  // 4. Break cycles & ArchUnit violations
-  if (scen.id === "S01") topo = mod.pruneEdge(topo, "e2");
-  if (scen.id === "S02") topo = mod.pruneEdge(topo, "e3");
-  if (scen.id === "S03") {
-    topo = mod.pruneEdge(topo, "e3");
-    topo = mod.pruneEdge(topo, "e4");
-  }
-  if (scen.id === "S06") {
-    topo = mod.pruneEdge(topo, "e5");
-    topo = mod.adjustNodeAbstractness(topo, "core-eng", 0.72);
-    topo = mod.adjustNodeAbstractness(topo, "ghost-api", -0.6);
-    topo = mod.refactorNodeComplexity(topo, "core-eng");
-    topo = mod.refactorNodeComplexity(topo, "core-eng");
-  }
-  if (scen.id === "S07") {
-    topo = mod.pruneEdge(topo, "e3");
-    topo = mod.pruneEdge(topo, "e4");
-  }
-  if (scen.id === "S22") {
-    topo = mod.pruneEdge(topo, "e2");
-  }
-
-  // 5. Split quanta, equip Sidecars & ACL where needed
-  if ((scen.masteryGoal.minQuanta || 0) >= 3) {
-    for (const n of topo.nodes) {
-      if (n.layer === "mid") topo = mod.splitNodeIntoQuantum(topo, n.id);
+  for (let i = 0; i < mod.CAMPAIGN_CHAPTERS.length; i += 1) {
+    const ch = mod.CAMPAIGN_CHAPTERS[i];
+    if (i > 0) {
+      // Expand DIRECTLY on top of the player's actual previous-year living architecture!
+      liveTopo = mod.applyChapterExpansion(liveTopo, ch.expansion);
     }
-  }
-  if (["S12", "S15", "S16", "S17", "S22"].includes(scen.id)) {
-    for (const n of topo.nodes) {
-      if (n.layer === "mid") {
-        if (!n.hasSidecar) topo = mod.toggleNodeFeature(topo, n.id, "hasSidecar");
-        if (!n.hasAcl) topo = mod.toggleNodeFeature(topo, n.id, "hasAcl");
-      }
-    }
-  }
 
-  // 6. Weaken tight sync/strict coupling edges to async / CDC
-  for (const e of topo.edges) {
-    if (e.kind === "sync_rpc" || e.kind === "contract_strict") {
-      topo = mod.weakenEdgeCoupling(
-        topo,
-        e.id,
-        e.kind === "sync_rpc" ? "async_event" : "contract_cdc",
+    // Verify founding 2016 nodes physically survive across all 10 years!
+    assert.ok(liveTopo.nodes.some((n) => n.id === "catalog"), `2016 catalog missing in ${ch.id}`);
+    assert.ok(liveTopo.nodes.some((n) => n.id === "ratings"), `2016 ratings missing in ${ch.id}`);
+    assert.ok(liveTopo.nodes.some((n) => n.id === "primary-db"), `2016 primary-db missing in ${ch.id}`);
+
+    // Verify Ch1's automated cycle_guard persisted into every subsequent year!
+    if (i > 0) {
+      assert.equal(
+        mod.hasSentinel(liveTopo, "cycle_guard"),
+        true,
+        `Ch1 cycle_guard failed to persist into ${ch.id}`,
       );
-      topo = mod.weakenEdgeCoupling(topo, e.id);
     }
-  }
 
-  // 7. Automate all manual sentinels and enable recommended + required sentinels
-  for (const s of topo.sentinels) {
-    if (s.invocation === "manual") {
-      topo = mod.updateSentinelConfig(topo, s.kind, { invocation: "automated" });
-    }
-  }
-  const neededSentinels = new Set([
-    ...scen.recommendedSentinels,
-    ...(scen.masteryGoal.requireSentinels || []),
-  ]);
-  for (const sk of neededSentinels) {
-    if (!mod.hasSentinel(topo, sk)) {
-      topo = mod.toggleSentinel(topo, sk, {
-        scope: "holistic",
-        cadence: "triggered",
-        invocation: "automated",
-      });
-    }
-  }
-
-  // 8. Configure pipeline & Inverse Conway organization cleanly
-  topo = mod.updatePipelineConfig(topo, {
-    fanOutParallel: true,
-    canaryPercent: 25,
-    governanceMode: "just_enough_checklist",
-    internalVersioning: true,
-    removeNeedlessVariability: true,
-  });
-  topo = mod.updateOrgConfig(topo, {
-    teamMode: "cross_functional_capabilities",
-    teamSize: 7,
-    budgetMode: "product_continuous",
-    experimentationCulture: true,
-    strategicDecision: "evolve",
-  });
-
-  return topo;
-}
-
-test("All 22 scenarios (S01..S22) fail untouched (real crisis) and achieve Mastery once engineered", () => {
-  for (const scen of mod.SCENARIOS) {
-    const untouched = mod.simulateEra(scen, scen.initialCitadel, 0);
+    // Verify ignoring this year's new organic pressure FAILS the year!
+    const evalScen = { ...ch, initialCitadel: liveTopo };
+    const ignored = mod.simulateEra(evalScen, liveTopo, 0);
     assert.equal(
-      untouched.passed,
+      ignored.passed,
       false,
-      `Scenario ${scen.id} unexpectedly passed without player engineering!`,
+      `Chapter ${ch.id} unexpectedly passed without evolving the system!`,
     );
 
-    const engineered = engineerScenarioToMastery(scen);
-    const solved = mod.simulateEra(scen, engineered, 0);
+    // Research all required Techs for this chapter using earned Research Points (zero RP starvation!)
+    for (const tid of ch.requiredTechs) {
+      const check = mod.canResearchTech(tid, save.unlockedTechs, save.researchPoints);
+      assert.equal(
+        check.ok,
+        true,
+        `Cannot research ${tid} in ${ch.id}: reason=${check.reason} rp=${save.researchPoints}`,
+      );
+      const tech = mod.getTechById(tid);
+      save.researchPoints -= tech.costRp;
+      save.unlockedTechs.push(tid);
+    }
+
+    // Engineer the live persistent empire and verify Mastery!
+    liveTopo = mod.applyHealthyEvolutionForChapter(ch.chapterNumber, liveTopo);
+    const solved = mod.simulateEra(evalScen, liveTopo, 0);
     assert.equal(
       solved.passed,
       true,
-      `Scenario ${scen.id} failed to pass after engineering: ${JSON.stringify(solved.violations)} (corrupted=${solved.corruptionEvents})`,
+      `Chapter ${ch.id} failed after evolution: violations=${JSON.stringify(solved.violations)} corrupted=${solved.corruptionEvents}`,
     );
     assert.equal(
       solved.mastery,
       true,
-      `Scenario ${scen.id} passed but missed mastery! after=${JSON.stringify(solved.after)} metrics=${JSON.stringify({ q: solved.afterMetrics.quantumCount, d: solved.afterMetrics.avgDistance, cyc: solved.afterMetrics.cycles.length })}`,
+      `Chapter ${ch.id} passed but missed mastery! after=${JSON.stringify(solved.after)} metrics=${JSON.stringify({ q: solved.afterMetrics.quantumCount, d: solved.afterMetrics.avgDistance, cyc: solved.afterMetrics.cycles.length, au: solved.afterMetrics.archUnitViolations.length })}`,
     );
+
+    // Commit Wonder, RP & Chronicle to persistent save
+    save = mod.deployReportToCitadel(save, ch, solved, liveTopo);
+    assert.ok(save.builtWonders.includes(ch.wonder.id), `Wonder ${ch.wonder.id} not built for ${ch.id}`);
+  }
+
+  // Final 2026 Empire Civilization Victory invariants!
+  assert.equal(liveTopo.nodes.length, 14);
+  assert.equal(save.unlockedTechs.length, 20);
+  assert.equal(save.builtWonders.length, 9);
+  assert.equal(save.chronicle.length, 9);
+  assert.equal(save.completedScenarios.length, 9);
+  assert.equal(save.masteredScenarios.length, 9);
+});
+
+test("Direct Chapter Jump-In synthesizes authentic cumulative baselines for all 9 chapters", () => {
+  for (let chNum = 1; chNum <= 9; chNum += 1) {
+    const ch = mod.CAMPAIGN_CHAPTERS[chNum - 1];
+    const base = mod.synthesizeBaselineForChapter(chNum);
+    assert.equal(base.builtWonders.length, chNum - 1);
+    const untouched = mod.simulateEra({ ...ch, initialCitadel: base.topology }, base.topology, 0);
+    assert.equal(untouched.passed, false, `Synthesized jump-in ${ch.id} should present live challenge`);
+
+    const fixed = mod.applyHealthyEvolutionForChapter(chNum, base.topology);
+    const solved = mod.simulateEra({ ...ch, initialCitadel: base.topology }, fixed, 0);
+    assert.equal(solved.passed, true, `Synthesized jump-in ${ch.id} failed to solve`);
   }
 });
 
-test("SVG precision visualizers render valid markup for Radar, Main Sequence & DSM", () => {
-  const s06 = mod.getScenarioById("S06");
-  const metrics = mod.computeEngineeringMetrics(s06.initialCitadel);
-  const dims = mod.computeSixDimensions(s06.initialCitadel, metrics);
-  const radar = mod.renderRadarSvg(dims, dims, "zh");
-  const ms = mod.renderMainSequenceSvg(metrics, "core-eng", "en");
-  const dsm = mod.renderDsmHtml(metrics);
-  assert.ok(radar.includes("<svg") && radar.includes("polygon"));
-  assert.ok(ms.includes("<svg") && ms.includes("core-eng"));
-  assert.ok(dsm.includes("dsm-table") && dsm.includes("dsm-cycle"));
-});
-
-test("Teach-First lessons & Live Architecture Coach cover all 22 scenarios and hide dead-end original-text UI", async () => {
+test("20-Node Tech Tree DAG integrity & Civilopedia Teach-First lesson completeness", () => {
   const validFigureIds = new Set(catalog.figures.map((f) => f.id));
+  const seen = new Set();
 
-  for (const scen of mod.SCENARIOS) {
-    const lesson = mod.getLessonForScenario(scen.id);
-    assert.equal(lesson.scenarioId, scen.id, `Missing dedicated Teach-First lesson for ${scen.id}`);
-    assert.ok(lesson.plainExplain.zh.length > 20 && lesson.plainExplain.en.length > 20);
-    assert.ok(lesson.keyPoints.length >= 3, `Lesson ${scen.id} needs >= 3 key takeaways`);
-    assert.ok(lesson.workedExample.code.length > 20, `Lesson ${scen.id} needs a concrete code/worked example`);
-    assert.ok(validFigureIds.has(lesson.figureId), `Lesson ${scen.id} points to invalid figure ${lesson.figureId}`);
-
-    const initialMetrics = mod.computeEngineeringMetrics(scen.initialCitadel);
-    const initialGuide = mod.buildCoachGuide(scen, scen.initialCitadel, initialMetrics);
-    assert.ok(initialGuide.steps.length >= 1, `Scenario ${scen.id} coach should explain actionable steps`);
-    assert.equal(initialGuide.readyToSimulate, false, `Scenario ${scen.id} should not be ready before edits`);
-    assert.ok(initialGuide.nextStep && initialGuide.nextStep.action.zh.length > 4 && initialGuide.nextStep.reason.zh.length > 8);
-
-    const solvedTopo = engineerScenarioToMastery(scen);
-    const solvedMetrics = mod.computeEngineeringMetrics(solvedTopo);
-    const solvedGuide = mod.buildCoachGuide(scen, solvedTopo, solvedMetrics);
-    assert.equal(
-      solvedGuide.readyToSimulate,
-      true,
-      `Scenario ${scen.id} coach still reports pending step after mastery: ${JSON.stringify(solvedGuide.nextStep)}`,
-    );
+  for (const tech of mod.TECH_TREE) {
+    assert.ok(!seen.has(tech.id), `Duplicate tech ${tech.id}`);
+    seen.add(tech.id);
+    for (const pre of tech.prerequisites) {
+      assert.ok(seen.has(pre), `Tech ${tech.id} prerequisite ${pre} must appear earlier in DAG`);
+    }
+    assert.ok(tech.lesson.plainExplain.zh.length > 20 && tech.lesson.plainExplain.en.length > 20);
+    assert.ok(tech.lesson.keyPoints.length >= 3, `Tech ${tech.id} needs >= 3 takeaways`);
+    assert.ok(tech.lesson.workedExample.code.length > 20, `Tech ${tech.id} needs concrete code example`);
+    assert.ok(validFigureIds.has(tech.lesson.figureId), `Tech ${tech.id} invalid figureId ${tech.lesson.figureId}`);
   }
+});
 
-  // Contextual node & edge diagnostics explain WHY a component needs refactoring
-  const s06 = mod.getScenarioById("S06");
-  const m06 = mod.computeEngineeringMetrics(s06.initialCitadel);
-  const painTip = mod.diagnoseNodeTip(s06.initialCitadel.nodes[0], s06.initialCitadel, m06);
-  assert.ok(painTip.zh.includes("痛苦区") && painTip.en.includes("Zone of Pain"));
+test("Deterministic replay, real multi-dimensional trade-offs, debt refactor & v1->v2 save migration", () => {
+  const ch1 = mod.CAMPAIGN_CHAPTERS[0];
+  const fixed1 = mod.applyHealthyEvolutionForChapter(1, ch1.initialCitadel);
+  const r1 = mod.simulateEra(ch1, fixed1, 0);
+  const r2 = mod.simulateEra(ch1, fixed1, 0);
+  assert.deepEqual(r1, r2);
 
-  const s01 = mod.getScenarioById("S01");
-  const m01 = mod.computeEngineeringMetrics(s01.initialCitadel);
-  const cycTip = mod.diagnoseEdgeTip(s01.initialCitadel.edges[1], m01);
-  assert.ok(cycTip.zh.includes("循环依赖") && cycTip.en.includes("cycle"));
+  // Manual Governance Board genuinely hurts Cycle Time
+  const sb = mod.MASTER_SANDBOX;
+  const cleanDims = mod.computeSixDimensions(
+    sb.initialCitadel,
+    mod.computeEngineeringMetrics(sb.initialCitadel),
+  );
+  const manualTopo = mod.updatePipelineConfig(sb.initialCitadel, { governanceMode: "manual_board" });
+  const manualDims = mod.computeSixDimensions(
+    manualTopo,
+    mod.computeEngineeringMetrics(manualTopo),
+  );
+  assert.ok(manualDims.cycleTime < cleanDims.cycleTime - 15);
+
+  // Legacy v1 save & legacy "3d" viewMode migrate cleanly to v2 / "2.5d"
+  const migrated = mod.parseSaveJson(
+    JSON.stringify({ version: 1, lang: "en", viewMode: "3d", currentScenarioId: "S06" }),
+  );
+  assert.equal(migrated.version, 2);
+  assert.equal(migrated.lang, "en");
+  assert.equal(migrated.viewMode, "2.5d");
+  assert.equal(migrated.currentScenarioId, "CH1");
+
+  const migrated2d = mod.parseSaveJson(
+    JSON.stringify({ version: 2, lang: "zh", viewMode: "2d", currentScenarioId: "CH3" }),
+  );
+  assert.equal(migrated2d.viewMode, "2d");
+
+  // Save JSON round-trip & debt refactor
+  let save = mod.createInitialSave();
+  save.debtLedger.push({ scenarioId: "CH3", severity: 5, label: { zh: "债", en: "Debt" } });
+  assert.equal(mod.totalDebtPenalty(save), 5);
+  save = mod.refactorCitadelDebt(save);
+  assert.equal(mod.totalDebtPenalty(save), 0);
+  const rt = mod.parseSaveJson(mod.serializeSaveJson(save));
+  assert.equal(rt.currentYear, 2016);
+});
+
+test("4-Advisor High Council, Tech-Aware Coach, SVG visualizers & zero dead-end original-text UI", async () => {
+  const ch4 = mod.CAMPAIGN_CHAPTERS[3];
+  const base4 = mod.synthesizeBaselineForChapter(4);
+  const m4 = mod.computeEngineeringMetrics(base4.topology);
+  const d4 = mod.computeSixDimensions(base4.topology, m4);
+
+  // Advisors detect live issues on Ch4 (Zone of Pain + ArchUnit + missing techs)
+  const advisors = mod.buildAdvisorCouncil(ch4, base4.topology, m4, d4, base4.unlockedTechs);
+  assert.equal(advisors.length, 4);
+  assert.notEqual(advisors[0].mood, "ok"); // Architect flags ArchUnit / Zone of Pain
+  assert.equal(advisors[3].focusTab, "tech"); // CFO points player to research Ch4 techs
+
+  const coachBefore = mod.buildChapterCoach(ch4, base4.topology, m4, base4.unlockedTechs);
+  assert.equal(coachBefore.readyToSimulate, false);
+  assert.ok(coachBefore.missingTechIds.includes("T06"));
+
+  const fixed4 = mod.applyHealthyEvolutionForChapter(4, base4.topology);
+  const coachAfter = mod.buildChapterCoach(
+    ch4,
+    fixed4,
+    mod.computeEngineeringMetrics(fixed4),
+    [...base4.unlockedTechs, "T06", "T07", "T08"],
+  );
+  assert.equal(coachAfter.readyToSimulate, true);
+
+  // Precision SVG visualizers
+  const radar = mod.renderRadarSvg(d4, d4, "zh");
+  const ms = mod.renderMainSequenceSvg(m4, "catalog", "en");
+  const dsm = mod.renderDsmHtml(m4);
+  assert.ok(radar.includes("<svg") && radar.includes("polygon"));
+  assert.ok(ms.includes("<svg") && ms.includes("catalog"));
+  assert.ok(dsm.includes("dsm-table"));
 
   // Built bundle must NOT expose dead-end "Original text / Book Reader" buttons
   const appJs = await readFile(new URL("../docs/evo_citadel/app.js", import.meta.url), "utf8");

@@ -1,7 +1,7 @@
-// Shared RendererAdapter interface and Bioluminescent Bio-Citadel visual palette
-// consumed identically by the 2D (PixiJS 8) and 3D (Three.js) renderers.
+// Shared RendererAdapter interface and visual palette
+// consumed identically by the 2.5D Isometric City and 2D Blueprint renderers.
 
-import type { CitadelRenderState, EdgeKind, NodeKind } from "../types";
+import type { CitadelRenderState, EdgeKind, NodeKind, ViewMode } from "../types";
 
 export interface RendererCallbacks {
   onSelectNode(nodeId: string): void;
@@ -10,7 +10,7 @@ export interface RendererCallbacks {
 }
 
 export interface RendererAdapter {
-  readonly mode: "2d" | "3d";
+  readonly mode: ViewMode;
   mount(container: HTMLElement): Promise<boolean>;
   update(state: CitadelRenderState): void;
   resize(): void;
