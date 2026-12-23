@@ -9,6 +9,7 @@ const tsDir = fileURLToPath(new URL("ts/", import.meta.url));
 const bundled = await build({
   stdin: {
     contents: `
+      export * from "./audio/soundscape";
       export * from "./content/artifacts";
       export * from "./content/lessons";
       export * from "./content/tiers";
@@ -31,6 +32,7 @@ const engine = await import(modUrl);
 const {
   ALL_SLOTS,
   CHAPTER_STUDY_NOTES,
+  EXPLORATION_SCORE,
   MASTER_REFERENCE_CONFIG,
   MAX_BOOK_BYTES,
   MISSION_LESSONS,
@@ -206,6 +208,13 @@ test("64 MB dual-book vault, world restore sanitization, and docs/agentic_foundr
   assert.deepEqual(restored.forensicSolved, ["m01"]);
   assert.deepEqual(restored.triageSolved, ["b2_q_01_1"]);
   assert.equal(restored.deploymentModes.m01, "quick");
+
+  // Verify calm, study-friendly 8-bar F-Lydian / F-Major exploration soundtrack integrity
+  assert.equal(EXPLORATION_SCORE.chords.length, 8);
+  assert.equal(EXPLORATION_SCORE.bass.length, 64);
+  assert.equal(EXPLORATION_SCORE.melody.length, 64);
+  assert.ok(EXPLORATION_SCORE.bpm <= 84, "BGM should stay calm and study-friendly");
+  assert.ok(EXPLORATION_SCORE.melody.filter((n) => n > 0).length >= 20);
 
   const checkOut = execFileSync(process.execPath, ["agentic_foundry/build.mjs", "--check"], {
     encoding: "utf8",

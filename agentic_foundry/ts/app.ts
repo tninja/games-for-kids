@@ -1123,7 +1123,7 @@ function handleAction(action: string): void {
   if (action === "toggle-bgm") {
     world.bgmEnabled = !world.bgmEnabled;
     sound.setBgmEnabled(world.bgmEnabled);
-    sound.play("parchment_seal");
+    if (!world.bgmEnabled) sound.play("step_tick");
     void persistWorld();
     renderAll();
     return;

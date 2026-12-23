@@ -1,4 +1,4 @@
-// Multi-layered clockwork, steam, parchment & crystalline foley + separate evolving BGM engine.
+// Multi-layered foley SFX + sunlit F-Lydian / F-Major "Exploring New Territory" soundtrack.
 
 export type SfxKind =
   | "gear_slot"
@@ -16,23 +16,53 @@ declare global {
   }
 }
 
-const CALM_PROGRESSION = [
-  [293.66, 349.23, 440.0, 523.25], // Dm7
-  [233.08, 293.66, 349.23, 440.0], // Bbmaj7
-  [261.63, 329.63, 392.0, 493.88], // Cmaj7
-  [220.0, 261.63, 329.63, 392.0], // Am7
-] as const;
+const midiToHz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 
-const ALERT_PROGRESSION = [
-  [293.66, 311.13, 440.0, 466.16], // D Phrygian tension
-  [261.63, 311.13, 392.0, 466.16], // Cm7
-  [233.08, 277.18, 349.23, 415.3], // Bbm7
-  [220.0, 277.18, 329.63, 392.0], // A7
-] as const;
+// 8-bar (64 eighth-note steps) calm, sunlit F-Lydian / F-Major study & discovery theme.
+// Gentle 76 BPM pace with open rests so you can read and think comfortably while exploring.
+export const EXPLORATION_SCORE = {
+  bpm: 76,
+  chords: [
+    [53, 57, 60, 64], // Bar 0: Fmaj7  (F3 A3 C4 E4)
+    [53, 55, 59, 62], // Bar 1: G/F    (F3 G3 B3 D4 — Lydian sunlit horizon!)
+    [57, 60, 64, 67], // Bar 2: Am7    (A3 C4 E4 G4)
+    [60, 62, 64, 67], // Bar 3: Cadd9  (C4 D4 E4 G4)
+    [58, 62, 65, 69], // Bar 4: Bbmaj7 (Bb3 D4 F4 A4 — warm swell)
+    [57, 60, 64, 67], // Bar 5: Am7    (A3 C4 E4 G4)
+    [55, 58, 62, 65], // Bar 6: Gm7    (G3 Bb3 D4 F4)
+    [60, 65, 67, 64], // Bar 7: Csus4 -> C (C4 F4 G4 E4 — soft turnaround)
+  ],
+  // Sparse, warm acoustic bass roots (only on beat 1 & soft beat 3)
+  bass: [
+    41, 0, 0, 0, 48, 0, 0, 0, // Bar 0 (F)
+    41, 0, 0, 0, 47, 0, 0, 0, // Bar 1 (F -> B)
+    45, 0, 0, 0, 52, 0, 0, 0, // Bar 2 (Am7)
+    48, 0, 0, 0, 52, 0, 0, 0, // Bar 3 (C)
+    46, 0, 0, 0, 53, 0, 0, 0, // Bar 4 (Bb)
+    45, 0, 0, 0, 52, 0, 0, 0, // Bar 5 (Am7)
+    43, 0, 0, 0, 50, 0, 0, 0, // Bar 6 (Gm7)
+    48, 0, 0, 0, 55, 0, 0, 0, // Bar 7 (C)
+  ],
+  // Lyrical, spacious felt-piano melody with generous breathing space (24 graceful notes over 8 bars)
+  melody: [
+    72, 0, 0, 69, 76, 0, 0, 0, // Bar 0: C5 ... A4 E5 ...
+    74, 0, 0, 71, 79, 0, 0, 0, // Bar 1: D5 ... B4 G5 ... (soft Lydian discovery!)
+    76, 0, 0, 74, 72, 0, 0, 0, // Bar 2: E5 ... D5 C5 ...
+    74, 0, 72, 0, 0, 0, 0, 0,  // Bar 3: D5 - C5 (long calm breath)
+    74, 0, 0, 77, 81, 0, 0, 0, // Bar 4: D5 ... F5 A5 ...
+    79, 0, 0, 76, 72, 0, 0, 0, // Bar 5: G5 ... E5 C5 ...
+    74, 0, 0, 77, 79, 0, 0, 0, // Bar 6: D5 ... F5 G5 ...
+    76, 0, 0, 74, 0, 0, 0, 0,  // Bar 7: E5 ... D5 (soft pause before loop)
+  ],
+  // Gentle quarter-note harp pluck indices (0, 2, 4, 6 only)
+  arpPattern: [0, 1, 2, 3, 2, 3, 1, 2] as const,
+} as const;
 
 export class FoundrySoundscape {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private bgmBus: GainNode | null = null;
+  private echoSend: GainNode | null = null;
   private sfxEnabled = true;
   private bgmEnabled = false;
   private alertMood = false;
@@ -86,6 +116,30 @@ export class FoundrySoundscape {
       }
       this.noiseBuffer = buf;
     }
+    if (!this.bgmBus) {
+      // Quiet, warm study-friendly music bus + velvety echo send
+      const bus = this.ctx.createGain();
+      bus.gain.setValueAtTime(0.42, this.ctx.currentTime);
+      bus.connect(this.ctx.destination);
+      this.bgmBus = bus;
+
+      const send = this.ctx.createGain();
+      send.gain.setValueAtTime(0.24, this.ctx.currentTime);
+      const delay = this.ctx.createDelay(1.0);
+      delay.delayTime.setValueAtTime(0.56, this.ctx.currentTime); // relaxed open-air echo
+      const damp = this.ctx.createBiquadFilter();
+      damp.type = "lowpass";
+      damp.frequency.setValueAtTime(1350, this.ctx.currentTime);
+      const fb = this.ctx.createGain();
+      fb.gain.setValueAtTime(0.26, this.ctx.currentTime);
+
+      send.connect(delay);
+      delay.connect(damp);
+      damp.connect(bus);
+      damp.connect(fb);
+      fb.connect(delay);
+      this.echoSend = send;
+    }
     return this.ctx;
   }
 
@@ -97,6 +151,7 @@ export class FoundrySoundscape {
     freq: number,
     q: number,
     gainPeak: number,
+    dest?: AudioNode,
   ): void {
     if (!this.noiseBuffer) return;
     const src = ctx.createBufferSource();
@@ -111,7 +166,7 @@ export class FoundrySoundscape {
     gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(dest ?? ctx.destination);
     src.start(when);
     src.stop(when + duration + 0.02);
   }
@@ -121,33 +176,40 @@ export class FoundrySoundscape {
     when: number,
     duration: number,
     baseHz: number,
-    partials: readonly { ratio: number; weight: number; type: OscillatorType }[],
+    partials: readonly { ratio: number; weight: number; type: OscillatorType; detune?: number }[],
     cutoffHz: number,
     peakGain: number,
+    options?: { attack?: number; dest?: AudioNode; sendEcho?: boolean },
   ): void {
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.setValueAtTime(cutoffHz, when);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(180, cutoffHz * 0.35), when + duration);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(220, cutoffHz * 0.42), when + duration);
 
+    const attack = options?.attack ?? 0.014;
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, when);
-    master.gain.linearRampToValueAtTime(peakGain, when + 0.015);
+    master.gain.linearRampToValueAtTime(peakGain, when + attack);
     master.gain.exponentialRampToValueAtTime(0.0001, when + duration);
 
     filter.connect(master);
-    master.connect(ctx.destination);
+    const out = options?.dest ?? ctx.destination;
+    master.connect(out);
+    if (options?.sendEcho && this.echoSend) {
+      master.connect(this.echoSend);
+    }
 
     for (const p of partials) {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = p.type;
       osc.frequency.setValueAtTime(baseHz * p.ratio, when);
+      if (p.detune) osc.detune.setValueAtTime(p.detune, when);
       g.gain.setValueAtTime(p.weight, when);
       osc.connect(g);
       g.connect(filter);
       osc.start(when);
-      osc.stop(when + duration + 0.02);
+      osc.stop(when + duration + 0.03);
     }
   }
 
@@ -158,80 +220,80 @@ export class FoundrySoundscape {
 
     switch (kind) {
       case "gear_slot": {
-        this.playNoiseBurst(ctx, now, 0.055, "bandpass", 1450, 4.5, 0.16);
+        this.playNoiseBurst(ctx, now, 0.055, "bandpass", 1450, 4.5, 0.14);
         this.playHarmonicTone(
           ctx,
           now,
           0.09,
-          220,
+          261.63,
           [
             { ratio: 1, weight: 0.6, type: "triangle" },
-            { ratio: 2.41, weight: 0.35, type: "sine" },
+            { ratio: 2.0, weight: 0.3, type: "sine" },
           ],
-          1800,
-          0.11,
+          1900,
+          0.1,
         );
-        this.playNoiseBurst(ctx, now + 0.045, 0.07, "bandpass", 1920, 5.2, 0.12);
         break;
       }
       case "parchment_seal": {
-        this.playNoiseBurst(ctx, now, 0.14, "lowpass", 620, 1.2, 0.22);
+        this.playNoiseBurst(ctx, now, 0.12, "lowpass", 660, 1.2, 0.18);
         this.playHarmonicTone(
           ctx,
           now,
-          0.18,
-          110,
+          0.16,
+          174.61,
           [
-            { ratio: 1, weight: 0.8, type: "sine" },
+            { ratio: 1, weight: 0.75, type: "sine" },
             { ratio: 1.5, weight: 0.3, type: "triangle" },
           ],
-          540,
-          0.18,
+          700,
+          0.14,
         );
         break;
       }
       case "step_tick": {
-        this.playNoiseBurst(ctx, now, 0.032, "bandpass", 2400, 7.0, 0.08);
+        this.playNoiseBurst(ctx, now, 0.03, "bandpass", 2400, 6.5, 0.075);
         break;
       }
       case "anvil_strike": {
         this.playHarmonicTone(
           ctx,
           now,
-          0.42,
-          440,
+          0.38,
+          523.25,
           [
             { ratio: 1, weight: 0.55, type: "triangle" },
-            { ratio: 2.76, weight: 0.32, type: "sine" },
-            { ratio: 4.12, weight: 0.18, type: "sine" },
+            { ratio: 2.0, weight: 0.3, type: "sine" },
+            { ratio: 3.0, weight: 0.16, type: "sine" },
           ],
           3600,
-          0.15,
+          0.13,
         );
-        this.playNoiseBurst(ctx, now + 0.03, 0.26, "highpass", 2600, 1.4, 0.09);
+        this.playNoiseBurst(ctx, now + 0.025, 0.2, "highpass", 2800, 1.4, 0.075);
         break;
       }
       case "gate_pass": {
-        const notes = [587.33, 880.0, 1174.66];
+        // Sparkling F-major rising chime
+        const notes = [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((hz, idx) => {
           this.playHarmonicTone(
             ctx,
-            now + idx * 0.065,
+            now + idx * 0.055,
             0.48,
             hz,
             [
               { ratio: 1, weight: 0.65, type: "sine" },
-              { ratio: 2, weight: 0.25, type: "triangle" },
-              { ratio: 3.01, weight: 0.12, type: "sine" },
+              { ratio: 2, weight: 0.24, type: "triangle" },
             ],
-            4200,
-            0.12,
+            4400,
+            0.11,
           );
         });
         break;
       }
       case "forensic_solved": {
-        const chord = [293.66, 440.0, 587.33, 739.99];
+        // Joyful discovery chord (Fmaj9)
+        const chord = [349.23, 440.0, 523.25, 659.25, 783.99];
         chord.forEach((hz, idx) => {
           this.playHarmonicTone(
             ctx,
@@ -240,51 +302,52 @@ export class FoundrySoundscape {
             hz,
             [
               { ratio: 1, weight: 0.6, type: "triangle" },
-              { ratio: 2, weight: 0.28, type: "sine" },
+              { ratio: 2, weight: 0.25, type: "sine" },
             ],
-            3200,
-            0.11,
+            3600,
+            0.1,
           );
         });
         break;
       }
       case "chaos_breach": {
-        this.playNoiseBurst(ctx, now, 0.36, "bandpass", 780, 1.8, 0.22);
-        const warning = [146.83, 155.56, 220.0];
+        // Soft alert brass knock (clear warning without being jarring)
+        this.playNoiseBurst(ctx, now, 0.26, "bandpass", 820, 1.8, 0.16);
+        const warning = [220.0, 261.63, 311.13];
         warning.forEach((hz) => {
           this.playHarmonicTone(
             ctx,
-            now + 0.02,
-            0.52,
+            now + 0.015,
+            0.42,
             hz,
             [
-              { ratio: 1, weight: 0.55, type: "sawtooth" },
-              { ratio: 1.5, weight: 0.25, type: "triangle" },
+              { ratio: 1, weight: 0.52, type: "triangle" },
+              { ratio: 1.5, weight: 0.25, type: "sine" },
             ],
-            920,
-            0.09,
+            960,
+            0.085,
           );
         });
         break;
       }
       case "deploy_fanfare": {
-        const phrase = [293.66, 369.99, 440.0, 587.33];
+        // Triumphant adventure fanfare (F -> G -> A -> C -> F)
+        const phrase = [349.23, 392.0, 440.0, 523.25, 698.46];
         phrase.forEach((hz, idx) => {
           this.playHarmonicTone(
             ctx,
-            now + idx * 0.085,
-            0.72,
+            now + idx * 0.075,
+            0.78,
             hz,
             [
               { ratio: 1, weight: 0.58, type: "triangle" },
-              { ratio: 2, weight: 0.3, type: "sine" },
-              { ratio: 3, weight: 0.14, type: "sine" },
+              { ratio: 2, weight: 0.28, type: "sine" },
+              { ratio: 3, weight: 0.12, type: "sine" },
             ],
-            3800,
-            0.13,
+            4200,
+            0.12,
           );
         });
-        this.playNoiseBurst(ctx, now + 0.05, 0.22, "bandpass", 1800, 3.0, 0.08);
         break;
       }
       default:
@@ -292,60 +355,121 @@ export class FoundrySoundscape {
     }
   }
 
+  private playBgmStep(): void {
+    if (!this.bgmEnabled || document.hidden) return;
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.bgmBus) return;
+
+    const step = this.bgmStep % 64;
+    const bar = Math.floor(step / 8);
+    const beatInBar = step % 8;
+    const chord = EXPLORATION_SCORE.chords[bar];
+    const now = ctx.currentTime + 0.02;
+
+    // 1. Ultra-soft warm air pad on bar downbeat (slow fade-in, velvety low-pass)
+    if (beatInBar === 0) {
+      const padVoicing = [chord[0], chord[1], chord[2]];
+      for (const midi of padVoicing) {
+        this.playHarmonicTone(
+          ctx,
+          now,
+          3.4,
+          midiToHz(midi),
+          [
+            { ratio: 1, weight: 0.78, type: "sine", detune: -3 },
+            { ratio: 1, weight: 0.22, type: "sine", detune: 3 },
+          ],
+          820,
+          0.022,
+          { attack: 0.45, dest: this.bgmBus },
+        );
+      }
+    }
+
+    // 2. Gentle warm bass pulse (grounding without thumping)
+    const bassMidi = EXPLORATION_SCORE.bass[step];
+    if (bassMidi > 0) {
+      this.playHarmonicTone(
+        ctx,
+        now,
+        1.1,
+        midiToHz(bassMidi),
+        [
+          { ratio: 1, weight: 0.85, type: "sine" },
+          { ratio: 2, weight: 0.12, type: "triangle" },
+        ],
+        480,
+        0.044,
+        { attack: 0.04, dest: this.bgmBus },
+      );
+    }
+
+    // 3. Soft quarter-note harp pluck ONLY on even steps (0, 2, 4, 6) for unhurried calm
+    if (beatInBar % 2 === 0) {
+      const arpIdx = EXPLORATION_SCORE.arpPattern[beatInBar];
+      const arpMidi = chord[arpIdx];
+      this.playHarmonicTone(
+        ctx,
+        now,
+        0.85,
+        midiToHz(arpMidi),
+        [
+          { ratio: 1, weight: 0.84, type: "sine" },
+          { ratio: 2, weight: 0.12, type: "sine" },
+        ],
+        this.alertMood ? 1350 : 1200,
+        0.022,
+        { attack: 0.024, dest: this.bgmBus, sendEcho: true },
+      );
+    }
+
+    // 4. Tender felt-piano / soft flute melody (warm, smooth, study-friendly)
+    const melMidi = EXPLORATION_SCORE.melody[step];
+    if (melMidi > 0) {
+      this.playHarmonicTone(
+        ctx,
+        now,
+        1.35,
+        midiToHz(melMidi),
+        [
+          { ratio: 1, weight: 0.82, type: "sine", detune: -2 },
+          { ratio: 1, weight: 0.18, type: "triangle", detune: 2 },
+        ],
+        1450,
+        0.036,
+        { attack: 0.05, dest: this.bgmBus, sendEcho: true },
+      );
+    }
+
+    this.bgmStep = (step + 1) % 64;
+  }
+
   public startAmbient(): void {
     if (this.bgmTimer || !this.bgmEnabled || typeof window === "undefined") return;
-    // 16-beat breathing 4-chord ambient atelier score (warm pad root + gentle celesta voicing)
+    const ctx = this.ensureContext(true);
+    if (ctx && this.bgmBus) {
+      this.bgmBus.gain.cancelScheduledValues(ctx.currentTime);
+      this.bgmBus.gain.setValueAtTime(0.001, ctx.currentTime);
+      this.bgmBus.gain.linearRampToValueAtTime(0.42, ctx.currentTime + 0.6);
+    }
+    // Calm 76 BPM eighth-note grid (~395 ms) — soft, spacious study atmosphere
+    const stepMs = Math.round((60 / EXPLORATION_SCORE.bpm / 2) * 1000);
+    this.playBgmStep();
     this.bgmTimer = window.setInterval(() => {
-      if (!this.bgmEnabled || document.hidden) return;
-      const ctx = this.ensureContext(true);
-      if (!ctx) return;
-      const prog = this.alertMood ? ALERT_PROGRESSION : CALM_PROGRESSION;
-      const bar = Math.floor(this.bgmStep / 4) % prog.length;
-      const beat = this.bgmStep % 4;
-      const chord = prog[bar];
-      const now = ctx.currentTime;
-
-      if (beat === 0) {
-        // Warm low bass pad on downbeat
-        this.playHarmonicTone(
-          ctx,
-          now,
-          2.6,
-          chord[0] * 0.5,
-          [
-            { ratio: 1, weight: 0.7, type: "sine" },
-            { ratio: 2, weight: 0.2, type: "triangle" },
-          ],
-          520,
-          0.032,
-        );
-      }
-
-      // Gentle melodic celesta note (rests on beat 3 for breathing room)
-      if (beat !== 3) {
-        const noteHz = chord[(beat + bar) % chord.length];
-        this.playHarmonicTone(
-          ctx,
-          now,
-          1.35,
-          noteHz,
-          [
-            { ratio: 1, weight: 0.65, type: "sine" },
-            { ratio: 2, weight: 0.16, type: "triangle" },
-          ],
-          1500,
-          0.022,
-        );
-      }
-
-      this.bgmStep = (this.bgmStep + 1) % 32;
-    }, 850);
+      this.playBgmStep();
+    }, stepMs);
   }
 
   public stopAmbient(): void {
     if (this.bgmTimer && typeof window !== "undefined") {
       window.clearInterval(this.bgmTimer);
       this.bgmTimer = 0;
+    }
+    if (this.ctx && this.bgmBus) {
+      const now = this.ctx.currentTime;
+      this.bgmBus.gain.cancelScheduledValues(now);
+      this.bgmBus.gain.setValueAtTime(Math.max(0.001, this.bgmBus.gain.value), now);
+      this.bgmBus.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
     }
   }
 }
