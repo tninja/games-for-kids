@@ -546,13 +546,23 @@ function navigation() {
   const sfxOn = isSfxEnabled();
   const sceneNow = getAudioScene();
   const bgmTitle = t(
-    sceneNow === "storm" ? "bgmStormTitle" : sceneNow === "sea" ? "bgmSeaTitle" : "bgmHarborTitle",
+    sceneNow === "storm"
+      ? "bgmStormTitle"
+      : sceneNow === "endless"
+        ? "bgmEndlessTitle"
+        : sceneNow === "sea"
+          ? "bgmSeaTitle"
+          : "bgmHarborTitle",
   );
   const bgmLabel = t(bgmLevel === "normal" ? "bgmNormal" : bgmLevel === "low" ? "bgmLow" : "bgmOff");
   const bgmCls =
     "audio-btn" +
     (bgmLevel === "normal" ? " audio-on" : bgmLevel === "low" ? " audio-soft" : "") +
-    (sceneNow === "storm" && bgmLevel !== "mute" ? " audio-storm" : "");
+    (bgmLevel !== "mute" && sceneNow === "storm"
+      ? " audio-storm"
+      : bgmLevel !== "mute" && sceneNow === "endless"
+        ? " audio-endless"
+        : "");
   const bgmBtn = `<button data-action="toggleBgm" class="${bgmCls}" data-bgm-level="${bgmLevel}" data-audio-scene="${sceneNow}" title="${html(bgmTitle)}" aria-pressed="${bgmLevel !== "mute"}">${bgmLabel}</button>`;
   const sfxBtn = `<button data-action="toggleSfx" class="audio-btn ${sfxOn ? "audio-on" : ""}" title="${html(t("sfxTitle"))}" aria-pressed="${sfxOn}">${t(sfxOn ? "sfxOn" : "sfxOff")}</button>`;
   el("tools").innerHTML = bgmBtn + sfxBtn + action("language") + action("save") + action("newVoyage");

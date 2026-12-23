@@ -1879,6 +1879,11 @@ aside button.option-card.chosen:hover:not(:disabled) {
   border-color: #64458a;
   color: #3f2461;
 }
+#tools button.audio-btn.audio-endless {
+  background: #fff3d4;
+  border-color: #b57b18;
+  color: #5d3b05;
+}
 .lesson-diagram {
   margin: 8px 0 11px;
   padding: 6px 8px 7px;

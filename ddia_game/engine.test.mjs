@@ -1901,19 +1901,30 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
   clearLessonPointHint("cp_derived");
   assert.equal(getLessonPointHint(), null);
 
-  // Uncharted Waters procedural audio tracks (Sea, Harbor, Storm Strait) & 3-level volume controls
+  // Uncharted Waters procedural audio tracks (Sea, Harbor, Storm Strait, Endless Sea) & 3-level volume controls
   assert.equal(Math.round(midiToHz(69)), 440);
-  assert.ok(TRACKS.sea.steps.length === 96 && TRACKS.harbor.steps.length === 128 && TRACKS.storm.steps.length === 128);
+  assert.ok(
+    TRACKS.sea.steps.length === 96 &&
+      TRACKS.harbor.steps.length === 128 &&
+      TRACKS.storm.steps.length === 128 &&
+      TRACKS.endless.steps.length === 96,
+  );
   assert.equal(TRACKS.storm.leadVoice, "organ");
+  assert.equal(TRACKS.endless.leadVoice, "strings");
   assert.equal(audioSceneFor("map", 1), "sea");
   assert.equal(audioSceneFor("map", 8), "storm");
   assert.equal(audioSceneFor("lab", 9), "storm");
   assert.equal(audioSceneFor("port", 10), "storm");
-  assert.equal(audioSceneFor("lab", 11), "harbor");
-  assert.equal(audioSceneFor("book", 9), "harbor");
+  assert.equal(audioSceneFor("map", 11), "endless");
+  assert.equal(audioSceneFor("lab", 12), "endless");
+  assert.equal(audioSceneFor("port", 14), "endless");
+  assert.equal(audioSceneFor("lab", 7), "harbor");
+  assert.equal(audioSceneFor("book", 12), "harbor");
   assert.equal(getAudioScene(), "sea");
   setAudioScene("storm");
   assert.equal(getAudioScene(), "storm");
+  setAudioScene("endless");
+  assert.equal(getAudioScene(), "endless");
   setAudioScene("harbor");
   assert.equal(getAudioScene(), "harbor");
   setBgmLevel("normal");

@@ -1,7 +1,7 @@
 // Procedural Web Audio soundtrack & nautical SFX inspired by Koei's
 // Uncharted Waters II & IV (Baroque/Renaissance maritime chamber style).
 
-export type AudioScene = "sea" | "harbor" | "storm";
+export type AudioScene = "sea" | "harbor" | "storm" | "endless";
 export type BgmLevel = "normal" | "low" | "mute";
 export type SfxKind =
   | "click"
@@ -31,8 +31,9 @@ export function bgmGainFor(level: BgmLevel): number {
 }
 
 export function audioSceneFor(view: string, chapter: number): AudioScene {
-  if ((view === "map" || view === "port" || view === "lab") && chapter >= 8 && chapter <= 10) {
-    return "storm";
+  if (view === "map" || view === "port" || view === "lab") {
+    if (chapter >= 8 && chapter <= 10) return "storm";
+    if (chapter >= 11 && chapter <= 14) return "endless";
   }
   return view === "map" ? "sea" : "harbor";
 }
@@ -78,11 +79,11 @@ export function midiToHz(midi: number): number {
 
 // Note constants for crisp readable Baroque scores.
 const N = {
-  E2: 40, F2: 41, Fs2: 42, G2: 43, A2: 45, Bb2: 46, B2: 47,
-  C3: 48, Cs3: 49, D3: 50, Eb3: 51, E3: 52, F3: 53, Fs3: 54, G3: 55, Gs3: 56, A3: 57, Bb3: 58, B3: 59,
-  C4: 60, Cs4: 61, D4: 62, Eb4: 63, E4: 64, F4: 65, Fs4: 66, G4: 67, Gs4: 68, A4: 69, Bb4: 70, B4: 71,
-  C5: 72, Cs5: 73, D5: 74, Eb5: 75, E5: 76, F5: 77, Fs5: 78, G5: 79, Gs5: 80, A5: 81, Bb5: 82, B5: 83,
-  C6: 84, D6: 86, E6: 88, Fs6: 90, G6: 91,
+  Eb2: 39, E2: 40, F2: 41, Fs2: 42, G2: 43, Ab2: 44, A2: 45, Bb2: 46, B2: 47,
+  C3: 48, Cs3: 49, D3: 50, Eb3: 51, E3: 52, F3: 53, Fs3: 54, G3: 55, Gs3: 56, Ab3: 56, A3: 57, Bb3: 58, B3: 59,
+  C4: 60, Cs4: 61, D4: 62, Eb4: 63, E4: 64, F4: 65, Fs4: 66, G4: 67, Gs4: 68, Ab4: 68, A4: 69, Bb4: 70, B4: 71,
+  C5: 72, Cs5: 73, D5: 74, Eb5: 75, E5: 76, F5: 77, Fs5: 78, G5: 79, Gs5: 80, Ab5: 80, A5: 81, Bb5: 82, B5: 83,
+  C6: 84, D6: 86, Eb6: 87, E6: 88, Fs6: 90, G6: 91,
 } as const;
 
 interface TrackStep {
@@ -97,7 +98,7 @@ interface TrackDef {
   steps: readonly TrackStep[];
   surf: boolean;
   surfLevel: number;
-  leadVoice: "flute" | "organ";
+  leadVoice: "flute" | "organ" | "strings";
 }
 
 // Helper: expand bar definitions into flat step arrays.
@@ -110,7 +111,7 @@ function buildTrack(
     bass: readonly (readonly [number, number] | null)[];
     lead: readonly (readonly [number, number] | null)[];
   }[],
-  leadVoice: "flute" | "organ" = "flute",
+  leadVoice: "flute" | "organ" | "strings" = "flute",
   surfLevel = surf ? 0.035 : 0,
 ): TrackDef {
   const steps: TrackStep[] = [];
@@ -436,10 +437,119 @@ const STORM_TRACK = buildTrack(
   0.055,
 );
 
+// Track 4: "Horizon of the Endless Sea" — 3/4 Majestic E-Flat Major Finale Anthem
+// Plays in Endless Sea (Chapters 11-14: Batch, Stream, System Philosophy & Ethics).
+const ENDLESS_TRACK = buildTrack(
+  "endless",
+  0.275,
+  true,
+  [
+    // Bar 1: Eb
+    {
+      arp: [N.Eb3, N.Bb3, N.G4, N.Eb4, N.Bb3, N.G4],
+      bass: [[N.Eb2, 3], null, null, [N.Bb2, 3], null, null],
+      lead: [[N.Bb4, 2], null, [N.Eb5, 1], [N.G5, 2], null, [N.F5, 1]],
+    },
+    // Bar 2: Bb/D
+    {
+      arp: [N.D3, N.Bb3, N.F4, N.D4, N.Bb3, N.F4],
+      bass: [[N.D3, 3], null, null, [N.Bb2, 3], null, null],
+      lead: [[N.F5, 3], null, null, [N.D5, 2], null, [N.Bb4, 1]],
+    },
+    // Bar 3: Cm
+    {
+      arp: [N.C3, N.G3, N.Eb4, N.C4, N.G3, N.Eb4],
+      bass: [[N.C3, 3], null, null, [N.G2, 3], null, null],
+      lead: [[N.C5, 2], null, [N.Eb5, 1], [N.G5, 2], null, [N.F5, 1]],
+    },
+    // Bar 4: Gm
+    {
+      arp: [N.G2, N.D3, N.Bb3, N.G3, N.D3, N.Bb3],
+      bass: [[N.G2, 3], null, null, [N.D3, 3], null, null],
+      lead: [[N.D5, 3], null, null, [N.Bb4, 2], null, [N.G4, 1]],
+    },
+    // Bar 5: Ab
+    {
+      arp: [N.Ab2, N.Eb3, N.C4, N.Ab3, N.Eb3, N.C4],
+      bass: [[N.Ab2, 3], null, null, [N.Eb3, 3], null, null],
+      lead: [[N.Ab4, 2], null, [N.C5, 1], [N.Eb5, 2], null, [N.F5, 1]],
+    },
+    // Bar 6: Eb/G
+    {
+      arp: [N.G2, N.Eb3, N.Bb3, N.G3, N.Eb3, N.Bb3],
+      bass: [[N.G2, 3], null, null, [N.Eb3, 3], null, null],
+      lead: [[N.G5, 3], null, null, [N.Eb5, 2], null, [N.Bb4, 1]],
+    },
+    // Bar 7: Fm7
+    {
+      arp: [N.F2, N.C3, N.Ab3, N.Eb4, N.C4, N.Ab3],
+      bass: [[N.F2, 3], null, null, [N.C3, 3], null, null],
+      lead: [[N.C5, 2], null, [N.D5, 1], [N.Eb5, 2], null, [N.C5, 1]],
+    },
+    // Bar 8: Bb7 (noble half cadence)
+    {
+      arp: [N.Bb2, N.F3, N.D4, N.Ab3, N.F3, N.D4],
+      bass: [[N.Bb2, 3], null, null, [N.F2, 3], null, null],
+      lead: [[N.D5, 3], null, null, [N.F5, 2], null, [N.Bb4, 1]],
+    },
+    // Bar 9: Cm (grand discovery climax)
+    {
+      arp: [N.C3, N.G3, N.Eb4, N.G4, N.Eb4, N.G3],
+      bass: [[N.C3, 3], null, null, [N.G2, 3], null, null],
+      lead: [[N.G5, 2], null, [N.Ab5, 1], [N.Bb5, 2], null, [N.G5, 1]],
+    },
+    // Bar 10: Ab
+    {
+      arp: [N.Ab2, N.Eb3, N.C4, N.Eb4, N.C4, N.Eb3],
+      bass: [[N.Ab2, 3], null, null, [N.Eb3, 3], null, null],
+      lead: [[N.Ab5, 2], null, [N.G5, 1], [N.F5, 2], null, [N.Eb5, 1]],
+    },
+    // Bar 11: Bb
+    {
+      arp: [N.Bb2, N.F3, N.D4, N.F4, N.D4, N.F3],
+      bass: [[N.Bb2, 3], null, null, [N.F2, 3], null, null],
+      lead: [[N.F5, 2], null, [N.G5, 1], [N.Ab5, 2], null, [N.F5, 1]],
+    },
+    // Bar 12: Eb
+    {
+      arp: [N.Eb3, N.Bb3, N.G4, N.Eb4, N.Bb3, N.G4],
+      bass: [[N.Eb2, 3], null, null, [N.Bb2, 3], null, null],
+      lead: [[N.G5, 3], null, null, [N.Eb5, 2], null, [N.Bb4, 1]],
+    },
+    // Bar 13: Ab (noble reflective cadence)
+    {
+      arp: [N.Ab2, N.Eb3, N.C4, N.Ab4, N.Eb4, N.C4],
+      bass: [[N.Ab2, 3], null, null, [N.Eb3, 3], null, null],
+      lead: [[N.C5, 2], null, [N.Eb5, 1], [N.Ab5, 2], null, [N.G5, 1]],
+    },
+    // Bar 14: Eb/G
+    {
+      arp: [N.G2, N.Eb3, N.Bb3, N.G4, N.Eb4, N.Bb3],
+      bass: [[N.G2, 3], null, null, [N.Eb3, 3], null, null],
+      lead: [[N.G5, 2], null, [N.F5, 1], [N.Eb5, 2], null, [N.C5, 1]],
+    },
+    // Bar 15: Fm7
+    {
+      arp: [N.F2, N.C3, N.Ab3, N.Eb4, N.C4, N.Ab3],
+      bass: [[N.F2, 3], null, null, [N.C3, 3], null, null],
+      lead: [[N.F5, 2], null, [N.Eb5, 1], [N.D5, 2], null, [N.C5, 1]],
+    },
+    // Bar 16: Bb7 -> majestic return to Eb
+    {
+      arp: [N.Bb2, N.F3, N.D4, N.Ab3, N.F3, N.Bb2],
+      bass: [[N.Bb2, 3], null, null, [N.F2, 3], null, null],
+      lead: [[N.D5, 3], null, null, [N.F5, 2], null, [N.Bb4, 1]],
+    },
+  ],
+  "strings",
+  0.032,
+);
+
 export const TRACKS: Record<AudioScene, TrackDef> = {
   sea: SEA_TRACK,
   harbor: HARBOR_TRACK,
   storm: STORM_TRACK,
+  endless: ENDLESS_TRACK,
 };
 
 let prefs: AudioPrefs = loadPrefs();
@@ -709,6 +819,55 @@ function playOrgan(audioCtx: AudioContext, dest: AudioNode, midi: number, t: num
   sub.stop(stopAt);
 }
 
+// Noble String & French-Horn Ensemble voice for Endless Sea finale
+function playStrings(audioCtx: AudioContext, dest: AudioNode, midi: number, t: number, dur: number, vol: number) {
+  const freq = midiToHz(midi);
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const horn = audioCtx.createOscillator();
+  osc1.type = "sawtooth";
+  osc2.type = "sawtooth";
+  horn.type = "triangle";
+  osc1.frequency.setValueAtTime(freq, t);
+  osc2.frequency.setValueAtTime(freq * 1.0035, t); // warm orchestral chorus shimmer
+  horn.frequency.setValueAtTime(freq * 0.5, t); // warm lower French-horn octave body
+
+  const g2 = audioCtx.createGain();
+  g2.gain.value = 0.72;
+  const gHorn = audioCtx.createGain();
+  gHorn.gain.value = 0.42;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(920, t);
+  filter.frequency.linearRampToValueAtTime(1950, t + Math.min(0.18, dur * 0.42));
+  filter.frequency.exponentialRampToValueAtTime(1100, t + dur);
+
+  const g = audioCtx.createGain();
+  const attack = Math.min(0.11, dur * 0.32);
+  const release = Math.min(0.16, dur * 0.32);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + attack);
+  g.gain.setValueAtTime(vol * 0.88, Math.max(t + attack, t + dur - release));
+  g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+  osc1.connect(filter);
+  osc2.connect(g2);
+  g2.connect(filter);
+  horn.connect(gHorn);
+  gHorn.connect(filter);
+  filter.connect(g);
+  g.connect(dest);
+
+  const stopAt = t + dur + 0.05;
+  osc1.start(t);
+  osc2.start(t);
+  horn.start(t);
+  osc1.stop(stopAt);
+  osc2.stop(stopAt);
+  horn.stop(stopAt);
+}
+
 // Brass / Ship Bell tone for fanfare & maritime signals
 function playBrass(audioCtx: AudioContext, dest: AudioNode, midi: number, t: number, dur: number, vol: number) {
   const freq = midiToHz(midi);
@@ -783,6 +942,8 @@ function schedulerTick() {
     if (step.lead) {
       if (track.leadVoice === "organ") {
         playOrgan(ctx, bgmBus, step.lead[0], t, s * step.lead[1] * 0.94, 0.21);
+      } else if (track.leadVoice === "strings") {
+        playStrings(ctx, bgmBus, step.lead[0], t, s * step.lead[1] * 0.98, 0.2);
       } else {
         playFlute(
           ctx,
