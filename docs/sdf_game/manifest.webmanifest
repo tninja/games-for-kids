@@ -1,0 +1,15 @@
+{
+  "name": "Grand Conservatory of Living Magic (SDF / SICPv2)",
+  "short_name": "SDF Conservatory",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b132b",
+  "theme_color": "#0b132b",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

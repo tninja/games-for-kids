@@ -1,0 +1,758 @@
+{
+  "1.1": {
+    "wing": "1",
+    "titleEn": "1.1 Architecture of Computation",
+    "titleZh": "1.1 计算架构（Parti 蓝图）",
+    "summaryEn": "Great castle architects start with a parti—a clean structural skeleton that separates core purpose from plumbing—so new wings can be added without collapsing the foundation.",
+    "summaryZh": "伟大的魔法建筑师动工前先确立 Parti（总体架构蓝图），把核心逻辑与基础设施清晰分离，让未来扩建不再牵一发而动全身。",
+    "takeawaysEn": ["Separate essential computation (served space) from plumbing (servant space).", "Design open interfaces early so requirements can evolve additively."],
+    "takeawaysZh": ["区分核心业务（主空间）与底层支撑设施（辅助空间）。", "尽早预留清晰接口，使系统能以“增量添加”而非推倒重写的方式演化。"],
+    "demo": "(define (make-pipeline . stages)\n  (lambda (x) (fold-left (lambda (val fn) (fn val)) x stages)))\n((make-pipeline (lambda (x) (+ x 2)) (lambda (x) (* x 3))) 4)",
+    "micro": {
+      "promptEn": "If we pass 4 through a parti pipeline of (+ 2) then (* 3), what emerges?",
+      "promptZh": "将 4 依次送入 (+ 2) 与 (* 3) 两个解耦管段，最终输出是什么？",
+      "choices": ["14", "18", "24"],
+      "answer": 1,
+      "explainEn": "4 + 2 = 6, then 6 * 3 = 18. Adding a third stage later requires zero edits to existing stages.",
+      "explainZh": "先算 4 + 2 = 6，再算 6 * 3 = 18；未来再插第三段也无需改动前两段。"
+    }
+  },
+  "1.2": {
+    "wing": "1",
+    "titleEn": "1.2 Smart Parts for Flexibility",
+    "titleZh": "1.2 智能部件以增强灵活性",
+    "summaryEn": "Standardized interfaces let modular magical parts snap together cleanly—like radio superheterodyne stages (Figure 1.1) where every module speaks a common intermediate frequency.",
+    "summaryZh": "标准化接口让魔法部件像超外差收音机（图 1.1）一样自由拼装：所有模块统一到同一中频契约，就能随意替换升级。",
+    "takeawaysEn": ["Fixed interfaces decouple component internals from callers.", "Smart parts carry metadata or self-description to cooperate safely."],
+    "takeawaysZh": ["统一接口解耦了部件内部实现与调用方。", "智能部件可携带自描述元数据，协作更安全。"],
+    "demo": "(define (snap-part tag fn) (attach-metadata! fn 'role tag))\n(define double (snap-part 'amplifier (lambda (x) (* 2 x))))\n(list (get-metadata double 'role) (double 7))",
+    "micro": {
+      "promptEn": "What metadata role does `double` advertise alongside its computed result?",
+      "promptZh": "`double` 部件对外宣告的角色元数据与计算结果分别是什么？",
+      "choices": ["(amplifier 14)", "(double 14)", "(amplifier 7)"],
+      "answer": 0,
+      "explainEn": "Metadata attaches 'amplifier to the procedure without altering how (double 7) computes 14.",
+      "explainZh": "元数据为过程挂接了 amplifier 标签，同时完全不影响 (double 7) 返回 14。"
+    }
+  },
+  "1.3": {
+    "wing": "1",
+    "titleEn": "1.3 Redundancy and Degeneracy",
+    "titleZh": "1.3 冗余与简并",
+    "summaryEn": "Redundancy repeats identical parts for backup; degeneracy combines *different* mechanisms that can solve the same problem—giving living systems far greater resilience.",
+    "summaryZh": "冗余是重复相同部件作为备份；简并则是用多种**不同机理**解决同一问题，就像魔法城堡同时具备猫头鹰信使与壁炉飞路网，抗风险能力远超单一备份。",
+    "takeawaysEn": ["Redundancy = identical backups; Degeneracy = distinct alternative methods.", "Combining multiple independent clues cross-checks errors (foreshadowing Ch 7 Propagation)."],
+    "takeawaysZh": ["冗余是同构复制，简并是异构互补。", "多条独立途径相互印证可及时发现矛盾（为第 7 章传播器埋下伏笔）。"],
+    "demo": "(define (solve-degenerate methods x)\n  (find (lambda (v) (not (eq? v #f))) (map (lambda (m) (m x)) methods)))\n(solve-degenerate (list (lambda (n) (if (> n 10) 'fast #f)) (lambda (n) (* n n))) 5)",
+    "micro": {
+      "promptEn": "When the first method returns #f for input 5, what does our degenerate solver produce?",
+      "promptZh": "当第一种方法对输入 5 返回 #f 时，简并求解器会输出什么？",
+      "choices": ["#f", "fast", "25"],
+      "answer": 2,
+      "explainEn": "Because an independent fallback method exists, the system still computes 25 gracefully.",
+      "explainZh": "由于存在异构备选方法，系统依然顺利算出 25。"
+    }
+  },
+  "1.4": {
+    "wing": "1",
+    "titleEn": "1.4 Exploratory Behavior",
+    "titleZh": "1.4 探索行为（生成与测试）",
+    "summaryEn": "Nature solves hard puzzles through exploratory generate-and-test (Figure 1.2): propose candidates boldly, filter out failures, and keep what satisfies constraints.",
+    "summaryZh": "自然界常用“生成与测试”（图 1.2）应对未知难题：大胆生成候选方案，用约束筛除失败项，保留满足条件的解。",
+    "takeawaysEn": ["Separate candidate generation from acceptance testing.", "Backtracking search turns local choices into global solutions (foreshadowing Ch 5 amb)."],
+    "takeawaysZh": ["把候选生成器与条件验证器拆分开来。", "回溯搜索能把局部选择组合为全局解（预告第 5 章 amb）。"],
+    "demo": "(filter (lambda (n) (and (even? n) (= (remainder n 3) 0))) (iota 15 1))",
+    "micro": {
+      "promptEn": "Which numbers from 1 to 15 survive both `even?` and divisible-by-3 tests?",
+      "promptZh": "1 到 15 中同时通过偶数与 3 的倍数测试的数字是哪组？",
+      "choices": ["(6 12)", "(3 6 9 12 15)", "(2 4 6 8 10 12 14)"],
+      "answer": 0,
+      "explainEn": "Only 6 and 12 satisfy both constraints.",
+      "explainZh": "只有 6 和 12 同时满足两个约束。"
+    }
+  },
+  "1.5": {
+    "wing": "1",
+    "titleEn": "1.5 The Cost of Flexibility",
+    "titleZh": "1.5 灵活性的成本",
+    "summaryEn": "Flexibility trades raw CPU cycles for adaptability. Split your castle into a small 'must-be-fast' engine and an outer 'must-be-smart' layer instead of optimizing prematurely.",
+    "summaryZh": "灵活性常以一定计算开销换取可演化性。明智的做法是把“必须极快”的核心与“必须够聪明”的外层分离，切忌过早优化。",
+    "takeawaysEn": ["Measure before optimizing; premature optimization freezes design prematurely.", "Keep hot paths lean while making orchestration layers maximally flexible."],
+    "takeawaysZh": ["先测量再优化，过早优化会把架构锁死。", "热路径追求简洁高效，编排层保留充分灵活性。"],
+    "demo": "(define (memoize-1 fn)\n  (let ((cache (make-equal-hash-table)))\n    (lambda (x)\n      (let ((hit (hash-table/get cache x #f)))\n        (if hit hit (let ((v (fn x))) (hash-table/put! cache x v) v))))))\n(define f (memoize-1 (lambda (n) (* n n))))\n(list (f 9) (f 9))",
+    "micro": {
+      "promptEn": "What does caching (memoization) let a flexible system keep while recovering speed?",
+      "promptZh": "记忆化缓存让灵活系统在恢复速度的同时保留了什么？",
+      "choices": ["Clean modular code", "Hardcoded globals", "Fixed array sizes"],
+      "answer": 0,
+      "explainEn": "Wrapping a clean procedure with memoization speeds up repeated calls without tangling its logic.",
+      "explainZh": "用缓存包装干净的过程，可在不破坏模块化代码的前提下提速。"
+    }
+  },
+  "2.1": {
+    "wing": "2",
+    "titleEn": "2.1 Combinators",
+    "titleZh": "2.1 组合子（Combinators）",
+    "summaryEn": "Combinators wire procedures into new procedures that obey the same interface—including advertising their arity—creating closed, mix-and-match spell algebras (Figures 2.1–2.7).",
+    "summaryZh": "组合子把过程按统一接口（含参数个数 arity 元数据）拼接成新过程，构成封闭、可自由混搭的咒语代数（图 2.1–2.7）。",
+    "takeawaysEn": ["Closure property: combining valid parts yields another valid part.", "Arity metadata lets combinators like spread-combine split arguments automatically."],
+    "takeawaysZh": ["封闭性：合法部件经组合后仍是同类合法部件。", "Arity 元数据让 spread-combine 能自动切分参数。"],
+    "demo": "((spread-combine list\n                 (lambda (x y) (+ x y))\n                 (lambda (z) (* z z)))\n 2 3 5)",
+    "micro": {
+      "promptEn": "In `spread-combine`, f takes 2 args and g takes 1 arg. What does passing (2 3 5) return?",
+      "promptZh": "`spread-combine` 中 f 收 2 个参数、g 收 1 个参数，传入 (2 3 5) 返回什么？",
+      "choices": ["(5 25)", "(6 25)", "(5 15)"],
+      "answer": 0,
+      "explainEn": "f receives (2 3) -> 5; g receives (5) -> 25; h = list combines them into (5 25).",
+      "explainZh": "f 处理 (2 3) 得 5，g 处理 (5) 得 25，list 汇合为 (5 25)。"
+    }
+  },
+  "2.2": {
+    "wing": "2",
+    "titleEn": "2.2 Regular Expressions",
+    "titleZh": "2.2 正则表达式组合子语言",
+    "summaryEn": "Raw regex syntax is cryptic and error-prone. By building a Scheme combinator DSL (r:seq, r:alt, r:repeat, r:quote), we get composable, bug-resistant pattern spells that translate to standard regex.",
+    "summaryZh": "传统正则语法晦涩且易踩引号坑。用 Scheme 组合子 DSL（r:seq、r:alt、r:repeat、r:quote）构造模式，可读、可组合且自动转义，再翻译为标准正则执行。",
+    "takeawaysEn": ["Wrap messy external notation inside a clean host-language combinator DSL.", "Quoting and grouping are handled automatically by constructors."],
+    "takeawaysZh": ["把晦涩外部语法封装在宿主语言的组合子 DSL 中。", "转义与分组交由构造器自动处理，避免人为失误。"],
+    "demo": "(define owl-code (r:seq (r:bol) (r:quote \"OWL-\") (r:repeat 3 3 (r:char-from \"0-9\")) (r:eol)))\n(list (regexp-search owl-code \"OWL-402\") (regexp-search owl-code \"OWL-42\"))",
+    "micro": {
+      "promptEn": "Does `owl-code` (requiring exactly 3 digits after OWL-) match \"OWL-402\" and \"OWL-42\"?",
+      "promptZh": "要求 OWL- 后恰有 3 位数字的 `owl-code`，匹配 \"OWL-402\" 与 \"OWL-42\" 的结果是？",
+      "choices": ["(#t #t)", "(#t #f)", "(#f #f)"],
+      "answer": 1,
+      "explainEn": "OWL-402 has 3 digits (#t), while OWL-42 has only 2 (#f).",
+      "explainZh": "OWL-402 恰有 3 位数字（#t），OWL-42 只有 2 位（#f）。"
+    }
+  },
+  "2.3": {
+    "wing": "2",
+    "titleEn": "2.3 Wrappers",
+    "titleZh": "2.3 包装器（特化与单位适配器）",
+    "summaryEn": "Instead of rewriting a trusted physics spell for new units, wrap it! Specialization wrappers adapt inputs and outputs declaratively via invertible unit-conversion objects.",
+    "summaryZh": "不必为新单位重写久经考验的核心公式！用包装器与可逆单位换算对象在边界处做声明式适配，核心算法纹丝不动。",
+    "takeawaysEn": ["Wrappers repurpose existing procedures without editing their internals.", "Composable, invertible unit converters avoid tangled arithmetic glue."],
+    "takeawaysZh": ["包装器在不改动原过程内部代码的前提下实现复用。", "可组合、可求逆的单位转换器消除了杂乱的胶水代码。"],
+    "demo": "(define f->c (make-unit-conversion (lambda (f) (* (- f 32) (/ 5 9))) (lambda (c) (+ (* c (/ 9 5)) 32))))\n(define c->k (make-unit-conversion (lambda (c) (+ c 273.15)) (lambda (k) (- k 273.15))))\n(define f->k (unit:compose f->c c->k))\n(round ((unit-forward f->k) 32))",
+    "micro": {
+      "promptEn": "Composing Fahrenheit->Celsius with Celsius->Kelvin converts 32 F to roughly what Kelvin value?",
+      "promptZh": "把华氏→摄氏与摄氏→开尔文组合后，32°F 约等于多少开尔文？",
+      "choices": ["0", "273", "305"],
+      "answer": 1,
+      "explainEn": "32 F -> 0 C -> 273.15 K, which rounds to 273.",
+      "explainZh": "32°F 先转 0°C，再转 273.15 K，四舍五入为 273。"
+    }
+  },
+  "2.4": {
+    "wing": "2",
+    "titleEn": "2.4 Abstracting a Domain",
+    "titleZh": "2.4 领域抽象（以棋盘游戏为例）",
+    "summaryEn": "Factor out the domain rules (board geometry, piece moves, path steps) from the game engine so switching from checkers to chess becomes adding new rule modules rather than rewriting search.",
+    "summaryZh": "把领域规则（棋盘几何、走子规则、路径生成）从引擎中抽离出来：从西洋跳棋切换到国际象棋时，只需新增规则部件而无需重写搜索框架。",
+    "takeawaysEn": ["Separate domain-independent rule orchestration from domain-specific moves.", "Use aggregate/evolution pipelines so rules compose cleanly."],
+    "takeawaysZh": ["分离领域无关的引擎与领域特定的走子规则。", "通过状态演化流水线让规则组合清晰可控。"],
+    "demo": "(define (step-coords pos deltas)\n  (map (lambda (d) (list (+ (car pos) (car d)) (+ (cadr pos) (cadr d)))) deltas))\n(step-coords '(3 3) '((1 0) (-1 0) (0 1) (0 -1)))",
+    "micro": {
+      "promptEn": "How many orthogonal neighbor squares are produced from (3 3) using the 4 unit deltas?",
+      "promptZh": "从坐标 (3 3) 应用 4 个正交单位位移，会生成几个相邻格？",
+      "choices": ["2", "4", "8"],
+      "answer": 1,
+      "explainEn": "Mapping the 4 direction deltas yields 4 neighbor coordinates: (4 3), (2 3), (3 4), (3 2).",
+      "explainZh": "4 个方向向量映射出 4 个相邻格坐标。"
+    }
+  },
+  "2.5": {
+    "wing": "2",
+    "titleEn": "2.5 Summary: Combinator Power & Limits",
+    "titleZh": "2.5 总结：组合子与 DSL 的边界",
+    "summaryEn": "Combinators, DSLs, and wrappers deliver remarkable reuse—as long as components share a uniform interface. When operations must grow across open-ended data types, we need Chapter 3's generic dispatch.",
+    "summaryZh": "组合子、DSL 与包装器在统一接口下威力惊人；但当运算需要面向开放式新数据类型持续扩展时，就该请出第 3 章的泛型分发机制了。",
+    "takeawaysEn": ["Combinators shine when inputs/outputs share a stable shape.", "Next step: additive multi-type operations via generic procedures."],
+    "takeawaysZh": ["当部件形状统一时，组合子最优雅。", "下一步：通过泛型过程实现跨新类型的加性扩展。"],
+    "demo": "((compose (lambda (x) (* x 10)) (lambda (a b) (+ a b))) 3 4)",
+    "micro": {
+      "promptEn": "What is the main limitation that motivates moving from Ch 2 combinators to Ch 3 generic dispatch?",
+      "promptZh": "促使我们从第 2 章组合子迈向第 3 章泛型分发的核心动因是什么？",
+      "choices": ["Combinators cannot take numbers", "Adding new data types across many operations", "Scheme lacks recursion"],
+      "answer": 1,
+      "explainEn": "Generic dispatch lets us add handlers for new data types additively without editing old code.",
+      "explainZh": "泛型分发让我们能以增量方式为新数据类型添加运算处理器。"
+    }
+  },
+  "3.1": {
+    "wing": "3",
+    "titleEn": "3.1 Combining Arithmetics",
+    "titleZh": "3.1 组合算术",
+    "summaryEn": "By packaging operations (+, *, sin, etc.) into first-class arithmetic objects, the same physics or ODE solver works seamlessly on numbers, symbolic expressions, or functions!",
+    "summaryZh": "把 +、*、sin 等运算打包为一等“算术对象”，同一套物理积分器就能无缝运行在数字、符号表达式乃至函数之上！",
+    "takeawaysEn": ["Parameterize algorithms by an arithmetic package rather than hardcoding + and *.", "Combinator-style arithmetic extensions expose awkward ordering dependencies."],
+    "takeawaysZh": ["让算法依赖算术包接口，而非写死数字加法和乘法。", "纯组合子式算术扩展在多层叠加时会暴露顺序依赖问题。"],
+    "demo": "(define sym+ (arithmetic-operation symbolic-arithmetic '+))\n(define num+ (arithmetic-operation numeric-arithmetic '+))\n(list (num+ 3 4) (sym+ 'x 4))",
+    "micro": {
+      "promptEn": "What does applying `num+` to (3 4) and `sym+` to ('x 4) return?",
+      "promptZh": "分别对 (3 4) 用 `num+`、对 ('x 4) 用 `sym+` 会返回什么？",
+      "choices": ["(7 (+ x 4))", "(7 7)", "((+ 3 4) (+ x 4))"],
+      "answer": 0,
+      "explainEn": "Numeric arithmetic computes 7; symbolic arithmetic constructs the symbolic tree (+ x 4).",
+      "explainZh": "数字算术算出 7，符号算术构造表达式树 (+ x 4)。"
+    }
+  },
+  "3.2": {
+    "wing": "3",
+    "titleEn": "3.2 Extensible Generic Procedures",
+    "titleZh": "3.2 可扩展泛型过程",
+    "summaryEn": "Generic procedures dispatch dynamically based on predicates of *all* arguments. New behaviors are registered additively with `define-generic-procedure-handler`—no existing code needs modification.",
+    "summaryZh": "泛型过程依据**所有参数**的谓词动态分发；新能力通过 `define-generic-procedure-handler` 增量注册，无需改动旧代码。",
+    "takeawaysEn": ["Multiple dispatch inspects every argument's predicate, not just a single receiver object.", "Handlers can be added later by separate modules (open for extension)."],
+    "takeawaysZh": ["多路分发同时检查所有参数的谓词，比单接收者对象更灵活。", "独立模块可在后续随时增量注册处理器。"],
+    "demo": "(define g+ (simple-generic-procedure 'g+ 2 (lambda (a b) (list '+ a b))))\n(define-generic-procedure-handler g+ (list number? number?) +)\n(define-generic-procedure-handler g+ (list string? string?) string-append)\n(list (g+ 2 5) (g+ \"lum\" \"os\") (g+ 'x 1))",
+    "micro": {
+      "promptEn": "When we call `(g+ 'x 1)`, no specific handler matches (symbol? number?). What happens?",
+      "promptZh": "调用 `(g+ 'x 1)` 时没有专属处理器匹配 (symbol? number?)，会发生什么？",
+      "choices": ["It falls back to the default handler: (+ x 1)", "It returns 1", "It crashes with division by zero"],
+      "answer": 0,
+      "explainEn": "The generic procedure falls back to its default handler, returning (+ x 1).",
+      "explainZh": "泛型过程会回退到默认处理器，返回符号表达式 (+ x 1)。"
+    }
+  },
+  "3.3": {
+    "wing": "3",
+    "titleEn": "3.3 Automatic Differentiation",
+    "titleZh": "3.3 示例：自动微分（对偶数）",
+    "summaryEn": "Extending arithmetic to dual numbers (value + infinitesimal tangent) computes exact derivatives of arbitrary programs automatically—no numerical round-off error and no giant symbolic blowup!",
+    "summaryZh": "把算术扩展到对偶数（数值 + 无穷小导数分量），就能自动精确求导——既无有限差分舍入误差，也不会出现符号表达式爆炸！",
+    "takeawaysEn": ["Dual numbers propagate both value and derivative via chain/product rules.", "Generic arithmetic lets existing formulas become differentiable automatically."],
+    "takeawaysZh": ["对偶数沿链式法则与乘法法则同步传播数值与导数。", "泛型算术让既有公式天然获得自动求导能力。"],
+    "demo": "(define f (lambda (x) (d+ (d* x (d* x x)) (d* 2 x))))\n((deriv f) 3)",
+    "micro": {
+      "promptEn": "For f(x) = x^3 + 2x, f'(x) = 3x^2 + 2. What does `((deriv f) 3)` return?",
+      "promptZh": "对于 f(x) = x³ + 2x，导数 f'(x) = 3x² + 2，那么 `((deriv f) 3)` 返回多少？",
+      "choices": ["27", "29", "33"],
+      "answer": 1,
+      "explainEn": "3*(3^2) + 2 = 27 + 2 = 29, computed exactly via dual numbers.",
+      "explainZh": "3×9 + 2 = 29，由对偶数一步精确算出。"
+    }
+  },
+  "3.4": {
+    "wing": "3",
+    "titleEn": "3.4 Efficient Generic Procedures (Tries & Caching)",
+    "titleZh": "3.4 高效泛型分发（前缀树与缓存）",
+    "summaryEn": "Linearly scanning rules on every call is slow. Organizing predicates into a dispatch trie (Figure 3.1) and memoizing argument-tag combinations makes extensible dispatch blazingly fast.",
+    "summaryZh": "每次调用都线性扫描规则会很慢。用前缀树（Trie，图 3.1）组织谓词路径并结合参数标签缓存，就能兼得高度可扩展性与高速分发。",
+    "takeawaysEn": ["Dispatch tries share predicate checks across rules (Figure 3.1).", "Caching tag tuples turns repeated dispatch into O(1) lookup."],
+    "takeawaysZh": ["分发前缀树在规则之间复用谓词判断（图 3.1）。", "缓存参数类型标签元组后，重复调用趋近 O(1) 查找。"],
+    "demo": "(define tr (make-trie))\n(trie-set! tr '(number number) 'add-nums)\n(trie-set! tr '(number vector) 'scale-vec)\n(list (trie-get tr '(number vector)) (trie-get tr '(string string)))",
+    "micro": {
+      "promptEn": "What does `(trie-get tr '(number vector))` return after registering the two paths?",
+      "promptZh": "注册两条路径后，`(trie-get tr '(number vector))` 返回什么？",
+      "choices": ["add-nums", "scale-vec", "#f"],
+      "answer": 1,
+      "explainEn": "Following 'number -> 'vector in the trie finds 'scale-vec directly.",
+      "explainZh": "沿前缀树路径 number -> vector 立即命中 scale-vec。"
+    }
+  },
+  "3.5": {
+    "wing": "3",
+    "titleEn": "3.5 Efficient User-Defined Types (Predicates as Types)",
+    "titleZh": "3.5 高效用户自定义类型（谓词即类型）",
+    "summaryEn": "In SDF, types are predicates arranged in a subtype lattice (`predicate<=`). This powers a modular adventure game where people, wizards, trolls, and magic items gain behaviors additively.",
+    "summaryZh": "在 SDF 中，谓词本身就是类型，并按子类型偏序（`predicate<=`）组织。书中的冒险游戏借此让巫师、巨怪与魔法道具随时增量添加新行为。",
+    "takeawaysEn": ["Predicates act as open dispatch keys without rigid single-inheritance hierarchies.", "Subtype edges (`set-predicate<=!`) let general handlers serve specialized entities."],
+    "takeawaysZh": ["谓词作为开放分发键，摆脱僵化的单继承树。", "子类型关系让通用处理器自动服务更具体的实体。"],
+    "demo": "(define entity? (register-predicate! pair? 'entity))\n(define wizard? (register-predicate! (lambda (x) (and (pair? x) (eq? (car x) 'wizard))) 'wizard))\n(set-predicate<=! wizard? entity?)\n(list (predicate<= wizard? entity?) (predicate<= entity? wizard?))",
+    "micro": {
+      "promptEn": "After `(set-predicate<=! wizard? entity?)`, is `wizard?` a subtype of `entity?` and vice versa?",
+      "promptZh": "声明 `(set-predicate<=! wizard? entity?)` 后，两个 `predicate<=` 查询结果是？",
+      "choices": ["(#t #f)", "(#t #t)", "(#f #t)"],
+      "answer": 0,
+      "explainEn": "Every wizard is an entity (#t), but not every entity is a wizard (#f).",
+      "explainZh": "所有巫师都是实体（#t），但反之不成立（#f）。"
+    }
+  },
+  "3.6": {
+    "wing": "3",
+    "titleEn": "3.6 Summary: Discipline with Generic Power",
+    "titleZh": "3.6 总结：泛型能力的威力与克制",
+    "summaryEn": "Dynamic generic dispatch is potent—and potentially hazardous if conflicting handlers collide silently. Clear predicate hierarchies and contracts keep extensible systems trustworthy.",
+    "summaryZh": "动态泛型分发威力强大，但若无清晰的谓词层次与契约约束也可能引发冲突。掌握它的边界，才能安全驾驭灵活系统。",
+    "takeawaysEn": ["Keep handlers orthogonal or explicitly ordered by predicate specificity.", "Next up: pattern-directed rules in Chapter 4."],
+    "takeawaysZh": ["保持处理器正交或按谓词特化程度清晰排序。", "下一站：第 4 章以模式驱动的规则系统。"],
+    "demo": "(let ((g (simple-generic-procedure 'greet 1 (lambda (x) (list 'hello x)))))\n  (define-generic-procedure-handler g (list number?) (lambda (n) (+ n 100)))\n  (list (g 7) (g 'owl)))",
+    "micro": {
+      "promptEn": "What is the main risk of unrestricted global handler registration on generic procedures?",
+      "promptZh": "对泛型过程无约束地全局注册处理器最主要的风险是什么？",
+      "choices": ["Order-dependent handler collisions", "Numbers become strings", "Parentheses stop working"],
+      "answer": 0,
+      "explainEn": "Overlapping predicates without specificity rules can produce surprising order-dependent dispatch.",
+      "explainZh": "若谓词区间重叠且缺乏特化优先级，就可能出现依赖加载顺序的冲突。"
+    }
+  },
+  "4.1": {
+    "wing": "4",
+    "titleEn": "4.1 Patterns",
+    "titleZh": "4.1 模式（Patterns）",
+    "summaryEn": "Patterns describe the *shape* of structured data declaratively—using element variables `(? x)` and segment variables `(?? s)`—so rules read like algebraic laws.",
+    "summaryZh": "模式用声明式语法刻画数据形状——元素变量 `(? x)` 匹配单个子项，段变量 `(?? s)` 匹配任意长度片段——让程序读起来像代数定律。",
+    "takeawaysEn": ["Patterns separate *what* structure to recognize from *how* to traverse it.", "Repeated pattern variables enforce structural equality automatically."],
+    "takeawaysZh": ["模式把“识别何种结构”与“如何遍历”分离开来。", "同名模式变量会自动约束多处匹配必须相等。"],
+    "demo": "(list (match '(+ (? x) (? x)) '(+ 5 5))\n      (match '(+ (? x) (? x)) '(+ 5 6)))",
+    "micro": {
+      "promptEn": "Why does matching `'(+ (? x) (? x))` against `'(+ 5 6)` return `#f`?",
+      "promptZh": "为什么模式 `'(+ (? x) (? x))` 匹配 `'(+ 5 6)` 会返回 `#f`？",
+      "choices": ["x is already bound to 5, which != 6", "+ cannot match numbers", "Lists need 3 items"],
+      "answer": 0,
+      "explainEn": "Once (? x) binds to 5, the second (? x) must also equal 5.",
+      "explainZh": "第一个 (? x) 绑定为 5 后，第二个 (? x) 必须也等于 5 才能匹配成功。"
+    }
+  },
+  "4.2": {
+    "wing": "4",
+    "titleEn": "4.2 Term Rewriting",
+    "titleZh": "4.2 项重写与段变量代数化简",
+    "summaryEn": "Term rewriting pairs patterns with replacement templates and iterates to a fixed point—turning algebraic simplification into a clean, extensible table of rules.",
+    "summaryZh": "项重写把“模式 → 替换模板”组织为规则集并迭代至不动点，让代数化简变成可增量扩充的声明式规则表。",
+    "takeawaysEn": ["Segment variables (?? a) match 0 or more adjacent operands in associative sums/products.", "Rule systems stay additive: add a new algebraic law without editing old ones."],
+    "takeawaysZh": ["段变量 (?? a) 可在结合律求和/乘积中匹配零或多个相邻项。", "规则表天然支持加性扩展：新增一条代数定律无需改写旧规则。"],
+    "demo": "(define simp\n  (rule-simplifier\n    (list (cons '(+ (? x) 0) (lambda (d) (match:dict-lookup 'x d)))\n          (cons '(* (? x) 1) (lambda (d) (match:dict-lookup 'x d)))\n          (cons '(* (? x) 0) (lambda (d) 0)))))\n(simp '(+ (* (+ a 0) 1) 0))",
+    "micro": {
+      "promptEn": "After `simp` simplifies bottom-up until no rule applies, what does `'(+ (* (+ a 0) 1) 0)` become?",
+      "promptZh": "经 `simp` 自底向上反复化简至不动点后，`'(+ (* (+ a 0) 1) 0)` 会变成什么？",
+      "choices": ["a", "(+ a 0)", "0"],
+      "answer": 0,
+      "explainEn": "(+ a 0) -> a, (* a 1) -> a, (+ a 0) -> a.",
+      "explainZh": "依次化简：(+ a 0)→a，(* a 1)→a，(+ a 0)→a。"
+    }
+  },
+  "4.3": {
+    "wing": "4",
+    "titleEn": "4.3 Design of the Matcher",
+    "titleZh": "4.3 匹配器设计（续延与回溯）",
+    "summaryEn": "Under the hood, a pattern compiles into a matcher combinator taking `(data dict succeed)`. Segment variables try length 0, 1, 2... and backtrack whenever the rest of the pattern fails!",
+    "summaryZh": "底层匹配器把模式编译为接收 `(data dict succeed)` 的组合子。遇到段变量时按长度 0、1、2… 依次尝试，后续失败则自动回溯！",
+    "takeawaysEn": ["Passing a `succeed` continuation makes backtracking natural and composable.", "Match-variable restrictions like `(? n number?)` filter bindings inline."],
+    "takeawaysZh": ["传入 `succeed` 续延让回溯逻辑自然且可组合。", "变量约束（如 `(? n number?)`）可在匹配瞬间过滤类型。"],
+    "demo": "(match '((?? before) (? target) (? target) (?? after))\n       '(a b c c d))",
+    "micro": {
+      "promptEn": "When matching two adjacent identical runes `(? target) (? target)` inside `(a b c c d)`, what is `target`?",
+      "promptZh": "在 `(a b c c d)` 中匹配相邻重复符文 `(? target) (? target)` 时，`target` 绑定为何值？",
+      "choices": ["a", "b", "c"],
+      "answer": 2,
+      "explainEn": "Backtracking slides `before` to (a b) so both `(? target)` occurrences match `c`.",
+      "explainZh": "回溯把 before 滑动到 (a b)，使两个 (? target) 同时匹配到 c。"
+    }
+  },
+  "4.4": {
+    "wing": "4",
+    "titleEn": "4.4 Unification Match",
+    "titleZh": "4.4 合一匹配（双向绑定与类型推导）",
+    "summaryEn": "Unlike one-way matching, unification lets *both* terms contain variables and finds a most general substitution making them equal—powering logic engines and Hindley-Milner type inference.",
+    "summaryZh": "不同于单向匹配，合一（Unification）允许**两端**都含变量，并求出使两端相等的最一般代换，是逻辑推理与类型推导的核心引擎。",
+    "takeawaysEn": ["Unification is symmetric: variables on either side can bind to structures on the other.", "The occurs-check prevents infinite circular bindings like ?x = (f ?x)."],
+    "takeawaysZh": ["合一具有对称性：任意一侧的变量都能绑定到另一侧的结构。", "出现检查（occurs-check）可拦截 ?x = (f ?x) 这类无穷循环绑定。"],
+    "demo": "(let ((s (unify '(arrow (? a) (list (? b))) '(arrow int (? c)))))\n  (unify:substitute '(pair (? a) (? c)) s))",
+    "micro": {
+      "promptEn": "Unifying `(arrow (? a) (list (? b)))` with `(arrow int (? c))` substitutes `(pair (? a) (? c))` to what?",
+      "promptZh": "合一 `(arrow (? a) (list (? b)))` 与 `(arrow int (? c))` 后，`(pair (? a) (? c))` 替换结果是？",
+      "choices": ["(pair int (list (? b)))", "(pair int (? c))", "#f"],
+      "answer": 0,
+      "explainEn": "(? a) binds to int and (? c) binds to (list (? b)).",
+      "explainZh": "(? a) 绑定为 int，(? c) 绑定为 (list (? b))。"
+    }
+  },
+  "4.5": {
+    "wing": "4",
+    "titleEn": "4.5 Pattern Matching on Graphs",
+    "titleZh": "4.5 图上的模式匹配",
+    "summaryEn": "Trees are just acyclic graphs. By generalizing matchers to traverse labeled graph edges lazily, the same pattern mindset can match board paths, knight jumps, and cyclic networks!",
+    "summaryZh": "树只是无环图。将匹配器推广到惰性遍历带标签图边，同样的模式思维就能优雅匹配棋盘路径、骑士走法与带环网络！",
+    "takeawaysEn": ["Represent graphs via neighbor-edge selectors so infinite/lazy graphs work cleanly.", "Graph matching unifies tree patterns and spatial board-move search."],
+    "takeawaysZh": ["用邻接边选择器表达图，可自然支持惰性或大规模图。", "图匹配统一了树结构匹配与棋盘空间路径搜索。"],
+    "demo": "(define graph '((hall (east . lab) (north . tower))\n                (lab (west . hall) (north . vault))\n                (tower (south . hall))\n                (vault (south . lab))))\n(define (step-edge node dir)\n  (let ((edges (cdr (assq node graph))))\n    (let ((hit (assq dir edges))) (if hit (cdr hit) #f))))\n(step-edge (step-edge 'hall 'east) 'north)",
+    "micro": {
+      "promptEn": "Starting at `hall`, following edge `east` then `north` reaches which castle room?",
+      "promptZh": "从 `hall` 出发，先走 `east` 再走 `north` 会到达哪间城堡密室？",
+      "choices": ["tower", "vault", "lab"],
+      "answer": 1,
+      "explainEn": "hall --east--> lab --north--> vault.",
+      "explainZh": "hall 经 east 到 lab，再经 north 抵达 vault。"
+    }
+  },
+  "4.6": {
+    "wing": "4",
+    "titleEn": "4.6 Summary: Additive Rule Systems",
+    "titleZh": "4.6 总结：以模式实现可加性",
+    "summaryEn": "Pattern matching, term rewriting, and unification let you add new domain laws declaratively. Next, Chapter 5 unlocks the ultimate lever of flexibility: making the *evaluator itself* extensible.",
+    "summaryZh": "模式匹配、项重写与合一让系统可通过声明式规则增量成长。下一章第 5 章将解锁终极杠杆：让**求值器本身**也变得可扩展。",
+    "takeawaysEn": ["Declarative patterns keep complex structural logic readable and extensible.", "Next: extensible evaluators, non-strictness, amb, and continuations."],
+    "takeawaysZh": ["声明式模式让复杂结构变换既清晰又易扩展。", "下一站：可扩展求值器、非严格参数、amb 与延续。"],
+    "demo": "(match '(spell (? name) (?? args)) '(spell lumos bright warm))",
+    "micro": {
+      "promptEn": "In `(match '(spell (? name) (?? args)) '(spell lumos bright warm))`, what is `args` bound to?",
+      "promptZh": "该匹配中段变量 `args` 绑定的值是什么？",
+      "choices": ["(bright warm)", "bright", "(lumos bright warm)"],
+      "answer": 0,
+      "explainEn": "`(? name)` binds `lumos` and segment `(?? args)` captures the remaining list `(bright warm)`.",
+      "explainZh": "`(? name)` 绑定 `lumos`，段变量 `(?? args)` 捕获剩余列表 `(bright warm)`。"
+    }
+  },
+  "5.1": {
+    "wing": "5",
+    "titleEn": "5.1 Generic eval/apply Interpreter",
+    "titleZh": "5.1 通用 eval/apply 解释器",
+    "summaryEn": "Make `eval` and `apply` generic procedures! Now adding a new special form (`let`, `infix`, custom quotes) or new callable data type requires zero edits to the core interpreter.",
+    "summaryZh": "把 `eval` 与 `apply` 本身做成泛型过程！从此新增特殊形式（如 `let`、中缀写法）或新型可调用对象，只需注册新处理器而无需改动解释器内核。",
+    "takeawaysEn": ["An extensible evaluator turns language design into additive library extension.", "Dispatching `eval` on expression syntax and `apply` on operator type unlocks new paradigms."],
+    "takeawaysZh": ["可扩展求值器让语言设计变成增量库扩展。", "按语法分发 eval、按算子类型分发 apply 可解锁全新范式。"],
+    "demo": "(define base-env (make-mini-env (list (cons '+ +) (cons '* *) (cons 'x 6)) '()))\n(mini-eval '((lambda (y) (+ (* x y) 1)) 4) base-env)",
+    "micro": {
+      "promptEn": "With `x = 6` in `base-env`, what does `mini-eval` return for `((lambda (y) (+ (* x y) 1)) 4)`?",
+      "promptZh": "当 `base-env` 中 `x = 6` 时，`mini-eval` 对该表达式求值结果是？",
+      "choices": ["24", "25", "11"],
+      "answer": 1,
+      "explainEn": "6 * 4 + 1 = 25.",
+      "explainZh": "6 × 4 + 1 = 25。"
+    }
+  },
+  "5.2": {
+    "wing": "5",
+    "titleEn": "5.2 Procedures with Non-Strict Arguments",
+    "titleZh": "5.2 含非严格参数（惰性/按需）的过程",
+    "summaryEn": "By annotating formal parameters as `(x lazy)` or `(x lazy-memo)`, we delay argument evaluation cleanly—enabling infinite streams and recursive differential-equation streams without stalling!",
+    "summaryZh": "为形参标注 `(x lazy)` 或 `(x lazy-memo)` 即可按需推迟参数求值，从而优雅构建无穷流与自指微分方程流而不会陷入死循环！",
+    "takeawaysEn": ["Strict call-by-value evaluates arguments eagerly; lazy thunks wait until forced.", "Memoized thunks (`delay`/`force`) compute at most once."],
+    "takeawaysZh": ["严格求值会立刻计算实参，惰性 thunk 则推迟到真正需要时。", "记忆化 thunk（delay/force）最多只求值一次。"],
+    "demo": "(define (integers-from n) (cons-stream n (integers-from (+ n 1))))\n(define nats (integers-from 1))\n(list (stream-car nats) (stream-car (stream-cdr nats)) (stream-car (stream-cdr (stream-cdr nats))))",
+    "micro": {
+      "promptEn": "Why does `(integers-from 1)` terminate immediately even though it represents all positive integers?",
+      "promptZh": "为什么代表全体正整数的 `(integers-from 1)` 能瞬间返回而不卡死？",
+      "choices": ["cons-stream delays the recursive tail", "It stops at 3", "It mutates 1"],
+      "answer": 0,
+      "explainEn": "`cons-stream` wraps the tail in a `delay` thunk, evaluating elements only when `stream-cdr` forces them.",
+      "explainZh": "`cons-stream` 用 `delay` 推迟尾部求值，只有在 `stream-cdr` 强制展开时才按需计算。"
+    }
+  },
+  "5.3": {
+    "wing": "5",
+    "titleEn": "5.3 Compiling to Execution Procedures",
+    "titleZh": "5.3 编译为执行过程（分离分析与求值）",
+    "summaryEn": "An interpreter re-parses syntax inside every loop iteration. Separating syntactic analysis once into lightweight execution procedures `(lambda (env) ...)` dramatically speeds up execution.",
+    "summaryZh": "朴素解释器每次循环都要重新解析语法。将语法分析一次性编译为轻量执行过程 `(lambda (env) ...)`，即可大幅提速并支持常量折叠。",
+    "takeawaysEn": ["Analyze syntax once; run execution closures many times against environments.", "Compile-time constant folding collapses expressions like `(+ 2 3)` before runtime."],
+    "takeawaysZh": ["语法只分析一次，执行闭包可在不同环境中高速复跑。", "编译期常量折叠可提前把 `(+ 2 3)` 化简为 5。"],
+    "demo": "(define (analyze expr)\n  (cond ((number? expr) (lambda (env) expr))\n        ((symbol? expr) (lambda (env) (cdr (assq expr env))))\n        ((and (pair? expr) (eq? (car expr) '+))\n         (let ((a (analyze (cadr expr))) (b (analyze (caddr expr))))\n           (lambda (env) (+ (a env) (b env)))))))\n(define exec (analyze '(+ x 10)))\n(list (exec '((x . 5))) (exec '((x . 20))))",
+    "micro": {
+      "promptEn": "Running the pre-analyzed `exec` closure on `x=5` then `x=20` produces what list?",
+      "promptZh": "将编译后的执行闭包 `exec` 依次作用于 `x=5` 与 `x=20`，输出列表是什么？",
+      "choices": ["(15 30)", "(5 20)", "(10 10)"],
+      "answer": 0,
+      "explainEn": "Syntax is analyzed once; each call simply passes a new environment to compute 15 and 30.",
+      "explainZh": "语法只分析一次，两次运行分别代入环境算出 15 和 30。"
+    }
+  },
+  "5.4": {
+    "wing": "5",
+    "titleEn": "5.4 Exploratory Behavior (amb)",
+    "titleZh": "5.4 探索行为与 amb 非确定性搜索",
+    "summaryEn": "`amb` splits time like a magical Time-Turner: pick a candidate, test constraints with `require`, and automatically rewind to the next branch whenever a dead end occurs!",
+    "summaryZh": "`amb` 就像魔法时间转换器：在多个候选中分支探索，用 `require` 检验约束，遇到死胡同便自动回溯到下一个分支！",
+    "takeawaysEn": ["`amb` expresses constraint-search puzzles cleanly without manual loop nests.", "`require` triggers backtracking to the most recent unexplored choice."],
+    "takeawaysZh": ["`amb` 无需手写多层嵌套循环即可优雅表达约束搜索。", "`require` 失败时自动回退到最近一个未探索的分支。"],
+    "demo": "(amb-collect\n  (lambda ()\n    (let ((a (amb 1 2 3 4))\n          (b (amb 1 2 3 4)))\n      (require (< a b))\n      (require (= (+ a b) 5))\n      (list a b))))",
+    "micro": {
+      "promptEn": "Which pairs `(a b)` with `a < b` and `a + b = 5` from `{1,2,3,4}` survive `amb-collect`?",
+      "promptZh": "从 `{1,2,3,4}` 中满足 `a < b` 且 `a + b = 5` 的所有有序对是？",
+      "choices": ["((1 4) (2 3))", "((1 4) (2 3) (3 2) (4 1))", "((2 3))"],
+      "answer": 0,
+      "explainEn": "Both (1 4) and (2 3) satisfy a < b and a + b = 5.",
+      "explainZh": "(1 4) 与 (2 3) 同时满足 a < b 且相加等于 5。"
+    }
+  },
+  "5.5": {
+    "wing": "5",
+    "titleEn": "5.5 Exposing the Underlying Continuations",
+    "titleZh": "5.5 揭示底层延续（call/cc）",
+    "summaryEn": "`call/cc` reifies \"the rest of the computation\" as an ordinary callable procedure—unlocking instant nonlocal exits, coroutines, and implementing `amb` natively in just a few lines!",
+    "summaryZh": "`call/cc` 把“剩余计算过程”具象化为普通可调用函数——只需寥寥数行就能实现非局部跳出、协程乃至原生 `amb`！",
+    "takeawaysEn": ["Calling a captured continuation immediately jumps to that exact point with a value.", "First-class continuations unify exceptions, generators, and backtracking."],
+    "takeawaysZh": ["调用捕获的延续会立即携带结果跳转回原位置。", "一等延续统一了异常处理、生成器与回溯机制。"],
+    "demo": "(define (product-fast xs)\n  (call/cc\n    (lambda (escape)\n      (let loop ((rest xs))\n        (cond ((null? rest) 1)\n              ((= (car rest) 0) (escape 0))\n              (else (* (car rest) (loop (cdr rest)))))))))\n(list (product-fast '(2 3 4)) (product-fast '(2 0 999)))",
+    "micro": {
+      "promptEn": "When `product-fast` encounters `0` in `'(2 0 999)`, what does `(escape 0)` do?",
+      "promptZh": "`product-fast` 在 `'(2 0 999)` 中遇到 `0` 时，`(escape 0)` 会做什么？",
+      "choices": ["Immediately returns 0 without multiplying pending frames", "Continues multiplying 999", "Raises an error"],
+      "answer": 0,
+      "explainEn": "Invoking the continuation `escape` aborts pending multiplications and returns 0 at once.",
+      "explainZh": "调用延续 `escape` 会立刻跳过所有挂起乘法，直接返回 0。"
+    }
+  },
+  "5.6": {
+    "wing": "5",
+    "titleEn": "5.6 Power and Responsibility",
+    "titleZh": "5.6 权力与责任",
+    "summaryEn": "First-class continuations and extensible evaluators grant wizard-level control over execution—use them to encapsulate clean abstractions rather than creating spaghetti control jumps.",
+    "summaryZh": "一等延续与可扩展求值器赋予了巫师级的控制权——应当用它们封装清晰抽象（如 `amb`），而非制造难以追踪的跳转面条代码。",
+    "takeawaysEn": ["Hide raw `call/cc` behind clean high-level abstractions like `amb` or `with-exit`.", "Next: Chapter 6 adds metadata layers alongside values."],
+    "takeawaysZh": ["把原始 `call/cc` 隐藏在 `amb` 等高阶抽象之后。", "下一站：第 6 章为数值叠加元数据分层。"],
+    "demo": "(+ 100 (call/cc (lambda (k) (+ 1 (k 23)))))",
+    "micro": {
+      "promptEn": "What does `(+ 100 (call/cc (lambda (k) (+ 1 (k 23)))))` evaluate to?",
+      "promptZh": "`(+ 100 (call/cc (lambda (k) (+ 1 (k 23)))))` 的求值结果是多少？",
+      "choices": ["124", "123", "23"],
+      "answer": 1,
+      "explainEn": "(k 23) skips (+ 1 ...) and hands 23 straight to (+ 100 ...), yielding 123.",
+      "explainZh": "(k 23) 跳过 (+ 1 ...)，直接把 23 交给 (+ 100 ...)，得 123。"
+    }
+  },
+  "6.1": {
+    "wing": "6",
+    "titleEn": "6.1 Using Layers",
+    "titleZh": "6.1 使用分层（Layers）",
+    "summaryEn": "Layering attaches parallel metadata—like physical units and provenance citations—onto ordinary values so core equations remain readable while metadata flows alongside automatically!",
+    "summaryZh": "分层机制把物理单位、数据来源证明等平行元数据附着在普通数值上：核心公式保持清爽，元数据则随计算自动流转！",
+    "takeawaysEn": ["Separate the base calculation from auxiliary annotations (units, provenance, uncertainty).", "Layered values still expose their clean `base-value`."],
+    "takeawaysZh": ["把基础计算与辅助注解（单位、来源、误差）解耦。", "分层数据随时可通过 `base-value` 取出核心值。"],
+    "demo": "(define mass (make-layered-datum 5 (list (cons 'unit 'kg) (cons 'support '(scale-A)))))\n(list (base-value mass) (layer-value mass 'unit) (layer-value mass 'support))",
+    "micro": {
+      "promptEn": "What three pieces of information does the layered datum `mass` carry?",
+      "promptZh": "分层数据 `mass` 同时携带了哪三项信息？",
+      "choices": ["(5 kg (scale-A))", "(5 scale-A kg)", "(kg 5 ())"],
+      "answer": 0,
+      "explainEn": "Base value is 5, unit layer is kg, and support provenance is (scale-A).",
+      "explainZh": "基础值为 5，单位层为 kg，来源支持集为 (scale-A)。"
+    }
+  },
+  "6.2": {
+    "wing": "6",
+    "titleEn": "6.2 Implementation of Layering",
+    "titleZh": "6.2 分层的实现（分层数据与分层过程）",
+    "summaryEn": "A layered datum maps layer names to layer values; a layered procedure pairs a base procedure with per-layer handlers that compute how each metadata layer transforms.",
+    "summaryZh": "分层数据用映射表记录各层元数据；分层过程则将基础函数与各层元数据处理器打包，自动决定每个层如何随运算变换。",
+    "takeawaysEn": ["Layer handlers run independently per layer—adding a new layer doesn't break old ones.", "Missing layers fall back cleanly to sensible defaults."],
+    "takeawaysZh": ["各层处理器彼此独立，新增一层不会破坏已有层。", "缺失某层时优雅回退到默认值。"],
+    "demo": "(define d1 (with-layer 42 'tag 'potion))\n(define d2 (with-layer d1 'rarity 'epic))\n(list (base-value d2) (layer-value d2 'tag) (layer-value d2 'rarity))",
+    "micro": {
+      "promptEn": "When we attach `'rarity 'epic` onto `d1`, what happens to the existing `'tag` layer?",
+      "promptZh": "在 `d1` 上再叠加 `'rarity 'epic` 层后，原有的 `'tag` 层会怎样？",
+      "choices": ["Preserved alongside rarity", "Overwritten to #f", "Base value becomes 0"],
+      "answer": 0,
+      "explainEn": "Layers compose orthogonally, keeping base 42, tag 'potion, and rarity 'epic.",
+      "explainZh": "各层正交共存，基础值 42、tag 与 rarity 完整保留。"
+    }
+  },
+  "6.3": {
+    "wing": "6",
+    "titleEn": "6.3 Layered Arithmetic (Units)",
+    "titleZh": "6.3 分层算术（量纲单位检查）",
+    "summaryEn": "Attach a `unit` layer to arithmetic: adding meters to meters succeeds, adding meters to seconds raises a unit-mismatch alarm, and multiplying derives compound units like `(* m s)`!",
+    "summaryZh": "为算术叠加单位层：米加米顺利通过，米加秒立刻触发量纲警报，乘法则自动推导出复合单位！",
+    "takeawaysEn": ["Additive unit layers catch dimensional bugs automatically at runtime.", "Compound units compose algebraically across multiplication and division."],
+    "takeawaysZh": ["量纲层可在运行期自动拦截单位不匹配漏洞。", "乘除法自动合成复合量纲。"],
+    "demo": "(define dist (make-layered-datum 12 (list (cons 'unit 'm))))\n(define force-v (make-layered-datum 5 (list (cons 'unit 'N))))\n(define work (layered* dist force-v))\n(list (base-value work) (layer-value work 'unit))",
+    "micro": {
+      "promptEn": "Multiplying 12 m by 5 N with `layered*` yields what base value and derived unit?",
+      "promptZh": "用 `layered*` 把 12 m 与 5 N 相乘，得到的基础值与导出单位是什么？",
+      "choices": ["(60 (* m N))", "(17 m)", "(60 m)"],
+      "answer": 0,
+      "explainEn": "12 * 5 = 60, and the unit layer derives the product unit `(* m N)` (Joules).",
+      "explainZh": "基础值为 60，单位层推导出复合单位 `(* m N)`。"
+    }
+  },
+  "6.4": {
+    "wing": "6",
+    "titleEn": "6.4 Annotating Values with Dependencies",
+    "titleZh": "6.4 用依赖关系标注数值（来源追踪）",
+    "summaryEn": "Every answer depends on the premises that produced it. The `support` layer unions the provenance sets of inputs so you always know which measurements or spells justified a result!",
+    "summaryZh": "每个计算结果都依赖于其输入前提。`support` 来源层自动合并输入前提集合，让你随时追溯任意结果背后究竟依据了哪些观测或咒语！",
+    "takeawaysEn": ["Support sets union across every operation (`merge-supports`).", "Knowing exact dependencies unlocks Chapter 7's truth maintenance and backtracking."],
+    "takeawaysZh": ["每次运算都会对来源支持集取并集（`merge-supports`）。", "精准依赖追踪是第 7 章真值维护与依赖导向回溯的基础。"],
+    "demo": "(define a (make-layered-datum 3 (list (cons 'support '(almanac-1)))))\n(define b (make-layered-datum 4 (list (cons 'support '(telescope-2)))))\n(define c (layered+ a b))\n(list (base-value c) (layer-value c 'support))",
+    "micro": {
+      "promptEn": "What support provenance set does `c = (layered+ a b)` carry?",
+      "promptZh": "`c = (layered+ a b)` 携带的来源支持集是什么？",
+      "choices": ["(almanac-1 telescope-2)", "(almanac-1)", "()"],
+      "answer": 0,
+      "explainEn": "Support sets merge by union so `c` remembers both `almanac-1` and `telescope-2`.",
+      "explainZh": "支持集取并集，因此 `c` 同时记录了 `almanac-1` 与 `telescope-2`。"
+    }
+  },
+  "6.5": {
+    "wing": "6",
+    "titleEn": "6.5 The Promise of Layering",
+    "titleZh": "6.5 分层架构的前景",
+    "summaryEn": "Layering turns cross-cutting concerns—units, provenance, security taint, error bars—into composable plug-ins instead of rewriting every equation in your codebase.",
+    "summaryZh": "分层把量纲、来源、安全污点、误差棒等横切关注点变成可插拔层，彻底告别在业务公式里到处手写样板代码。",
+    "takeawaysEn": ["Cross-cutting metadata stays modular and independently testable.", "Next: Chapter 7 replaces one-way functions with multi-directional propagator networks!"],
+    "takeawaysZh": ["横切元数据模块化且可独立测试。", "下一站：第 7 章用双向传播器网络突破单向函数限制！"],
+    "demo": "(define p (make-layered-datum 10 (list (cons 'unit 'g) (cons 'support '(lab-1)))))\n(define q (make-layered-datum 20 (list (cons 'unit 'g) (cons 'support '(lab-2)))))\n(let ((tot (layered+ p q)))\n  (list (base-value tot) (layer-value tot 'unit) (layer-value tot 'support)))",
+    "micro": {
+      "promptEn": "When two layers (`unit` and `support`) both live on `p` and `q`, what does `layered+` produce?",
+      "promptZh": "当 `unit` 与 `support` 两层共存时，`layered+` 的结果包含什么？",
+      "choices": ["(30 g (lab-1 lab-2))", "(30 g (lab-1))", "(200 g (lab-1 lab-2))"],
+      "answer": 0,
+      "explainEn": "Both layers update in parallel: base 30, unit g, merged supports (lab-1 lab-2).",
+      "explainZh": "两层并行流转：基础值 30、单位 g、合并来源 (lab-1 lab-2)。"
+    }
+  },
+  "7.1": {
+    "wing": "7",
+    "titleEn": "7.1 Example: Distances to Stars",
+    "titleZh": "7.1 示例：测量恒星距离（多途径融合）",
+    "summaryEn": "Astronomers measure Vega's distance using multiple imperfect instruments (parallax, luminosity, spectra — Figures 7.1–7.2). Propagator networks fuse partial interval clues from every direction!",
+    "summaryZh": "天文学家通过视差、光度等多种不完美仪器测量织女星距离（图 7.1–7.2）。传播器网络能把来自四面八方的区间线索融合收紧！",
+    "takeawaysEn": ["Partial information is represented as intervals rather than brittle single numbers.", "Combining two overlapping measurements tightens precision by interval intersection."],
+    "takeawaysZh": ["用区间而非单一脆值表达不完全信息。", "两条重叠测量通过区间交集自动收紧精度。"],
+    "demo": "(intersect-intervals (make-interval 7.2 8.1) (make-interval 7.5 8.6))",
+    "micro": {
+      "promptEn": "Intersecting intervals `[7.2, 8.1]` and `[7.5, 8.6]` tightens our knowledge to which interval?",
+      "promptZh": "将区间 `[7.2, 8.1]` 与 `[7.5, 8.6]` 求交，会收紧为哪个更精确的区间？",
+      "choices": ["(interval 7.5 8.1)", "(interval 7.2 8.6)", "contradiction"],
+      "answer": 0,
+      "explainEn": "max(7.2, 7.5) = 7.5 and min(8.1, 8.6) = 8.1.",
+      "explainZh": "下界取最大 7.5，上界取最小 8.1，得 (interval 7.5 8.1)。"
+    }
+  },
+  "7.2": {
+    "wing": "7",
+    "titleEn": "7.2 The Propagation Mechanism",
+    "titleZh": "7.2 传播机制（单元、传播器与调度器）",
+    "summaryEn": "Propagator networks consist of **cells** (holding accumulating information), **propagators** (autonomous machines watching cells, Figures 7.3–7.4), and a **scheduler** that runs alerted propagators to equilibrium.",
+    "summaryZh": "传播器网络由三部分构成：保存累积信息的**单元（cell）**、监听单元并双向推演的**传播器（图 7.3–7.4）**，以及驱动网络收敛至稳态的**调度器**。",
+    "takeawaysEn": ["Information in a cell grows monotonically (nothing -> value/interval -> tighter interval -> contradiction).", "Bidirectional constraints (`c:+`, `c:*`) compute *any* unknown cell from the other two!"],
+    "takeawaysZh": ["单元中的信息单调增强（未知 → 区间 → 更窄区间 → 矛盾）。", "双向约束（`c:+`、`c:*`）可由任意两格反推出第三格！"],
+    "demo": "(reset-scheduler!)\n(define a (make-cell 'a))\n(define b (make-cell 'b))\n(define prod (make-cell 'prod))\n(c:* a b prod)\n(add-content a 6)\n(add-content prod 42)\n(run-scheduler!)\n(content b)",
+    "micro": {
+      "promptEn": "With constraint `c:*` linking `a * b = prod`, given `a = 6` and `prod = 42`, what does `b` converge to?",
+      "promptZh": "在双向乘法约束 `a * b = prod` 中填入 `a = 6` 与 `prod = 42`，单元 `b` 会自动推导为何值？",
+      "choices": ["7", "48", "nothing"],
+      "answer": 0,
+      "explainEn": "Because `c:*` wires division in reverse, `prod / a` propagates `7` into `b` automatically!",
+      "explainZh": "`c:*` 内置反向除法传播器，自动将 42 / 6 = 7 写入单元 `b`！"
+    }
+  },
+  "7.3": {
+    "wing": "7",
+    "titleEn": "7.3 Multiple Alternative World Views",
+    "titleZh": "7.3 多种可供选择的世界观（真值维护 TMS）",
+    "summaryEn": "When two star measurements contradict each other, don't crash the whole observatory! Tag each datum with its premise support set so a Truth Maintenance System (TMS) can toggle premises in or out.",
+    "summaryZh": "当两条观测互相矛盾时，不要让整个天文台崩溃！给每个值标注前提支持集，真值维护系统（TMS）就能在多个假设世界观间切换。",
+    "takeawaysEn": ["Premises can be brought in or kicked out dynamically.", "A cell's current worldview only merges values whose premises are currently believed."],
+    "takeawaysZh": ["前提可动态纳入（bring-in）或踢出（kick-out）。", "每个单元只合并当前被相信的前提所支持的数值。"],
+    "demo": "(define (active-values tms believed)\n  (filter (lambda (entry) (lset<= eq? (cdr entry) believed)) tms))\n(active-values '((8.1 . (obs-A)) (9.5 . (obs-B))) '(obs-A))",
+    "micro": {
+      "promptEn": "If only premise `obs-A` is currently believed, which value remains active in the TMS?",
+      "promptZh": "若当前只相信前提 `obs-A`，TMS 中保持活跃的条目是？",
+      "choices": ["((8.1 obs-A))", "((9.5 obs-B))", "()"],
+      "answer": 0,
+      "explainEn": "Only entries whose support set is a subset of `believed` stay active.",
+      "explainZh": "只有支持集属于当前相信集合的条目才会生效。"
+    }
+  },
+  "7.4": {
+    "wing": "7",
+    "titleEn": "7.4 Merging Values",
+    "titleZh": "7.4 合并值（格结构与矛盾检测）",
+    "summaryEn": "Merging combines two partial descriptions into their most informative join—tightening intervals, unifying structures, or flagging a `contradiction` when sources irreconcilably disagree.",
+    "summaryZh": "合并操作把两条局部信息合成为更精确的结果——收紧区间、合一结构，或在两份来源不可调和时明确标记 `contradiction`。",
+    "takeawaysEn": ["`merge` should be associative, commutative, and idempotent (a join-semilattice).", "Detecting a contradiction triggers premise blame rather than silent corruption."],
+    "takeawaysZh": ["合并函数满足结合律、交换律与幂等律（半格结构）。", "检测到矛盾时定位冲突前提，而非悄悄污染结果。"],
+    "demo": "(list (prop-merge 'nothing (make-interval 4 9))\n      (prop-merge (make-interval 4 9) (make-interval 6 12))\n      (prop-merge (make-interval 4 5) (make-interval 8 9)))",
+    "micro": {
+      "promptEn": "What does `prop-merge` return when merging disjoint intervals `[4, 5]` and `[8, 9]`?",
+      "promptZh": "合并互不相交的两个区间 `[4, 5]` 与 `[8, 9]` 时，`prop-merge` 返回什么？",
+      "choices": ["contradiction", "(interval 4 9)", "nothing"],
+      "answer": 0,
+      "explainEn": "Because lower bound 8 > upper bound 5, no number satisfies both—producing `contradiction`.",
+      "explainZh": "下界 8 大于上界 5，无公共解，因此立刻报告 `contradiction`。"
+    }
+  },
+  "7.5": {
+    "wing": "7",
+    "titleEn": "7.5 Searching Possible Worlds (DDB)",
+    "titleZh": "7.5 搜索可能的世界（依赖导向回溯）",
+    "summaryEn": "Blind chronological backtracking wastes effort retrying unrelated choices. Dependency-Directed Backtracking (DDB) reads the contradiction's support set, records a nogood, and jumps straight to the guilty choice!",
+    "summaryZh": "盲目的按时间回溯会反复重试毫不相干的选择。依赖导向回溯（DDB）直接读取矛盾的支持集，记录冲突组合（nogood），精准回退到真正惹祸的假设！",
+    "takeawaysEn": ["Nogood sets remember contradictory premise combinations so they are never retried.", "DDB solves combinatorial logic puzzles orders of magnitude faster than naive backtracking."],
+    "takeawaysZh": ["Nogood 集合记住冲突前提组合，避免重复踩坑。", "DDB 求解组合逻辑谜题远快于朴素时间回溯。"],
+    "demo": "(define (nogood-violated? assignment nogoods)\n  (any (lambda (ng) (lset<= equal? ng assignment)) nogoods))\n(list (nogood-violated? '((a . 1) (b . 2) (c . 3)) '(((a . 1) (c . 3))))\n      (nogood-violated? '((a . 1) (b . 2) (c . 4)) '(((a . 1) (c . 3)))))",
+    "micro": {
+      "promptEn": "If `((a . 1) (c . 3))` is a recorded nogood, does assignment `((a . 1) (b . 2) (c . 3))` violate it regardless of `b`?",
+      "promptZh": "若已知 nogood 为 `((a . 1) (c . 3))`，无论 `b` 取何值，包含这两项的赋值都会触发冲突吗？",
+      "choices": ["Yes (#t) — pruning all values of b at once!", "No (#f) — b must match too", "Only when b = 0"],
+      "answer": 0,
+      "explainEn": "Because `b` is not in the nogood support set, changing `b` cannot fix the contradiction—DDB prunes it immediately!",
+      "explainZh": "因为 `b` 不在冲突支持集中，无论怎么改 `b` 都无法化解矛盾——DDB 直接整枝剪掉！"
+    }
+  },
+  "7.6": {
+    "wing": "7",
+    "titleEn": "7.6 Propagation Enables Degeneracy",
+    "titleZh": "7.6 传播器成就简并系统",
+    "summaryEn": "We come full circle back to Chapter 1! Propagator networks let multiple independent methods write into shared cells—turning biological degeneracy into a real software architecture.",
+    "summaryZh": "全书在此与第 1 章完美闭环！传播器网络让多条独立方法同时向共享单元写入信息，把生物界的“简并鲁棒性”真正落地为软件架构。",
+    "takeawaysEn": ["Multiple independent propagators cooperate without knowing about each other.", "Each new clue or formula simply plugs additively into existing cells."],
+    "takeawaysZh": ["多个独立传播器无需彼此知晓就能协作融合信息。", "每条新公式或新观测只需增量接入既有单元。"],
+    "demo": "(reset-scheduler!)\n(define x (make-cell 'x))\n(add-content x (make-interval 10 20))\n(add-content x (make-interval 14 25))\n(add-content x (make-interval 12 16))\n(content x)",
+    "micro": {
+      "promptEn": "Three independent sensors report `[10,20]`, `[14,25]`, and `[12,16]` into cell `x`. What interval remains?",
+      "promptZh": "三个独立传感器向单元 `x` 分别报告 `[10,20]`、`[14,25]` 与 `[12,16]`，最终收紧为？",
+      "choices": ["(interval 14 16)", "(interval 10 25)", "contradiction"],
+      "answer": 0,
+      "explainEn": "Each independent source narrows the shared cell until only [14, 16] remains.",
+      "explainZh": "三路线索持续收紧共享单元，最终锁定区间 [14, 16]。"
+    }
+  },
+  "8": {
+    "wing": "8",
+    "titleEn": "8 Epilogue: Living Software Architecture",
+    "titleZh": "第 8 章 结语：构建活态软件架构",
+    "summaryEn": "You have mastered all six pillars of Software Design for Flexibility: Combinators & DSLs, Generic Dispatch, Pattern Matching & Unification, Extensible Evaluation & Continuations, Layering, and Propagation. Now unite them in the Headmaster's Capstone!",
+    "summaryZh": "你已修完《灵活的软件设计》六大支柱：组合子与 DSL、泛型分发、模式匹配与合一、可扩展求值与延续、分层元数据以及传播器网络。现在在校长终章密室将它们融会贯通！",
+    "takeawaysEn": ["Avoid programming yourself into a corner by designing for additive evolution.", "Choose the lightest mechanism that keeps future change cheap."],
+    "takeawaysZh": ["面向增量演化设计，避免把自己写进死胡同。", "因地制宜选用恰当的灵活性机制，保持未来变更低成本。"],
+    "demo": "(let* ((calc (compose (lambda (x) (layered* x (make-layered-datum 2 (list (cons 'support '(boost)))))) identity))\n       (v (calc (make-layered-datum 15 (list (cons 'unit 'mana) (cons 'support '(core)))))))\n  (list (base-value v) (layer-value v 'unit) (layer-value v 'support)))",
+    "micro": {
+      "promptEn": "Which core principle unites every chapter of Software Design for Flexibility?",
+      "promptZh": "贯穿《灵活的软件设计》全书的核心架构原则是什么？",
+      "choices": ["Additive extensibility without rewriting working code", "Maximizing global mutable variables", "Hardcoding every special case upfront"],
+      "answer": 0,
+      "explainEn": "Additive programming lets systems adapt gracefully to unforeseen requirements.",
+      "explainZh": "加性编程让系统能够从容应对未曾预料的新需求。"
+    }
+  },
+  "A": {
+    "wing": "A",
+    "titleEn": "Appendix A: Supporting Software",
+    "titleZh": "附录 A：支撑软件工具箱",
+    "summaryEn": "A reference map of the SDF support library bundled in this game's sandbox—arity metadata, combinators, regexp DSL, generic dispatch, tries, pattern matcher, unification, amb, layering, and propagators.",
+    "summaryZh": "本游戏沙盒内置的 SDF 支撑库速查手册：涵盖 arity 元数据、组合子、正则 DSL、泛型分发、前缀树、模式匹配、合一、amb、分层与传播器。",
+    "takeawaysEn": ["Every chapter automatically preloads its matching SDF prelude in the editor.", "You can inspect and extend any prelude helper right inside the Sandbox."],
+    "takeawaysZh": ["每章编辑器都会自动预加载对应的 SDF 支撑库 prelude。", "可随时在自由工坊中测试与扩展这些底层工具。"],
+    "demo": "(list (get-arity (spread-combine list + (lambda (x) (* x 2))))\n      (regexp-search (r:+ (r:char-from \"a-z\")) \"magic\"))",
+    "micro": {
+      "promptEn": "What arity does `(spread-combine list + (lambda (x) (* x 2)))` advertise if `+` has default min arity 0?",
+      "promptZh": "利用内置 `get-arity` 与 `regexp-search` 快速检视工具箱，上述代码输出什么？",
+      "choices": ["(1 #t)", "(3 #t)", "(0 #f)"],
+      "answer": 0,
+      "explainEn": "Primitive `+` has min arity 0, `(lambda (x) ...)` has arity 1, sum is 1; \"magic\" matches `[a-z]+` (#t).",
+      "explainZh": "基础 `+` 最小元数为 0，单参 lambda 为 1，相加得 1；\"magic\" 匹配 `[a-z]+` 为 #t。"
+    }
+  },
+  "B": {
+    "wing": "B",
+    "titleEn": "Appendix B: Scheme",
+    "titleZh": "附录 B：Scheme 语言速览",
+    "summaryEn": "A concise Scheme spellbook covering prefix expressions, lexical bindings (`let`/`let*`/`letrec`), curried definitions, pairs/lists/vectors, quoting/quasiquoting, hash tables, and `call/cc`.",
+    "summaryZh": "精炼的 Scheme 魔咒速查：前缀表达式、词法绑定（`let`/`let*`/`letrec`）、柯里化定义、序对/列表/向量、引用/反引号、哈希表与 `call/cc`。",
+    "takeawaysEn": ["Every pair of parentheses in Scheme is meaningful—no decorative parens!", "Code and data share the exact same S-expression representation."],
+    "takeawaysZh": ["Scheme 中每一对括号都有明确求值含义，没有多余装饰括号！", "代码与数据共享同一套 S-表达式表示。"],
+    "demo": "(let* ((a 3)\n       (b (* a 4))\n       (tag 'rune))\n  `(,tag ,a ,b ,(+ a b)))",
+    "micro": {
+      "promptEn": "What list does `` `(,tag ,a ,b ,(+ a b)) `` produce when `a=3`, `b=12`, `tag='rune`?",
+      "promptZh": "当 `a=3`、`b=12`、`tag='rune` 时，反引号表达式输出什么列表？",
+      "choices": ["(rune 3 12 15)", "(tag a b (+ a b))", "(rune 3 4 7)"],
+      "answer": 0,
+      "explainEn": "Unquote (,) evaluates each marked sub-expression, yielding `(rune 3 12 15)`.",
+      "explainZh": "逗号 `,` 对标记子表达式求值并填入，得 `(rune 3 12 15)`。"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+Grand Conservatory of Living Magic — SDF (SICPv2) Educational Web Game
+======================================================================
+
+Original Book Attribution (English)
+-----------------------------------
+Title: Software Design for Flexibility: How to Avoid Programming Yourself into a Corner
+Authors: Chris Hanson and Gerald Jay Sussman (Foreword by Guy L. Steele Jr.)
+Publisher: The MIT Press (2021)
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+         https://creativecommons.org/licenses/by-sa/4.0/
+
+Book text excerpts, structure (Chapters 1-8, Appendices A-B, Exercises 2.1-7.8),
+and figure images in book.json / figures.json are adapted from the CC BY-SA 4.0
+edition of Software Design for Flexibility. In accordance with ShareAlike, the
+adapted book content and game curriculum derived from the book are shared under
+CC BY-SA 4.0.
+
+Chinese Reference Translation Notice
+------------------------------------
+Chinese excerpts inside the expandable Original Book Text drawer are derived from
+a local machine-translated bilingual EPUB (translated via Ebook Translator) and
+cross-checked against local SICPv2_zh_cn.epub for study reference only. Curated
+lesson cards, UI labels, hints, and technical terminology have been manually
+cleaned and adapted for clarity.
+
+Original Artwork & Audio
+------------------------
+All castle visuals, interactive SVG system diagrams, and procedural Web Audio
+synthesizer compositions are original works created for this project without any
+trademarked franchise names or external copyrighted media assets.
