@@ -248,7 +248,7 @@ function island(g: Graphics, x: number, y: number, n: number) {
   }
 
   if (n === 1) {
-    // 01: Ledger Cove — Crescent Merchant Bay + Trade Guild Hall + Balance Scales (Trade-Offs!)
+    // 01: Trade-Off Cove — Crescent Merchant Bay + Trade Guild Hall + Balance Scales (Trade-Offs!)
     drawBaseBlob(g, x, y, 78, 34, 1.2, 0xb2824d, 0xf6d893, 0xaec965);
     // Recessed harbor cove water
     g.ellipse(x + 26, y + 11, 22, 10).fill(0x5eb8bc).stroke({ color: 0xfef4c2, width: 1.4 });
@@ -270,7 +270,7 @@ function island(g: Graphics, x: number, y: number, n: number) {
   }
 
   if (n === 2) {
-    // 02: Signal Shoal — Low Amber Rocky Shoal + Radio/Semaphore Beacon emitting Signal Arcs
+    // 02: Gauge Shoal — Low Rocky Shoal + SLO/P99 Gauge Dial Lighthouse & Tide-Gauge Pillar!
     drawBaseBlob(g, x, y, 72, 29, 2.4, 0x9b7449, 0xf7da94, 0xbbc972);
     // Scattered coastal shoal rocks
     for (const [rx, ry, rw] of [
@@ -280,19 +280,24 @@ function island(g: Graphics, x: number, y: number, n: number) {
     ]) {
       shape(g, [x + rx - rw, y + ry, x + rx, y + ry - rw * 0.9, x + rx + rw, y + ry], 0x8d8877, 1.4);
     }
-    tree(g, x - 38, y - 2, 0.72);
-    house(g, x - 20, y + 8, 0.52, amber);
+    // Striped Tide-Gauge / Load-Scale Pillar in shallow shoal water (left)
+    shape(g, [x - 42, y + 10, x - 42, y - 24, x - 34, y - 24, x - 34, y + 10], paper, 1.3);
+    for (const gy of [-18, -10, -2]) line(g, [x - 42, y + gy, x - 34, y + gy], rust, 2);
+    house(g, x - 18, y + 8, 0.5, amber);
     tower(g, x + 14, y + 4, 0.78, amber);
-    // Glowing signal broadcast arcs radiating from beacon lantern
-    for (const r of [14, 23, 32]) {
-      drawArc(g, x + 14, y - 45, r, -Math.PI * 0.82, -Math.PI * 0.18).stroke({ color: 0xffd15c, width: 2.2, alpha: 0.9 });
-    }
+    // Prominent SLO / P99 Speedometer Gauge Dial mounted on the shoal monument!
+    g.circle(x + 14, y - 47, 13).fill(0xfff9e4).stroke({ color: ink, width: 1.8 });
+    drawArc(g, x + 14, y - 47, 9.5, Math.PI, Math.PI * 1.45).stroke({ color: moss, width: 3.2 });
+    drawArc(g, x + 14, y - 47, 9.5, Math.PI * 1.45, Math.PI * 1.78).stroke({ color: amber, width: 3.2 });
+    drawArc(g, x + 14, y - 47, 9.5, Math.PI * 1.78, Math.PI * 2).stroke({ color: rust, width: 3.2 });
+    line(g, [x + 14, y - 47, x + 9, y - 54], ink, 2);
+    g.circle(x + 14, y - 47, 2.5).fill(rust);
     drawPier(g, x + 26, y + 11, 4);
     return;
   }
 
   if (n === 3) {
-    // 03: Schema Atoll — Turquoise Ring Lagoon Atoll with 3 Data-Model Pavilions (Table / Doc / Graph)
+    // 03: Model Atoll — Turquoise Ring Lagoon Atoll with 3 Data-Model Pavilions (Table / Doc / Graph)
     drawBaseBlob(g, x, y, 74, 33, 3.1, 0xa87c53, 0xf8deb0, 0x9fc67a);
     // Inner turquoise atoll lagoon!
     g.ellipse(x, y - 2, 34, 14).fill(0x5ac4c6).stroke({ color: 0xfff5c9, width: 1.8 });
@@ -323,7 +328,7 @@ function island(g: Graphics, x: number, y: number, n: number) {
   }
 
   if (n === 4) {
-    // 04: Index Isle — Stepped LSM/B-Tree Archive Pyramid + Columnar Silos
+    // 04: Storage Isle — Stepped LSM/B-Tree Archive Pyramid + Columnar Silos
     drawBaseBlob(g, x, y, 74, 32, 4.2, 0x9b7649, 0xf3d796, 0x8bb868);
     // 3-tier LSM / B-Tree stepped archive monument (left-center)
     shape(g, [x - 44, y + 5, x - 44, y - 9, x + 8, y - 9, x + 8, y + 5], moss, 1.5);
@@ -344,7 +349,7 @@ function island(g: Graphics, x: number, y: number, n: number) {
   }
 
   if (n === 5) {
-    // 05: Codec Reef — Coral-Clay Reef Spires + Twin Telegraph Pylons with Strung Data Wires
+    // 05: Encoding Reef — Coral-Clay Reef Spires + Twin Telegraph Pylons with Strung Data Wires
     drawBaseBlob(g, x, y, 74, 31, 5.5, 0xa8644d, 0xf6cba0, 0xb5bf6c);
     // Warm coral reef spires around edges
     for (const [cx, cy, ch] of [
@@ -410,7 +415,7 @@ function island(g: Graphics, x: number, y: number, n: number) {
   }
 
   if (n === 8) {
-    // 08: Isolation Cove — Fortified Walled Cove + Crimson Vault Dome & Iron Lock Gate (ACID!)
+    // 08: Transaction Cove — Fortified Walled Cove + Crimson Vault Dome & Iron Lock Gate (ACID!)
     drawBaseBlob(g, x, y, 76, 33, 8.2, 0x7e5f52, 0xe8c793, 0x8fb06a);
     // Inner isolated cove basin
     g.ellipse(x + 14, y + 9, 24, 10).fill(0x4b9da3).stroke({ color: 0xf7e8be, width: 1.5 });
@@ -454,7 +459,7 @@ function island(g: Graphics, x: number, y: number, n: number) {
   }
 
   if (n === 10) {
-    // 10: Quorum Citadel — Star-Fortified Stone Castle with 3 Golden Crown Turrets (Majority Quorum!)
+    // 10: Consensus Citadel — Star-Fortified Stone Castle with 3 Golden Crown Turrets (Majority Quorum!)
     drawBaseBlob(g, x, y, 78, 34, 10.4, 0x877758, 0xdfd0a8, 0x99b56c);
     drawMiniFortress(g, x, y + 3, 0.96, gold);
     tree(g, x - 50, y + 3, 0.72);
@@ -494,7 +499,7 @@ function island(g: Graphics, x: number, y: number, n: number) {
   }
 
   if (n === 12) {
-    // 12: Event Rapids — Emerald Highland Split by Rushing White-Foam Waterfall & Stream-Window Arch!
+    // 12: Stream Rapids — Emerald Highland Split by Rushing White-Foam Waterfall & Stream-Window Arch!
     drawBaseBlob(g, x, y, 76, 33, 12.6, 0x776f52, 0xead599, 0x7bb468);
     // Twin canyon cliffs framing the rapids
     drawMountain(g, x - 28, y - 6, 26, 44, 0x5c8b6f, 0x3f6b56, true);
@@ -514,24 +519,27 @@ function island(g: Graphics, x: number, y: number, n: number) {
   }
 
   if (n === 13) {
-    // 13: Dataflow Atoll — Serene Jade Atoll with Flowing Infinity Canal uniting 3 Unbundled Shrines!
-    drawBaseBlob(g, x, y, 74, 33, 13.3, 0x6c8a6a, 0xefe0a8, 0x6fb88a);
-    // Glowing jade-teal flowing ring canal
-    g.ellipse(x, y - 2, 42, 16).stroke({ color: 0x3cc7b8, width: 6 });
-    g.ellipse(x, y - 2, 42, 16).stroke({ color: 0xeafff7, width: 1.4 });
-    // Central crystal pool
-    g.ellipse(x, y - 2, 15, 7).fill(0x88f0df).stroke({ color: jade, width: 1.5 });
-    // 3 Unbundled Shrines (Log, Index, View) perched on the ring
+    // 13: Dataflow Delta — Lush Jade River Delta where 1 Event-Log Stream Fans Into 3 Unbundled Shrines!
+    drawBaseBlob(g, x, y, 76, 33, 13.3, 0x6c8a6a, 0xefe0a8, 0x6fb88a);
+    // Upstream unified Event-Log channel branching out into 3 glowing jade delta distributaries!
+    line(g, [x, y - 28, x, y - 8], 0x38c7ba, 8);
+    line(g, [x, y - 8, x - 34, y + 14], 0x38c7ba, 6);
+    line(g, [x, y - 8, x, y + 18], 0x38c7ba, 6);
+    line(g, [x, y - 8, x + 34, y + 14], 0x38c7ba, 6);
+    line(g, [x, y - 28, x, y - 8, x - 34, y + 14], 0xe8fff8, 1.5);
+    line(g, [x, y - 8, x, y + 18], 0xe8fff8, 1.5);
+    line(g, [x, y - 8, x + 34, y + 14], 0xe8fff8, 1.5);
+    // 3 Unbundled Derived-View Shrines perched on the delta branches
     for (const [sx, sy, col] of [
-      [-32, -8, jade],
+      [-34, -4, jade],
       [0, -24, gold],
-      [32, -8, teal],
+      [34, -4, teal],
     ]) {
       shape(g, [x + sx - 9, y + sy + 4, x + sx - 9, y + sy - 10, x + sx + 9, y + sy - 10, x + sx + 9, y + sy + 4], paper, 1.3);
       shape(g, [x + sx - 13, y + sy - 10, x + sx, y + sy - 20, x + sx + 13, y + sy - 10], col, 1.3);
     }
-    tree(g, x - 48, y + 6, 0.68);
-    tree(g, x + 48, y + 6, 0.68);
+    tree(g, x - 50, y + 4, 0.68);
+    tree(g, x + 50, y + 4, 0.68);
     drawPier(g, x + 22, y + 14, 4);
     return;
   }
@@ -766,7 +774,7 @@ function replicationPort(g: Graphics) {
   }
 }
 
-// Chapter 1: Ledger Cove — Crescent Merchant Bay + Golden Trade-Off Balance Scales Plaza!
+// Chapter 1: Trade-Off Cove — Crescent Merchant Bay + Golden Trade-Off Balance Scales Plaza!
 function ledgerPort(g: Graphics) {
   shape(g, [-100, 150, 520, -160, 1120, 130, 1120, 250, 420, 580, -100, 340], 0x8d674a);
   shape(g, [-100, 120, 520, -190, 1120, 100, 1120, 215, 420, 545, -100, 305], 0xf7d794);
@@ -787,12 +795,12 @@ function ledgerPort(g: Graphics) {
   tower(g, 835, 218, 2.1, teal);
 }
 
-// Chapter 2: Signal Shoal — Rocky Coastal Shoal + Giant Amber Beacon Radiating Signal Arcs!
+// Chapter 2: Gauge Shoal — Rocky Coastal Shoal + Giant SLO/P99 Gauge Dial & Tide-Gauge Meter!
 function signalPort(g: Graphics) {
   shape(g, [-120, 150, 480, -160, 1120, 155, 1120, 265, 390, 575, -120, 345], 0x876749);
   shape(g, [-120, 118, 480, -192, 1120, 122, 1120, 228, 390, 540, -120, 310], 0xf7dc95);
   shape(g, [-120, 84, 480, -225, 1120, 88, 1120, 192, 390, 502, -120, 274], 0xc4cf7a);
-  // Coastal limestone sea-stacks & tidal shoal pools
+  // Coastal limestone sea-stacks & tidal shoal pool with striped Tide-Gauge Pillar
   for (const [rx, ry, rw] of [
     [125, 455, 36],
     [885, 385, 40],
@@ -801,23 +809,29 @@ function signalPort(g: Graphics) {
   ]) {
     shape(g, [rx - rw, ry, rx - rw * 0.2, ry - rw * 0.85, rx + rw, ry], 0x8d8877, 1.8);
   }
-  g.ellipse(245, 430, 55, 20).fill(0x63c0c4).stroke({ color: 0xfef4c2, width: 2 });
+  g.ellipse(235, 435, 62, 22).fill(0x63c0c4).stroke({ color: 0xfef4c2, width: 2 });
+  // Striped Tide-Gauge / Load-Parameter Pillar standing in the shoal pool
+  shape(g, [188, 438, 188, 342, 206, 342, 206, 438], paper, 1.6);
+  for (const gy of [358, 376, 394, 412]) line(g, [188, gy, 206, gy], rust, 4);
   line(g, [120, 310, 860, 60], 0xf2de9e, 26);
   line(g, [290, 65, 760, 345], 0xf2de9e, 24);
   for (let i = 0; i < 12; i++) tree(g, 55 + ((i * 173) % 880), 58 + ((i * 79) % 105), 1.3 + (i % 3) * 0.2);
   harborDock(g, 470, 420, 15, 0xb57c45);
-  // Giant golden broadcast signal arcs behind the central amber lighthouse!
-  for (const r of [56, 88, 120]) {
-    drawArc(g, 490, 88, r, -Math.PI * 0.85, -Math.PI * 0.15).stroke({ color: 0xffd15c, width: 4, alpha: 0.85 });
-  }
+  // Giant SLO / P99 Latency Gauge Dial crowning the central Gauge Lighthouse!
   house(g, 210, 245, 2.0, amber);
   tower(g, 490, 225, 2.15, amber);
+  g.circle(490, 74, 34).fill(0xfff9e4).stroke({ color: ink, width: 3 });
+  drawArc(g, 490, 74, 25, Math.PI, Math.PI * 1.45).stroke({ color: moss, width: 7 });
+  drawArc(g, 490, 74, 25, Math.PI * 1.45, Math.PI * 1.78).stroke({ color: amber, width: 7 });
+  drawArc(g, 490, 74, 25, Math.PI * 1.78, Math.PI * 2).stroke({ color: rust, width: 7 });
+  line(g, [490, 74, 476, 56], ink, 4);
+  g.circle(490, 74, 6).fill(rust).stroke({ color: ink, width: 1.5 });
   house(g, 735, 225, 2.0, rust);
   house(g, 330, 380, 1.85, teal);
   house(g, 745, 375, 1.8, 0x3b6f6a);
 }
 
-// Chapter 3: Schema Atoll — Turquoise Coral Ring Lagoon + Bridges + Table/Doc/Graph/Event/Matrix Shrines!
+// Chapter 3: Model Atoll — Turquoise Coral Ring Lagoon + Bridges + Table/Doc/Graph/Event/Matrix Shrines!
 function schemaPort(g: Graphics) {
   shape(g, [-110, 145, 500, -170, 1110, 142, 1110, 252, 395, 588, -110, 350], 0x9b7653);
   shape(g, [-110, 112, 500, -202, 1110, 108, 1110, 218, 395, 552, -110, 314], 0xfae2b2);
@@ -859,7 +873,7 @@ function schemaPort(g: Graphics) {
   house(g, 748, 375, 1.85, rust);
 }
 
-// Chapter 4: Index Isle — Moss-Green Terraced Archive with Stepped LSM Pyramid & Columnar Silos!
+// Chapter 4: Storage Isle — Moss-Green Terraced Archive with Stepped LSM Pyramid & Columnar Silos!
 function indexPort(g: Graphics) {
   shape(g, [-115, 136, 495, -178, 1115, 140, 1115, 250, 390, 594, -115, 348], 0x766047);
   shape(g, [-115, 104, 495, -208, 1115, 106, 1115, 216, 390, 558, -115, 312], 0xf0d694);
@@ -879,7 +893,7 @@ function indexPort(g: Graphics) {
   tower(g, 752, 368, 1.98, moss);
 }
 
-// Chapter 5: Codec Reef — Terracotta Coral Spires & Overhead Strung Telegraph Data Cables!
+// Chapter 5: Encoding Reef — Terracotta Coral Spires & Overhead Strung Telegraph Data Cables!
 function codecPort(g: Graphics) {
   shape(g, [-110, 142, 505, -172, 1115, 142, 1115, 252, 395, 594, -110, 352], 0x9c5e47);
   shape(g, [-110, 110, 505, -204, 1115, 108, 1115, 218, 395, 558, -110, 316], 0xf6cba0);
@@ -950,7 +964,7 @@ function shardPort(g: Graphics) {
   house(g, 370, 372, 1.9, amber);
 }
 
-// Chapter 8: Isolation Cove — Fortified Stone Walled Cove + Crimson Keyhole Vault Dome + Iron Lock-Gate!
+// Chapter 8: Transaction Cove — Fortified Stone Walled Cove + Crimson Keyhole Vault Dome + Iron Lock-Gate!
 function isolationPort(g: Graphics) {
   shape(g, [-112, 140, 498, -174, 1112, 140, 1112, 250, 392, 594, -112, 350], 0x765a4e);
   shape(g, [-112, 108, 498, -206, 1112, 106, 1112, 216, 392, 558, -112, 314], 0xe8cc99);
@@ -1006,7 +1020,7 @@ function faultPort(g: Graphics) {
   house(g, 750, 374, 1.9, cobalt);
 }
 
-// Chapter 10: Quorum Citadel — Grand Stone Star-Fortress Ramparts + 3-Turret Golden Quorum Keep!
+// Chapter 10: Consensus Citadel — Grand Stone Star-Fortress Ramparts + 3-Turret Golden Quorum Keep!
 function quorumPort(g: Graphics) {
   const shore = [0, 355, 68, 395, 224, 424, 444, 434, 622, 412, 818, 386, 945, 344, 1000, 315, 1000, 0, 0, 0];
   shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xbfe7d8, 0);
@@ -1050,14 +1064,14 @@ function batchPort(g: Graphics) {
   house(g, 378, 376, 1.9, teal);
 }
 
-// Chapter 12: Event Rapids — Emerald Canyon Split Top-to-Bottom by Rushing White-Foam Waterfall & Stream-Window Arch!
+// Chapter 12: Stream Rapids — Emerald Canyon Split Top-to-Bottom by Rushing White-Foam Waterfall & Stream-Window Arch!
 function streamPort(g: Graphics) {
   const shore = [0, 355, 68, 395, 224, 424, 444, 434, 622, 412, 818, 386, 945, 344, 1000, 315, 1000, 0, 0, 0];
   shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xbfe7d8, 0);
   shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0x8c7d59, 0);
   shape(g, shore, 0xecd89c);
   shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x7eb66a, 1.5);
-  // Upper canyon cliffs framing the roaring Event Rapids waterfall!
+  // Upper canyon cliffs framing the roaring Stream Rapids waterfall!
   drawMountain(g, 470, 118, 86, 102, 0x548367, 0x3b644f, true);
   drawMountain(g, 675, 118, 84, 98, 0x548367, 0x3b644f, true);
   // Rushing Turquoise Waterfall & River Rapids cutting right into the bay!
@@ -1081,18 +1095,26 @@ function streamPort(g: Graphics) {
   tower(g, 750, 368, 2.0, indigo);
 }
 
-// Chapter 13: Dataflow Atoll — Serene Jade Atoll with Glowing Infinity Ring Canal & Unbundled Pagoda Shrines!
+// Chapter 13: Dataflow Delta — Lush Jade River Delta where 1 Event-Log Stream Fans Into 5 Unbundled Shrines!
 function dataflowPort(g: Graphics) {
   const shore = [0, 355, 68, 395, 224, 424, 444, 434, 622, 412, 818, 386, 945, 344, 1000, 315, 1000, 0, 0, 0];
   shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xbfe7d8, 0);
   shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0x7c9674, 0);
   shape(g, shore, 0xf2e3ad);
   shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x72b98b, 1.5);
-  // Signature Glowing Jade Flowing Ring Canal uniting all 5 unbundled shrines!
-  g.ellipse(490, 275, 255, 98).stroke({ color: 0x38c9b8, width: 22 });
-  g.ellipse(490, 275, 255, 98).stroke({ color: 0xeafff7, width: 4 });
-  // Central Luminous Source-of-Truth Crystal Pool
-  g.ellipse(490, 275, 76, 32).fill(0x88f2e0).stroke({ color: jade, width: 3 });
+  // Upstream System-of-Record Event-Log River entering from top & branching across a lush Jade River Delta!
+  line(g, [488, 0, 488, 195], 0x38c9b8, 36);
+  line(g, [488, 195, 235, 285, 165, 420], 0x38c9b8, 22);
+  line(g, [488, 195, 365, 330, 332, 428], 0x38c9b8, 20);
+  line(g, [488, 195, 645, 295, 738, 412], 0x38c9b8, 22);
+  line(g, [488, 195, 745, 240, 880, 365], 0x38c9b8, 18);
+  // Sparkling flow centerlines showing unidirectional event dataflow
+  line(g, [488, 0, 488, 195, 235, 285, 165, 420], 0xeafff7, 3.5);
+  line(g, [488, 195, 365, 330, 332, 428], 0xeafff7, 3);
+  line(g, [488, 195, 645, 295, 738, 412], 0xeafff7, 3.5);
+  line(g, [488, 195, 745, 240, 880, 365], 0xeafff7, 3);
+  // Central Luminous Source-of-Truth Confluence Pool
+  g.ellipse(488, 205, 58, 24).fill(0x88f2e0).stroke({ color: jade, width: 3 });
   for (const [px, py, ps] of [
     [85, 150, 1.1],
     [885, 155, 1.1],

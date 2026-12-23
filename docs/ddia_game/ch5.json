@@ -1,9 +1,9 @@
 {
   "harbor": {
-    "name": ["Codec Reef", "编码礁"],
-    "tag": ["Chapter 5 · Codec Reef", "第 5 章 · 编码礁"],
+    "name": ["Encoding Reef", "编码礁"],
+    "tag": ["Chapter 5 · Encoding Reef", "第 5 章 · 编码礁"],
     "title": ["Evolve Schemas Without Breaking Old or New Nodes", "零停机滚动升级中的数据编码与演化"],
-    "doneTitle": ["Codec Reef Passed Rolling Upgrade Audit", "编码礁已通过滚动升级全链验收"],
+    "doneTitle": ["Encoding Reef Passed Rolling Upgrade Audit", "编码礁已通过滚动升级全链验收"],
     "brief": [
       "Real systems upgrade gradually, so old and new code run side-by-side. Experiment with JSON vs binary schemas, Protobuf field tags & Avro writer/reader schemas, database unknown-field preservation, REST/RPC meshes, and durable workflows.",
       "真实系统都是灰度滚动升级的，新旧代码必然长期共存。在编码礁动手演练 JSON 与二进制编码、Protobuf 字段标签与 Avro 模式演化、数据库未知字段保留、REST/RPC 服务网格与持久化工作流。"
@@ -13,12 +13,12 @@
       "五大编码与数据流支柱已全部通过验收！随时可前往复制岛（第 6 章）或复盘前面章节。"
     ],
     "clue": [
-      "Tap the five Codec Reef stations to inspect how your deployed encoders and dataflows preserve forward and backward compatibility.",
+      "Tap the five Encoding Reef stations to inspect how your deployed encoders and dataflows preserve forward and backward compatibility.",
       "点击编码礁的五处站点，查看当前部署的编解码器与数据流如何保障前向和后向兼容。"
     ],
     "openWorkbench": ["Open Chapter 5 workbench", "进入第 5 章工作台"],
-    "enterHarbor": ["Inspect Codec Reef harbor", "进入编码礁港口"],
-    "sailTo5": ["Sail to Codec Reef (Ch. 5)", "前往编码礁（第 5 章）"],
+    "enterHarbor": ["Inspect Encoding Reef harbor", "进入编码礁港口"],
+    "sailTo5": ["Sail to Encoding Reef (Ch. 5)", "前往编码礁（第 5 章）"],
     "roles": {
       "fmt": [
         "Wire Desk · JSON & Binary",
@@ -61,15 +61,15 @@
     "synthesis": ["★ Upgrade Audit", "★ 滚动升级验收"]
   },
   "common": {
-    "workbenchTitle": ["Chapter 5 · Codec Reef Encoding Workbench", "第 5 章 · 编码礁编码与演化工作台"],
-    "deployMission": ["Deploy to Codec Reef", "部署到编码礁"],
-    "returnToDeploy": ["Travel to Codec Reef to deploy (1 turn)", "前往编码礁并部署（1 回合）"],
-    "passMission": ["All targets met! Deploy this encoding strategy to Codec Reef and master its Chapter 5 topics.", "指标全部达标！部署到编码礁即可掌握本关对应的第 5 章主题。"],
-    "previewMission": ["All targets met. Travel to Codec Reef (1 turn) to deploy it.", "指标已达标，前往编码礁（1 回合）即可部署。"],
-    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Codec Reef” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到编码礁」完成本关并进入下一关 →"],
-    "guideReturn": ["All checks passed! Click “Travel to Codec Reef” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往编码礁并部署」即可 1 回合停靠并部署 →"],
+    "workbenchTitle": ["Chapter 5 · Encoding Reef Encoding Workbench", "第 5 章 · 编码礁编码与演化工作台"],
+    "deployMission": ["Deploy to Encoding Reef", "部署到编码礁"],
+    "returnToDeploy": ["Travel to Encoding Reef to deploy (1 turn)", "前往编码礁并部署（1 回合）"],
+    "passMission": ["All targets met! Deploy this encoding strategy to Encoding Reef and master its Chapter 5 topics.", "指标全部达标！部署到编码礁即可掌握本关对应的第 5 章主题。"],
+    "previewMission": ["All targets met. Travel to Encoding Reef (1 turn) to deploy it.", "指标已达标，前往编码礁（1 回合）即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Encoding Reef” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到编码礁」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Travel to Encoding Reef” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往编码礁并部署」即可 1 回合停靠并部署 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 dataflows can be audited together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项后再做滚动升级验收 ↓"],
-    "guideSynthReady": ["All 5 encoding pillars passed! Click “Certify Codec Reef” to complete Chapter 5 →", "5 项编码与数据流支柱全部通过验收！点击右侧高亮按钮认证第 5 章通关 →"],
+    "guideSynthReady": ["All 5 encoding pillars passed! Click “Certify Encoding Reef” to complete Chapter 5 →", "5 项编码与数据流支柱全部通过验收！点击右侧高亮按钮认证第 5 章通关 →"],
     "guideSynthDone": ["Chapter 5 is certified! Sail onward to Replication Isle (Ch. 6) →", "第 5 章已认证通关！可启航前往复制岛（第 6 章）→"]
   },
   "checkpoints": {
@@ -368,14 +368,14 @@
       }
     },
     "synthesis": {
-      "title": ["Codec Reef Rolling-Upgrade Audit", "编码礁滚动升级全链验收"],
+      "title": ["Encoding Reef Rolling-Upgrade Audit", "编码礁滚动升级全链验收"],
       "source": ["Chapter 5  /  Summary  /  Compatibility Across Storage, Services & Events", "第 5 章  /  总结  /  贯穿存储、服务与事件的双向兼容"],
       "brief": [
         "Verify all five encoding and dataflow pillars together under a live zero-downtime v1→v2 rolling upgrade across databases, RPC meshes, and event brokers.",
         "在数据库、RPC 服务网格与事件代理并行的真实 v1→v2 零停机滚动升级中，联合验收全部五项编码与数据流支柱。"
       ],
       "run": ["Re-run rolling-upgrade audit", "重新执行滚动升级验收"],
-      "complete": ["Certify Codec Reef (Complete Chapter 5)", "认证编码礁（完成第 5 章）"],
+      "complete": ["Certify Encoding Reef (Complete Chapter 5)", "认证编码礁（完成第 5 章）"],
       "needAll": ["Deploy all 5 encoding & dataflow pillars first.", "请先完成并部署全部 5 项编码与数据流支柱。"],
       "passedMsg": ["All 5 pillars passed zero-downtime upgrade! Ready to certify Chapter 5.", "5 项支柱全部通过零停机升级验收！可以认证第 5 章通关。"],
       "failedMsg": ["One or more pillars failed mixed-version checks.", "有支柱在混合版本检验中未达标，请返回标红标签调优。"],

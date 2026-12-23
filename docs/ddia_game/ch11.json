@@ -56,8 +56,8 @@
     "guideReturn": ["Passed! Sail to Batch Foundry (1 turn) to deploy.", "已达标！航行至批处理工坊（1 回合）即可完成部署。"],
     "guideSynthNeed": ["Deploy all 4 Batch Foundry pillars first, then certify.", "请先完成并部署全部 4 项批处理支柱，再进行联合评审。"],
     "guideSynthReady": ["All 4 pillars passed! Certify Chapter 11.", "4 项支柱全部通过！点击「通过评审并认证第 11 章」。"],
-    "guideSynthDone": ["Chapter 11 certified! Sail onward to Chapter 12 (Event Rapids).", "第 11 章已通关！继续扬帆前往第 12 章（流处理急滩）吧。"],
-    "sailTo12": ["Sail to Event Rapids (Ch. 12)", "航行至流处理急滩（第 12 章）"],
+    "guideSynthDone": ["Chapter 11 certified! Sail onward to Chapter 12 (Stream Rapids).", "第 11 章已通关！继续扬帆前往第 12 章（流处理急滩）吧。"],
+    "sailTo12": ["Sail to Stream Rapids (Ch. 12)", "航行至流处理急滩（第 12 章）"],
     "openReview": ["Open Review Cards", "前往复习卡"]
   },
   "tabs": {

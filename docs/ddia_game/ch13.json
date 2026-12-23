@@ -1,15 +1,15 @@
 {
   "harbor": {
-    "name": ["Dataflow Atoll", "数据流环礁"],
+    "name": ["Dataflow Delta", "数据流三角洲"],
     "tag": ["Chapter 13 · A Philosophy of Streaming Systems", "第 13 章 · 流式系统的哲学"],
-    "title": ["Dataflow Atoll Harbor", "数据流环礁港口"],
-    "doneTitle": ["Dataflow Atoll Certified", "数据流环礁已认证"],
+    "title": ["Dataflow Delta Harbor", "数据流三角洲港口"],
+    "doneTitle": ["Dataflow Delta Certified", "数据流三角洲已认证"],
     "brief": [
-      "Welcome to Dataflow Atoll (Chapter 13)! Synthesize batch and streaming into an end-to-end dataflow architecture—from Kappa reprocessing and unbundled local stream-table joins to pushing state to offline clients, client-generated end-to-end request IDs, timeliness vs. integrity, and self-auditing Merkle logs—covering all 37 Chapter 13 leaf topics and 1 sidebar.",
-      "欢迎来到数据流环礁（第 13 章）！将批处理与流处理融会贯通为端到端数据流架构：从 Kappa 重算与解耦数据库、用本地流-表连接替代脆弱 RPC，到向离线终端推送状态、客户端唯一请求 ID、时效性与完整性分离及自审计 Merkle 日志，完整覆盖第 13 章全部 37 个末级主题与 1 篇侧栏。"
+      "Welcome to Dataflow Delta (Chapter 13)! Synthesize batch and streaming into an end-to-end dataflow architecture—from Kappa reprocessing and unbundled local stream-table joins to pushing state to offline clients, client-generated end-to-end request IDs, timeliness vs. integrity, and self-auditing Merkle logs—covering all 37 Chapter 13 leaf topics and 1 sidebar.",
+      "欢迎来到数据流三角洲（第 13 章）！将批处理与流处理融会贯通为端到端数据流架构：从 Kappa 重算与解耦数据库、用本地流-表连接替代脆弱 RPC，到向离线终端推送状态、客户端唯一请求 ID、时效性与完整性分离及自审计 Merkle 日志，完整覆盖第 13 章全部 37 个末级主题与 1 篇侧栏。"
     ],
     "doneBrief": [
-      "All 5 dataflow philosophy pillars passed the Dataflow Atoll Audit! Your architecture now evolves reversibly, avoids fragile RPCs, pushes state end-to-end, enforces strong integrity without unnecessary coordination, and verifies itself.",
+      "All 5 dataflow philosophy pillars passed the Dataflow Delta Audit! Your architecture now evolves reversibly, avoids fragile RPCs, pushes state end-to-end, enforces strong integrity without unnecessary coordination, and verifies itself.",
       "5 项流式哲学支柱已全部通过环礁联合评审！你的系统具备可逆演进、零脆弱 RPC、端到端状态推送、免过度协调的强完整性与端到端自审计能力。"
     ],
     "clue": [
@@ -17,8 +17,8 @@
       "点击 5 处港口站点——Kappa 船坞、解耦码头、实时推送塔、完整性金库与审计观星台——逐一查看流式系统的核心哲学。"
     ],
     "openWorkbench": ["Open Chapter 13 workbench", "打开第 13 章实验工作台"],
-    "enterHarbor": ["Enter Dataflow Atoll Harbor", "进入数据流环礁港口"],
-    "sailTo13": ["Sail to Dataflow Atoll (Ch. 13)", "航行至数据流环礁（第 13 章）"],
+    "enterHarbor": ["Enter Dataflow Delta Harbor", "进入数据流三角洲港口"],
+    "sailTo13": ["Sail to Dataflow Delta (Ch. 13)", "航行至数据流三角洲（第 13 章）"],
     "sailTo14": ["Sail to Beacon of Ethics (Ch. 14)", "航行至伦理灯塔（第 14 章）"],
     "roles": {
       "kappa": [
@@ -54,14 +54,14 @@
     }
   },
   "common": {
-    "workbenchTitle": ["Dataflow Atoll Workbench", "数据流环礁工作台"],
-    "deployMission": ["Deploy to Dataflow Atoll", "部署到数据流环礁"],
-    "returnToDeploy": ["Sail to Dataflow Atoll (1 turn)", "航行至数据流环礁部署（1 回合）"],
+    "workbenchTitle": ["Dataflow Delta Workbench", "数据流三角洲工作台"],
+    "deployMission": ["Deploy to Dataflow Delta", "部署到数据流三角洲"],
+    "returnToDeploy": ["Sail to Dataflow Delta (1 turn)", "航行至数据流三角洲部署（1 回合）"],
     "passMission": ["Dataflow design verified! Ready to deploy.", "数据流哲学方案达标！可以部署到港口。"],
-    "previewMission": ["Design verified! Sail to Dataflow Atoll to deploy.", "实验已达标！航行至数据流环礁即可部署。"],
-    "guideDeploy": ["Design ready! Click Deploy to Dataflow Atoll.", "指标已达标！点击「部署到数据流环礁」保存进度。"],
-    "guideReturn": ["Passed! Sail to Dataflow Atoll (1 turn) to deploy.", "已达标！航行至数据流环礁（1 回合）即可完成部署。"],
-    "guideSynthNeed": ["Deploy all 5 Dataflow Atoll pillars first, then certify.", "请先完成并部署全部 5 项数据流支柱，再进行联合评审。"],
+    "previewMission": ["Design verified! Sail to Dataflow Delta to deploy.", "实验已达标！航行至数据流三角洲即可部署。"],
+    "guideDeploy": ["Design ready! Click Deploy to Dataflow Delta.", "指标已达标！点击「部署到数据流三角洲」保存进度。"],
+    "guideReturn": ["Passed! Sail to Dataflow Delta (1 turn) to deploy.", "已达标！航行至数据流三角洲（1 回合）即可完成部署。"],
+    "guideSynthNeed": ["Deploy all 5 Dataflow Delta pillars first, then certify.", "请先完成并部署全部 5 项数据流支柱，再进行联合评审。"],
     "guideSynthReady": ["All 5 pillars passed! Certify Chapter 13.", "5 项支柱全部通过！点击「通过评审并认证第 13 章」。"],
     "guideSynthDone": ["Chapter 13 certified! Sail to the finale: Chapter 14 (Beacon of Ethics).", "第 13 章已通关！扬帆驶向终章——第 14 章（伦理灯塔）！"],
     "openReview": ["Open Review Cards", "前往复习卡"]
@@ -405,15 +405,15 @@
       }
     },
     "synthesis": {
-      "title": ["Dataflow Atoll Audit · Chapter 13 Synthesis", "数据流环礁联合评审 · 第 13 章综合演练"],
+      "title": ["Dataflow Delta Audit · Chapter 13 Synthesis", "数据流三角洲联合评审 · 第 13 章综合演练"],
       "source": ["Chapter 13 / Summary", "第 13 章 / 总结"],
       "brief": [
-        "Run the Dataflow Atoll Audit across all 5 philosophy pillars—Kappa unification, unbundled local joins, end-to-end client push + read events, `request_id` integrity without 2PC, and Merkle self-auditing.",
+        "Run the Dataflow Delta Audit across all 5 philosophy pillars—Kappa unification, unbundled local joins, end-to-end client push + read events, `request_id` integrity without 2PC, and Merkle self-auditing.",
         "在模式演进、下游抖动、地铁断网、跨区重试分区与静默位翻转五重夹击下，对 Kappa 统一、解耦数据流、端到端状态推送、无 2PC 强完整性与 Merkle 自审计 5 大支柱执行联合评审。"
       ],
-      "run": ["Run Dataflow Atoll Audit", "运行环礁联合评审"],
+      "run": ["Run Dataflow Delta Audit", "运行环礁联合评审"],
       "complete": ["Certify Chapter 13", "通过评审并认证第 13 章"],
-      "needAll": ["Deploy all 5 Dataflow Atoll missions first before certifying.", "请先完成并部署全部 5 项环礁任务，再进行最终认证。"],
+      "needAll": ["Deploy all 5 Dataflow Delta missions first before certifying.", "请先完成并部署全部 5 项环礁任务，再进行最终认证。"],
       "passedMsg": ["All 5 streaming philosophy pillars passed! Ready to certify Chapter 13.", "5 项流式哲学支柱全部通过！可以认证第 13 章。"],
       "failedMsg": ["One or more deployed dataflow pillars failed the stress audit—re-tune the red cards.", "部分已部署方案未通过综合压力检验，请回到标红标签页调整。"],
       "certified": ["Chapter 13 mastered! All 37 Streaming Philosophy topics are now certified.", "第 13 章已通关！《流式系统的哲学》全部 37 个末级主题均已掌握。"]

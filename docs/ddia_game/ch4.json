@@ -1,28 +1,28 @@
 {
   "harbor": {
-    "name": ["Index Isle", "索引岛"],
-    "tag": ["Chapter 4 · Index Isle", "第 4 章 · 索引岛"],
+    "name": ["Storage Isle", "存储岛"],
+    "tag": ["Chapter 4 · Storage Isle", "第 4 章 · 存储岛"],
     "title": ["How Storage Engines Write and Find Data", "揭开存储引擎写入与检索的底层机制"],
-    "doneTitle": ["Index Isle Passed Storage Engine Audit", "索引岛已通过存储引擎联合评审"],
+    "doneTitle": ["Storage Isle Passed Storage Engine Audit", "存储岛已通过存储引擎联合评审"],
     "brief": [
       "What actually happens on disk and in memory when a database stores and queries records? Experiment with LSM-Trees & Bloom filters, B-Trees & WAL, covering & in-memory indexes, column compression & vectorization, and full-text + vector search.",
-      "数据库写入和查询时，磁盘与内存里究竟发生了什么？在索引岛依次动手比较 LSM-Tree 与布隆过滤器、B 树与 WAL、覆盖索引与内存引擎、列式压缩与向量化执行，以及全文检索与向量搜索。"
+      "数据库写入和查询时，磁盘与内存里究竟发生了什么？在存储岛依次动手比较 LSM-Tree 与布隆过滤器、B 树与 WAL、覆盖索引与内存引擎、列式压缩与向量化执行，以及全文检索与向量搜索。"
     ],
     "doneBrief": [
       "All five storage and indexing pillars are certified! Travel freely to any other island to review or continue the voyage.",
       "五大存储与索引引擎支柱已全部通过联合评审！随时可以前往其他岛屿继续学习或复盘。"
     ],
     "clue": [
-      "Tap the five Index Isle vaults to see how your deployed storage engines handle writes, crashes, hot lookups, analytics scans, and hybrid search.",
-      "点击索引岛的五处存储站，查看当前部署的引擎如何处理高频写入、崩溃恢复、热表查询、分析扫描与混合搜索。"
+      "Tap the five Storage Isle vaults to see how your deployed storage engines handle writes, crashes, hot lookups, analytics scans, and hybrid search.",
+      "点击存储岛的五处存储站，查看当前部署的引擎如何处理高频写入、崩溃恢复、热表查询、分析扫描与混合搜索。"
     ],
     "economy": [
       "Turn-based port throughput: 1 crate/turn initially, +1/turn per deployed engine (5 total), and +1/turn after certification (up to 7/turn).",
       "回合制吞吐模型：初始每回合处理 1 单，每部署一项引擎提升 1 单/回合（共 5 项），通过评审后再加 1 单/回合（最高 7 单/回合）。"
     ],
     "openWorkbench": ["Open Chapter 4 workbench", "进入第 4 章工作台"],
-    "enterHarbor": ["Inspect Index Isle harbor", "进入索引岛港口"],
-    "sailTo4": ["Sail to Index Isle (Ch. 4)", "前往索引岛（第 4 章）"],
+    "enterHarbor": ["Inspect Storage Isle harbor", "进入存储岛港口"],
+    "sailTo4": ["Sail to Storage Isle (Ch. 4)", "前往存储岛（第 4 章）"],
     "roles": {
       "lsm": [
         "Append Wharf · LSM & SSTables",
@@ -65,16 +65,16 @@
     "synthesis": ["★ Engine Audit", "★ 引擎评审"]
   },
   "common": {
-    "workbenchTitle": ["Chapter 4 · Index Isle Storage Workbench", "第 4 章 · 索引岛存储引擎工作台"],
-    "deployMission": ["Deploy to Index Isle", "部署到索引岛"],
-    "returnToDeploy": ["Travel to Index Isle to deploy (1 turn)", "前往索引岛并部署（1 回合）"],
-    "passMission": ["All targets met! Deploy this storage engine to Index Isle and master its Chapter 4 topics.", "指标全部达标！部署到索引岛即可掌握本关对应的第 4 章主题。"],
-    "previewMission": ["All targets met. Travel to Index Isle (1 turn) to deploy it.", "指标已达标，前往索引岛（1 回合）即可部署。"],
-    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Index Isle” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到索引岛」完成本关并进入下一关 →"],
-    "guideReturn": ["All checks passed! Click “Travel to Index Isle” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往索引岛并部署」即可 1 回合停靠并部署 →"],
+    "workbenchTitle": ["Chapter 4 · Storage Isle Storage Workbench", "第 4 章 · 存储岛存储引擎工作台"],
+    "deployMission": ["Deploy to Storage Isle", "部署到存储岛"],
+    "returnToDeploy": ["Travel to Storage Isle to deploy (1 turn)", "前往存储岛并部署（1 回合）"],
+    "passMission": ["All targets met! Deploy this storage engine to Storage Isle and master its Chapter 4 topics.", "指标全部达标！部署到存储岛即可掌握本关对应的第 4 章主题。"],
+    "previewMission": ["All targets met. Travel to Storage Isle (1 turn) to deploy it.", "指标已达标，前往存储岛（1 回合）即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Storage Isle” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到存储岛」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Travel to Storage Isle” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往存储岛并部署」即可 1 回合停靠并部署 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 storage engines can be audited together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项引擎后再做联合评审 ↓"],
-    "guideSynthReady": ["All 5 engines passed the audit! Click “Certify Index Isle” to complete Chapter 4 →", "5 项存储与索引引擎全部通过评审！点击右侧高亮按钮认证第 4 章通关 →"],
-    "guideSynthDone": ["Chapter 4 is certified! Sail to Codec Reef (Ch. 5) or review any chapter →", "第 4 章已认证通关！可前往第 5 章编码礁或复盘其他章节 →"]
+    "guideSynthReady": ["All 5 engines passed the audit! Click “Certify Storage Isle” to complete Chapter 4 →", "5 项存储与索引引擎全部通过评审！点击右侧高亮按钮认证第 4 章通关 →"],
+    "guideSynthDone": ["Chapter 4 is certified! Sail to Encoding Reef (Ch. 5) or review any chapter →", "第 4 章已认证通关！可前往第 5 章编码礁或复盘其他章节 →"]
   },
   "checkpoints": {
     "cp4_sstable_memtable": [
@@ -380,16 +380,16 @@
       }
     },
     "synthesis": {
-      "title": ["Index Isle Storage Engine Audit", "索引岛存储引擎联合评审"],
+      "title": ["Storage Isle Storage Engine Audit", "存储岛存储引擎联合评审"],
       "source": ["Chapter 4  /  Summary  /  OLTP, Analytics & Multidimensional Retrieval", "第 4 章  /  总结  /  OLTP、分析与多维检索全景"],
       "brief": [
         "Run all five deployed storage and indexing pillars together under simultaneous write bursts, power-loss checks, hot lookups, 100-column analytical scans, and hybrid semantic search.",
         "把已部署的五套存储与索引引擎同时投入综合压力评审：高并发写入、断电恢复、高频调度查询、百列分析扫描与混合语义检索。"
       ],
       "run": ["Re-run storage audit", "重新执行联合评审"],
-      "complete": ["Certify Index Isle (Complete Chapter 4)", "认证索引岛（完成第 4 章）"],
+      "complete": ["Certify Storage Isle (Complete Chapter 4)", "认证存储岛（完成第 4 章）"],
       "needAll": ["Deploy all 5 storage pillars first to unlock the joint audit.", "请先完成并部署全部 5 项存储与索引支柱，再执行联合评审。"],
-      "passedMsg": ["Every storage pillar passed! Index Isle is ready for certification.", "全部 5 项存储与索引支柱通过评审！索引岛可以认证通关。"],
+      "passedMsg": ["Every storage pillar passed! Storage Isle is ready for certification.", "全部 5 项存储与索引支柱通过评审！存储岛可以认证通关。"],
       "failedMsg": ["One or more engines fell short under joint stress. Revisit the red pillar.", "有存储引擎在联合评审中未达标，请回到标红的支柱调优。"],
       "certified": ["Chapter 4 certified! All 21 Chapter 4 leaf topics are now mastered.", "第 4 章已认证通关！本章全部 21 个末级主题已掌握。"]
     }

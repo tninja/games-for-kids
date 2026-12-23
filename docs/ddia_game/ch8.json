@@ -1,9 +1,9 @@
 {
   "harbor": {
-    "name": ["Isolation Cove", "事务湾"],
-    "tag": ["Chapter 8 · Isolation Cove", "第 8 章 · 事务湾"],
+    "name": ["Transaction Cove", "事务湾"],
+    "tag": ["Chapter 8 · Transaction Cove", "第 8 章 · 事务湾"],
     "title": ["Tame Concurrency Bugs, Isolation Levels & Distributed Commits", "驯服并发异常、隔离级别与分布式事务"],
-    "doneTitle": ["Isolation Cove Passed Transaction Audit", "事务湾已通过事务与隔离性联合验收"],
+    "doneTitle": ["Transaction Cove Passed Transaction Audit", "事务湾已通过事务与隔离性联合验收"],
     "brief": [
       "Concurrent requests and partial crashes create subtle bugs: dirty reads, read skew, lost updates, write skew, phantoms, and stuck 2PC locks. Master ACID, MVCC Snapshot Isolation, 2PL vs SSI, and Outbox + Idempotent messaging.",
       "并发请求与局部故障会催生极其隐蔽的 Bug：脏读、读偏斜、丢失更新、写偏斜、幻读与卡死的 2PC 锁。在事务湾系统攻克 ACID、MVCC 快照隔离、2PL 与 SSI 以及发件箱 + 幂等消费。"
@@ -13,12 +13,12 @@
       "五大事务支柱与第 8 章全部 46 个末级主题已全部掌握！可前往复习卡巩固或继续探索后续章节。"
     ],
     "clue": [
-      "Tap the five Isolation Cove stations to inspect how your transaction engine guards snapshots, counters, invariants, serializable reads, and cross-system commits.",
+      "Tap the five Transaction Cove stations to inspect how your transaction engine guards snapshots, counters, invariants, serializable reads, and cross-system commits.",
       "点击事务湾的五处站点，查看当前事务引擎如何守护快照、计数器、业务不变量、可串行化读取与跨系统提交。"
     ],
     "openWorkbench": ["Open Chapter 8 workbench", "进入第 8 章工作台"],
-    "enterHarbor": ["Inspect Isolation Cove harbor", "进入事务湾港口"],
-    "sailTo8": ["Sail to Isolation Cove (Ch. 8)", "前往事务湾（第 8 章）"],
+    "enterHarbor": ["Inspect Transaction Cove harbor", "进入事务湾港口"],
+    "sailTo8": ["Sail to Transaction Cove (Ch. 8)", "前往事务湾（第 8 章）"],
     "roles": {
       "acid": [
         "Snapshot Desk · ACID & MVCC",
@@ -61,15 +61,15 @@
     "synthesis": ["★ Tx Audit", "★ 事务验收"]
   },
   "common": {
-    "workbenchTitle": ["Chapter 8 · Isolation Cove Transaction Workbench", "第 8 章 · 事务湾并发与隔离工作台"],
-    "deployMission": ["Deploy to Isolation Cove", "部署到事务湾"],
-    "returnToDeploy": ["Travel to Isolation Cove to deploy (1 turn)", "前往事务湾并部署（1 回合）"],
+    "workbenchTitle": ["Chapter 8 · Transaction Cove Transaction Workbench", "第 8 章 · 事务湾并发与隔离工作台"],
+    "deployMission": ["Deploy to Transaction Cove", "部署到事务湾"],
+    "returnToDeploy": ["Travel to Transaction Cove to deploy (1 turn)", "前往事务湾并部署（1 回合）"],
     "passMission": ["All targets met! Deploy this transaction safeguard to master its Chapter 8 topics.", "指标全部达标！部署到事务湾即可掌握本关对应的第 8 章主题。"],
-    "previewMission": ["All targets met. Travel to Isolation Cove (1 turn) to deploy it.", "指标已达标，前往事务湾（1 回合）即可部署。"],
-    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Isolation Cove” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到事务湾」完成本关并进入下一关 →"],
-    "guideReturn": ["All checks passed! Click “Travel to Isolation Cove” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往事务湾并部署」即可 1 回合停靠并部署 →"],
+    "previewMission": ["All targets met. Travel to Transaction Cove (1 turn) to deploy it.", "指标已达标，前往事务湾（1 回合）即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Transaction Cove” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到事务湾」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Travel to Transaction Cove” to dock in 1 turn and deploy →", "指标已达标！点击右侧「前往事务湾并部署」即可 1 回合停靠并部署 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 transaction safeguards can be verified together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项后再做综合验收 ↓"],
-    "guideSynthReady": ["All 5 transaction pillars passed! Click “Certify Isolation Cove” to complete Chapter 8 →", "5 项事务支柱全部通过验收！点击右侧高亮按钮认证第 8 章通关 →"],
+    "guideSynthReady": ["All 5 transaction pillars passed! Click “Certify Transaction Cove” to complete Chapter 8 →", "5 项事务支柱全部通过验收！点击右侧高亮按钮认证第 8 章通关 →"],
     "guideSynthDone": ["Chapter 8 is certified! All 46 Transaction topics are now mastered →", "第 8 章已认证通关！本章全部 46 个事务主题已掌握 →"]
   },
   "checkpoints": {
@@ -363,14 +363,14 @@
       }
     },
     "synthesis": {
-      "title": ["Isolation Cove Transaction Audit", "事务湾并发与一致性联合验收"],
+      "title": ["Transaction Cove Transaction Audit", "事务湾并发与一致性联合验收"],
       "source": ["Chapter 8  /  Summary  /  ACID, Isolation Levels, SSI & Distributed Commits", "第 8 章  /  总结  /  ACID、弱隔离、可串行化与分布式事务全景"],
       "brief": [
         "Verify all five transaction pillars together under simultaneous backups, counter races, pilot duty claims, mixed read/write load, and coordinator crashes.",
         "把五大事务支柱投入综合极限压测：在线备份、计数器竞态、值班不变量、读写混合负载与协调器崩溃。"
       ],
       "run": ["Re-run transaction audit", "重新执行事务验收"],
-      "complete": ["Certify Isolation Cove (Complete Chapter 8)", "认证事务湾（完成第 8 章全部 46 主题）"],
+      "complete": ["Certify Transaction Cove (Complete Chapter 8)", "认证事务湾（完成第 8 章全部 46 主题）"],
       "needAll": ["Deploy all 5 transaction pillars first to unlock the joint audit.", "请先完成并部署全部 5 项事务支柱，再执行综合验收。"],
       "passedMsg": ["All 5 transaction pillars passed! Ready to certify Chapter 8.", "全部 5 项事务支柱通过验收！可以认证第 8 章通关。"],
       "failedMsg": ["One or more transaction safeguards failed under stress. Revisit the red tab.", "有事务支柱在联合压测中未达标，请返回标红标签调优。"],

@@ -9,7 +9,7 @@
       "欢迎来到故障海峡（第 9 章）。数据包会在交换机队列丢包或滞留、石英钟会漂移、进程会在租约中途停顿、跛行节点会以 1 Kb/s 龟速拖垮服务。通过 5 项实战任务，完整掌握第 9 章全部 27 个末级主题。"
     ],
     "doneBrief": [
-      "All 5 fault defenses passed the Fault Strait Reliability Audit! Sail south to Quorum Citadel (Chapter 10) for linearizability and consensus.",
+      "All 5 fault defenses passed the Fault Strait Reliability Audit! Sail south to Consensus Citadel (Chapter 10) for linearizability and consensus.",
       "5 项故障防线已通过故障海峡可靠性联合评审！继续南下前往 10 号岛「共识要塞」（第 10 章），探索线性一致性与共识算法。"
     ],
     "clue": [
@@ -62,7 +62,7 @@
     "guideReturn": ["Passed! Sail to Fault Strait (1 turn) to deploy.", "已达标！航行至故障海峡（1 回合）即可完成部署。"],
     "guideSynthNeed": ["Deploy all 5 Fault Strait defenses first, then certify.", "请先完成并部署全部 5 项故障防线，再进行联合评审。"],
     "guideSynthReady": ["All 5 defenses passed! Certify Chapter 9.", "5 项防线全部通过！点击「通过评审并认证第 9 章」。"],
-    "guideSynthDone": ["Chapter 9 certified! Continue to Chapter 10 (Quorum Citadel).", "第 9 章已通关！可继续前往第 10 章（共识要塞）。"]
+    "guideSynthDone": ["Chapter 9 certified! Continue to Chapter 10 (Consensus Citadel).", "第 9 章已通关！可继续前往第 10 章（共识要塞）。"]
   },
   "tabs": {
     "unreliable_networks": ["1. Networks & TCP", "1. 网络与超时"],

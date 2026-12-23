@@ -758,7 +758,7 @@ test("Chapter 5 & Chapter 6 deterministic simulators validate encoding evolution
     true,
   );
 
-  // Chapter 8: 5 Transactions pillars + Isolation Cove Audit
+  // Chapter 8: 5 Transactions pillars + Transaction Cove Audit
   assert.equal(qualifiesAcidReadSnap(initialAcidReadSnap), false);
   const a8Good = { mode: "snapshot_mvcc", retryOnAbort: true, liveBackupScan: true };
   assert.equal(qualifiesAcidReadSnap(a8Good), true);
@@ -812,7 +812,7 @@ test("Chapter 5 & Chapter 6 deterministic simulators validate encoding evolution
     true,
   );
 
-  // Chapter 10: 5 Quorum Citadel pillars + Consensus Audit
+  // Chapter 10: 5 Consensus Citadel pillars + Consensus Audit
   assert.equal(qualifiesLinearizability(initialLinearizability), false);
   const l10Good = { mode: "consensus_linearizable", quorumReadCheck: true, crossChannelRace: true };
   assert.equal(qualifiesLinearizability(l10Good), true);
@@ -862,7 +862,7 @@ test("Chapter 5 & Chapter 6 deterministic simulators validate encoding evolution
     true,
   );
 
-  // Chapter 12: 5 Event Rapids pillars + Stream Audit
+  // Chapter 12: 5 Stream Rapids pillars + Stream Audit
   assert.equal(qualifiesMessagingLogs(initialMessagingLogs), false);
   const m12Good = { mode: "partitioned_log_broker", offsetsAndDlq: true, offlineConsumerReplay: true };
   assert.equal(qualifiesMessagingLogs(m12Good), true);
@@ -889,7 +889,7 @@ test("Chapter 5 & Chapter 6 deterministic simulators validate encoding evolution
     true,
   );
 
-  // Chapter 13: 5 Dataflow Atoll pillars + Philosophy Audit
+  // Chapter 13: 5 Dataflow Delta pillars + Philosophy Audit
   assert.equal(qualifiesIntegrationUnify(initialIntegrationUnify), false);
   const i13Good = { mode: "kappa_derived_views", sideBySideMigration: true, schemaEvolutionWave: true };
   assert.equal(qualifiesIntegrationUnify(i13Good), true);

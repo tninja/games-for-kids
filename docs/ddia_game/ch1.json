@@ -18,41 +18,41 @@
       ["Batch processing", "批处理", "Periodically crunch accumulated datasets", "定期汇总处理大量累积数据"]
     ],
     "islandName": ["Preface Isle", "序言岛"],
-    "startCh1": ["Begin Chapter 1 · Ledger Cove →", "前往第 1 章 · 账簿湾 →"],
+    "startCh1": ["Begin Chapter 1 · Trade-Off Cove →", "前往第 1 章 · 权衡湾 →"],
     "dismiss": ["Back to Chapter 1", "前往第 1 章"],
     "reopen": ["Visit Preface Isle", "前往序言岛"],
     "guideTitle": ["Preface · Trade-Offs and Second Edition Scope", "序言 · 权衡之道与第二版新增内容"],
     "guideNote": [
-      "No separate Part I divider precedes Chapter 1 in the second edition. Start here for the book’s guiding philosophy, then open Chapter 1 at Ledger Cove.",
-      "正式第二版在第 1 章前没有独立的“第一部分”导言页。序言奠定了全书“原理优先、以权衡为中心”的视角，随后直接进入第 1 章账簿湾。"
+      "No separate Part I divider precedes Chapter 1 in the second edition. Start here for the book’s guiding philosophy, then open Chapter 1 at Trade-Off Cove.",
+      "正式第二版在第 1 章前没有独立的“第一部分”导言页。序言奠定了全书“原理优先、以权衡为中心”的视角，随后直接进入第 1 章权衡湾。"
     ],
     "warmupTitle": ["Quick Warm-Up · Pick the Right Answer", "启航小测 · 选出你的判断"]
   },
   "harbor": {
-    "tag": ["Chapter 1 · Ledger Cove", "第 1 章 · 账簿湾"],
-    "title": ["Plan Ledger Cove’s Architecture", "规划账簿湾的数据架构"],
-    "doneTitle": ["Ledger Cove Ready for Trade Fair", "账簿湾已通过商贸节演练"],
+    "tag": ["Chapter 1 · Trade-Off Cove", "第 1 章 · 权衡湾"],
+    "title": ["Plan Trade-Off Cove’s Architecture", "规划权衡湾的数据架构"],
+    "doneTitle": ["Trade-Off Cove Ready for Trade Fair", "权衡湾已通过商贸节演练"],
     "brief": [
       "Your harbor begins with a single counting house. Growing trade brings monthly reports, festival spikes, five independent guilds, and merchant privacy requests. Balance all four trade-offs in the workbench.",
-      "你的港口从一本总账起步。贸易增长同时带来了月报扫描、节庆流量波峰、五支独立船队与商船隐私删除请求。进入工作台，依次完成四项架构权衡并部署到账簿湾。"
+      "你的港口从一本总账起步。贸易增长同时带来了月报扫描、节庆流量波峰、五支独立船队与商船隐私删除请求。进入工作台，依次完成四项架构权衡并部署到权衡湾。"
     ],
     "doneBrief": [
-      "All four trade-offs are deployed and verified together under Trade Fair Day load. Ledger Cove’s backlog is clearing—set sail for Signal Shoal (Chapter 2) whenever you are ready.",
-      "四项架构权衡均已部署并通过商贸节综合演练，账簿湾积压正在快速清空。随时可以扬帆驶向第 2 章信号礁，或回到工作台尝试其他取舍。"
+      "All four trade-offs are deployed and verified together under Trade Fair Day load. Trade-Off Cove’s backlog is clearing—set sail for Gauge Shoal (Chapter 2) whenever you are ready.",
+      "四项架构权衡均已部署并通过商贸节综合演练，权衡湾积压正在快速清空。随时可以扬帆驶向第 2 章度量礁，或回到工作台尝试其他取舍。"
     ],
     "clue": [
       "Tap each harbor district to inspect how your deployed architecture handles checkouts, analytics, cloud scaling, guild services, and privacy audits.",
       "点击港口各处建筑，查看你当前部署的架构如何应对收银结账、报表分析、云端扩缩、多团队协作与隐私审计。"
     ],
     "economy": [
-      "2 orders arrive each second. Ledger Cove clears 1/s at baseline, +1/s for each deployed mission (4 total), and +1/s after passing Trade Fair Day (up to 6/s).",
-      "每秒到港 2 单。账簿湾初始每秒处理 1 单，每部署一项任务提升 1 单/秒（共 4 项），通过章末商贸节演练后再提升 1 单/秒（最高 6 单/秒）。"
+      "2 orders arrive each second. Trade-Off Cove clears 1/s at baseline, +1/s for each deployed mission (4 total), and +1/s after passing Trade Fair Day (up to 6/s).",
+      "每秒到港 2 单。权衡湾初始每秒处理 1 单，每部署一项任务提升 1 单/秒（共 4 项），通过章末商贸节演练后再提升 1 单/秒（最高 6 单/秒）。"
     ],
     "openWorkbench": ["Open architecture workbench", "进入架构工作台"],
-    "enterHarbor": ["Inspect Ledger Cove harbor", "进入账簿湾港口"],
+    "enterHarbor": ["Inspect Trade-Off Cove harbor", "进入权衡湾港口"],
     "sailTo6": ["Sail to Replication Isle (Ch. 6)", "驶向复制岛（第 6 章）"],
-    "sailTo1": ["Sail back to Ledger Cove (Ch. 1)", "返回账簿湾（第 1 章）"],
-    "sailingTo1": ["Returning to Ledger Cove…", "正在驶回账簿湾…"],
+    "sailTo1": ["Sail back to Trade-Off Cove (Ch. 1)", "返回权衡湾（第 1 章）"],
+    "sailingTo1": ["Returning to Trade-Off Cove…", "正在驶回权衡湾…"],
     "roles": {
       "front": [
         "Merchant Ships · Frontend",
@@ -75,8 +75,8 @@
       "cloud": [
         "Cloud Beacon · Hosting & Compute",
         "云端灯塔 · 托管与存算分离",
-        "Controls whether Ledger Cove buys fixed local hardware or uses elastic cloud-native object storage with disaggregated compute and FinOps quotas.",
-        "决定账簿湾是自购固定硬件还是采用存算分离的云原生对象存储，并用 FinOps 配额防住突发账单与限额故障。"
+        "Controls whether Trade-Off Cove buys fixed local hardware or uses elastic cloud-native object storage with disaggregated compute and FinOps quotas.",
+        "决定权衡湾是自购固定硬件还是采用存算分离的云原生对象存储，并用 FinOps 配额防住突发账单与限额故障。"
       ],
       "audit": [
         "Guild & Audit Hall · Services & GDPR",
@@ -94,7 +94,7 @@
     "synthesis": ["★ Trade Fair", "★ 商贸节演练"]
   },
   "common": {
-    "workbenchTitle": ["Chapter 1 · Ledger Cove Architecture Workbench", "第 1 章 · 账簿湾架构工作台"],
+    "workbenchTitle": ["Chapter 1 · Trade-Off Cove Architecture Workbench", "第 1 章 · 权衡湾架构工作台"],
     "checkpointTitle": ["Concept Checkpoints", "关键概念核验"],
     "checkpointDone": ["Verified", "已核验"],
     "checkpointTodo": ["Answer required before deploying", "部署前须先完成核验"],
@@ -117,11 +117,11 @@
     "pointerTab": ["Finish this mission ↓", "先完成此关 ↓"],
     "guideAnswer": ["Answer the highlighted concept question below (remaining: {n}).", "请先作答下方高亮的概念核验题（还差 {n} 题）。"],
     "guideTune": ["Checkpoints done! Now adjust the highlighted architecture option on the right until all metrics turn green →", "概念核验已完成！请点击右侧高亮的架构选项或开关，直到全部指标变绿 →"],
-    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Ledger Cove” button to finish this mission and move on →", "全部达标！请点击右侧高亮的「部署到账簿湾」完成本关并进入下一关 →"],
-    "guideReturn": ["All checks passed! Click “Return to Ledger Cove” to sail back and deploy →", "指标已达标！请点击右侧「返回账簿湾后即可部署」驶回 1 号岛 →"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Trade-Off Cove” button to finish this mission and move on →", "全部达标！请点击右侧高亮的「部署到权衡湾」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Return to Trade-Off Cove” to sail back and deploy →", "指标已达标！请点击右侧「返回权衡湾后即可部署」驶回 1 号岛 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 4 subsystems can be tested together ↓", "请先点击高亮的任务标签完成并部署，集齐 4 个子系统后再做商贸节演练 ↓"],
-    "guideSynthReady": ["All 4 subsystems passed! Click the highlighted “Certify Ledger Cove” button to complete Chapter 1 →", "4 个子系统全部通过综合压测！点击右侧高亮按钮认证第 1 章通关 →"],
-    "guideSynthDone": ["Chapter 1 is certified! Sail onward to Signal Shoal (Ch. 2) or explore any island →", "第 1 章已认证通关！继续前往第 2 章信号礁或探索任意岛屿 →"],
+    "guideSynthReady": ["All 4 subsystems passed! Click the highlighted “Certify Trade-Off Cove” button to complete Chapter 1 →", "4 个子系统全部通过综合压测！点击右侧高亮按钮认证第 1 章通关 →"],
+    "guideSynthDone": ["Chapter 1 is certified! Sail onward to Gauge Shoal (Ch. 2) or explore any island →", "第 1 章已认证通关！继续前往第 2 章度量礁或探索任意岛屿 →"],
     "rerunSim": ["Re-run simulation", "重新模拟"],
     "ch6Step1": ["1. Witness stale read", "1. 重现旧读"],
     "ch6Step2": ["2. Pass 1,000-order trial", "2. 策略达标"],
@@ -136,12 +136,12 @@
     "chapterDoneBadge": ["★ Complete", "★ 已通关"],
     "islandsCleared": ["Islands", "已通关岛屿"],
     "runSim": ["Run 1,000-trial simulation", "运行 1,000 次确定性模拟"],
-    "deployMission": ["Deploy to Ledger Cove", "部署到账簿湾"],
+    "deployMission": ["Deploy to Trade-Off Cove", "部署到权衡湾"],
     "deployedBadge": ["Deployed", "已部署"],
-    "returnToDeploy": ["Return to Ledger Cove to deploy", "返回账簿湾后即可部署"],
-    "completeCheckpoints": ["Complete the concept checkpoints above to unlock deployment.", "先完成上方的概念核验题，再部署到账簿湾。"],
-    "passMission": ["All targets met. Deploy this design to update Ledger Cove and master its topics.", "各项指标已达标！部署后将更新账簿湾并标记对应主题为已掌握。"],
-    "previewMission": ["All targets met. Sail back to Ledger Cove to deploy it.", "指标已达标，航行返回账簿湾后即可部署。"],
+    "returnToDeploy": ["Return to Trade-Off Cove to deploy", "返回权衡湾后即可部署"],
+    "completeCheckpoints": ["Complete the concept checkpoints above to unlock deployment.", "先完成上方的概念核验题，再部署到权衡湾。"],
+    "passMission": ["All targets met. Deploy this design to update Trade-Off Cove and master its topics.", "各项指标已达标！部署后将更新权衡湾并标记对应主题为已掌握。"],
+    "previewMission": ["All targets met. Sail back to Trade-Off Cove to deploy it.", "指标已达标，航行返回权衡湾后即可部署。"],
     "compareEmpty": ["Adjust the controls to compare configurations side by side.", "调整右侧参数并比较不同架构方案的量化权衡。"],
     "mappedTopics": ["Mapped leaf topics", "关联末级主题"],
     "sourceBack": ["Chapter 1 · Field Guide", "第 1 章 · 返回目录"],
@@ -351,7 +351,7 @@
       "advice": {
         "slowOltp": ["Analytical scans are blocking checkout point queries! Move analytics off the OLTP System of Record.", "分析扫描正在拖慢收银点查！请把分析负载移出 OLTP 记录系统。"],
         "needLake": ["Checkout P99 is healthy, but hourly batch ETL lags too far and lacks raw files for ML feature engineering. Try a Data Lake + streaming pipeline.", "收银 P99 已达标，但小时级数仓延迟偏高且缺少 ML 所需的原始文件。试试升级到数据湖 + 流同步。"],
-        "enableDemand": ["Re-enable the ML & real-time analytics requirement to prove your architecture handles the full Ledger Cove workload.", "请重新开启 ML 与近实时需求开关，验证方案在完整业务需求下依然达标。"]
+        "enableDemand": ["Re-enable the ML & real-time analytics requirement to prove your architecture handles the full Trade-Off Cove workload.", "请重新开启 ML 与近实时需求开关，验证方案在完整业务需求下依然达标。"]
       }
     },
     "cloud": {
@@ -391,7 +391,7 @@
         "lockInRisk": ["Lock-In", "锁定风险"]
       },
       "advice": {
-        "steadyCounter": ["Notice how self-hosting is cheaper on steady load ($16k vs $21k)! Switch back to Spiky festival trade to pass Ledger Cove’s mission target.", "注意到了吗？稳态负载下自托管反而更便宜（$16k 对比 $21k）！验证完请切回“节庆突发波峰”以完成本关达标。"],
+        "steadyCounter": ["Notice how self-hosting is cheaper on steady load ($16k vs $21k)! Switch back to Spiky festival trade to pass Trade-Off Cove’s mission target.", "注意到了吗？稳态负载下自托管反而更便宜（$16k 对比 $21k）！验证完请切回“节庆突发波峰”以完成本关达标。"],
         "tooCostly": ["Monthly cost or ops effort is too high for spiky peaks. Try disaggregating storage and compute in a cloud-native tier.", "面对剧烈波峰，当前月度成本或运维负担偏高。试试存算分离的云原生方案。"],
         "needFinops": ["Metered billing without cost guardrails caused runaway spend or quota breaches! Enable FinOps & quota planning.", "按量计费缺少护栏导致账单飙升或撞上云配额上限！请启用 FinOps 与配额规划。"],
         "ebsSlow": ["Virtual block storage adds network I/O latency under spikes and glitches. Compare it with cloud-native object storage.", "虚拟块存储在波峰和抖动下增加了网络 I/O 延迟，对比一下云原生对象存储方案。"]
@@ -401,8 +401,8 @@
       "title": ["Mission 3 · Single-Node vs Distributed", "任务 3 · 单节点与分布式系统"],
       "source": ["Chapter 1 / Distributed Versus Single-Node Systems", "第 1 章 / 分布式系统与单节点系统"],
       "brief": [
-        "Ledger Cove now hosts five independent shipping guilds. Compare keeping one single-node monolith, splitting into microservices with a shared DB, isolating DB-per-service, or using serverless FaaS—and test 1 crew vs 5 crews to see when single-node wins.",
-        "账簿湾如今发展出 5 支独立船队公会。对比单机单体、共享库微服务、每服务独库微服务与无服务器 FaaS——也可以把团队切回“1 支小团队”，亲眼验证小团队为何单机更胜一筹。"
+        "Trade-Off Cove now hosts five independent shipping guilds. Compare keeping one single-node monolith, splitting into microservices with a shared DB, isolating DB-per-service, or using serverless FaaS—and test 1 crew vs 5 crews to see when single-node wins.",
+        "权衡湾如今发展出 5 支独立船队公会。对比单机单体、共享库微服务、每服务独库微服务与无服务器 FaaS——也可以把团队切回“1 支小团队”，亲眼验证小团队为何单机更胜一筹。"
       ],
       "targets": [
         "Targets (5 Guilds) · Request P99 < 100 ms, Delivery ≥ 20/wk, Incident MTTR ≤ 15 min, Low DB Coupling",
@@ -435,7 +435,7 @@
         "couplingRisk": ["DB Coupling", "库耦合风险"]
       },
       "advice": {
-        "smallTeamNote": ["With 1 small crew, single-node is faster AND ships twice as fast as microservices! Switch back to 5 independent guilds to meet Ledger Cove’s target.", "看出来了吗？只有 1 支小团队时，单节点既更快又比微服务交付高一倍！请切回“5 支独立公会”完成本关目标。"],
+        "smallTeamNote": ["With 1 small crew, single-node is faster AND ships twice as fast as microservices! Switch back to 5 independent guilds to meet Trade-Off Cove’s target.", "看出来了吗？只有 1 支小团队时，单节点既更快又比微服务交付高一倍！请切回“5 支独立公会”完成本关目标。"],
         "needScaleTeams": ["Single-node keeps P99 low, but 5 independent guilds are bottlenecked waiting on one release queue. Microservices solve an organizational problem.", "单机 P99 很低，但 5 支独立公会挤在同一条发布队列上互相等待。微服务本质是解决组织协同问题。"],
         "sharedDbBad": ["Sharing one database across services turns the internal schema into a brittle public API. Give each service its own database.", "跨服务共享数据库会让整张表结构变成难以演进的隐式接口。请改为每服务独库。"],
         "coldStart": ["Serverless cold starts pushed P99 over 100 ms. Try isolated microservices with dedicated databases for predictable latency.", "无服务器冷启动把尾延迟推高过了 100 ms。试试每服务独库的微服务架构以获得稳定低延迟。"],
@@ -494,19 +494,19 @@
       }
     },
     "synthesis": {
-      "title": ["Chapter 1 Summary · Trade Fair Day Drill", "第 1 章总结 · 账簿湾商贸节综合演练"],
+      "title": ["Chapter 1 Summary · Trade Fair Day Drill", "第 1 章总结 · 权衡湾商贸节综合演练"],
       "source": ["Chapter 1 / Summary", "第 1 章 / 总结"],
       "brief": [
-        "Put all four deployed Ledger Cove decisions to the test at once: noon peak checkouts + ML analytics, a 10× festival spike with a cloud glitch, 5 independent guilds hitting a network timeout, and a merchant’s GDPR erasure audit.",
+        "Put all four deployed Trade-Off Cove decisions to the test at once: noon peak checkouts + ML analytics, a 10× festival spike with a cloud glitch, 5 independent guilds hitting a network timeout, and a merchant’s GDPR erasure audit.",
         "把你在任务 1–4 实际部署的组合架构投入一次混合压力日：正午结账高峰 + ML 分析、10 倍节庆波峰 + 云抖动、5 支公会并发 + 网络超时，以及商船 GDPR 删除审计。"
       ],
       "run": ["Run Trade Fair Day drill", "启动商贸节综合演练"],
-      "complete": ["Certify Ledger Cove (Chapter 1 Complete)", "认证账簿湾（第 1 章通关）"],
+      "complete": ["Certify Trade-Off Cove (Chapter 1 Complete)", "认证权衡湾（第 1 章通关）"],
       "needAll": ["Deploy all 4 missions first before certifying Chapter 1.", "请先完成并部署任务 1–4，再来认证第 1 章商贸节演练。"],
-      "passedMsg": ["Your combined architecture survived Trade Fair Day! Ledger Cove is certified—set sail for Chapter 2 (Signal Shoal) or any island anytime.", "你的组合架构一次性通过了商贸节综合大考！账簿湾已获认证，随时可以扬帆前往第 2 章信号礁或任意岛屿。"],
+      "passedMsg": ["Your combined architecture survived Trade Fair Day! Trade-Off Cove is certified—set sail for Chapter 2 (Gauge Shoal) or any island anytime.", "你的组合架构一次性通过了商贸节综合大考！权衡湾已获认证，随时可以扬帆前往第 2 章度量礁或任意岛屿。"],
       "failedMsg": ["One or more deployed subsystems did not survive the combined stress day. Jump to the flagged mission to refine and redeploy.", "部分已部署子系统未能扛住混合压力日，请点击未通过的板块返回调优并重新部署。"],
       "goMission": ["Open mission", "前往调优"],
-      "certified": ["Chapter 1 Certified · Ready for Signal Shoal (Ch. 2)", "第 1 章已认证 · 可启航第 2 章信号礁"]
+      "certified": ["Chapter 1 Certified · Ready for Gauge Shoal (Ch. 2)", "第 1 章已认证 · 可启航第 2 章度量礁"]
     }
   },
   "diagrams": {

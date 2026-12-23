@@ -1,15 +1,15 @@
 {
   "harbor": {
-    "name": ["Quorum Citadel", "共识要塞"],
+    "name": ["Consensus Citadel", "共识要塞"],
     "tag": ["Chapter 10 · Consistency and Consensus", "第 10 章 · 一致性与共识"],
-    "title": ["Quorum Citadel Harbor", "共识要塞港口"],
-    "doneTitle": ["Quorum Citadel Certified", "共识要塞已认证"],
+    "title": ["Consensus Citadel Harbor", "共识要塞港口"],
+    "doneTitle": ["Consensus Citadel Certified", "共识要塞已认证"],
     "brief": [
-      "Welcome to Quorum Citadel (Chapter 10). Build fault-tolerant strong consistency from unreliable parts: linearizability, Lamport/HLC logical clocks, consensus equivalence, Raft/Paxos shared logs, and ZooKeeper/etcd coordination covering all 23 Chapter 10 leaf topics.",
+      "Welcome to Consensus Citadel (Chapter 10). Build fault-tolerant strong consistency from unreliable parts: linearizability, Lamport/HLC logical clocks, consensus equivalence, Raft/Paxos shared logs, and ZooKeeper/etcd coordination covering all 23 Chapter 10 leaf topics.",
       "欢迎来到共识要塞（第 10 章）。用不可靠的部件构筑容错强一致性：线性一致性、Lamport/混合逻辑时钟、共识的多面等价性、Raft/Paxos 共享日志以及 ZooKeeper/etcd 协调服务，完整覆盖第 10 章全部 23 个末级主题。"
     ],
     "doneBrief": [
-      "All 5 consensus pillars passed the Quorum Citadel Audit! You have mastered the entire Distributed Data part (Chapters 6–10).",
+      "All 5 consensus pillars passed the Consensus Citadel Audit! You have mastered the entire Distributed Data part (Chapters 6–10).",
       "5 项一致性与共识支柱已通过共识要塞联合评审！你已完整贯通全书第二部分「分布式数据系统」（第 6 至第 10 章）。"
     ],
     "clue": [
@@ -17,8 +17,8 @@
       "点击 5 处港口站点——寄存器大厅、逻辑钟楼、等价金库、Raft 堡垒与协调尖塔——查看强一致性与共识的核心组件。"
     ],
     "openWorkbench": ["Open Chapter 10 workbench", "打开第 10 章实验工作台"],
-    "enterHarbor": ["Enter Quorum Citadel Harbor", "进入共识要塞港口"],
-    "sailTo10": ["Sail to Quorum Citadel (Ch. 10)", "航行至共识要塞（第 10 章）"],
+    "enterHarbor": ["Enter Consensus Citadel Harbor", "进入共识要塞港口"],
+    "sailTo10": ["Sail to Consensus Citadel (Ch. 10)", "航行至共识要塞（第 10 章）"],
     "roles": {
       "lin": [
         "Register Hall",
@@ -53,14 +53,14 @@
     }
   },
   "common": {
-    "workbenchTitle": ["Quorum Citadel Workbench", "共识要塞工作台"],
-    "deployMission": ["Deploy to Quorum Citadel", "部署到共识要塞"],
-    "returnToDeploy": ["Sail to Quorum Citadel (1 turn)", "航行至共识要塞部署（1 回合）"],
+    "workbenchTitle": ["Consensus Citadel Workbench", "共识要塞工作台"],
+    "deployMission": ["Deploy to Consensus Citadel", "部署到共识要塞"],
+    "returnToDeploy": ["Sail to Consensus Citadel (1 turn)", "航行至共识要塞部署（1 回合）"],
     "passMission": ["Consensus pillar verified! Ready to deploy.", "一致性支柱达标！可以部署到港口。"],
-    "previewMission": ["Pillar verified! Sail to Quorum Citadel to deploy.", "实验已达标！航行至共识要塞即可部署。"],
-    "guideDeploy": ["Pillar ready! Click Deploy to Quorum Citadel.", "指标已达标！点击「部署到共识要塞」保存进度。"],
-    "guideReturn": ["Passed! Sail to Quorum Citadel (1 turn) to deploy.", "已达标！航行至共识要塞（1 回合）即可完成部署。"],
-    "guideSynthNeed": ["Deploy all 5 Quorum Citadel pillars first, then certify.", "请先完成并部署全部 5 项一致性与共识支柱，再进行联合评审。"],
+    "previewMission": ["Pillar verified! Sail to Consensus Citadel to deploy.", "实验已达标！航行至共识要塞即可部署。"],
+    "guideDeploy": ["Pillar ready! Click Deploy to Consensus Citadel.", "指标已达标！点击「部署到共识要塞」保存进度。"],
+    "guideReturn": ["Passed! Sail to Consensus Citadel (1 turn) to deploy.", "已达标！航行至共识要塞（1 回合）即可完成部署。"],
+    "guideSynthNeed": ["Deploy all 5 Consensus Citadel pillars first, then certify.", "请先完成并部署全部 5 项一致性与共识支柱，再进行联合评审。"],
     "guideSynthReady": ["All 5 pillars passed! Certify Chapter 10.", "5 项支柱全部通过！点击「通过评审并认证第 10 章」。"],
     "guideSynthDone": ["Chapter 10 certified! Review your cards or explore later islands.", "第 10 章已通关！可去复习卡巩固错题，或继续探索后续章节。"],
     "openReview": ["Open Review Cards", "前往复习卡"]
@@ -404,16 +404,16 @@
       }
     },
     "synthesis": {
-      "title": ["Quorum Citadel · Consistency & Consensus Audit", "共识要塞 · 一致性与共识联合评审"],
+      "title": ["Consensus Citadel · Consistency & Consensus Audit", "共识要塞 · 一致性与共识联合评审"],
       "source": ["Chapter 10 / Summary", "第 10 章 / 总结"],
       "brief": [
-        "Verify all 5 deployed Quorum Citadel pillars together: cross-channel linearizability, linearizable IDs, consensus equivalence, Pre-Vote Raft/Paxos resilience, and 1,000-shard ZooKeeper/etcd coordination.",
+        "Verify all 5 deployed Consensus Citadel pillars together: cross-channel linearizability, linearizable IDs, consensus equivalence, Pre-Vote Raft/Paxos resilience, and 1,000-shard ZooKeeper/etcd coordination.",
         "综合检验全部 5 项已部署支柱：跨信道线性一致性、跨设备线性化发号、共识多面等价性、Pre-Vote 共识鲁棒性以及千分片 ZooKeeper/etcd 协调架构。"
       ],
       "run": ["Re-run Consensus Audit", "重新运行共识联合评审"],
       "complete": ["Certify Chapter 10 & Master All 23 Topics", "通过评审并认证第 10 章（掌握 23 主题）"],
       "needAll": ["Deploy all 5 Chapter 10 pillars before certifying.", "请先完成并部署第 10 章全部 5 项任务。"],
-      "passedMsg": ["All 5 Quorum Citadel pillars passed! Ready to certify Chapter 10.", "全部 5 项一致性与共识支柱通过评审！可以认证第 10 章。"],
+      "passedMsg": ["All 5 Consensus Citadel pillars passed! Ready to certify Chapter 10.", "全部 5 项一致性与共识支柱通过评审！可以认证第 10 章。"],
       "failedMsg": ["One or more pillars failed the combined audit. Revisit the highlighted mission.", "部分支柱未通过联合评审，请回到对应任务调整。"],
       "certified": ["★ Chapter 10 certified! All 23 leaf topics mastered.", "★ 第 10 章已通关！已掌握本章全部 23 个末级主题。"]
     }

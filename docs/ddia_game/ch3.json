@@ -1,29 +1,29 @@
 {
   "harbor": {
-    "name": ["Schema Atoll", "模型环礁"],
-    "tag": ["Chapter 3 · Schema Atoll", "第 3 章 · 模型环礁"],
+    "name": ["Model Atoll", "模型环礁"],
+    "tag": ["Chapter 3 · Model Atoll", "第 3 章 · 模型环礁"],
     "title": ["Choose the Right Data Model for Each Question", "为每类问题挑选合适的数据模型"],
-    "doneTitle": ["Schema Atoll Passed Registry Showcase", "模型环礁已通过联合查询大考"],
+    "doneTitle": ["Model Atoll Passed Registry Showcase", "模型环礁已通过联合查询大考"],
     "brief": [
       "How you represent cargo shapes which questions are cheap and which are painful. Compare relational vs document models, locality & schema-on-read, graph traversals & GraphQL, event sourcing/CQRS, and sparse ML matrices.",
       "货单与航线的表示方式决定了哪些查询轻而易举、哪些举步维艰。在模型环礁依次权衡关系与文档模型、局部性与读时模式、图遍历与 GraphQL、事件溯源/CQRS 以及稀疏 ML 矩阵。"
     ],
     "doneBrief": [
-      "All five data-model pillars are deployed and verified together. Sail onward to Index Isle (Ch. 4) or revisit any other island.",
-      "五大数模支柱已全部部署并通过联合查询大考！随时可以驶向第 4 章索引岛，或回访其他岛屿。"
+      "All five data-model pillars are deployed and verified together. Sail onward to Storage Isle (Ch. 4) or revisit any other island.",
+      "五大数模支柱已全部部署并通过联合查询大考！随时可以驶向第 4 章存储岛，或回访其他岛屿。"
     ],
     "clue": [
-      "Tap each Schema Atoll archive to inspect how your deployed models store manifests, evolving documents, shipping graphs, event logs, and ML matrices.",
+      "Tap each Model Atoll archive to inspect how your deployed models store manifests, evolving documents, shipping graphs, event logs, and ML matrices.",
       "点击模型环礁的五处档案馆，查看当前部署的模型如何存储货单、异构文档、航线图谱、事件日志与机器学习矩阵。"
     ],
     "economy": [
-      "2 orders arrive each second. Schema Atoll clears 1/s initially, +1/s per deployed pillar (5 total), and +1/s after certification (up to 7/s).",
+      "2 orders arrive each second. Model Atoll clears 1/s initially, +1/s per deployed pillar (5 total), and +1/s after certification (up to 7/s).",
       "每秒到港 2 单。模型环礁初始每秒处理 1 单，每部署一项支柱提升 1 单/秒（共 5 项），通过认证后再加 1 单/秒（最高 7 单/秒）。"
     ],
     "openWorkbench": ["Open Chapter 3 workbench", "进入第 3 章工作台"],
-    "enterHarbor": ["Inspect Schema Atoll harbor", "进入模型环礁港口"],
-    "sailTo3": ["Sail to Schema Atoll (Ch. 3)", "驶向模型环礁（第 3 章）"],
-    "sailingTo3": ["Sailing to Schema Atoll…", "正在驶向模型环礁…"],
+    "enterHarbor": ["Inspect Model Atoll harbor", "进入模型环礁港口"],
+    "sailTo3": ["Sail to Model Atoll (Ch. 3)", "驶向模型环礁（第 3 章）"],
+    "sailingTo3": ["Sailing to Model Atoll…", "正在驶向模型环礁…"],
     "roles": {
       "rel": [
         "Manifest Vault · Relational & Docs",
@@ -66,16 +66,16 @@
     "synthesis": ["★ Registry", "★ 联合大考"]
   },
   "common": {
-    "workbenchTitle": ["Chapter 3 · Schema Atoll Data-Model Workbench", "第 3 章 · 模型环礁数据模型工作台"],
-    "deployMission": ["Deploy to Schema Atoll", "部署到模型环礁"],
-    "returnToDeploy": ["Return to Schema Atoll to deploy", "返回模型环礁后即可部署"],
-    "passMission": ["All targets met! Deploy this data model to Schema Atoll and master its Chapter 3 topics.", "指标全部达标！部署到模型环礁即可掌握本关对应的第 3 章主题。"],
-    "previewMission": ["All targets met. Sail to Schema Atoll to deploy it.", "指标已达标，驶向模型环礁后即可部署。"],
-    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Schema Atoll” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到模型环礁」完成本关并进入下一关 →"],
-    "guideReturn": ["All checks passed! Click “Return to Schema Atoll” to sail there and deploy →", "指标已达标！请点击右侧「返回模型环礁后即可部署」驶往 3 号岛 →"],
+    "workbenchTitle": ["Chapter 3 · Model Atoll Data-Model Workbench", "第 3 章 · 模型环礁数据模型工作台"],
+    "deployMission": ["Deploy to Model Atoll", "部署到模型环礁"],
+    "returnToDeploy": ["Return to Model Atoll to deploy", "返回模型环礁后即可部署"],
+    "passMission": ["All targets met! Deploy this data model to Model Atoll and master its Chapter 3 topics.", "指标全部达标！部署到模型环礁即可掌握本关对应的第 3 章主题。"],
+    "previewMission": ["All targets met. Sail to Model Atoll to deploy it.", "指标已达标，驶向模型环礁后即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Model Atoll” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到模型环礁」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Return to Model Atoll” to sail there and deploy →", "指标已达标！请点击右侧「返回模型环礁后即可部署」驶往 3 号岛 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 data models can be verified together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项数据模型后再做联合大考 ↓"],
-    "guideSynthReady": ["All 5 data models passed! Click “Certify Schema Atoll” to complete Chapter 3 →", "5 项数据模型全部通过联合大考！点击右侧高亮按钮认证第 3 章通关 →"],
-    "guideSynthDone": ["Chapter 3 is certified! Sail onward to Index Isle (Ch. 4) or explore other islands →", "第 3 章已认证通关！可启航第 4 章索引岛或探索其他岛屿 →"],
+    "guideSynthReady": ["All 5 data models passed! Click “Certify Model Atoll” to complete Chapter 3 →", "5 项数据模型全部通过联合大考！点击右侧高亮按钮认证第 3 章通关 →"],
+    "guideSynthDone": ["Chapter 3 is certified! Sail onward to Storage Isle (Ch. 4) or explore other islands →", "第 3 章已认证通关！可启航第 4 章存储岛或探索其他岛屿 →"],
     "scoutBadge": ["✓ Scouted", "✓ 已勘探"],
     "scoutHint": ["Decision solved", "船长决策已答对"]
   },
@@ -402,13 +402,13 @@
       "title": ["Chapter 3 Summary · Guild Registry Showcase", "第 3 章总结 · 模型环礁联合查询大考"],
       "source": ["Chapter 3 / Summary", "第 3 章 / 总结"],
       "brief": [
-        "Verify all five deployed Schema Atoll models together: hybrid relational/JSON manifests, zero-downtime heterogeneous feeds, variable-hop graph traversal + GraphQL UI, deterministic CQRS replay, and 50k sparse ML matrices.",
+        "Verify all five deployed Model Atoll models together: hybrid relational/JSON manifests, zero-downtime heterogeneous feeds, variable-hop graph traversal + GraphQL UI, deterministic CQRS replay, and 50k sparse ML matrices.",
         "一次性检验你在任务 1–5 部署的五大模型：关系-文档融合货单、零停机异构接入、可变跳数图遍历 + GraphQL 前端、确定性 CQRS 重放以及 5 万维稀疏 ML 矩阵。"
       ],
       "run": ["Run Registry Showcase", "启动联合查询大考"],
-      "complete": ["Certify Schema Atoll (Chapter 3 Complete)", "认证模型环礁（第 3 章通关）"],
-      "needAll": ["Deploy all 5 Chapter 3 missions first before certifying Schema Atoll.", "请先完成并部署任务 1–5，再来认证第 3 章联合大考。"],
-      "passedMsg": ["All five data models passed together! Schema Atoll is certified—your golden island crest is lit on the chart.", "五大数模支柱全部通过联合大考！模型环礁已获认证，海图金星徽章已点亮。"],
+      "complete": ["Certify Model Atoll (Chapter 3 Complete)", "认证模型环礁（第 3 章通关）"],
+      "needAll": ["Deploy all 5 Chapter 3 missions first before certifying Model Atoll.", "请先完成并部署任务 1–5，再来认证第 3 章联合大考。"],
+      "passedMsg": ["All five data models passed together! Model Atoll is certified—your golden island crest is lit on the chart.", "五大数模支柱全部通过联合大考！模型环礁已获认证，海图金星徽章已点亮。"],
       "failedMsg": ["One or more deployed data models failed under combined queries. Click any flagged card to tune and redeploy.", "部分已部署模型未通过联合查询考验，请点击标红卡片返回调优。"],
       "certified": ["Chapter 3 Certified · Data Isles Mastered", "第 3 章已认证 · 数据模型已融会贯通"]
     }

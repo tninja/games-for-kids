@@ -1,29 +1,29 @@
 {
   "harbor": {
-    "name": ["Signal Shoal", "信号礁"],
-    "tag": ["Chapter 2 · Signal Shoal", "第 2 章 · 信号礁"],
-    "title": ["Define Signal Shoal’s Nonfunctional Targets", "为信号礁制定非功能指标"],
-    "doneTitle": ["Signal Shoal Passed Market Day", "信号礁已通过集市日大考"],
+    "name": ["Gauge Shoal", "度量礁"],
+    "tag": ["Chapter 2 · Gauge Shoal", "第 2 章 · 度量礁"],
+    "title": ["Define Gauge Shoal’s Nonfunctional Targets", "为度量礁制定非功能指标"],
+    "doneTitle": ["Gauge Shoal Passed Market Day", "度量礁已通过集市日大考"],
     "brief": [
       "“Fast and reliable” means nothing without a workload and percentile target. Tame celebrity timeline fan-out, tail-latency amplification, retry storms, faults, 10× load growth, and long-term maintainability.",
-      "“又快又稳”必须落到具体负载参数与分位指标上。在信号礁依次应对名人广播扇出、尾延迟放大与重试风暴、故障容错、10 倍负载扩展以及长期可维护性挑战。"
+      "“又快又稳”必须落到具体负载参数与分位指标上。在度量礁依次应对名人广播扇出、尾延迟放大与重试风暴、故障容错、10 倍负载扩展以及长期可维护性挑战。"
     ],
     "doneBrief": [
-      "All five nonfunctional pillars are deployed and certified under Market Day load. Sail on to Schema Atoll (Chapter 3) or revisit any island.",
+      "All five nonfunctional pillars are deployed and certified under Market Day load. Sail on to Model Atoll (Chapter 3) or revisit any island.",
       "五大非功能支柱已全部部署并通过集市日综合大考！随时可以扬帆前往第 3 章模型环礁，或回访任意岛屿。"
     ],
     "clue": [
-      "Tap each Signal Shoal station to inspect how your deployed design handles timeline fan-out, P99 SLOs, fault drills, 10× scaling, and safe operations.",
-      "点击信号礁的五处站点，查看当前部署方案如何应对时间线扇出、P99 服务目标、故障演练、10 倍扩展与安全运维。"
+      "Tap each Gauge Shoal station to inspect how your deployed design handles timeline fan-out, P99 SLOs, fault drills, 10× scaling, and safe operations.",
+      "点击度量礁的五处站点，查看当前部署方案如何应对时间线扇出、P99 服务目标、故障演练、10 倍扩展与安全运维。"
     ],
     "economy": [
-      "2 orders arrive each second. Signal Shoal clears 1/s initially, +1/s per deployed pillar (5 total), and +1/s after Market Day certification (up to 7/s).",
-      "每秒到港 2 单。信号礁初始每秒处理 1 单，每部署一项支柱提升 1 单/秒（共 5 项），通过集市日认证后再加 1 单/秒（最高 7 单/秒）。"
+      "2 orders arrive each second. Gauge Shoal clears 1/s initially, +1/s per deployed pillar (5 total), and +1/s after Market Day certification (up to 7/s).",
+      "每秒到港 2 单。度量礁初始每秒处理 1 单，每部署一项支柱提升 1 单/秒（共 5 项），通过集市日认证后再加 1 单/秒（最高 7 单/秒）。"
     ],
     "openWorkbench": ["Open Chapter 2 workbench", "进入第 2 章工作台"],
-    "enterHarbor": ["Inspect Signal Shoal harbor", "进入信号礁港口"],
-    "sailTo2": ["Sail to Signal Shoal (Ch. 2)", "驶向信号礁（第 2 章）"],
-    "sailingTo2": ["Sailing to Signal Shoal…", "正在驶向信号礁…"],
+    "enterHarbor": ["Inspect Gauge Shoal harbor", "进入度量礁港口"],
+    "sailTo2": ["Sail to Gauge Shoal (Ch. 2)", "驶向度量礁（第 2 章）"],
+    "sailingTo2": ["Sailing to Gauge Shoal…", "正在驶向度量礁…"],
     "roles": {
       "feed": [
         "Notice Board · Home Timelines",
@@ -66,16 +66,16 @@
     "synthesis": ["★ Market Day", "★ 集市日大考"]
   },
   "common": {
-    "workbenchTitle": ["Chapter 2 · Signal Shoal NFR Workbench", "第 2 章 · 信号礁非功能需求工作台"],
-    "deployMission": ["Deploy to Signal Shoal", "部署到信号礁"],
-    "returnToDeploy": ["Return to Signal Shoal to deploy", "返回信号礁后即可部署"],
-    "passMission": ["All targets met! Deploy this design to Signal Shoal and master its Chapter 2 topics.", "指标全部达标！部署到信号礁即可掌握本关对应的第 2 章主题。"],
-    "previewMission": ["All targets met. Sail to Signal Shoal to deploy it.", "指标已达标，驶向信号礁后即可部署。"],
-    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Signal Shoal” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到信号礁」完成本关并进入下一关 →"],
-    "guideReturn": ["All checks passed! Click “Return to Signal Shoal” to sail back and deploy →", "指标已达标！请点击右侧「返回信号礁后即可部署」驶往 2 号岛 →"],
+    "workbenchTitle": ["Chapter 2 · Gauge Shoal NFR Workbench", "第 2 章 · 度量礁非功能需求工作台"],
+    "deployMission": ["Deploy to Gauge Shoal", "部署到度量礁"],
+    "returnToDeploy": ["Return to Gauge Shoal to deploy", "返回度量礁后即可部署"],
+    "passMission": ["All targets met! Deploy this design to Gauge Shoal and master its Chapter 2 topics.", "指标全部达标！部署到度量礁即可掌握本关对应的第 2 章主题。"],
+    "previewMission": ["All targets met. Sail to Gauge Shoal to deploy it.", "指标已达标，驶向度量礁后即可部署。"],
+    "guideDeploy": ["All checks passed! Click the highlighted “Deploy to Gauge Shoal” button to finish and advance →", "全部达标！请点击右侧高亮的「部署到度量礁」完成本关并进入下一关 →"],
+    "guideReturn": ["All checks passed! Click “Return to Gauge Shoal” to sail back and deploy →", "指标已达标！请点击右侧「返回度量礁后即可部署」驶往 2 号岛 →"],
     "guideSynthNeed": ["Deploy the highlighted mission tab first so all 5 nonfunctional pillars can be tested together ↓", "请先点击高亮的任务标签完成并部署，集齐 5 项支柱后再做集市日大考 ↓"],
-    "guideSynthReady": ["All 5 pillars survived Market Day! Click “Certify Signal Shoal” to complete Chapter 2 →", "5 项支柱全部通过集市日压测！点击右侧高亮按钮认证第 2 章通关 →"],
-    "guideSynthDone": ["Chapter 2 is certified! Sail onward to Schema Atoll (Ch. 3) or revisit any chapter →", "第 2 章已认证通关！继续前往第 3 章模型环礁或回访任意章节 →"],
+    "guideSynthReady": ["All 5 pillars survived Market Day! Click “Certify Gauge Shoal” to complete Chapter 2 →", "5 项支柱全部通过集市日压测！点击右侧高亮按钮认证第 2 章通关 →"],
+    "guideSynthDone": ["Chapter 2 is certified! Sail onward to Model Atoll (Ch. 3) or revisit any chapter →", "第 2 章已认证通关！继续前往第 3 章模型环礁或回访任意章节 →"],
     "sourceBack": ["Chapter 2 · Field Guide", "第 2 章 · 返回目录"]
   },
   "checkpoints": {
@@ -276,7 +276,7 @@
         "recovered": ["Recovery", "过载自愈"]
       },
       "advice": {
-        "enableStress": ["Switch back to 5 parallel calls with the overload spike enabled to pass Signal Shoal’s SLO.", "请切回「5 路并行调用」并开启过载冲击，验证完整 SLO 达标。"],
+        "enableStress": ["Switch back to 5 parallel calls with the overload spike enabled to pass Gauge Shoal’s SLO.", "请切回「5 路并行调用」并开启过载冲击，验证完整 SLO 达标。"],
         "metastable": ["Blind retries trapped the service in a metastable failure! Enable exponential backoff and load shedding.", "盲目重试让系统陷入了亚稳态过载！请切换带指数退避与负载削减的策略。"],
         "tailHigh": ["Retry storm is gone, yet 5-way tail amplification keeps P99 above 200 ms. Add hedged tail protection.", "重试风暴已解除，但 5 路并行尾延迟放大仍使 P99 偏高，试试叠加尾部对冲保护。"],
         "needClient": ["Server-side service time ignores queueing and head-of-line blocking! Measure response time on the client side.", "只在服务端测服务时间会漏掉排队与队头阻塞！请开启客户端端到端测量。"]
@@ -401,18 +401,18 @@
       }
     },
     "synthesis": {
-      "title": ["Chapter 2 Summary · Market Day Nonfunctional Drill", "第 2 章总结 · 信号礁集市日综合大考"],
+      "title": ["Chapter 2 Summary · Market Day Nonfunctional Drill", "第 2 章总结 · 度量礁集市日综合大考"],
       "source": ["Chapter 2 / Summary", "第 2 章 / 总结"],
       "brief": [
-        "Run your five deployed Signal Shoal architectures together under full Market Day pressure: celebrity post storm, 5-way overload spike, full AZ outage, 10× traffic surge, and a live emergency tariff change.",
+        "Run your five deployed Gauge Shoal architectures together under full Market Day pressure: celebrity post storm, 5-way overload spike, full AZ outage, 10× traffic surge, and a live emergency tariff change.",
         "把你在任务 1–5 实际部署的五大非功能设计放入集市日极限压测：明星发帖爆发、5 路过载冲击、整区可用区故障、10 倍流量暴涨与线上紧急变更。"
       ],
       "run": ["Run Market Day drill", "启动集市日综合大考"],
-      "complete": ["Certify Signal Shoal (Chapter 2 Complete)", "认证信号礁（第 2 章通关）"],
-      "needAll": ["Deploy all 5 Chapter 2 missions first before certifying Signal Shoal.", "请先完成并部署任务 1–5，再来认证第 2 章集市日大考。"],
-      "passedMsg": ["All five nonfunctional pillars passed Market Day together! Signal Shoal is certified—sail on to Schema Atoll (Ch. 3) anytime.", "五大非功能支柱全部通过集市日综合压测！信号礁已获认证，随时可以启航第 3 章模型环礁。"],
+      "complete": ["Certify Gauge Shoal (Chapter 2 Complete)", "认证度量礁（第 2 章通关）"],
+      "needAll": ["Deploy all 5 Chapter 2 missions first before certifying Gauge Shoal.", "请先完成并部署任务 1–5，再来认证第 2 章集市日大考。"],
+      "passedMsg": ["All five nonfunctional pillars passed Market Day together! Gauge Shoal is certified—sail on to Model Atoll (Ch. 3) anytime.", "五大非功能支柱全部通过集市日综合压测！度量礁已获认证，随时可以启航第 3 章模型环礁。"],
       "failedMsg": ["Some deployed pillars failed under combined Market Day load. Click any flagged card to refine and redeploy.", "部分已部署支柱未能扛住混合压测，请点击标红卡片返回调优并重新部署。"],
-      "certified": ["Chapter 2 Certified · Ready for Schema Atoll (Ch. 3)", "第 2 章已认证 · 可启航第 3 章模型环礁"]
+      "certified": ["Chapter 2 Certified · Ready for Model Atoll (Ch. 3)", "第 2 章已认证 · 可启航第 3 章模型环礁"]
     }
   },
   "diagrams": {
