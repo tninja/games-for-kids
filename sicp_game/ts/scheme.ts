@@ -92,11 +92,18 @@ function show(x: Value, limit = 4096): string {
   return print(x).slice(0, 8192);
 }
 const S = Symbol.for;
+function schemeTokens(source: string) {
+  return source.match(/;[^\n]*|"(?:\\.|[^"\\])*"|,@|[()`',]|[^\s()`',;"]+|"/g) ?? [];
+}
+
+// A saved lesson may still contain the compact version of the example.
+// Ignore only spacing between tokens, not strings, comments or symbol boundaries.
+export function sameSchemeSource(a: string, b: string) {
+  const left = schemeTokens(a), right = schemeTokens(b);
+  return left.length === right.length && left.every((token, i) => token === right[i]);
+}
 function parse(source: string): Value[] {
-  const tokens =
-    source
-      .match(/;[^\n]*|"(?:\\.|[^"\\])*"|,@|[()`',]|[^\s()`',;"]+|"/g)
-      ?.filter((t) => !t.startsWith(";")) ?? [];
+  const tokens = schemeTokens(source).filter((t) => !t.startsWith(";"));
   let i = 0;
   function read(): Value {
     const t = tokens[i++];

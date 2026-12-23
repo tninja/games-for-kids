@@ -39,9 +39,9 @@ export function projects(book: Book) {
     evaluator:
       "(define apply-in-underlying-scheme apply)\n" +
       gather("4.1.1", "4.1.2", "4.1.3", "4.1.4").replace("<MORE PRIMITIVES>", primitives) +
-      "\n(define global (setup-environment))\n(eval '(begin (define (square x) (* x x)) (square 9)) global)",
+      "\n(define global (setup-environment))\n(eval '(begin\n         (define (square x)\n           (* x x))\n         (square 9))\n      global)",
     machine:
-      "(define (tagged-list? x tag) (and (pair? x) (eq? (car x) tag)))\n" +
+      "(define (tagged-list? x tag)\n  (and (pair? x) (eq? (car x) tag)))\n" +
       gather("5.2.1", "5.2.2", "5.2.3") +
       "\n(define counter\n  (make-machine '(x) (list (list '+ +) (list '= =))\n    '((assign x (const 0))\n      loop (test (op =) (reg x) (const 7))\n      (branch (label end))\n      (assign x (op +) (reg x) (const 1))\n      (goto (label loop)) end)))\n(start counter)\n(get-register-contents counter 'x)",
     compiler:

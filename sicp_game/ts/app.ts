@@ -20,7 +20,7 @@ import {
   matches,
   orderExample,
 } from "./engine";
-import type { Result } from "./scheme";
+import { sameSchemeSource, type Result } from "./scheme";
 import { audio, points, enchant } from "./media";
 import { save, load, download } from "./store";
 import { zipSync, strToU8 } from "fflate";
@@ -166,7 +166,7 @@ function guide() {
     return message("fight", button("guard", t("applyHint")));
   }
   if (view === "lesson") {
-    const reset = code().trim() !== defaultSource().trim();
+    const reset = !sameSchemeSource(code(), defaultSource());
     if (!s.read.includes(topic()))
       return message(
         reset ? "unlockHelp" : key === "1.5" ? "startFirst" : "startTip",
@@ -703,10 +703,10 @@ async function evaluate(action: string) {
       !r.error &&
       view === "lesson" &&
       !s.read.includes(topic()) &&
-      original.trim() !== defaultSource().trim()
+      !sameSchemeSource(original, defaultSource())
     )
       notice(t("new"));
-    if (!r.error && view === "lesson" && original.trim() === defaultSource().trim()) {
+    if (!r.error && view === "lesson" && sameSchemeSource(original, defaultSource())) {
       for (const id of topic()
         .split(".")
         .map((_, i, a) => a.slice(0, i + 1).join(".")))

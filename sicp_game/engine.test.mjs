@@ -23,6 +23,7 @@ const {
   chineseText,
   projects,
   run,
+  sameSchemeSource,
   orderExample,
   quests,
   checks,
@@ -65,6 +66,53 @@ test("the five book trees are complete, bilingual and executable, including the 
       assert.ok(prompt && exercises[key].length === 4 && exercises[key].every((v) => v.trim()), key);
     }
   }
+});
+test("teaching snippets preserve readable Scheme line breaks and indentation", () => {
+  const tutorial = JSON.parse(read("tutorial.json"));
+  assert.equal(lessons["1.2.1"][3],
+    "(define (fact n)\n  (if (= n 0)\n      1\n      (* n (fact (- n 1)))))\n(fact 5)");
+  assert.equal(lessons["5.1"][3].split("\n").length, 6);
+  assert.equal(tutorial[3].demo, "(define (boost x)\n  (+ x 2))\n(boost 5)");
+  assert.equal(tutorial[5].solution, "(if (= n 0)\n    7\n    (/ 12 n))");
+  assert.equal(checks["2.7"][0],
+    "(define (upper-bound x)\n  0)\n(define (lower-bound x)\n  0)");
+  assert.match(orderExample, /\(define \(test x y\)\n  \(if \(= x 0\)\n      0\n      y\)\)/);
+  assert.match(solutions["3.1"], /\(lambda \(x\)\n    \(set! n .*\)\n    n\)/);
+
+  const snippets = [
+    ...Object.values(lessons).map((note) => note[3]),
+    ...Object.values(solutions),
+    ...Object.values(checks).flatMap(([starter, calls]) => [starter, calls]),
+    ...tutorial.flatMap((lesson) => [lesson.demo, lesson.practice, lesson.starter, lesson.solution, lesson.setup ?? ""]),
+  ];
+  // Function definitions at the start of a line have their bodies on an
+  // indented next line, including internal definitions.
+  for (const source of snippets) {
+    for (const [, indent, rest, nextIndent] of source.matchAll(/^( *)\(define \([^()\n]*\)([^\n]*)\n( *)/gm)) {
+      assert.equal(rest, "", source);
+      assert.equal(nextIndent, indent + "  ", source);
+    }
+    // A top-level list starts on its own line (a quote prefix is allowed).
+    let depth = 0;
+    for (const match of source.matchAll(/"(?:\\.|[^"\\])*"|[()]/g)) {
+      if (match[0] === "(") {
+        if (depth === 0) {
+          const before = source.slice(source.lastIndexOf("\n", match.index - 1) + 1, match.index);
+          assert.match(before, /^ *'*$/, source);
+        }
+        depth++;
+      } else if (match[0] === ")") depth--;
+    }
+  }
+});
+test("lesson credit accepts whitespace-only changes to the saved example", () => {
+  const compact = "(define (fact n) (if (= n 0) 1 (* n (fact (- n 1))))) (fact 5)";
+  assert.ok(sameSchemeSource(compact, lessons["1.2.1"][3]));
+  assert.ok(sameSchemeSource("  (+ 1 2)  ", "(+\n  1 2)"));
+  assert.ok(!sameSchemeSource("(list a b)", "(list ab)"));
+  assert.ok(!sameSchemeSource('(display "a b")', '(display "ab")'));
+  assert.ok(!sameSchemeSource("; comment\n(+ 1 2)", "; comment (+ 1 2)"));
+  assert.ok(!sameSchemeSource(compact.replace("(fact 5)", "(fact 6)"), lessons["1.2.1"][3]));
 });
 test("each unit has a reachable checked quest and only mastery or placement unlocks the next", () => {
   const state = fresh();
