@@ -546,24 +546,47 @@ function navigation() {
   const bgmLevel = getBgmLevel();
   const sfxOn = isSfxEnabled();
   const sceneNow = getAudioScene();
-  const bgmTitle = t(
+  const bgmTitleKey: Key =
     sceneNow === "storm"
       ? "bgmStormTitle"
-      : sceneNow === "endless"
-        ? "bgmEndlessTitle"
-        : sceneNow === "sea"
-          ? "bgmSeaTitle"
-          : "bgmHarborTitle",
-  );
-  const bgmLabel = t(bgmLevel === "normal" ? "bgmNormal" : bgmLevel === "low" ? "bgmLow" : "bgmOff");
+      : sceneNow === "isles"
+        ? "bgmIslesTitle"
+        : sceneNow === "endless"
+          ? "bgmEndlessTitle"
+          : sceneNow === "orient"
+            ? "bgmOrientTitle"
+            : sceneNow === "sea"
+              ? "bgmSeaTitle"
+              : "bgmHarborTitle";
+  const bgmShortKey: Key =
+    sceneNow === "storm"
+      ? "bgmStormShort"
+      : sceneNow === "isles"
+        ? "bgmIslesShort"
+        : sceneNow === "endless"
+          ? "bgmEndlessShort"
+          : sceneNow === "orient"
+            ? "bgmOrientShort"
+            : sceneNow === "sea"
+              ? "bgmSeaShort"
+              : "bgmHarborShort";
+  const bgmTitle = t(bgmTitleKey);
+  const bgmLabel =
+    bgmLevel === "mute"
+      ? t("bgmOff")
+      : `♪ ${t(bgmShortKey)}${bgmLevel === "low" ? t("bgmSoftSuffix") : ""}`;
   const bgmCls =
     "audio-btn" +
     (bgmLevel === "normal" ? " audio-on" : bgmLevel === "low" ? " audio-soft" : "") +
     (bgmLevel !== "mute" && sceneNow === "storm"
       ? " audio-storm"
-      : bgmLevel !== "mute" && sceneNow === "endless"
-        ? " audio-endless"
-        : "");
+      : bgmLevel !== "mute" && sceneNow === "isles"
+        ? " audio-isles"
+        : bgmLevel !== "mute" && sceneNow === "endless"
+          ? " audio-endless"
+          : bgmLevel !== "mute" && sceneNow === "orient"
+            ? " audio-orient"
+            : "");
   const bgmBtn = `<button data-action="toggleBgm" class="${bgmCls}" data-bgm-level="${bgmLevel}" data-audio-scene="${sceneNow}" data-audio-engine="${getAudioEngine()}" title="${html(bgmTitle)}" aria-pressed="${bgmLevel !== "mute"}">${bgmLabel}</button>`;
   const sfxBtn = `<button data-action="toggleSfx" class="audio-btn ${sfxOn ? "audio-on" : ""}" title="${html(t("sfxTitle"))}" aria-pressed="${sfxOn}">${t(sfxOn ? "sfxOn" : "sfxOff")}</button>`;
   el("tools").innerHTML = bgmBtn + sfxBtn + action("language") + action("save") + action("newVoyage");

@@ -137,82 +137,421 @@ function house(g: Graphics, x: number, y: number, s: number, roof = rust) {
     shape(g, p([a, -13 - a / 2, a, -21 - a / 2, a + 8, -25 - a / 2, a + 8, -17 - a / 2]), 0x326572, 1);
 }
 
-function island(g: Graphics, x: number, y: number, n: number) {
-  const s =
-    n === 0 ? 0.96 : n === 6 ? 1.33 : n === 1 || n === 14 ? 1.24 : n >= 2 && n <= 13 ? 1.16 : 0.72 + (n % 4) * 0.06;
-  const rim = (scale: number, dy: number) => {
-    const points: number[] = [];
-    for (let i = 0; i < 30; i++) {
-      const a = (i * Math.PI) / 15,
-        r = (65 + Math.sin(n + i * 4) * 7 + Math.cos(i * 1.3) * 5) * scale * s;
-      points.push(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.44 + dy);
-    }
-    return points;
-  };
-  g.poly(rim(1.33, 6))
-    .fill({ color: 0xc5efda, alpha: 0.6 })
-    .stroke({ color: 0xffface, width: 2, alpha: 0.75 });
-  shape(g, rim(1.08, 6), 0xb6864e);
-  shape(g, rim(1.08, 1), 0xf4d692);
-  shape(g, rim(0.9, -5), n > 10 ? 0x91ac61 : 0xa9c960, 1);
-  const peak = x - 15 * s,
-    top = y - (53 + (n % 4) * 9) * s;
-  shape(g, [x - 51 * s, y - 7, peak, top, x + 24 * s, y - 6], 0x7c9984);
-  shape(g, [peak, top, peak + 6 * s, y - 21, x + 24 * s, y - 6], 0x536e65, 0);
-  shape(
-    g,
-    [
-      peak - 11 * s,
-      top + 17 * s,
-      peak,
-      top,
-      peak + 12 * s,
-      top + 20 * s,
-      peak + 1,
-      top + 14 * s,
-      peak - 3 * s,
-      top + 19 * s,
-    ],
-    paper,
-    1,
-  );
-  for (const i of [-41, -28, 32, 43, -11])
-    tree(g, x + i * s, y + (i % 3) * 6 * s, (0.78 + (i % 3) * 0.15) * s);
-  if (n === 0) tower(g, x + 12 * s, y + 4, 0.68 * s, teal);
-  else if (n === 6) tower(g, x + 12 * s, y + 6, 0.8 * s);
-  else if (n === 1) tower(g, x + 16 * s, y + 4, 0.72 * s, teal);
-  else if (n === 2) tower(g, x + 15 * s, y + 5, 0.74 * s, amber);
-  else if (n === 3) tower(g, x + 15 * s, y + 5, 0.74 * s, plum);
-  else if (n === 4) tower(g, x + 15 * s, y + 5, 0.74 * s, moss);
-  else if (n === 5) tower(g, x + 15 * s, y + 5, 0.74 * s, clay);
-  else if (n === 7) tower(g, x + 15 * s, y + 5, 0.74 * s, cobalt);
-  else if (n === 8) tower(g, x + 15 * s, y + 5, 0.74 * s, crimson);
-  else if (n === 9) tower(g, x + 15 * s, y + 5, 0.74 * s, slate);
-  else if (n === 10) tower(g, x + 15 * s, y + 5, 0.78 * s, gold);
-  else if (n === 11) tower(g, x + 15 * s, y + 5, 0.74 * s, copper);
-  else if (n === 12) tower(g, x + 15 * s, y + 5, 0.74 * s, indigo);
-  else if (n === 13) tower(g, x + 15 * s, y + 5, 0.74 * s, jade);
-  else if (n === 14) tower(g, x + 15 * s, y + 4, 0.84 * s, violet);
-  else if (n % 3 !== 2) house(g, x + 12 * s, y + 9, 0.61 * s);
-  if (n >= 0 && n <= 14) {
-    house(g, x - 17 * s, y + 9, 0.48 * s);
-    for (let i = 0; i < 6; i++)
-      shape(
-        g,
-        [
-          x + 24 + i * 4,
-          y + 12 + i * 4,
-          x + 36 + i * 4,
-          y + 9 + i * 4,
-          x + 40 + i * 4,
-          y + 13 + i * 4,
-          x + 28 + i * 4,
-          y + 16 + i * 4,
-        ],
-        0xb57441,
-        1,
-      );
+function drawArc(g: Graphics, cx: number, cy: number, r: number, start: number, end: number) {
+  return g.moveTo(cx + Math.cos(start) * r, cy + Math.sin(start) * r).arc(cx, cy, r, start, end);
+}
+
+function drawPier(g: Graphics, x: number, y: number, count = 5) {
+  for (let i = 0; i < count; i++) {
+    shape(
+      g,
+      [
+        x + i * 4,
+        y + i * 3.5,
+        x + 11 + i * 4,
+        y - 3 + i * 3.5,
+        x + 15 + i * 4,
+        y + 1 + i * 3.5,
+        x + 4 + i * 4,
+        y + 4 + i * 3.5,
+      ],
+      0xb57441,
+      1,
+    );
   }
+}
+
+function drawBaseBlob(
+  g: Graphics,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  seed: number,
+  cliffColor: number,
+  sandColor: number,
+  grassColor: number,
+  foam = true,
+) {
+  const rim = (scale: number, dy: number) => {
+    const pts: number[] = [];
+    for (let i = 0; i < 28; i++) {
+      const a = (i * Math.PI) / 14;
+      const wobble = 1 + Math.sin(seed * 2.3 + i * 3) * 0.085 + Math.cos(seed + i * 1.7) * 0.06;
+      pts.push(x + Math.cos(a) * rx * scale * wobble, y + Math.sin(a) * ry * scale * wobble + dy);
+    }
+    return pts;
+  };
+  if (foam) {
+    g.poly(rim(1.26, 5))
+      .fill({ color: 0xc5efda, alpha: 0.58 })
+      .stroke({ color: 0xffface, width: 1.8, alpha: 0.72 });
+  }
+  shape(g, rim(1.05, 6), cliffColor, 1.6);
+  shape(g, rim(1.05, 1), sandColor, 1.6);
+  shape(g, rim(0.88, -4), grassColor, 1);
+}
+
+function drawMountain(g: Graphics, x: number, y: number, w: number, h: number, body = 0x7c9984, shade = 0x536e65, snow = true) {
+  shape(g, [x - w, y, x, y - h, x + w * 0.85, y + 1], body, 1.5);
+  shape(g, [x, y - h, x + w * 0.12, y - h * 0.35, x + w * 0.85, y + 1], shade, 0);
+  if (snow) {
+    shape(
+      g,
+      [x - w * 0.28, y - h * 0.68, x, y - h, x + w * 0.26, y - h * 0.65, x + w * 0.04, y - h * 0.74, x - w * 0.08, y - h * 0.65],
+      paper,
+      1,
+    );
+  }
+}
+
+function drawMiniFortress(g: Graphics, x: number, y: number, s: number, accent: number) {
+  const p = (arr: number[]) => arr.map((v, i) => (i % 2 ? y : x) + v * s);
+  // Outer curtain wall
+  shape(g, p([-34, 4, -34, -22, 34, -22, 34, 4]), 0xe8d9b5, 1.6);
+  // Battlements
+  for (let i = -30; i <= 24; i += 11) {
+    shape(g, p([i, -22, i, -28, i + 6, -28, i + 6, -22]), 0xe8d9b5, 1.2);
+  }
+  // 3 Quorum Crown Turrets (left, tall center, right)
+  for (const [tx, th] of [
+    [-25, 44],
+    [0, 56],
+    [25, 44],
+  ]) {
+    shape(g, p([tx - 8, -16, tx - 7, -th, tx + 7, -th, tx + 8, -16]), paper, 1.4);
+    shape(g, p([tx - 11, -th, tx, -th - 13, tx + 11, -th]), accent, 1.4);
+  }
+  // Center banner & arched gate
+  line(g, p([0, -69, 0, -83]), ink, 1.8 * s);
+  shape(g, p([0, -83, 18, -78, 0, -73]), accent, 1);
+  shape(g, p([-7, 4, -7, -11, 0, -15, 7, -11, 7, 4]), 0x5c3e2b, 1.3);
+}
+
+function island(g: Graphics, x: number, y: number, n: number) {
+  // Every island (00..14) has a bespoke terrain silhouette and DDIA topic landmark.
+  if (n === 0) {
+    // 00: Preface Isle — Golden Astrolabe / Compass Observatory Cay
+    drawBaseBlob(g, x, y, 60, 27, 0.5, 0xa87c4b, 0xf7dca0, 0x98c99a);
+    tree(g, x - 34, y - 2, 0.72);
+    tree(g, x + 35, y + 1, 0.68);
+    // Observatory rotunda dome
+    shape(g, [x - 16, y + 3, x - 16, y - 16, x + 16, y - 16, x + 16, y + 3], paper, 1.6);
+    drawArc(g, x, y - 16, 16, Math.PI, 0).fill(teal).stroke({ color: ink, width: 1.6 });
+    // Golden astrolabe rings atop dome
+    g.circle(x, y - 39, 10).stroke({ color: gold, width: 2.2 });
+    g.ellipse(x, y - 39, 10, 4.2).stroke({ color: ink, width: 1.2 });
+    line(g, [x, y - 52, x, y - 26], ink, 1.6);
+    line(g, [x - 13, y - 39, x + 13, y - 39], gold, 1.6);
+    drawPier(g, x + 18, y + 11, 4);
+    return;
+  }
+
+  if (n === 1) {
+    // 01: Ledger Cove — Crescent Merchant Bay + Trade Guild Hall + Balance Scales (Trade-Offs!)
+    drawBaseBlob(g, x, y, 78, 34, 1.2, 0xb2824d, 0xf6d893, 0xaec965);
+    // Recessed harbor cove water
+    g.ellipse(x + 26, y + 11, 22, 10).fill(0x5eb8bc).stroke({ color: 0xfef4c2, width: 1.4 });
+    drawMountain(g, x - 36, y - 8, 28, 42, 0x7b9b82, 0x526f64, true);
+    house(g, x - 12, y + 7, 0.62, rust);
+    house(g, x + 12, y - 4, 0.52, teal);
+    // Golden Trade-Off Balance Scales monument
+    line(g, [x + 36, y - 2, x + 36, y - 36], ink, 2.4);
+    line(g, [x + 21, y - 31, x + 51, y - 31], gold, 2.6);
+    line(g, [x + 21, y - 31, x + 18, y - 19], ink, 1.2);
+    line(g, [x + 21, y - 31, x + 24, y - 19], ink, 1.2);
+    shape(g, [x + 15, y - 19, x + 27, y - 19, x + 24, y - 14, x + 18, y - 14], gold, 1.2);
+    line(g, [x + 51, y - 31, x + 48, y - 19], ink, 1.2);
+    line(g, [x + 51, y - 31, x + 54, y - 19], ink, 1.2);
+    shape(g, [x + 45, y - 19, x + 57, y - 19, x + 54, y - 14, x + 48, y - 14], teal, 1.2);
+    tree(g, x - 52, y + 2, 0.8);
+    drawPier(g, x + 28, y + 14, 5);
+    return;
+  }
+
+  if (n === 2) {
+    // 02: Signal Shoal — Low Amber Rocky Shoal + Radio/Semaphore Beacon emitting Signal Arcs
+    drawBaseBlob(g, x, y, 72, 29, 2.4, 0x9b7449, 0xf7da94, 0xbbc972);
+    // Scattered coastal shoal rocks
+    for (const [rx, ry, rw] of [
+      [-52, 8, 12],
+      [48, -10, 11],
+      [54, 9, 9],
+    ]) {
+      shape(g, [x + rx - rw, y + ry, x + rx, y + ry - rw * 0.9, x + rx + rw, y + ry], 0x8d8877, 1.4);
+    }
+    tree(g, x - 38, y - 2, 0.72);
+    house(g, x - 20, y + 8, 0.52, amber);
+    tower(g, x + 14, y + 4, 0.78, amber);
+    // Glowing signal broadcast arcs radiating from beacon lantern
+    for (const r of [14, 23, 32]) {
+      drawArc(g, x + 14, y - 45, r, -Math.PI * 0.82, -Math.PI * 0.18).stroke({ color: 0xffd15c, width: 2.2, alpha: 0.9 });
+    }
+    drawPier(g, x + 26, y + 11, 4);
+    return;
+  }
+
+  if (n === 3) {
+    // 03: Schema Atoll — Turquoise Ring Lagoon Atoll with 3 Data-Model Pavilions (Table / Doc / Graph)
+    drawBaseBlob(g, x, y, 74, 33, 3.1, 0xa87c53, 0xf8deb0, 0x9fc67a);
+    // Inner turquoise atoll lagoon!
+    g.ellipse(x, y - 2, 34, 14).fill(0x5ac4c6).stroke({ color: 0xfff5c9, width: 1.8 });
+    // 3 linked data-model shrines: Table (left), Document Scroll (top), Graph Node (right)
+    // Relational grid pavilion (left)
+    shape(g, [x - 42, y + 2, x - 42, y - 18, x - 20, y - 18, x - 20, y + 2], paper, 1.4);
+    shape(g, [x - 45, y - 18, x - 31, y - 27, x - 17, y - 18], teal, 1.4);
+    line(g, [x - 35, y - 18, x - 35, y + 2], ink, 1);
+    line(g, [x - 27, y - 18, x - 27, y + 2], ink, 1);
+    line(g, [x - 42, y - 8, x - 20, y - 8], ink, 1);
+    // Document hall (top center)
+    shape(g, [x - 11, y - 15, x - 11, y - 34, x + 11, y - 34, x + 11, y - 15], paper, 1.4);
+    shape(g, [x - 14, y - 34, x, y - 44, x + 14, y - 34], amber, 1.4);
+    // Graph node triangle pavilion (right)
+    line(g, [x + 24, y - 6, x + 36, y - 26, x + 46, y - 6, x + 24, y - 6], plum, 2.2);
+    for (const [gx, gy] of [
+      [24, -6],
+      [36, -26],
+      [46, -6],
+    ]) {
+      g.circle(x + gx, y + gy, 5.2).fill(plum).stroke({ color: paper, width: 1.6 });
+    }
+    // Connecting arched bridges across the lagoon
+    line(g, [x - 20, y - 10, x - 8, y - 18], 0xc98a4b, 2.4);
+    line(g, [x + 9, y - 18, x + 23, y - 10], 0xc98a4b, 2.4);
+    drawPier(g, x + 24, y + 13, 4);
+    return;
+  }
+
+  if (n === 4) {
+    // 04: Index Isle — Stepped LSM/B-Tree Archive Pyramid + Columnar Silos
+    drawBaseBlob(g, x, y, 74, 32, 4.2, 0x9b7649, 0xf3d796, 0x8bb868);
+    // 3-tier LSM / B-Tree stepped archive monument (left-center)
+    shape(g, [x - 44, y + 5, x - 44, y - 9, x + 8, y - 9, x + 8, y + 5], moss, 1.5);
+    shape(g, [x - 36, y - 9, x - 36, y - 23, x, y - 23, x, y - 9], 0xc5a24a, 1.5);
+    shape(g, [x - 27, y - 23, x - 27, y - 37, x - 9, y - 37, x - 9, y - 23], paper, 1.5);
+    shape(g, [x - 31, y - 37, x - 18, y - 48, x - 5, y - 37], moss, 1.5);
+    // Twin Columnar Storage Silos (right)
+    for (const sx of [20, 35]) {
+      shape(g, [x + sx - 6, y + 5, x + sx - 6, y - 26, x + sx + 6, y - 26, x + sx + 6, y + 5], paper, 1.4);
+      g.ellipse(x + sx, y - 26, 6, 3).fill(teal).stroke({ color: ink, width: 1.3 });
+      line(g, [x + sx - 6, y - 14, x + sx + 6, y - 14], moss, 1.4);
+      line(g, [x + sx - 6, y - 5, x + sx + 6, y - 5], moss, 1.4);
+    }
+    tree(g, x - 50, y + 3, 0.72);
+    tree(g, x + 48, y + 2, 0.7);
+    drawPier(g, x + 24, y + 12, 4);
+    return;
+  }
+
+  if (n === 5) {
+    // 05: Codec Reef — Coral-Clay Reef Spires + Twin Telegraph Pylons with Strung Data Wires
+    drawBaseBlob(g, x, y, 74, 31, 5.5, 0xa8644d, 0xf6cba0, 0xb5bf6c);
+    // Warm coral reef spires around edges
+    for (const [cx, cy, ch] of [
+      [-48, 3, 18],
+      [-38, -10, 14],
+      [46, -6, 17],
+    ]) {
+      shape(g, [x + cx - 6, y + cy, x + cx, y + cy - ch, x + cx + 6, y + cy], clay, 1.3);
+    }
+    // Twin Telegraph / Encoding Pylons with sagging encoded cables
+    for (const px of [-24, 24]) {
+      shape(g, [x + px - 6, y + 4, x + px - 2, y - 42, x + px + 2, y - 42, x + px + 6, y + 4], paper, 1.5);
+      line(g, [x + px - 10, y - 34, x + px + 10, y - 34], clay, 2.5);
+      line(g, [x + px - 8, y - 24, x + px + 8, y - 24], clay, 2);
+      g.circle(x + px, y - 44, 4).fill(amber).stroke({ color: ink, width: 1.3 });
+    }
+    // Strung wire curves & packet beads between pylons
+    line(g, [x - 24, y - 34, x, y - 26, x + 24, y - 34], ink, 1.6);
+    line(g, [x - 24, y - 24, x, y - 16, x + 24, y - 24], clay, 1.6);
+    g.circle(x - 6, y - 28, 3.2).fill(0xffd24d).stroke({ color: ink, width: 1 });
+    g.circle(x + 7, y - 20, 3.2).fill(teal).stroke({ color: ink, width: 1 });
+    house(g, x, y + 9, 0.48, clay);
+    drawPier(g, x + 24, y + 12, 4);
+    return;
+  }
+
+  if (n === 6) {
+    // 06: Replication Isle — Central Tall Leader Lighthouse + Two Mirror Follower Towers + Sync Arcs!
+    drawBaseBlob(g, x, y, 86, 37, 6.3, 0xb6864e, 0xf4d692, 0xa9c960);
+    drawMountain(g, x - 34, y - 10, 26, 40, 0x7c9984, 0x536e65, true);
+    // Sync arcs radiating from central Leader to Follower A (left) and Follower B (right)
+    drawArc(g, x - 18, y - 18, 28, -Math.PI * 0.9, -Math.PI * 0.15).stroke({ color: 0xffd24d, width: 2.2, alpha: 0.9 });
+    drawArc(g, x + 22, y - 18, 28, -Math.PI * 0.85, -Math.PI * 0.1).stroke({ color: 0xffd24d, width: 2.2, alpha: 0.9 });
+    // Follower A (left), Tall Leader (center), Follower B (right)
+    tower(g, x - 36, y + 7, 0.56, teal);
+    tower(g, x + 2, y + 5, 0.9, rust);
+    tower(g, x + 40, y + 7, 0.56, teal);
+    house(g, x - 16, y + 13, 0.45, rust);
+    tree(g, x - 56, y + 2, 0.78);
+    tree(g, x + 56, y + 2, 0.78);
+    drawPier(g, x + 26, y + 16, 6);
+    return;
+  }
+
+  if (n === 7) {
+    // 07: Shard Archipelago — Literally 3 SEPARATED Mini-Islets linked by Cobalt Router Bridges!
+    const shards: [number, number, number, number][] = [
+      [-40, 4, 28, cobalt],
+      [8, -16, 26, teal],
+      [40, 8, 28, amber],
+    ];
+    for (const [dx, dy, r, accent] of shards) {
+      drawBaseBlob(g, x + dx, y + dy, r, r * 0.52, 7 + dx * 0.1, 0x9b764e, 0xf4d795, 0x9ec66d, true);
+      house(g, x + dx, y + dy + 4, 0.36, accent);
+    }
+    // Cobalt bridges connecting all 3 shards through central Router Buoy
+    line(g, [x - 24, y + 1, x, y - 2, x + 24, y + 4], cobalt, 3);
+    line(g, [x, y - 2, x + 6, y - 14], cobalt, 3);
+    // Central Router Hub beacon in the strait
+    g.circle(x, y - 2, 8).fill(cobalt).stroke({ color: paper, width: 2 });
+    g.circle(x, y - 2, 3).fill(0xffd24d);
+    return;
+  }
+
+  if (n === 8) {
+    // 08: Isolation Cove — Fortified Walled Cove + Crimson Vault Dome & Iron Lock Gate (ACID!)
+    drawBaseBlob(g, x, y, 76, 33, 8.2, 0x7e5f52, 0xe8c793, 0x8fb06a);
+    // Inner isolated cove basin
+    g.ellipse(x + 14, y + 9, 24, 10).fill(0x4b9da3).stroke({ color: 0xf7e8be, width: 1.5 });
+    // Fortified stone breakwater & crimson iron portcullis lock gate
+    shape(g, [x - 2, y + 3, x - 2, y - 14, x + 30, y - 14, x + 30, y + 3], 0xd9cbb0, 1.5);
+    shape(g, [x + 6, y + 3, x + 6, y - 11, x + 22, y - 11, x + 22, y + 3], crimson, 1.4);
+    for (const gx of [10, 14, 18]) line(g, [x + gx, y - 11, x + gx, y + 3], ink, 1.3);
+    // Crimson Vault Dome (left) with golden keyhole badge
+    shape(g, [x - 40, y + 4, x - 40, y - 22, x - 8, y - 22, x - 8, y + 4], paper, 1.6);
+    drawArc(g, x - 24, y - 22, 16, Math.PI, 0).fill(crimson).stroke({ color: ink, width: 1.6 });
+    g.circle(x - 24, y - 11, 4.2).fill(gold).stroke({ color: ink, width: 1.2 });
+    shape(g, [x - 26, y - 8, x - 22, y - 8, x - 21, y - 1, x - 27, y - 1], gold, 1);
+    tree(g, x - 50, y + 1, 0.72);
+    tree(g, x + 46, y - 3, 0.7);
+    return;
+  }
+
+  if (n === 9) {
+    // 09: Fault Strait — Dark Stormy Basalt Twin Crags split by Lightning Chasm + Cracked Clock Tower!
+    drawBaseBlob(g, x, y, 74, 32, 9.7, 0x4f5661, 0x9aa2ab, 0x6f857b);
+    // Split twin basalt crags with glowing fault chasm
+    drawMountain(g, x - 26, y - 2, 26, 44, 0x5c6b78, 0x3b4854, false);
+    drawMountain(g, x + 24, y, 24, 38, 0x556470, 0x37434f, false);
+    // Jagged golden lightning bolt plunging into the strait!
+    shape(
+      g,
+      [x + 4, y - 54, x - 6, y - 31, x + 2, y - 31, x - 8, y - 9, x + 9, y - 35, x + 1, y - 35],
+      0xffd34d,
+      1.3,
+    );
+    // Tilted Clock Tower (unreliable clocks!)
+    shape(g, [x - 42, y + 5, x - 37, y - 26, x - 25, y - 24, x - 30, y + 6], paper, 1.4);
+    shape(g, [x - 40, y - 26, x - 30, y - 37, x - 22, y - 24], slate, 1.4);
+    g.circle(x - 32, y - 16, 4.5).fill(0xfff5d6).stroke({ color: ink, width: 1.2 });
+    line(g, [x - 32, y - 16, x - 32, y - 19], ink, 1.2);
+    line(g, [x - 32, y - 16, x - 29, y - 15], rust, 1.2);
+    // Storm cloud hovering above
+    g.ellipse(x + 2, y - 55, 19, 8).fill(0x4c5d6e).stroke({ color: ink, width: 1.3 });
+    g.ellipse(x - 10, y - 53, 12, 6).fill(0x5c6e80);
+    return;
+  }
+
+  if (n === 10) {
+    // 10: Quorum Citadel — Star-Fortified Stone Castle with 3 Golden Crown Turrets (Majority Quorum!)
+    drawBaseBlob(g, x, y, 78, 34, 10.4, 0x877758, 0xdfd0a8, 0x99b56c);
+    drawMiniFortress(g, x, y + 3, 0.96, gold);
+    tree(g, x - 50, y + 3, 0.72);
+    tree(g, x + 50, y + 3, 0.72);
+    drawPier(g, x + 26, y + 14, 5);
+    return;
+  }
+
+  if (n === 11) {
+    // 11: Batch Foundry — Copper-Roofed Foundry + Twin Brick Smokestacks Puffing Steam + Waterwheel!
+    drawBaseBlob(g, x, y, 76, 32, 11.1, 0x8e6246, 0xe7c58f, 0x8fa861);
+    // Steam puffs rising from twin foundry chimneys
+    for (const [cx, cy, r] of [
+      [-14, -52, 6],
+      [-7, -58, 8],
+      [6, -50, 5.5],
+      [14, -56, 7.5],
+    ]) {
+      g.circle(x + cx, y + cy, r).fill({ color: 0xfff8e6, alpha: 0.85 }).stroke({ color: 0xb7b2a2, width: 1 });
+    }
+    // Twin Brick Chimneys
+    shape(g, [x - 20, y - 14, x - 18, y - 46, x - 10, y - 46, x - 8, y - 14], copper, 1.4);
+    shape(g, [x, y - 14, x + 2, y - 44, x + 10, y - 44, x + 12, y - 14], copper, 1.4);
+    // Main Foundry Hall
+    shape(g, [x - 32, y + 6, x - 32, y - 18, x + 22, y - 18, x + 22, y + 6], paper, 1.5);
+    shape(g, [x - 36, y - 18, x - 5, y - 30, x + 26, y - 18], copper, 1.5);
+    // Massive Wooden Mill Waterwheel on right flank
+    g.circle(x + 32, y - 4, 13).fill(0xd9a86c).stroke({ color: ink, width: 1.8 });
+    g.circle(x + 32, y - 4, 4).fill(copper).stroke({ color: ink, width: 1.3 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 4;
+      line(g, [x + 32 - Math.cos(a) * 13, y - 4 - Math.sin(a) * 13, x + 32 + Math.cos(a) * 13, y - 4 + Math.sin(a) * 13], ink, 1.4);
+    }
+    tree(g, x - 48, y + 3, 0.72);
+    drawPier(g, x + 24, y + 13, 4);
+    return;
+  }
+
+  if (n === 12) {
+    // 12: Event Rapids — Emerald Highland Split by Rushing White-Foam Waterfall & Stream-Window Arch!
+    drawBaseBlob(g, x, y, 76, 33, 12.6, 0x776f52, 0xead599, 0x7bb468);
+    // Twin canyon cliffs framing the rapids
+    drawMountain(g, x - 28, y - 6, 26, 44, 0x5c8b6f, 0x3f6b56, true);
+    drawMountain(g, x + 28, y - 5, 24, 40, 0x5c8b6f, 0x3f6b56, true);
+    // Rushing Waterfall & River Rapids cutting right through center!
+    shape(g, [x - 9, y - 34, x + 9, y - 34, x + 15, y + 12, x - 15, y + 12], 0x4bc3dc, 1.4);
+    line(g, [x - 3, y - 32, x - 5, y - 10, x - 7, y + 10], 0xe8ffff, 2.2);
+    line(g, [x + 3, y - 30, x + 5, y - 8, x + 6, y + 10], 0xe8ffff, 2);
+    // White foam splash at base
+    g.ellipse(x, y + 12, 16, 5).fill(0xf0ffff).stroke({ color: 0x4bc3dc, width: 1.2 });
+    // Indigo Stream-Window Arch Bridge spanning the rapids
+    drawArc(g, x, y - 8, 18, Math.PI, 0).stroke({ color: indigo, width: 4.5 });
+    drawArc(g, x, y - 8, 18, Math.PI, 0).stroke({ color: paper, width: 1.4 });
+    tree(g, x - 48, y + 2, 0.76);
+    tree(g, x + 48, y + 2, 0.76);
+    return;
+  }
+
+  if (n === 13) {
+    // 13: Dataflow Atoll — Serene Jade Atoll with Flowing Infinity Canal uniting 3 Unbundled Shrines!
+    drawBaseBlob(g, x, y, 74, 33, 13.3, 0x6c8a6a, 0xefe0a8, 0x6fb88a);
+    // Glowing jade-teal flowing ring canal
+    g.ellipse(x, y - 2, 42, 16).stroke({ color: 0x3cc7b8, width: 6 });
+    g.ellipse(x, y - 2, 42, 16).stroke({ color: 0xeafff7, width: 1.4 });
+    // Central crystal pool
+    g.ellipse(x, y - 2, 15, 7).fill(0x88f0df).stroke({ color: jade, width: 1.5 });
+    // 3 Unbundled Shrines (Log, Index, View) perched on the ring
+    for (const [sx, sy, col] of [
+      [-32, -8, jade],
+      [0, -24, gold],
+      [32, -8, teal],
+    ]) {
+      shape(g, [x + sx - 9, y + sy + 4, x + sx - 9, y + sy - 10, x + sx + 9, y + sy - 10, x + sx + 9, y + sy + 4], paper, 1.3);
+      shape(g, [x + sx - 13, y + sy - 10, x + sx, y + sy - 20, x + sx + 13, y + sy - 10], col, 1.3);
+    }
+    tree(g, x - 48, y + 6, 0.68);
+    tree(g, x + 48, y + 6, 0.68);
+    drawPier(g, x + 22, y + 14, 4);
+    return;
+  }
+
+  // 14: Beacon of Ethics — Radiant White-Marble & Violet-Gold Sanctuary Lighthouse casting Golden Sunbeams!
+  drawBaseBlob(g, x, y, 82, 35, 14.5, 0x8f7a6d, 0xf8e5b4, 0x99c47e);
+  // Wide translucent golden beacon rays shining across the sea!
+  g.poly([x, y - 54, x - 78, y - 78, x - 70, y - 40]).fill({ color: 0xfff0a6, alpha: 0.42 });
+  g.poly([x, y - 54, x + 78, y - 78, x + 70, y - 40]).fill({ color: 0xfff0a6, alpha: 0.42 });
+  // Marble sanctuary plinth & colonnade
+  shape(g, [x - 32, y + 6, x - 32, y - 6, x + 32, y - 6, x + 32, y + 6], 0xfaf2de, 1.5);
+  for (const px of [-26, -18, 18, 26]) {
+    shape(g, [x + px - 2, y - 6, x + px - 2, y - 22, x + px + 2, y - 22, x + px + 2, y - 6], paper, 1.1);
+  }
+  // Grand Violet-Gold Beacon Tower
+  tower(g, x, y - 4, 0.92, violet);
+  g.circle(x, y - 56, 8).fill({ color: 0xffe066, alpha: 0.85 });
+  tree(g, x - 46, y + 3, 0.82);
+  tree(g, x + 46, y + 3, 0.82);
+  drawPier(g, x + 24, y + 14, 5);
 }
 
 function dashedLane(g: Graphics, a: [number, number], b: [number, number], arch: number, alpha = 0.75) {

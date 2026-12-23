@@ -1918,24 +1918,29 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
   assert.equal(TRACKS.storm.leadVoice, "organ");
   assert.equal(TRACKS.endless.leadVoice, "strings");
   assert.equal(TRACKS.endless.pluckStyle, "harp");
+  for (const scene of ["sea", "harbor", "isles", "storm", "endless", "orient"]) {
+    const audioPath = "docs/ddia_game/" + TRACK_AUDIO_URLS[scene];
+    assert.ok(readFileSync(audioPath).length > 100000, "Missing or tiny SoundFont MP3: " + audioPath);
+  }
   for (const scene of ["sea", "harbor", "storm", "endless"]) {
     const tr = TRACKS[scene];
     assert.ok(tr.steps.some((s) => s.counter), "Missing counter-melody in " + scene);
     assert.ok(tr.steps.some((s) => s.pad), "Missing warm pad in " + scene);
     assert.ok(tr.steps.some((s) => s.perc), "Missing nautical percussion in " + scene);
     assert.ok(tr.steps.some((s) => s.grace !== undefined), "Missing grace note in " + scene);
-    const audioPath = "docs/ddia_game/" + TRACK_AUDIO_URLS[scene];
-    assert.ok(readFileSync(audioPath).length > 100000, "Missing or tiny SoundFont MP3: " + audioPath);
   }
   assert.ok(getAudioEngine() === "synth" || getAudioEngine() === "soundfont");
   assert.equal(audioSceneFor("map", 1), "sea");
+  assert.equal(audioSceneFor("map", 6), "isles");
+  assert.equal(audioSceneFor("map", 7), "isles");
   assert.equal(audioSceneFor("map", 8), "storm");
   assert.equal(audioSceneFor("lab", 9), "storm");
   assert.equal(audioSceneFor("port", 10), "storm");
   assert.equal(audioSceneFor("map", 11), "endless");
-  assert.equal(audioSceneFor("lab", 12), "endless");
-  assert.equal(audioSceneFor("port", 14), "endless");
-  assert.equal(audioSceneFor("lab", 7), "harbor");
+  assert.equal(audioSceneFor("lab", 12), "orient");
+  assert.equal(audioSceneFor("port", 14), "orient");
+  assert.equal(audioSceneFor("lab", 1), "harbor");
+  assert.equal(audioSceneFor("lab", 7), "isles");
   assert.equal(audioSceneFor("book", 12), "harbor");
   assert.equal(getAudioScene(), "sea");
   setAudioScene("storm");

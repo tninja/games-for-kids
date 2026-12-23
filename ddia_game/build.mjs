@@ -29,8 +29,10 @@ const assets = [
   "worker.js",
   "audio/sea.mp3",
   "audio/harbor.mp3",
+  "audio/isles.mp3",
   "audio/storm.mp3",
   "audio/endless.mp3",
+  "audio/orient.mp3",
 ];
 const hash = createHash("sha256");
 for (const asset of assets) hash.update(await readFile(new URL(asset, output)));

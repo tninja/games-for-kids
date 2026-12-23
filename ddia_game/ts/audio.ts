@@ -6,22 +6,26 @@
 //   Baroque Pipe Organ, French-Horn/String Ensemble, Warm String Pads & Nautical Percussion
 // - Four 32-bar multi-voice scores with grace notes, phrasing dynamics & humanization
 
-export type AudioScene = "sea" | "harbor" | "storm" | "endless";
+export type AudioScene = "sea" | "harbor" | "isles" | "storm" | "endless" | "orient";
 export type AudioEngineKind = "soundfont" | "synth";
 export type BgmLevel = "normal" | "low" | "mute";
 
 export const TRACK_AUDIO_URLS: Record<AudioScene, string> = {
   sea: "audio/sea.mp3",
   harbor: "audio/harbor.mp3",
+  isles: "audio/isles.mp3",
   storm: "audio/storm.mp3",
   endless: "audio/endless.mp3",
+  orient: "audio/orient.mp3",
 };
 
 const TRACK_LOOP_SEC: Record<AudioScene, number> = {
   sea: 46.464,
   harbor: 72.96,
+  isles: 66.048,
   storm: 56.832,
   endless: 51.456,
+  orient: 75.52,
 };
 export type PluckStyle = "nylon" | "harpsi" | "harp";
 export type LeadVoice = "flute" | "accordion" | "organ" | "strings";
@@ -55,11 +59,19 @@ export function bgmGainFor(level: BgmLevel): number {
 }
 
 export function audioSceneFor(view: string, chapter: number): AudioScene {
-  if (view === "map" || view === "port" || view === "lab") {
+  if (view === "map") {
+    if (chapter >= 6 && chapter <= 7) return "isles";
     if (chapter >= 8 && chapter <= 10) return "storm";
     if (chapter >= 11 && chapter <= 14) return "endless";
+    return "sea";
   }
-  return view === "map" ? "sea" : "harbor";
+  if (view === "port" || view === "lab") {
+    if (chapter >= 6 && chapter <= 7) return "isles";
+    if (chapter >= 8 && chapter <= 10) return "storm";
+    if (chapter >= 11 && chapter <= 14) return "orient";
+    return "harbor";
+  }
+  return "harbor";
 }
 
 function loadPrefs(): AudioPrefs {
@@ -1145,8 +1157,10 @@ const ENDLESS_TRACK = buildTrack("endless", 0.268, true, "harp", "strings", "flu
 export const TRACKS: Record<AudioScene, TrackDef> = {
   sea: SEA_TRACK,
   harbor: HARBOR_TRACK,
+  isles: HARBOR_TRACK,
   storm: STORM_TRACK,
   endless: ENDLESS_TRACK,
+  orient: ENDLESS_TRACK,
 };
 
 // ============================================================================
@@ -1168,6 +1182,8 @@ const sfLoading = new Map<AudioScene, Promise<AudioBuffer | null>>();
 let activeSfSource: AudioBufferSourceNode | null = null;
 let activeSfGain: GainNode | null = null;
 let activeSfScene: AudioScene | null = null;
+let activeHtmlAudio: HTMLAudioElement | null = null;
+let activeHtmlScene: AudioScene | null = null;
 let sfGeneration = 0;
 let schedulerId: ReturnType<typeof setInterval> | null = null;
 let stepIndex = 0;
@@ -2009,20 +2025,72 @@ function startSoundFontBuffer(audioCtx: AudioContext, scene: AudioScene, buf: Au
   }
 }
 
+function stopHtmlAudio() {
+  if (activeHtmlAudio) {
+    try {
+      activeHtmlAudio.pause();
+      activeHtmlAudio.currentTime = 0;
+    } catch {
+      // Ignore media pause errors.
+    }
+    activeHtmlAudio = null;
+    activeHtmlScene = null;
+  }
+}
+
+function playHtmlAudioScene(scene: AudioScene): boolean {
+  if (typeof Audio === "undefined" || prefs.bgmLevel === "mute" || hiddenPaused) return false;
+  if (activeHtmlAudio && activeHtmlScene === scene) {
+    activeHtmlAudio.volume = currentSfGain();
+    if (activeHtmlAudio.paused) activeHtmlAudio.play().catch(() => {});
+    return true;
+  }
+  stopHtmlAudio();
+  stopScheduler();
+  try {
+    const el = new Audio(TRACK_AUDIO_URLS[scene]);
+    el.loop = true;
+    el.volume = currentSfGain();
+    el.addEventListener(
+      "error",
+      () => {
+        if (activeHtmlAudio === el) {
+          stopHtmlAudio();
+          activeEngine = "synth";
+          if (ctx && prefs.bgmLevel !== "mute" && !hiddenPaused) {
+            if (bgmBus) bgmBus.gain.setTargetAtTime(currentBgmGain(), ctx.currentTime, 0.12);
+            updateSurfGain();
+            startScheduler();
+          }
+        }
+      },
+      { once: true },
+    );
+    activeHtmlAudio = el;
+    activeHtmlScene = scene;
+    activeEngine = "soundfont";
+    if (typeof document !== "undefined") {
+      const btn = document.querySelector('[data-action="toggleBgm"]');
+      if (btn) btn.setAttribute("data-audio-engine", "soundfont");
+    }
+    el.play().catch(() => {
+      // Autoplay blocked until next user gesture; unlockAudio() will resume cleanly.
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function playCurrentScene(audioCtx: AudioContext) {
   if (prefs.bgmLevel === "mute" || hiddenPaused) return;
   const scene = currentScene;
   const gen = ++sfGeneration;
 
-  const cached = sfBuffers.get(scene);
-  if (cached) {
-    startSoundFontBuffer(audioCtx, scene, cached);
-    return;
-  }
-
-  // While fetching/decoding the SoundFont MP3 (or on file://), start synth immediately
-  // so there is zero dead air, then smoothly crossfade to the real orchestra once decoded.
+  // On file:// protocol, fetch() is blocked by browser CORS, but native HTMLAudioElement
+  // plays local relative MP3 files seamlessly with real TimGM6mb SoundFont orchestration!
   if (!canFetchSoundFont()) {
+    if (playHtmlAudioScene(scene)) return;
     activeEngine = "synth";
     if (bgmBus) bgmBus.gain.setTargetAtTime(currentBgmGain(), audioCtx.currentTime, 0.12);
     updateSurfGain();
@@ -2030,11 +2098,18 @@ function playCurrentScene(audioCtx: AudioContext) {
     return;
   }
 
+  stopHtmlAudio();
+  const cached = sfBuffers.get(scene);
+  if (cached) {
+    startSoundFontBuffer(audioCtx, scene, cached);
+    return;
+  }
+
   void loadSoundFontBuffer(audioCtx, scene).then((buf) => {
     if (gen !== sfGeneration || currentScene !== scene || prefs.bgmLevel === "mute" || hiddenPaused) return;
     if (buf) {
       startSoundFontBuffer(audioCtx, scene, buf);
-    } else {
+    } else if (!playHtmlAudioScene(scene)) {
       activeEngine = "synth";
       if (bgmBus) bgmBus.gain.setTargetAtTime(currentBgmGain(), audioCtx.currentTime, 0.12);
       updateSurfGain();
@@ -2142,6 +2217,13 @@ export function initAudio() {
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", () => {
       hiddenPaused = document.visibilityState === "hidden";
+      if (activeHtmlAudio) {
+        if (hiddenPaused || prefs.bgmLevel === "mute") activeHtmlAudio.pause();
+        else {
+          activeHtmlAudio.volume = currentSfGain();
+          activeHtmlAudio.play().catch(() => {});
+        }
+      }
       if (ctx) {
         if (sfBus) sfBus.gain.setTargetAtTime(currentSfGain(), ctx.currentTime, 0.12);
         if (bgmBus && activeEngine === "synth") {
@@ -2149,7 +2231,7 @@ export function initAudio() {
         }
         updateSurfGain();
         if (!hiddenPaused && prefs.bgmLevel !== "mute") {
-          if (activeEngine === "soundfont" && !activeSfSource) {
+          if (activeEngine === "soundfont" && !activeSfSource && !activeHtmlAudio) {
             playCurrentScene(ctx);
           } else {
             nextNoteTime = ctx.currentTime + 0.08;
@@ -2162,9 +2244,9 @@ export function initAudio() {
 
 export function unlockAudio() {
   const audioCtx = ensureContext();
-  if (!audioCtx) return;
   if (prefs.bgmLevel !== "mute" && !hiddenPaused) {
-    playCurrentScene(audioCtx);
+    if (audioCtx) playCurrentScene(audioCtx);
+    else if (!canFetchSoundFont()) playHtmlAudioScene(currentScene);
   }
 }
 
@@ -2172,8 +2254,9 @@ export function setAudioScene(scene: AudioScene) {
   if (currentScene === scene) return;
   currentScene = scene;
   stepIndex = 0;
-  if (ctx && prefs.bgmLevel !== "mute" && !hiddenPaused) {
-    playCurrentScene(ctx);
+  if (prefs.bgmLevel !== "mute" && !hiddenPaused) {
+    if (ctx) playCurrentScene(ctx);
+    else if (activeHtmlAudio) playHtmlAudioScene(scene);
   }
 }
 
@@ -2201,9 +2284,12 @@ export function setBgmLevel(level: BgmLevel): BgmLevel {
   prefs = { ...prefs, bgmLevel: level };
   savePrefs(prefs);
   const audioCtx = ensureContext();
-  if (audioCtx) {
-    const now = audioCtx.currentTime;
-    if (level !== "mute") {
+  if (level !== "mute") {
+    if (activeHtmlAudio && activeHtmlScene === currentScene) {
+      activeHtmlAudio.volume = currentSfGain();
+      if (activeHtmlAudio.paused) activeHtmlAudio.play().catch(() => {});
+    } else if (audioCtx) {
+      const now = audioCtx.currentTime;
       if (sfBus) {
         sfBus.gain.cancelScheduledValues(now);
         sfBus.gain.setTargetAtTime(currentSfGain(), now, 0.12);
@@ -2213,10 +2299,14 @@ export function setBgmLevel(level: BgmLevel): BgmLevel {
       } else {
         playCurrentScene(audioCtx);
       }
-    } else {
-      sfGeneration++;
-      stopSoundFontPlayback(0.15);
-      stopScheduler();
+    }
+  } else {
+    sfGeneration++;
+    stopHtmlAudio();
+    stopSoundFontPlayback(0.15);
+    stopScheduler();
+    if (audioCtx) {
+      const now = audioCtx.currentTime;
       if (sfBus) {
         sfBus.gain.cancelScheduledValues(now);
         sfBus.gain.setTargetAtTime(0, now, 0.08);
@@ -2226,8 +2316,8 @@ export function setBgmLevel(level: BgmLevel): BgmLevel {
         bgmBus.gain.setTargetAtTime(0, now, 0.08);
       }
     }
-    updateSurfGain();
   }
+  updateSurfGain();
   return prefs.bgmLevel;
 }
 

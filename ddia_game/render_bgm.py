@@ -33,6 +33,7 @@ N = {
 # General MIDI program numbers (TimGM6mb.sf2)
 GM = {
     "harpsi": 6,
+    "glockenspiel": 9,
     "church_organ": 19,
     "accordion": 21,
     "nylon_guitar": 24,
@@ -48,6 +49,8 @@ GM = {
     "oboe": 68,
     "flute": 73,
     "recorder": 74,
+    "pan_flute": 75,
+    "koto": 107,
 }
 
 
@@ -833,11 +836,260 @@ def render_track(name: str, builder):
     print(f"Rendered {name}.mp3: {loop_sec:.2f}s seamless loop, {size_kb:.1f} KB (peak={peak:.3f})")
 
 
+# ============================================================================
+# 5. DATA ISLES TRACK: "Nordic Trade Isles" (Ch. 6-7, 32 bars, 4/4, F Major / D Minor)
+# Classic Uncharted Waters II/IV Amsterdam / Hanseatic Baroque Gavotte:
+# Crisp Harpsichord + Recorder & Oboe dialogue + Pizzicato Strings + Cello!
+# ============================================================================
+def build_isles_events():
+    step = 0.258  # Crisp jaunty Baroque chamber gavotte (~116 BPM eighth)
+    bars = []
+
+    sec_a = [
+        (["F3","C4","A3","F4","C4","A3","F4","C4"], [("F2",4),("C3",4)],
+         [(0,"C5",2),(2,"F5",2),(4,"A5",2),(6,"G5",1),(7,"F5",1)],
+         [(0,"A4",4),(4,"F5",2),(6,"E5",2)], ["F3","A3","C4"]),
+        (["C3","G3","E4","C4","G3","E4","C4","G3"], [("C3",4),("G2",4)],
+         [(0,"G5",2),(2,"E5",2),(4,"C5",2),(6,"D5",1),(7,"E5",1)],
+         [(0,"E5",2),(2,"C5",2),(4,"G4",4)], ["C3","E3","G3"]),
+        (["D3","A3","F4","D4","A3","F4","D4","A3"], [("D2",4),("A2",4)],
+         [(0,"F5",2),(2,"D5",2),(4,"A4",2),(6,"D5",2)],
+         [(0,"D5",2),(2,"A4",2),(4,"F4",4)], ["D3","F3","A3"]),
+        (["A2","E3","C4","A3","E3","C4","A3","E3"], [("A2",4),("E2",4)],
+         [(0,"E5",3),(3,"D5",1),(4,"C5",4)],
+         [(0,"C5",4),(4,"A4",4)], ["A2","C3","E3"]),
+        (["Bb2","F3","D4","Bb3","F3","D4","Bb3","F3"], [("Bb2",4),("F2",4)],
+         [(0,"D5",2),(2,"F5",2),(4,"Bb5",2),(6,"A5",1),(7,"G5",1)],
+         [(0,"Bb4",2),(2,"D5",2),(4,"F5",4)], ["Bb2","D3","F3"]),
+        (["F3","C4","A3","F4","C4","A3","F4","C4"], [("A2",4),("F2",4)],
+         [(0,"A5",2),(2,"F5",2),(4,"C5",2),(6,"F5",2)],
+         [(0,"F5",2),(2,"C5",2),(4,"A4",4)], ["F3","A3","C4"]),
+        (["G2","D3","Bb3","G3","D3","Bb3","G3","D3"], [("G2",4),("D3",4)],
+         [(0,"G5",2),(2,"F5",1),(3,"E5",1),(4,"D5",2),(6,"Bb4",2)],
+         [(0,"Bb4",4),(4,"G4",4)], ["G3","Bb3","D4"]),
+        (["C3","G3","E4","Bb3","G3","E4","C4","G3"], [("C3",4),("G2",4)],
+         [(0,"C5",4),(4,"E5",2),(6,"G5",2)],
+         [(0,"G4",4),(4,"C5",4)], ["C3","E3","G3"]),
+    ]
+
+    sec_b = [
+        (["D3","A3","F4","D4","A3","F4","D4","A3"], [("D2",4),("A2",4)],
+         [(0,"A5",2),(2,"G5",1),(3,"F5",1),(4,"E5",2),(6,"D5",2)],
+         [(0,"F5",4),(4,"A4",4)], ["D3","F3","A3"]),
+        (["A2","E3","Cs4","A3","E3","Cs4","A3","E3"], [("A2",4),("E2",4)],
+         [(0,"E5",2),(2,"Cs5",2),(4,"A4",2),(6,"Cs5",2)],
+         [(0,"Cs5",4),(4,"E4",4)], ["A2","Cs3","E3"]),
+        (["Bb2","F3","D4","Bb3","F3","D4","Bb3","F3"], [("Bb2",4),("F2",4)],
+         [(0,"D5",2),(2,"F5",2),(4,"G5",2),(6,"F5",2)],
+         [(0,"Bb4",4),(4,"D5",4)], ["Bb2","D3","F3"]),
+        (["F3","C4","A3","F4","C4","A3","F4","C4"], [("F2",4),("C3",4)],
+         [(0,"F5",3),(3,"E5",1),(4,"C5",4)],
+         [(0,"C5",4),(4,"A4",4)], ["F3","A3","C4"]),
+        (["G2","D3","Bb3","G3","D3","Bb3","G3","D3"], [("G2",4),("D3",4)],
+         [(0,"G5",2),(2,"A5",1),(3,"Bb5",1),(4,"A5",2),(6,"G5",2)],
+         [(0,"D5",4),(4,"D5",4)], ["G3","Bb3","D4"]),
+        (["D3","A3","F4","D4","A3","F4","D4","A3"], [("D2",4),("A2",4)],
+         [(0,"F5",2),(2,"E5",1),(3,"D5",1),(4,"A4",4)],
+         [(0,"D5",4),(4,"F4",4)], ["D3","F3","A3"]),
+        (["G2","D3","Bb3","G3","E3","C4","G3","E3"], [("G2",4),("C3",4)],
+         [(0,"Bb4",2),(2,"D5",2),(4,"E5",2),(6,"G5",2)],
+         [(0,"G4",4),(4,"C5",4)], ["G3","Bb3","C4"]),
+        (["C3","G3","E4","C4","Bb3","G3","E3","C3"], [("C3",4),("G2",4)],
+         [(0,"G5",4),(4,"E5",2),(6,"C5",2)],
+         [(0,"E5",4),(4,"G4",4)], ["C3","E3","Bb3"]),
+    ]
+
+    for b in sec_a:
+        bars.append((b, False, 0.95))
+    for b in sec_b:
+        bars.append((b, True, 1.02))
+    for b in sec_a:
+        bars.append((b, True, 1.06))
+    for b in sec_b:
+        bars.append((b, True, 0.98))
+
+    channels = [
+        (0, GM["recorder"], 108, 56, 58, 18),     # Crisp Baroque Recorder Lead
+        (1, GM["oboe"], 86, 84, 56, 16),          # Counterpoint Oboe
+        (2, GM["harpsi"], 92, 30, 48, 14),        # Amsterdam Harpsichord
+        (3, GM["pizzicato"], 92, 92, 46, 10),     # Bouncy Pizzicato Strings
+        (4, GM["cello"], 90, 70, 46, 12),         # Bowed Cello
+        (5, GM["strings"], 62, 64, 68, 24),       # Chamber Strings Pad
+    ]
+
+    events = []
+    loop_sec = len(bars) * 8 * step
+    for rep in range(2):
+        offset = rep * loop_sec
+        for b_idx, (bar, full, dyn) in enumerate(bars):
+            arp, bass_list, lead_list, counter_list, pad = bar
+            t_bar = offset + b_idx * 8 * step
+
+            for i, note_name in enumerate(arp):
+                t = t_bar + i * step
+                add_note(events, 2, N[note_name], t, step * 1.35, meter_vel(int(82 * dyn), i, 8), b_idx * 8 + i)
+                if i % 2 == 0:
+                    add_note(events, 3, N[note_name], t, step * 0.9, meter_vel(int(84 * dyn), i, 8), b_idx * 8 + i)
+
+            for idx_b, (bn, bdur) in enumerate(bass_list):
+                t = t_bar + idx_b * 4 * step
+                add_note(events, 4, N[bn], t, bdur * step * 0.92, int(86 * dyn), b_idx * 2 + idx_b)
+
+            if full:
+                for pnote in pad:
+                    add_note(events, 5, N[pnote], t_bar, 8 * step * 0.97, int(52 * dyn))
+
+            for s_idx, lname, ldur in lead_list:
+                t = t_bar + s_idx * step
+                add_note(events, 0, N[lname], t, ldur * step * 0.91, meter_vel(int(98 * dyn), s_idx, 8), b_idx + s_idx)
+
+            oboe_scale = 0.95 if full else 0.58
+            for s_idx, cname, cdur in counter_list:
+                t = t_bar + s_idx * step
+                add_note(events, 1, N[cname], t, cdur * step * 0.91, meter_vel(int(78 * dyn * oboe_scale), s_idx, 8), b_idx + s_idx)
+
+            # Crisp Baroque Gavotte triangle & light tambourine
+            if full:
+                add_note(events, 9, 54, t_bar + 2 * step, 0.10, int(46 * dyn))
+                add_note(events, 9, 54, t_bar + 6 * step, 0.10, int(46 * dyn))
+                if b_idx % 2 == 0:
+                    add_note(events, 9, 81, t_bar, 0.22, int(42 * dyn))
+
+    return channels, events, loop_sec
+
+
+# ============================================================================
+# 6. ORIENTAL / SILK ROAD HARBOR TRACK: "Port of the Eastern Sea"
+# (In-Island Ch. 11-14, 32 bars, 4/4, D Major Pentatonic / Mixolydian)
+# Iconic Uncharted Waters IV East-Asia / Silk-Road Port Theme:
+# Real Koto + Orchestral Harp + Bamboo/Pan Flute + Lush Strings + Woodblock/Bell!
+# ============================================================================
+def build_orient_events():
+    step = 0.295  # Serene, luminous Eastern Harbor 4/4 pulse (~102 BPM eighth)
+    bars = []
+
+    # Pure D major pentatonic (D E F# A B) with warm Mixolydian color!
+    sec_a = [
+        (["D3","A3","D4","E4","Fs4","A4","E4","A3"], [("D2",4),("A2",4)],
+         [(0,"A5",3),(3,"B5",1),(4,"A5",2),(6,"Fs5",2)],
+         [(0,"Fs5",4),(4,"D5",4)], ["D3","Fs3","A3"]),
+        (["B2","Fs3","B3","D4","E4","Fs4","D4","Fs3"], [("B2",4),("Fs2",4)],
+         [(0,"E5",2),(2,"Fs5",2),(4,"D5",4)],
+         [(0,"B4",4),(4,"B4",4)], ["B2","D3","Fs3"]),
+        (["G2","D3","G3","A3","B3","D4","B3","D3"], [("G2",4),("D3",4)],
+         [(0,"B4",2),(2,"D5",2),(4,"E5",2),(6,"Fs5",2)],
+         [(0,"G4",4),(4,"B4",4)], ["G3","B3","D4"]),
+        (["A2","E3","A3","B3","D4","E4","B3","E3"], [("A2",4),("E2",4)],
+         [(0,"E5",4),(4,"A4",2),(6,"B4",2)],
+         [(0,"A4",4),(4,"E4",4)], ["A2","D3","E3"]),
+        (["D3","A3","D4","Fs4","A4","Fs4","E4","A3"], [("D2",4),("A2",4)],
+         [(0,"D5",2),(2,"E5",2),(4,"Fs5",3),(7,"A5",1)],
+         [(0,"A4",4),(4,"D5",4)], ["D3","Fs3","A3"]),
+        (["G2","D3","G3","B3","D4","B3","A3","D3"], [("G2",4),("D3",4)],
+         [(0,"B5",2),(2,"A5",2),(4,"Fs5",2),(6,"E5",2)],
+         [(0,"D5",4),(4,"B4",4)], ["G3","B3","D4"]),
+        (["E2","B2","E3","Fs3","A3","B3","A3","Fs3"], [("E2",4),("B2",4)],
+         [(0,"Fs5",2),(2,"E5",2),(4,"D5",2),(6,"B4",2)],
+         [(0,"B4",4),(4,"G4",4)], ["E3","A3","B3"]),
+        (["A2","E3","A3","D4","E4","A4","E4","A3"], [("A2",4),("E2",4)],
+         [(0,"E5",4),(4,"Fs5",2),(6,"E5",2)],
+         [(0,"A4",4),(4,"A4",4)], ["A2","D3","E3"]),
+    ]
+
+    sec_b = [
+        (["G2","D3","G3","B3","D4","Fs4","D4","B3"], [("G2",4),("D3",4)],
+         [(0,"B5",3),(3,"A5",1),(4,"Fs5",2),(6,"D5",2)],
+         [(0,"G5",4),(4,"D5",4)], ["G3","B3","D4"]),
+        (["D3","A3","D4","Fs4","A4","B4","A4","Fs4"], [("D2",4),("A2",4)],
+         [(0,"Fs5",2),(2,"A5",2),(4,"D5",4)],
+         [(0,"D5",4),(4,"A4",4)], ["D3","Fs3","A3"]),
+        (["B2","Fs3","B3","D4","Fs4","A4","Fs4","D4"], [("B2",4),("Fs2",4)],
+         [(0,"E5",2),(2,"Fs5",2),(4,"A5",2),(6,"Fs5",2)],
+         [(0,"B4",4),(4,"D5",4)], ["B2","D3","Fs3"]),
+        (["A2","E3","A3","B3","E4","Fs4","E4","B3"], [("A2",4),("E2",4)],
+         [(0,"E5",4),(4,"D5",2),(6,"B4",2)],
+         [(0,"A4",4),(4,"E4",4)], ["A2","D3","E3"]),
+        (["G2","D3","G3","A3","B3","D4","B3","A3"], [("G2",4),("D3",4)],
+         [(0,"D5",2),(2,"E5",2),(4,"Fs5",2),(6,"A5",2)],
+         [(0,"B4",4),(4,"D5",4)], ["G3","B3","D4"]),
+        (["E2","B2","E3","G3","B3","D4","B3","G3"], [("E2",4),("B2",4)],
+         [(0,"B5",2),(2,"A5",2),(4,"Fs5",2),(6,"E5",2)],
+         [(0,"G5",4),(4,"B4",4)], ["E3","G3","B3"]),
+        (["A2","E3","A3","D4","E4","Fs4","E4","D4"], [("A2",4),("E2",4)],
+         [(0,"Fs5",2),(2,"E5",2),(4,"D5",2),(6,"B4",2)],
+         [(0,"A4",4),(4,"A4",4)], ["A2","D3","E3"]),
+        (["D3","A3","D4","E4","Fs4","A4","Fs4","D4"], [("D2",4),("A2",4)],
+         [(0,"D5",4),(4,"E5",2),(6,"Fs5",2)],
+         [(0,"A4",4),(4,"A4",4)], ["D3","Fs3","A3"]),
+    ]
+
+    for b in sec_a:
+        bars.append((b, False, 0.94))
+    for b in sec_b:
+        bars.append((b, True, 1.02))
+    for b in sec_a:
+        bars.append((b, True, 1.05))
+    for b in sec_b:
+        bars.append((b, True, 0.98))
+
+    channels = [
+        (0, GM["flute"], 108, 56, 70, 22),        # Silk-Road Bamboo-style Flute Lead
+        (1, GM["pan_flute"], 78, 84, 72, 24),     # Breathy Eastern Counter-Flute
+        (2, GM["koto"], 96, 30, 56, 16),          # Plucked Koto / Guzheng Arpeggio
+        (3, GM["harp"], 84, 92, 66, 20),          # Shimmering Harp
+        (4, GM["cello"], 84, 70, 52, 12),         # Warm Erhu/Cello Bass
+        (5, GM["slow_strings"], 62, 64, 76, 30),  # Luminous Silk-Road Strings
+    ]
+
+    events = []
+    loop_sec = len(bars) * 8 * step
+    for rep in range(2):
+        offset = rep * loop_sec
+        for b_idx, (bar, full, dyn) in enumerate(bars):
+            arp, bass_list, lead_list, counter_list, pad = bar
+            t_bar = offset + b_idx * 8 * step
+
+            for i, note_name in enumerate(arp):
+                t = t_bar + i * step
+                add_note(events, 2, N[note_name], t, step * 1.8, meter_vel(int(88 * dyn), i, 8), b_idx * 8 + i)
+                if i in (0, 3, 6):
+                    add_note(events, 3, N[note_name] + 12 if N[note_name] < 66 else N[note_name],
+                             t, step * 2.2, meter_vel(int(72 * dyn), i, 8), b_idx * 8 + i + 2)
+
+            for idx_b, (bn, bdur) in enumerate(bass_list):
+                t = t_bar + idx_b * 4 * step
+                add_note(events, 4, N[bn], t, bdur * step * 0.95, int(82 * dyn), b_idx * 2 + idx_b)
+
+            pvel = int((56 if full else 36) * dyn)
+            for pnote in pad:
+                add_note(events, 5, N[pnote], t_bar, 8 * step * 0.99, pvel)
+
+            for s_idx, lname, ldur in lead_list:
+                t = t_bar + s_idx * step
+                add_note(events, 0, N[lname], t, ldur * step * 0.94, meter_vel(int(98 * dyn), s_idx, 8), b_idx + s_idx)
+
+            if full:
+                for s_idx, cname, cdur in counter_list:
+                    t = t_bar + s_idx * step
+                    add_note(events, 1, N[cname], t, cdur * step * 0.93, meter_vel(int(72 * dyn), s_idx, 8), b_idx + s_idx)
+
+            # Subtle Eastern Woodblock (76/77) & Bell/Triangle (81) accents
+            add_note(events, 9, 77, t_bar + 2 * step, 0.08, int(44 * dyn))
+            if full:
+                add_note(events, 9, 76, t_bar + 6 * step, 0.08, int(42 * dyn))
+                if b_idx % 4 == 0:
+                    add_note(events, 9, 81, t_bar, 0.35, int(46 * dyn))
+
+    return channels, events, loop_sec
+
+
 def main():
     render_track("sea", build_sea_events)
     render_track("harbor", build_harbor_events)
+    render_track("isles", build_isles_events)
     render_track("storm", build_storm_events)
     render_track("endless", build_endless_events)
+    render_track("orient", build_orient_events)
 
 
 if __name__ == "__main__":

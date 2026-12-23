@@ -1879,10 +1879,20 @@ aside button.option-card.chosen:hover:not(:disabled) {
   border-color: #64458a;
   color: #3f2461;
 }
+#tools button.audio-btn.audio-isles {
+  background: #e5eff9;
+  border-color: #2b5f8a;
+  color: #173d5e;
+}
 #tools button.audio-btn.audio-endless {
   background: #fff3d4;
   border-color: #b57b18;
   color: #5d3b05;
+}
+#tools button.audio-btn.audio-orient {
+  background: #fcebe6;
+  border-color: #a83c32;
+  color: #691b14;
 }
 .lesson-diagram {
   margin: 8px 0 11px;

@@ -1,6 +1,6 @@
 const prefix = "ddia:" + self.registration.scope + ":";
-const name = prefix + "ce40aec7b785eae0";
-const files = ["index.html","style.css","app.js","worker.js","audio/sea.mp3","audio/harbor.mp3","audio/storm.mp3","audio/endless.mp3"];
+const name = prefix + "b2a2ee24b1dd4bb7";
+const files = ["index.html","style.css","app.js","worker.js","audio/sea.mp3","audio/harbor.mp3","audio/isles.mp3","audio/storm.mp3","audio/endless.mp3","audio/orient.mp3"];
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
