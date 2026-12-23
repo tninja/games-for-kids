@@ -1,0 +1,658 @@
+{
+  "ui": {
+    "badge": ["Learn First · Book Briefing", "先学原理 · 原书精讲"],
+    "pointer": ["Read this first ↓", "先读这段原书精讲 ↓"],
+    "readyBtn": ["Got it — start concept check ↓", "我看懂了，开始概念核验 ↓"],
+    "foldedPrefix": ["Book Briefing (Read — click to review)", "原书精讲（已读，点击随时展开回看）"],
+    "takeawayLabel": ["Key takeaway", "核心法则"],
+    "chapterPrimer": ["Chapter Knowledge Guide ({n} lessons)", "本章原书知识导览（{n} 节精讲）"]
+  },
+  "chapters": {
+    "1": [
+      "Chapter 1 lays out the four foundational architectural trade-offs in DDIA 2e: separating live operational traffic (OLTP) from analytical/ML workloads (OLAP), choosing cloud-native vs. self-hosting, knowing when to stay single-node vs. go distributed, and designing for data privacy laws like GDPR.",
+      "第 1 章系统梳理数据系统架构的四大核心权衡：分离实时交易（OLTP）与分析/ML（OLAP）、权衡云原生与自托管、判断何时坚持单机何时走向分布式，以及如何从架构源头应对 GDPR 等数据合规法律。"
+    ],
+    "2": [
+      "Chapter 2 defines nonfunctional requirements through a real social-network home-timeline case study: how to measure tail latency percentiles (P95/P99) instead of averages, separate isolated faults from system failures, scale 10× without breaking, and keep software maintainable for years.",
+      "第 2 章以社交网络首页时间线为案例，深入拆解非功能需求：用尾延迟百分位数（P95/P99）替代平均值、通过容错把组件故障隔绝在用户失效之外、优雅应对 10 倍负载扩展，并打造长期可维护的系统。"
+    ],
+    "3": [
+      "Chapter 3 compares how we represent real-world data and query it: relational tables vs. nested documents, schema-on-write vs. schema-on-read and storage locality, graph models (Cypher, SPARQL, Datalog) and GraphQL, immutable Event Sourcing/CQRS, and DataFrames/matrices for ML.",
+      "第 3 章横向对比各类数据模型与查询语言：关系表与文档嵌套、写时模式与读时模式及局部性、图模型（Cypher/SPARQL/Datalog）与 GraphQL、不可变事件溯源与 CQRS，以及机器学习常用的 DataFrame 与稀疏矩阵。"
+    ],
+    "4": [
+      "Chapter 4 opens the hood of storage engines: how LSM-Trees (MemTable, SSTables, Bloom filters) compare with in-place B-Trees (pages + WAL), how secondary/covering/in-memory indexes work, why column storage + vectorized execution supercharge OLAP, and how full-text BM25 & vector ANN (HNSW/IVF) enable search.",
+      "第 4 章揭开存储引擎底层黑盒：对比日志结构 LSM-Tree（MemTable、SSTable、布隆过滤器）与就地更新 B 树（固定页 + WAL），解析二级/覆盖/内存索引，理解列式存储与向量化执行如何加速分析，并掌握全文倒排与向量 ANN（HNSW/IVF）检索。"
+    ],
+    "5": [
+      "Chapter 5 shows how data evolves safely across rolling upgrades: why language-specific formats break, how JSON/MessagePack/Protobuf/Avro encode schemas for forward & backward compatibility, and how data flows across databases, REST/gRPC services, durable workflows (Temporal), and message brokers.",
+      "第 5 章讲解数据如何在滚动升级中安全演化：为何语言特定序列化隐患重重，JSON/MessagePack/Protobuf/Avro 如何实现前向与后向兼容，以及数据如何安全流经数据库、REST/gRPC 服务、持久化工作流（Temporal）与消息代理。"
+    ]
+  },
+  "missions": {
+    "cp_backend": {
+      "chapter": 1,
+      "title": ["Book Briefing · Operational (OLTP) vs. Analytical (OLAP) Systems", "原书精讲 · 操作型（OLTP）与分析型（OLAP）系统"],
+      "summary": [
+        "Applications split into frontends (single-user UI) and stateless backends whose shared persistent state lives in data infrastructure. Because live user transactions and heavy business-intelligence scans have opposite access patterns, running both on one database causes severe contention.",
+        "应用通常分为前端（面向单个用户的界面）和无状态后端（共享状态存于数据基础设施）。由于实时业务交易与大范围报表扫描的访问模式截然相反，混跑在同一数据库上会互相拖垮。"
+      ],
+      "points": [
+        [
+          "OLTP (System of Record) serves small, low-latency point reads/writes for live users; OLAP (Data Warehouse / Data Lake) scans millions of rows across fewer columns for BI and ML.",
+          "OLTP（记录系统 / 权威真相源）专精低延迟小批量点查与写入；OLAP（数仓 / 数据湖）面向聚合扫描数百万行，服务报表分析与机器学习。"
+        ],
+        [
+          "Derived data systems (read caches, search indexes, data warehouses, data lakes) are built from the System of Record via ETL or event streams—if a derived copy is lost, it can be rebuilt.",
+          "派生数据系统（只读缓存、搜索索引、数仓、数据湖）由记录系统经 ETL 或事件流派生而来——哪怕损坏也能从权威源头重建。"
+        ],
+        [
+          "Data warehouses enforce structured schemas for SQL BI, while data lakes store raw/unstructured files (logs, images, Parquet) on object storage for ML pipelines; lakehouses unify both.",
+          "数据仓库擅长结构化 SQL 分析，数据湖在对象存储中保留原始/非结构化数据以喂给 ML 训练，而湖仓一体架构融合了二者优势。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Keep live user traffic fast on your OLTP System of Record, and isolate heavy BI/ML scans onto derived warehouses or lakehouses.",
+        "核心法则：用 OLTP 记录系统守住实时交易低延迟，把重型分析与 ML 训练隔离到派生数仓或湖仓。"
+      ]
+    },
+    "cp_cloud_when": {
+      "chapter": 1,
+      "title": ["Book Briefing · Cloud-Native Architecture vs. Self-Hosting", "原书精讲 · 云原生架构与自托管权衡"],
+      "summary": [
+        "Cloud hosting trades higher per-unit cost and vendor lock-in for elastic scaling and managed operations. Modern cloud-native databases decouple compute from storage instead of mimicking local hard drives over virtual block devices.",
+        "云托管以更高的单位成本与厂商锁定风险，换取弹性伸缩与托管运维省心。现代云原生数据库不再简单套壳虚拟块盘，而是彻底实现计算与存储分离。"
+      ],
+      "points": [
+        [
+          "Steady, predictable workloads often run much cheaper on owned/self-hosted hardware, whereas spiky or unpredictable workloads benefit massively from elastic cloud billing.",
+          "稳定可预测的负载在自购硬件上往往更省钱；剧烈波动、突发峰值型负载最能发挥云端按量弹性的优势。"
+        ],
+        [
+          "Virtual block storage (like EBS) turns every 4 KiB disk I/O into a network call sensitive to glitches. Cloud-native systems (Snowflake on S3, Aurora on dedicated storage) separate stateless compute from durable storage services.",
+          "虚拟块设备（如 EBS）会把每次 4 KiB I/O 变成对抖动敏感的网络调用；云原生引擎（Snowflake 基于对象存储、Aurora 基于专用存储服务）则实现真正的存算分离。"
+        ],
+        [
+          "Cloud elastic scaling requires FinOps cost/quota guardrails and graceful handling of cloud API/throttling glitches so traffic spikes don't trigger runaway bills.",
+          "弹性上云必须配套 FinOps 预算与配额护栏，并防备云接口限流抖动，避免流量突增酿成天价账单。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Match hosting to workload shape—self-host steady loads when ops capacity exists; use cloud-native disaggregated storage + FinOps for spiky growth.",
+        "核心法则：看负载形态选部署——稳定负载自托管更省，剧烈波动负载选存算分离云原生并配 FinOps 护栏。"
+      ]
+    },
+    "cp_single_fast": {
+      "chapter": 1,
+      "title": ["Book Briefing · Single-Node Simplicity vs. Distributed Systems", "原书精讲 · 单节点效率与分布式系统边界"],
+      "summary": [
+        "A single modern machine can hold terabytes of RAM/NVMe and execute in-process queries faster than a 100-core distributed cluster because it pays zero network, serialization, or coordination tax. Distribute only when you genuinely must.",
+        "一台现代单机已具备 TB 级存储与内存，进程内调用零网络延迟、零序列化开销，常能跑赢百核集群。只有遇到真实边界瓶颈时才引入分布式。"
+      ],
+      "points": [
+        [
+          "Four valid reasons to go distributed: data/CPU exceeds one machine, fault tolerance across machines/AZs, low-latency global geography, or organizational autonomy across multiple teams.",
+          "走向分布式的四大正当理由：单机容量/算力触顶、跨机/跨区容错高可用、全球低延迟地理分布，以及多团队独立演进的组织边界。"
+        ],
+        [
+          "Microservices sharing one database secretly stay tightly coupled via schemas; true team autonomy gives each service its own isolated data store plus distributed tracing to debug cross-service latency.",
+          "共享同一数据库的“微服务”本质仍紧耦合；真正自治应各服务独立拥有存储，并配合分布式链路追踪定位跨网慢请求。"
+        ],
+        [
+          "HPC supercomputers pause all nodes and restart from checkpoints on faults, whereas cloud-native online services must keep serving traffic continuously even while individual nodes fail.",
+          "超算 HPC 遇故障可全集群暂停从检查点重启，而云端在线服务必须在单机宕机时持续对外不中断响应。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Don't distribute prematurely—exhaust single-node simplicity first, and when scaling teams/services, isolate databases and add distributed tracing.",
+        "核心法则：切忌过早分布式；确实需要多团队或跨机扩展时，做到服务数据隔离与全链路可观测。"
+      ]
+    },
+    "cp_erasure_hard": {
+      "chapter": 1,
+      "title": ["Book Briefing · Data Systems, Law, and Society (GDPR)", "原书精讲 · 数据系统、法律与隐私合规"],
+      "summary": [
+        "Privacy laws like GDPR turn data architecture into a legal commitment. Deleting a user's record from the primary OLTP table is easy—the real engineering challenge is erasing every copy scattered across caches, logs, lakes, backups, and ML models.",
+        "GDPR 等隐私法规让数据架构直接承载法律责任。删掉主库一行很简单，真正的难题在于彻底清除散落在缓存、不可变日志、数据湖、备份与 ML 模型中的所有派生副本。"
+      ],
+      "points": [
+        [
+          "Data minimization is your strongest defense: collect only personal data with a clear, legitimate purpose and expire it via strict TTLs—data you never stored can never leak or require erasure.",
+          "数据最小化是最强防线：只采集有明确合法用途的个人数据并设置短保留期——未曾留存的数据永远不会泄露也无需删除。"
+        ],
+        [
+          "Immutable append-only logs, WALs, cloud snapshots, and analytical archives cannot simply run SQL DELETE; propagating tombstones alone still leaves old copies inside historical backups.",
+          "不可变追加日志、WAL、云快照与分析归档无法直接执行原地 DELETE；仅发墓碑删除标记也无法抹除历史冷备份中的旧字节。"
+        ],
+        [
+          "Crypto-shredding encrypts each user's personal data with a per-user key stored centrally—destroying that key renders every copy across immutable logs and backups permanently unreadable.",
+          "加密销毁（Crypto-shredding）为每位用户分配独立加密密钥：删除该用户密钥后，散落在日志与备份中的全部密文立即永久不可读。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Minimize what you collect, track every derived copy, and combine per-user crypto-shredding with short retention windows.",
+        "核心法则：最小化采集、理清所有派生副本链路，并用按用户加密销毁 + 短保留周期守住被遗忘权。"
+      ]
+    },
+    "cp2_polling": {
+      "chapter": 2,
+      "title": ["Book Briefing · Case Study: Social Network Home Timelines", "原书精讲 · 社交网络首页时间线架构演进"],
+      "summary": [
+        "Using DDIA 2e's social network case study (5,800 posts/s, 10M online users), Chapter 2 shows how describing exact read/write load parameters reveals why neither pure pull nor pure push handles celebrities alone.",
+        "第 2 章以社交网络时间线（5,800 帖/秒、1,000 万在线用户）为蓝本，演示如何量化读写负载参数，看清纯拉取与纯写时扇出各自的崩溃点。"
+      ],
+      "points": [
+        [
+          "Approach 1 (Pull / Fan-out on Read): 10M users polling every 5s = 2M queries/s × 200 followees = ~400M per-sender lookups/s—crushing the database under read amplification.",
+          "方案 1（读时拉取 SQL JOIN）：1,000 万用户每 5 秒轮询 = 200 万次/秒 × 200 关注 = 约 4 亿次查找/秒，读放大直接压垮数据库。"
+        ],
+        [
+          "Approach 2 (Push / Fan-out on Write): Precomputing each follower's home timeline cache makes reads instant, but a celebrity with 100M+ followers forces 100M+ writes for a single post!",
+          "方案 2（写时扇出物化缓存）：普通人发帖预写入粉丝缓存读取极快，但拥有上亿粉丝的明星发 1 条帖子就会引发上亿次写放大并造成长延迟！"
+        ],
+        [
+          "Hybrid solution: Use fan-out on write for normal users (fast reads), exclude mega-celebrities from write fan-out, and merge celebrity posts on read—pushing live updates to online users instead of polling.",
+          "混合方案：普通用户走写时扇出，超级大 V 豁免写扇出改为读时合并，同时对在线用户采用推送替代高频轮询。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Quantify load parameters first—real-world skew (like celebrity fan-out) almost always favors hybrid read/write paths.",
+        "核心法则：先量化读写负载参数——面对极端偏斜（明星大 V），往往需要写时扇出与读时合并的混合架构。"
+      ]
+    },
+    "cp2_tail_amp": {
+      "chapter": 2,
+      "title": ["Book Briefing · Percentiles, Tail Amplification & Metastable Failures", "原书精讲 · 百分位数、尾延迟放大与亚稳态故障"],
+      "summary": [
+        "Mean (average) latency hides what your slowest—and often most valuable—users suffer. Always measure client-side percentiles (P50, P95, P99, P999) and guard against retry storms that lock overloaded systems in permanent failure.",
+        "平均响应时间会掩盖最慢用户（往往还是数据最多的高价值客户）的糟糕体验。必须从客户端测量分位数（P50/P95/P99），并防备重试风暴引发亚稳态死循环。"
+      ],
+      "points": [
+        [
+          "Tail latency amplification: If one page triggers 5 parallel backend calls and each has a 1% chance of being slow, the chance at least one is slow jumps to 1 − 0.99⁵ ≈ 5%!",
+          "尾延迟放大：一个页面若并行发起 5 个后端调用，单次慢概率 1% 时，整页至少撞上 1 次慢调用的概率会放大到 1 − 0.99⁵ ≈ 5%！"
+        ],
+        [
+          "Measure latency from the client side (including network queuing/head-of-line blocking), because server-side timers miss queue wait time before a request is even picked up.",
+          "响应时间应从客户端测量，因为服务端计时器看不到请求在网络与队头阻塞中苦等的排队耗时。"
+        ],
+        [
+          "Metastable failures: Blind immediate retries double traffic on an already-overloaded server, keeping it stuck in collapse even after the original spike ends. Fix with bounded retries, exponential backoff + jitter, load shedding, or hedged requests.",
+          "亚稳态故障：过载时无脑立刻重试会把流量翻倍，哪怕原始峰值过去了系统也无法自愈；需用有限指数退避+抖动、过载丢弃或谨慎的对冲请求来破局。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Track client-side P99 SLOs and never retry without backoff, jitter, and retry budgets.",
+        "核心法则：以客户端 P99 为 SLO 基准，任何重试都必须配退避、抖动与配额预算。"
+      ]
+    },
+    "cp2_fault_vs_failure": {
+      "chapter": 2,
+      "title": ["Book Briefing · Reliability, Fault Tolerance & Human Error", "原书精讲 · 可靠性、容错设计与人为失误治理"],
+      "summary": [
+        "Hardware dies, software bugs trigger correlated crashes, and humans make mistakes—especially operators. Reliability means building fault-tolerant systems that isolate component faults before they become user-visible service failures.",
+        "硬件会坏、软件会有共性 Bug、人也会犯错。可靠性的核心不是追求“永不出错”，而是构建容错系统，将局部组件故障隔绝在整站服务失效之外。"
+      ],
+      "points": [
+        [
+          "A fault is one component deviating from spec (a dead disk, a crashed AZ); a failure is when the whole service stops working for users. Redundancy across independent availability zones prevents faults from escalating into failures.",
+          "故障（Fault）是单个组件偏离预期，失效（Failure）是整个系统对用户不可用；跨可用区冗余能阻断故障升级为失效。"
+        ],
+        [
+          "Don't assume fault-tolerance code works if you never test it: deliberate fault injection (chaos engineering) proves failover actually works before real outages hit.",
+          "从未演练过的容错代码往往在真故障时掉链子：主动故障注入（混沌工程）能在平时暴露隐藏隐患。"
+        ],
+        [
+          "Human errors cause the majority of major outages. Prevent them with safe abstractions, sandboxes, fast automated rollbacks, gradual canary rollouts, and blameless postmortems.",
+          "人为配置失误是多数重大故障的主因：靠防呆抽象、沙箱演练、灰度金丝雀发布、一键快速回滚与无指责复盘来系统化降低风险。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Expect faults everywhere—isolate them with multi-AZ redundancy, chaos drills, fast rollbacks, and blameless postmortems.",
+        "核心法则：假定一切都会出错——用多可用区冗余、混沌演练、快速回滚和无指责复盘守住服务可用性。"
+      ]
+    },
+    "cp2_load_linear": {
+      "chapter": 2,
+      "title": ["Book Briefing · Scalability & Shared-Nothing Architectures", "原书精讲 · 可扩展性与无共享横向扩展"],
+      "summary": [
+        "There is no magic 'scalable' label—scalability always asks: if a specific load parameter grows 10×, how do we keep performance stable? And remember: scaling up on one big machine is often simpler until you truly outgrow it.",
+        "世上没有放之四海而皆准的“可扩展魔法”——讨论扩展性必须先明确具体负载参数（如 100k×1 kB vs 3/min×2 GB）。而且在未触顶前，纵向升级单机往往更简单省钱。"
+      ],
+      "points": [
+        [
+          "Shared-memory (scale up) is simple and super efficient at 1× load, but hits physical hardware limits and steep price curves at 10× load.",
+          "共享内存（纵向扩容）在 1 倍负载下简洁高效，但面对 10 倍增长会触及单机硬件与成本天花板。"
+        ],
+        [
+          "Shared-disk architectures suffer lock contention and SAN bottlenecks across nodes, whereas shared-nothing (scale out) gives each node independent CPU/RAM/disk coordinated in software.",
+          "共享磁盘架构容易在多节点间出现锁竞争与存储带宽瓶颈；无共享架构（横向扩展）让各节点独立拥有算力与磁盘，最适合大规模水平扩展。"
+        ],
+        [
+          "Stateless services scale out easily; scaling stateful databases is hard—decoupling spiky write paths with queues and partitioning data thoughtfully is what makes 10× growth sustainable.",
+          "无状态服务极易横向扩展，难点在于有状态数据层——配合异步队列削峰与合理数据分片，才能平稳扛住 10 倍增长。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never buy 'magic scalability'—design specifically for your actual load parameters, scale up while simple, and scale out shared-nothing when needed.",
+        "核心法则：按真实负载参数做针对性架构——小规模先纵向简洁，大规模再转向无共享横向扩展。"
+      ]
+    },
+    "cp2_abstraction": {
+      "chapter": 2,
+      "title": ["Book Briefing · Maintainability: Operability, Simplicity & Evolvability", "原书精讲 · 可维护性三大支柱"],
+      "summary": [
+        "Most of a software system's lifetime cost is NOT initial development—it is ongoing maintenance, bug fixing, and adapting to new requirements. Good architecture makes life easy for future engineers and operators.",
+        "软件全生命周期里最大的成本从来不是首版开发，而是漫长的维护、排障与演进。优秀架构的核心就是降低未来工程师与运维团队的心智负担。"
+      ],
+      "points": [
+        [
+          "Operability: Good observability (metrics, structured logs, traces), clear automation, and sane defaults let operations teams spot issues early instead of firefighting blind.",
+          "可操作性：完善的监控指标、日志与链路追踪、清晰自动化工具及合理默认值，让运维团队能提前发现隐患而非盲人摸象。"
+        ],
+        [
+          "Simplicity: Accidental complexity turns codebases into a 'big ball of mud'. Clean abstractions hide messy implementation details behind crisp, reusable interfaces (like SQL or ACID transactions).",
+          "简洁性：消除意外复杂度、防止代码滑向“大泥球”；优秀的抽象（如 SQL 与事务）能把复杂底层细节封装在清晰边界之内。"
+        ],
+        [
+          "Evolvability: Make changes reversible (feature flags, backward-compatible schemas, automated tests) so teams can adapt rapidly when business requirements shift.",
+          "可进化性：通过特性开关、向后兼容演化与自动化测试让每次变更可逆、低风险，从容应对未来需求变化。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Fight accidental complexity relentlessly—good abstractions, observability, and reversible changes pay dividends for years.",
+        "核心法则：持续对抗意外复杂度——清晰抽象、完善可观测性与可逆发布是长期工程效率的基石。"
+      ]
+    },
+    "cp3_norm_m2m": {
+      "chapter": 3,
+      "title": ["Book Briefing · Relational vs. Document Models & Normalization", "原书精讲 · 关系模型、文档模型与规范化权衡"],
+      "summary": [
+        "Tree-structured one-to-many data (like a resume or order line items) maps naturally to a nested JSON document, but as soon as many-to-many relationships appear, normalizing shared entities by ID prevents silent duplication drift.",
+        "树状一对多数据（如简历或订单明细）天然契合嵌套 JSON 文档；但一旦出现多对多关联，必须靠规范化外键 ID 避免冗余文本漂移不一致。"
+      ],
+      "points": [
+        [
+          "Normalization stores each shared fact (e.g., a city or guild address) once and references it by ID—so updating it in one place updates every order consistently without stale copies.",
+          "规范化把共享信息（如地区名、公会地址）只存一份并按 ID 引用，修改一处即可全站同步，杜绝冗余副本漂移。"
+        ],
+        [
+          "Document databases shine on self-contained 1:N trees, while relational databases excel at M:N joins; modern hybrid engines (e.g., PostgreSQL JSONB alongside relational tables) let you combine both.",
+          "文档库擅长自包含的一对多树结构，关系库擅长多对多连接；现代混合方案（如关系表 + JSONB 列）能兼取二者所长。"
+        ],
+        [
+          "Declarative query languages (like SQL) tell the database WHAT result you want—not HOW to loop—freeing the query optimizer to pick indexes/join orders and parallelize automatically. Star schemas organize facts and dimensions cleanly for BI.",
+          "声明式查询语言（SQL）只描述“要什么结果”而非“怎么遍历”，让优化器自动选索引与并行执行；星型模式则把事实表与维度表清晰解耦服务分析。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Embed 1:N child items for locality, normalize shared M:N entities by ID, and prefer declarative queries.",
+        "核心法则：一对多子项可内嵌换局部性，多对多共享实体按 ID 规范化，并善用声明式查询优化器。"
+      ]
+    },
+    "cp3_schema_read": {
+      "chapter": 3,
+      "title": ["Book Briefing · Schema Flexibility & Storage Locality", "原书精讲 · 读时/写时模式与存储局部性"],
+      "summary": [
+        "Document databases are often called 'schemaless', which is misleading—they actually use schema-on-read (interpreted by app code when reading), trading write-time guarantees for flexible evolution. Meanwhile, keeping related bytes contiguous unlocks huge read speedups.",
+        "文档库常被误称“无模式”，实际上它是“读时模式”（由应用在读取时解释结构），以放宽写时约束换取异构演进灵活度；同时，数据存储局部性决定了一次读取需要几次磁盘寻址。"
+      ],
+      "points": [
+        [
+          "Schema-on-write (relational) enforces structure upfront (like static typing); schema-on-read (document) fits heterogeneous external feeds or rolling code migrations where records don't all share the same fields.",
+          "写时模式（关系库）类似静态类型在写入时校验；读时模式（文档库）类似动态类型，适合异构外部数据与渐进式结构迁移。"
+        ],
+        [
+          "Storage locality: Loading one compact nested document takes a single disk seek instead of jumping across 5 shredded tables—provided the document stays small and you usually need most of it.",
+          "存储局部性：读取紧凑文档只需 1 次磁盘寻址，免去跨多表拼装开销——前提是文档体积小巧且通常整份读取。"
+        ],
+        [
+          "If a document grows huge (e.g., megabytes of appended logs) and you update tiny fields frequently, rewriting the entire document hurts performance—keep documents compact!",
+          "如果文档无限膨胀且频繁小改，每次重写整份文档代价高昂——务必保持文档紧凑！"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Use schema-on-read when item structures truly vary, and keep co-located documents compact so locality works for you—not against you.",
+        "核心法则：结构高度异构时选读时模式，同时保持文档精简以充分享受连续读取的局部性红利。"
+      ]
+    },
+    "cp3_graph_recursive": {
+      "chapter": 3,
+      "title": ["Book Briefing · Graph Data Models (Cypher, SPARQL, Datalog) & GraphQL", "原书精讲 · 图数据模型与 GraphQL 查询"],
+      "summary": [
+        "When your domain is a web of many-to-many connections with variable hop depth (routes, social graphs, fraud rings), fixed-depth SQL joins break down. Graph models make edges first-class citizens.",
+        "当数据充满多对多关系且查询跳数不固定（如航线中转、社交图谱、风控关系网）时，固定层数 SQL 连接捉襟见肘，必须用图模型或递归查询表达。"
+      ],
+      "points": [
+        [
+          "Three graph/recursive paradigms in DDIA 2e: Property Graphs (vertices & edges with properties, queried via Cypher/GQL), RDF Triple Stores (subject-predicate-object, queried via SPARQL), and Datalog (recursive rules over relational predicates).",
+          "原书重点介绍三大范式：属性图（顶点/边带属性，用 Cypher/GQL 查询）、RDF 三元组存储（主谓宾，用 SPARQL 查询）以及基于关系递归规则的 Datalog。"
+        ],
+        [
+          "Variable-length path syntax (e.g., Cypher `-[:ROUTE*1..5]->`) traverses arbitrary hop depth in one declarative query, and closing a route only updates 1 edge instead of invalidating hundreds of precomputed paths.",
+          "图查询原生支持可变跳数路径表达式，且某条航线停航只需修改 1 条边，无需让数百条预存行程全部失效。"
+        ],
+        [
+          "GraphQL is a client-server API query language (not a graph database!) letting frontends request exact JSON slices—but servers must enforce depth/complexity limits to block recursive DoS queries.",
+          "GraphQL 是前后端字段裁剪 API 语言（并非图数据库！），让前端按需取 JSON，但服务端必须限制查询深度与复杂度以防递归 DoS 攻击。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Use graph/recursive queries for variable-hop many-to-many traversals, and always cap query depth on public GraphQL APIs.",
+        "核心法则：可变跳数多对多关系选图模型/递归查询，对外开放 GraphQL 务必限制深度与复杂度。"
+      ]
+    },
+    "cp3_event_replay": {
+      "chapter": 3,
+      "title": ["Book Briefing · Event Sourcing & CQRS", "原书精讲 · 事件溯源与 CQRS 读写分离"],
+      "summary": [
+        "Instead of overwriting current state in place, Event Sourcing appends every domain fact as an immutable past-tense event. CQRS (Command Query Responsibility Segregation) pairs that write log with specialized read views derived by replaying events.",
+        "事件溯源不再原地覆盖当前状态，而是将每个业务事实以不可变过去时事件追加进日志；CQRS 将写日志与按需重放派生的专用只读视图彻底解耦。"
+      ],
+      "points": [
+        [
+          "Past-tense facts (e.g., `CargoLoaded`, `OrderCancelled`) preserve full audit history and let you build brand-new read views or fix bugs simply by replaying the log from the beginning.",
+          "过去时事实事件完整保留了历史脉络，随时可以从头重放日志来构建全新读视图或修复派生计算 Bug。"
+        ],
+        [
+          "Replay must be 100% deterministic: never call `Date.now()`, random generators, or external APIs inside replay handlers—record timestamps/external results inside the event itself, and keep external side effects (emails/charges) out of replay.",
+          "重放逻辑必须严格确定性：绝不在重放里调当前时间、随机数或外部 API（应把外部结果记入事件），且外部副作用（发邮件/扣款）绝不能在重放时重复触发。"
+        ],
+        [
+          "Because logs are append-only, honoring privacy deletion (GDPR) requires crypto-shredding personal fields with per-user keys rather than rewriting history in place.",
+          "由于事件日志只追加不修改，满足 GDPR 删除权通常需对个人敏感字段实施按用户密钥的加密销毁。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Record immutable facts deterministically so read views can be rebuilt anytime, and isolate external side effects from replay.",
+        "核心法则：确定性地记录不可变事实以随时重建读视图，严格隔离外部副作用与重放路径。"
+      ]
+    },
+    "cp3_sparse_matrix": {
+      "chapter": 3,
+      "title": ["Book Briefing · DataFrames, Matrices & Arrays for AI/ML", "原书精讲 · 面向 AI/ML 的 DataFrame 与稀疏矩阵"],
+      "summary": [
+        "New in DDIA 2e Chapter 3: Data science and machine learning workloads rarely operate directly on normalized SQL rows—they pivot tabular data into typed columnar DataFrames and numeric tensors/sparse matrices for fast linear algebra.",
+        "DDIA 第二版第 3 章新增重点：数据科学与机器学习很少直接操作规范化 SQL 行，而是先用 DataFrame 清洗探索，再编码为紧凑数值矩阵/稀疏矩阵进行高效向量化运算。"
+      ],
+      "points": [
+        [
+          "DataFrames (Pandas, Polars, Spark, R) bridge relational tables and ML: they support column-oriented filtering, joins, grouping, missing-value cleaning, and exploratory feature engineering.",
+          "DataFrame（Pandas、Polars、Spark 等）架起了关系表与 ML 之间的桥梁，擅长列式清洗、分组统计、缺失值处理与特征工程。"
+        ],
+        [
+          "ML models require numeric tensors/matrices—categorical strings are converted via one-hot/embedding encodings, and mostly-zero feature tables (like user × item ratings) use sparse matrix formats (CSR/COO) to avoid wasting gigabytes on zeros.",
+          "ML 训练需要纯数值矩阵：分类文本需转为独热或嵌入编码，而海量零值的用户×商品表必须用稀疏矩阵格式存储，避免把内存浪费在零元素上。"
+        ],
+        [
+          "Vectorized NumPy/PyTorch/Arrow operations run in compiled C/SIMD/GPU loops—orders of magnitude faster than Python row-by-row loops.",
+          "向量化矩阵运算在底层 C/SIMD/GPU 中批量执行，速度比逐行循环快出几个数量级。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Wrangle tabular data in DataFrames, encode categories numerically, and store high-dimensional mostly-zero features as sparse matrices.",
+        "核心法则：用 DataFrame 做特征清洗，转数值编码并以稀疏矩阵存储高维稀疏特征以发挥向量化算力。"
+      ]
+    },
+    "cp4_sstable_memtable": {
+      "chapter": 4,
+      "title": ["Book Briefing · Log-Structured Storage, LSM-Trees & Bloom Filters", "原书精讲 · 日志结构存储、LSM-Tree 与布隆过滤器"],
+      "summary": [
+        "Turning random writes into sequential appends gives huge write throughput. LSM-Trees (RocksDB, LevelDB, Cassandra) buffer writes in a sorted in-memory MemTable backed by a crash WAL, flush immutable sorted SSTables, and compact them in the background.",
+        "把随机写转化为顺序追加写可获得极高写入吞吐。LSM-Tree（RocksDB、Cassandra）先在带 WAL 保护的有序内存 MemTable 中接收写入，再顺序刷盘为不可变 SSTable 并在后台合并。"
+      ],
+      "points": [
+        [
+          "Unlike a pure hash index (which needs all keys in RAM and cannot scan ranges), sorted SSTables support fast range scans, efficient mergesort compaction, and compact sparse block indexes stored inside each segment.",
+          "不同于纯内存哈希索引（不支持范围扫描），有序 SSTable 支持高效范围扫描、归并压缩以及段内稀疏块索引定位。"
+        ],
+        [
+          "Looking up a key that does NOT exist forces an LSM-Tree to check the MemTable and every SSTable down to the oldest level—adding a tiny in-memory Bloom filter rejects absent keys immediately with zero false negatives.",
+          "查询不存在的键会穿透 MemTable 与全部层级的 SSTable；为每个段配上极小的内存布隆过滤器，即可无假阴性地秒级拦截空键查询。"
+        ],
+        [
+          "Size-tiered compaction favors peak write throughput with higher space amplification, while leveled compaction keeps non-overlapping sorted levels to bound space usage and read latency.",
+          "大小分级合并写入更快但空间放大较高；分层合并保持每层键区间互不重叠，严格收敛空间放大与读延迟。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Pair leveled LSM-Trees with per-SSTable Bloom filters for high write throughput, tight disk space, and fast missing-key rejections.",
+        "核心法则：分层合并 LSM-Tree 配上布隆过滤器，兼得高写入吞吐、低空间放大与高速空键拦截。"
+      ]
+    },
+    "cp4_btree_wal": {
+      "chapter": 4,
+      "title": ["Book Briefing · B-Trees, WAL Reliability & B-Tree vs. LSM-Tree", "原书精讲 · B 树、WAL 崩溃恢复与 LSM-Tree 权衡"],
+      "summary": [
+        "B-Trees remain the most widely used index in relational databases (PostgreSQL, MySQL InnoDB). They break storage into fixed-size pages (4–16 KiB) updated in place—giving predictable reads and a single location per key for transaction locks.",
+        "B 树仍是关系数据库最主流的索引结构：它将存储划分为 4–16 KiB 固定页并就地更新，换来极稳的读取尾延迟以及每键唯一物理位置（极便于加事务锁）。"
+      ],
+      "points": [
+        [
+          "Because splitting a full B-Tree page overwrites multiple pages in place, a power loss midway would corrupt pointers—so B-Trees append every change to a Write-Ahead Log (WAL) first (or use copy-on-write pages like LMDB).",
+          "页分裂会同时就地改写多个磁盘页，中途断电将破坏树结构，因此必须先写预写日志（WAL）再覆写页（或像 LMDB 一样写时复制）。"
+        ],
+        [
+          "B-Trees vs. LSM-Trees rule of thumb: LSM-Trees typically sustain higher write throughput and better disk compression (lower write/space amplification), while B-Trees usually deliver faster, more predictable read tail latency without background compaction pauses.",
+          "经验权衡：LSM-Tree 通常持续写入吞吐更高、磁盘压缩更省空间；B 树则读取更快更平稳（无后台合并抖动），且每键只存一处便于行级加锁。"
+        ],
+        [
+          "Note on SSDs (DDIA 2e sidebar): Even on SSDs without spinning heads, sequential large-block writes still reduce internal flash write amplification and extend drive lifespan compared to tiny random overwrites.",
+          "SSD 提示（第二版侧栏）：即便 SSD 没有机械磁头，大块顺序写依然比细碎随机覆写显著降低闪存内部写放大并延长寿命。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Choose B-Trees (+ WAL) for read-heavy predictable latency and strong transactional locking; choose LSM-Trees for write-heavy compressed storage.",
+        "核心法则：读多且追求稳态低尾延迟与强事务锁选 B 树（配 WAL）；写多且重视压缩率选 LSM-Tree。"
+      ]
+    },
+    "cp4_concat_index": {
+      "chapter": 4,
+      "title": ["Book Briefing · Secondary, Concatenated, Covering & In-Memory Indexes", "原书精讲 · 二级索引、覆盖索引与内存引擎"],
+      "summary": [
+        "Secondary indexes let you look up rows by non-primary columns, while covering indexes and in-memory engines eliminate extra disk hops and disk-format serialization overhead on hot paths.",
+        "二级索引支持按非主键属性检索；覆盖索引免去回表读堆文件的二次 I/O，内存引擎则进一步省去磁盘页格式的编解码 CPU 开销。"
+      ],
+      "points": [
+        [
+          "A concatenated (multicolumn) index on `(port_id, status)` works like a phone book sorted by `(surname, given_name)`: it speeds up queries filtering by `port_id` alone or both columns, but NOT `status` alone.",
+          "联合索引 `(port_id, status)` 类似按（姓、名）排序的电话簿：可加速只查 `port_id` 或两者都查，但无法加速只查 `status`。"
+        ],
+        [
+          "Heap files avoid duplicating row data across indexes, while a covering index (`INCLUDE` columns) stores just enough hot columns inside the index to answer queries without touching the heap—with less write overhead than a full clustered index.",
+          "堆文件避免多索引重复存整行；覆盖索引在索引内附带少量高频列免去回表，同时写入代价远低于整行复制的聚簇索引。"
+        ],
+        [
+          "In-memory databases (Redis, VoltDB) are faster than disk DBs even when data fits in OS page cache because they avoid encoding/decoding structures into disk page formats—and stay durable via append-only logs/snapshots.",
+          "内存库即便在数据全进页缓存时依然更快，关键在于省去了磁盘页格式序列化开销；持久化则靠追加日志或异步快照保障。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Put the leading filter column first in multicolumn indexes, use covering indexes to skip heap lookups, and back in-memory speed with WAL/snapshots.",
+        "核心法则：联合索引把前导列放最前，用覆盖索引省回表，内存加速别忘配日志/快照持久化。"
+      ]
+    },
+    "cp4_column_rle": {
+      "chapter": 4,
+      "title": ["Book Briefing · Column-Oriented Storage, RLE Compression & Vectorized SIMD", "原书精讲 · 列式存储、排序压缩与向量化执行"],
+      "summary": [
+        "Analytical queries often touch only 4 out of 100 columns across billions of rows. Storing each column separately (Parquet, ClickHouse, Snowflake) cuts disk reads by 20–50×, and vectorized execution saturates CPU caches and SIMD lanes.",
+        "分析型宽表查询常只需扫描百列中的寥寥几列。列式存储（Parquet、ClickHouse、Snowflake）按列分开存文件，先削减几十倍磁盘 I/O，再靠向量化执行榨干 CPU 算力。"
+      ],
+      "points": [
+        [
+          "Column-oriented storage reads ONLY the columns referenced by your SQL query instead of loading entire 100-column rows from disk or S3.",
+          "列式存储只读取 SQL 用到的那几列，避免把 100 列宽表里 96 列无关字段全都读进内存。"
+        ],
+        [
+          "Sorting rows by key analytical columns (e.g., `date_key, product_id`) groups identical values into long runs—supercharging Run-Length Encoding (RLE), bitmap compression, and min/max row-group skipping.",
+          "按关键维度（如日期、商品）排序会让相同值连续聚集，大幅提升游程编码（RLE）与位图压缩率，还能借助块最小/最大值跳过无关数据块。"
+        ],
+        [
+          "Once columnar I/O removes the disk bottleneck, vectorized execution (tight typed column batches in L1 cache + SIMD) or JIT compilation eliminates per-row interpreter/branch overhead; materialized views/cubes pre-aggregate recurring dashboards.",
+          "解决磁盘瓶颈后，向量化批量执行（SIMD）或 JIT 编译进一步消除逐行解释开销；物化汇总视图则加速高频固定看板。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: For wide-table OLAP scans, combine sorted column storage + RLE compression + vectorized execution (and materialized summaries for hot dashboards).",
+        "核心法则：宽表分析必选排序列存 + RLE 压缩 + 向量化执行，固定热点报表辅以物化汇总。"
+      ]
+    },
+    "cp4_inverted_index": {
+      "chapter": 4,
+      "title": ["Book Briefing · Full-Text Search (BM25) & Vector Embeddings (HNSW / IVF)", "原书精讲 · 全文倒排检索与向量近似最近邻（ANN）"],
+      "summary": [
+        "Finding documents by keywords, typos, or semantic meaning goes beyond B-Trees. Full-text engines use inverted indexes with BM25 ranking, while AI semantic search uses Approximate Nearest Neighbor (ANN) vector indexes—and hybrid search combines both.",
+        "按关键词、容错拼写或语义含义检索超越了传统 B 树的能力：全文搜索依靠倒排索引与 BM25 词法打分，语义搜索依靠向量近似最近邻（ANN）索引，混合重排则能兼顾精准词法与语义理解。"
+      ],
+      "points": [
+        [
+          "Full-text engines (Lucene/Elasticsearch) map each normalized term to a posting list of document IDs (stored as immutable LSM-like segments) and use finite-state automata for fast fuzzy/edit-distance typo matching.",
+          "全文引擎（Lucene/Elasticsearch）维护“词项 → 文档倒排表”（底层同样是类 LSM 不可变段），并用有限状态自动机支持模糊拼写容错。"
+        ],
+        [
+          "High-dimensional AI embedding vectors break B-Trees and R-Trees, and brute-force cosine scans compare millions of vectors per query. ANN indexes—either clustering partitions (IVF) or layered proximity graphs (HNSW)—find near-optimal matches in milliseconds.",
+          "高维语义向量令 B 树与 R 树失效，暴力余弦扫描太慢；ANN 索引（聚类分区 IVF 或分层邻近图 HNSW）能在毫秒级以极高召回率找到最相近向量。"
+        ],
+        [
+          "Vector search excels at synonyms/concepts but can miss exact SKUs or rare codes; hybrid retrieval merges BM25 lexical scores + ANN vector recall with reranking for the best precision and recall.",
+          "向量检索懂语义却易漏掉精确运单号或专有代码；将 BM25 词法召回与 ANN 向量召回混合重排，兼得精确度与语义召回率。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Pair BM25 inverted indexes with HNSW/IVF vector ANN and hybrid reranking whenever users search by both exact terms and natural-language meaning.",
+        "核心法则：同时存在精确词法与自然语言语义检索需求时，采用 BM25 倒排 + HNSW/IVF 向量 ANN 混合重排。"
+      ]
+    },
+    "cp5_lang_pickle": {
+      "chapter": 5,
+      "title": ["Book Briefing · Language-Specific Formats, JSON & Binary Encodings", "原书精讲 · 语言特定序列化、JSON 与二进制编码"],
+      "summary": [
+        "Data outlives code. Language-specific serializers (Python pickle, Java Serializable) lock you into one language and open critical Remote Code Execution (RCE) holes—while JSON is universal yet has subtle precision and size quirks.",
+        "数据的寿命远长于代码。语言特定序列化（Python pickle、Java Serializable）不仅锁死单一语言，还会带来严重的反序列化远程代码执行漏洞；JSON 跨语言易读，却存在整数精度与体积权衡。"
+      ],
+      "points": [
+        [
+          "Never decode untrusted bytes with Python `pickle` or Java `Serializable`: instantiating arbitrary classes during deserialization allows Remote Code Execution (RCE), and cross-language teams cannot read them.",
+          "绝不对不可信数据使用 `pickle` 或 `Java Serializable`：反序列化时可实例化任意类引发 RCE 漏洞，且难以跨语言和跨版本演进。"
+        ],
+        [
+          "JSON's syntax allows huge integers, but JavaScript's IEEE-754 `Number` loses precision above 2⁵³ (~9×10¹⁵)—that's why APIs like X/Twitter encode 64-bit snowflake IDs as strings (or use typed binary `int64`).",
+          "JSON 虽不限数字位数，但 JavaScript 的双精度浮点 `Number` 超过 2⁵³ 就会丢精度——因此大型 API 常把 64 位 ID 编码为字符串或定长 `int64`。"
+        ],
+        [
+          "Schemaless binary JSON formats (MessagePack, CBOR) still embed every object's field names, giving only modest ~18% savings (Fig. 5-2); omitting field names for 2–3× shrinkage requires schema-driven binary encodings (Protobuf, Avro).",
+          "无模式二进制 JSON（MessagePack、CBOR）仍携带全部字段名，仅省约 18%（图 5-2）；要省去字段名大幅压缩体积，必须用模式驱动的二进制格式（Protobuf、Avro）。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Avoid language-specific serializers; guard 64-bit IDs in JSON, and adopt schema-driven binary formats when wire compactness and contracts matter.",
+        "核心法则：远离语言特定序列化；JSON 传 64 位 ID 务必防精度丢失，追求紧凑契约则选模式驱动二进制编码。"
+      ]
+    },
+    "cp5_field_tags": {
+      "chapter": 5,
+      "title": ["Book Briefing · Protocol Buffers, Avro & Schema Evolution Rules", "原书精讲 · Protobuf、Avro 与前向/后向兼容演化"],
+      "summary": [
+        "During rolling upgrades, old and new versions of your code run side by side. Forward compatibility (old code reads new data) and backward compatibility (new code reads old data) depend on strict schema evolution rules.",
+        "滚动升级期间，新旧版本代码会同时在线运行。前向兼容（旧代码读新数据）与后向兼容（新代码读旧数据）必须靠严谨的模式演化规则保障。"
+      ],
+      "points": [
+        [
+          "Protocol Buffers (proto3) encodes numeric field tags (`1`, `2`, `4`) instead of field names—so renaming a field is safe, old readers skip unknown new tags, and new readers fill proto3 defaults for missing fields. Never reuse a retired tag number!",
+          "Protobuf（proto3）在线上只存数字标签号而非字段名：改字段名安全、旧读者跳过未知新标签、新读者对缺失字段填默认值——切忌复用已废弃的标签号！"
+        ],
+        [
+          "Apache Avro contains NEITHER field names NOR numeric tags in the binary payload—making it ultra-compact and ideal for dynamic database schemas—by pairing the exact writer's schema (via file header or Schema Registry ID) with the reader's schema by field name.",
+          "Avro 二进制流里既无字段名也无标签号（体积极致紧凑且极适合动态表导出），解码时通过文件头或 Schema Registry 拿到写入端模式，按字段名与读取端模式对齐。"
+        ],
+        [
+          "In both Protobuf and Avro, adding a new field with a default value (or optional) keeps both old readers and new readers happy during zero-downtime rolling upgrades.",
+          "无论 Protobuf 还是 Avro，新增字段提供默认值（或设为可选）即可在零停机滚动升级中同时守住前向与后向兼容。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never reuse Protobuf tags, always track Avro writer schemas in a registry, and give newly added fields defaults.",
+        "核心法则：Protobuf 绝不复用旧标签号，Avro 必须记录写入端模式，新增字段始终配默认值。"
+      ]
+    },
+    "cp5_db_unknown_fields": {
+      "chapter": 5,
+      "title": ["Book Briefing · Dataflow Through Databases & Archival Snapshots", "原书精讲 · 经由数据库传递数据与归档重编码"],
+      "summary": [
+        "A database is like sending a message to your future self: rows written 5 years ago sit right next to rows written 5 seconds ago—and during rolling upgrades, older app code can accidentally wipe out newer fields.",
+        "写数据库就像给未来的自己寄信：五年前的旧行与五秒前的新行共存一表；在灰度升级期间，旧版应用一不小心就会把新版刚写入的字段抹掉。"
+      ],
+      "points": [
+        [
+          "The classic rolling-upgrade clobber bug (Fig. 5-7): App v2 writes a row with a new field → App v1 reads the row into a fixed struct (dropping the unknown field), edits another column, and writes it back—silently erasing v2's field!",
+          "经典灰度抹除陷阱（图 5-7）：新版 v2 写入含新字段的记录 → 旧版 v1 反序列化到固定对象（丢弃未知字段）、改完别的列再整行写回，导致新字段静默消失！"
+        ],
+        [
+          "Prevent silent data loss by preserving unknown fields during decode/re-encode (supported by Protobuf and thoughtful JSON handlers) or issuing targeted column-level `UPDATE` statements.",
+          "防范办法：解码与再编码时显式保留未知字段（如 Protobuf 原生支持），或只对变更列做局部更新。"
+        ],
+        [
+          "When dumping a live database into an immutable analytical archive or Parquet data lake, re-encoding every row with one unified latest schema simplifies downstream analytics and maximizes compression.",
+          "将在线库全量导出为不可变 Parquet 分析归档时，统一用最新模式重新编码全表，能大幅简化后续分析并提升压缩率。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Preserve unknown fields (or patch single columns) in live DBs during upgrades, and standardize on the latest schema in immutable archives.",
+        "核心法则：在线库灰度期必须保留未知字段或局部更新；不可变离线归档则统一重编码为最新模式。"
+      ]
+    },
+    "cp5_rpc_vs_local": {
+      "chapter": 5,
+      "title": ["Book Briefing · Dataflow Through Services: REST, gRPC & RPC Reality", "原书精讲 · 服务间数据流：REST、gRPC 与 RPC 的本质"],
+      "summary": [
+        "Trying to disguise a Remote Procedure Call (RPC) as an ordinary local function call is a dangerous illusion: networks drop packets, time out ambiguously, and vary wildly in latency.",
+        "试图把远程过程调用（RPC）伪装成普通本地函数调用是危险的幻觉：网络会丢包、超时后不知对方是否已执行、延迟更是剧烈波动。"
+      ],
+      "points": [
+        [
+          "Unlike local function calls, network calls can fail partway—returning a timeout even if the remote server already succeeded. Safe service calls require explicit timeouts, retries, and idempotency keys.",
+          "与本地函数不同，网络请求可能在服务端已执行后回包丢失而报超时；安全调用必须显式配置超时、退避重试与幂等键。"
+        ],
+        [
+          "REST (JSON over HTTP) shines for public APIs and human debugging, while modern RPC frameworks (gRPC over HTTP/2 + Protobuf) shine for typed, low-overhead internal microservice calls.",
+          "REST（HTTP+JSON）适合对外公开 API 与人工调试；现代 gRPC（HTTP/2+Protobuf）则擅长内部微服务的高效强类型通信。"
+        ],
+        [
+          "Since servers usually deploy before mobile/external clients upgrade, service APIs need backward compatibility on requests (new server reads old clients) and forward compatibility on responses (old clients read new servers), plus API versioning for breaking changes.",
+          "因服务端往往先于旧版移动端升级，服务契约要求请求后向兼容、响应前向兼容，破坏性变更则需显式接口版本管理。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Embrace network reality—make service calls explicit, versioned, timed-out, and idempotent.",
+        "核心法则：直面网络不确定性——服务接口做到显式超时、幂等重试与清晰的双向版本兼容。"
+      ]
+    },
+    "cp5_durable_workflow": {
+      "chapter": 5,
+      "title": ["Book Briefing · Durable Execution Workflows, Brokers & Actors", "原书精讲 · 持久化工作流、消息代理与异步解耦"],
+      "summary": [
+        "New in DDIA 2e Chapter 5: Multi-step business processes (charge card → reserve cargo → email receipt) easily break if a worker crashes mid-flight. Durable execution workflows (Temporal) and asynchronous message brokers keep long-running work resilient.",
+        "DDIA 第二版第 5 章新增亮点：多步骤业务流程（扣款 → 锁舱 → 发回执）若在中途进程崩溃极易出错。持久化执行工作流（如 Temporal）与异步消息代理让跨步骤流程具备强韧性。"
+      ],
+      "points": [
+        [
+          "Durable execution (Temporal, Restate) logs every completed external activity result to durable storage; if a worker crashes, another worker replays deterministic orchestration code and skips already-completed steps without double-charging!",
+          "持久化执行（Temporal 等）把每个已完成外部活动的结果记入持久化日志；节点崩溃后，健康节点确定性重放编排代码，直接从断点续跑绝不重复扣款！"
+        ],
+        [
+          "Asynchronous message brokers (Kafka, RabbitMQ, NATS) buffer spikes when consumers are briefly down, decouple sender from recipient addresses, and fan out one event to many consumers.",
+          "异步消息代理在下游短暂宕机或过载时充当缓冲、解耦收发地址，并支持把同一条事件扇出给多个消费者。"
+        ],
+        [
+          "Just like databases and RPCs, event payloads flowing through brokers and durable logs still need forward/backward schema compatibility checks during rolling upgrades.",
+          "与数据库和 RPC 一样，流经消息代理与工作流日志的事件载荷同样要在滚动升级中严格检验模式兼容性。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Use durable execution for multi-step crash-safe orchestration, brokers for async decoupling, and schema checks on every event topic.",
+        "核心法则：多步长流程用持久化工作流防崩溃重扣，异步削峰扇出用消息代理，事件主题始终守好模式兼容。"
+      ]
+    }
+  }
+}

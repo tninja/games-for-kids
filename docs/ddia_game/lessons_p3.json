@@ -1,0 +1,464 @@
+{
+  "chapters": {
+    "11": [
+      "Chapter 11 opens Part III (Derived Data) with Batch Processing: from Unix external mergesort and cloud object storage (S3/Iceberg) to Kubernetes/Airflow DAGs on cheap spot VMs, Spark/Flink dataflow shuffles & sort-merge joins, and serving derived outputs without overwhelming live databases.",
+      "第 11 章开启全书第三部分「派生数据」：从 Unix 外部归并排序与云对象存储（S3/Iceberg），到 Spot 抢占实例上的工作流 DAG、Spark/Flink 数据流混洗与排序归并连接，再到安全回灌派生结果至线上系统。"
+    ],
+    "12": [
+      "Chapter 12 tackles unbounded Stream Processing: partitioned log-based brokers (Kafka) vs. traditional AMQP queues, eliminating dual writes via CDC + Outbox + log compaction, reasoning about event time & Incremental View Maintenance (IVM), time-dependent stream joins (SCD), and effectively-once fault tolerance.",
+      "第 12 章深入无界「流处理」：对比分区日志代理（Kafka）与传统 AMQP 队列，用 CDC + Outbox + 日志压缩消除双写竞态，掌握事件时间窗口与增量视图维护（IVM）、缓慢变化维度（SCD）流连接以及等效精确一次容错。"
+    ],
+    "13": [
+      "Chapter 13 synthesizes batch and streaming into A Philosophy of Streaming Systems: Kappa unification & reversible migrations, unbundled local stream-table joins instead of fragile RPCs, pushing state to offline clients & logging reads as events, end-to-end `request_id` integrity without 2PC, and self-auditing Merkle logs.",
+      "第 13 章提炼「流式系统的哲学」：Kappa 统一批流与双轨可逆演进、用本地流-表连接替代脆弱同步 RPC、端到端状态推送与读即事件、以客户端唯一 `request_id` 和无 2PC 数据流守住强完整性，以及「信任但需验证」的自审计 Merkle 日志。"
+    ],
+    "14": [
+      "Chapter 14 closes the book with Doing the Right Thing: every data system shapes real human lives—auditing proxy bias & feedback loops with systems thinking, defending privacy as a decision right with genuine revocable consent, and treating personal data as a toxic asset requiring strict minimization and dignity.",
+      "第 14 章以「做正确的事情」压轴收官：每个数据系统都在塑造真实的人生——用系统思维审计代理偏见与反馈回路，守护作为自主决定权的隐私与真正可撤回同意，并将个人数据视作有毒资产践行数据最小化与敬畏尊严。"
+    ]
+  },
+  "missions": {
+    "cp11_sort_vs_hash": {
+      "chapter": 11,
+      "title": ["Book Briefing · Unix External Mergesort, DFS & Cloud Object Storage", "原书精讲 · Unix 外部排序、分布式文件系统与云对象存储"],
+      "summary": [
+        "Batch processing shines by treating bounded inputs as immutable and producing new outputs—giving you effortless human fault tolerance (rollback on buggy code) and massive sequential I/O throughput.",
+        "批处理的威力源于将有界输入视为不可变、产出全新结果——既天然获得人工容错能力（代码出错随时重跑回滚），又能充分发挥磁盘与云存储的顺序吞吐。"
+      ],
+      "points": [
+        [
+          "When distinct keys exceed RAM, a naive in-memory hash table crashes with OOM; GNU `sort` automatically spills sorted chunks sequentially to disk and merges them (external mergesort), scaling far beyond RAM across CPU cores.",
+          "当不同键数量超出内存时，内存哈希表会直接 OOM；GNU `sort` 自动将有序分段顺序溢写磁盘再多路归并（外部归并排序），轻松突破内存限制且多核并行。"
+        ],
+        [
+          "Cloud object stores (Amazon S3) differ fundamentally from POSIX/HDFS: objects are immutable (`get`/`put`), there are no real directories (renames are non-atomic copy+delete), and compute scales independently from storage.",
+          "云对象存储（S3）与 POSIX/HDFS 本质不同：对象写入不可变、没有真实目录（重命名是非原子复制+删除），但彻底实现计算与存储解耦弹性扩缩。"
+        ],
+        [
+          "Open table formats (Apache Iceberg) layer atomic snapshot switches and time-travel rollback atop immutable cloud objects—making human coding mistakes safely reversible.",
+          "开放表格式（Iceberg）在不可变对象之上补齐原子快照切换与时间旅行回滚，让人工代码 Bug 可安全一键回退。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Keep inputs immutable, spill sequentially via external mergesort when out-of-core, and decouple compute from storage on cloud object stores + Iceberg snapshots.",
+        "核心法则：保持输入不可变、超内存走顺序溢写外部归并，云端依托对象存储 + 时间旅行快照实现存算解耦与人工容错。"
+      ]
+    },
+    "cp11_gang_vs_heuristic": {
+      "chapter": 11,
+      "title": ["Book Briefing · Job Orchestration, Workflow DAGs & Spot VM Fault Tolerance", "原书精讲 · 分布式任务编排、工作流 DAG 与抢占容错"],
+      "summary": [
+        "Large organizations run thousands of interdependent batch jobs across shared clusters. Smart schedulers, workflow DAGs, and fine-grained task recovery let batch pipelines exploit cheap preemptible spot VMs safely.",
+        "大型团队常在共享集群上调度成百上千个互相依赖的批作业。启发式调度、工作流 DAG 与任务级容错，让批处理能够放心使用廉价的抢占式（Spot）实例。"
+      ],
+      "points": [
+        [
+          "Optimal cluster packing is NP-hard, and gang scheduling (holding all cores until the whole job fits) idles nodes and risks deadlocks; Kubernetes/YARN use heuristics (DRF, priorities, bin-packing) + Linux `cgroups` isolation.",
+          "最优集群装箱是 NP-hard 问题，成组调度会造成严重预留闲置与死锁；Kubernetes/YARN 采用 DRF/优先级/装箱启发式算法配 Linux `cgroups` 资源隔离。"
+        ],
+        [
+          "Workflow orchestrators (Airflow, Dagster, Prefect) coordinate multi-job DAG dependencies, retries, and backfills far more reliably than fragile manual cron scripts.",
+          "工作流编排器（Airflow、Dagster、Prefect）统一管理跨团队多作业 DAG 依赖、重试与历史回填，远胜脆弱的手工 cron 脚本。"
+        ],
+        [
+          "Batch jobs thrive on cheap spot/preemptible VMs (where preemptions happen MORE often than hardware failures!) because immutable inputs allow single-task retries via Spark lineage recomputation or Flink periodic checkpoints.",
+          "批作业极度契合廉价 Spot 抢占实例（主动回收比硬件坏更频繁！），因为输入不可变让单任务可无副作用独立重试（Spark 血缘重算 / Flink 周期检查点）。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Orchestrate multi-job pipelines with DAG tools, schedule with heuristics + cgroups, and embrace spot VMs via task-level lineage/checkpoints.",
+        "核心法则：用工作流 DAG 管理依赖、启发式调度 + cgroups 提利用率，靠血缘/检查点放心跑在廉价 Spot 实例上。"
+      ]
+    },
+    "cp11_shuffle_secondary_sort": {
+      "chapter": 11,
+      "title": ["Book Briefing · Dataflow Engines, Deterministic Shuffle & SQL/DataFrames", "原书精讲 · 数据流引擎、确定性混洗与 SQL/DataFrame"],
+      "summary": [
+        "Modern dataflow engines (Spark, Flink) superseded raw MapReduce by pipelining operators in memory, optimizing declarative SQL/DataFrame plans, and executing deterministic hash-sort shuffles.",
+        "现代数据流引擎（Spark、Flink）通过算子融合流水线执行、SQL/DataFrame 代价优化器与确定性哈希排序混洗，全面超越了每步强写 DFS 的原始 MapReduce。"
+      ],
+      "points": [
+        [
+          "Shuffle is NOT random! In a distributed sort-merge join (Fig. 11-3), shuffle hash-partitions and sorts by join key (`user_id`), and secondary sort places each user's profile BEFORE their click events—so each reducer joins with 1 user in RAM and 0 external RPCs!",
+          "Shuffle 绝不是随机洗牌！在排序归并连接（图 11-3）中，Shuffle 按 `user_id` 哈希分区并排序，二级排序让用户档案先于点击流到达，使 Reducer 内存中只放 1 条记录且零 RPC！"
+        ],
+        [
+          "Chained MapReduce jobs waste hours sorting and materializing every stage to DFS and restarting JVMs; Spark/Flink fuse map/filter operators, reuse JVMs, and only shuffle where keys actually repartition.",
+          "串联 MapReduce 每步强制排序落盘 DFS 并重启进程；Spark/Flink 融合算子、复用进程并流水线传输，速度提升一个数量级。"
+        ],
+        [
+          "Unlike local eager Pandas DataFrames (indexed and ordered in memory), distributed Spark DataFrames compile calls into lazy, cost-optimized query plans on unordered distributed tables.",
+          "区别于本地急切、带索引有序的 Pandas DataFrame，Spark 分布式 DataFrame 先构建惰性优化查询计划再分布式执行（且通常无固定行序）。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Use dataflow engines with lazy SQL/DataFrames and secondary sort-merge joins—never make per-row live DB RPCs from batch workers.",
+        "核心法则：用支持惰性 SQL/DataFrame 的数据流引擎与二级排序归并连接，绝不在批处理热循环里发远程 RPC 查线上库。"
+      ]
+    },
+    "cp11_direct_db_write": {
+      "chapter": 11,
+      "title": ["Book Briefing · Batch Use Cases & Serving Derived Outputs Safely", "原书精讲 · 批处理用例与安全回灌派生数据"],
+      "summary": [
+        "Batch pipelines power ETL, Iceberg lakehouse OLAP, and AI/LLM preprocessing (Ray/Kubeflow)—but pushing those computed outputs into live serving systems carelessly can crush production databases.",
+        "批处理支撑着 ETL、湖仓分析与 AI/LLM 预处理（Ray/Kubeflow），但把离线算好的推荐或索引直接回灌线上时稍有不慎就会打垮生产数据库。"
+      ],
+      "points": [
+        [
+          "Anti-pattern: Writing row-by-row from hundreds of parallel batch tasks straight into a live OLTP database is slow, overwhelms production queries, and leaks half-finished dirty state when failed tasks retry.",
+          "典型反模式：从数百个并行批任务直接逐行写生产库不仅吞吐低、压垮线上查询，还会因失败任务重试把半成品泄露给线上用户。"
+        ],
+        [
+          "Recommended Pattern 1: Push batch outputs into a streaming buffer (e.g., Kafka in a DMZ) so serving stores (Pinot, Druid, Elasticsearch, Venice) ingest at a throttled pace and flip visibility on job completion.",
+          "推荐模式 1：先写入流缓冲层（如 DMZ 中的 Kafka），由下游服务存储按可控速率消费，并在收到作业完成通知后对外可见。"
+        ],
+        [
+          "Recommended Pattern 2: Build complete immutable database/SST files inside the batch job itself (e.g., RocksDB SST, TiDB Lightning) and bulk-load / atomically swap versions with zero live query impact.",
+          "推荐模式 2：在批作业内直接离线构建好完整数据库/SST 文件（如 RocksDB SST、TiDB Lightning），批量导入并原子切换版本，对线上查询零干扰。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never write row-by-row from batch workers to live OLTP DBs—decouple via a Kafka DMZ buffer or bulk-loaded immutable DB/SST files.",
+        "核心法则：严禁批任务直连逐行写线上库——经由 Kafka 缓冲或离线构建 SST 文件批量原子切换回灌。"
+      ]
+    },
+    "cp12_log_vs_amqp": {
+      "chapter": 12,
+      "title": ["Book Briefing · Messaging Systems vs. Log-Based Brokers (Kafka)", "原书精讲 · 传统消息队列与日志型消息代理（Kafka）"],
+      "summary": [
+        "Stream processing handles unbounded data continuously as events arrive. Choosing between direct messaging, transient AMQP/JMS queues, and partitioned append-only log brokers determines whether consumers can replay history and preserve order.",
+        "流处理持续消费永不结束的无界事件流。直连、传统 AMQP/JMS 队列与分区日志代理之间的选择，决定了系统能否保序、多消费扇出以及故障后无损重放历史。"
+      ],
+      "points": [
+        [
+          "Direct messaging (UDP, webhooks) loses data whenever a consumer is offline; traditional AMQP/JMS brokers buffer messages in queues, delete them once acked, and can reorder messages when load-balanced redelivery occurs after a crash (Fig. 12-2).",
+          "直连（UDP/Webhook）在消费者离线时直接丢数据；传统 AMQP/JMS 队列确认即删除无法重放，且多消费者负载均衡崩溃重投会打乱消息顺序（图 12-2）。"
+        ],
+        [
+          "Log-based brokers (Kafka, Kinesis, tiered object-store logs) persist partitioned append-only logs on a circular disk buffer; consumers merely track an integer offset (like an LSN), enabling cheap fan-out, non-destructive replay, and isolating slow consumers.",
+          "基于日志的代理（Kafka、Kinesis 等）将分区追加日志持久化在环形磁盘缓冲中；每个消费者只记一个整数偏移量（类似 LSN），支持低成本多订阅、非破坏性重放且慢消费者不拖垮他人。"
+        ],
+        [
+          "Route related events by partition key to guarantee per-key ordering, and quarantine unprocessable 'poison-pill' records into a Dead Letter Queue (DLQ) after bounded retries.",
+          "按关键键哈希路由到同一分区以保证键内严格有序；反复引发崩溃的毒丸消息经有限重试后隔离进死信队列（DLQ）。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Use partitioned log-based brokers with consumer offsets and DLQs whenever you need per-key order, fan-out, and historical replay.",
+        "核心法则：需要键内有序、多下游复用与历史重放时，优选分区日志代理 + 偏移量追踪 + 死信队列（DLQ）。"
+      ]
+    },
+    "cp12_dual_write_outbox": {
+      "chapter": 12,
+      "title": ["Book Briefing · Change Data Capture (CDC), Outbox & Immutability", "原书精讲 · 变更数据捕获（CDC）、发件箱与不可变日志"],
+      "summary": [
+        "Keeping a database, search index, and cache in sync via application dual writes fails silently under concurrency (Fig. 12-4). Instead, make one database the ordered leader and derive every other system via CDC or immutable Event Sourcing.",
+        "靠应用层双写同步数据库、搜索与缓存，在并发下极易交错乱序造成永久漂移（图 12-4）。正确之道是让单一数据库定序，再通过 CDC 或不可变事件日志同步所有派生系统。"
+      ],
+      "points": [
+        [
+          "CDC (Debezium, DB change streams) tails the primary DB's write-ahead log so every derived system receives changes in exact commit order—bootstrapping new consumers with a consistent initial snapshot (like Netflix DBLog).",
+          "CDC（如 Debezium、数据库变更流）监听主库提交日志，让所有派生系统按严格提交顺序接收变更，并用一致性初始快照冷启动新消费者。"
+        ],
+        [
+          "To avoid coupling downstream consumers to internal database table schemas (sidebar), write stable public domain events to an Outbox table inside the SAME DB transaction, and run CDC on the Outbox.",
+          "为避免内部改表结构打崩下游（侧栏），可在同一数据库事务内把稳定领域事件写入 Outbox 发件箱表，再对 Outbox 做 CDC。"
+        ],
+        [
+          "Log compaction retains only the latest value per key (plus tombstones)—ideal for CDC state snapshots, but NOT directly usable for high-level Event Sourcing intent logs (which need periodic snapshots). For GDPR hard deletion, immutability requires excision or crypto-shredding.",
+          "日志压缩只保留每个键的最新值与墓碑，极适合 CDC，却不能直接用于高层事件溯源意图日志（后者需靠定期快照）；面对 GDPR 硬删除还需裁剪或加密销毁。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never dual-write across heterogeneous stores—order writes in one DB + Outbox, stream via CDC, and bootstrap with consistent snapshots.",
+        "核心法则：杜绝跨库应用双写——单主库 + 同事务 Outbox 定序，经 CDC + 初始快照派生一切只读视图。"
+      ]
+    },
+    "cp12_event_vs_proc_time": {
+      "chapter": 12,
+      "title": ["Book Briefing · Stream Uses, IVM & Event-Time Windowing (Fig. 12-8)", "原书精讲 · 流处理用途、增量视图维护（IVM）与事件时间"],
+      "summary": [
+        "Stream processors power CEP alerts, real-time analytics, search percolation, and Incremental View Maintenance (IVM)—and getting time right (event time vs. processing time) is essential whenever restarts or offline mobile devices delay events.",
+        "流处理器驱动着复杂事件处理、实时分析与增量视图维护（IVM）；面对进程重启积压与离线移动终端，正确区分「事件时间」与「处理时间」至关重要。"
+      ],
+      "points": [
+        [
+          "Event time vs. Processing time (Fig. 12-8): Bucketing by server processing time draws a fake drop during an outage followed by a giant phantom traffic spike during catch-up; event time places every record in the window when it actually happened.",
+          "事件时间 vs 处理时间（图 12-8）：按服务端处理时间分桶会在宕机恢复期画出虚假流量尖峰；按事件时间才能把每条记录归入真实发生的窗口。"
+        ],
+        [
+          "Mobile clocks can be wildly skewed—record 3 timestamps (`event_dev`, `send_dev`, `recv_srv`) to estimate and subtract device clock offset, and handle late stragglers via published corrections/retractions rather than silently dropping them.",
+          "终端时钟常不准——记录三时间戳（设备事件、设备发送、服务端接收）可估算并扣除偏移；迟到事件应发布窗口修正而非静默丢弃。"
+        ],
+        [
+          "Incremental View Maintenance (IVM: Materialize, RisingWave, Feldera) updates only changed deltas instead of full-table `REFRESH MATERIALIZED VIEW`, alongside 4 window types: tumbling, hopping, sliding, and session.",
+          "增量视图维护（IVM）只传播受影响的微小差值，省去全表重算；同时根据业务选用滚动、跳跃、滑动或会话四类时间窗口。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Always window by event time with 3-timestamp clock correction, emit straggler updates, and use IVM for live materialized views.",
+        "核心法则：始终以事件时间分窗（配三时间戳校正与迟到修正），并用 IVM 增量维护实时物化视图。"
+      ]
+    },
+    "cp12_stream_table_join": {
+      "chapter": 12,
+      "title": ["Book Briefing · Stream Joins & Time-Dependent Dimensions (SCD)", "原书精讲 · 流连接三类型与缓慢变化维度（SCD）"],
+      "summary": [
+        "Stream joins correlate events across time—matching searches with clicks (stream–stream), enriching events with a local CDC table (stream–table), or maintaining `posts ⋈ follows` views (table–table)—while historical replays demand care whenever dimensions change over time.",
+        "流连接分为流-流窗口连接、流-表丰富连接与表-表物化视图维护三类；而当维度表（如税率）随时间变化时，历史重放还必须处理好时间依赖性。"
+      ],
+      "points": [
+        [
+          "Stream–table join (enrichment): Never call a remote database over RPC per event—keep a local hash/LSM copy of the table fed by a CDC changelog so enrichment runs locally at wire speed with zero prod DB load.",
+          "流-表丰富连接：绝不对每条事件发远程 RPC 查线上库——把表的 CDC 变更流同步到本地状态存储，零外部库压力、高速就地完成连接。"
+        ],
+        [
+          "Stream–stream joins index recent events over a bounded window (e.g., 1-hour search+click); table–table joins maintain materialized views incrementally via the product rule `(u·v)' = u'v + uv'`.",
+          "流-流连接在有界时间窗口内建立本地索引关联事件；表-表连接则按求导法则增量维护两张表的连接物化视图。"
+        ],
+        [
+          "Slowly Changing Dimensions (SCD): If tax rates change mid-quarter, replaying old invoices against a compacted latest-value table applies the WRONG current tax rate! Reference a unique tax-rate version ID (disabling compaction on that SCD) or embed the rate in the invoice event.",
+          "缓慢变化维度（SCD）：若税率在季度中调整，重放旧发票时去连最新压缩表会套错新税率！必须引用唯一税率版本 ID（禁用该维度压缩）或把税率快照内嵌进发票事件。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Enrich streams from local CDC-replicated tables, and version slowly changing dimensions so historical replays stay 100% deterministic.",
+        "核心法则：用本地 CDC 副本高速做流-表丰富，并对缓慢变化维度做版本化以确保重放结果分毫不差。"
+      ]
+    },
+    "cp12_checkpoint_side_effect": {
+      "chapter": 12,
+      "title": ["Book Briefing · Stream Fault Tolerance, Barriers & Idempotent Sinks", "原书精讲 · 流处理容错、检查点屏障与幂等外部汇"],
+      "summary": [
+        "Unlike batch jobs that can simply discard partial output files on crash, an infinite stream emits results continuously. Achieving 'effectively-once' outcomes requires protecting BOTH internal operator state AND external side effects.",
+        "不同于批作业崩溃后可直接丢弃半成品文件，无界流在持续对外输出结果。实现「等效精确一次」必须同时护住内部算子状态与外部副作用。"
+      ],
+      "points": [
+        [
+          "Microbatching (Spark ~1s) and Flink barrier checkpoints recover internal state cleanly—yet NEITHER can un-send an email or roll back an already-emitted external API call when replaying after a crash!",
+          "微批（Spark）与 Flink 检查点屏障虽能无损恢复内部算子状态，但崩溃重放时都无法撤回已经发往外部系统的邮件或扣款调用！"
+        ],
+        [
+          "Within a closed ecosystem (Kafka/Flink/Dataflow transactions), atomic commits link message consumption and output; across external sinks, make writes idempotent by recording partition + monotonically increasing Kafka offsets (plus fencing zombie tasks) so replayed offsets are ignored.",
+          "闭环流生态内可用原子事务绑定消费与产出；面向外部存储时，则通过记录分区与单调递增 Kafka 偏移量（并隔离僵尸任务）让重复重放被幂等跳过。"
+        ],
+        [
+          "Rebuild local operator state cleanly after crashes via durable checkpoints (Flink), compacted Kafka state-changelog topics (Kafka Streams), or fast replay from short windows.",
+          "有状态算子崩溃后可通过持久化检查点（Flink）、Kafka 压缩状态变更日志主题（Kafka Streams）或短窗口重放快速无损重建状态。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Pair barrier checkpoints and compacted state changelogs with monotonic offset-fenced idempotent external sinks.",
+        "核心法则：检查点屏障 + 压缩状态日志护住内部态，单调偏移量栅栏幂等汇守住外部零重复副作用。"
+      ]
+    },
+    "cp13_kappa_vs_lambda": {
+      "chapter": 13,
+      "title": ["Book Briefing · Data Integration, Causal Order & Kappa Unification", "原书精讲 · 数据集成、双轨迁移与 Kappa 统一架构"],
+      "summary": [
+        "No single database does everything best—Chapter 13 shows how to compose specialized stores from one immutable source of truth, migrate schemas reversibly like dual-gauge railways, and unify batch + streaming under Kappa.",
+        "没有任何单一数据库样样全能——第 13 章揭示如何以单一真相源驱动派生数据流组合专用引擎、像宽窄双轨铁路般可逆演进模式，并用 Kappa 统一批处理与流处理。"
+      ],
+      "points": [
+        [
+          "Lambda architecture forced teams to maintain TWO separate codebases (batch + real-time speed layer) that subtly drifted; Kappa architecture runs ONE unified engine (Flink/Beam) over a replayable event log using event-time windows.",
+          "Lambda 架构迫使团队维护批流两套易漂移的代码库；Kappa 架构基于可重放事件日志只用一套统一引擎（Flink/Beam）兼顾实时流与历史重算。"
+        ],
+        [
+          "Reversible evolution (Railway Gauges sidebar): Just like adding a third rail let broad- and standard-gauge trains coexist in 1846, building a new derived v2 view side-by-side from the log lets you verify and roll back with zero downtime.",
+          "双轨可逆演进（宽窄轨铁路侧栏）：正如 1846 年铺设第三条钢轨让两种轨距列车并行过渡，从不可变日志并行派生 v2 新视图可实现零停机验证与随时回退。"
+        ],
+        [
+          "Be mindful of causality across independent stores (e.g., 'unfriend then message'): if events aren't ordered in one log or linked with causal metadata, separate services can observe them out of order.",
+          "跨独立存储需警惕因果乱序（如先删好友再发私信）：若未合入同一有序日志或附带因果元数据，下游可能先看到私信再看到删好友。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Derive specialized views from one replayable log using one Kappa codebase, and evolve schemas side-by-side reversibly.",
+        "核心法则：单一可重放日志 + 单套 Kappa 代码库派生多视图，模式升级坚持双轨并行可逆切换。"
+      ]
+    },
+    "cp13_unbundling_vs_federation": {
+      "chapter": 13,
+      "title": ["Book Briefing · Unbundling Databases & Dataflow vs. Synchronous RPC", "原书精讲 · 解耦数据库与流式数据流替代同步 RPC"],
+      "summary": [
+        "Just as a database builds secondary indexes from its commit log, unbundled architectures compose specialized engines via asynchronous event logs—and replace fragile hot-path RPCs with local stream-table joins.",
+        "正如数据库从提交日志自动维护二级索引，解耦架构用异步事件日志把专用存储组合成协同整体，并用本地流-表连接替代脆弱的同步远程 RPC。"
+      ],
+      "points": [
+        [
+          "Federated databases (Trino, Postgres FDW) unify READS across engines, whereas unbundling (event logs + idempotent consumers) synchronizes WRITES asynchronously with loose team coupling and fault isolation. (Don't unbundle prematurely if 1 integrated DB meets all your needs!)",
+          "联邦数据库统一多引擎的「读」，解耦架构则通过异步日志同步「写」并隔离故障与团队边界（但若单一集成数据库足以胜任，切勿过早解耦！）。"
+        ],
+        [
+          "Like a spreadsheet (VisiCalc 1979) automatically recalculating formulas when a cell changes, reactive dataflows keep derived state fresh without polling or tangled imperative sync glue.",
+          "正如电子表格单元格一变公式自动重算，响应式数据流让派生状态随源头变更自动刷新。"
+        ],
+        [
+          "Replacing a live synchronous RPC (e.g., calling a currency exchange-rate service on every checkout) with a subscribed local stream-table join achieves fault containment and cuts tail latency—'the fastest, most reliable network request is no network request at all.'",
+          "把结账时同步查汇率的远程 RPC 替换为订阅汇率流维护本地表连接，既隔离下游抖动又压低尾延迟——「最快最可靠的网络请求就是不发网络请求」。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Only unbundle when one DB isn't enough—and when services need another service's reference data on the hot path, subscribe to a stream instead of chaining sync RPCs.",
+        "核心法则：单一库不够用时再解耦；热路径需要下游参考数据时，订阅变更流做本地连接而非串联同步 RPC。"
+      ]
+    },
+    "cp13_write_read_boundary": {
+      "chapter": 13,
+      "title": ["Book Briefing · Observing Derived State, Offline Clients & Reads as Events", "原书精讲 · 读写路径边界、离线端推送与读即事件"],
+      "summary": [
+        "In Figure 13-1, the eager write path (precomputation) meets the lazy read path (on-demand query) at derived datasets. Pushing state streams all the way to offline-capable client UIs—and logging read requests as events—completes the reactive loop.",
+        "图 13-1 揭示写路径（急切预计算）与读路径（惰性查询）交汇于派生数据集。把写路径一直延伸到离线客户端界面，并把读请求也记录为事件，就打通了端到端响应式闭环。"
+      ],
+      "points": [
+        [
+          "Caches, indexes, and materialized views shift work from the read path onto the write path; extending the write path via SSE/WebSockets + client consumer offsets keeps reactive UIs live and lets offline subway clients resume seamlessly.",
+          "缓存、索引与物化视图把工作从读路径前移到写路径；通过 SSE/WebSocket 推送与客户端消费者偏移量续传，移动端断网重连也能无缝追平。"
+        ],
+        [
+          "Reads are events too: a one-off query is simply a point-in-time stream–table join, while a live subscription is a persistent join over the same state!",
+          "读请求也是事件：单次查询本质是一次性流-表连接，实时订阅则是同一状态上的持久流-表连接！"
+        ],
+        [
+          "Logging read events captures causal provenance (e.g., proving which shipping ETA or price a customer saw before clicking Buy) and powers distributed multishard analytics/fraud joins.",
+          "把读请求记入事件日志可完整留存因果溯源（例如证明用户下单前究竟看到了哪版价格或送达时效），并支撑跨分片风控关联。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Extend state streams to stateful offline-capable clients with offsets, and log read events whenever causal provenance matters.",
+        "核心法则：用偏移量推送把状态流延伸至离线客户端，在需要因果溯源的场景把读请求也记为事件。"
+      ]
+    },
+    "cp13_e2e_request_id": {
+      "chapter": 13,
+      "title": ["Book Briefing · End-to-End Correctness, Timeliness vs. Integrity & No-2PC Flow", "原书精讲 · 端到端原则、时效与完整性分离及无 2PC 数据流"],
+      "summary": [
+        "TCP deduplication and broker acks still cannot stop a user from retrying a timed-out HTTP request and transferring $11 twice ($22). True correctness follows the End-to-End Argument—and decouples non-negotiable Integrity from flexible Timeliness.",
+        "仅靠 TCP 去重与代理确认挡不住用户重试超时 HTTP 请求导致把 11 美元转两次（22 美元）。真正可靠必须践行端到端原则，并把不可妥协的「完整性」与可放宽的「时效性」解耦。"
+      ],
+      "points": [
+        [
+          "End-to-End Argument (Examples 13-1 & 13-2): Generate a unique `request_id` at the client and carry it all the way to a database `UNIQUE` constraint (or sharded dedup log) so retries never duplicate effects.",
+          "端到端原则（示例 13-1 与 13-2）：由客户端源头生成唯一 `request_id` 并一路透传至存储层 `UNIQUE` 约束，确保任何网络重试绝不重复扣款。"
+        ],
+        [
+          "Timeliness vs. Integrity: Seeing a briefly stale balance is a temporary Timeliness lag, whereas duplicating a transfer or losing money is permanent Integrity corruption! Fig. 13-2 runs multishard payments WITHOUT blocking 2PC by atomically logging the request on the source shard and deriving idempotent debit/credit/fee events.",
+          "时效性违背只是短暂旧读，完整性违背则是永久灾难！图 13-2 在源分片原子写入请求事件，靠 `request_id` 去重确定性派生借记/贷记/手续费，无需阻塞 2PC 即可跨分片转账。"
+        ],
+        [
+          "Loosely interpreted constraints & coordination-avoiding systems: Accept local bookings without global cross-region locks (staying fast and partition-tolerant), and resolve rare overbookings asynchronously via apology or compensating transactions.",
+          "宽松约束与避免协调系统：本地接单不阻塞全球锁以兼得低延迟与高可用，极少数超卖事后用道歉、升舱或补偿事务善后。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Protect integrity end-to-end with client `request_id`s and idempotent dataflows; relax timeliness with compensating transactions to avoid unnecessary global locks.",
+        "核心法则：用客户端 `request_id` 与幂等数据流死守完整性，在允许的场景用事后补偿放松时效性以摆脱全局锁。"
+      ]
+    },
+    "cp13_coordination_avoidance": {
+      "chapter": 13,
+      "title": ["Book Briefing · Trust, but Verify: Self-Auditing & Cryptographic Proofs", "原书精讲 · 信任但需验证：自审计系统与密码学校验"],
+      "summary": [
+        "Even mature databases (PostgreSQL, MySQL) have bugs, and hardware disks silently flip bits. Instead of blindly trusting mutable tables, build self-auditing dataflows that continuously verify end-to-end integrity.",
+        "即便最成熟的数据库也会出 Bug，磁盘硬件也会静默位翻转。切忌盲目信任可变表，应构建持续自我核验的端到端可审计数据系统。"
+      ],
+      "points": [
+        [
+          "Software bugs and silent bit rot corrupt data quietly for months unless checked—and if you never regularly test restoring your backups, you don't actually have backups!",
+          "软件 Bug 与硬件位翻转往往静默潜伏数月无人知晓——从不定期演练恢复的备份，等同于没有备份！"
+        ],
+        [
+          "Immutable append-only event logs + deterministic derivation functions allow continuous end-to-end self-auditing (re-checking totals/invariants against source facts) and time-travel debugging.",
+          "不可变追加事件日志配合确定性派生函数，让系统能持续做端到端自审计核对并支持时间旅行排错。"
+        ],
+        [
+          "Lightweight cryptographic structures like Merkle trees and Certificate Transparency prove an append-only log has not been secretly altered—without the massive overhead of blockchain BFT consensus.",
+          "Merkle 树与证书透明化等轻量密码学工具，无需笨重区块链共识即可高效证明追加日志从未被篡改。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never blindly trust storage promises—combine immutable logs, continuous E2E auditing, tested backup restores, and Merkle tamper-evidence.",
+        "核心法则：信任但必验证——结合不可变日志、持续端到端自审计、真实恢复演练与 Merkle 防篡改证明。"
+      ]
+    },
+    "cp14_proxy_bias": {
+      "chapter": 14,
+      "title": ["Book Briefing · Predictive Analytics: Proxy Bias, Accountability & Feedback Loops", "原书精讲 · 预测分析：代理偏见、问责与自我强化反馈回路"],
+      "summary": [
+        "Automated scoring models don't just passively forecast reality—they decide who gets a loan, job, or insurance. Without bias audits, human recourse, and systems thinking, algorithms can trap people in an unappealable 'algorithmic prison'.",
+        "自动化评分模型绝非被动旁观者，它直接决定谁获得贷款、工作或保险。若缺少偏见审计、人工申诉与系统思维，算法就会造出无处上诉的「算法牢笼」。"
+      ],
+      "points": [
+        [
+          "'Machine learning is like money laundering for bias': even if you delete race or gender columns, models learn historical discrimination via correlated proxy variables (postal codes, IPs, spending patterns) and hide it behind 'objective math'.",
+          "「机器学习就像替偏见洗钱」：哪怕删掉种族、性别列，模型仍会通过邮编、IP、消费习惯等代理特征学到历史歧视，并披上数学客观外衣。"
+        ],
+        [
+          "Statistical distributions inevitably make wrong predictions on specific individuals—people and organizations cannot evade responsibility by blaming 'the algorithm', and must offer transparent explanations plus meaningful human appeal.",
+          "群体概率预测必然在具体个体上出错——人和组织绝不能拿算法当挡箭牌推卸责任，必须提供透明解释与有效的人工申诉救济。"
+        ],
+        [
+          "Self-reinforcing feedback loops: decisions alter future inputs (denied jobs worsen credit scores, echo chambers polarize feeds, pricing bots learn to collude)—detecting unintended social consequences requires systems thinking.",
+          "自我强化反馈回路：模型决策会改写未来数据（拒录恶化信用分、信息茧房加剧极化、定价机器人默契涨价），必须用系统思维审视整个社会技术闭环。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Audit disparate proxy impact, keep humans accountable with real appeal channels, and trace socio-technical feedback loops before deploying scoring models.",
+        "核心法则：审计代理偏见、守住人工问责与申诉渠道，并用系统思维防范自我强化反馈回路。"
+      ]
+    },
+    "cp14_privacy_definition": {
+      "chapter": 14,
+      "title": ["Book Briefing · Surveillance, Meaningful Consent & Privacy as Autonomy", "原书精讲 · 监控反思、真正知情同意与隐私自主权"],
+      "summary": [
+        "Try DDIA's famous thought experiment: replace the word 'data' with 'surveillance' in your product spec. Privacy is NOT about hiding secrets—it is the human right to decide what to share, with whom, and on what terms.",
+        "试试原书著名的思想实验：把产品方案里的「数据」全部换成「监控」。隐私绝非「藏匿秘密」，而是个人自主选择向谁、在何种条件下披露信息的自由权利。"
+      ],
+      "points": [
+        [
+          "Privacy is a decision right—even people who happily share photos with friends deserve privacy! Surveillance business models strip that decision right away from individuals and hand it to profit-maximizing corporations.",
+          "隐私是一种决定权——爱跟朋友分享照片的人同样需要隐私！监控商业模式剥夺了个人的披露决定权，转交给逐利机构。"
+        ],
+        [
+          "Clicking 'Agree' on a 20-page legalese wall under dark patterns or strong social network lock-in (where opting out costs you friends/school/work access) is coercion, NOT free consent.",
+          "在暗黑诱导与强大社交网络锁定下（拒签就脱离社交/工作圈），被迫点击 20 页晦涩条款绝非真正的自由同意。"
+        ],
+        [
+          "GDPR sets the ethical bar: consent must be freely given, specific, informed, unambiguous (no pre-ticked boxes), and revocable anytime without penalizing core service access.",
+          "GDPR 确立了真正同意的标尺：自由给予、目的具体、充分知情、明确无歧义（禁止默认勾选），且可随时无损撤回。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Design privacy-by-default so users own the decision right over their data, with granular, plain-language, penalty-free revocable consent.",
+        "核心法则：坚持默认隐私保护，把披露决定权还给用户，提供通俗细粒度且可无损撤回的知情同意。"
+      ]
+    },
+    "cp14_toxic_asset": {
+      "chapter": 14,
+      "title": ["Book Briefing · Personal Data as a Toxic Asset & Data Minimization", "原书精讲 · 个人数据即「有毒资产」与最小化治理"],
+      "summary": [
+        "Bruce Schneier and DDIA warn that hoarded personal data is NOT harmless 'data exhaust'—it is hazardous material ('the new uranium'), the Industrial Revolution pollution problem of the information age.",
+        "Bruce Schneier 与原书警示：囤积的个人数据绝非无害的「数据尾气」，而是危险的「有毒资产」（信息时代的环境污染难题）。"
+      ],
+      "points": [
+        [
+          "Even well-intentioned companies suffer zero-day breaches, get acquired, sell assets in bankruptcy, or face future authoritarian subpoenas—hoarding unnecessary personal traces is poor civic hygiene and massive liability.",
+          "再善意的公司也会遭遇零日入侵、破产转卖数据或威权强制调取——无限囤积非必要个人轨迹既伤害用户也是巨大风险负债。"
+        ],
+        [
+          "Data Minimization (GDPR) directly challenges 'collect everything just in case' culture: collect only for specified, explicit, legitimate purposes, and enforce automated TTL hard-deletion / crypto-shredding once that purpose ends.",
+          "数据最小化直接挑战「先全收着以防万一」的文化：只为具体合法用途采集最小数据，用途结束即通过到期硬销毁或加密销毁彻底清除。"
+        ],
+        [
+          "Ethics is NOT a one-time legal checkbox handled after launch—as engineers who build the systems, respecting human dignity is an ongoing, participatory craft.",
+          "伦理绝不是上线后交给法务勾一次的合规表——作为构建系统的工程师，尊重人的尊严是一项贯穿日常工程实践的持续责任。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Data you don't hold cannot be breached, sold, or compelled—minimize collection, automate TTL purging, and treat human dignity as a first-class engineering invariant.",
+        "核心法则：不持有即零泄露风险——最小化采集、自动化到期销毁，并将尊重人的尊严作为最高工程不变量。"
+      ]
+    }
+  }
+}

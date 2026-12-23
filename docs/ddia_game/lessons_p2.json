@@ -1,0 +1,650 @@
+{
+  "chapters": {
+    "6": [
+      "Chapter 6 dives into Replication—keeping copies of the same data on multiple machines for low latency, high availability, and read throughput—covering single-leader failover, replication lag anomalies (read-your-writes, monotonic, causal prefix), multi-leader sync & CRDTs, and leaderless Dynamo quorums.",
+      "第 6 章深入解析「复制」——如何在多台机器间维护数据副本以实现低延迟、高可用与高读吞吐：涵盖单主复制与故障切换、复制延迟三大异常（读己之写、单调读、一致前缀）、多主同步与 CRDT，以及无主 Dynamo 法定人数。"
+    ],
+    "7": [
+      "Chapter 7 covers Sharding (partitioning) large datasets across many machines: avoiding hot spots with compound keys and hot-key salting, rebalancing cleanly without hash mod N storms, routing requests via ZooKeeper/etcd metadata watches, and trading off local vs. global secondary indexes.",
+      "第 7 章讲解如何对海量数据进行「分片」：用复合键与热点加盐化解时间/大户热点，避开 hash mod N 全网搬迁陷阱并做好半自动再平衡，借由协调服务监听实现精准请求路由，并权衡本地与全局二级索引。"
+    ],
+    "8": [
+      "Chapter 8 demystifies Transactions and Isolation Levels: what ACID really guarantees, how MVCC Snapshot Isolation stops dirty reads & read skew, how to prevent lost updates, write skew & 0-row phantoms, why optimistic SSI beats 2PL under mixed reads/writes, and how outbox/idempotence avoids 2PC in-doubt lock stalls.",
+      "第 8 章彻底厘清事务与隔离级别：辨析 ACID 真实含义，看懂 MVCC 快照隔离如何消除脏读与读偏斜，掌握防丢失更新、写偏斜与零行幻读手段，对比悲观 2PL 与乐观 SSI，并用发件箱/幂等机制避开 2PC 悬决锁阻塞。"
+    ],
+    "9": [
+      "Chapter 9 confronts the harsh reality of Distributed Systems: unreliable packet networks, jumping wall-clock time vs. monotonic clocks, unexpected GC/VM pauses, why fencing tokens beat naive leases, crash-recovery vs. Byzantine models, and how TLA+ plus Deterministic Simulation Testing (DST) catch edge-case bugs.",
+      "第 9 章直面分布式系统的残酷现实：不可靠分组网络、会跳变的墙上时钟与单调时钟、难以预料的 GC/虚拟机停顿、为何围栏令牌优于普通租约、系统模型与跛行慢节点，以及如何用形式化方法与确定性模拟测试（DST）捕获极端故障。"
+    ],
+    "10": [
+      "Chapter 10 connects Consistency and Consensus: linearizability vs. serializability and CAP's real cost, logical clocks/HLC vs. linearizable timestamp oracles, why consensus unifies CAS/shared logs/atomic commit (and why fetch-and-add falls short), Raft/Paxos + Pre-Vote in practice, and outsourcing metadata to ZooKeeper/etcd.",
+      "第 10 章贯通一致性与共识：区分线性一致性与可串行化、剖析 CAP 真实延迟代价，对比逻辑时钟/HLC 与线性化时间戳预言机，理解共识多面等价性与 FLP 绕行之道，掌握 Raft/Paxos + Pre-Vote 及 ZooKeeper/etcd 协调服务边界。"
+    ]
+  },
+  "missions": {
+    "cp_ch6_async": {
+      "chapter": 6,
+      "title": ["Book Briefing · Asynchronous Replication & Read-Your-Writes (Fig. 6-3)", "原书精讲 · 异步复制延迟与「读己之写」（图 6-3）"],
+      "summary": [
+        "In single-leader replication, writes go to the leader and copy asynchronously to followers. If a user writes an order and immediately refreshes from a lagging follower, their own write appears to vanish!",
+        "在单主异步复制中，写入在主节点确认后异步抄送给从节点。如果用户刚下单就立刻去落后的从节点刷新查询，刚刚提交的订单就会“凭空消失”！"
+      ],
+      "points": [
+        [
+          "Asynchronous replication lets the leader acknowledge writes quickly without waiting for slow followers, but creates a window of replication lag where followers serve older log positions (LSNs).",
+          "异步复制让主节点不必等待慢从节点即可快速确认写入，但由此产生复制延迟窗口，落后从节点的日志序号（LSN）会低于客户端回执。"
+        ],
+        [
+          "Read-Your-Writes (RYW) guarantees that YOU always see your own committed writes on subsequent reads (it does NOT promise other users see them immediately).",
+          "「读己之写」保证你自己在提交写入后再次读取时必定能看到它（并不保证其他用户在同毫秒内立即看到）。"
+        ],
+        [
+          "Tracking the client's last acknowledged write LSN/timestamp lets routers pick any follower that has already caught up to that position—falling back to the leader only when all followers lag, keeping P99 fast and leader load low.",
+          "客户端记住最近一次写入确认的 LSN 位置后，读取路由可优先挑选已追平该 LSN 的从节点，仅在所有副本均落后时回退主节点，兼顾零旧读、低 P99 与低主库负载。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never assume a fixed sleep beats replication lag under storms—route reads using the client's acknowledged log position (LSN).",
+        "核心法则：网络风暴下固定等待一定会失效——按客户端确认的日志位置（LSN）动态选路才是稳健的读己之写方案。"
+      ]
+    },
+    "cp6_semisync": {
+      "chapter": 6,
+      "title": ["Book Briefing · Sync vs. Semi-Sync, Replication Logs & Failover Fencing", "原书精讲 · 半同步复制、复制日志格式与切主脑裂隔离"],
+      "summary": [
+        "Operating a single-leader cluster requires balancing durability against availability, choosing a replication log format that survives engine upgrades, and preventing a paused old leader from causing split-brain.",
+        "运维单主复制集群要在持久性与可用性间拿捏分寸，选择支持跨版本升级的复制日志格式，并在故障切主时隔离复活的旧主以防双主脑裂。"
+      ],
+      "points": [
+        [
+          "All-async risks losing committed writes on leader crash; all-sync halts writes if ANY single follower stalls. Semi-synchronous keeps 1 follower synchronous (and others async), guaranteeing 2 durable copies without blocking on one outage.",
+          "全异步在主节点宕机时会丢已确认写入；全同步只要任意一台从节点卡顿就全盘阻写；半同步保证至少 1 台从节点同步落盘、其余异步，兼得双副本安全与高可用。"
+        ],
+        [
+          "Statement-based SQL logs break on `NOW()`/`RAND()`; physical WAL shipping couples tightly to storage-engine byte layouts (blocking zero-downtime upgrades); logical (row-based) logs decouple storage versions and feed CDC cleanly.",
+          "语句日志遇 `NOW()`/`RAND()` 会主从漂移；物理 WAL 与存储引擎版本强绑定阻碍滚动升级；逻辑（基于行）日志既解耦版本又便于外部 CDC 消费。"
+        ],
+        [
+          "During failover, a paused or partitioned old leader may come back believing it is still leader (split-brain)—fencing (shutting down the old leader or rejecting stale epoch tokens) prevents conflicting writes.",
+          "切主后若停顿或分区的旧主复活，就会出现双主脑裂——必须通过隔离机制（fencing / 关闭旧主或任期校验）阻止旧主继续写入。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Pair semi-synchronous replication with logical row-based logs and strict split-brain fencing.",
+        "核心法则：半同步复制 + 逻辑行日志 + 严格旧主隔离（fencing），是稳健单主复制的黄金组合。"
+      ]
+    },
+    "cp6_monotonic": {
+      "chapter": 6,
+      "title": ["Book Briefing · Monotonic Reads & Consistent Prefix Reads", "原书精讲 · 单调读取与一致前缀读取"],
+      "summary": [
+        "Even when reading other people's data, replication lag creates bizarre anomalies: seeing updates disappear when jumping between followers (moving backward in time) and seeing answers before questions across sharded partitions.",
+        "即便只读他人写入的数据，复制延迟仍会制造诡异体验：在不同从节点间跳读会让刚看到的评论“时光倒流”消失，跨分片延迟甚至会让人先看见回答、后看见提问。"
+      ],
+      "points": [
+        [
+          "Monotonic Reads guarantee that a user never moves backward in time—achieved cleanly by pinning each user session to the same sticky replica (re-routing only if that replica fails).",
+          "单调读取保证同一用户绝不会看到时间倒流——只需按用户哈希固定路由到同一从节点即可优雅实现。"
+        ],
+        [
+          "Consistent Prefix Reads guarantee that if writes happen in causal order (Question → Answer), every observer sees them in that order—broken when different partitions replicate at different speeds.",
+          "一致前缀读取保证存在因果先后的写入（先提问、后回答）被读取时不错位——当问题与回答落在不同分片且复制速度不均时就会被打破。"
+        ],
+        [
+          "Prevent causal inversions by routing causally related threads to the same partition or tracking explicit causal sequence tokens across replicas.",
+          "防止因果颠倒的办法是将因果相关的对话放在同一分片，或显式追踪因果依赖令牌。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Pin user sessions to sticky replicas for monotonic reads, and co-locate or track causality for consistent prefix reads.",
+        "核心法则：固定用户副本保单调读，因果同分片或因果令牌保一致前缀读。"
+      ]
+    },
+    "cp6_lww_loss": {
+      "chapter": 6,
+      "title": ["Book Briefing · Multi-Leader Topologies, Local-First Sync & CRDTs", "原书精讲 · 多主复制拓扑、离线同步与冲突解决（CRDT）"],
+      "summary": [
+        "Multi-leader replication shines across multiple datacenters and offline-capable local-first apps—every region or device accepts writes locally—but concurrent writes to the same record create unavoidable conflicts.",
+        "多主复制非常适合多数据中心与离线优先应用——各地域或终端均可本地秒写——但并发修改同一记录必然引发写入冲突，必须妥善收敛。"
+      ],
+      "points": [
+        [
+          "Circular and star replication topologies break if a single relay node goes down; all-to-all mesh links eliminate relay single points of failure (though links can overtake each other, requiring causal ordering metadata).",
+          "环形与星形拓扑只要一个中继节点故障就会阻断复制；全互联拓扑消除中继单点，但不同链路可能超车乱序（需配合因果排序元数据）。"
+        ],
+        [
+          "Last-Write-Wins (LWW) using wall-clock timestamps looks simple, yet silently discards valid concurrent writes whenever clocks skew or two regions edit simultaneously.",
+          "按墙上时钟时间戳的最后写入胜出（LWW）看似省事，实则在并发编辑或时钟偏移时会静默吞掉合法用户的写入。"
+        ],
+        [
+          "Conflict-Free Replicated Data Types (CRDTs) and mergeable persistent data structures automatically merge concurrent edits across offline clients and regions into one convergent state with zero lost writes.",
+          "无冲突复制数据类型（CRDT）与可合并数据结构可自动把多地域或离线客户端的并发编辑无损收敛到一致结果。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Avoid LWW whenever losing concurrent user edits is unacceptable—use all-to-all meshes with CRDTs or explicit sibling merges.",
+        "核心法则：不能容忍静默丢写时切忌用 LWW——采用全互联拓扑配合 CRDT 或显式冲突合并实现无损收敛。"
+      ]
+    },
+    "cp6_quorum_math": {
+      "chapter": 6,
+      "title": ["Book Briefing · Leaderless Replication, Quorums (w + r > n) & Version Vectors", "原书精讲 · 无主复制、法定人数与版本向量"],
+      "summary": [
+        "Dynamo-style leaderless databases (Cassandra, DynamoDB) have no single leader—clients read and write multiple replicas in parallel using quorums (`w + r > n`) so any read overlaps at least one up-to-date replica.",
+        "Dynamo 风格的无主数据库（如 Cassandra）没有单一主节点——客户端并行读写多个副本，靠法定人数公式 `w + r > n` 确保读写集合必然重叠。"
+      ],
+      "points": [
+        [
+          "With `n = 3` replicas and `w = 2, r = 2`, `w + r = 4 > 3`: the system stays available when 1 node fails AND every read sees at least one copy of the latest write.",
+          "当 `n = 3`、`w = 2, r = 2` 时满足 `w + r > n`：容忍 1 台节点宕机仍可正常读写，且每次读都能碰到最新写入的副本。"
+        ],
+        [
+          "Quorums alone don't heal down nodes permanently—read repair (fixing stale replicas noticed during reads) and background anti-entropy (Merkle tree sync) bring lagging replicas back in sync; sloppy quorums + hinted handoff trade read freshness for write availability.",
+          "仅靠法定人数无法自动修复落后节点——必须配合读修复与后台反熵同步；而宽松法定人数与提示移交虽保写可用，但不再保证读到最新值。"
+        ],
+        [
+          "To detect true concurrency (vs. causal overwrites) across multiple replicas without wall-clock LWW, leaderless engines use version vectors—keeping siblings whenever edits are concurrent.",
+          "为在无主多副本间准确分辨因果覆盖与真正并发（取代会丢数据的 LWW），需维护版本向量并在并发冲突时保留兄弟版本合并。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Enforce strict quorums (`w + r > n`) with read repair, anti-entropy, and version vectors to avoid silent conflict loss.",
+        "核心法则：严格法定人数（`w + r > n`）配合读修复、反熵同步与版本向量，才能兼顾容错与数据安全。"
+      ]
+    },
+    "cp7_range_hotspot": {
+      "chapter": 7,
+      "title": ["Book Briefing · Key-Range Sharding, Multitenancy & Hot-Key Salting", "原书精讲 · 键范围分片、多租户与热点加盐"],
+      "summary": [
+        "Sharding spreads data and query load across machines—but skewed keys can funnel 96% of traffic onto one overloaded shard while every other node sits idle.",
+        "分片旨在将海量数据与吞吐分散到多台机器——但如果分片键选择不当，96% 的流量可能全部砸向唯一一台热点分片，其余节点全部闲置。"
+      ],
+      "points": [
+        [
+          "Key-range sharding keeps keys sorted for fast range scans, yet sharding purely by timestamp sends every live write ('now') to the rightmost shard. Prefixing with tenant/sensor ID—`(tenant_id, timestamp)`—spreads writes while keeping per-tenant range scans intact.",
+          "键范围分片天然支持高效区间扫描，但纯时间戳键会让所有实时写入撞向最右侧分片；改为复合键 `(tenant_id, timestamp)` 既打散写入又保留租户内时间范围查询。"
+        ],
+        [
+          "Even hash sharding cannot split a single mega-celebrity key because deterministic hashes always map the same key to the same shard.",
+          "哪怕改用哈希分片也拆不开单个超级大户热点键——因为同一键的确定性哈希值永远落进同一分片。"
+        ],
+        [
+          "Relieve extreme single-key hotspots by appending a small random salt (e.g., `00–99`) to known hot keys only—splitting writes across 100 keys distributed over shards, and merging those keys on read.",
+          "化解极端单键热点可只对已知热点键追加两位随机盐（如 `00–99`），将写入拆散为 100 个键分布到不同分片，读热点租户时再合并。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Use compound `(tenant_id, timestamp)` keys for multi-tenant range scans, and selectively salt only true celebrity hot keys.",
+        "核心法则：多租户时间范围查询用 `(tenant_id, timestamp)` 复合键，极端大户单键再辅以选择性加盐。"
+      ]
+    },
+    "cp7_mod_n": {
+      "chapter": 7,
+      "title": ["Book Briefing · Hash Sharding & Safe Cluster Rebalancing", "原书精讲 · 哈希分片与集群安全再平衡"],
+      "summary": [
+        "When you add or remove nodes, shards must rebalance without copying the entire database across the network—and without mistaking a briefly overloaded node for a dead one.",
+        "集群增删节点时必须平稳迁移分片，既要避免全网大挪移压垮带宽，又要防范全自动误判引发级联雪崩。"
+      ],
+      "points": [
+        [
+          "Never assign keys via `hash(key) mod N` (where `N` is node count): changing `N` from 10 to 11 remaps ~91% of all keys and triggers a massive network copy storm!",
+          "绝不能直接用 `hash(key) mod N` 分配分片：节点数从 10 变 11 会导致约 91% 的键归属重排，瞬间触发全网数据搬迁风暴！"
+        ],
+        [
+          "Create many more fixed shards than nodes (e.g., 1,000 shards on 10 nodes), or use dynamic splitting / consistent hashing—so adding an 11th node moves only ~1/11 (~9%) of data.",
+          "采用远多于节点数的固定分片（如 1,000 片）、动态分裂或一致性哈希，扩容第 11 台节点时只需迁移约 1/11（9%）的数据。"
+        ],
+        [
+          "Fully unattended automatic rebalancing is risky: a temporarily overloaded slow node looks dead, triggering heavy shard transfers that overload remaining nodes. Semi-automatic (human-approved) moves prevent cascades.",
+          "全自动无人值守再平衡极易把短暂过载慢节点误判为宕机，触发重型数据迁移反过来压垮存活节点；半自动人工确认方案更稳妥。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Decouple shard count from node count (never `mod N`), and keep a human operator in the loop before moving terabytes.",
+        "核心法则：让分片数与节点数解耦（绝不用 `mod N`），大规模数据搬迁前保留运维人工确认。"
+      ]
+    },
+    "cp7_routing_tiers": {
+      "chapter": 7,
+      "title": ["Book Briefing · Request Routing & Metadata Coordination", "原书精讲 · 分片请求路由与元数据协调"],
+      "summary": [
+        "Once shards move dynamically during rebalancing, how does a client know which node currently owns key `K` without broadcasting to all 16 shards or using stale IP lists?",
+        "分片在线动态迁移期间，客户端怎样才能精准找到负责键 `K` 的当前节点，既不踩过期静态 IP 也不浪费全集群广播？"
+      ],
+      "points": [
+        [
+          "Three standard routing patterns (Fig. 7-7): contact any node (which forwards), route through a shard-aware routing tier (2 network hops), or let shard-aware clients connect directly (1 network hop)—all contacting just 1 owning shard.",
+          "三种经典路由模式（图 7-7）：连任意节点转发、经过分片感知独立路由层（2 跳网络），或分片感知客户端直连（1 跳网络）——均只需接触 1 个目标分片。"
+        ],
+        [
+          "Hardcoded host lists misroute traffic the instant a shard moves, while broadcasting primary-key lookups multiplies read load by every shard in the cluster.",
+          "静态 IP 列表在分片迁移瞬间就会大面积错路由；全分片广播主键查询则会把读负载放大整集群倍数。"
+        ],
+        [
+          "Routing tiers and shard-aware clients stay up to date automatically by subscribing to watches/notifications from a coordination service (ZooKeeper, etcd) or gossip metadata propagation.",
+          "路由层与感知客户端通过订阅 ZooKeeper / etcd 协调服务的变更通知（或节点间 Gossip 协议），在迁移发生时自动刷新分片表。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Back your routing tier or shard-aware clients with live ZooKeeper/etcd watches so rebalances cause zero misroutes.",
+        "核心法则：用 ZooKeeper/etcd 实时变更订阅武装路由层或感知客户端，实现在线迁移零错路由。"
+      ]
+    },
+    "cp7_local_scatter": {
+      "chapter": 7,
+      "title": ["Book Briefing · Sharding Secondary Indexes: Local vs. Global", "原书精讲 · 分片二级索引：本地索引与全局索引权衡"],
+      "summary": [
+        "Primary keys map directly to one shard, but secondary attributes (like `tea_origin='Fujian'`) appear across every shard. You must choose between fast writes (local index) or fast index lookups (global index).",
+        "主键可直接定位单个分片，但辅助属性（如 `tea_origin='Fujian'`）遍布全集群。二级索引必须在「写入快（本地索引）」与「索引查找快（全局索引）」之间权衡。"
+      ],
+      "points": [
+        [
+          "Local (document-partitioned) index: Each shard indexes only its own documents—so writes touch 1 shard fast, but secondary reads must scatter/gather across ALL shards and suffer tail latency amplification.",
+          "本地（按文档分片）二级索引：每个分片只索引本片文档，写入仅改 1 片极快，但读取必须全分片扇出聚合，极易放大尾延迟。"
+        ],
+        [
+          "Global (term-partitioned) index: Index terms themselves are sharded—so a single-condition lookup hits just 1 index shard for its postings list (before fetching full rows from their primary shards).",
+          "全局（按词项分片）二级索引：索引词项独立分片，单条件查倒排表只需命中 1 个索引分片（随后再按 ID 回主分片取完整记录）。"
+        ],
+        [
+          "Writing one document touches terms on multiple index shards: systems like CockroachDB/TiDB/YugabyteDB update global indexes via distributed transactions, while DynamoDB updates GSIs asynchronously for fast writes at the cost of slight staleness.",
+          "写一条文档可能改写多个索引分片：CockroachDB/TiDB/YugabyteDB 用分布式事务同步更新，而 DynamoDB 选择异步更新以换取高速写入与轻微旧读延迟。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Use local indexes when writes dominate or queries already filter by shard key; use global indexes (async like DynamoDB when slight lag is fine) for high-QPS cross-shard secondary lookups.",
+        "核心法则：写多或查询带分片键时用本地索引；高频跨片辅助查询用全局索引（允许轻微延迟时选异步更新保写速）。"
+      ]
+    },
+    "cp8_acid_atomicity": {
+      "chapter": 8,
+      "title": ["Book Briefing · ACID Meaning, Read Committed & MVCC Snapshot Isolation", "原书精讲 · ACID 真义、读已提交与 MVCC 快照隔离"],
+      "summary": [
+        "Transactions simplify application error handling and concurrency. Understanding what Atomicity vs. Isolation really mean—and how MVCC snapshots work—prevents subtle corruption during live backups and transfers.",
+        "事务大幅简化了出错恢复与并发控制。分清原子性与隔离性的真实含义、看懂 MVCC 多版本快照原理，才能在转账与在线备份并发时守住账目一致。"
+      ],
+      "points": [
+        [
+          "ACID Atomicity is NOT about concurrency—it means abortability (if a multi-write transaction fails partway, partial changes roll back safely). Concurrency control is Isolation (I).",
+          "ACID 的原子性（A）不是讲并发，而是指「可中止性」（多步写中途出错可全量回滚）；并发互不干扰才是隔离性（I）。"
+        ],
+        [
+          "Almost all engines prevent dirty writes via row write locks (even Read Uncommitted prevents dirty writes, though it allows dirty reads). Read Committed prevents dirty reads too, yet still suffers Read Skew during multi-row scans (Aaliyah's $100 transfer looks missing during backup).",
+          "几乎所有引擎（含读未提交）都靠行写锁防脏写，但读未提交会暴露脏读；读已提交虽消除了脏读，跨多行扫描仍会出现读偏斜（在线备份看到转账少 100 元）。"
+        ],
+        [
+          "MVCC Snapshot Isolation keeps multiple committed versions of each row so every transaction reads one consistent point-in-time snapshot—readers never block writers, and writers never block readers!",
+          "MVCC 快照隔离为每行保留多个已提交版本，让每笔事务看到一致的时间点快照——读不阻塞写，写也不阻塞读！"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Use MVCC Snapshot Isolation (plus safe client retry on aborts) to eliminate dirty reads and backup read skew without blocking writes.",
+        "核心法则：用 MVCC 快照隔离（配幂等中止重试）在不阻塞写入的前提下彻底消除脏读与读偏斜。"
+      ]
+    },
+    "cp8_lost_update_rc": {
+      "chapter": 8,
+      "title": ["Book Briefing · Preventing Lost Updates in Read-Modify-Write Cycles", "原书精讲 · 防止并发读-改-写中的丢失更新"],
+      "summary": [
+        "Whenever two transactions concurrently read a value, modify it in application code, and write it back (counters, balances, JSON/wiki docs), the second write blindly clobbers the first—under BOTH Read Committed and plain Snapshot Isolation!",
+        "只要两个事务并发执行「读出 → 应用计算 → 覆盖写回」（计数器、余额、JSON/维基编辑），无论读已提交还是普通快照隔离，后写者都会静默覆盖先写者的成果！"
+      ],
+      "points": [
+        [
+          "Atomic write operations (`UPDATE t SET n = n + 1`) execute the read-modify-write atomically inside the database engine, cleanly preventing lost updates on simple counters.",
+          "数据库原子更新（如 `UPDATE t SET n = n + 1`）在存储引擎内原语化完成读改写，完美解决简单计数器丢失更新。"
+        ],
+        [
+          "Explicit locking (`SELECT ... FOR UPDATE`) locks target rows during read so concurrent writers wait their turn—essential when application logic inspects rows before updating.",
+          "显式加锁（`SELECT ... FOR UPDATE`）在读取时锁住目标行让并发写者排队，适合需在应用层做复杂判断的场景。"
+        ],
+        [
+          "Automatic lost-update detection (PostgreSQL Repeatable Read, Oracle Serializable) or Compare-And-Set (`UPDATE ... WHERE content = old_content`) with retry protects multi-round complex JSON/document edits too.",
+          "自动丢失更新检测（PostgreSQL/Oracle 快照隔离支持）或带重试的条件写入 CAS（`WHERE val = old`），则能保护跨轮次的复杂 JSON/文档编辑。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never do unprotected read-modify-write—use atomic SQL ops for counters and `FOR UPDATE`, CAS, or automatic detection for complex edits.",
+        "核心法则：绝不做无保护的读-改-写——计数器用原子 SQL，复杂文档编辑用 `FOR UPDATE`、CAS 或自动丢失更新检测。"
+      ]
+    },
+    "cp8_write_skew_si": {
+      "chapter": 8,
+      "title": ["Book Briefing · Write Skew & Phantoms Across Multiple Rows", "原书精讲 · 跨行写偏斜与零行幻读"],
+      "summary": [
+        "Snapshot Isolation catches write-write conflicts on the SAME row—but what if Aaliyah and Bryce both check `COUNT(on_call) >= 2` and update DIFFERENT rows, leaving 0 pilots on call? That is Write Skew.",
+        "快照隔离能拦住同一行的写-写冲突——但如果 Aaliyah 和 Bryce 同时检查 `COUNT(on_call) >= 2` 后各自修改「不同行」导致值班归零呢？这就是更隐蔽的写偏斜。"
+      ],
+      "points": [
+        [
+          "Write skew happens when two transactions read the same overlapping premise, decide their action is safe, and then modify DIFFERENT objects—so neither triggers a same-row write-write conflict.",
+          "写偏斜的本质：两笔事务读了重叠的查询前提，随后分别修改了不同的行，绕过了单行写-写冲突检测，联手打破跨行业务不变量。"
+        ],
+        [
+          "When existing rows exist (like on-call pilots), `SELECT ... FOR UPDATE` locks those rows so the second transaction waits and re-checks the updated count.",
+          "当查询命中已有行（如在岗领航员）时，可用 `SELECT ... FOR UPDATE` 显式锁住这些行来串行化决策。"
+        ],
+        [
+          "Phantoms: If a booking check returns 0 existing rows, there is NOTHING for `FOR UPDATE` to lock! Stopping 0-row phantoms requires Serializable isolation (index-range locks / SSI) or materializing lockable time-slot rows upfront.",
+          "幻读（Phantoms）：若查空闲泊位返回 0 行，根本无行可锁！必须借助可串行化隔离（索引范围锁 / SSI）或预先具体化可锁定的时间槽行。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Plain Snapshot Isolation does NOT prevent write skew or phantoms—lock existing rows or step up to Serializable isolation / materialized slots.",
+        "核心法则：普通快照隔离防不住写偏斜与幻读——已有行可显式加锁，零行插入必须靠可串行化或具体化冲突行。"
+      ]
+    },
+    "cp8_2pl_blocking": {
+      "chapter": 8,
+      "title": ["Book Briefing · Serializability: Actual Serial, 2PL & Optimistic SSI", "原书精讲 · 可串行化三流派：实际串行、2PL 与乐观 SSI"],
+      "summary": [
+        "Serializable isolation is the gold standard preventing every race condition—including write skew and phantoms—and DDIA 2e compares its three classic implementations: single-threaded execution, pessimistic 2PL, and optimistic SSI.",
+        "可串行化是杜绝一切并发异常（含写偏斜与幻读）的终极隔离级别。原书对比了三大实现路线：单线程实际串行、悲观两阶段锁（2PL）与乐观可串行化快照隔离（SSI）。"
+      ],
+      "points": [
+        [
+          "Actual Serial Execution (Redis, VoltDB) removes locking overhead completely, but only works when the active dataset fits in RAM and transactions are tiny stored procedures with zero interactive network/disk I/O stalls.",
+          "实际串行执行零锁开销，但要求热数据集全进内存且事务为极短存储过程，任何交互式网络/磁盘等待都会阻塞全队。"
+        ],
+        [
+          "Two-Phase Locking (2PL) is pessimistic: readers block writers and writers block readers until commit (plus index-range locks for phantoms), creating unstable tail latencies and occasional deadlocks under mixed workloads.",
+          "两阶段锁（2PL）属悲观控制：读者阻塞写者、写者阻塞读者直到提交，在读写混合负载下尾延迟飙升且易发死锁。"
+        ],
+        [
+          "Serializable Snapshot Isolation (SSI) is optimistic: built on MVCC (readers never block writers), it tracks read premises with non-blocking SSI/index-range locks and aborts at commit if a potential conflict is detected (occasional false positives, so keep transactions short!). Note: SSI is serializable, not strictly serializable.",
+          "可串行化快照隔离（SSI）属乐观控制：基于 MVCC 读写互不阻塞，用非阻塞标记追踪读前提，提交时发现潜在冲突再中止重试（偶有误报，故应保持事务简短；注：SSI 为可串行化而非严格可串行化）。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: For mixed read-write serializability without 2PL lock queues, choose optimistic SSI and keep read-write transactions short.",
+        "核心法则：读写混合场景下既要可串行化又要无阻塞低延迟，优选乐观 SSI 并保持读写事务简短。"
+      ]
+    },
+    "cp8_2pc_indoubt": {
+      "chapter": 8,
+      "title": ["Book Briefing · Distributed Transactions: 2PC, XA & Idempotent Outbox", "原书精讲 · 分布式事务：2PC、XA 与发件箱幂等替代"],
+      "summary": [
+        "Updating two separate systems atomically (e.g., PostgreSQL + message broker) with Two-Phase Commit (2PC / XA) guarantees atomicity—but suffers a fatal blocking failure mode when the coordinator crashes.",
+        "用两阶段提交（2PC / XA）跨系统原子提交虽能防止半边写入和重复副作用，但一旦协调器在第 1 阶段后宕机，参与者就会陷入长期占锁的“悬决”阻塞。"
+      ],
+      "points": [
+        [
+          "In 2PC, Phase 1 asks all participants to prepare and vote 'yes' (promising they can commit); Phase 2 sends the coordinator's commit/abort decision. Once a participant votes 'yes', it CANNOT unilaterally commit or abort.",
+          "2PC 第 1 阶段让全体参与者准备并投“同意”（承诺必能提交），第 2 阶段由协调器下发决议；投出“同意”后参与者绝不可擅自提交或回滚。"
+        ],
+        [
+          "If the coordinator crashes after Phase 1, prepared participants stay 'in-doubt' holding row locks indefinitely until the coordinator recovers—stalling other transactions across the system.",
+          "若协调器在发出第 2 阶段决议前宕机，参与者会无限期处于“悬决（in-doubt）”状态死占行锁，拖垮全站正常业务。"
+        ],
+        [
+          "In practice, teams avoid heterogeneous XA by using single-DB local transactions: write business row + Outbox event in one local DB tx (DB→Broker), or store processed message IDs in the same DB tx before acking (Broker→DB), paired with idempotent consumers.",
+          "工程上更推荐用单库本地事务规避 XA：库→队列用「业务表 + Outbox 发件箱同事务」配幂等消费，队列→库则在消费端同事务记录已处理消息 ID 再确认。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Avoid cross-system XA 2PC bottlenecks—use local DB transactions (Outbox / processed-ID dedup) + idempotent consumers for resilient exactly-once effects.",
+        "核心法则：远离跨系统 XA 悬决锁陷阱——用本地事务发件箱/去重表配合幂等消费实现高可用恰好一次。"
+      ]
+    },
+    "cp9_tcp_ack": {
+      "chapter": 9,
+      "title": ["Book Briefing · Unreliable Networks, TCP Limits & Adaptive Timeouts", "原书精讲 · 不可靠网络、TCP 局限与自适应超时"],
+      "summary": [
+        "In shared-nothing distributed systems, nodes only communicate over asynchronous packet networks that drop, delay, and reorder packets unpredictably—and a missing reply never tells you whether the request failed, succeeded, or is just delayed.",
+        "无共享分布式系统完全依赖异步分组网络通信，随时面临丢包、排队延迟与乱序——没收到回复时，你根本无法分辨是请求丢了、对方挂了还是响应在路上。"
+      ],
+      "points": [
+        [
+          "A TCP ACK only confirms the remote OS kernel received bytes in its socket buffer—it does NOT prove the application processed the request or fsynced to disk! Only an explicit application-level acknowledgment confirms completion.",
+          "TCP ACK 只代表对方操作系统内核收到了字节，绝不代表应用程序已处理完毕或落盘！唯有应用层显式确认才算数。"
+        ],
+        [
+          "Packet-switched networks (Ethernet/IP) achieve far higher utilization for bursty traffic than static reserved circuits (ISDN), at the cost of variable queuing delays under noisy neighbors.",
+          "分组交换网络通过动态共享带宽大幅提升突发流量利用率（胜过静态预留电路 ISDN），代价是吵闹邻居会造成剧烈排队延迟波动。"
+        ],
+        [
+          "Static short timeouts trigger false-positive failovers during load spikes; adaptive detectors (like Phi Accrual) measure observed RTT distributions and pair with idempotent app-level retries.",
+          "僵硬的固定短超时在队列抖动时会频发误杀切主；自适应故障检测（如 Phi Accrual）结合实际 RTT 分布与幂等应用重试更稳健。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never equate TCP ACK with app completion—use adaptive timeouts and end-to-end application-level idempotent acknowledgments.",
+        "核心法则：别把 TCP ACK 当应用成功——结合自适应超时与应用层幂等确认应对网络不确定性。"
+      ]
+    },
+    "cp9_monotonic_vs_tod": {
+      "chapter": 9,
+      "title": ["Book Briefing · Unreliable Clocks, Uncertainty Bounds & Process Pauses", "原书精讲 · 不可靠时钟、置信区间与进程停顿"],
+      "summary": [
+        "Machines carry two very different clocks—and NTP wall clocks jump backward and forward without warning. Meanwhile, GC pauses, VM live migrations, and disk I/O freezes can stop a healthy thread for seconds or minutes.",
+        "每台机器都有两种截然不同的时钟——NTP 墙上时钟随时可能前后跳变；与此同时，GC 停顿、虚拟机热迁移或磁盘阻塞都可能让健康线程瞬间冻结数秒甚至数分钟。"
+      ],
+      "points": [
+        [
+          "Use monotonic clocks (`CLOCK_MONOTONIC`) for measuring elapsed durations/timeouts (they never jump backward), NOT time-of-day wall clocks synced via NTP.",
+          "测耗时与超时必须用单调时钟（绝不回跳），绝不能用会被 NTP 随时拨慢或拨快的墙上时钟。"
+        ],
+        [
+          "Even a tiny <3 ms NTP skew across nodes breaks wall-clock Last-Write-Wins (Fig. 9-3), silently dropping the causally newer write! Spanner's TrueTime / AWS ClockBound expose clock uncertainty intervals `[earliest, latest]` and wait out uncertainty before committing.",
+          "哪怕节点间仅有不到 3 毫秒的 NTP 偏移，墙上时钟 LWW 也会静默丢弃因果更新的写入（图 9-3）；TrueTime / ClockBound 则显式暴露误差区间并在提交前等待跨越不确定期。"
+        ],
+        [
+          "A node cannot trust its own lease timer after a stop-the-world GC pause—reduce pauses with low-pause GCs and drain traffic before planned maintenance/GC.",
+          "经历 STW GC 停顿后节点手里的租约可能早已过期——需采用低停顿 GC 并在计划维护/GC 前主动摘流。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Measure durations with monotonic clocks, respect wall-clock uncertainty intervals, and never assume a thread can't freeze mid-line.",
+        "核心法则：测时长用单调时钟，跨节点排序敬畏时钟误差区间，并永远假设任意代码行都可能突然停顿。"
+      ]
+    },
+    "cp9_fencing_token": {
+      "chapter": 9,
+      "title": ["Book Briefing · Knowledge, Truth, Quorums & Fencing Tokens (Figs. 9-4–9-7)", "原书精讲 · 真相与多数派、租约与围栏令牌（图 9-4 至 9-7）"],
+      "summary": [
+        "In a distributed system, a single node cannot trust its own judgment—truth is defined by a majority quorum. Even if you kill a paused zombie node (STONITH), packets it sent 60 seconds earlier can still arrive and corrupt storage!",
+        "在分布式系统里，单个节点的自我认知不可靠，真相由多数派定义。哪怕物理断电杀死停顿僵尸节点（STONITH），它 60 秒前发出的滞留旧包仍可能抵达并破坏数据！"
+      ],
+      "points": [
+        [
+          "A paused client holding an expired lock wakes up unaware that another client already took the lock (Fig. 9-4)—if the storage server doesn't validate who is current, both overwrite the file!",
+          "停顿醒来的旧客户端浑然不知租约已过期易主（图 9-4）——若存储层不校验身份，旧客户端就会覆盖新主写入的数据！"
+        ],
+        [
+          "Fencing tokens (Fig. 9-5): The lock service hands out a strictly monotonically increasing token (`33`, `34`, ...), and the storage server rejects any write carrying a token lower than the highest token already seen.",
+          "围栏令牌（图 9-5）：锁服务每次发锁递增令牌号（`33`、`34`……），存储层直接拒绝令牌号小于已见最大值的过期请求。"
+        ],
+        [
+          "Even STONITH cannot stop in-flight delayed network packets (Fig. 9-7); server-enforced fencing tokens (or embedding high-order epoch bits across multi-replica timestamps) stop both paused zombies AND delayed packets.",
+          "即便断电击杀旧节点也拦不住网络中滞留的旧包（图 9-7）；由存储层强制校验的围栏令牌才能同时封死僵尸节点与滞留旧包。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never rely solely on client-checked leases or STONITH—enforce monotonically increasing fencing tokens at the storage layer.",
+        "核心法则：别只靠客户端自检租约或断电隔离——在存储层强制校验单调递增围栏令牌。"
+      ]
+    },
+    "cp9_safety_liveness": {
+      "chapter": 9,
+      "title": ["Book Briefing · System Models, Safety vs. Liveness & Byzantine Faults", "原书精讲 · 系统模型、安全性/活性与拜占庭故障"],
+      "summary": [
+        "Algorithm designers formalize assumptions using timing models (synchronous, partially synchronous, asynchronous) and node fault models (crash-stop, crash-recovery, Byzantine)—and separate what must NEVER go wrong (Safety) from what must EVENTUALLY happen (Liveness).",
+        "分布式算法依靠明确的时间模型（同步、部分同步、异步）与故障模型（崩溃停止、崩溃恢复、拜占庭）来推理正确性，并严格区分「安全性」与「活性」。"
+      ],
+      "points": [
+        [
+          "Safety = 'nothing bad happens' (must hold ALWAYS, even during network outages); Liveness = 'something good eventually happens' (may pause during partitions, then resume once links heal).",
+          "安全性 = 「坏事绝不发生」（任何故障下都必须永远成立）；活性 = 「好事终会发生」（分区时可暂停，网络恢复后继续推进）。"
+        ],
+        [
+          "Full Byzantine Fault Tolerance (BFT) needs >2/3 honest nodes and high overhead, yet STILL cannot stop identical software bugs deployed on every node! Inside a trusted datacenter, use partial synchrony + crash-recovery + lightweight guards against weak lies (TLS, app checksums, multi-NTP).",
+          "全量拜占庭容错（BFT）需要超 2/3 诚实节点且开销高昂，却依然防不住全集群共有的软件 Bug！内部可信数据中心通常采用部分同步 + 崩溃恢复 + 轻量防弱谎言（TLS、校验和、多 NTP 源）。"
+        ],
+        [
+          "Watch out for gray failures / 'limping' slow nodes (e.g., a degraded 1 Kb/s NIC) that stay technically alive yet drag tail latency—monitor peer-observed health and fence limping nodes.",
+          "警惕灰故障与「跛行」慢节点（如网卡降速至 1 Kb/s）：它没彻底宕机却严重拖垮尾延迟，需靠对等健康观测及时隔离。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never sacrifice safety for liveness; inside datacenters, pair crash-recovery partial synchrony with checksums/TLS and limping-node detection.",
+        "核心法则：宁可暂失活性也绝不破坏安全性；数据中心内选崩溃恢复部分同步 + 校验和/TLS + 跛行节点检测。"
+      ]
+    },
+    "cp9_model_vs_dst": {
+      "chapter": 9,
+      "title": ["Book Briefing · Formal Verification (TLA+) & Deterministic Simulation Testing (DST)", "原书精讲 · 形式化验证与确定性模拟测试（DST）"],
+      "summary": [
+        "New in DDIA 2e Chapter 9: Unit tests rarely catch rare interleavings of network partitions, disk stalls, and crashes. Combining formal protocol specs (TLA+) with Deterministic Simulation Testing (DST) finds subtle distributed bugs before production ever sees them.",
+        "DDIA 第二版第 9 章重磅新增：普通单元测试极难触及分区、丢包与崩溃交织的极端竞态。将 TLA+ 形式化规约与确定性模拟测试（DST）结合，能在上线前系统性挖出深层分布式 Bug。"
+      ],
+      "points": [
+        [
+          "Formal methods (TLA+, Alloy) exhaustively check protocol design invariants at a mathematical level—catching subtle design flaws, though they don't execute your actual production code.",
+          "形式化方法（TLA+、Alloy）在设计层穷举检查协议不变量，擅长捕捉协议逻辑漏洞，但不直接运行真实生产代码。"
+        ],
+        [
+          "Deterministic Simulation Testing (FoundationDB Flow, TigerBeetle, Antithesis) runs real production code inside a simulated single-threaded event loop with fake clock, network, and disk—injecting thousands of faults faster than real time and reproducing any crash 100% from one random seed!",
+          "确定性模拟测试（FoundationDB、TigerBeetle、Antithesis）在模拟时钟/网络/磁盘的事件循环里超实时运行真实生产代码并密集注入故障，任何崩溃都能靠一个随机种子 100% 复现！"
+        ],
+        [
+          "Hidden non-determinism (hash-map iteration order, unseeded RNG, real OS threads/timers, OOM) breaks DST reproducibility and must be strictly audited and virtualized.",
+          "哈希表随机迭代序、真实系统时钟、多线程调度与 OOM 等隐性不确定源会破坏 DST 可复现性，必须严格审计并虚拟化。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Verify protocol designs with formal specs and hammer real implementation code with seeded Deterministic Simulation Testing.",
+        "核心法则：用形式化规约验证协议设计，用单种子确定性模拟测试（DST）高强度拷打真实实现代码。"
+      ]
+    },
+    "cp10_lin_vs_ser": {
+      "chapter": 10,
+      "title": ["Book Briefing · Linearizability, Cross-Channel Races & CAP Cost", "原书精讲 · 线性一致性、跨信道竞态与 CAP 真实代价"],
+      "summary": [
+        "Linearizability (strong consistency) gives the illusion that there is only ONE copy of a single object, so once a write completes, every subsequent read sees it—crucial for locks, unique usernames, and cross-channel queues.",
+        "线性一致性营造出“全系统仿佛只有一份单副本”的强一致幻觉：一旦写入完成，之后任何读取必能看见最新值——这是分布式锁、唯一约束与跨信道通知的基石。"
+      ],
+      "points": [
+        [
+          "Serializability vs. Linearizability (sidebar): Serializability isolates multi-object transactions in SOME serial order (stale snapshots allowed); Linearizability guarantees real-time recency on ONE object (does not prevent write skew). Combining both yields Strict Serializability.",
+          "可串行化管多对象事务隔离（允许读旧快照）；线性一致性管单对象实时新鲜度（本身不防跨行写偏斜）；二者叠加才是严格可串行化。"
+        ],
+        [
+          "Cross-channel race (Fig. 10-5): Writing a video to storage and immediately notifying a transcoder via a message queue fails if the transcoder reads from a lagging async replica—and even Dynamo quorums (`w + r > n`) are NOT automatically linearizable (Fig. 10-6)!",
+          "跨信道竞态（图 10-5）：写完文件立刻发队列通知转码器时，异步从副本会让转码器扑空；且 Dynamo 法定人数（`w+r>n`）在网络抖动下也并非自动线性化（图 10-6）！"
+        ],
+        [
+          "Per CAP and Attiya-Welch, linearizability costs availability during network partitions AND forces network round-trip latency even without partitions (including a quorum leader check on linearizable reads like etcd v3).",
+          "根据 CAP 与 Attiya-Welch 定理，线性一致性不仅在分区时牺牲可用性，平时也必须付出跨网往返延迟代价（连线性化读也要经 Quorum 校验主节点身份）。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Pay the latency cost of consensus-backed linearizability where recency is mandatory (locks, uniqueness, cross-channel cues)—and verify leadership on linearizable reads.",
+        "核心法则：在锁、唯一性与跨信道协调等刚需场景选用共识支撑的线性化存储，且线性化读需确认主节点身份。"
+      ]
+    },
+    "cp10_lamport_vs_vector": {
+      "chapter": 10,
+      "title": ["Book Briefing · ID Generators, Logical Clocks (Lamport / HLC) & Linearizable IDs", "原书精讲 · ID 生成器、逻辑时钟与线性化发号"],
+      "summary": [
+        "Logical clocks order causal events without trusting broken NTP wall clocks—yet compact Lamport/HLC timestamps still cannot detect concurrency (unlike vector clocks) or guarantee linearizable order across unlinked shards.",
+        "逻辑时钟无需信任不准的 NTP 墙上时钟即可捕捉因果顺序——但紧凑的 Lamport/HLC 既无法分辨并发（需向量时钟），也无法在未通信的分片间自动满足线性化序。"
+      ],
+      "points": [
+        [
+          "Lamport timestamps and Hybrid Logical Clocks (HLC) capture causal order in a few bytes, but order concurrent events arbitrarily; Vector Clocks track a counter per node so incomparable vectors reveal true concurrency.",
+          "Lamport 与 HLC 用极少字节维护因果全序但会任意排列并发事件；唯有向量时钟能明确分辨两次写入究竟是因果先后还是真正并发。"
+        ],
+        [
+          "Cross-device MVCC leak (Fig. 10-10): Setting an account Private on a laptop (Accounts shard) then uploading a photo on a phone (Photos shard) can still leak under unlinked HLCs! Linearizable IDs require a replicated batch-persisted Timestamp Oracle (TiKV/Percolator) or TrueTime uncertainty wait.",
+          "跨设备隐私泄露（图 10-10）：笔记本在账号分片设为私密、手机在照片分片传照片时，两个未通信分片的独立 HLC 仍可能乱序泄露——需复制持久化发号的时间戳预言机或 TrueTime 置信区间等待。"
+        ],
+        [
+          "Even a linearizable ID generator cannot implement fault-tolerant locks or uniqueness alone: knowing you hold ID 42 doesn't tell you whether an unreachable node holds ID 41 without consensus.",
+          "即便拥有线性化 ID 生成器也无法单独实现容错锁或唯一约束：不知道失联节点是否拿了更小 ID，必须依靠多数派共识。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Use replicated batch-persisted Timestamp Oracles or TrueTime waits for cross-shard linearizable MVCC snapshots, and consensus for uniqueness.",
+        "核心法则：跨分片线性化快照靠持久化复制的时间戳预言机或 TrueTime 等待，唯一性约束必须走共识。"
+      ]
+    },
+    "cp10_flp_practice": {
+      "chapter": 10,
+      "title": ["Book Briefing · The Many Faces of Consensus & FLP Impossibility", "原书精讲 · 共识的多面等价性与 FLP 不可能性"],
+      "summary": [
+        "Single-value consensus, linearizable Compare-And-Set (CAS), Total Order Broadcast (shared log), and fault-tolerant atomic commit are mathematically equivalent (consensus number ∞)—and practical algorithms bypass FLP using timeouts or randomness.",
+        "单值共识、线性化 CAS、全序广播（共享日志）与容错原子提交在数学上完全等价（共识数 ∞）；工程算法则借由超时或随机数巧妙绕开了 FLP 不可能性。"
+      ],
+      "points": [
+        [
+          "Consensus requires 4 properties: Agreement, Integrity, Validity (Safety—easy with a single dictator), plus Termination (Liveness—must still decide if a minority of nodes crash).",
+          "共识须满足四大性质：一致、完整、有效（三大安全性，单点独裁者也能轻松满足）外加终止性（活性：少数节点永久宕机仍能决断）。"
+        ],
+        [
+          "Atomic `fetch-and-add` has consensus number only 2: with 3+ nodes, if the winner reading `0` crashes before announcing its value, the remaining nodes know they lost (`1`, `2`) yet hang forever unable to tell WHICH node won!",
+          "原子 `fetch-and-add` 共识数仅为 2：3 节点及以上时，拿到 `0` 的胜者若在广播前崩溃，其余节点虽知落选却永远无法得知谁赢了！"
+        ],
+        [
+          "FLP proves no deterministic algorithm can always terminate in a purely asynchronous model with no clocks—so Raft, Paxos, and Zab use timeout-based partial synchrony (and randomized election backoff) with strict majority quorums (> n/2).",
+          "FLP 仅限制无任何时钟的纯异步确定性算法——Raft、Paxos 与 Zab 通过部分同步超时（配随机退避）与重叠多数派 Quorum 在实践中稳健求解。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Build state-machine replication, locks, and atomic commit on top of a majority-quorum Shared Log / Total Order Broadcast (consensus number ∞).",
+        "核心法则：以严格多数派共享日志（全序广播，共识数 ∞）为统一底座，支撑状态机复制、选主与容错原子提交。"
+      ]
+    },
+    "cp10_consensus_vs_2pc": {
+      "chapter": 10,
+      "title": ["Book Briefing · Consensus in Practice: Raft, Paxos, Unclean Election & Pre-Vote", "原书精讲 · 共识工程实践：Raft/Paxos、不洁选举与 Pre-Vote"],
+      "summary": [
+        "Unlike blocking 2PC (which needs unanimous approval from every participant), Raft, Multi-Paxos, VR, and Zab achieve fault-tolerant consensus via two rounds of overlapping majority quorums—yet real networks still hide subtle election traps.",
+        "不同于需要全体同意且协调器单点阻塞的 2PC，Raft、Multi-Paxos、VR 与 Zab 借由两轮重叠多数派投票实现自动容错——但真实抖动网络仍暗藏选主风暴与旧主脏读陷阱。"
+      ],
+      "points": [
+        [
+          "Overlapping majority quorums guarantee every new leader election intersects at least one node that voted for the previous committed entries—preventing 2PC's unanimous-vote bottleneck.",
+          "重叠多数派保证每次新选主投票至少包含一名见过已确认日志的节点，彻底摆脱 2PC 全员同意与单点阻塞。"
+        ],
+        [
+          "Strict consensus never allows 'unclean leader election' (which lets a stale replica overwrite committed entries): Raft requires candidates to hold an up-to-date log, while Paxos lets any node win and catch up its log before appending.",
+          "严格共识禁止不洁选举（落后副本上位会覆盖已提交日志）：Raft 要求候选人日志必须最新，Paxos 则要求新主先补齐已提交日志再追加新条目。"
+        ],
+        [
+          "In vanilla Raft, a single follower with a flaky link repeatedly increments term numbers and forces healthy leaders to resign—solved by Raft's Pre-Vote extension, plus quorum read checks (e.g., ReadIndex) so deposed leaders never serve stale reads.",
+          "原始 Raft 中单个抖动从节点会反复推高任期逼退健康主节点——通过 Pre-Vote 预投票即可消除风暴，再配读 Quorum 校验（如 ReadIndex）杜绝旧主过时读。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Never enable unclean election where data loss is unacceptable; always enable Raft Pre-Vote and quorum-verified linearizable reads.",
+        "核心法则：严禁在不可丢数据场景开启不洁选举；生产环境务必开启 Pre-Vote 与线性化 Quorum 读校验。"
+      ]
+    },
+    "cp10_zk_workload": {
+      "chapter": 10,
+      "title": ["Book Briefing · Coordination Services (ZooKeeper / etcd) & Service Discovery", "原书精讲 · 协调服务（ZooKeeper / etcd）边界与服务发现"],
+      "summary": [
+        "You rarely implement Raft or Paxos from scratch—you outsource small, slow-changing cluster metadata to a fixed 3- or 5-node coordination service like ZooKeeper or etcd, while keeping high-volume app data and partition-tolerant discovery out of its hot path.",
+        "工程中极少手写共识算法，而是把小体量、低频变更的集群元数据外包给 3 或 5 节点 ZooKeeper / etcd，同时切忌把高频业务写或强阻塞服务发现塞进共识热路径。"
+      ],
+      "points": [
+        [
+          "Ideal ZooKeeper / etcd metadata: leader leases via ephemeral nodes (auto-deleted on session expiry), shard ownership tables, monotonic fencing tokens (`zxid` / revision), and reactive change watches.",
+          "最适合 ZooKeeper / etcd 的元数据：基于临时节点的领导者租约、分片归属表、单调围栏令牌（`zxid`/revision）及变更监听通知。"
+        ],
+        [
+          "Never push tens of thousands of high-throughput application transactions per second through ZooKeeper/etcd: consensus replicates every write to an in-memory cluster that cannot scale writes horizontally.",
+          "绝不能把每秒数万次的高吞吐业务订单写入直接塞进 ZooKeeper/etcd：共识每写必投票且数据常驻内存，无法靠加节点扩写吞吐。"
+        ],
+        [
+          "Service discovery (IP lookups) prizes availability and low latency over strict linearizability—cache endpoints with TTL (retrying on failure) or read from non-voting ZooKeeper observers that scale reads and survive partitions.",
+          "服务发现更看重高可用与低延迟而非线性一致性——客户端应做 TTL 缓存，或读取不参与投票的 ZooKeeper Observer 节点以扩展读吞吐并在分区期保持可用。"
+        ]
+      ],
+      "takeaway": [
+        "Rule of thumb: Keep 3–5 node coordination services strictly for slow-changing control-plane metadata, and use TTL caches or observers for service discovery.",
+        "核心法则：3–5 节点协调服务专管低频控制面元数据，服务发现走 TTL 缓存或非投票 Observer。"
+      ]
+    }
+  }
+}

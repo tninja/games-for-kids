@@ -341,6 +341,12 @@ import {
 } from "./review";
 import { buildMarkdownReport, renderDashboardHtml } from "./dashboard";
 import {
+  markLessonRead,
+  renderChapterPrimerHtml,
+  renderMissionLessonHtml,
+  resetReadLessons,
+} from "./lessons";
+import {
   answerExamQuestion,
   renderExamHtml,
   resetExamState,
@@ -451,9 +457,10 @@ function activePlayableIsland(): PlayableIsland {
 function stats(island: PlayableIsland) {
   const s = chapterLearningStats(world, island);
   const statusText = s.finished ? t("statusCleared") : s.pillarsDone > 0 ? t("statusLearning") : t("statusReady");
+  const primer = view === "map" ? renderChapterPrimerHtml(island, isZh()) : "";
   return `<div class="stats"><span>${t("mastered")}<b>${s.mastered}/${s.totalTopics}</b></span>
     <span>${t("pillars")}<b>${s.pillarsDone}/${s.pillarsTotal}</b></span>
-    <span>${t("chapterStatus")}<b>${statusText}</b></span></div>`;
+    <span>${t("chapterStatus")}<b>${statusText}</b></span></div>${primer}`;
 }
 
 function renderQuickJump() {
@@ -1772,7 +1779,9 @@ function renderCheckpointGroup(
 ) {
   const c = ch1Data.common;
   const solvedCount = ids.filter((id) => world.ch1Checkpoints.includes(id)).length;
-  const firstPending = highlightNext ? ids.find((id) => !world.ch1Checkpoints.includes(id)) : undefined;
+  const lessonBlock = ids.length ? renderMissionLessonHtml(ids[0], solvedCount, highlightNext, isZh()) : { html: "", waitingForRead: false };
+  const firstPending =
+    !lessonBlock.waitingForRead && highlightNext ? ids.find((id) => !world.ch1Checkpoints.includes(id)) : undefined;
   const items = ids
     .map((id) => {
       const cp =
@@ -1823,7 +1832,7 @@ function renderCheckpointGroup(
       </div>`;
     })
     .join("");
-  return `<div class="checkpoints">
+  return `${lessonBlock.html}<div class="checkpoints">
     <div class="cp-head"><strong>${html(heading)}</strong><span class="chip ${
       solvedCount === ids.length ? "done" : ""
     }">${solvedCount} / ${ids.length} · ${html(subtitle)}</span></div>
@@ -2991,6 +3000,7 @@ function replaceVoyage(next: typeof world) {
   syncCh14FromWorld(world);
   resetReviewState(world);
   resetExamState();
+  resetReadLessons();
   reset();
   persist();
   openView("map");
@@ -3381,6 +3391,12 @@ document.addEventListener("click", (event) => {
       void (target as HTMLElement).offsetWidth;
       target.classList.add("flash-pulse");
     }
+    return;
+  }
+  if (key.startsWith("lessonRead-")) {
+    markLessonRead(key.slice(11));
+    render();
+    document.querySelector(".checkpoints")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     return;
   }
   if (key.startsWith("cp-")) {

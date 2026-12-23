@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -321,6 +321,12 @@ const {
   simulateDistributedTx,
   simulateConsensusFaces,
   simulateDataflowShuffle,
+  chapterPrimers,
+  missionLessons,
+  lessonsForChapter,
+  renderMissionLessonHtml,
+  markLessonRead,
+  resetReadLessons,
 } = engine;
 const byPosition = { ...initial, policy: "position" };
 
@@ -1818,4 +1824,29 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
   assert.equal(addExamMistakesToNotebook(w, grade.missedIds), 4);
   assert.equal(addExamMistakesToNotebook(w, grade.missedIds), 0);
   assert.equal(w.missedCheckpoints.length, 4);
+
+  // Learn-first book briefings cover ALL 14 chapters and ALL 65 missions with full bilingual content
+  assert.equal(Object.keys(chapterPrimers).length, 14);
+  assert.equal(Object.keys(missionLessons).length, 65);
+  for (let ch = 1; ch <= 14; ch++) {
+    const overview = chapterPrimers[ch];
+    assert.ok(overview && overview.length === 2 && overview[0].trim() && overview[1].trim(), "Missing primer ch" + ch);
+    assert.ok(lessonsForChapter(ch).length >= 3, "Expected >=3 lessons for ch" + ch);
+  }
+  for (const [k, l] of Object.entries(missionLessons)) {
+    assert.ok(k in engine.allCheckpointAnswers, "Lesson key must be valid first checkpoint: " + k);
+    assert.ok(l.title[0].trim() && l.title[1].trim());
+    assert.ok(l.summary[0].trim() && l.summary[1].trim());
+    assert.equal(l.points.length, 3);
+    l.points.forEach((pt) => assert.ok(pt[0].trim() && pt[1].trim()));
+    assert.ok(l.takeaway[0].trim() && l.takeaway[1].trim());
+  }
+  resetReadLessons();
+  const unread = renderMissionLessonHtml("cp_backend", 0, true, true);
+  assert.equal(unread.waitingForRead, true);
+  assert.ok(unread.html.includes("lessonRead-cp_backend"));
+  markLessonRead("cp_backend");
+  const read = renderMissionLessonHtml("cp_backend", 0, true, true);
+  assert.equal(read.waitingForRead, false);
+  assert.ok(read.html.includes("lesson-folded"));
 });
