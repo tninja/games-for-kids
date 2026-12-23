@@ -196,9 +196,9 @@
   "bgmOff":["♪ Mute", "♪ 静音"],
   "sfxOn":["SFX", "音效"],
   "sfxOff":["SFX Off", "关音效"],
-  "bgmSeaTitle":["Uncharted Waters BGM · Open Sea (Trade Winds) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 航海篇《航路之风》— 点击切换音量：标准 / 轻柔 / 静音"],
-  "bgmHarborTitle":["Uncharted Waters BGM · Harbor & Study (Sunlit Quay) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 港口篇《阳光港湾》— 点击切换音量：标准 / 轻柔 / 静音"],
-  "bgmStormTitle":["Uncharted Waters BGM · Storm Strait Ch.8–10 (Strait of Tempests) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 风暴篇《风暴海峡》（第 8–10 章）— 点击切换音量：标准 / 轻柔 / 静音"],
-  "bgmEndlessTitle":["Uncharted Waters BGM · Endless Sea Ch.11–14 (Horizon of the Endless Sea) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 终章篇《无尽海平线》（第 11–14 章）— 点击切换音量：标准 / 轻柔 / 静音"],
+  "bgmSeaTitle":["Uncharted Waters BGM · Open Sea (Trade Winds of Lisbon · 6/8) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 航海篇《里斯本的信风》— 点击切换音量：标准 / 轻柔 / 静音"],
+  "bgmHarborTitle":["Uncharted Waters BGM · Harbor & Study (Sunlit Seville Quay · Accordion & Guitar) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 港口篇《塞维利亚的阳光》（手风琴与尼龙吉他）— 点击切换音量：标准 / 轻柔 / 静音"],
+  "bgmStormTitle":["Uncharted Waters BGM · Storm Strait Ch.8–10 (Fury of the Strait · Baroque Organ) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 风暴篇《愤怒的海峡》（第 8–10 章）— 点击切换音量：标准 / 轻柔 / 静音"],
+  "bgmEndlessTitle":["Uncharted Waters BGM · Endless Sea Ch.11–14 (Voyage to the New World · Finale) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 终章篇《远航新世界》（第 11–14 章）— 点击切换音量：标准 / 轻柔 / 静音"],
   "sfxTitle":["Toggle nautical sound effects", "开关航海音效"]
 }

@@ -1901,16 +1901,28 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
   clearLessonPointHint("cp_derived");
   assert.equal(getLessonPointHint(), null);
 
-  // Uncharted Waters procedural audio tracks (Sea, Harbor, Storm Strait, Endless Sea) & 3-level volume controls
+  // Uncharted Waters II/IV 32-bar polyphonic scores (Sea, Harbor, Storm Strait, Endless Sea) & 3-level volume controls
   assert.equal(Math.round(midiToHz(69)), 440);
   assert.ok(
-    TRACKS.sea.steps.length === 96 &&
-      TRACKS.harbor.steps.length === 128 &&
-      TRACKS.storm.steps.length === 128 &&
-      TRACKS.endless.steps.length === 96,
+    TRACKS.sea.steps.length === 192 &&
+      TRACKS.harbor.steps.length === 256 &&
+      TRACKS.storm.steps.length === 256 &&
+      TRACKS.endless.steps.length === 192,
   );
+  assert.equal(TRACKS.sea.leadVoice, "flute");
+  assert.equal(TRACKS.sea.counterVoice, "oboe");
+  assert.equal(TRACKS.harbor.leadVoice, "accordion");
+  assert.equal(TRACKS.harbor.pluckStyle, "nylon");
   assert.equal(TRACKS.storm.leadVoice, "organ");
   assert.equal(TRACKS.endless.leadVoice, "strings");
+  assert.equal(TRACKS.endless.pluckStyle, "harp");
+  for (const scene of ["sea", "harbor", "storm", "endless"]) {
+    const tr = TRACKS[scene];
+    assert.ok(tr.steps.some((s) => s.counter), "Missing counter-melody in " + scene);
+    assert.ok(tr.steps.some((s) => s.pad), "Missing warm pad in " + scene);
+    assert.ok(tr.steps.some((s) => s.perc), "Missing nautical percussion in " + scene);
+    assert.ok(tr.steps.some((s) => s.grace !== undefined), "Missing grace note in " + scene);
+  }
   assert.equal(audioSceneFor("map", 1), "sea");
   assert.equal(audioSceneFor("map", 8), "storm");
   assert.equal(audioSceneFor("lab", 9), "storm");
