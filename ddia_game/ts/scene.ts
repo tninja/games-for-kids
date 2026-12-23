@@ -580,27 +580,179 @@ function boat(g: Graphics) {
   line(g, [-48, 6, -23, 6, -14, 9, 22, 7, 43, 3], 0xe5fff2, 3);
 }
 
+// Reusable harbor architecture primitives so each of the 14 in-island ports matches its Big Map island & DDIA topic.
+function harborDock(g: Graphics, startX: number, startY: number, planks = 14, color = 0xb67e48) {
+  for (let i = 0; i < planks; i++) {
+    const x = startX + i * 13,
+      y = startY + i * 6.2;
+    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], color, 1.5);
+  }
+}
+
+function palmTree(g: Graphics, x: number, y: number, s = 1) {
+  line(g, [x, y, x - 5 * s, y - 22 * s, x + 3 * s, y - 42 * s], 0x7c5432, 5 * s);
+  const tx = x + 3 * s,
+    ty = y - 42 * s;
+  for (const [dx, dy] of [
+    [-26, -6],
+    [-20, 10],
+    [-8, -18],
+    [14, -16],
+    [26, -4],
+    [22, 11],
+  ]) {
+    line(g, [tx, ty, tx + dx * s * 0.6, ty + dy * s * 0.5 - 6 * s, tx + dx * s, ty + dy * s], 0x3b8c52, 4.2 * s);
+  }
+}
+
+function drawScalesMonument(g: Graphics, x: number, y: number, s = 1, leftColor = gold, rightColor = teal) {
+  shape(g, [x - 24 * s, y + 8 * s, x - 18 * s, y - 4 * s, x + 18 * s, y - 4 * s, x + 24 * s, y + 8 * s], 0xdfd3b4, 1.6);
+  line(g, [x, y - 4 * s, x, y - 62 * s], ink, 4.2 * s);
+  line(g, [x - 32 * s, y - 54 * s, x + 32 * s, y - 54 * s], gold, 4.5 * s);
+  g.circle(x, y - 62 * s, 6 * s).fill(gold).stroke({ color: ink, width: 1.6 });
+  for (const [dx, col] of [
+    [-32, leftColor],
+    [32, rightColor],
+  ] as const) {
+    line(g, [x + dx * s, y - 54 * s, x + (dx - 7) * s, y - 31 * s], ink, 1.6 * s);
+    line(g, [x + dx * s, y - 54 * s, x + (dx + 7) * s, y - 31 * s], ink, 1.6 * s);
+    shape(
+      g,
+      [
+        x + (dx - 13) * s,
+        y - 31 * s,
+        x + (dx + 13) * s,
+        y - 31 * s,
+        x + (dx + 8) * s,
+        y - 23 * s,
+        x + (dx - 8) * s,
+        y - 23 * s,
+      ],
+      col,
+      1.5,
+    );
+  }
+}
+
+function drawVaultDome(g: Graphics, x: number, y: number, s: number, domeColor: number, keyhole = true) {
+  const p = (arr: number[]) => arr.map((v, i) => (i % 2 ? y : x) + v * s);
+  shape(g, p([-34, 4, -34, -34, 34, -34, 34, 4]), paper, 1.8);
+  drawArc(g, x, y - 34 * s, 34 * s, Math.PI, 0).fill(domeColor).stroke({ color: ink, width: 1.8 });
+  shape(g, p([-38, -32, 38, -32, 38, -38, -38, -38]), 0xe8d7b0, 1.4);
+  if (keyhole) {
+    g.circle(x, y - 19 * s, 8 * s).fill(gold).stroke({ color: ink, width: 1.5 });
+    shape(g, p([-5, -13, 5, -13, 7, 1, -7, 1]), gold, 1.4);
+  } else {
+    shape(g, p([-12, 4, -12, -20, 0, -26, 12, -20, 12, 4]), 0x4b382c, 1.5);
+  }
+}
+
+function drawSiloCluster(g: Graphics, x: number, y: number, s: number, capColor: number, stripeColor: number) {
+  for (const [dx, h] of [
+    [-26, 68],
+    [0, 82],
+    [26, 64],
+  ]) {
+    const cx = x + dx * s;
+    shape(g, [cx - 12 * s, y, cx - 12 * s, y - h * s, cx + 12 * s, y - h * s, cx + 12 * s, y], paper, 1.6);
+    g.ellipse(cx, y - h * s, 12 * s, 5.5 * s).fill(capColor).stroke({ color: ink, width: 1.6 });
+    line(g, [cx - 12 * s, y - h * 0.65 * s, cx + 12 * s, y - h * 0.65 * s], stripeColor, 2.5 * s);
+    line(g, [cx - 12 * s, y - h * 0.32 * s, cx + 12 * s, y - h * 0.32 * s], stripeColor, 2.5 * s);
+  }
+}
+
+function drawSteppedArchive(g: Graphics, x: number, y: number, s: number, accent: number) {
+  const p = (arr: number[]) => arr.map((v, i) => (i % 2 ? y : x) + v * s);
+  shape(g, p([-52, 6, -52, -16, 52, -16, 52, 6]), accent, 1.8);
+  shape(g, p([-40, -16, -40, -38, 40, -38, 40, -16]), 0xc9a34c, 1.8);
+  shape(g, p([-28, -38, -28, -60, 28, -60, 28, -38]), paper, 1.8);
+  shape(g, p([-34, -60, 0, -80, 34, -60]), accent, 1.8);
+  for (const wx of [-16, 0, 16]) shape(g, p([wx - 4, -44, wx - 4, -54, wx + 4, -54, wx + 4, -44]), teal, 1.2);
+}
+
+function drawTelegraphPylon(g: Graphics, x: number, y: number, s: number, accent: number) {
+  const p = (arr: number[]) => arr.map((v, i) => (i % 2 ? y : x) + v * s);
+  shape(g, p([-12, 4, -4, -76, 4, -76, 12, 4]), paper, 1.7);
+  line(g, p([-22, -62, 22, -62]), accent, 4 * s);
+  line(g, p([-16, -44, 16, -44]), accent, 3.2 * s);
+  line(g, p([-10, -24, 10, -24]), ink, 2 * s);
+  g.circle(x, y - 80 * s, 6.5 * s).fill(amber).stroke({ color: ink, width: 1.6 });
+}
+
+function drawFoundryHall(g: Graphics, x: number, y: number, s: number, accent: number) {
+  const p = (arr: number[]) => arr.map((v, i) => (i % 2 ? y : x) + v * s);
+  // Steam clouds
+  for (const [cx, cy, r] of [
+    [-22, -96, 10],
+    [-12, -108, 13],
+    [12, -92, 9],
+    [22, -104, 12],
+  ]) {
+    g.circle(x + cx * s, y + cy * s, r * s).fill({ color: 0xfff8e6, alpha: 0.85 }).stroke({ color: 0xb7b2a2, width: 1.2 });
+  }
+  shape(g, p([-30, -24, -26, -86, -14, -86, -10, -24]), accent, 1.7);
+  shape(g, p([4, -24, 8, -82, 20, -82, 24, -24]), accent, 1.7);
+  shape(g, p([-50, 6, -50, -34, 42, -34, 42, 6]), paper, 1.8);
+  shape(g, p([-56, -34, -4, -56, 48, -34]), accent, 1.8);
+  // Waterwheel on right side
+  const wx = x + 52 * s,
+    wy = y - 12 * s,
+    wr = 22 * s;
+  g.circle(wx, wy, wr).fill(0xd9a86c).stroke({ color: ink, width: 2.2 });
+  g.circle(wx, wy, 7 * s).fill(accent).stroke({ color: ink, width: 1.6 });
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 4;
+    line(g, [wx - Math.cos(a) * wr, wy - Math.sin(a) * wr, wx + Math.cos(a) * wr, wy + Math.sin(a) * wr], ink, 2 * s);
+  }
+}
+
+function drawClassicalTemple(g: Graphics, x: number, y: number, s: number, roofColor: number) {
+  const p = (arr: number[]) => arr.map((v, i) => (i % 2 ? y : x) + v * s);
+  shape(g, p([-46, 6, -42, -4, 42, -4, 46, 6]), 0xf5ecd5, 1.6);
+  shape(g, p([-38, -4, -38, -42, 38, -42, 38, -4]), 0xfff8e8, 1.5);
+  for (const cx of [-30, -15, 0, 15, 30]) {
+    shape(g, p([cx - 3.5, -4, cx - 3.5, -42, cx + 3.5, -42, cx + 3.5, -4]), 0xfaf2de, 1.3);
+  }
+  shape(g, p([-46, -42, 0, -68, 46, -42]), roofColor, 1.8);
+  shape(g, p([-32, -45, 0, -61, 32, -45]), paper, 1.2);
+}
+
+function drawClockTower(g: Graphics, x: number, y: number, s: number, roofColor: number) {
+  const p = (arr: number[]) => arr.map((v, i) => (i % 2 ? y : x) + v * s);
+  shape(g, p([-20, 4, -15, -72, 15, -72, 20, 4]), paper, 1.8);
+  shape(g, p([-24, -72, 0, -96, 24, -72]), roofColor, 1.8);
+  g.circle(x, y - 48 * s, 12 * s).fill(0xfff7dc).stroke({ color: ink, width: 2 });
+  line(g, [x, y - 48 * s, x, y - 56 * s], ink, 2.2 * s);
+  line(g, [x, y - 48 * s, x + 7 * s, y - 45 * s], rust, 2.2 * s);
+}
+
+function drawPagodaShrine(g: Graphics, x: number, y: number, s: number, roofColor: number) {
+  const p = (arr: number[]) => arr.map((v, i) => (i % 2 ? y : x) + v * s);
+  shape(g, p([-32, 4, -32, -24, 32, -24, 32, 4]), paper, 1.6);
+  shape(g, p([-44, -22, -28, -36, 28, -36, 44, -22]), roofColor, 1.6);
+  shape(g, p([-22, -36, -22, -54, 22, -54, 22, -36]), paper, 1.5);
+  shape(g, p([-32, -52, 0, -72, 32, -52]), roofColor, 1.6);
+  line(g, p([0, -72, 0, -84]), gold, 2.4 * s);
+}
+
+// Chapter 6: Replication Isle — Central Main Port Leader + Quays A & B + Golden Sync Arcs!
 function replicationPort(g: Graphics) {
   shape(g, [-130, 100, 460, -195, 1100, 125, 1100, 232, 340, 612, -130, 377], 0x956c4b);
   shape(g, [-130, 70, 460, -225, 1100, 95, 1100, 195, 340, 575, -130, 340], 0xffdb91);
   shape(g, [-130, 30, 460, -265, 1100, 55, 1100, 155, 340, 535, -130, 300], 0xacc978);
   for (const x of [100, 360, 615]) line(g, [x - 330, 0, x + 285, 307.5], 0xf2dc99, 32);
   line(g, [98, 373, 854, -5], 0xeed296, 39);
-  for (let i = 0; i < 22; i++) tree(g, 45 + ((i * 137) % 890), 55 + ((i * 97) % 139), 1.55 + (i % 4) * 0.19);
-  for (let i = 0; i < 16; i++) {
-    const x = 520 + i * 13,
-      y = 403 + i * 6.5;
-    shape(g, [x, y, x + 70, y - 35, x + 83, y - 28, x + 13, y + 7], 0xc38a51);
-  }
-  for (const [x, y, s] of [
-    [220, 220, 1.8],
-    [494, 171, 2.1],
-    [679, 254, 2],
-    [401, 337, 2.4],
-    [202, 396, 1.5],
-  ])
-    house(g, x, y, s);
-  tower(g, 856, 260, 2.15);
+  for (let i = 0; i < 20; i++) tree(g, 45 + ((i * 137) % 890), 55 + ((i * 97) % 139), 1.5 + (i % 4) * 0.18);
+  harborDock(g, 520, 403, 16, 0xc38a51);
+  // Subtle golden replication sync arcs mirroring Big Map Island 06
+  drawArc(g, 360, 210, 145, -Math.PI * 0.88, -Math.PI * 0.14).stroke({ color: 0xffd24d, width: 3.5, alpha: 0.72 });
+  drawArc(g, 595, 225, 125, -Math.PI * 0.85, -Math.PI * 0.12).stroke({ color: 0xffd24d, width: 3.5, alpha: 0.72 });
+  house(g, 220, 220, 1.85, teal);
+  house(g, 494, 171, 2.25, rust);
+  house(g, 679, 254, 1.95, teal);
+  house(g, 401, 337, 2.3, rust);
+  house(g, 202, 396, 1.5, amber);
+  tower(g, 856, 260, 2.2, rust);
   for (const [x, y] of [
     [302, 302],
     [547, 324],
@@ -614,18 +766,20 @@ function replicationPort(g: Graphics) {
   }
 }
 
+// Chapter 1: Ledger Cove — Crescent Merchant Bay + Golden Trade-Off Balance Scales Plaza!
 function ledgerPort(g: Graphics) {
   shape(g, [-100, 150, 520, -160, 1120, 130, 1120, 250, 420, 580, -100, 340], 0x8d674a);
   shape(g, [-100, 120, 520, -190, 1120, 100, 1120, 215, 420, 545, -100, 305], 0xf7d794);
   shape(g, [-100, 82, 520, -225, 1120, 62, 1120, 178, 420, 505, -100, 265], 0xb8cf7c);
-  line(g, [140, 330, 830, 40], 0xf0d897, 34);
-  line(g, [260, 80, 740, 325], 0xf0d897, 28);
-  for (let i = 0; i < 18; i++) tree(g, 60 + ((i * 151) % 860), 65 + ((i * 83) % 130), 1.45 + (i % 3) * 0.22);
-  for (let i = 0; i < 15; i++) {
-    const x = 440 + i * 13,
-      y = 432 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb9824c);
-  }
+  // Curved merchant cove bay & sunlit stone plaza
+  g.ellipse(665, 465, 155, 58).fill(0x5eb8bc).stroke({ color: 0xfff3c0, width: 3 });
+  g.ellipse(495, 292, 115, 46).fill(0xeee0b6).stroke({ color: 0xc2b285, width: 2 });
+  line(g, [140, 330, 830, 40], 0xf0d897, 32);
+  line(g, [260, 80, 740, 325], 0xf0d897, 26);
+  for (let i = 0; i < 16; i++) tree(g, 60 + ((i * 151) % 860), 65 + ((i * 83) % 125), 1.45 + (i % 3) * 0.2);
+  harborDock(g, 440, 432, 15, 0xb9824c);
+  // Central Golden Balance Scales monument matching Big Map Island 01
+  drawScalesMonument(g, 525, 305, 1.15, gold, teal);
   house(g, 255, 255, 2.25, rust);
   house(g, 520, 185, 2.0, teal);
   house(g, 742, 315, 1.9, 0x3b6f6a);
@@ -633,234 +787,349 @@ function ledgerPort(g: Graphics) {
   tower(g, 835, 218, 2.1, teal);
 }
 
-// Signal Shoal isometric harbor (Chapter 2) with northern broadcast beacon and shipyard.
+// Chapter 2: Signal Shoal — Rocky Coastal Shoal + Giant Amber Beacon Radiating Signal Arcs!
 function signalPort(g: Graphics) {
-  shape(g, [-120, 130, 480, -180, 1120, 145, 1120, 255, 380, 595, -120, 355], 0x896449);
-  shape(g, [-120, 98, 480, -212, 1120, 112, 1120, 218, 380, 560, -120, 320], 0xf5d68f);
-  shape(g, [-120, 62, 480, -245, 1120, 76, 1120, 182, 380, 520, -120, 282], 0xa6c57a);
-  line(g, [120, 310, 860, 60], 0xf0d897, 30);
-  line(g, [290, 65, 760, 345], 0xf0d897, 28);
-  for (let i = 0; i < 16; i++) tree(g, 55 + ((i * 163) % 880), 60 + ((i * 79) % 120), 1.4 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 470 + i * 13,
-      y = 420 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb57c45);
+  shape(g, [-120, 150, 480, -160, 1120, 155, 1120, 265, 390, 575, -120, 345], 0x876749);
+  shape(g, [-120, 118, 480, -192, 1120, 122, 1120, 228, 390, 540, -120, 310], 0xf7dc95);
+  shape(g, [-120, 84, 480, -225, 1120, 88, 1120, 192, 390, 502, -120, 274], 0xc4cf7a);
+  // Coastal limestone sea-stacks & tidal shoal pools
+  for (const [rx, ry, rw] of [
+    [125, 455, 36],
+    [885, 385, 40],
+    [930, 445, 28],
+    [175, 515, 22],
+  ]) {
+    shape(g, [rx - rw, ry, rx - rw * 0.2, ry - rw * 0.85, rx + rw, ry], 0x8d8877, 1.8);
   }
-  house(g, 210, 245, 2.05, amber);
-  tower(g, 490, 225, 2.0, amber);
+  g.ellipse(245, 430, 55, 20).fill(0x63c0c4).stroke({ color: 0xfef4c2, width: 2 });
+  line(g, [120, 310, 860, 60], 0xf2de9e, 26);
+  line(g, [290, 65, 760, 345], 0xf2de9e, 24);
+  for (let i = 0; i < 12; i++) tree(g, 55 + ((i * 173) % 880), 58 + ((i * 79) % 105), 1.3 + (i % 3) * 0.2);
+  harborDock(g, 470, 420, 15, 0xb57c45);
+  // Giant golden broadcast signal arcs behind the central amber lighthouse!
+  for (const r of [56, 88, 120]) {
+    drawArc(g, 490, 88, r, -Math.PI * 0.85, -Math.PI * 0.15).stroke({ color: 0xffd15c, width: 4, alpha: 0.85 });
+  }
+  house(g, 210, 245, 2.0, amber);
+  tower(g, 490, 225, 2.15, amber);
   house(g, 735, 225, 2.0, rust);
-  house(g, 330, 380, 1.9, teal);
-  house(g, 745, 375, 1.85, 0x3b6f6a);
+  house(g, 330, 380, 1.85, teal);
+  house(g, 745, 375, 1.8, 0x3b6f6a);
 }
 
-// Schema Atoll isometric harbor (Chapter 3) with manifest vault, scroll hall, graph chart room, chronicle tower, and matrix lab.
+// Chapter 3: Schema Atoll — Turquoise Coral Ring Lagoon + Bridges + Table/Doc/Graph/Event/Matrix Shrines!
 function schemaPort(g: Graphics) {
-  shape(g, [-110, 140, 500, -175, 1110, 138, 1110, 248, 395, 592, -110, 350], 0x866147);
-  shape(g, [-110, 108, 500, -206, 1110, 104, 1110, 214, 395, 556, -110, 314], 0xf7d893);
-  shape(g, [-110, 72, 500, -238, 1110, 68, 1110, 178, 395, 516, -110, 276], 0xb1cb78);
-  line(g, [130, 300, 845, 52], 0xf0d897, 30);
-  line(g, [275, 70, 755, 340], 0xf0d897, 26);
-  for (let i = 0; i < 16; i++) tree(g, 60 + ((i * 149) % 870), 58 + ((i * 89) % 126), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 460 + i * 13,
-      y = 424 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  shape(g, [-110, 145, 500, -170, 1110, 142, 1110, 252, 395, 588, -110, 350], 0x9b7653);
+  shape(g, [-110, 112, 500, -202, 1110, 108, 1110, 218, 395, 552, -110, 314], 0xfae2b2);
+  shape(g, [-110, 76, 500, -234, 1110, 72, 1110, 182, 395, 512, -110, 276], 0xa8cf82);
+  // Signature Giant Turquoise Atoll Lagoon in center!
+  g.ellipse(505, 290, 205, 84).fill(0x52c2c6).stroke({ color: 0xfff5cb, width: 4 });
+  g.ellipse(505, 290, 165, 62).fill({ color: 0x7de0dc, alpha: 0.45 });
+  // Wooden arched footbridges spanning the turquoise lagoon
+  line(g, [295, 255, 455, 205], 0xc98a4b, 14);
+  line(g, [540, 210, 685, 252], 0xc98a4b, 14);
+  line(g, [390, 350, 685, 352], 0xc98a4b, 12);
+  // Tropical palm trees around the coral ring
+  for (const [px, py, ps] of [
+    [90, 155, 1.15],
+    [140, 115, 1.0],
+    [350, 95, 1.05],
+    [665, 105, 1.1],
+    [875, 155, 1.15],
+    [905, 285, 1.05],
+    [130, 335, 1.0],
+  ]) {
+    palmTree(g, px, py, ps);
   }
-  house(g, 215, 245, 2.05, teal);
+  harborDock(g, 460, 424, 15, 0xc38f55);
+  // Table Grid Pavilion (left), Document Scroll Hall (top), Graph Constellation Observatory (right)
+  house(g, 215, 245, 2.0, teal);
   house(g, 485, 175, 1.95, amber);
-  house(g, 735, 235, 2.0, plum);
+  drawVaultDome(g, 735, 235, 1.3, plum, false);
+  // Glowing graph constellation above Graph Observatory
+  line(g, [705, 162, 735, 134, 766, 162, 705, 162], 0xffd24d, 2.6);
+  for (const [gx, gy] of [
+    [705, 162],
+    [735, 134],
+    [766, 162],
+  ]) {
+    g.circle(gx, gy, 7.5).fill(plum).stroke({ color: paper, width: 2 });
+  }
   tower(g, 330, 365, 1.95, plum);
   house(g, 748, 375, 1.85, rust);
 }
 
-// Index Isle isometric harbor (Chapter 4) with append wharf, B-tree vault, fast counter, column silo, and search tower.
+// Chapter 4: Index Isle — Moss-Green Terraced Archive with Stepped LSM Pyramid & Columnar Silos!
 function indexPort(g: Graphics) {
-  shape(g, [-115, 136, 495, -178, 1115, 140, 1115, 250, 390, 594, -115, 348], 0x876247);
-  shape(g, [-115, 104, 495, -208, 1115, 106, 1115, 216, 390, 558, -115, 312], 0xf6d892);
-  shape(g, [-115, 68, 495, -240, 1115, 70, 1115, 180, 390, 518, -115, 274], 0xa9c776);
-  line(g, [125, 305, 850, 56], 0xf0d897, 30);
-  line(g, [280, 72, 755, 342], 0xf0d897, 26);
-  for (let i = 0; i < 16; i++) tree(g, 58 + ((i * 157) % 875), 58 + ((i * 83) % 124), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 465 + i * 13,
-      y = 422 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
-  }
-  house(g, 212, 244, 2.05, moss);
+  shape(g, [-115, 136, 495, -178, 1115, 140, 1115, 250, 390, 594, -115, 348], 0x766047);
+  shape(g, [-115, 104, 495, -208, 1115, 106, 1115, 216, 390, 558, -115, 312], 0xf0d694);
+  shape(g, [-115, 68, 495, -240, 1115, 70, 1115, 180, 390, 518, -115, 274], 0x88b567);
+  // Terraced stone archive garden & neatly lined index avenues
+  shape(g, [140, 190, 840, 145, 865, 395, 165, 425], 0x7da95f, 1.4);
+  line(g, [125, 305, 850, 56], 0xe6d6a6, 26);
+  line(g, [280, 72, 755, 342], 0xe6d6a6, 24);
+  for (let i = 0; i < 14; i++) tree(g, 58 + ((i * 157) % 875), 58 + ((i * 83) % 115), 1.4 + (i % 3) * 0.2);
+  harborDock(g, 465, 422, 15, 0x9b6f42);
+  // Bespoke Chapter 4 Storage Landmarks matching Big Map Island 04:
+  // Stepped LSM-Tree Multi-Tier Archive (left), B-Tree Hall (top), In-Memory Dome (right), Columnar Silos (bottom-left), Search Lighthouse (bottom-right)
+  drawSteppedArchive(g, 212, 248, 1.35, moss);
   house(g, 490, 178, 2.0, rust);
-  house(g, 738, 236, 1.95, teal);
-  house(g, 330, 375, 1.95, amber);
-  tower(g, 752, 368, 1.95, moss);
+  drawVaultDome(g, 738, 236, 1.25, teal, false);
+  drawSiloCluster(g, 330, 378, 1.28, teal, moss);
+  tower(g, 752, 368, 1.98, moss);
 }
 
-// Codec Reef isometric harbor (Chapter 5) with wire desk, tag vault, archive pier, mesh gate, and flow tower.
+// Chapter 5: Codec Reef — Terracotta Coral Spires & Overhead Strung Telegraph Data Cables!
 function codecPort(g: Graphics) {
-  shape(g, [-110, 142, 505, -172, 1115, 142, 1115, 252, 395, 594, -110, 352], 0x896449);
-  shape(g, [-110, 110, 505, -204, 1115, 108, 1115, 218, 395, 558, -110, 316], 0xf7da96);
-  shape(g, [-110, 74, 505, -236, 1115, 72, 1115, 182, 395, 518, -110, 278], 0xb2cd7b);
-  line(g, [128, 304, 845, 58], 0xf0d897, 30);
-  line(g, [275, 76, 758, 344], 0xf0d897, 26);
-  for (let i = 0; i < 16; i++) tree(g, 62 + ((i * 151) % 865), 60 + ((i * 89) % 124), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 462 + i * 13,
-      y = 424 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  shape(g, [-110, 142, 505, -172, 1115, 142, 1115, 252, 395, 594, -110, 352], 0x9c5e47);
+  shape(g, [-110, 110, 505, -204, 1115, 108, 1115, 218, 395, 558, -110, 316], 0xf6cba0);
+  shape(g, [-110, 74, 505, -236, 1115, 72, 1115, 182, 395, 518, -110, 278], 0xbdbf6c);
+  // Warm coral reef spires around the harbor rim
+  for (const [cx, cy, ch] of [
+    [110, 440, 38],
+    [165, 475, 28],
+    [890, 365, 42],
+    [935, 415, 30],
+    [95, 145, 32],
+  ]) {
+    shape(g, [cx - 14, cy, cx, cy - ch, cx + 14, cy], clay, 1.6);
   }
-  house(g, 214, 246, 2.0, clay);
-  house(g, 488, 178, 1.95, teal);
-  house(g, 738, 236, 1.95, amber);
-  house(g, 332, 376, 1.95, plum);
+  line(g, [128, 304, 845, 58], 0xf2d9a0, 26);
+  line(g, [275, 76, 758, 344], 0xf2d9a0, 24);
+  harborDock(g, 462, 424, 15, 0xa86442);
+  // Telegraph pylons + overhead strung wire cables with encoded packet beads!
+  drawTelegraphPylon(g, 168, 245, 1.15, clay);
+  drawTelegraphPylon(g, 535, 180, 1.15, teal);
+  drawTelegraphPylon(g, 800, 236, 1.15, amber);
+  line(g, [168, 174, 350, 165, 535, 109], ink, 2.2);
+  line(g, [535, 109, 670, 158, 800, 165], clay, 2.2);
+  for (const [bx, by, col] of [
+    [290, 168, 0xffd24d],
+    [415, 146, teal],
+    [625, 142, amber],
+    [720, 162, 0xffd24d],
+  ]) {
+    g.circle(bx, by, 5.5).fill(col).stroke({ color: ink, width: 1.4 });
+  }
+  house(g, 214, 246, 1.9, clay);
+  house(g, 488, 178, 1.85, teal);
+  house(g, 738, 236, 1.85, amber);
+  house(g, 332, 376, 1.9, plum);
   tower(g, 750, 368, 1.95, clay);
 }
 
-// Shard Archipelago isometric harbor (Chapter 7) with 4 cluster stations.
+// Chapter 7: Shard Archipelago — 4 WATER-SEPARATED SHARD ISLETS linked by Cobalt Bridges & Central Router Hub!
 function shardPort(g: Graphics) {
-  shape(g, [-115, 138, 495, -176, 1115, 140, 1115, 250, 390, 594, -115, 348], 0x836149);
-  shape(g, [-115, 106, 495, -206, 1115, 106, 1115, 216, 390, 558, -115, 312], 0xf6d894);
-  shape(g, [-115, 70, 495, -238, 1115, 70, 1115, 180, 390, 518, -115, 274], 0xa5c87e);
-  line(g, [130, 304, 845, 58], 0xf0d897, 30);
-  line(g, [280, 74, 755, 342], 0xf0d897, 26);
-  for (let i = 0; i < 16; i++) tree(g, 58 + ((i * 157) % 870), 60 + ((i * 83) % 124), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 465 + i * 13,
-      y = 422 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  // Four genuinely separated shard islets with ocean channels flowing between them!
+  drawBaseBlob(g, 230, 245, 155, 86, 7.1, 0x876349, 0xf6d894, 0x9ec671);
+  drawBaseBlob(g, 515, 165, 148, 78, 7.2, 0x876349, 0xf6d894, 0xa6cb78);
+  drawBaseBlob(g, 755, 255, 155, 84, 7.3, 0x876349, 0xf6d894, 0x98c273);
+  drawBaseBlob(g, 375, 385, 160, 82, 7.4, 0x876349, 0xf6d894, 0xa8cc76);
+  // Cobalt steel-and-timber router bridges linking all 4 shard islets through central hub!
+  line(g, [295, 248, 505, 275, 685, 258], cobalt, 16);
+  line(g, [512, 195, 505, 275, 425, 355], cobalt, 14);
+  line(g, [295, 248, 505, 275, 685, 258], 0xd9ecff, 3);
+  line(g, [512, 195, 505, 275, 425, 355], 0xd9ecff, 3);
+  // Central Cobalt Router Hub platform in the middle of the strait
+  g.circle(505, 275, 28).fill(cobalt).stroke({ color: paper, width: 3.5 });
+  g.circle(505, 275, 11).fill(0xffd24d).stroke({ color: ink, width: 1.8 });
+  for (const [tx, ty] of [
+    [120, 225],
+    [325, 210],
+    [435, 130],
+    [605, 140],
+    [845, 225],
+    [275, 395],
+  ]) {
+    tree(g, tx, ty, 1.35);
   }
-  house(g, 230, 245, 2.05, cobalt);
-  house(g, 515, 182, 2.0, teal);
-  tower(g, 745, 258, 2.0, cobalt);
-  house(g, 370, 372, 1.95, amber);
+  harborDock(g, 485, 428, 12, 0x9b6f45);
+  house(g, 230, 245, 1.95, cobalt);
+  house(g, 515, 182, 1.9, teal);
+  tower(g, 745, 258, 1.95, cobalt);
+  house(g, 370, 372, 1.9, amber);
 }
 
-// Isolation Cove isometric harbor (Chapter 8) with 5 transaction stations.
+// Chapter 8: Isolation Cove — Fortified Stone Walled Cove + Crimson Keyhole Vault Dome + Iron Lock-Gate!
 function isolationPort(g: Graphics) {
-  shape(g, [-112, 140, 498, -174, 1112, 140, 1112, 250, 392, 594, -112, 350], 0x865d4a);
-  shape(g, [-112, 108, 498, -206, 1112, 106, 1112, 216, 392, 558, -112, 314], 0xf6d893);
-  shape(g, [-112, 72, 498, -238, 1112, 70, 1112, 180, 392, 518, -112, 276], 0xaec97a);
-  line(g, [128, 304, 848, 56], 0xf0d897, 30);
-  line(g, [278, 74, 756, 342], 0xf0d897, 26);
-  for (let i = 0; i < 16; i++) tree(g, 60 + ((i * 151) % 868), 58 + ((i * 89) % 124), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 462 + i * 13,
-      y = 424 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  shape(g, [-112, 140, 498, -174, 1112, 140, 1112, 250, 392, 594, -112, 350], 0x765a4e);
+  shape(g, [-112, 108, 498, -206, 1112, 106, 1112, 216, 392, 558, -112, 314], 0xe8cc99);
+  shape(g, [-112, 72, 498, -238, 1112, 70, 1112, 180, 392, 518, -112, 276], 0x95b36d);
+  // Protected inner harbor lock basin
+  g.ellipse(575, 425, 130, 48).fill(0x4a9da3).stroke({ color: 0xdfd3b4, width: 5 });
+  // Fortified pale-stone seawall & crimson iron portcullis lock gate guarding the cove!
+  shape(g, [390, 422, 390, 372, 665, 372, 665, 422], 0xddd0b4, 2);
+  for (let bx = 396; bx <= 650; bx += 24) {
+    shape(g, [bx, 372, bx, 358, bx + 13, 358, bx + 13, 372], 0xddd0b4, 1.4);
   }
-  house(g, 214, 246, 2.0, crimson);
-  house(g, 488, 178, 1.95, teal);
-  house(g, 738, 236, 1.95, cobalt);
-  house(g, 332, 376, 1.95, amber);
+  // Crimson Iron Portcullis Lock Gate
+  shape(g, [495, 422, 495, 378, 565, 378, 565, 422], crimson, 1.8);
+  for (let gx = 507; gx <= 555; gx += 12) line(g, [gx, 378, gx, 422], ink, 2);
+  line(g, [495, 398, 565, 398], ink, 2);
+  for (let i = 0; i < 12; i++) tree(g, 60 + ((i * 163) % 868), 58 + ((i * 89) % 115), 1.38 + (i % 3) * 0.2);
+  harborDock(g, 520, 435, 12, 0x9b6e49);
+  // Crimson Keyhole ACID Vault Dome (left) matching Big Map Island 08!
+  drawVaultDome(g, 214, 248, 1.55, crimson, true);
+  house(g, 488, 178, 1.9, teal);
+  house(g, 738, 236, 1.9, cobalt);
+  house(g, 332, 376, 1.85, amber);
   tower(g, 750, 368, 1.95, crimson);
 }
 
+// Chapter 9: Fault Strait — Dark Volcanic Basalt Crag + Storm Clouds + Golden Lightning Bolt + Clock Tower!
 function faultPort(g: Graphics) {
   const shore = [0, 355, 68, 395, 224, 424, 444, 434, 622, 412, 818, 386, 945, 344, 1000, 315, 1000, 0, 0, 0];
-  shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xbfe7d8, 0);
-  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0xc1985a, 0);
-  shape(g, shore, 0xe8d094);
-  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x99b96b, 1.5);
-  for (let i = 0; i < 16; i++) tree(g, 60 + ((i * 157) % 868), 58 + ((i * 83) % 124), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 462 + i * 13,
-      y = 424 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0x89b3b8, 0);
+  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0x4c545e, 0);
+  shape(g, shore, 0x8b959e);
+  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x677978, 1.6);
+  // Dark basalt volcanic peaks & glowing fault chasm splitting the island!
+  drawMountain(g, 120, 130, 88, 95, 0x4e5c68, 0x35404a, false);
+  drawMountain(g, 895, 125, 92, 102, 0x4e5c68, 0x35404a, false);
+  // Jagged glowing golden fault rift running down the center-right rock
+  shape(g, [565, 85, 535, 175, 560, 175, 520, 285, 575, 165, 550, 165], 0xffd34d, 1.6);
+  // Brooding storm clouds along the upper horizon
+  for (const [cx, cy, rx, ry] of [
+    [350, 36, 75, 22],
+    [495, 32, 92, 26],
+    [645, 38, 72, 22],
+  ]) {
+    g.ellipse(cx, cy, rx, ry).fill(0x425161).stroke({ color: ink, width: 1.5 });
   }
-  house(g, 214, 246, 2.0, slate);
-  tower(g, 488, 186, 1.9, amber);
-  house(g, 738, 236, 1.95, crimson);
-  house(g, 332, 376, 1.95, teal);
-  house(g, 750, 374, 1.95, cobalt);
+  // Dramatic lightning bolt striking near the Clock Tower!
+  shape(g, [425, 42, 405, 96, 422, 96, 398, 152, 434, 88, 418, 88], 0xffe052, 1.5);
+  harborDock(g, 462, 424, 15, 0x736255);
+  house(g, 214, 246, 1.95, slate);
+  drawClockTower(g, 488, 210, 1.35, amber);
+  house(g, 738, 236, 1.9, crimson);
+  house(g, 332, 376, 1.9, teal);
+  house(g, 750, 374, 1.9, cobalt);
 }
 
+// Chapter 10: Quorum Citadel — Grand Stone Star-Fortress Ramparts + 3-Turret Golden Quorum Keep!
 function quorumPort(g: Graphics) {
   const shore = [0, 355, 68, 395, 224, 424, 444, 434, 622, 412, 818, 386, 945, 344, 1000, 315, 1000, 0, 0, 0];
   shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xbfe7d8, 0);
-  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0xc1985a, 0);
-  shape(g, shore, 0xf2d99a);
-  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0xa9ca62, 1.5);
-  for (let i = 0; i < 16; i++) tree(g, 60 + ((i * 163) % 868), 58 + ((i * 97) % 124), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 462 + i * 13,
-      y = 424 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0x9b865c, 0);
+  shape(g, shore, 0xe7d9b0);
+  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x9eb86c, 1.5);
+  // Sweeping Limestone Citadel Curtain Wall along the upper ridge
+  shape(g, [75, 118, 925, 118, 925, 86, 75, 86], 0xe6dac0, 1.8);
+  for (let bx = 85; bx <= 905; bx += 28) {
+    shape(g, [bx, 86, bx, 72, bx + 15, 72, bx + 15, 86], 0xe6dac0, 1.3);
   }
-  house(g, 214, 246, 2.0, gold);
-  house(g, 488, 178, 1.95, teal);
-  house(g, 738, 236, 1.95, plum);
-  house(g, 332, 376, 1.95, cobalt);
+  // Golden mosaic consensus courtyard
+  g.ellipse(495, 275, 130, 52).fill(0xf4e6be).stroke({ color: gold, width: 3 });
+  for (let i = 0; i < 10; i++) tree(g, 60 + ((i * 187) % 868), 54 + ((i * 61) % 30), 1.25);
+  harborDock(g, 462, 424, 15, 0xa87c49);
+  // Imposing 3-Turret Golden Quorum Fortress Keep in the center!
+  drawMiniFortress(g, 488, 195, 1.65, gold);
+  house(g, 214, 246, 1.95, gold);
+  drawVaultDome(g, 738, 236, 1.25, plum, false);
+  house(g, 332, 376, 1.9, cobalt);
   tower(g, 750, 368, 2.0, gold);
 }
 
+// Chapter 11: Batch Foundry — Copper Industrial Foundry + Twin Steam Chimneys + Turning Waterwheel!
 function batchPort(g: Graphics) {
   const shore = [0, 355, 68, 395, 224, 424, 444, 434, 622, 412, 818, 386, 945, 344, 1000, 315, 1000, 0, 0, 0];
   shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xbfe7d8, 0);
-  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0xc1985a, 0);
-  shape(g, shore, 0xf0d696);
-  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x9ec464, 1.5);
-  for (let i = 0; i < 14; i++) tree(g, 60 + ((i * 167) % 868), 58 + ((i * 89) % 124), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 462 + i * 13,
-      y = 424 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
-  }
-  house(g, 232, 248, 2.0, copper);
-  house(g, 512, 184, 1.95, cobalt);
-  tower(g, 745, 242, 1.95, copper);
-  house(g, 378, 376, 1.95, teal);
+  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0x996b47, 0);
+  shape(g, shore, 0xe8c48d);
+  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x96ad64, 1.5);
+  // Industrial brick conveyor tracks & millrace canal
+  line(g, [180, 250, 745, 240], 0x8f5b3a, 14);
+  line(g, [180, 250, 745, 240], 0xf2d29b, 3);
+  shape(g, [315, 382, 465, 382, 455, 432, 305, 432], 0x52b6c4, 1.5);
+  for (let i = 0; i < 10; i++) tree(g, 60 + ((i * 191) % 868), 58 + ((i * 71) % 75), 1.3);
+  harborDock(g, 462, 424, 15, 0xa1693f);
+  // Twin Steam-Puffing Foundry Hall + Waterwheel (matching Big Map Island 11!)
+  drawFoundryHall(g, 232, 252, 1.32, copper);
+  house(g, 512, 184, 1.9, cobalt);
+  drawSiloCluster(g, 745, 248, 1.25, copper, slate);
+  house(g, 378, 376, 1.9, teal);
 }
 
+// Chapter 12: Event Rapids — Emerald Canyon Split Top-to-Bottom by Rushing White-Foam Waterfall & Stream-Window Arch!
 function streamPort(g: Graphics) {
   const shore = [0, 355, 68, 395, 224, 424, 444, 434, 622, 412, 818, 386, 945, 344, 1000, 315, 1000, 0, 0, 0];
   shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xbfe7d8, 0);
-  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0xc1985a, 0);
-  shape(g, shore, 0xf2d99a);
-  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0xa5c872, 1.5);
-  for (let i = 0; i < 15; i++) tree(g, 60 + ((i * 157) % 868), 58 + ((i * 93) % 124), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 462 + i * 13,
-      y = 424 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0x8c7d59, 0);
+  shape(g, shore, 0xecd89c);
+  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x7eb66a, 1.5);
+  // Upper canyon cliffs framing the roaring Event Rapids waterfall!
+  drawMountain(g, 470, 118, 86, 102, 0x548367, 0x3b644f, true);
+  drawMountain(g, 675, 118, 84, 98, 0x548367, 0x3b644f, true);
+  // Rushing Turquoise Waterfall & River Rapids cutting right into the bay!
+  shape(g, [535, 55, 610, 55, 635, 420, 505, 420], 0x45c2dd, 1.8);
+  line(g, [555, 62, 548, 190, 535, 405], 0xebffff, 5);
+  line(g, [582, 62, 588, 210, 598, 405], 0xebffff, 4);
+  line(g, [568, 115, 566, 290, 562, 408], 0xc9faff, 3);
+  g.ellipse(570, 418, 72, 18).fill(0xf0ffff).stroke({ color: 0x45c2dd, width: 2 });
+  // Grand Indigo Stream-Window Arch Bridge spanning the roaring rapids!
+  drawArc(g, 572, 315, 76, Math.PI, 0).stroke({ color: indigo, width: 12 });
+  drawArc(g, 572, 315, 76, Math.PI, 0).stroke({ color: paper, width: 3 });
+  for (let i = 0; i < 12; i++) {
+    const tx = i < 6 ? 55 + i * 62 : 740 + (i - 6) * 42;
+    tree(g, tx, 68 + ((i * 53) % 72), 1.35);
   }
-  house(g, 214, 246, 2.0, indigo);
-  house(g, 488, 178, 1.95, teal);
-  house(g, 738, 236, 1.95, amber);
-  house(g, 332, 376, 1.95, cobalt);
+  harborDock(g, 462, 424, 15, 0xa87c4b);
+  house(g, 214, 246, 1.95, indigo);
+  house(g, 488, 178, 1.85, teal);
+  house(g, 738, 236, 1.9, amber);
+  house(g, 332, 376, 1.9, cobalt);
   tower(g, 750, 368, 2.0, indigo);
 }
 
+// Chapter 13: Dataflow Atoll — Serene Jade Atoll with Glowing Infinity Ring Canal & Unbundled Pagoda Shrines!
 function dataflowPort(g: Graphics) {
   const shore = [0, 355, 68, 395, 224, 424, 444, 434, 622, 412, 818, 386, 945, 344, 1000, 315, 1000, 0, 0, 0];
   shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xbfe7d8, 0);
-  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0xc1985a, 0);
-  shape(g, shore, 0xf2db9e);
-  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x9cc876, 1.5);
-  for (let i = 0; i < 15; i++) tree(g, 60 + ((i * 173) % 868), 58 + ((i * 87) % 124), 1.38 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 462 + i * 13,
-      y = 424 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
+  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0x7c9674, 0);
+  shape(g, shore, 0xf2e3ad);
+  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0x72b98b, 1.5);
+  // Signature Glowing Jade Flowing Ring Canal uniting all 5 unbundled shrines!
+  g.ellipse(490, 275, 255, 98).stroke({ color: 0x38c9b8, width: 22 });
+  g.ellipse(490, 275, 255, 98).stroke({ color: 0xeafff7, width: 4 });
+  // Central Luminous Source-of-Truth Crystal Pool
+  g.ellipse(490, 275, 76, 32).fill(0x88f2e0).stroke({ color: jade, width: 3 });
+  for (const [px, py, ps] of [
+    [85, 150, 1.1],
+    [885, 155, 1.1],
+    [130, 335, 1.0],
+    [860, 320, 1.0],
+  ]) {
+    palmTree(g, px, py, ps);
   }
-  house(g, 214, 246, 2.0, jade);
-  house(g, 488, 178, 1.95, indigo);
-  house(g, 738, 236, 1.95, gold);
-  house(g, 332, 376, 1.95, teal);
+  harborDock(g, 462, 424, 15, 0xb28752);
+  drawPagodaShrine(g, 214, 248, 1.3, jade);
+  drawPagodaShrine(g, 488, 185, 1.3, indigo);
+  drawPagodaShrine(g, 738, 240, 1.3, gold);
+  drawPagodaShrine(g, 332, 378, 1.25, teal);
   tower(g, 750, 368, 2.0, jade);
 }
 
+// Chapter 14: Beacon of Ethics — Radiant Ivory-Marble Sanctuary Courtyard + Sweeping Golden Sunbeams + Classical Temples!
 function ethicsPort(g: Graphics) {
   const shore = [0, 355, 68, 395, 224, 424, 444, 434, 622, 412, 818, 386, 945, 344, 1000, 315, 1000, 0, 0, 0];
-  shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xbfe7d8, 0);
-  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0xc1985a, 0);
-  shape(g, shore, 0xf6de9f);
-  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0xb1cf78, 1.5);
-  for (let i = 0; i < 16; i++) tree(g, 60 + ((i * 149) % 868), 58 + ((i * 91) % 124), 1.4 + (i % 3) * 0.2);
-  for (let i = 0; i < 15; i++) {
-    const x = 462 + i * 13,
-      y = 424 + i * 6.2;
-    shape(g, [x, y, x + 68, y - 34, x + 81, y - 27, x + 13, y + 7], 0xb67e48);
-  }
-  tower(g, 260, 268, 2.15, violet);
-  house(g, 520, 198, 2.0, jade);
-  house(g, 742, 290, 2.0, gold);
+  shape(g, shore.map((v, i) => (i % 2 ? v + 22 : v)), 0xd6f4e4, 0);
+  shape(g, shore.map((v, i) => (i % 2 ? v + 11 : v)), 0xa8947d, 0);
+  shape(g, shore, 0xf8e7b8);
+  shape(g, [0, 0, 1000, 0, 1000, 294, 832, 346, 514, 374, 214, 388, 0, 326], 0xa1cc83, 1.5);
+  // Wide Sweeping Golden Lighthouse Sunbeams across the sanctuary sky!
+  g.poly([260, 125, 0, 20, 0, 185]).fill({ color: 0xfff0a6, alpha: 0.42 });
+  g.poly([260, 125, 960, 15, 960, 165]).fill({ color: 0xfff0a6, alpha: 0.36 });
+  // White-Marble Terraced Sanctuary Courtyard
+  g.ellipse(520, 275, 265, 92).fill(0xf7f0db).stroke({ color: 0xd9c698, width: 3 });
+  for (let i = 0; i < 14; i++) tree(g, 58 + ((i * 151) % 880), 62 + ((i * 79) % 85), 1.4 + (i % 3) * 0.2);
+  harborDock(g, 462, 424, 15, 0xc9a874);
+  // Grand Violet-Gold Beacon of Ethics Lighthouse (left)
+  tower(g, 260, 268, 2.2, violet);
+  g.circle(260, 125, 16).fill({ color: 0xffe066, alpha: 0.88 });
+  // Classical White-Marble Privacy Temple (center) & Justice Stewardship Temple (right)
+  drawClassicalTemple(g, 520, 206, 1.45, jade);
+  drawClassicalTemple(g, 742, 296, 1.4, gold);
+  drawScalesMonument(g, 520, 338, 1.0, gold, violet);
 }
 
 export async function createScene(canvas: HTMLCanvasElement) {
