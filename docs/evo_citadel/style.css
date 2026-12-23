@@ -985,6 +985,100 @@ html, body {
   box-shadow: 0 0 12px rgba(255, 209, 102, 0.45);
 }
 
+.beat-btn {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.coach-compact {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: rgba(255, 209, 102, 0.08);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.lesson-card {
+  background: linear-gradient(180deg, #0a2234 0%, #071926 100%);
+  border: 1px solid rgba(62, 242, 165, 0.45);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.lesson-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--emerald);
+  margin-bottom: 4px;
+}
+
+.lesson-headline {
+  margin: 0 0 8px;
+  font-size: 0.96rem;
+  line-height: 1.38;
+  color: #f4fcff;
+}
+
+.lesson-explain {
+  margin: 0 0 10px;
+  color: #cde8f3;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.lesson-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(36, 83, 110, 0.55);
+}
+
+.lesson-section h4 {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: var(--cyan);
+}
+
+.lesson-points {
+  margin: 0;
+  padding-left: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: #dcf2f9;
+}
+
+.lesson-code {
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #041019;
+  border: 1px solid rgba(126, 249, 255, 0.25);
+  color: #a8f5d6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.lesson-caption {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: var(--gold);
+  line-height: 1.4;
+}
+
+.lesson-cta {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 14px;
+  font-size: 0.86rem;
+}
+
 .muted {
   color: var(--muted);
 }

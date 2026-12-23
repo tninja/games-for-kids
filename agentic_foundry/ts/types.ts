@@ -143,6 +143,21 @@ export interface IncidentArtifact {
   snippet: string;
 }
 
+export interface LessonPoint {
+  heading: Bilingual;
+  body: Bilingual;
+}
+
+export interface MissionLesson {
+  intro: Bilingual;
+  points: readonly LessonPoint[];
+  badExampleTitle: Bilingual;
+  badExample: string;
+  goodExampleTitle: Bilingual;
+  goodExample: string;
+  watchOut: Bilingual;
+}
+
 export interface MissionSpec {
   id: MissionId;
   tier: TierId;
@@ -221,6 +236,7 @@ export interface FoundryWorldState {
   bgmEnabled: boolean;
   metaphorLabels: boolean;
   activeMission: MissionId;
+  lessonsRead: MissionId[];
   forensicSolved: MissionId[];
   deployments: Partial<Record<MissionId, HarnessConfig>>;
   deploymentModes: Partial<Record<MissionId, DeploymentTier>>;

@@ -14,6 +14,7 @@ import {
   t,
   UI_COPY,
 } from "./content/i18n";
+import { getLessonForScenario } from "./content/lessons";
 import { getScenarioById, MASTER_SANDBOX, SCENARIOS } from "./content/scenarios";
 import {
   addArchUnitRule,
@@ -79,7 +80,7 @@ import { renderDsmHtml, renderMainSequenceSvg, renderRadarSvg } from "./ui/panel
 // and verified by evo_citadel/engine.test.mjs before publishing.
 const CATALOG = catalogData as unknown as BookCatalog;
 
-type CockpitTab = "workbench" | "sentinels" | "metrics" | "data_org" | "figures";
+type CockpitTab = "learn" | "workbench" | "sentinels" | "metrics" | "data_org" | "figures";
 
 class EvoCitadelApp {
   private save!: SaveData;
@@ -89,12 +90,13 @@ class EvoCitadelApp {
   private selectedEdgeId: string | null = null;
   private report: SimulationReport | null = null;
   private activeFrameIdx = -1;
-  private activeTab: CockpitTab = "workbench";
+  private lessonCompleted = false;
+  private activeTab: CockpitTab = "learn";
   private modal: "none" | "catalog" | "figures" | "save" = "none";
   private catalogFilterChapter = 0;
   private figureFilterChapter = 0;
   private highlightedSentinel: SentinelKind | null = null;
-  private coachExpanded = true;
+  private coachExpanded = false;
   private lastActionFeedback: { zh: string; en: string } | null = null;
   private toastTimer = 0;
 
@@ -131,7 +133,7 @@ class EvoCitadelApp {
 
   private currentBeat(): "inspect" | "engineer" | "simulate" {
     if (this.report) return "simulate";
-    if (!allCrisesInspected(this.topology)) return "inspect";
+    if (!this.lessonCompleted) return "inspect";
     return "engineer";
   }
 
@@ -157,7 +159,9 @@ class EvoCitadelApp {
     this.lastActionFeedback = null;
     this.report = null;
     this.activeFrameIdx = -1;
-    this.activeTab = "workbench";
+    this.lessonCompleted = false;
+    this.activeTab = "learn";
+    this.coachExpanded = false;
     if (saveChoice) {
       this.save.currentScenarioId = this.scenario.id;
       void persistSaveData(this.save);
@@ -225,6 +229,7 @@ class EvoCitadelApp {
   private handleSelectNode(nodeId: string): void {
     const beforeInspected = allCrisesInspected(this.topology);
     this.topology = inspectTarget(this.topology, nodeId);
+    this.lessonCompleted = true;
     this.selectedNodeId = nodeId;
     this.selectedEdgeId = null;
     const afterInspected = allCrisesInspected(this.topology);
@@ -242,6 +247,7 @@ class EvoCitadelApp {
   private handleSelectEdge(edgeId: string): void {
     const beforeInspected = allCrisesInspected(this.topology);
     this.topology = inspectTarget(this.topology, edgeId);
+    this.lessonCompleted = true;
     this.selectedEdgeId = edgeId;
     this.selectedNodeId = null;
     const afterInspected = allCrisesInspected(this.topology);
@@ -314,6 +320,7 @@ class EvoCitadelApp {
       this.showToast(t(UI_COPY.coachReady, this.lang));
       return;
     }
+    this.lessonCompleted = true;
     this.activeTab = focus.tab;
     this.highlightedSentinel = focus.sentinelKind || null;
     if (focus.nodeId) {
@@ -624,8 +631,8 @@ class EvoCitadelApp {
     let prompt = t(UI_COPY.inspectDone, L);
     let tone = "tone-info";
     if (beat === "inspect") {
-      prompt = `${t(this.scenario.crisisPrompt, L)} — ${t(UI_COPY.inspectHintPending, L)}`;
-      tone = "tone-warn";
+      prompt = t(UI_COPY.inspectHintPending, L);
+      tone = "tone-info";
     } else if (this.report) {
       if (this.report.mastery) {
         prompt = `${t(UI_COPY.masteryBanner, L)} ${t(this.scenario.debrief, L)}`;
@@ -645,7 +652,7 @@ class EvoCitadelApp {
       <div class="scen-head">
         <div>
           <div class="scen-title">${t(this.scenario.title, L)} <span class="scen-sub">${t(this.scenario.subtitle, L)}</span></div>
-          <p class="scen-brief">${t(this.scenario.briefing, L)}</p>
+          <p class="scen-brief">${this.lessonCompleted ? t(this.scenario.briefing, L) : t(getLessonForScenario(this.scenario.id).plainExplain, L)}</p>
         </div>
         <div class="citadel-stats">
           <span class="stat-chip">${t(UI_COPY.campaignProgress, L)}: <b>${this.save.completedScenarios.length}/22</b></span>
@@ -656,12 +663,67 @@ class EvoCitadelApp {
         </div>
       </div>
       <div class="beat-steps">
-        <span class="beat-pill${beat === "inspect" ? " is-active" : " is-complete"}">${t(UI_COPY.beatInspect, L)}</span>
-        <span class="beat-pill${beat === "engineer" ? " is-active" : beat === "simulate" ? " is-complete" : ""}">${t(UI_COPY.beatEngineer, L)}</span>
-        <span class="beat-pill${beat === "simulate" ? " is-active" : ""}">${t(UI_COPY.beatSimulate, L)}</span>
+        <button class="beat-pill beat-btn${beat === "inspect" ? " is-active" : " is-complete"}" id="beat-go-learn">${t(UI_COPY.beatInspect, L)}</button>
+        <button class="beat-pill beat-btn${beat === "engineer" ? " is-active" : beat === "simulate" ? " is-complete" : ""}" id="beat-go-practice">${t(UI_COPY.beatEngineer, L)}</button>
+        <button class="beat-pill beat-btn${beat === "simulate" ? " is-active" : ""}" id="beat-go-test">${t(UI_COPY.beatSimulate, L)}</button>
         <span class="beat-msg ${tone}">${prompt}</span>
       </div>`,
     );
+
+    document.getElementById("beat-go-learn")?.addEventListener("click", () => {
+      this.audio.playEdit();
+      this.activeTab = "learn";
+      this.renderCockpit();
+    });
+    document.getElementById("beat-go-practice")?.addEventListener("click", () => {
+      this.audio.playEdit();
+      this.lessonCompleted = true;
+      if (this.activeTab === "learn") this.activeTab = "workbench";
+      this.renderStatusAndBeats();
+      this.renderCockpit();
+    });
+    document.getElementById("beat-go-test")?.addEventListener("click", () => {
+      this.lessonCompleted = true;
+      this.runSimulation();
+    });
+  }
+
+  private renderLearnTab(): string {
+    const L = this.lang;
+    const lesson = getLessonForScenario(this.scenario.id);
+    const fig = CATALOG.figures.find((f) => f.id === lesson.figureId);
+    const figSvg = fig ? renderInteractiveFigureSvg(fig, L) : "";
+
+    return `
+      <div class="lesson-card">
+        <div class="lesson-eyebrow">${L === "zh" ? "📖 先学原理，再动手实践" : "📖 Learn the Concept First"}</div>
+        <h3 class="lesson-headline">${t(lesson.headline, L)}</h3>
+        <p class="lesson-explain">${t(lesson.plainExplain, L)}</p>
+
+        <div class="lesson-section">
+          <h4>${L === "zh" ? "核心知识点（记住这 3 条就够了）" : "Key Takeaways"}</h4>
+          <ul class="lesson-points">
+            ${lesson.keyPoints.map((pt) => `<li>${t(pt, L)}</li>`).join("")}
+          </ul>
+        </div>
+
+        <div class="lesson-section">
+          <h4>${t(lesson.workedExample.title, L)}</h4>
+          <pre class="lesson-code">${escapeHtml(lesson.workedExample.code)}</pre>
+          <p class="lesson-caption">${t(lesson.workedExample.caption, L)}</p>
+        </div>
+
+        ${
+          fig
+            ? `<div class="lesson-section">
+                <h4>${L === "zh" ? "原理示意图" : "Concept Diagram"} (Fig ${fig.number})</h4>
+                <div class="fig-card">${figSvg}</div>
+              </div>`
+            : ""
+        }
+
+        <button class="btn btn-primary lesson-cta" id="btn-start-practice">${t(UI_COPY.startPracticeBtn, L)}</button>
+      </div>`;
   }
 
   private renderCockpit(): void {
@@ -684,6 +746,7 @@ class EvoCitadelApp {
 
     const tabsHtml = `
       <div class="cockpit-tabs">
+        <button class="tab-btn${this.activeTab === "learn" ? " is-active" : ""}" data-tab="learn">${t(UI_COPY.tabLearn, L)}</button>
         <button class="tab-btn${this.activeTab === "workbench" ? " is-active" : ""}" data-tab="workbench">${t(UI_COPY.tabWorkbench, L)}</button>
         <button class="tab-btn${this.activeTab === "sentinels" ? " is-active" : ""}" data-tab="sentinels">${t(UI_COPY.tabSentinels, L)}</button>
         ${showMetricsTab ? `<button class="tab-btn${this.activeTab === "metrics" ? " is-active" : ""}" data-tab="metrics">${t(UI_COPY.tabMetrics, L)}</button>` : ""}
@@ -692,7 +755,9 @@ class EvoCitadelApp {
       </div>`;
 
     let bodyHtml = "";
-    if (this.activeTab === "workbench") {
+    if (this.activeTab === "learn") {
+      bodyHtml = this.renderLearnTab();
+    } else if (this.activeTab === "workbench") {
       bodyHtml = this.renderWorkbenchTab(metrics);
     } else if (this.activeTab === "sentinels") {
       bodyHtml = this.renderSentinelsTab(metrics);
@@ -721,10 +786,23 @@ class EvoCitadelApp {
               .map((v) => `<li>${t(v, L)}</li>`)
               .join("")}</ul></div>`
           : "";
-      reportHtml = `<div class="wave-debrief"><strong>${L === "zh" ? "世代压力波因果复盘" : "Era Wave Cause & Effect"}:</strong><ul>${waveDebriefs}</ul></div>${viosHtml}`;
+      reportHtml = `<div class="wave-debrief"><strong>${L === "zh" ? "压测结果复盘" : "Evolution Test Recap"}:</strong><ul>${waveDebriefs}</ul></div>${viosHtml}`;
     }
 
-    const coachCardHtml = `
+    // In Learn-First view before starting practice, keep the screen calm: show ONLY tabs + Lesson Card!
+    const focusOnLesson = this.activeTab === "learn" && !this.report;
+
+    const compactNextHtml =
+      !this.coachExpanded && coach.nextStep
+        ? `<div class="coach-compact">
+            <div><b>${L === "zh" ? "下一步：" : "Next: "}</b>${t(coach.nextStep.action, L)}</div>
+            <div class="coach-reason">💡 ${t(coach.nextStep.reason, L)}</div>
+          </div>`
+        : "";
+
+    const coachCardHtml = focusOnLesson
+      ? ""
+      : `
       <div class="coach-card${coach.readyToSimulate ? " is-ready" : ""}">
         <div class="coach-head">
           <span>🧭 ${t(UI_COPY.coachTitle, L)} <b>(${coach.completedCount}/${coach.totalCount})</b></span>
@@ -734,13 +812,13 @@ class EvoCitadelApp {
                 ? `<button class="btn btn-mini btn-accent" id="btn-coach-guide">${t(UI_COPY.guideMeBtn, L)}</button>`
                 : ""
             }
-            <button class="btn btn-mini" id="btn-coach-toggle">${this.coachExpanded ? "▴" : "▾"}</button>
+            <button class="btn btn-mini" id="btn-coach-toggle">${this.coachExpanded ? (L === "zh" ? "收起" : "Less") : L === "zh" ? "全部步骤" : "All Steps"}</button>
           </div>
         </div>
         ${
           coach.readyToSimulate
             ? `<div class="coach-ready">${t(UI_COPY.coachReady, L)}</div>`
-            : ""
+            : compactNextHtml
         }
         ${
           this.coachExpanded
@@ -769,10 +847,9 @@ class EvoCitadelApp {
         }
       </div>`;
 
-    renderSanitizedHtml(
-      panel,
-      `
-      ${coachCardHtml}
+    const radarCardHtml = focusOnLesson
+      ? ""
+      : `
       <div class="radar-card">
         <div class="radar-legend">
           <span>${L === "zh" ? "六维系统适应度雷达" : "6D System-Wide Fitness Radar"}</span>
@@ -784,11 +861,24 @@ class EvoCitadelApp {
         </div>
         ${renderRadarSvg(curDims, baseDims, L)}
         ${reportHtml}
-      </div>
+      </div>`;
+
+    renderSanitizedHtml(
+      panel,
+      `
       ${tabsHtml}
+      ${coachCardHtml}
+      ${radarCardHtml}
       <div class="cockpit-body" id="cockpit-body">${bodyHtml}</div>`,
     );
 
+    document.getElementById("btn-start-practice")?.addEventListener("click", () => {
+      this.audio.playSentinel();
+      this.lessonCompleted = true;
+      this.activeTab = "workbench";
+      this.renderStatusAndBeats();
+      this.renderCockpit();
+    });
     document.getElementById("btn-coach-toggle")?.addEventListener("click", () => {
       this.coachExpanded = !this.coachExpanded;
       this.renderCockpit();
@@ -796,7 +886,7 @@ class EvoCitadelApp {
     document.getElementById("btn-coach-guide")?.addEventListener("click", () => {
       this.triggerNextHint();
     });
-    panel.querySelectorAll<HTMLButtonElement>("[data-coach-idx]").forEach((btn) => {
+    for (const btn of Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-coach-idx]"))) {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.coachIdx || 0);
         const step = coach.steps[idx];
@@ -804,15 +894,17 @@ class EvoCitadelApp {
           this.focusCoachStep(step.focus);
         }
       });
-    });
+    }
 
-    panel.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((btn) => {
+    for (const btn of Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-tab]"))) {
       btn.addEventListener("click", () => {
         this.activeTab = btn.dataset.tab as CockpitTab;
+        if (this.activeTab !== "learn") this.lessonCompleted = true;
         this.audio.playEdit();
+        this.renderStatusAndBeats();
         this.renderCockpit();
       });
-    });
+    }
 
     this.bindCockpitActions();
   }

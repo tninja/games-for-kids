@@ -1078,3 +1078,160 @@ button.quick-ship-btn:hover:not(:disabled) {
   color: #ffb8b0;
 }
 
+/* Teach-First Lesson Cards, Side-by-Side Comparison & Study Notes */
+.lesson-panel {
+  border-color: var(--teal);
+  background: linear-gradient(180deg, #102530 0%, #0f1e28 100%);
+}
+
+.lesson-intro {
+  margin: 10px 0 14px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #eef5f8;
+}
+
+.lesson-points-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.lesson-point {
+  background: #142a37;
+  border: 1px solid #2b4d60;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.lesson-point h4 {
+  margin: 0 0 6px;
+  font-size: 14.5px;
+  color: var(--gold);
+}
+
+.lesson-point p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #d6e7f0;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.compare-card {
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #0c1720;
+  border: 1px solid var(--border);
+}
+
+.compare-card.bad {
+  border-color: var(--red);
+}
+
+.compare-card.good {
+  border-color: var(--teal);
+}
+
+.compare-card strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.compare-card.bad strong {
+  color: #ff9c92;
+}
+
+.compare-card.good strong {
+  color: #9ff5d1;
+}
+
+.lesson-diagram-box {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #0b161f;
+  border: 1px solid #294455;
+}
+
+.watchout-note {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 212, 121, 0.1);
+  border-left: 3px solid var(--gold);
+  font-size: 13.5px;
+  margin-bottom: 12px;
+}
+
+.lesson-cta-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.optional-case-panel summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.optional-case-panel[open] summary {
+  margin-bottom: 10px;
+  color: var(--gold);
+}
+
+.study-q {
+  font-size: 15px;
+  margin: 10px 0;
+}
+
+.study-answer-box {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(73, 212, 157, 0.12);
+  border: 1px solid var(--teal);
+  margin-bottom: 10px;
+}
+
+.study-answer-box strong {
+  color: #9ff5d1;
+  font-size: 13px;
+}
+
+.study-answer-box p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #eef9f4;
+}
+
+.optional-selfcheck {
+  margin-top: 8px;
+}
+
+.optional-selfcheck summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--gold);
+}
+
+.note-preview {
+  display: block;
+  width: 100%;
+  color: #a9c4d3;
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+

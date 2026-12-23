@@ -1,5 +1,5 @@
 const prefix = `agentic_foundry:${self.registration.scope}:`;
-const name = `${prefix}217f5e7ec2136b64`;
+const name = `${prefix}c44c690a41c99279`;
 const files = ["index.html","style.css","catalog.json","app.js"];
 self.addEventListener("install", (event) => {
   event.waitUntil(

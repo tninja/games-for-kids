@@ -261,6 +261,21 @@ class AgentDioramaApp {
         const next: ViewMode = this.save.viewMode === "3d" ? "2d" : "3d";
         void this.mountRenderer(next).then(() => this.renderAll());
       } else if (e.key === "Escape" && this.modalKind !== "none") {
+        if (this.modalKind === "lesson") {
+          this.closeLessonAndStartLab();
+        } else {
+          this.modalKind = "none";
+          this.renderModal();
+        }
+      }
+    });
+
+    this.modalEl.addEventListener("click", (e: MouseEvent) => {
+      if (e.target !== this.modalEl) return;
+      this.audio.unlock();
+      if (this.modalKind === "lesson") {
+        this.closeLessonAndStartLab();
+      } else {
         this.modalKind = "none";
         this.renderModal();
       }
@@ -386,20 +401,7 @@ class AgentDioramaApp {
         return;
       }
       case "finish-lesson": {
-        if (!this.save.learnedStages.includes(this.stage.id)) {
-          this.save.learnedStages.push(this.stage.id);
-          void persistSave(this.save);
-        }
-        this.runtime = completeLesson(this.runtime);
-        this.modalKind = "none";
-        this.audio.playBuildPop();
-        this.showToast(
-          this.tr(
-            "学明白了！现在轨道已启动，动手建站或点代码补丁来验证刚刚学到的知识吧。",
-            "Great! Track is live—build the station or apply the code patch to put what you learned into action.",
-          ),
-        );
-        this.renderAll();
+        this.closeLessonAndStartLab();
         return;
       }
       case "set-left-mode": {
@@ -666,6 +668,24 @@ class AgentDioramaApp {
     this.renderer?.update(state);
   }
 
+  private closeLessonAndStartLab(): void {
+    if (!this.save.learnedStages.includes(this.stage.id)) {
+      this.save.learnedStages.push(this.stage.id);
+      void persistSave(this.save);
+    }
+    this.runtime = completeLesson(this.runtime);
+    this.modalKind = "none";
+    this.renderModal();
+    this.audio.playBuildPop();
+    this.showToast(
+      this.tr(
+        "学明白了！现在轨道已启动，动手建站或点代码补丁来验证刚刚学到的知识吧。",
+        "Great! Track is live—build the station or apply the code patch to put what you learned into action.",
+      ),
+    );
+    this.renderAll();
+  }
+
   private renderAll(): void {
     this.syncRenderer();
     this.renderTopbar();
@@ -676,7 +696,7 @@ class AgentDioramaApp {
     this.renderCoachOrTracePane();
     this.renderCodePane();
     this.renderStationPane();
-    if (this.modalKind !== "none") this.renderModal();
+    this.renderModal();
   }
 
   private tr(zh: string, en: string): string {
@@ -1090,6 +1110,7 @@ class AgentDioramaApp {
     const lang = this.save.lang;
     if (this.modalKind === "none") {
       this.modalEl.hidden = true;
+      this.modalEl.replaceChildren();
       return;
     }
     this.modalEl.hidden = false;
@@ -1137,7 +1158,10 @@ class AgentDioramaApp {
               <span class="book-pill">${escapeHtml(this.stage.code)} · ${escapeHtml(this.stage.chapterRefs)}</span>
               <span class="book-pill" style="background:#fef3c7;color:#92400e">📖 ${escapeHtml(this.tr(`先学后练 · 约 ${lesson.readTimeSec} 秒`, `Learn First · ~${lesson.readTimeSec}s`))}</span>
             </div>
-            <button class="btn sm" data-action="finish-lesson">${escapeHtml(this.tr("跳过直接玩", "Skip to Lab"))}</button>
+            <div class="top-actions">
+              <button class="btn sm" data-action="finish-lesson">${escapeHtml(this.tr("跳过直接玩", "Skip to Lab"))}</button>
+              <button class="btn sm" data-action="finish-lesson" aria-label="Close">✕</button>
+            </div>
           </div>
           <h2 class="lesson-headline">${escapeHtml(t(lesson.headline, lang))}</h2>
           <div class="lesson-grid">${cardsHtml}</div>

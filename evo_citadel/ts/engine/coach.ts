@@ -14,7 +14,6 @@ import type {
   SentinelKind,
 } from "../types";
 import { hasSentinel } from "./metrics";
-import { allCrisesInspected } from "./simulator";
 
 export interface CoachFocus {
   tab: "workbench" | "sentinels" | "metrics" | "data_org";
@@ -66,42 +65,6 @@ function findArchUnitViolatingEdge(topology: CitadelTopology): CitadelEdge | und
     }
   }
   return undefined;
-}
-
-function buildInspectionStep(topology: CitadelTopology): CoachStep | null {
-  const uninspectedNode = topology.nodes.find((n) => n.crisisTarget && !n.inspected);
-  const uninspectedEdge = topology.edges.find((e) => e.crisisTarget && !e.inspected);
-  const hasTargets =
-    topology.nodes.some((n) => n.crisisTarget) || topology.edges.some((e) => e.crisisTarget);
-  if (!hasTargets) return null;
-
-  const done = allCrisesInspected(topology);
-  let targetLabelZh = "所有警告项";
-  let targetLabelEn = "all alert items";
-  let focus: CoachFocus | undefined;
-  if (uninspectedNode) {
-    targetLabelZh = `警告组件「${uninspectedNode.label.zh}」`;
-    targetLabelEn = `flagged component "${uninspectedNode.label.en}"`;
-    focus = { tab: "workbench", nodeId: uninspectedNode.id };
-  } else if (uninspectedEdge) {
-    targetLabelZh = `警告依赖「${uninspectedEdge.from} → ${uninspectedEdge.to}」`;
-    targetLabelEn = `flagged dependency "${uninspectedEdge.from} -> ${uninspectedEdge.to}"`;
-    focus = { tab: "workbench", edgeId: uninspectedEdge.id };
-  }
-
-  return {
-    id: "step-inspect",
-    done,
-    action: {
-      zh: done ? "已完成本关架构问题诊断" : `点击 ${targetLabelZh} 完成架构问题诊断`,
-      en: done ? "Architecture diagnosis complete" : `Click ${targetLabelEn} to diagnose the issue`,
-    },
-    reason: {
-      zh: "演化架构第一步（Ch7 Step 1）：先识别受变更冲击而退化的架构维度，再针对性地添加保护机制。",
-      en: "Evolutionary Mechanics Step 1 (Ch7): identify which architectural dimension is eroding before adding guardrails.",
-    },
-    focus,
-  };
 }
 
 function buildStructuralSteps(
@@ -522,8 +485,6 @@ export function buildCoachGuide(
   metrics: EngineeringMetrics,
 ): CoachGuide {
   const steps: CoachStep[] = [];
-  const inspectStep = buildInspectionStep(topology);
-  if (inspectStep) steps.push(inspectStep);
   steps.push(...buildStructuralSteps(scenario, topology, metrics));
   steps.push(...buildDataQuantaSteps(scenario, topology, metrics));
   steps.push(...buildGovernanceSentinelOrgSteps(scenario, topology));

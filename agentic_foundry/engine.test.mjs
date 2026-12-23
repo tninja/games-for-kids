@@ -10,6 +10,7 @@ const bundled = await build({
   stdin: {
     contents: `
       export * from "./content/artifacts";
+      export * from "./content/lessons";
       export * from "./content/tiers";
       export * from "./content/i18n";
       export * from "./engine/simulator";
@@ -29,8 +30,10 @@ const engine = await import(modUrl);
 
 const {
   ALL_SLOTS,
+  CHAPTER_STUDY_NOTES,
   MASTER_REFERENCE_CONFIG,
   MAX_BOOK_BYTES,
+  MISSION_LESSONS,
   MISSIONS,
   TIERS,
   TRIAGE_PRESCRIPTIONS,
@@ -75,15 +78,17 @@ test("dual-book catalog covers 100% of Osmani (21 units, 23 figs) and Merced (13
     assert.ok(svgHigh.startsWith("<svg") && svgHigh.includes(fig[3]));
   }
 
-  // All 69 Chapter 12 clinic cases resolve to a valid engineering prescription
+  // All 69 Chapter 12 study topics have both plain-language explanations and valid prescriptions
   assert.equal(catalog.reviewQuestions.length, 69);
   for (const q of catalog.reviewQuestions) {
     assert.ok(q[3] && q[4] && validMissionIds.has(q[5]));
     assert.ok(validRx.has(expectedPrescriptionForChapter(q[1])));
+    const studyNote = CHAPTER_STUDY_NOTES[q[0]];
+    assert.ok(studyNote && studyNote[0].length > 20 && studyNote[1].length > 12, `Missing study note for ${q[0]}`);
   }
 });
 
-test("progressive slots (2 -> 12), real incident & live engineering artifacts, and March-of-Nines curve", () => {
+test("every mission provides a Teach-First mini-lesson (3+ concepts + bad/good examples) and March-of-Nines curve", () => {
   assert.deepEqual(MISSIONS[0].unlockedSlots, ["autonomy", "verificationGate"]);
   assert.equal(MISSIONS[14].unlockedSlots.length, ALL_SLOTS.length);
   assert.equal(MISSIONS[15].unlockedSlots.length, ALL_SLOTS.length);
@@ -93,6 +98,12 @@ test("progressive slots (2 -> 12), real incident & live engineering artifacts, a
   }
 
   for (const m of MISSIONS) {
+    const lesson = MISSION_LESSONS[m.id];
+    assert.ok(lesson, `Missing Teach-First lesson for ${m.id}`);
+    assert.ok(lesson.points.length >= 3, `${m.id} lesson needs >= 3 concept points`);
+    assert.ok(lesson.badExample.length > 20 && lesson.goodExample.length > 20);
+    assert.ok(lesson.watchOut[0].length > 10 && lesson.watchOut[1].length > 10);
+
     assert.ok(m.forensicSteps.length >= 3);
     assert.equal(m.forensicSteps[m.culpritIndex].severity, "breach");
     assert.ok(m.unlockedSlots.includes(m.focusSlot));

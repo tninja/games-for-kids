@@ -43,16 +43,18 @@ export const UI_COPY = {
   mute: { zh: "静音", en: "Mute" },
   unmute: { zh: "开启声音", en: "Unmute" },
 
-  beatInspect: { zh: "① 诊断架构问题", en: "1. Diagnose Issues" },
-  beatEngineer: { zh: "② 重构架构与规则", en: "2. Refactor Architecture" },
-  beatSimulate: { zh: "③ 运行演化压测", en: "3. Run Evolution Test" },
+  beatInspect: { zh: "① 先学概念", en: "1. Learn Concept" },
+  beatEngineer: { zh: "② 动手实践", en: "2. Hands-On Lab" },
+  beatSimulate: { zh: "③ 压测与复盘", en: "3. Test & Recap" },
 
   simulateEraBtn: { zh: "运行演化压测 ▶", en: "Run Evolution Test ▶" },
   resetScenarioBtn: { zh: "重置本关", en: "Reset Level" },
   deployCitadelBtn: { zh: "部署到演进系统 ✓", en: "Deploy Architecture ✓" },
   nextScenarioBtn: { zh: "进入下一关 →", en: "Next Scenario →" },
   refactorDebtBtn: { zh: "重构清偿技术债", en: "Refactor Technical Debt" },
+  startPracticeBtn: { zh: "我懂了，开始动手实践 →", en: "Got it — Start Hands-On Lab →" },
 
+  tabLearn: { zh: "📖 知识卡", en: "📖 Learn" },
   tabWorkbench: { zh: "架构编辑", en: "Architecture" },
   tabSentinels: { zh: "适应度函数", en: "Fitness Functions" },
   tabMetrics: { zh: "耦合 & DSM", en: "Ca/Ce & DSM" },
@@ -66,12 +68,12 @@ export const UI_COPY = {
   noDebt: { zh: "零技术债", en: "Zero Debt" },
 
   inspectHintPending: {
-    zh: "在 2D/3D 视图中点击带琥珀警告环的组件或依赖连线，诊断当前架构退化原因！",
-    en: "Click components or dependency links marked with an amber alert ring to diagnose architectural degradation!",
+    zh: "先花 30 秒看右侧【知识卡】了解本关核心原理与代码示例，再点下方绿色按钮开始动手演练。",
+    en: "Read the Learn card on the right first (concept, code example & diagram), then click Start Hands-On Lab.",
   },
   inspectDone: {
-    zh: "架构诊断完成！请在右侧面板重构依赖、配置适应度函数，再点击“运行演化压测”。",
-    en: "Diagnosis complete! Refactor dependencies & configure fitness functions on the right, then run the Evolution Test.",
+    zh: "现在可以在左侧 2D/3D 视图点击组件或连线动手实践，随时可点【💡 给我提示】或回看【📖 知识卡】。",
+    en: "Click any component or link on the left to apply what you just learned — or use Hint / Learn anytime.",
   },
   passedBanner: {
     zh: "演化压测通过！点击“部署到演进系统”保存你的架构成果。",

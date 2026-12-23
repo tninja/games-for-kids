@@ -15,6 +15,7 @@ async function loadBundle() {
       contents: `
         export * from "./ts/engine/index";
         export { SCENARIOS, MASTER_SANDBOX, getScenarioById } from "./ts/content/scenarios";
+        export { LESSONS, getLessonForScenario } from "./ts/content/lessons";
         export { renderInteractiveFigureSvg } from "./ts/ui/figures";
         export { renderRadarSvg, renderMainSequenceSvg, renderDsmHtml } from "./ts/ui/panels";
         export { serializeSaveJson, parseSaveJson, extractBookExcerpt } from "./ts/reader/storage";
@@ -368,11 +369,20 @@ test("SVG precision visualizers render valid markup for Radar, Main Sequence & D
   assert.ok(dsm.includes("dsm-table") && dsm.includes("dsm-cycle"));
 });
 
-test("Live Architecture Coach provides hints & book reasons across all 22 scenarios and hides dead-end original-text UI", async () => {
+test("Teach-First lessons & Live Architecture Coach cover all 22 scenarios and hide dead-end original-text UI", async () => {
+  const validFigureIds = new Set(catalog.figures.map((f) => f.id));
+
   for (const scen of mod.SCENARIOS) {
+    const lesson = mod.getLessonForScenario(scen.id);
+    assert.equal(lesson.scenarioId, scen.id, `Missing dedicated Teach-First lesson for ${scen.id}`);
+    assert.ok(lesson.plainExplain.zh.length > 20 && lesson.plainExplain.en.length > 20);
+    assert.ok(lesson.keyPoints.length >= 3, `Lesson ${scen.id} needs >= 3 key takeaways`);
+    assert.ok(lesson.workedExample.code.length > 20, `Lesson ${scen.id} needs a concrete code/worked example`);
+    assert.ok(validFigureIds.has(lesson.figureId), `Lesson ${scen.id} points to invalid figure ${lesson.figureId}`);
+
     const initialMetrics = mod.computeEngineeringMetrics(scen.initialCitadel);
     const initialGuide = mod.buildCoachGuide(scen, scen.initialCitadel, initialMetrics);
-    assert.ok(initialGuide.steps.length >= 2, `Scenario ${scen.id} coach should explain multi-step actions`);
+    assert.ok(initialGuide.steps.length >= 1, `Scenario ${scen.id} coach should explain actionable steps`);
     assert.equal(initialGuide.readyToSimulate, false, `Scenario ${scen.id} should not be ready before edits`);
     assert.ok(initialGuide.nextStep && initialGuide.nextStep.action.zh.length > 4 && initialGuide.nextStep.reason.zh.length > 8);
 

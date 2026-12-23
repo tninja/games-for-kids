@@ -7,6 +7,7 @@ import {
   type TriagePrescriptionId,
 } from "./content/artifacts";
 import { CHAOS_META, pickText, SLOT_META, UI_TEXT } from "./content/i18n";
+import { CHAPTER_STUDY_NOTES, MISSION_LESSONS } from "./content/lessons";
 import { ALL_SLOTS, getMission, MASTER_REFERENCE_CONFIG, MISSIONS, TIERS } from "./content/tiers";
 import {
   evaluateFoundryEmpire,
@@ -105,6 +106,7 @@ let replayCursor = activeRun.frames.length - 1;
 let replayTimer = 0;
 let pickedForensicIdx: number | null = null;
 let deployNotice: Bilingual | null = null;
+let lessonExpanded = true;
 
 const localBooks: Record<BookSlot, LocalBookHandle | null> = { 1: null, 2: null };
 let releaseModalMedia: (() => void) | null = null;
@@ -127,6 +129,7 @@ function syncMissionBench(missionId: MissionId): void {
   const savedCfg = world.deployments[missionId];
   benchConfig = savedCfg ? { ...savedCfg } : { ...m.brokenConfig };
   pickedForensicIdx = world.forensicSolved.includes(missionId) ? m.culpritIndex : null;
+  lessonExpanded = !world.lessonsRead.includes(missionId);
   deployNotice = null;
   activeRun = simulateLoop(benchConfig, m.targetChaos, 5000 + m.order * 97, m);
   replayCursor = activeRun.frames.length - 1;
@@ -210,10 +213,9 @@ function renderTopChrome(): void {
   setMarkup(
     byId("progress"),
     [
+      `<span class="pill teal">📚 ${zh ? "已学课程" : "Lessons"} ${world.lessonsRead.length}/${MISSIONS.length}</span>`,
       `<span class="pill gold">★ ${zh ? "已通关" : "Shipped"} ${empire.deployedCount}/${MISSIONS.length}${empire.quickShipCount ? ` (⚡${empire.quickShipCount})` : ""}</span>`,
-      `<span class="pill teal">🔍 ${zh ? "已破案" : "Found Causes"} ${world.forensicSolved.length}/${MISSIONS.length}</span>`,
-      `<span class="pill slate">🩺 ${zh ? "问答练习" : "Q&A Clinic"} ${world.triageSolved.length}/${catalog.reviewQuestions.length}</span>`,
-      `<span class="pill slate">📖 ${zh ? "已读章节" : "Book Topics"} ${world.exploredBookKeys.length}/${totalBookItems}</span>`,
+      `<span class="pill slate">📖 ${zh ? "知识卡片" : "Study Topics"} ${world.exploredBookKeys.length}/${totalBookItems}</span>`,
     ].join(""),
   );
 }
@@ -505,11 +507,13 @@ function renderSlotControls(
 
 function renderWorkbenchView(mission: MissionSpec): string {
   const zh = world.language === "zh";
+  const lesson = MISSION_LESSONS[mission.id];
+  const lessonDone = world.lessonsRead.includes(mission.id);
   const solved = world.forensicSolved.includes(mission.id);
   const deployed = Boolean(world.deployments[mission.id]);
   const deployMode = world.deploymentModes[mission.id];
   const qualification = qualifiesMission(mission, benchConfig);
-  const canCertifyNow = solved && qualification.qualified;
+  const canCertifyNow = qualification.qualified;
 
   const missionTabs = MISSIONS.map((m) => {
     const done = Boolean(world.deployments[m.id]);
@@ -554,63 +558,113 @@ function renderWorkbenchView(mission: MissionSpec): string {
 
   const deployGuidance = canCertifyNow
     ? zh
-      ? "原因找到了，常规和压力测试也都过了！点右边按钮就可以放心上线。"
-      : "Root cause found and both test suites passed! Click the button on the right to ship cleanly."
-    : !solved
-      ? zh
-        ? "先在第 1 步点出真正的翻车原因，再调整配置跑过测试；如果常规路径已经能跑，也可以点「先凑合上线」看看埋雷后面会发生什么。"
-        : "Find the root cause in Step 1 and fix the setup to ship cleanly—or try Quick-Ship when the happy path runs to see how shortcuts pile up later."
-      : zh
-        ? "压力测试还没过关：可以照提示再调调配置稳妥上线，或者点「先凑合上线」体验一下贪快埋雷的后果。"
-        : "The hard stress test didn't pass yet: adjust the settings for a clean ship, or click Quick-Ship to see what happens when tech debt piles up.";
+      ? "常规场景和压力测试都已经通过！点右边按钮就可以放心上线，也可以直接进入下一关。"
+      : "Both Normal and Stress tests passed! Click the button on the right to ship cleanly and move on."
+    : zh
+      ? "先在上面把配置调到通过压力测试再稳妥上线；如果好奇「贪快凑合上线会发生什么」，也可以点橙色按钮试试。"
+      : "Adjust the settings above until the stress test passes to ship cleanly—or click Quick-Ship to see how shortcuts pile up later.";
+
+  const lessonPointsHtml = lesson.points
+    .map(
+      (pt) => `<article class="lesson-point">
+        <h4>${esc(T(pt.heading))}</h4>
+        <p>${esc(T(pt.body))}</p>
+      </article>`,
+    )
+    .join("");
+
+  const lessonBodyHtml = lessonExpanded
+    ? `
+      <p class="lesson-intro">${esc(T(lesson.intro))}</p>
+      <div class="lesson-points-grid">${lessonPointsHtml}</div>
+      <div class="compare-grid">
+        <div class="compare-card bad">
+          <strong>✗ ${esc(T(lesson.badExampleTitle))}</strong>
+          <pre class="artifact-code">${esc(lesson.badExample)}</pre>
+        </div>
+        <div class="compare-card good">
+          <strong>✓ ${esc(T(lesson.goodExampleTitle))}</strong>
+          <pre class="artifact-code">${esc(lesson.goodExample)}</pre>
+        </div>
+      </div>
+      ${
+        currentFig
+          ? `<div class="lesson-diagram-box">
+              <div class="stage-head-row">
+                <strong>📐 ${zh ? "看图秒懂（拖动滑块亲自感受规律）" : "Visual Guide (Drag the Slider to See How It Behaves)"}</strong>
+                <div class="btn-row">
+                  ${featuredFigs
+                    .map(
+                      (f) =>
+                        `<button data-action="pick-fig-${f[0]}" class="mini-tab ${f[0] === currentFig[0] ? "active" : ""}">${esc(f[3])}</button>`,
+                    )
+                    .join("")}
+                  ${
+                    localBooks[currentFig[1] as BookSlot]
+                      ? `<button data-action="open-local-fig-${currentFig[1]}-${currentFig[3]}" class="secondary">${zh ? "原书 PNG" : "EPUB PNG"}</button>`
+                      : ""
+                  }
+                </div>
+              </div>
+              ${renderInteractiveFigureCard(currentFig)}
+            </div>`
+          : ""
+      }
+      <div class="watchout-note">💡 <strong>${zh ? "避坑提醒：" : "Watch Out:"}</strong> ${esc(T(lesson.watchOut))}</div>
+      <div class="lesson-cta-row">
+        <button data-action="complete-lesson" class="primary">${esc(T(UI_TEXT.btnGotItStartLab))}</button>
+      </div>
+    `
+    : `<p class="progressive-note">${esc(T(mission.engineeringEssence))}</p>`;
 
   return `
     <div class="mission-switcher">${missionTabs}</div>
     <section class="mission-hero">
       <div class="hero-head">
         <div>
-          <span class="tier-tag">Tier ${mission.tier} · ${mission.taskScale.toUpperCase()} TASK · ${esc(T(mission.foundryStation))}</span>
+          <span class="tier-tag">Tier ${mission.tier} · ${esc(T(mission.foundryStation))}</span>
           <h2>${esc(T(mission.title))}</h2>
           <p class="hero-sub">${esc(T(mission.subtitle))}</p>
         </div>
         <div class="hero-badges">
-          <span class="pill ${solved ? "teal" : "slate"}">${esc(T(solved ? UI_TEXT.forensicSolvedBadge : UI_TEXT.forensicPromptBadge))}</span>
+          ${lessonDone ? `<span class="pill teal">✓ ${zh ? "已学本课" : "Lesson Read"}</span>` : `<span class="pill gold">📚 ${zh ? "先读第 1 步讲解" : "Start With Step 1 Lesson"}</span>`}
           ${statusBadgeHtml}
         </div>
       </div>
-      <p class="story-hook">${esc(T(mission.storyHook))}</p>
-      <div class="essence-callout">
-        <strong>${zh ? "核心经验：" : "Key Takeaway:"}</strong> ${esc(T(mission.engineeringEssence))}
-        <div class="book-links-row">
-          <span>📘 ${esc(T(mission.book1Refs))}</span>
-          <span>📙 ${esc(T(mission.book2Refs))}</span>
-        </div>
+      <div class="book-links-row">
+        <span>📘 ${esc(T(mission.book1Refs))}</span>
+        <span>📙 ${esc(T(mission.book2Refs))}</span>
       </div>
     </section>
 
-    <section class="stage-panel">
-      <h3>${esc(T(UI_TEXT.stage1Title))}</h3>
-      <div class="artifact-box quality-fragile">
-        <div class="artifact-head">
-          <strong>📄 ${zh ? "出事时的代码 / 日志" : "What Happened in the Code / Logs"}</strong>
-          <span class="artifact-path">${esc(mission.incidentArtifact.filePath)}</span>
-        </div>
-        <p class="artifact-caption">${esc(T(mission.incidentArtifact.caption))}</p>
-        <pre class="artifact-code">${esc(mission.incidentArtifact.snippet)}</pre>
+    <section class="stage-panel lesson-panel">
+      <div class="stage-head-row">
+        <h3>📚 ${esc(T(UI_TEXT.lessonTitle))}</h3>
+        <button data-action="toggle-lesson" class="secondary">
+          ${lessonExpanded ? (zh ? "收起讲解" : "Hide Lesson") : esc(T(UI_TEXT.btnReviewLesson))}
+        </button>
       </div>
-      <p class="stage-lead">${esc(T(mission.forensicQuestion))}</p>
-      <div class="forensic-grid">${forensicCards}</div>
+      ${lessonBodyHtml}
     </section>
 
-    <section class="stage-panel">
+    <section id="handsOnLab" class="stage-panel">
       <div class="stage-head-row">
         <h3>${esc(T(UI_TEXT.stage2Title))}</h3>
         <span class="slot-count-pill">
           ${zh ? `当前开放 ${mission.unlockedSlots.length} / ${ALL_SLOTS.length} 个配置项` : `${mission.unlockedSlots.length} / ${ALL_SLOTS.length} Controls Active`}
         </span>
       </div>
+      <p class="story-hook">${esc(T(mission.storyHook))}</p>
+      <div class="artifact-box quality-fragile">
+        <div class="artifact-head">
+          <strong>📄 ${zh ? "事故代码 / 日志现场" : "Real Code / Log From This Scenario"}</strong>
+          <span class="artifact-path">${esc(mission.incidentArtifact.filePath)}</span>
+        </div>
+        <p class="artifact-caption">${esc(T(mission.incidentArtifact.caption))}</p>
+        <pre class="artifact-code">${esc(mission.incidentArtifact.snippet)}</pre>
+      </div>
       ${mission.unlockedSlots.length < ALL_SLOTS.length ? `<p class="progressive-note">${esc(T(UI_TEXT.lockedSlotHint))}</p>` : ""}
-      ${renderSlotControls(mission.unlockedSlots, benchConfig, "bench", solved ? undefined : mission.focusSlot)}
+      ${renderSlotControls(mission.unlockedSlots, benchConfig, "bench")}
 
       <div class="chaos-action-bar">
         <div class="chaos-info">
@@ -654,36 +708,21 @@ function renderWorkbenchView(mission: MissionSpec): string {
           </button>
           ${
             mission.order < MISSIONS.length
-              ? `<button data-action="next-mission" class="secondary">${zh ? "下一关 ->" : "Next Station ->"}</button>`
+              ? `<button data-action="next-mission" class="secondary">${zh ? "下一关 ->" : "Next Level ->"}</button>`
               : ""
           }
         </div>
       </div>
     </section>
 
-    ${
-      currentFig
-        ? `<section class="stage-panel">
-            <div class="stage-head-row">
-              <h3>📐 ${zh ? "原书重点图解（拖动滑块看看变化）" : "Interactive Book Diagrams (Drag the Slider)"}</h3>
-              <div class="btn-row">
-                ${featuredFigs
-                  .map(
-                    (f) =>
-                      `<button data-action="pick-fig-${f[0]}" class="mini-tab ${f[0] === currentFig[0] ? "active" : ""}">${esc(f[3])}</button>`,
-                  )
-                  .join("")}
-                ${
-                  localBooks[currentFig[1] as BookSlot]
-                    ? `<button data-action="open-local-fig-${currentFig[1]}-${currentFig[3]}" class="secondary">${zh ? "查看原书 PNG" : "Local EPUB PNG"}</button>`
-                    : ""
-                }
-              </div>
-            </div>
-            ${renderInteractiveFigureCard(currentFig)}
-          </section>`
-        : ""
-    }
+    <details class="stage-panel optional-case-panel" ${solved ? "open" : ""}>
+      <summary>
+        <span>🔍 ${esc(T(UI_TEXT.stage1Title))}</span>
+        ${solved ? `<span class="mini-badge teal">✓ ${zh ? "已完成自测" : "Checked"}</span>` : ""}
+      </summary>
+      <p class="stage-lead">${esc(T(mission.forensicQuestion))}</p>
+      <div class="forensic-grid">${forensicCards}</div>
+    </details>
   `;
 }
 
@@ -821,31 +860,43 @@ function renderCodexView(): string {
       </div>
     `;
   } else {
-    // Interactive Architecture Triage Clinic covering all 69 Chapter 12 review questions!
+    // Teach-First Study Cards for all 69 Chapter 12 topics (explanation upfront, optional self-check!)
     const qs = catalog.reviewQuestions.filter(
       (r) => !q || r[3].toLowerCase().includes(q) || r[4].toLowerCase().includes(q) || r[1].includes(q),
     );
     const activeQ = qs.find((r) => r[0] === activeClinicQId) ?? qs[0] ?? catalog.reviewQuestions[0];
+    const activeStudyNote = activeQ ? CHAPTER_STUDY_NOTES[activeQ[0]] : undefined;
     const clinicPanel = activeQ
       ? `<div class="clinic-panel">
           <div class="stage-head-row">
-            <strong>🩺 ${zh ? "实战诊断问答（共 69 道原书自测题，选出最对症的做法）" : "Engineering Q&A Practice (69 Book Review Questions)"}</strong>
-            <span class="pill teal">${zh ? "已答对" : "Solved"} ${world.triageSolved.length} / ${catalog.reviewQuestions.length}</span>
+            <strong>📖 ${zh ? "核心知识卡（先读要点，再按需自测）" : "Key Study Card (Learn the Answer First, Optional Self-Check)"}</strong>
+            <span class="pill teal">${zh ? "已掌握" : "Checked"} ${world.triageSolved.length} / ${catalog.reviewQuestions.length}</span>
           </div>
-          <p><b>[${activeQ[1].toUpperCase()} Q${activeQ[2]}]</b> ${esc(zh ? activeQ[4] : activeQ[3])}<br/><small>${esc(zh ? activeQ[3] : activeQ[4])}</small></p>
-          <div class="clinic-options">
-            ${TRIAGE_PRESCRIPTIONS.map(
-              (rx) => `<button type="button" data-action="triage-rx-${activeQ[0]}-${rx.id}" class="slot-opt">
-                <span>${esc(T(rx.label))}</span>
-                <small>${esc(T(rx.detail))}</small>
-              </button>`,
-            ).join("")}
-          </div>
+          <p class="study-q"><b>[${activeQ[1].toUpperCase()} Q${activeQ[2]}]</b> ${esc(zh ? activeQ[4] : activeQ[3])}</p>
           ${
-            clinicFeedback
-              ? `<div class="clinic-feedback ${clinicFeedback.ok ? "ok" : "bad"}">${esc(T(clinicFeedback.text))}</div>`
+            activeStudyNote
+              ? `<div class="study-answer-box">
+                  <strong>💡 ${zh ? "一句话讲透：" : "Plain-English Answer:"}</strong>
+                  <p>${esc(T(activeStudyNote))}</p>
+                </div>`
               : ""
           }
+          <details class="optional-selfcheck">
+            <summary>${zh ? "想考考自己？展开匹配对应的工程解法（选做）" : "Optional: Test yourself — match the right fix"}</summary>
+            <div class="clinic-options">
+              ${TRIAGE_PRESCRIPTIONS.map(
+                (rx) => `<button type="button" data-action="triage-rx-${activeQ[0]}-${rx.id}" class="slot-opt">
+                  <span>${esc(T(rx.label))}</span>
+                  <small>${esc(T(rx.detail))}</small>
+                </button>`,
+              ).join("")}
+            </div>
+            ${
+              clinicFeedback
+                ? `<div class="clinic-feedback ${clinicFeedback.ok ? "ok" : "bad"}">${esc(T(clinicFeedback.text))}</div>`
+                : ""
+            }
+          </details>
         </div>`
       : "";
 
@@ -855,15 +906,16 @@ function renderCodexView(): string {
         ${qs
           .map(([qId, srcCh, qIdx, en, zhTopic, mId]) => {
             const cured = world.triageSolved.includes(qId);
+            const note = CHAPTER_STUDY_NOTES[qId];
             return `<div class="codex-row ${activeQ?.[0] === qId ? "row-selected" : ""}">
               <div class="codex-main">
-                <span class="unit-pill b2">CH12 · ${esc(srcCh.toUpperCase())} Q${qIdx}</span>
+                <span class="unit-pill b2">${esc(srcCh.toUpperCase())} #${qIdx}</span>
                 <strong>${esc(zh ? zhTopic : en)}</strong>
-                <small>${esc(zh ? en : zhTopic)}</small>
+                ${note ? `<small class="note-preview">${esc(T(note))}</small>` : ""}
               </div>
               <div class="codex-actions">
                 ${cured ? `<span class="mini-badge teal">✓</span>` : ""}
-                <button data-action="clinic-pick-${qId}" class="subtle">${zh ? "练这一题" : "Practice"}</button>
+                <button data-action="clinic-pick-${qId}" class="subtle">${zh ? "展开看卡" : "Study"}</button>
                 <button data-action="jump-mission-${mId}" class="secondary">${mId.toUpperCase()}</button>
               </div>
             </div>`;
@@ -921,7 +973,7 @@ function renderCodexView(): string {
             📐 ${zh ? "全部 55 张交互图" : "All 55 Diagrams"} (${catalog.figures.length})
           </button>
           <button data-action="codex-sub-questions" class="mini-tab ${codexTab === "questions" ? "active" : ""}">
-            🩺 ${zh ? "69 道问答练习" : "69 Review Q&As"} (${catalog.reviewQuestions.length})
+            📖 ${zh ? "69 条核心知识卡" : "69 Study Notes"} (${catalog.reviewQuestions.length})
           </button>
         </div>
         <input
@@ -1218,10 +1270,35 @@ function handleAction(action: string): void {
     return;
   }
 
+  if (action === "toggle-lesson") {
+    lessonExpanded = !lessonExpanded;
+    sound.play("parchment_seal");
+    renderAll();
+    return;
+  }
+
+  if (action === "complete-lesson") {
+    const m = getMission(world.activeMission);
+    if (!world.lessonsRead.includes(m.id)) {
+      world.lessonsRead.push(m.id);
+      void persistWorld();
+    }
+    lessonExpanded = false;
+    sound.play("gate_pass");
+    renderAll();
+    requestAnimationFrame(() => {
+      document.getElementById("handsOnLab")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return;
+  }
+
   if (action === "deploy-station") {
     const m = getMission(world.activeMission);
     const qual = qualifiesMission(m, benchConfig);
-    if (!qual.qualified || !world.forensicSolved.includes(m.id)) return;
+    if (!qual.qualified) return;
+    if (!world.lessonsRead.includes(m.id)) {
+      world.lessonsRead.push(m.id);
+    }
     world.deployments[m.id] = { ...benchConfig };
     world.deploymentModes[m.id] = "certified";
     if (!world.masteredMissions.includes(m.id)) {

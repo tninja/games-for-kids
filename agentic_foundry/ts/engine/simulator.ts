@@ -36,6 +36,7 @@ export function freshWorldState(): FoundryWorldState {
     bgmEnabled: false,
     metaphorLabels: false,
     activeMission: "m01",
+    lessonsRead: [],
     forensicSolved: [],
     deployments: {},
     deploymentModes: {},
@@ -55,6 +56,9 @@ export function restoreWorldState(raw: unknown): FoundryWorldState {
     typeof obj.activeMission === "string" && validMissions.has(obj.activeMission)
       ? obj.activeMission
       : "m01";
+  const lessonsRead = Array.isArray(obj.lessonsRead)
+    ? obj.lessonsRead.filter((id): id is MissionId => typeof id === "string" && validMissions.has(id))
+    : [];
   const forensicSolved = Array.isArray(obj.forensicSolved)
     ? obj.forensicSolved.filter((id): id is MissionId => typeof id === "string" && validMissions.has(id))
     : [];
@@ -88,6 +92,7 @@ export function restoreWorldState(raw: unknown): FoundryWorldState {
     bgmEnabled: obj.bgmEnabled === true,
     metaphorLabels: obj.metaphorLabels === true,
     activeMission,
+    lessonsRead: [...new Set(lessonsRead)],
     forensicSolved: [...new Set(forensicSolved)],
     deployments,
     deploymentModes,
