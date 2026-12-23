@@ -676,8 +676,8 @@
     "Professor’s tip"
   ],
   "first": [
-    "从烛光塔开始。先读一个 if 咒语，再观察哪条分支会执行。无需先学会写代码。",
-    "Start in Candlekeep. Read a tiny if spell and see which branch runs. No typing needed yet."
+    "跟林教授点亮八盏灯。每一课先猜结果，再补全示例，最后亲手写一个咒语。学过 Scheme？试试三题摸底。",
+    "Light eight lanterns with Professor Lin. Predict a result, complete a spell and write your own. Know Scheme already? Try the quick check."
   ],
   "mapTip": [
     "点“进入课堂”继续本学年的主线。想选别的题目，可在课程目录里搜索题号。",
@@ -882,5 +882,197 @@
   "tips": [
     "指引",
     "Tips"
+  ],
+  "tour": [
+    "入门课",
+    "First spells"
+  ],
+  "tourStart": [
+    "跟教授学第一课",
+    "Start guided lessons"
+  ],
+  "tourResume": [
+    "继续入门课",
+    "Resume guided lessons"
+  ],
+  "tourReview": [
+    "复习入门课",
+    "Review first spells"
+  ],
+  "tourSkip": [
+    "直接进入习题 1.5",
+    "Go to exercise 1.5"
+  ],
+  "diagnose": [
+    "三题摸底",
+    "Quick check"
+  ],
+  "prof": [
+    "林教授",
+    "Professor Lin"
+  ],
+  "lanterns": [
+    "已点亮的灯",
+    "Lanterns lit"
+  ],
+  "predict": [
+    "观察示例",
+    "Observe"
+  ],
+  "imitate": [
+    "模仿练习",
+    "Practice"
+  ],
+  "create": [
+    "独立挑战",
+    "Create"
+  ],
+  "guessValue": [
+    "这段咒语会得到什么结果？点选后，学院会运行它。",
+    "What will this spell return? Pick a value to run it."
+  ],
+  "chooseRune": [
+    "点选一个符文替换空格 _，使结果变为",
+    "Pick a rune for the blank _ to get"
+  ],
+  "writeSpell": [
+    "写出你的咒语",
+    "Write your spell"
+  ],
+  "writeHere": [
+    "在这里输入 Scheme。每次验证都会使用新的输入。",
+    "Type Scheme here. Your code will be checked on several inputs."
+  ],
+  "fillBlank": [
+    "用表达式替换每个 _，保留其余代码。",
+    "Replace each _ with an expression. Keep the surrounding code."
+  ],
+  "reviewStep": [
+    "回看示例",
+    "Review example"
+  ],
+  "recap": [
+    "建议复习",
+    "Suggested review"
+  ],
+  "actual": [
+    "实际得到",
+    "Got"
+  ],
+  "expected": [
+    "目标值",
+    "Expected"
+  ],
+  "tryAgain": [
+    "换个答案再试一次。",
+    "Try another answer."
+  ],
+  "crystal": [
+    "灯亮了！",
+    "Lantern lit!"
+  ],
+  "completeTour": [
+    "八盏灯全部点亮！下一道原书题会用到你学过的过程和条件。",
+    "All eight lanterns glow! Use procedures and conditions in your first book exercise."
+  ],
+  "continueStep": [
+    "继续",
+    "Continue"
+  ],
+  "correct": [
+    "判断正确",
+    "Correct"
+  ],
+  "help1": [
+    "给我一个提示",
+    "Show a hint"
+  ],
+  "help2": [
+    "看看一种写法",
+    "See one solution"
+  ],
+  "reveal": [
+    "解法不会写入编辑器。试着自己写一次。",
+    "Try typing it yourself. Your editor stays unchanged."
+  ],
+  "diagnosticIntro": [
+    "每题选一个结果。答错时会推荐一节课。小测不会改变原书成绩。",
+    "Predict three results to find a starting point. This check does not affect book progress."
+  ],
+  "ready": [
+    "基础检查通过。你可以进入习题 1.5，也可以先点选一盏灯复习。",
+    "You passed the quick check. Go to exercise 1.5 or choose a lantern to review."
+  ],
+  "notYet": [
+    "建议先学这一节，再来做小测。",
+    "Try this lesson before taking the check again."
+  ],
+  "goReview": [
+    "跟教授复习",
+    "Study with the professor"
+  ],
+  "definition": [
+    "名字还没有绑定。检查拼写和大小写，先用 define 定义名字再引用它。",
+    "This name has no binding. Check spelling and case. Define the name before using it."
+  ],
+  "callError": [
+    "括号后的第一个位置需要一个过程。比如乘法写作 (* 2 3)，不要写成 (2 * 3)。",
+    "Start each call with a procedure. Write (* 2 3) for multiplication instead of (2 * 3)."
+  ],
+  "parenError": [
+    "每个左括号都需要一个右括号。先从最里面的一对开始检查，再看外层。",
+    "Match every opening parenthesis with a closing one. Start at the innermost pair and work outwards."
+  ],
+  "arityError": [
+    "检查调用中的输入数量。比如 (square x) 只需要一个输入。",
+    "Count the arguments in your call. A procedure defined as (square x) takes one argument."
+  ],
+  "zeroError": [
+    "除数不能为零。用 if 先判断除数，只在非零的分支做除法。",
+    "The divisor cannot be zero. Use if to guard the division so it runs only for a nonzero divisor."
+  ],
+  "typeError": [
+    "这个运算需要数字。检查你传入的是过程本身，还是调用过程得到的数。",
+    "This operation needs a number. Check whether you passed a procedure instead of its numeric result."
+  ],
+  "emptyError": [
+    "还没有输入咒语。先写一对括号，把运算符放在最前面。",
+    "Start with a pair of parentheses and put the operator first."
+  ],
+  "gapError": [
+    "还有 _ 没填。把每个 _ 换成一个数字、名字或完整表达式。",
+    "There is still a blank. Replace each _ with a number, name or expression."
+  ],
+  "constantError": [
+    "第一个输入通过了。换一个输入时也要有效，请检查有没有把变化的量写成固定数字。",
+    "The first input passed. Check whether you used a fixed number where a changing input belongs."
+  ],
+  "testSpell": [
+    "验证咒语",
+    "Check spell"
+  ],
+  "needValue": [
+    "还没得到目标结果。看看实际值与目标值之间的差异。",
+    "Compare your result with the target. Which operation would explain the difference?"
+  ],
+  "routeHelp": [
+    "点灯号可切换课程，进度和草稿会保留。",
+    "Select a lantern to switch lessons. Your work is saved."
+  ],
+  "testInputs": [
+    "学院会这样测试",
+    "The academy will test"
+  ],
+  "oneMore": [
+    "下一盏灯",
+    "Next lantern"
+  ],
+  "exampleSteps": [
+    "演示步骤",
+    "Worked example"
+  ],
+  "answered": [
+    "选了",
+    "You chose"
   ]
 }

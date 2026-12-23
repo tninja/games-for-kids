@@ -1,3 +1,4 @@
+import { attempt, type Attempt, type Lesson, advice, placement, nextLantern } from "./tutorial";
 import { projects } from "./projects";
 import { type Translation, chineseText } from "./reader";
 import {
@@ -59,21 +60,25 @@ let result: Result | undefined,
   noticeTimer = 0;
 const topic = () => s.topic;
 const draft = () =>
-  view === "task"
-    ? "q" + key
-    : view === "lesson"
-      ? "l" + topic()
-      : view === "lab" && project
-        ? "project." + project
-        : view;
-const defaultSource = () =>
-  view === "lab" && project
-    ? templates[project]
+  view === "tutorial"
+    ? "lantern." + currentIndex()
     : view === "task"
-      ? (checks[key]?.[0] ?? "")
-      : view === "battle"
-        ? "(+ 6 stone (if (= (remainder round 3) 0) 3 0))"
-        : lessons[topic()][3];
+      ? "q" + key
+      : view === "lesson"
+        ? "l" + topic()
+        : view === "lab" && project
+          ? "project." + project
+          : view;
+const defaultSource = () =>
+  view === "tutorial"
+    ? tutorials[currentIndex()].starter
+    : view === "lab" && project
+      ? templates[project]
+      : view === "task"
+        ? (checks[key]?.[0] ?? "")
+        : view === "battle"
+          ? "(+ 6 stone (if (= (remainder round 3) 0) 3 0))"
+          : lessons[topic()][3];
 function code() {
   return s.drafts[draft()] ?? defaultSource();
 }
@@ -89,6 +94,7 @@ function add<T>(xs: T[], x: T) {
   if (!xs.includes(x)) xs.push(x);
 }
 function change(next: string) {
+  lessonRun++;
   $("#book").textContent = "";
   view = next;
   triedEager = triedNormal = failed = debug = false;
@@ -151,7 +157,7 @@ function guide() {
       return path.some((k) => !s.mastered.includes(k) && !s.cleared.includes(Number(k[0])))
         ? message("mapDone", button("next", t("next")))
         : message("victory", button("battle", t("battle")));
-    return message(!s.read.length && year === 1 ? "first" : "mapTip");
+    return message(beginner() ? "first" : "mapTip");
   }
   if (view === "lab") return message("explore");
   if (view === "battle") {
@@ -173,7 +179,12 @@ function guide() {
     );
   }
   if (s.done.includes(key)) return message("moveOn", button("next", t("next") + " →", "active"));
-  if (failed) return message(key === "1.5" ? "wrongOrder" : "checkAgain", button("hint", t("more")));
+  if (failed)
+    return message(
+      result?.error ? advice(result.error) : key === "1.5" ? "wrongOrder" : "checkAgain",
+      button("hint", t("more")) +
+        (key === "1.5" ? button("light:5", t("recap") + " · " + title("1.1.6")) : ""),
+    );
   if (key === "1.5") {
     if (!triedEager) return message("tryEager", button("eager", t("eager"), "active"));
     if (!triedNormal) return message("tryNormal", button("normal", t("normal"), "active"));
@@ -197,6 +208,178 @@ function arena() {
   <path class="bolt" d="M66 29l3 9 10 3-10 3-3 9-3-9-10-3 10-3z" fill="#ffe09a"/>
  </svg>`;
 }
+let tutorials: Lesson[];
+let stage = 0,
+  quiz = -1,
+  selected = "",
+  attemptResult: Attempt | undefined,
+  lessonRun = 0;
+const currentIndex = () => (quiz >= 0 ? placement[quiz] : s.tutorial.current);
+const lightCount = () => s.tutorial.levels.filter((level) => level === 3).length;
+const beginner = () =>
+  year === 1 && !s.free && !s.mastered.includes("1.5") && !s.cleared.includes(1) && lightCount() < 8;
+function firstSteps() {
+  const count = lightCount();
+  const primary = beginner();
+  const label = count === 8 ? "tourReview" : s.tutorial.levels.some(Boolean) ? "tourResume" : "tourStart";
+  return `<div class="tour-entry">
+  ${bar(count, 8, t("lanterns"))}
+  ${button("tour", t(label) + " →", primary ? "primary cue" : "")}
+  ${button("quiz", t("diagnose"))}
+ </div>`;
+}
+function visit(index: number, check = -1, review = false) {
+  if (check < 0) {
+    s.tutorial.current = index;
+    s.topic = "1.1." + (index + 1);
+  }
+  year = 1;
+  quiz = check;
+  stage = check >= 0 || review ? 0 : s.tutorial.levels[index];
+  selected = "";
+  attemptResult = undefined;
+  change("tutorial");
+}
+function route() {
+  const i = currentIndex();
+  const nav = tutorials
+    .map(
+      (
+        _,
+        j,
+      ) => `<button data-act="light:${j}" class="lamp ${s.tutorial.levels[j] === 3 ? "lit" : ""}" aria-label="${html(title("1.1." + (j + 1)))}" aria-current="${i === j ? "step" : "false"}">
+ <svg viewBox="0 0 32 42" aria-hidden="true"><path d="M13 8V6a3 3 0 0 1 6 0v2M5 15l11-8 11 8-3 18H8Z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 15h26M6 34h20M11 37h10" stroke="currentColor" stroke-width="3"/><path class="flame" d="M16 17q11 13 0 14-10-1 0-14"/></svg>
+ ${j + 1}</button>`,
+    )
+    .join("");
+  return `<div class="lanterns">${nav}</div><small>${t("routeHelp")}</small>`;
+}
+function tutorialView() {
+  const i = currentIndex(),
+    lesson = tutorials[i],
+    id = "1.1." + (i + 1);
+  const testing = quiz >= 0,
+    attempt = attemptResult;
+  const passed = attempt?.ok,
+    finished = stage === 3 || (stage === 2 && passed);
+  const titleText = testing
+    ? t("diagnose") + " · " + (quiz + 1) + " / " + placement.length
+    : t("tour") + " · " + id;
+  const stages = ["predict", "imitate", "create"]
+    .map(
+      (label, n) =>
+        `<li class="${n < stage || (passed && n === stage) ? "past" : n === stage ? "here" : ""}">${n < stage || (passed && n === stage) ? "✓" : n + 1} ${t(label)}</li>`,
+    )
+    .join("");
+  let response = "",
+    action = "";
+  if (attempt) {
+    const msg =
+      attempt.message === "why"
+        ? lesson.why[s.lang]
+        : attempt.message === "explain"
+          ? lesson.explain[s.lang]
+          : t(attempt.message);
+    const outcome = attempt.input
+      ? `<code>${html(attempt.input)}</code> · ${t("expected")} ${html(attempt.expected)}<br>`
+      : "";
+    response = `<section role="status" class="remark ${passed ? "success" : "retry"}"><b>${passed ? "✓" : "↺"} ${stage === 2 && passed ? t("crystal") : passed ? t("correct") : testing ? t("notYet") : t("tryAgain")}</b>
+    ${stage === 2 && passed ? "" : `<p>${stage === 0 ? html(t("answered") + " · " + selected) + "<br>" : ""}${outcome}${attempt.actual ? t("actual") + " · <code>" + html(attempt.actual) + "</code>" : ""}</p><p>${html(msg)}</p>`}
+    ${!passed && i > 0 && !testing ? button("light:" + (i - 1), t("recap") + " · " + title("1.1." + i)) : ""}</section>`;
+  }
+  if (testing && attempt) {
+    if (!passed) action = button("light:" + i, t("goReview"), "primary cue");
+    else if (quiz < placement.length - 1)
+      action = button("quizNext", t("continueStep") + " →", "primary cue");
+    else action = `<p>${t("ready")}</p>${button("exercise:1.5", t("tourSkip") + " →", "primary cue")}`;
+  } else if (finished || (stage === 2 && passed)) {
+    const next = nextLantern(s.tutorial);
+    action =
+      next < 0
+        ? `<p>${t("completeTour")}</p>${button("exercise:1.5", t("tourSkip") + " →", "primary cue")}`
+        : button("light:" + next, t("oneMore") + " · " + title("1.1." + (next + 1)) + " →", "primary cue");
+  } else if (passed)
+    action = button(
+      "tourNext",
+      t("continueStep") + " · " + t(stage === 0 ? "imitate" : "create") + " →",
+      "primary cue",
+    );
+  const left = `<article class="tutor"><div class="eyebrow">${titleText}</div>
+ <h2>${html(title(id))}</h2>
+ ${testing ? "" : `<ol class="stages">${stages}</ol>`}
+ <div class="mentor"><img src="professor.svg" alt=""><b>${t("prof")}</b></div>
+ <p>${html(testing ? t("diagnosticIntro") : lesson.intro[s.lang])}</p>
+ ${testing || stage === 0 ? "" : `<details class="review" ${stage === 1 ? "open" : ""}><summary>${t("exampleSteps")}</summary><pre>${html(lesson.demo)}</pre><p>${html(lesson.why[s.lang])}</p></details>`}
+ ${route()}
+ <div class="row">${button("exercise:1.5", t("tourSkip"))}${testing ? button("tour", t("tourStart")) : button("quiz", t("diagnose"))}</div>
+ </article>`;
+  let work = "";
+  if (stage < 2) {
+    const demo = stage === 0;
+    const choices = (demo ? lesson.predict : lesson.options)
+      .map(
+        (value, index) =>
+          `<button class="${selected === value ? (passed ? "hit" : "miss") : ""}" data-act="pick:${index}" ${passed || (testing && attempt) ? "disabled" : ""}>${html(value)}</button>`,
+      )
+      .join("");
+    const example = demo
+      ? html(lesson.demo)
+      : html(lesson.practice).replace("_", "<mark>" + html(selected || "_") + "</mark>");
+    work = `<h3>${demo ? t("guessValue") : t("chooseRune") + " " + lesson.goal}</h3>
+   <pre class="demo">${example}</pre>
+   <div class="picks ${!action ? "cue" : ""}">${choices}</div>`;
+  } else {
+    const values = lesson.cases
+      .map(
+        ([name, n, target]) =>
+          `<code>${lesson.call ? "(" + name + " " + n + ")" : name + " = " + n} → ${target}</code>`,
+      )
+      .join("");
+    const example = lesson.setup ? "<pre>" + html(lesson.setup) + "</pre>" : "";
+    work = `<h3>${t("writeSpell")}</h3><p>${html(lesson.prompt[s.lang])}</p>${example}
+   <small>${t("testInputs")}</small><div class="samples">${values}</div>
+   ${
+     finished
+       ? `<pre class="demo">${html(code())}</pre>`
+       : `<small>${lesson.starter ? t("fillBlank") : t("writeHere")}</small>
+   <textarea id="code" spellcheck="false" maxlength="10000" aria-label="Scheme" placeholder="${t("writeHere")}">${html(code())}</textarea>
+   <div class="row">${button("checkSpell", t("testSpell"), passed ? "" : "primary cue")}${button("hint", t(hint === 0 ? "help1" : hint === 1 ? "help2" : "hide"))}</div>
+   ${hint ? `<blockquote>${html(lesson.hint[s.lang])}${hint === 2 ? `<pre>${html(lesson.solution)}</pre>${t("reveal")}` : ""}</blockquote>` : ""}`
+   }`;
+  }
+  return (
+    left +
+    `<article class="spell-practice">${work}<div id="feedback" aria-live="polite">${response}${action}</div>
+ ${finished ? button("repeat", t("reviewStep")) : ""}</article>`
+  );
+}
+async function tryLesson(choice?: number) {
+  if (running || view !== "tutorial" || stage > 2 || (quiz >= 0 && attemptResult)) return;
+  const i = currentIndex(),
+    lesson = tutorials[i];
+  const answer = choice === undefined ? code() : (stage === 0 ? lesson.predict : lesson.options)[choice];
+  const ticket = ++lessonRun;
+  running = true;
+  $("#feedback").textContent = t("loading");
+  try {
+    const verdict = await attempt(lesson, stage, answer, (source) => execute(source, false));
+    if (ticket !== lessonRun || view !== "tutorial") return;
+    attemptResult = verdict;
+    selected = answer;
+    if (quiz < 0 && verdict.ok) {
+      const progress = s.tutorial;
+      progress.levels[i] = Math.max(progress.levels[i], stage + 1);
+    }
+    render();
+    audio(s.music, s.sfx ? (verdict.ok ? 81 : 48) : 0);
+    $("#feedback").scrollIntoView?.({ block: "nearest" });
+  } catch (e) {
+    if (ticket === lessonRun) $("#feedback").textContent = String(e);
+  } finally {
+    running = false;
+  }
+}
+
 function campus() {
   $("canvas").dataset.year = String(year);
   $("#markers").innerHTML = points
@@ -231,7 +414,7 @@ function campus() {
   $("aside").innerHTML = `<div class="eyebrow">✦　${t("year")} 0${year}　 /　05</div>
  <h1>${t("gate" + year)}</h1><h3>${title(String(year))}</h3><p>${t(graduated ? "graduated" : "story" + year)}</p>
  ${bar(list.filter((k) => s.mastered.includes(k)).length, list.length, t("main"))}
- ${guide()}<div class="quest">${yearOpen(s, year) ? `<b>${t("task")} ${html(caption(q))}</b>${button("exercise:" + q, t("study") + "   →", "primary")}` : t("locked")}</div>
+ ${guide()}${year === 1 ? firstSteps() : ""}<div class="quest">${yearOpen(s, year) ? `<b>${t("task")} ${html(caption(q))}</b>${button("exercise:" + q, (beginner() ? t("tourSkip") : t("study")) + "   →", beginner() ? "" : "primary")}` : t("locked")}</div>
  <div class="row">${button("shelf:" + year, t("choose"))}${button("exam", t("skip"))}${button("battle", t("battle"))}</div>
  <small>✧ ${t("stone")} × ${s.wins.length}</small>`;
 }
@@ -241,7 +424,7 @@ function modal(content: string) {
 }
 function library(y = 0) {
   modal(`<h2>${t("catalog")}</h2><div class="row">${button("catalog", t("all"))}${years.map((n) => button("shelf:" + n, t("year") + " " + n, n === y ? "active" : "")).join("")}</div>
- <input id="search" type="search" placeholder="${t("search")}"><div id="entries"></div>`);
+ ${!y || y === 1 ? button("tour", t("tour") + " · 1.1") : ""}<input id="search" type="search" placeholder="${t("search")}"><div id="entries"></div>`);
   const search = $<HTMLInputElement>("#search");
   function filter() {
     const query = search.value.toLowerCase().trim();
@@ -323,7 +506,7 @@ function lecture() {
  <div class="row">${["basic", "principle", "deep"].map((k, i) => button("depth:" + i, t(k), i === s.depth ? "active" : "")).join("")}</div>
  ${ids.map((id) => `<p><b>${id} ${html(title(id))}</b><br>${html(lessons[id][s.lang + 1])}</p>`).join("")}
  ${s.depth > 0 ? `<blockquote>${t("transfer")}</blockquote><pre>${html(lessons[b.id][3])}</pre>` : ""}
- <small>${t("readingHelp")}</small>${reading(b.id)}
+ <small>${t("readingHelp")}</small>${reading(b.id)}${b.id.startsWith("1.1.") ? button("light:" + (Number(b.id.slice(4)) - 1), t("tour")) : ""}
  <hr><h3>${key ? t("task") + " " + key : t("tasks")}</h3>
  ${!tasks.length ? "<p>" + t("noTasks") + "</p>" : s.read.includes(b.id) ? tasks.map((k) => button("practice:" + k, t(category(k)) + " · " + caption(k), "primary")).join("") : "<p>" + t("unlock") + "</p>"}
  <div class="row">${before ? button("lesson:" + before.id, "← " + t("previous")) : ""}${neighbor ? button("lesson:" + neighbor.id, t("nextLesson") + " →") : ""}</div>`;
@@ -402,7 +585,7 @@ function trace() {
     el.classList.add("debugging");
   } else el.classList.remove("debugging");
   el.innerHTML = `${debug && step < r.frames.length - 1 ? "<p>" + t("dbgTip") + "</p>" : ""}<pre class="output">${t("result")}　${html(r.output + (r.error || r.value))}　·　${r.steps} ${t("step")}</pre>
- ${r.error ? `<p>${t(r.error === "Step limit" ? "limit" : r.error.startsWith("Unbound") ? "missing" : r.error === t("slow") ? "slow" : "syntax")}</p>` : ""}
+ ${r.error ? `<p>${t(r.error === "Step limit" ? "limit" : r.error === t("slow") ? "slow" : advice(r.error))}</p>` : ""}
  ${
    r.frames.length
      ? `<small>${t("trace")} ${r.steps > 300 ? t("truncated") : ""}</small>
@@ -430,6 +613,17 @@ function render() {
   if (view === "map") {
     $("#book").textContent = "";
     campus();
+  } else if (view === "tutorial") {
+    $("#book").innerHTML = tutorialView();
+    const editor = $<HTMLTextAreaElement>("#code");
+    if (editor)
+      editor.oninput = () => {
+        lessonRun++;
+        attemptResult = undefined;
+        $("#feedback").textContent = "";
+        s.drafts[draft()] = editor.value;
+        persist();
+      };
   } else {
     $("#book").innerHTML =
       `<article>${guide()}${view === "lesson" ? lecture() : view === "task" ? task() : view === "battle" ? duel() : studio()}</article><article>${editor()}</article>`;
@@ -594,6 +788,29 @@ function act(input: string) {
   if (a === "sound") s.sfx = !s.sfx;
   audio(s.music, s.sfx ? 66 : 0);
   switch (a) {
+    case "tour": {
+      const p = s.tutorial;
+      return visit(p.levels[p.current] === 3 && lightCount() < 8 ? nextLantern(p) : p.current);
+    }
+    case "light":
+      return visit(Number(arg));
+    case "repeat":
+      return visit(currentIndex(), -1, true);
+    case "quiz":
+      return visit(placement[0], 0);
+    case "quizNext":
+      return visit(placement[quiz + 1], quiz + 1);
+    case "pick":
+      return void tryLesson(Number(arg));
+    case "checkSpell":
+      return void tryLesson();
+    case "tourNext":
+      stage++;
+      selected = "";
+      attemptResult = undefined;
+      hint = 0;
+      window.scrollTo(0, 0);
+      break;
     case "map":
     case "lab":
       return change(a);
@@ -745,8 +962,8 @@ function act(input: string) {
 let templates: Record<string, string>;
 let kitFiles: Record<string, string>, solutions: Record<string, string>;
 async function init() {
-  [book, lessons, exercises, labels, kitFiles, solutions, translation] = await Promise.all(
-    ["book", "lessons", "exercises", "labels", "kit", "solutions", "zh"].map(async (name) =>
+  [book, lessons, exercises, labels, kitFiles, solutions, translation, tutorials] = await Promise.all(
+    ["book", "lessons", "exercises", "labels", "kit", "solutions", "zh", "tutorial"].map(async (name) =>
       (await fetch(name + ".json")).json(),
     ),
   );
@@ -763,7 +980,10 @@ async function init() {
     if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
       e.preventDefault();
       act("year:" + (((year - 1 + (e.key === "ArrowRight" ? 1 : 4)) % 5) + 1));
-    } else if (e.key === "Enter" && e.target === document.body) exercise(mainQuest(year));
+    } else if (e.key === "Enter" && e.target === document.body) {
+      if (beginner()) act("tour");
+      else exercise(mainQuest(year));
+    }
   });
   document.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");

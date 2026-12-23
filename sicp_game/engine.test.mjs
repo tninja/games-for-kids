@@ -7,7 +7,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./scheme";export * from "./projects"; export * from "./reader";',
+      'export * from "./engine"; export * from "./scheme";export * from "./projects"; export * from "./reader";export * from "./tutorial";',
     resolveDir: "sicp_game/ts",
   },
   format: "esm",
@@ -15,6 +15,10 @@ const { outputFiles } = await build({
   write: false,
 });
 const {
+  attempt,
+  advice,
+  nextLantern,
+  placement,
   options,
   chineseText,
   projects,
@@ -158,6 +162,8 @@ test("offline build caches both programs, the entire library and the scoped star
     "solutions.json",
     "exercises.json",
     "kit.json",
+    "professor.svg",
+    "tutorial.json",
     "labels.json",
     "academy.svg",
     "zh.json",
@@ -223,4 +229,51 @@ test("every main quest has a localized hint and open tasks have distinct approac
     assert.ok(choices.includes(key));
     for (const lang of [2, 3]) assert.equal(new Set(choices.map((id) => exercises[id][lang])).size, 3, key);
   }
+});
+const tutorial = JSON.parse(read("tutorial.json"));
+const evaluate = async (source) => run(source);
+test("each introductory lesson has a unique prediction and practice result, then tests real code on multiple inputs", async () => {
+  assert.equal(tutorial.length, 8);
+  for (const [i, lesson] of tutorial.entries()) {
+    for (const field of ["intro", "why", "explain", "prompt", "hint"]) {
+      assert.match(lesson[field][0], /\p{Script=Han}/u);
+      assert.match(lesson[field][1], /[A-Za-z]/);
+    }
+    for (const [stage, choices] of [lesson.predict, lesson.options].entries()) {
+      const results = await Promise.all(choices.map((value) => attempt(lesson, stage, value, evaluate)));
+      assert.equal(results.filter((result) => result.ok).length, 1, "Lesson " + (i + 1) + ", stage " + stage);
+    }
+    assert.ok(lesson.cases.length >= 2);
+    assert.equal((await attempt(lesson, 2, lesson.solution, evaluate)).ok, true, lesson.solution);
+    assert.equal((await attempt(lesson, 2, lesson.starter, evaluate)).ok, false);
+  }
+});
+test("intro guidance distinguishes output, syntax, argument and name mistakes", async () => {
+  const check = (source) => attempt(tutorial[0], 2, source, evaluate);
+  assert.equal((await check("(3 * n)")).message, "callError");
+  assert.equal((await check("(* n 3")).message, "parenError");
+  assert.equal((await check("(* count 3)")).message, "definition");
+  assert.equal((await check("(* _ 3)")).message, "gapError");
+  assert.equal((await check("12")).message, "constantError");
+  assert.equal((await check("(+ n n n)")).ok, true);
+  assert.equal(advice(run("(define (f x) x) (f)").error), "arityError");
+});
+test("lantern progress resumes unfinished lessons independently of book grades and supports earlier saves", () => {
+  const old = fresh();
+  delete old.tutorial;
+  const state = restore(old, book);
+  assert.deepEqual(state.tutorial.levels, Array(8).fill(0));
+  state.tutorial.current = 7;
+  state.tutorial.levels.fill(3);
+  state.tutorial.levels[3] = 2;
+  state.drafts["lantern.3"] = "(define (square x) (* x x))";
+  const resumed = restore(JSON.parse(JSON.stringify(state)), book);
+  assert.equal(nextLantern(resumed.tutorial), 3);
+  assert.equal(resumed.drafts["lantern.3"], state.drafts["lantern.3"]);
+  assert.deepEqual(resumed.mastered, []);
+  resumed.tutorial.levels.fill(3);
+  assert.equal(nextLantern(resumed.tutorial), -1);
+  const bad = restore({ ...old, tutorial: { current: 19, levels: [-1, 4, "3"] } }, book);
+  assert.deepEqual(bad.tutorial, fresh().tutorial);
+  assert.ok(placement.every((i) => tutorial[i]));
 });

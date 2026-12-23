@@ -1,3 +1,4 @@
+import { tutorialProgress, type TutorialProgress } from "./tutorial";
 export type Book = { id: string; title: string; reading: string; exercises: Record<string, string> }[];
 export type Notes = Record<string, [string, string, string, string]>;
 export type Lang = 0 | 1;
@@ -177,6 +178,7 @@ export function matches(id: string, value: string) {
 export interface Save {
   version: 2;
   tips: boolean;
+  tutorial: TutorialProgress;
   lang: Lang;
   reader: Lang | 2;
   free: boolean;
@@ -196,6 +198,7 @@ export function fresh(): Save {
   return {
     version: 2,
     tips: true,
+    tutorial: tutorialProgress(),
     lang: 1,
     reader: 1,
     free: false,
@@ -235,6 +238,7 @@ export function restore(raw: unknown, book: Book): Save {
   return {
     version: 2,
     tips: s.tips !== false,
+    tutorial: tutorialProgress(s.tutorial),
     done,
     lang: s.lang === 0 ? 0 : 1,
     reader: s.reader === 2 || s.reader === 0 ? s.reader : 1,
