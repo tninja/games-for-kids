@@ -1,0 +1,23 @@
+Structure and Interpretation of Computer Programs, second edition (1996)
+Harold Abelson and Gerald Jay Sussman, with Julie Sussman
+Copyright 1996 Massachusetts Institute of Technology
+https://mitpress.mit.edu/sicp
+https://sicp.sourceacademy.org/
+
+book.json: chapters 1-5 and exercises extracted from MELPA sicp-20240826.1844,
+unofficial Texinfo version 2.neilvandyke4, January 10, 2007.
+Chapter and exercise headings separated, navigation metadata removed.
+The ASCII diagrams and mathematical notation have limitations.
+Original text and adapted teaching materials (lessons.json, exercises.json)
+are shared under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Chinese lessons and exercise notes are new adaptations, not a published translation.
+Scheme programs from the book are distributed under GNU GPL v3 (see GPL-3.txt).
+
+zh.json: Structure and Interpretation of Computer Programs, 2nd edition.
+Harold Abelson and Gerald Jay Sussman, with Julie Sussman. MIT Press, 1996.
+Bilingual EPUB metadata: Translated by Ebook Translator (https://translator.bookfere.com).
+The EPUB carries a separate CC BY-NC 3.0 notice:
+https://creativecommons.org/licenses/by-nc/3.0/
+Extracted chapters, exercises and illustrations, kept original code blocks,
+and normalized whitespace. Machine translation has not been fully reviewed.
+The noncommercial text and figures are separate from the software license.

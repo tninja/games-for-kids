@@ -1,0 +1,226 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { build } from "esbuild";
+
+const { outputFiles } = await build({
+  stdin: {
+    contents:
+      'export * from "./engine"; export * from "./scheme";export * from "./projects"; export * from "./reader";',
+    resolveDir: "sicp_game/ts",
+  },
+  format: "esm",
+  bundle: true,
+  write: false,
+});
+const {
+  options,
+  chineseText,
+  projects,
+  run,
+  orderExample,
+  quests,
+  checks,
+  matches,
+  open,
+  fresh,
+  restore,
+  turn,
+  start,
+} = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64"));
+const read = (name) => readFileSync("docs/sicp_game/" + name, "utf8");
+const [book, lessons, exercises, solutions] = ["book", "lessons", "exercises", "solutions"].map((name) =>
+  JSON.parse(read(name + ".json")),
+);
+
+test("the five book trees are complete, bilingual and executable, including the standalone heading", () => {
+  const ids = book.map((b) => b.id);
+  assert.deepEqual(
+    [1, 2, 3, 4].map((n) => ids.filter((id) => id.split(".").length === n).length),
+    [5, 22, 94, 8],
+  );
+  assert.equal(new Set(ids).size, 129);
+  const keys = book.flatMap((b) => Object.keys(b.exercises));
+  assert.deepEqual(
+    keys,
+    [46, 97, 82, 79, 52].flatMap((count, i) =>
+      Array.from({ length: count }, (_, j) => i + 1 + "." + (j + 1)),
+    ),
+  );
+  assert.deepEqual(Object.keys(exercises).sort(), [...keys].sort());
+  assert.match(book.find((b) => b.id === "2.2.3").exercises["2.37"], /matrices/);
+  for (const b of book) {
+    if (b.id.includes(".")) assert.ok(ids.includes(b.id.slice(0, b.id.lastIndexOf("."))));
+    assert.ok(b.title && b.reading);
+    const [title, zh, en, demo] = lessons[b.id];
+    assert.ok(title && zh && en && demo, b.id);
+    const r = run(demo);
+    assert.equal(r.error, undefined, b.id + " " + r.error);
+    for (const [key, prompt] of Object.entries(b.exercises)) {
+      assert.ok(prompt && exercises[key].length === 4 && exercises[key].every((v) => v.trim()), key);
+    }
+  }
+});
+test("each unit has a reachable checked quest and only mastery or placement unlocks the next", () => {
+  const state = fresh();
+  for (const [i, group] of quests.entries()) {
+    for (const [j, key] of group.entries()) {
+      const unit = i + 1 + "." + (j + 1);
+      const id = book.find((b) => b.exercises[key]).id;
+      assert.ok(id === unit || id.startsWith(unit + "."), key);
+      assert.ok(checks[key] && open(state, id), key);
+      const next = j === group.length - 1 ? String(i + 2) : i + 1 + "." + (j + 2);
+      state.done.push(key);
+      if (i < 4 || j < group.length - 1) assert.equal(open(state, next), false, next);
+      state.mastered.push(key);
+    }
+  }
+  assert.equal(open({ ...fresh(), cleared: [1] }, "2.1.1"), true);
+  assert.equal(open({ ...fresh(), free: true }, "5.5.7"), true);
+});
+test("every checked exercise accepts its reference program, with the displayed test and step budget", () => {
+  assert.deepEqual(Object.keys(checks).sort(), Object.keys(solutions).sort());
+  for (const [id, [, expression]] of Object.entries(checks)) {
+    const result = run(solutions[id] + "\n" + expression);
+    assert.equal(result.error, undefined, id + " " + result.error);
+    assert.ok(matches(id, result.value), id + " " + result.value);
+    assert.ok(!matches(id, "#f"));
+  }
+});
+test("evaluation order, tail calls, delayed streams, mutation and diagnostics", () => {
+  const eager = run(orderExample, false, 80);
+  assert.equal(eager.error, "Step limit");
+  assert.ok(eager.frames.filter((f) => f.startsWith("(p)")).length > 10);
+  assert.equal(run(orderExample, true).value, "0");
+  assert.equal(run("(let loop ((n 4000)) (if (= n 0) 1 (loop (- n 1))))").value, "1");
+  assert.equal(run("(define p (cons 1 2)) (set-cdr! p p) (car (cdr p))").value, "1");
+  assert.equal(
+    run(
+      "(define n 0) (define s (cons-stream 1 (begin (set! n (+ n 1)) n))) (list n (stream-cdr s) (stream-cdr s) n)",
+    ).value,
+    "(0 1 1 1)",
+  );
+  assert.match(run("(+ foo 2)").error, /Unbound/);
+  assert.ok(run("(+ 2").error);
+  assert.equal(run("(if #f (/ 1 0) 3)").value, "3");
+});
+test("save migration preserves projects while keeping self-reviews separate from verified mastery", () => {
+  const save = restore(
+    {
+      version: 1,
+      completed: ["1.5", "1.5", "5.52", "invalid"],
+      mastered: ["5.52", "1.5", "3.1"],
+      inventory: { spark: "(+ 1 2)" },
+      drafts: { "q5.52": "draft" },
+    },
+    book,
+  );
+  assert.deepEqual(save.mastered, ["1.5"]);
+  assert.deepEqual(save.done, ["1.5", "5.52"]);
+  assert.equal(save.drafts["q5.52"], "draft");
+  assert.equal(save.inventory.spark, "(+ 1 2)");
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(save)), book), save);
+  assert.throws(() => restore({ version: 3 }, book));
+  assert.throws(() => restore({ version: 2, done: "all" }, book));
+});
+test("all guardians can be defeated by reflecting a heavy strike, invalid spells cost no turn", () => {
+  for (let year = 1; year <= 5; year++) {
+    let b = start(year);
+    assert.throws(() => turn(b, year, "99"));
+    for (const spell of ["12", "12", "-12", "12"]) {
+      if (!b.foe) break;
+      b = turn(b, year, spell);
+    }
+    assert.equal(b.foe, 0);
+    assert.ok(b.hp > 0);
+  }
+});
+test("offline build caches both programs, the entire library and the scoped start page", async () => {
+  let installed, files;
+  const handlers = {};
+  const self = {
+    registration: { scope: "https://example.org/games/sicp_game/" },
+    addEventListener: (k, f) => (handlers[k] = f),
+    skipWaiting() {},
+  };
+  const caches = {
+    open: async () => ({ addAll: (xs) => (files = xs), match: (x) => (files.includes(x) ? x : null) }),
+  };
+  runInNewContext(read("sw.js"), { self, caches, URL });
+  handlers.install({ waitUntil: (p) => (installed = p) });
+  await installed;
+  for (const f of [
+    "app.js",
+    "worker.js",
+    "lessons.json",
+    "book.json",
+    "solutions.json",
+    "exercises.json",
+    "kit.json",
+    "labels.json",
+    "academy.svg",
+    "zh.json",
+  ])
+    assert.ok(files.includes(f));
+  let response;
+  handlers.fetch({ request: { url: self.registration.scope }, respondWith: (p) => (response = p) });
+  assert.equal(await response, "index.html");
+  handlers.fetch({
+    request: { url: "https://other.example/api" },
+    respondWith: () => assert.fail("out of scope"),
+  });
+});
+
+test("the book's evaluator, register machine and compiler run as editable projects", () => {
+  const p = projects(book);
+  assert.equal(run(p.evaluator).value, "81");
+  assert.equal(run(p.machine).value, "7");
+  const output = run(p.compiler);
+  assert.equal(output.error, undefined);
+  assert.match(output.value, /make-compiled-procedure/);
+  assert.match(output.value, /apply-primitive-procedure/);
+});
+test("independent reading preferences and bilingual original text survive a save", () => {
+  const state = fresh();
+  assert.equal(state.lang, 1);
+  assert.equal(state.reader, 1);
+  state.reader = 0;
+  const restored = restore(state, book);
+  assert.equal(restored.lang, 1);
+  assert.equal(restored.reader, 0);
+  const data = JSON.parse(read("zh.json"));
+  for (const [collection, keys] of [
+    [data.chapters, Object.keys(lessons)],
+    [data.exercises, Object.keys(exercises)],
+  ]) {
+    assert.deepEqual(Object.keys(collection).sort(), keys.sort());
+    for (const text of Object.values(collection)) {
+      assert.match(text, /\p{Script=Han}/u);
+      for (const [, name] of text.matchAll(/\[\[(.*?)\]\]/g))
+        assert.ok(data.figures[name]?.startsWith("/9j/"), name);
+    }
+  }
+  assert.match(
+    chineseText(data, "1.5", true, (x) => x),
+    /\(define \(test x y\)/,
+  );
+  assert.match(
+    chineseText(data, "1.2", true, (x) => x),
+    /<img src="data:image\/jpeg/,
+  );
+  assert.match(
+    chineseText(data, "1.1.1", false, (x) => x),
+    /486/,
+  );
+});
+test("every main quest has a localized hint and open tasks have distinct approach checks", () => {
+  const labels = JSON.parse(read("labels.json"));
+  for (const key of quests.flat()) assert.ok(labels["tip" + key].every((t) => t.length > 10));
+  for (const key of Object.keys(exercises)) {
+    if (checks[key]) continue;
+    const choices = options(key, exercises);
+    assert.ok(choices.includes(key));
+    for (const lang of [2, 3]) assert.equal(new Set(choices.map((id) => exercises[id][lang])).size, 3, key);
+  }
+});

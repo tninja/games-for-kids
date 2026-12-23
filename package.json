@@ -4,6 +4,9 @@
   "private": true,
   "description": "Client-side strategy games for kids",
   "scripts": {
+    "typecheck:sicp_game": "tsc --noEmit -p sicp_game/tsconfig.json",
+    "build:sicp_game": "node sicp_game/build.mjs",
+    "test:sicp_game": "node --test sicp_game/engine.test.mjs && node sicp_game/build.mjs --check",
     "typecheck:agentic_foundry": "tsc --noEmit -p agentic_foundry/tsconfig.json",
     "build:agentic_foundry": "node agentic_foundry/build.mjs",
     "test:agentic_foundry": "node --test agentic_foundry/engine.test.mjs",

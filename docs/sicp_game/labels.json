@@ -1,0 +1,886 @@
+{
+  "title": [
+    "SICP 魔法学院",
+    "SICP Academy of Magic"
+  ],
+  "map": [
+    "学院地图",
+    "Campus"
+  ],
+  "catalog": [
+    "课程目录",
+    "Library"
+  ],
+  "free": [
+    "自由学习",
+    "Free study"
+  ],
+  "story": [
+    "冒险模式",
+    "Adventure"
+  ],
+  "language": [
+    "English",
+    "简体中文"
+  ],
+  "settings": [
+    "存档与设置",
+    "Settings"
+  ],
+  "study": [
+    "进入课堂",
+    "Enter class"
+  ],
+  "next": [
+    "继续冒险",
+    "Continue"
+  ],
+  "choose": [
+    "本学年课程",
+    "Year syllabus"
+  ],
+  "year": [
+    "学年",
+    "Year"
+  ],
+  "lab": [
+    "咒语工坊",
+    "Spell studio"
+  ],
+  "battle": [
+    "守护兽决斗",
+    "Guardian duel"
+  ],
+  "skip": [
+    "能力测试",
+    "Placement trial"
+  ],
+  "locked": [
+    "请先完成前置主线，或切换到自由学习。",
+    "Clear the preceding quests or switch to free study."
+  ],
+  "exam": [
+    "完成这道本学年综合题即可跳过本学年。",
+    "Pass this year's challenge to skip the year."
+  ],
+  "story1": [
+    "雾气封住了通往钟楼的桥。学会控制求值顺序，让第一盏引路灯亮起来。",
+    "Mist seals the bridge to the bell tower. Master evaluation order to light the first beacon."
+  ],
+  "story2": [
+    "星图碎成了几百枚符文。用点对、列表和编码树找回图书馆的钥匙。",
+    "The star chart shattered into runes. Use pairs, lists and codes to recover the library key."
+  ],
+  "story3": [
+    "石像每次醒来都会失忆。用闭包、赋值与流为它保存记忆。",
+    "The stone guardian forgets every dawn. Give it memory with closures, mutation and streams."
+  ],
+  "story4": [
+    "密室只听得懂古代咒语。编写解释器，再用逻辑推理找出真正的出口。",
+    "The vault speaks an ancient tongue. Interpret its spells and use logic to find an exit."
+  ],
+  "story5": [
+    "浮空城正在下沉。设计寄存器机器，编译最后的咒语，重启学院核心。",
+    "The citadel is falling. Build a register machine and compile a spell to restart the core."
+  ],
+  "gate1": [
+    "烛光塔",
+    "Candlekeep"
+  ],
+  "gate2": [
+    "星图库",
+    "Star archive"
+  ],
+  "gate3": [
+    "记忆堡",
+    "Echo fort"
+  ],
+  "gate4": [
+    "秘语双塔",
+    "Twin spires"
+  ],
+  "gate5": [
+    "天穹城",
+    "Sky citadel"
+  ],
+  "progress": [
+    "冒险 · 学年",
+    "Adventure · Years"
+  ],
+  "mastery": [
+    "验证掌握 · 题",
+    "Verified"
+  ],
+  "read": [
+    "研读 · 节",
+    "Lessons"
+  ],
+  "done": [
+    "完成 · 题",
+    "Exercises"
+  ],
+  "main": [
+    "主线",
+    "Quest"
+  ],
+  "side": [
+    "选修",
+    "Elective"
+  ],
+  "project": [
+    "研究",
+    "Project"
+  ],
+  "basic": [
+    "基础",
+    "Basics"
+  ],
+  "principle": [
+    "原理",
+    "Principles"
+  ],
+  "deep": [
+    "深入研读",
+    "Deep reading"
+  ],
+  "reader": [
+    "原书正文",
+    "Book text"
+  ],
+  "learn": [
+    "教授讲解",
+    "Lecture"
+  ],
+  "demo": [
+    "演示与实验",
+    "Demonstration"
+  ],
+  "task": [
+    "习题",
+    "Exercise"
+  ],
+  "tasks": [
+    "本节习题",
+    "Exercises"
+  ],
+  "unlock": [
+    "运行示例，观察结果后再进入习题。",
+    "Run the example and inspect the result before the exercise."
+  ],
+  "review": [
+    "回顾知识点",
+    "Review lesson"
+  ],
+  "chooseTask": [
+    "开始练习",
+    "Practice"
+  ],
+  "source": [
+    "原书习题",
+    "Original exercise"
+  ],
+  "run": [
+    "运行",
+    "Run"
+  ],
+  "reset": [
+    "还原示例",
+    "Reset"
+  ],
+  "step": [
+    "步",
+    "steps"
+  ],
+  "trace": [
+    "求值轨迹 · 表达式与局部绑定",
+    "Trace · Expressions and bindings"
+  ],
+  "truncated": [
+    "仅显示前 300 步",
+    "First 300 steps shown"
+  ],
+  "result": [
+    "结果",
+    "Result"
+  ],
+  "slow": [
+    "程序超时，已停止。检查终止条件。",
+    "Timed out. Check the stopping condition."
+  ],
+  "limit": [
+    "达到步数上限，请检查递归终止条件。",
+    "Step limit reached. Check the base case."
+  ],
+  "missing": [
+    "检查变量是否定义，拼写和作用域是否正确。",
+    "Check the name, spelling and scope of each binding."
+  ],
+  "syntax": [
+    "检查括号是否配对，以及参数的类型和个数。",
+    "Check parentheses, argument types and arity."
+  ],
+  "hint": [
+    "分级提示",
+    "Hints"
+  ],
+  "answer": [
+    "参考解法",
+    "Solution notes"
+  ],
+  "pass": [
+    "通过！已记录掌握。",
+    "Passed! Mastery recorded."
+  ],
+  "fail": [
+    "结果不匹配。请对照测试与求值轨迹，再试一次。",
+    "Result mismatch. Inspect the test and trace, then retry."
+  ],
+  "self": [
+    "开放作业 · 对照解法自评，仅计入完成度。",
+    "Open response · Self-review counts toward completion only."
+  ],
+  "draft": [
+    "写下推导或 Scheme 程序，草稿会自动保存。",
+    "Record your argument or Scheme program. Drafts save automatically."
+  ],
+  "compare": [
+    "展开参考解法并核对自己的作答。",
+    "Read the solution notes and compare your submission."
+  ],
+  "mark": [
+    "确认已核对",
+    "Confirm review"
+  ],
+  "submit": [
+    "验证答案",
+    "Check answer"
+  ],
+  "test": [
+    "验证表达式",
+    "Test expression"
+  ],
+  "normal": [
+    "正则序",
+    "Normal order"
+  ],
+  "eager": [
+    "应用序",
+    "Applicative order"
+  ],
+  "compareOrder": [
+    "分别试两种求值顺序。答案按应用序、正则序排列，用符号 loop 表示不终止。",
+    "Try both orders. List applicative then normal results. Use the symbol loop for divergence."
+  ],
+  "contract": [
+    "将结果写为一个 Scheme 表达式。多项结果按题目顺序组成列表。",
+    "Write one Scheme expression. List multiple results in prompt order."
+  ],
+  "1.1": [
+    "按顺序列出除定义以外的所有结果。",
+    "List the results except definitions, in order."
+  ],
+  "1.15": [
+    "输入 p 被调用的次数。",
+    "Enter the number of calls to p."
+  ],
+  "2.77": [
+    "依次列出模和调用 apply-generic 的次数。",
+    "List magnitude and number of apply-generic calls."
+  ],
+  "3.9": [
+    "给两个过程画环境图，验证递归中的最小 n 和迭代中的最大 counter。",
+    "Draw both environments and check the smallest recursive n and greatest iterative counter."
+  ],
+  "3.38": [
+    "按升序列出串行执行的所有不同结果。",
+    "List distinct serial results in increasing order."
+  ],
+  "3.53": [
+    "写出流的前五项。",
+    "Give the first five elements."
+  ],
+  "4.25": [
+    "列出应用序与正则序结果，不终止用符号 loop 表示。",
+    "List applicative and normal results. Use symbol loop for divergence."
+  ],
+  "4.29": [
+    "分别写出有缓存和无缓存时的 id 调用次数。",
+    "List id call counts with and without memoization."
+  ],
+  "4.65": [
+    "写出 Warbucks 出现的次数。",
+    "Count occurrences of Warbucks."
+  ],
+  "5.2": [
+    "用命名 let 模拟寄存器和值的跳转，返回阶乘。",
+    "Model register transitions with named let and return factorial."
+  ],
+  "5.20": [
+    "写出不同序对的总数。",
+    "Count distinct pairs."
+  ],
+  "5.26": [
+    "返回列表，依次为最大栈深和压栈总次数。",
+    "Return a list of maximum depth and total pushes."
+  ],
+  "5.27": [
+    "对递归版本返回列表，依次为最大栈深和压栈总次数。",
+    "For recursion return maximum depth then total pushes as a list."
+  ],
+  "save": [
+    "收藏咒语",
+    "Save spell"
+  ],
+  "collection": [
+    "我的作品",
+    "My spells"
+  ],
+  "saved": [
+    "已保存",
+    "Saved"
+  ],
+  "saveError": [
+    "无法使用本地存档。请导出备份。",
+    "Storage unavailable. Export a backup."
+  ],
+  "invalid": [
+    "无法读取此存档。",
+    "Cannot read save file."
+  ],
+  "export": [
+    "导出存档",
+    "Export save"
+  ],
+  "import": [
+    "导入存档",
+    "Import save"
+  ],
+  "replace": [
+    "用导入的存档替换当前进度？",
+    "Replace current progress with this save?"
+  ],
+  "music": [
+    "背景音乐",
+    "Music"
+  ],
+  "sound": [
+    "音效",
+    "Effects"
+  ],
+  "on": [
+    "开",
+    "On"
+  ],
+  "off": [
+    "关",
+    "Off"
+  ],
+  "external": [
+    "导出 C 项目与测试",
+    "Export C kit and tests"
+  ],
+  "ai": [
+    "询问教授",
+    "Ask tutor"
+  ],
+  "endpoint": [
+    "可选 AI 教授 · 兼容 Chat Completions 的完整 HTTPS 或本机地址",
+    "Optional AI · Full HTTPS or local Chat Completions URL"
+  ],
+  "privacy": [
+    "留空即可离线学习。仅点击询问并确认后，才会向指定服务发送本题和当前作答。地址仅本次有效。",
+    "Leave blank for offline study. Only a confirmed request sends this exercise and draft to your service. Session only."
+  ],
+  "consent": [
+    "将这道题及编辑器当前内容发送到以下地址？",
+    "Send the task and current editor contents to"
+  ],
+  "offline": [
+    "无法连接教授，可继续使用离线提示。",
+    "Tutor unavailable. Offline hints remain available."
+  ],
+  "close": [
+    "关闭",
+    "Close"
+  ],
+  "code": [
+    "咒语编辑器",
+    "Spell editor"
+  ],
+  "cast": [
+    "施法",
+    "Cast"
+  ],
+  "combine": [
+    "合并到编辑器",
+    "Append spell"
+  ],
+  "replay": [
+    "回放",
+    "Replay"
+  ],
+  "again": [
+    "再来一场",
+    "Rematch"
+  ],
+  "won": [
+    "契约达成 · 获得守护石",
+    "Victory · Guardian stone earned"
+  ],
+  "lost": [
+    "护盾破碎，调整策略后再试。",
+    "Shield broken. Try a different strategy."
+  ],
+  "stone": [
+    "守护石",
+    "Guardian stone"
+  ],
+  "duelHelp": [
+    "用 round、hp、foe 和 stone 编程。返回 1–12 点攻击，负数可格挡并反弹一半格挡伤害。每三回合有 12 点重击。",
+    "Use round, hp, foe and stone. Return 1–12 to attack, or block with a negative value and reflect half the blocked damage. Heavy strike every third turn for 12."
+  ],
+  "badSpell": [
+    "咒语必须返回非零整数，绝对值不超过 12。",
+    "Return a nonzero integer of magnitude at most 12."
+  ],
+  "incoming": [
+    "敌方下次攻击",
+    "Next strike"
+  ],
+  "round": [
+    "回合",
+    "Round"
+  ],
+  "health": [
+    "学徒",
+    "Apprentice"
+  ],
+  "enemy": [
+    "守护兽",
+    "Guardian"
+  ],
+  "example": [
+    "装入本节示例",
+    "Load lesson example"
+  ],
+  "blank": [
+    "新建",
+    "New"
+  ],
+  "name": [
+    "作品名称",
+    "Spell name"
+  ],
+  "all": [
+    "所有学年",
+    "All years"
+  ],
+  "search": [
+    "按章节、题号或关键词查找",
+    "Search chapters, exercises or keywords"
+  ],
+  "graduated": [
+    "五枚院徽已集齐，学院核心重新点亮！",
+    "All five seals earned. The academy core glows again!"
+  ],
+  "credit": [
+    "原书与许可",
+    "Credits & licenses"
+  ],
+  "transfer": [
+    "改动一个参数，预测返回值，再运行验证。试着找出会改变执行路径的输入。",
+    "Change an argument, predict the result and run it. Look for an input that changes the path."
+  ],
+  "firstHint": [
+    "先运行本节示例，定位首次改变结果的求值步骤。",
+    "Run the example and identify the first step that changes the result."
+  ],
+  "format": [
+    "结果形式",
+    "Result shape"
+  ],
+  "noMatch": [
+    "未找到匹配内容",
+    "No matches"
+  ],
+  "nextLesson": [
+    "下一节",
+    "Next section"
+  ],
+  "previous": [
+    "上一节",
+    "Previous section"
+  ],
+  "check": [
+    "以页面展示的测试为准，完整推导请对照原题。",
+    "Checks cover the displayed examples. Review the full prompt for reasoning."
+  ],
+  "loading": [
+    "正在施法…",
+    "Casting…"
+  ],
+  "projectFile": [
+    "导出程序",
+    "Export code"
+  ],
+  "exerciseHelp": [
+    "改写右页代码，再验证结果。",
+    "Edit the code on the right and check the result."
+  ],
+  "4.38": [
+    "五人住不同楼层。Baker 不住五楼，Cooper 不住一楼，Fletcher 不住一楼或五楼，Miller 高于 Cooper，Fletcher 和 Cooper 不相邻。输入解的个数。",
+    "Five distinct floors. Baker is not on 5, Cooper not on 1, Fletcher neither 1 nor 5. Miller is above Cooper. Fletcher and Cooper are not adjacent. Enter the count."
+  ],
+  "2.67": [
+    "用原书样例树解码，叶路径为 A=0、B=10、D=110、C=111。",
+    "Decode using the sample tree with paths A=0, B=10, D=110, C=111."
+  ],
+  "4.27": [
+    "按题目顺序列出 count、w、count 的结果。",
+    "List the results for count, w, count in order."
+  ],
+  "new": [
+    "请先恢复本节示例并运行，再自由修改。",
+    "Reset and run the original example before experimenting."
+  ],
+  "offlineFail": [
+    "离线缓存不可用，重新打开页面需要网络。",
+    "Offline cache unavailable. Reloading requires a connection."
+  ],
+  "end": [
+    "未解锁，请先完成上一个学年或切换自由学习。",
+    "Finish the previous year or switch to free study."
+  ],
+  "savedName": [
+    "作品名可用字母、数字、空格、点、横杠和下划线。",
+    "Use letters, numbers, spaces, dots, hyphens or underscores."
+  ],
+  "labHelp": [
+    "每个项目单独保存。运行原书改编的程序，再改写最后的调用并追踪结果。",
+    "Each project saves independently. Run these adaptations of the book, edit the final call and inspect the trace."
+  ],
+  "evaluator": [
+    "4.1 元循环求值器",
+    "4.1 Metacircular evaluator"
+  ],
+  "machine": [
+    "5.2 寄存器模拟器",
+    "5.2 Register simulator"
+  ],
+  "compiler": [
+    "5.5 编译器",
+    "5.5 Compiler"
+  ],
+  "1.37": [
+    "输入首次让绝对误差小于 0.0001 的项数。",
+    "Enter the first term count with absolute error below 0.0001."
+  ],
+  "3.14": [
+    "按顺序列出 v 和 w 的值。",
+    "List the final values of v and w."
+  ],
+  "3.20": [
+    "输入最后的 car 表达式求值结果。",
+    "Enter the value of the final car expression."
+  ],
+  "3.39": [
+    "按升序写出所有不同的结果。",
+    "List all distinct results in increasing order."
+  ],
+  "3.58": [
+    "依次列出两个流各自的前六位。",
+    "List the first six digits of each stream."
+  ],
+  "4.42": [
+    "按第一名到第五名列出英文人名，首字母大写。",
+    "List names in rank order, capitalizing the initial letters."
+  ],
+  "4.43": [
+    "列出父亲姓氏（首字母大写）和删去条件后的解数。",
+    "List the father's surname, capitalized, and the count after dropping the clue."
+  ],
+  "5.8": [
+    "输入寄存器 a 的最终值。",
+    "Enter the final value in register a."
+  ],
+  "5.35": [
+    "返回被引用的完整 define 表达式。",
+    "Return the entire quoted define expression."
+  ],
+  "idea": [
+    "思路辨析 · 哪条线索能解释这道题？",
+    "Which approach explains this exercise?"
+  ],
+  "right": [
+    "思路正确。请在编辑器中写出推导或程序，再核对完整作答。",
+    "Good reasoning. Write and review your own solution in the editor."
+  ],
+  "wrong": [
+    "这条线索对应另一道题。请回顾本节原理后再选。",
+    "That approach belongs to another problem. Review this section and try again."
+  ],
+  "debug": [
+    "单步调试",
+    "Step into"
+  ],
+  "watch": [
+    "追踪局部变量",
+    "Local bindings"
+  ],
+  "select": [
+    "点击塔楼或用左右方向键移动，按回车进入课堂。",
+    "Select a tower or move with arrow keys. Press Enter to study."
+  ],
+  "notReady": [
+    "请先在编辑器里写出作答。",
+    "Write a response in the editor first."
+  ],
+  "model": [
+    "模型名称",
+    "Model name"
+  ],
+  "noTasks": [
+    "本节没有独立习题，请继续阅读下一节。",
+    "This section has no separate exercise. Continue to the next section."
+  ],
+  "preview": [
+    "试放",
+    "Preview"
+  ],
+  "openGrade": [
+    "思路辨析只验证选项。程序与证明仍需自己对照解法。",
+    "Approach checks grade only the selection. Review your own proof or program."
+  ],
+  "zh": [
+    "中文",
+    "中文"
+  ],
+  "en": [
+    "English",
+    "English"
+  ],
+  "both": [
+    "中英对照",
+    "Side by side"
+  ],
+  "machineNote": [
+    "中文为机器译文。术语和公式请对照英文。",
+    "Machine translation. Check terminology and notation against the English text."
+  ],
+  "menu": [
+    "阅读语言",
+    "Reading language"
+  ],
+  "guide": [
+    "教授指引",
+    "Professor’s tip"
+  ],
+  "first": [
+    "从烛光塔开始。先读一个 if 咒语，再观察哪条分支会执行。无需先学会写代码。",
+    "Start in Candlekeep. Read a tiny if spell and see which branch runs. No typing needed yet."
+  ],
+  "mapTip": [
+    "点“进入课堂”继续本学年的主线。想选别的题目，可在课程目录里搜索题号。",
+    "Enter class to follow the story. To pick a different problem, search by exercise number in the Library."
+  ],
+  "mapDone": [
+    "这个学年已通过。继续下一学年，或试试用自己的程序挑战守护兽。",
+    "You passed this year. Continue your quest or challenge the guardian with your own program."
+  ],
+  "startTip": [
+    "先猜一猜示例的结果，再点运行。试试单步调试，观察表达式和局部变量。",
+    "Predict what the example will return, then run it. Step through the trace to inspect expressions and local variables."
+  ],
+  "startFirst": [
+    "读一读 (if (= 0 0) 7 (/ 1 0))。如果条件成立，另一边的除法也会执行吗？点运行验证。",
+    "Read (if (= 0 0) 7 (/ 1 0)). The condition is true. Will the division run too? Run the example to see."
+  ],
+  "doneFirst": [
+    "得到 7，说明 if 只计算被选中的分支。接下来看看普通过程会怎样处理没用到的参数。",
+    "You got 7 because if only evaluates the chosen branch. Now see how an ordinary procedure treats an unused argument."
+  ],
+  "doneTip": [
+    "示例通过了。试着修改一个值再运行，或前往练习。",
+    "The example ran. Change one value and run it again, or continue to practice."
+  ],
+  "unlockHelp": [
+    "原始示例还没运行过。点“还原示例”，再运行一次即可解锁练习。",
+    "The original example is still pending. Reset the editor, then run it to unlock practice."
+  ],
+  "tryEager": [
+    "先点“应用序”。观察 (p) 为什么一再出现。达到步数上限是这个实验的预期结果。",
+    "Try applicative order first. Watch (p) repeat. Hitting the step limit is expected in this experiment."
+  ],
+  "tryNormal": [
+    "应用序需要先算出第二个参数，(p) 会不断调用自身。再点“正则序”，观察它是否需要第二个参数。",
+    "Applicative order tries to compute the second argument, so (p) calls itself. Try normal order. Does it need that argument?"
+  ],
+  "tryPredict": [
+    "按先应用序、后正则序的顺序选择结果。点击选项可自动填写 Scheme，再点“验证答案”。",
+    "Choose the outcomes in order, applicative then normal. A choice fills the editor. Then check your answer."
+  ],
+  "checkAgain": [
+    "再看看上一次的结果。用分级提示缩小范围，修改答案后再次验证。",
+    "Inspect the last result. Open a hint, change your answer and check it again."
+  ],
+  "moveOn": [
+    "已记录进度。继续下一道主线，或回到课堂复习。",
+    "Progress recorded. Continue to the next quest or revisit the lesson."
+  ],
+  "write": [
+    "先读原书习题，在编辑器中写下自己的推导或程序。思路辨析可以帮你找到切入点。",
+    "Read the original exercise and draft a proof or program. Use the approach check if you need a starting point."
+  ],
+  "explore": [
+    "先运行示例，修改数字，再次运行并比较结果。收藏的程序可在决斗中调用。",
+    "Run a spell, change a number and compare results. Save a spell to try it in a duel."
+  ],
+  "fight": [
+    "先试放再施法。正数攻击，负数防御。敌方即将重击时，尝试返回 -12。",
+    "Preview your spell before casting. Positive values attack and negative values guard. Try returning -12 before a heavy strike."
+  ],
+  "defeat": [
+    "查看上回合的回放。下次试试在敌人重击时防御，其他回合提高攻击。",
+    "Review the last turn. Try guarding against heavy strikes and attacking on other turns."
+  ],
+  "victory": [
+    "可以继续挑战守护兽，把战斗中获得的守护石带到下一学年。",
+    "Challenge a guardian and carry the stones you earn into future years."
+  ],
+  "hide": [
+    "收起引导",
+    "Hide tips"
+  ],
+  "help": [
+    "显示引导",
+    "Show tips"
+  ],
+  "guess": [
+    "选择两次实验的结果",
+    "Pick both results"
+  ],
+  "tipCode": [
+    "保留过程名和参数，修改过程体，再用下方测试验证。",
+    "Keep the procedure name and parameters. Change its body and check it against the displayed test."
+  ],
+  "tipData": [
+    "把省略号替换为计算式或数据。列表可以写成 (list 2 3) 或 '(2 3)。",
+    "Replace placeholders with expressions or data. A list can be written as (list 2 3) or '(2 3)."
+  ],
+  "dbgTip": [
+    "当前停在第一步。点 ▶ 前进，或拖动滑块查看之前的状态。",
+    "Paused at step one. Use ▶ to advance or scrub back to inspect an earlier state."
+  ],
+  "wrongOrder": [
+    "条件只用到了第一个参数。哪种求值顺序会在进入过程前先计算所有参数？",
+    "Only the first parameter is needed. Which order evaluates every argument before entering the procedure?"
+  ],
+  "more": [
+    "查看提示",
+    "Get a hint"
+  ],
+  "applyHint": [
+    "装入防御示例",
+    "Load guard example"
+  ],
+  "readingHelp": [
+    "点“原书正文”切换中英文。",
+    "Open Book text to switch reading languages."
+  ],
+  "tip1.5": [
+    "将 (p) 换成一个永远打不开的盒子。先打开所有盒子和用到才打开会有什么差别？",
+    "Imagine (p) as a box that never opens. Compare opening every box first with opening only the one you need."
+  ],
+  "tip1.16": [
+    "准备一个初值为 1 的累积量，想一想每一步怎样保持累积量乘以 b 的 n 次方不变。",
+    "Start an accumulator at 1. Preserve the product of the accumulator and b raised to n."
+  ],
+  "tip1.42": [
+    "先在纸上算出 g(x)，再把它交给 f。返回的结果应当是一个新过程。",
+    "Compute g(x) first, then pass that to f. Return a new procedure."
+  ],
+  "tip2.7": [
+    "构造区间时左端点放在 car，右端点放在 cdr。试试负数区间。",
+    "The constructor stores the left endpoint in car and the right in cdr. Try a negative interval."
+  ],
+  "tip2.18": [
+    "用空表接收结果。从输入表取出一项，放到结果的最前面。",
+    "Start with an empty result. Move one input element at a time to its front."
+  ],
+  "tip2.67": [
+    "每找到一个叶子就回到树根。第一个 0 已经到了 A，接下来从 110 开始。",
+    "Return to the root after each leaf. The first 0 reaches A. Continue from 110."
+  ],
+  "tip2.75": [
+    "用 lambda 保留半径和角度，再用 cond 判断发来的消息。",
+    "Capture radius and angle with lambda, then dispatch the message using cond."
+  ],
+  "tip2.77": [
+    "先画一个复数标签，再在里面画一个直角坐标标签。逐层记录分派次数。",
+    "Draw the complex tag outside the rectangular tag. Count each dispatch as you unwrap them."
+  ],
+  "tip3.1": [
+    "先更新闭包中的 n，再返回它。验证第二个累加器不会改变第一个。",
+    "Update the captured n, then return it. Check that another accumulator leaves the first unchanged."
+  ],
+  "tip3.9": [
+    "写出两个终止条件。注意 counter 超过 n 后才退出。",
+    "Write both stopping tests. The counter must pass n before the iteration stops."
+  ],
+  "tip3.12": [
+    "比较新建的表与修改过指针的表。沿着 x 的尾指针分别走一次。",
+    "Compare a newly built list with a rewired one. Follow the tail pointer of x in both cases."
+  ],
+  "tip3.38": [
+    "把取半操作分别排在开头、中间和最后，枚举另外两项的顺序。",
+    "Place halving first, between the other steps, and last. Swap the other two operations."
+  ],
+  "tip3.53": [
+    "写下第一项 1。下一项来自两份相同的流逐项相加。",
+    "Write down the initial 1. The next element adds the corresponding entries of two identical streams."
+  ],
+  "tip4.6": [
+    "用 map 分别提取每个绑定的名字和初值。将名字放入 lambda，将值放在调用处。",
+    "Map over the bindings twice. Names go in lambda and initial values go in the call."
+  ],
+  "tip4.27": [
+    "区分定义 w 时执行的外层 id 和真正读取 w 时才执行的内层 id。",
+    "Separate the outer id at definition time from the inner id forced when reading w."
+  ],
+  "tip4.38": [
+    "先列出 Fletcher 可能的楼层，再筛选 Cooper。最后比较 Miller 和 Cooper。",
+    "List possible floors for Fletcher, then filter Cooper. Finally compare Miller with Cooper."
+  ],
+  "tip4.65": [
+    "统计每一条两级汇报路径。同一个人可以由不同路径推出。",
+    "Count every two-level reporting path. The same person can have several proofs."
+  ],
+  "tip5.2": [
+    "把计数器与 n 比较，尚未超过时更新积和计数器，重新跳到循环开头。",
+    "Compare counter with n. If it has not passed n, update product and counter and loop."
+  ],
+  "tip5.14": [
+    "当 n 为 1 时不用压栈。每增加一层递归，需要保存哪些寄存器？",
+    "There are no pushes at n=1. Which registers are saved by each additional call?"
+  ],
+  "tip5.20": [
+    "在纸上只为每个 cons 画一个盒子。重复的 x 用指向同一盒子的箭头表示。",
+    "Draw one box per cons. Repeated references to x point to the same box."
+  ],
+  "tip5.26": [
+    "用两个不同输入估计压栈次数的斜率。注意尾调用是否改变最大深度。",
+    "Estimate the slope of push counts from two inputs. Does a tail call increase peak depth?"
+  ],
+  "tip5.41": [
+    "从第 0 层、第 0 个槽开始查找。当前层找不到时，转到外层并重置槽号。",
+    "Start at frame 0 and slot 0. When a frame runs out, move outward and reset the slot."
+  ],
+  "replaceCode": [
+    "替换编辑器中的当前内容？",
+    "Replace the current editor contents?"
+  ],
+  "tips": [
+    "指引",
+    "Tips"
+  ]
+}
