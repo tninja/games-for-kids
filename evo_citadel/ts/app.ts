@@ -1,11 +1,11 @@
-// Main controller for EvoCitadel: Living Architecture (Civilization II Continuous Evolution Edition).
-// Evolves ONE single persistent PenultimateWidgets architecture from 2016 (Ch1) to 2026 (Ch9),
-// complete with 20-node Architecture Tech Tree, Civilopedia Teach-First discovery cards,
-// 4-Advisor High Council, 9 permanent 2D/3D Architecture Wonders, live 2D<->3D toggle (V),
-// 100% book index & 108 interactive SVG diagrams.
+// Main controller for EvoCitadel: Living Architecture (Simplified, Story-First Civilization II Edition).
+// Clean single-row header, calm compact stage ribbon, single-focus Advisor tip,
+// rich Architect/Problem/Evolution background cards, collapsible 6D Radar,
+// 20-node Architecture Tech Tree + Civilopedia, and live 2.5D Isometric <-> 2D Blueprint toggle (V).
 
 import catalogData from "../../docs/evo_citadel/catalog.json";
 import { BioAudioEngine } from "./audio/sound";
+import { getBackgroundForChapter } from "./content/backgrounds";
 import {
   applyChapterExpansion,
   CAMPAIGN_CHAPTERS,
@@ -101,8 +101,9 @@ import {
 // and verified by evo_citadel/engine.test.mjs before publishing.
 const CATALOG = catalogData as unknown as BookCatalog;
 
-type CockpitTab = "learn" | "workbench" | "sentinels" | "metrics" | "data_org" | "figures";
-type ModalKind = "none" | "tech" | "chronicle" | "catalog" | "figures" | "save";
+type CockpitTab = "learn" | "workbench" | "sentinels" | "metrics" | "data_org";
+type ModalKind = "none" | "tech" | "library" | "options";
+type LibraryTab = "chronicle" | "catalog" | "figures";
 
 class EvoCitadelApp {
   private save!: SaveData;
@@ -116,12 +117,15 @@ class EvoCitadelApp {
   private lessonCompleted = false;
   private activeTab: CockpitTab = "learn";
   private modal: ModalKind = "none";
+  private libraryTab: LibraryTab = "chronicle";
   private selectedTechId: TechId | null = null;
   private techJustDiscovered = false;
   private catalogFilterChapter = 0;
   private figureFilterChapter = 0;
   private highlightedSentinel: SentinelKind | null = null;
   private coachExpanded = false;
+  private radarExpanded = false;
+  private allAdvisorsOpen = false;
   private lastActionFeedback: { zh: string; en: string } | null = null;
   private toastTimer = 0;
 
@@ -181,10 +185,6 @@ class EvoCitadelApp {
     }, 3800);
   }
 
-  // Enters a chapter while PRESERVING the player's living PenultimateWidgets architecture!
-  // - If advancing sequentially (e.g., CH1 -> CH2): grows CH2's new services directly onto the player's live topology!
-  // - If resuming the current year: reloads the saved live topology seamlessly!
-  // - If jumping ahead to a future chapter: synthesizes an authentic cumulative baseline up to that year!
   private enterChapter(id: string, saveChoice = true, resetToStart = false): void {
     this.stopPlayback();
     this.scenario = getChapterById(id);
@@ -197,10 +197,8 @@ class EvoCitadelApp {
       const hasLive = Boolean(this.save.empireTopology);
 
       if (!resetToStart && hasLive && chNum === this.save.empireChapterReached) {
-        // Resuming the exact live empire at this chapter
         this.topology = cloneTopology(this.save.empireTopology!);
       } else if (!resetToStart && hasLive && chNum === this.save.empireChapterReached + 1) {
-        // TRUE CONTINUITY: organically expand the player's ACTUAL previous-year architecture!
         this.topology = applyChapterExpansion(this.save.empireTopology!, this.scenario.expansion);
         this.save.empireTopology = cloneTopology(this.topology);
         this.save.empireChapterReached = chNum;
@@ -211,7 +209,6 @@ class EvoCitadelApp {
         this.save.empireChapterReached = 1;
         this.save.currentYear = 2016;
       } else {
-        // Direct jump-in to an arbitrary chapter (or reset of current year): synthesize healthy baseline up to chNum
         const baseline = synthesizeBaselineForChapter(chNum);
         this.topology = baseline.topology;
         for (const tid of baseline.unlockedTechs) {
@@ -220,7 +217,6 @@ class EvoCitadelApp {
         for (const wid of baseline.builtWonders) {
           if (!this.save.builtWonders.includes(wid)) this.save.builtWonders.push(wid);
         }
-        // Guarantee enough Research Points to research this chapter's techs right away
         const missingHere = this.scenario.requiredTechs.filter(
           (tid) => !this.save.unlockedTechs.includes(tid),
         ).length;
@@ -244,6 +240,8 @@ class EvoCitadelApp {
     this.lessonCompleted = false;
     this.activeTab = "learn";
     this.coachExpanded = false;
+    this.radarExpanded = false;
+    this.allAdvisorsOpen = false;
 
     if (saveChoice) {
       this.save.currentScenarioId = this.scenario.id;
@@ -377,13 +375,13 @@ class EvoCitadelApp {
     const dPerf = nextDims.performance - prevDims.performance;
     const dSec = nextDims.security - prevDims.security;
     const dOrg = nextDims.cognitiveBudget - prevDims.cognitiveBudget;
-    if (dEvo !== 0) deltas.push(`Evo ${dEvo > 0 ? "+" : ""}${dEvo}`);
-    if (dCyc !== 0) deltas.push(`Cycle ${dCyc > 0 ? "+" : ""}${dCyc}`);
-    if (dRes !== 0) deltas.push(`Res ${dRes > 0 ? "+" : ""}${dRes}`);
-    if (dPerf !== 0) deltas.push(`Perf ${dPerf > 0 ? "+" : ""}${dPerf}`);
-    if (dSec !== 0) deltas.push(`Sec ${dSec > 0 ? "+" : ""}${dSec}`);
-    if (dOrg !== 0) deltas.push(`Org ${dOrg > 0 ? "+" : ""}${dOrg}`);
-    const deltaTag = deltas.length > 0 ? ` [${deltas.join(" · ")}]` : "";
+    if (dEvo !== 0) deltas.push(`演进 ${dEvo > 0 ? "+" : ""}${dEvo}`);
+    if (dCyc !== 0) deltas.push(`速度 ${dCyc > 0 ? "+" : ""}${dCyc}`);
+    if (dRes !== 0) deltas.push(`韧性 ${dRes > 0 ? "+" : ""}${dRes}`);
+    if (dPerf !== 0) deltas.push(`性能 ${dPerf > 0 ? "+" : ""}${dPerf}`);
+    if (dSec !== 0) deltas.push(`安全 ${dSec > 0 ? "+" : ""}${dSec}`);
+    if (dOrg !== 0) deltas.push(`组织 ${dOrg > 0 ? "+" : ""}${dOrg}`);
+    const deltaTag = deltas.length > 0 ? ` (${deltas.join(" · ")})` : "";
 
     if (reason) {
       this.lastActionFeedback = {
@@ -393,7 +391,6 @@ class EvoCitadelApp {
     }
 
     this.topology = next;
-    // Live-persist edits to the player's empire so refreshing never loses work
     if (this.scenario.chapterNumber > 0) {
       this.save.empireTopology = cloneTopology(this.topology);
       void persistSaveData(this.save);
@@ -463,10 +460,10 @@ class EvoCitadelApp {
   private runSimulation(): void {
     this.stopPlayback();
     this.lessonCompleted = true;
+    this.radarExpanded = true; // Auto-expand Radar on test so Before vs After impact shines!
     if (this.activeTab === "learn") this.activeTab = "workbench";
 
     const debt = totalDebtPenalty(this.save);
-    // Use chapterStartSnapshot as the authentic counterfactual baseline for this year!
     const evalScenario: ScenarioDefinition = {
       ...this.scenario,
       initialCitadel: this.chapterStartSnapshot,
@@ -496,7 +493,6 @@ class EvoCitadelApp {
           stepFrame();
         }, 850);
       } else if (this.report.passed) {
-        // Automatically commit Wonder & RP upon passing the year!
         this.commitPassedYear();
       }
     };
@@ -517,7 +513,7 @@ class EvoCitadelApp {
       this.audio.playWonderBuilt();
       this.showToast(
         this.lang === "zh"
-          ? `🏛 建成架构奇观「${this.scenario.wonder.name.zh}」！获得 +${this.scenario.rewardRp} 研发点 (RP)！`
+          ? `🏛 建成奇观「${this.scenario.wonder.name.zh}」！获得 +${this.scenario.rewardRp} 研发点！`
           : `🏛 Built Wonder "${this.scenario.wonder.name.en}"! Earned +${this.scenario.rewardRp} RP!`,
       );
     } else {
@@ -540,7 +536,8 @@ class EvoCitadelApp {
       this.audio.playSentinel();
       this.enterChapter(CAMPAIGN_CHAPTERS[idx + 1].id);
     } else {
-      this.modal = "chronicle";
+      this.libraryTab = "chronicle";
+      this.modal = "library";
       this.renderModal();
     }
   }
@@ -612,21 +609,21 @@ class EvoCitadelApp {
     if (btn) {
       btn.textContent =
         this.save.viewMode === "2.5d"
-          ? `✦ ${t(UI_COPY.view25d, this.lang)} → 2D (V)`
-          : `◈ ${t(UI_COPY.view2d, this.lang)} → 2.5D (V)`;
+          ? `✦ 2.5D → 2D (V)`
+          : `◈ 2D → 2.5D (V)`;
     }
     const hint = document.getElementById("viewport-hint");
     if (hint) {
       if (this.save.viewMode === "2.5d") {
         hint.textContent =
           this.lang === "zh"
-            ? `2.5D 等距文明城邦 (${this.scenario.year}) · 拖拽平移 · 滚轮缩放 · 双击居中 · V 切 2D · T 科技树`
-            : `2.5D Isometric Empire (${this.scenario.year}) · Drag pan · Wheel zoom · Double-click reset · V=2D · T=Tech Tree`;
+            ? "拖拽平移 · 滚轮缩放 · 双击居中 · 点击建筑或连线即可重构"
+            : "Drag pan · Scroll zoom · Double-click reset · Click any building or bridge";
       } else {
         hint.textContent =
           this.lang === "zh"
-            ? `2D 架构拓扑蓝图 (${this.scenario.year}) · 点击组件或连线圆点编辑 · V 切 2.5D · T 科技树`
-            : `2D Architecture Blueprint (${this.scenario.year}) · Click components/links · V=2.5D · T=Tech Tree`;
+            ? "2D 架构蓝图 · 点击组件或连线圆点即可重构 · 按 V 返回 2.5D"
+            : "2D Blueprint · Click any component or link orb · Press V for 2.5D";
       }
     }
   }
@@ -641,6 +638,7 @@ class EvoCitadelApp {
     this.updateViewButtons();
   }
 
+  // Simplified single-row calm header (5 primary actions instead of 10+ controls!)
   private renderTopBar(): void {
     const bar = document.getElementById("evo-topbar");
     if (!bar) return;
@@ -655,27 +653,15 @@ class EvoCitadelApp {
         <div class="brand-mark">◈</div>
         <div>
           <h1>${t(UI_COPY.appTitle, L)} <span class="year-badge">${this.scenario.year}</span></h1>
-          <div class="brand-sub">${t(UI_COPY.appSubtitle, L)}</div>
         </div>
       </div>
       <div class="top-actions">
-        <button id="btn-tech" class="btn${hasPendingTech ? " btn-hint" : " btn-accent"}">${t(UI_COPY.techTreeBtn, L)} · 🔬 ${this.save.researchPoints} RP</button>
-        <button id="btn-chronicle" class="btn">${t(UI_COPY.chronicleBtn, L)} (${this.save.builtWonders.length}/9)</button>
-        <button id="btn-toggle-view" class="btn btn-accent">${t(UI_COPY.switchViewHint, L)}</button>
-        <button id="btn-catalog" class="btn">${t(UI_COPY.catalogBtn, L)}</button>
-        <button id="btn-figures" class="btn">${t(UI_COPY.figuresBtn, L)}</button>
-        <button id="btn-sandbox" class="btn${this.scenario.id === "SANDBOX" ? " is-active" : ""}">${t(UI_COPY.sandboxBtn, L)}</button>
-        <button id="btn-save" class="btn">${t(UI_COPY.saveBtn, L)}</button>
-        <button id="btn-lang" class="btn btn-ghost">${t(UI_COPY.langToggle, L)}</button>
-        <div class="audio-box">
-          <button id="btn-mute" class="btn btn-mini" title="${t(UI_COPY.mute, L)}">${this.save.muted ? "🔇" : "🔊"}</button>
-          <label class="vol-lbl">${t(UI_COPY.audioMusic, L)}
-            <input id="rng-music" type="range" min="0" max="100" value="${Math.round(this.save.musicVolume * 100)}"/>
-          </label>
-          <label class="vol-lbl">${t(UI_COPY.audioSfx, L)}
-            <input id="rng-sfx" type="range" min="0" max="100" value="${Math.round(this.save.sfxVolume * 100)}"/>
-          </label>
-        </div>
+        <button id="btn-tech" class="btn${hasPendingTech ? " btn-hint" : " btn-accent"}">🌳 ${L === "zh" ? "科技树" : "Tech Tree"} · 🔬 ${this.save.researchPoints} RP</button>
+        <button id="btn-library" class="btn">📖 ${L === "zh" ? "奇观 & 全书百科" : "Wonders & Book"} (${this.save.builtWonders.length}/9)</button>
+        <button id="btn-toggle-view" class="btn">✦ 2.5D → 2D (V)</button>
+        <button id="btn-mute" class="btn btn-ghost" title="${t(UI_COPY.mute, L)}">${this.save.muted ? "🔇" : "🔊"}</button>
+        <button id="btn-lang" class="btn btn-ghost">${L === "zh" ? "EN" : "中文"}</button>
+        <button id="btn-options" class="btn">⚙ ${L === "zh" ? "选项" : "Menu"}</button>
       </div>`,
     );
 
@@ -689,38 +675,12 @@ class EvoCitadelApp {
       this.modal = "tech";
       this.renderModal();
     });
-    document.getElementById("btn-chronicle")?.addEventListener("click", () => {
+    document.getElementById("btn-library")?.addEventListener("click", () => {
       this.audio.playEdit();
-      this.modal = "chronicle";
+      this.modal = "library";
       this.renderModal();
     });
     document.getElementById("btn-toggle-view")?.addEventListener("click", () => void this.toggleViewMode());
-    document.getElementById("btn-catalog")?.addEventListener("click", () => {
-      this.audio.playEdit();
-      this.modal = "catalog";
-      this.renderModal();
-    });
-    document.getElementById("btn-figures")?.addEventListener("click", () => {
-      this.audio.playEdit();
-      this.figureFilterChapter = this.scenario.chapters[0] || 1;
-      this.modal = "figures";
-      this.renderModal();
-    });
-    document.getElementById("btn-sandbox")?.addEventListener("click", () => {
-      this.audio.playSentinel();
-      this.enterChapter("SANDBOX");
-    });
-    document.getElementById("btn-save")?.addEventListener("click", () => {
-      this.audio.playEdit();
-      this.modal = "save";
-      this.renderModal();
-    });
-    document.getElementById("btn-lang")?.addEventListener("click", () => {
-      this.save.lang = this.save.lang === "zh" ? "en" : "zh";
-      void persistSaveData(this.save);
-      this.renderChrome();
-      this.syncRenderer();
-    });
     document.getElementById("btn-mute")?.addEventListener("click", () => {
       this.save.muted = !this.save.muted;
       this.audio.configure({
@@ -732,25 +692,16 @@ class EvoCitadelApp {
       this.renderTopBar();
       this.updateViewButtons();
     });
-    document.getElementById("rng-music")?.addEventListener("input", (e) => {
-      this.save.musicVolume = Number((e.target as HTMLInputElement).value) / 100;
-      this.audio.unlock();
-      this.audio.configure({
-        musicVolume: this.save.musicVolume,
-        sfxVolume: this.save.sfxVolume,
-        muted: this.save.muted,
-      });
+    document.getElementById("btn-lang")?.addEventListener("click", () => {
+      this.save.lang = this.save.lang === "zh" ? "en" : "zh";
       void persistSaveData(this.save);
+      this.renderChrome();
+      this.syncRenderer();
     });
-    document.getElementById("rng-sfx")?.addEventListener("input", (e) => {
-      this.save.sfxVolume = Number((e.target as HTMLInputElement).value) / 100;
-      this.audio.unlock();
-      this.audio.configure({
-        musicVolume: this.save.musicVolume,
-        sfxVolume: this.save.sfxVolume,
-        muted: this.save.muted,
-      });
-      void persistSaveData(this.save);
+    document.getElementById("btn-options")?.addEventListener("click", () => {
+      this.audio.playEdit();
+      this.modal = "options";
+      this.renderModal();
     });
   }
 
@@ -791,6 +742,7 @@ class EvoCitadelApp {
     }
   }
 
+  // Ultra-clean compact status strip: 3 steps + 1 focused advisor line + 3 vital numbers!
   private renderStatusAndBeats(): void {
     const bar = document.getElementById("evo-beat-banner");
     if (!bar) return;
@@ -807,63 +759,60 @@ class EvoCitadelApp {
       this.save.unlockedTechs,
     );
 
-    let prompt = t(UI_COPY.inspectDone, L);
-    let tone = "tone-info";
-    if (beat === "inspect") {
-      prompt = t(this.scenario.storyBridge, L);
-      tone = "tone-info";
-    } else if (this.report) {
-      if (this.report.mastery) {
-        prompt = `${t(UI_COPY.masteryBanner, L)} ${t(this.scenario.debrief, L)}`;
-        tone = "tone-ok";
-      } else if (this.report.passed) {
-        prompt = `${t(UI_COPY.passedBanner, L)} ${t(this.scenario.debrief, L)}`;
-        tone = "tone-ok";
-      } else {
-        prompt = t(UI_COPY.failedBanner, L);
-        tone = "tone-err";
-      }
-    }
-
-    const advisorsHtml = advisors
-      .map(
-        (adv) => `
-        <button class="advisor-pill mood-${adv.mood}" data-adv-tab="${adv.focusTab || "workbench"}">
-          <span class="adv-role">${adv.icon} ${t(adv.name, L)}</span>
-          <span class="adv-text">${t(adv.text, L)}</span>
-        </button>`,
-      )
-      .join("");
+    // Pick ONLY the single most urgent advisor so the player isn't overwhelmed by 4 competing voices!
+    const topAdvisor =
+      advisors.find((a) => a.mood === "alert") ||
+      advisors.find((a) => a.mood === "warn") ||
+      advisors[0];
 
     let engineerBeatCls = "";
     if (beat === "engineer") engineerBeatCls = " is-active";
     else if (beat === "simulate") engineerBeatCls = " is-complete";
 
+    const extraAdvisorsHtml = this.allAdvisorsOpen
+      ? `<div class="advisor-bar">${advisors
+          .map(
+            (adv) => `
+            <button class="advisor-pill mood-${adv.mood}" data-adv-tab="${adv.focusTab || "workbench"}">
+              <span class="adv-role">${adv.icon} ${t(adv.name, L)}</span>
+              <span class="adv-text">${t(adv.text, L)}</span>
+            </button>`,
+          )
+          .join("")}</div>`
+      : "";
+
     renderSanitizedHtml(
       bar,
       `
-      <div class="scen-head">
-        <div>
-          <div class="scen-title">${t(this.scenario.title, L)} <span class="scen-sub">${t(this.scenario.subtitle, L)}</span></div>
-          <p class="scen-brief">${t(this.scenario.storyBridge, L)}</p>
+      <div class="compact-stage-row">
+        <div class="stage-left">
+          <strong class="stage-title">${t(this.scenario.title, L)}</strong>
+          <div class="beat-steps-inline">
+            <button class="beat-pill beat-btn${beat === "inspect" ? " is-active" : " is-complete"}" id="beat-go-learn">${L === "zh" ? "① 背景与概念" : "1. Story & Learn"}</button>
+            <button class="beat-pill beat-btn${engineerBeatCls}" id="beat-go-practice">${L === "zh" ? "② 动手调整" : "2. Evolve"}</button>
+            <button class="beat-pill beat-btn${beat === "simulate" ? " is-active" : ""}" id="beat-go-test">${L === "zh" ? "③ 推进下一年" : "3. Advance"}</button>
+          </div>
         </div>
         <div class="citadel-stats">
-          <span class="stat-chip">🏛 ${L === "zh" ? "奇观" : "Wonders"}: <b>${this.save.builtWonders.length}/9</b></span>
-          <span class="stat-chip">🌳 ${L === "zh" ? "科技" : "Techs"}: <b>${this.save.unlockedTechs.length}/${TECH_TREE.length}</b></span>
-          <span class="stat-chip">Nodes: <b>${this.topology.nodes.length}</b></span>
-          <span class="stat-chip">Quanta: <b>${metrics.quantumCount}</b></span>
-          <span class="stat-chip${metrics.cycles.length > 0 ? " is-danger" : ""}">Cycles: <b>${metrics.cycles.length}</b></span>
-          <span class="stat-chip${debt > 0 ? " is-warn" : ""}">${t(UI_COPY.debtLabel, L)}: <b>${debt > 0 ? `-${debt}` : t(UI_COPY.noDebt, L)}</b></span>
+          <span class="stat-chip">${L === "zh" ? "服务" : "Nodes"} <b>${this.topology.nodes.length}</b></span>
+          <span class="stat-chip">${L === "zh" ? "架构量子" : "Quanta"} <b>${metrics.quantumCount}</b></span>
+          <span class="stat-chip${metrics.cycles.length > 0 ? " is-danger" : ""}">${L === "zh" ? "循环依赖" : "Cycles"} <b>${metrics.cycles.length}</b></span>
+          ${debt > 0 ? `<span class="stat-chip is-warn">${t(UI_COPY.debtLabel, L)} <b>-${debt}</b></span>` : ""}
         </div>
       </div>
-      <div class="advisor-bar">${advisorsHtml}</div>
-      <div class="beat-steps">
-        <button class="beat-pill beat-btn${beat === "inspect" ? " is-active" : " is-complete"}" id="beat-go-learn">${t(UI_COPY.beatInspect, L)}</button>
-        <button class="beat-pill beat-btn${engineerBeatCls}" id="beat-go-practice">${t(UI_COPY.beatEngineer, L)}</button>
-        <button class="beat-pill beat-btn${beat === "simulate" ? " is-active" : ""}" id="beat-go-test">${t(UI_COPY.beatSimulate, L)}</button>
-        <span class="beat-msg ${tone}">${prompt}</span>
-      </div>`,
+      <div class="single-advisor-row mood-${topAdvisor.mood}">
+        <button class="single-adv-btn" data-adv-tab="${topAdvisor.focusTab || "workbench"}">
+          <b>${topAdvisor.icon} ${t(topAdvisor.name, L)}：</b>${t(topAdvisor.text, L)}
+        </button>
+        <button class="btn btn-mini" id="btn-toggle-advisors">${this.allAdvisorsOpen ? (L === "zh" ? "收起顾问" : "Hide") : L === "zh" ? "全部 4 位顾问 ▾" : "All 4 Advisors ▾"}</button>
+      </div>
+      ${extraAdvisorsHtml}`,
     );
+
+    document.getElementById("btn-toggle-advisors")?.addEventListener("click", () => {
+      this.allAdvisorsOpen = !this.allAdvisorsOpen;
+      this.renderStatusAndBeats();
+    });
 
     for (const advBtn of Array.from(bar.querySelectorAll<HTMLButtonElement>("[data-adv-tab]"))) {
       advBtn.addEventListener("click", () => {
@@ -904,8 +853,10 @@ class EvoCitadelApp {
     });
   }
 
+  // Story-First Background + Concept Card: clearly explains Architect, Problem & Evolution!
   private renderLearnTab(): string {
     const L = this.lang;
+    const bg = getBackgroundForChapter(this.scenario.id);
     const chTechs =
       this.scenario.chapterNumber > 0
         ? getTechsForChapter(this.scenario.chapterNumber)
@@ -921,7 +872,7 @@ class EvoCitadelApp {
         const unlocked = this.save.unlockedTechs.includes(node.id);
         let suffix = `(${node.costRp} RP)`;
         if (unlocked) {
-          suffix = L === "zh" ? "(复习)" : "(Review)";
+          suffix = L === "zh" ? "(已掌握)" : "(Known)";
         }
         return `<button class="btn btn-sm${unlocked ? " btn-accent" : " btn-hint"}" data-inline-tech="${node.id}">
           ${unlocked ? "✓ " : "🔬 "}${node.id} ${t(node.name, L)} ${suffix}
@@ -931,13 +882,31 @@ class EvoCitadelApp {
 
     return `
       <div class="lesson-card">
-        <div class="lesson-eyebrow">📖 ${this.scenario.year} · ${L === "zh" ? "先研发科技学原理，再演进你的系统" : "Research Era Tech & Learn First"}</div>
-        <div class="inline-tech-bar">${techBtns}</div>
+        <div class="lesson-eyebrow">📖 ${this.scenario.year} · ${L === "zh" ? "故事背景与核心概念" : "Background & Core Concept"}</div>
         <h3 class="lesson-headline">${t(lesson.headline, L)}</h3>
-        <p class="lesson-explain">${t(lesson.plainExplain, L)}</p>
+
+        <div class="story-stack">
+          <div class="story-block is-role">
+            <div class="story-label">👤 ${L === "zh" ? "你的角色 · 架构师做什么" : "Your Role · What the Architect Does"}</div>
+            <p>${t(bg.architectRole, L)}</p>
+          </div>
+          <div class="story-block is-problem">
+            <div class="story-label">🔥 ${L === "zh" ? "今年发生了什么问题" : "What Broke This Year"}</div>
+            <p>${t(bg.problemStory, L)}</p>
+          </div>
+          <div class="story-block is-evo">
+            <div class="story-label">🌱 ${L === "zh" ? "为什么这关系到“架构演进”" : "How This Drives Architecture Evolution"}</div>
+            <p>${t(bg.evolutionIdea, L)}</p>
+          </div>
+        </div>
 
         <div class="lesson-section">
-          <h4>${L === "zh" ? "核心知识点（记住这 3 条）" : "Key Takeaways"}</h4>
+          <h4>🔬 ${L === "zh" ? "点亮本章科技（解锁工具并查看完整百科）" : "Research This Chapter's Tech"}</h4>
+          <div class="inline-tech-bar">${techBtns}</div>
+        </div>
+
+        <div class="lesson-section">
+          <h4>${L === "zh" ? "记住这 3 条要点就够了" : "3 Key Takeaways"}</h4>
           <ul class="lesson-points">
             ${lesson.keyPoints.map((pt) => `<li>${t(pt, L)}</li>`).join("")}
           </ul>
@@ -952,13 +921,13 @@ class EvoCitadelApp {
         ${
           fig
             ? `<div class="lesson-section">
-                <h4>${L === "zh" ? "原书核心图解" : "Concept Diagram"} (Fig ${fig.number})</h4>
+                <h4>${L === "zh" ? "原理示意图" : "Concept Diagram"} (Fig ${fig.number})</h4>
                 <div class="fig-card">${figSvg}</div>
               </div>`
             : ""
         }
 
-        <button class="btn btn-primary lesson-cta" id="btn-start-practice">${t(UI_COPY.startPracticeBtn, L)}</button>
+        <button class="btn btn-primary lesson-cta" id="btn-start-practice">${L === "zh" ? "明白了，去调整今年架构 →" : "Got it — Evolve This Year →"}</button>
       </div>`;
   }
 
@@ -980,14 +949,14 @@ class EvoCitadelApp {
     const showMetricsTab = this.hasTool("metrics_cace");
     const showDataOrgTab = this.hasTool("data_evolution") || this.hasTool("conway_org");
 
+    // Clean, spacious tabs (3–5 max — no crowded 6-tab bar!)
     const tabsHtml = `
       <div class="cockpit-tabs">
-        <button class="tab-btn${this.activeTab === "learn" ? " is-active" : ""}" data-tab="learn">${t(UI_COPY.tabLearn, L)}</button>
-        <button class="tab-btn${this.activeTab === "workbench" ? " is-active" : ""}" data-tab="workbench">${t(UI_COPY.tabWorkbench, L)}</button>
-        <button class="tab-btn${this.activeTab === "sentinels" ? " is-active" : ""}" data-tab="sentinels">${t(UI_COPY.tabSentinels, L)}</button>
-        ${showMetricsTab ? `<button class="tab-btn${this.activeTab === "metrics" ? " is-active" : ""}" data-tab="metrics">${t(UI_COPY.tabMetrics, L)}</button>` : ""}
-        ${showDataOrgTab ? `<button class="tab-btn${this.activeTab === "data_org" ? " is-active" : ""}" data-tab="data_org">${t(UI_COPY.tabDataOrg, L)}</button>` : ""}
-        <button class="tab-btn${this.activeTab === "figures" ? " is-active" : ""}" data-tab="figures">${t(UI_COPY.tabFigures, L)}</button>
+        <button class="tab-btn${this.activeTab === "learn" ? " is-active" : ""}" data-tab="learn">📖 ${L === "zh" ? "背景与知识" : "Story & Learn"}</button>
+        <button class="tab-btn${this.activeTab === "workbench" ? " is-active" : ""}" data-tab="workbench">🛠 ${L === "zh" ? "架构编辑" : "Edit"}</button>
+        <button class="tab-btn${this.activeTab === "sentinels" ? " is-active" : ""}" data-tab="sentinels">🛡 ${L === "zh" ? "适应度函数" : "Fitness"}</button>
+        ${showMetricsTab ? `<button class="tab-btn${this.activeTab === "metrics" ? " is-active" : ""}" data-tab="metrics">📊 ${L === "zh" ? "耦合" : "Metrics"}</button>` : ""}
+        ${showDataOrgTab ? `<button class="tab-btn${this.activeTab === "data_org" ? " is-active" : ""}" data-tab="data_org">🗄 ${L === "zh" ? "数据&组织" : "Data&Org"}</button>` : ""}
       </div>`;
 
     let bodyHtml = "";
@@ -995,8 +964,7 @@ class EvoCitadelApp {
     else if (this.activeTab === "workbench") bodyHtml = this.renderWorkbenchTab(metrics);
     else if (this.activeTab === "sentinels") bodyHtml = this.renderSentinelsTab(metrics);
     else if (this.activeTab === "metrics") bodyHtml = this.renderMetricsTab(metrics);
-    else if (this.activeTab === "data_org") bodyHtml = this.renderDataOrgTab(metrics);
-    else bodyHtml = this.renderLevelFiguresTab();
+    else bodyHtml = this.renderDataOrgTab(metrics);
 
     const coach = buildChapterCoach(
       this.scenario,
@@ -1007,6 +975,16 @@ class EvoCitadelApp {
 
     let reportHtml = "";
     if (this.report) {
+      let bannerCls = "tone-err";
+      let bannerTxt = t(UI_COPY.failedBanner, L);
+      if (this.report.mastery) {
+        bannerCls = "tone-ok";
+        bannerTxt = `${t(UI_COPY.masteryBanner, L)} ${t(this.scenario.debrief, L)}`;
+      } else if (this.report.passed) {
+        bannerCls = "tone-ok";
+        bannerTxt = `${t(UI_COPY.passedBanner, L)} ${t(this.scenario.debrief, L)}`;
+      }
+
       const waveDebriefs = this.report.frames
         .map((f, idx) => {
           const prevBad = idx > 0 ? this.report!.frames[idx - 1].corrupted : 0;
@@ -1016,11 +994,14 @@ class EvoCitadelApp {
         .join("");
       const viosHtml =
         this.report.violations.length > 0
-          ? `<div class="violations-box"><strong>${L === "zh" ? "未达标项（调整后重测）" : "Unmet Criteria"}:</strong><ul>${this.report.violations
+          ? `<div class="violations-box"><strong>${L === "zh" ? "还需调整" : "Still Needed"}:</strong><ul>${this.report.violations
               .map((v) => `<li>${t(v, L)}</li>`)
               .join("")}</ul></div>`
           : "";
-      reportHtml = `<div class="wave-debrief"><strong>${L === "zh" ? "年度演进压测复盘" : "Year Evolution Test Recap"}:</strong><ul>${waveDebriefs}</ul></div>${viosHtml}`;
+      reportHtml = `
+        <div class="result-banner ${bannerCls}">${bannerTxt}</div>
+        <div class="wave-debrief"><strong>${L === "zh" ? "压测复盘" : "Test Recap"}:</strong><ul>${waveDebriefs}</ul></div>
+        ${viosHtml}`;
     }
 
     const focusOnLesson = this.activeTab === "learn" && !this.report;
@@ -1028,12 +1009,12 @@ class EvoCitadelApp {
     const compactNextHtml =
       !this.coachExpanded && coach.nextStep
         ? `<div class="coach-compact">
-            <div><b>${L === "zh" ? "下一步：" : "Next: "}</b>${t(coach.nextStep.action, L)}</div>
+            <div><b>${L === "zh" ? "建议下一步：" : "Next: "}</b>${t(coach.nextStep.action, L)}</div>
             <div class="coach-reason">💡 ${t(coach.nextStep.reason, L)}</div>
           </div>`
         : "";
 
-    let toggleLabel = L === "zh" ? "全部步骤" : "All Steps";
+    let toggleLabel = L === "zh" ? "全部步骤" : "All";
     if (this.coachExpanded) toggleLabel = L === "zh" ? "收起" : "Less";
 
     const coachCardHtml = focusOnLesson
@@ -1041,11 +1022,11 @@ class EvoCitadelApp {
       : `
       <div class="coach-card${coach.readyToSimulate ? " is-ready" : ""}">
         <div class="coach-head">
-          <span>🧭 ${t(UI_COPY.coachTitle, L)} <b>(${coach.completedCount}/${coach.totalCount})</b></span>
+          <span>🧭 ${L === "zh" ? "演进引导" : "Guide"} <b>(${coach.completedCount}/${coach.totalCount})</b></span>
           <div class="coach-head-acts">
             ${
               coach.nextStep
-                ? `<button class="btn btn-mini btn-accent" id="btn-coach-guide">${t(UI_COPY.guideMeBtn, L)}</button>`
+                ? `<button class="btn btn-mini btn-accent" id="btn-coach-guide">${L === "zh" ? "带我定位 →" : "Show Me →"}</button>`
                 : ""
             }
             <button class="btn btn-mini" id="btn-coach-toggle">${toggleLabel}</button>
@@ -1078,19 +1059,27 @@ class EvoCitadelApp {
         ${this.lastActionFeedback ? `<div class="action-receipt">⚡ ${t(this.lastActionFeedback, L)}</div>` : ""}
       </div>`;
 
+    // Collapsible 6D Radar: stays sleek 1-line summary during editing, auto-expands on simulation!
     const radarCardHtml = focusOnLesson
       ? ""
       : `
       <div class="radar-card">
-        <div class="radar-legend">
-          <span>${L === "zh" ? "六维系统适应度雷达" : "6D System-Wide Fitness Radar"}</span>
-          ${
-            baseDims
-              ? `<span class="leg-pair"><i class="dot-before"></i>${t(UI_COPY.beforeLabel, L)} <i class="dot-after"></i>${t(UI_COPY.afterLabel, L)}</span>`
-              : ""
-          }
+        <div class="radar-summary-bar" id="btn-toggle-radar">
+          <span>📊 ${L === "zh" ? `演进 ${curDims.evolvability} · 速度 ${curDims.cycleTime} · 韧性 ${curDims.resiliency} · 安全 ${curDims.security}` : `Evo ${curDims.evolvability} · Speed ${curDims.cycleTime} · Res ${curDims.resiliency} · Sec ${curDims.security}`}</span>
+          <span class="muted">${this.radarExpanded ? "▴" : L === "zh" ? "六维雷达 ▾" : "6D Radar ▾"}</span>
         </div>
-        ${renderRadarSvg(curDims, baseDims, L)}
+        ${
+          this.radarExpanded
+            ? `<div class="radar-body">
+                ${
+                  baseDims
+                    ? `<div class="radar-legend"><span class="leg-pair"><i class="dot-before"></i>${t(UI_COPY.beforeLabel, L)} <i class="dot-after"></i>${t(UI_COPY.afterLabel, L)}</span></div>`
+                    : ""
+                }
+                ${renderRadarSvg(curDims, baseDims, L)}
+              </div>`
+            : ""
+        }
         ${reportHtml}
       </div>`;
 
@@ -1112,10 +1101,13 @@ class EvoCitadelApp {
     });
     for (const btn of Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-inline-tech]"))) {
       btn.addEventListener("click", () => {
-        const tid = btn.dataset.inlineTech as TechId;
-        this.researchTech(tid);
+        this.researchTech(btn.dataset.inlineTech as TechId);
       });
     }
+    document.getElementById("btn-toggle-radar")?.addEventListener("click", () => {
+      this.radarExpanded = !this.radarExpanded;
+      this.renderCockpit();
+    });
     document.getElementById("btn-coach-toggle")?.addEventListener("click", () => {
       this.coachExpanded = !this.coachExpanded;
       this.renderCockpit();
@@ -1228,8 +1220,8 @@ class EvoCitadelApp {
         <div class="inspect-card is-empty">
           <p>${
             L === "zh"
-              ? "在左侧 2.5D/2D 视图点击任意服务组件或依赖连线圆点，即可查看其耦合指标并执行重构。"
-              : "Click any component or dependency link orb in the 2.5D/2D view to inspect coupling and refactor."
+              ? "在左侧海岛上点击任意建筑或高架桥圆点（或点下方快捷标签），即可查看详情并开始重构："
+              : "Click any building or bridge orb on the island (or pick one below) to inspect & refactor:"
           }</p>
           <div class="quick-list">
             ${this.topology.nodes
@@ -1473,49 +1465,6 @@ class EvoCitadelApp {
     return `${dataHtml}${orgHtml}`;
   }
 
-  private renderLevelFiguresTab(): string {
-    const L = this.lang;
-    const figs = CATALOG.figures.filter((f) =>
-      this.scenario.id === "SANDBOX" ? f.chapter <= 2 : f.scenarioId === this.scenario.id,
-    );
-    const cases = CATALOG.caseStudies.filter((c) => c.scenarioId === this.scenario.id);
-    const sbs = CATALOG.sidebars.filter((s) => s.scenarioId === this.scenario.id);
-
-    const caseHtml =
-      cases.length > 0
-        ? `<div class="section-box"><h4>${L === "zh" ? "本章原书案例 (Case Studies)" : "Chapter Case Studies"}</h4>${cases
-            .map(
-              (c) =>
-                `<div class="ref-row"><span>${L === "zh" ? c.titleZh : c.titleEn}</span></div>`,
-            )
-            .join("")}</div>`
-        : "";
-
-    const sbHtml =
-      sbs.length > 0
-        ? `<div class="section-box"><h4>${L === "zh" ? "本章原书侧栏 (Sidebars)" : "Chapter Sidebars"}</h4>${sbs
-            .map(
-              (s) =>
-                `<div class="ref-row"><span>${L === "zh" ? s.titleZh : s.titleEn}</span></div>`,
-            )
-            .join("")}</div>`
-        : "";
-
-    const figHtml = figs
-      .map(
-        (f) => `
-        <div class="fig-card">
-          ${renderInteractiveFigureSvg(f, L)}
-          <div class="fig-foot">
-            <span><b>Fig ${f.number}</b> · ${escapeHtml(f.captionEn)}</span>
-          </div>
-        </div>`,
-      )
-      .join("");
-
-    return `${caseHtml}${sbHtml}<div class="fig-stack">${figHtml}</div>`;
-  }
-
   private bindCockpitActions(): void {
     const body = document.getElementById("cockpit-body");
     if (!body) return;
@@ -1542,17 +1491,17 @@ class EvoCitadelApp {
         if (nodeId) {
           if (act === "abs-up") {
             this.mutateTopology(adjustNodeAbstractness(this.topology, nodeId, 0.15), "edit", {
-              zh: "已抽离抽象接口（A +0.15）：帮助高传入耦合组件离开痛苦区。",
+              zh: "已抽离抽象接口（A +0.15）：帮高耦合核心离开痛苦区。",
               en: "Extracted interface (A +0.15): moves component out of Zone of Pain.",
             });
           } else if (act === "abs-dn") {
             this.mutateTopology(adjustNodeAbstractness(this.topology, nodeId, -0.15), "edit", {
-              zh: "已减少过度抽象（A -0.15）：精简空壳抽象，离开无用区。",
+              zh: "已减少过度抽象（A -0.15）：精简空壳抽象离开无用区。",
               en: "Concretized implementation (A -0.15): leaves Zone of Uselessness.",
             });
           } else if (act === "cc-down") {
             this.mutateTopology(refactorNodeComplexity(this.topology, nodeId), "edit", {
-              zh: "已降低圈复杂度（CC -8）：分支更简单，回归风险更低。",
+              zh: "已降低圈复杂度（CC -8）：减少代码分支，降低出错风险。",
               en: "Herded Cyclomatic Complexity (-8): lowers change risk.",
             });
           } else if (act === "split-quantum") {
@@ -1562,17 +1511,17 @@ class EvoCitadelApp {
             });
           } else if (act === "toggle-sidecar") {
             this.mutateTopology(toggleNodeFeature(this.topology, nodeId, "hasSidecar"), "sentinel", {
-              zh: "已切换 Sidecar 边车模式：正交解耦监控与安全运维代码。",
-              en: "Toggled Sidecar pattern for orthogonal operational decoupling.",
+              zh: "已切换 Sidecar 边车模式：正交解耦监控与安全代码。",
+              en: "Toggled Sidecar pattern for operational decoupling.",
             });
           } else if (act === "toggle-mesh") {
             this.mutateTopology(toggleNodeFeature(this.topology, nodeId, "hasServiceMesh"), "sentinel", {
-              zh: "已切换 Service Mesh 服务网格：统一管理跨服务流量与加密。",
-              en: "Toggled Service Mesh for unified operational routing.",
+              zh: "已切换 Service Mesh 服务网格：统一治理跨服务流量与加密。",
+              en: "Toggled Service Mesh for unified routing.",
             });
           } else if (act === "toggle-acl") {
             this.mutateTopology(toggleNodeFeature(this.topology, nodeId, "hasAcl"), "sentinel", {
-              zh: "已切换防腐层（ACL）：隔离外部框架或商用套件破坏性升级。",
+              zh: "已切换防腐层（ACL）：隔离外部框架或商用套件变更。",
               en: "Toggled Anticorruption Layer (ACL) to shield core domain.",
             });
           } else if (act === "toggle-sac") {
@@ -1589,7 +1538,7 @@ class EvoCitadelApp {
             const node = this.topology.nodes.find((n) => n.id === nodeId);
             if (node) {
               this.mutateTopology(reassignNodeTeam(this.topology, nodeId, `squad-${node.quantumId}`), "edit", {
-                zh: "已对齐业务能力团队：顺应逆康威运动降低沟通耦合。",
+                zh: "已对齐业务能力团队：降低跨组沟通成本。",
                 en: "Aligned capability team to reduce Conway drag.",
               });
             }
@@ -1631,28 +1580,28 @@ class EvoCitadelApp {
       this.mutateTopology(
         updatePipelineConfig(this.topology, { fanOutParallel: (e.target as HTMLInputElement).checked }),
         "edit",
-        { zh: "已切换并行扇出流水线：适应度函数并行执行不拖慢发布。", en: "Toggled Parallel Fan-Out pipeline." },
+        { zh: "已切换并行扇出流水线：检查并行跑不拖慢发布。", en: "Toggled Parallel Fan-Out pipeline." },
       );
     });
     body.querySelector("#chk-intver")?.addEventListener("change", (e) => {
       this.mutateTopology(
         updatePipelineConfig(this.topology, { internalVersioning: (e.target as HTMLInputElement).checked }),
         "edit",
-        { zh: "已切换服务内部版本共存：实现调用方无感过渡。", en: "Toggled Internal Versioning." },
+        { zh: "已切换服务内部多版本共存。", en: "Toggled Internal Versioning." },
       );
     });
     body.querySelector("#chk-var")?.addEventListener("change", (e) => {
       this.mutateTopology(
         updatePipelineConfig(this.topology, { removeNeedlessVariability: (e.target as HTMLInputElement).checked }),
         "edit",
-        { zh: "已切换消除无谓环境差异：杜绝雪花服务器风险。", en: "Toggled Remove Needless Variability." },
+        { zh: "已切换消除无谓环境差异。", en: "Toggled Remove Needless Variability." },
       );
     });
     body.querySelector("#sel-gov")?.addEventListener("change", (e) => {
       this.mutateTopology(
         updatePipelineConfig(this.topology, { governanceMode: (e.target as HTMLSelectElement).value as GovernanceMode }),
         "edit",
-        { zh: "已切换治理模式：自动化清单比人工评审板更快更一致。", en: "Updated governance mode." },
+        { zh: "已切换治理模式：自动化清单既快又稳。", en: "Updated governance mode." },
       );
     });
     body.querySelector("#rng-canary")?.addEventListener("change", (e) => {
@@ -1708,7 +1657,7 @@ class EvoCitadelApp {
       btn.addEventListener("click", () => {
         const stage = btn.dataset.ecStage as ExpandContractStage;
         this.mutateTopology(advanceExpandContract(this.topology, stage), "data", {
-          zh: `Expand/Contract 迁移推进至 ${stage.toUpperCase()}（零停机演进初代主库）。`,
+          zh: `Expand/Contract 迁移推进至 ${stage.toUpperCase()}。`,
           en: `Expand/Contract advanced to ${stage.toUpperCase()}.`,
         });
       });
@@ -1750,7 +1699,7 @@ class EvoCitadelApp {
           dataDuplicationMode: (e.target as HTMLSelectElement).value as DataDuplicationMode,
         }),
         "data",
-        { zh: "已更新数据共享模式（推荐 Event Sync 或 Data Mesh）。", en: "Updated data sharing mode." },
+        { zh: "已更新数据共享模式。", en: "Updated data sharing mode." },
       );
     });
 
@@ -1767,7 +1716,7 @@ class EvoCitadelApp {
       this.mutateTopology(
         updateOrgConfig(this.topology, { teamSize: Number((e.target as HTMLInputElement).value) }),
         "edit",
-        { zh: "已调整单队人数（建议 ≤ 9 人两张披萨规则）。", en: "Adjusted team size (Two-Pizza <= 9)." },
+        { zh: "已调整单队人数（建议 ≤ 9 人）。", en: "Adjusted team size (Two-Pizza <= 9)." },
       );
     });
     body.querySelector("#sel-budget")?.addEventListener("change", (e) => {
@@ -1776,7 +1725,7 @@ class EvoCitadelApp {
           budgetMode: (e.target as HTMLSelectElement).value as "project_annual" | "product_continuous",
         }),
         "edit",
-        { zh: "已更新 CFO 预算模式（持续产品制支持长期演进）。", en: "Updated CFO funding model." },
+        { zh: "已更新 CFO 预算模式。", en: "Updated CFO funding model." },
       );
     });
     body.querySelector("#chk-exp")?.addEventListener("change", (e) => {
@@ -1800,10 +1749,10 @@ class EvoCitadelApp {
           .map((f, idx) => {
             const prevBad = idx > 0 ? this.report!.frames[idx - 1].corrupted : 0;
             const bad = f.corrupted > prevBad;
-            return `<button class="frame-btn${idx === this.activeFrameIdx ? " is-active" : ""}${bad ? " is-bad" : " is-ok"}" data-frame="${idx}">T${f.tick}: ${t(f.summary, L).slice(0, 32)}...</button>`;
+            return `<button class="frame-btn${idx === this.activeFrameIdx ? " is-active" : ""}${bad ? " is-bad" : " is-ok"}" data-frame="${idx}">T${f.tick}: ${t(f.summary, L).slice(0, 30)}...</button>`;
           })
           .join("")}</div>`
-      : `<div class="wave-preview">${this.scenario.stressWaves
+      : `<div class="wave-preview"><span class="muted">${L === "zh" ? "本年考验：" : "This Year: "}</span>${this.scenario.stressWaves
           .map((w) => `<span class="wave-chip">⚡ ${t(w.label, L)}</span>`)
           .join("")}</div>`;
 
@@ -1821,11 +1770,7 @@ class EvoCitadelApp {
         <button id="btn-hint" class="btn btn-hint">${t(UI_COPY.hintBtn, L)}</button>
         <button id="btn-reset-lvl" class="btn">${t(UI_COPY.resetScenarioBtn, L)}</button>
         <button id="btn-simulate" class="btn btn-primary">${t(UI_COPY.simulateEraBtn, L)}</button>
-        ${
-          this.report?.passed
-            ? `<button id="btn-next" class="btn btn-accent">${nextLabel}</button>`
-            : ""
-        }
+        ${this.report?.passed ? `<button id="btn-next" class="btn btn-accent">${nextLabel}</button>` : ""}
       </div>`,
     );
 
@@ -1851,6 +1796,74 @@ class EvoCitadelApp {
     }
   }
 
+  private renderLibraryModalContent(): string {
+    const L = this.lang;
+    const subTabs = `
+      <div class="filter-row">
+        <button class="btn btn-sm${this.libraryTab === "chronicle" ? " btn-accent" : ""}" data-lib-tab="chronicle">🏛 ${L === "zh" ? "奇观 & 十年编年史" : "Wonders & Chronicle"} (${this.save.builtWonders.length}/9)</button>
+        <button class="btn btn-sm${this.libraryTab === "catalog" ? " btn-accent" : ""}" data-lib-tab="catalog">📚 ${L === "zh" ? "全书目录 (9章/184节)" : "Book Index (100%)"}</button>
+        <button class="btn btn-sm${this.libraryTab === "figures" ? " btn-accent" : ""}" data-lib-tab="figures">🖼 ${L === "zh" ? "交互图鉴 (108张)" : "Figures (108)"}</button>
+      </div>`;
+
+    if (this.libraryTab === "chronicle") {
+      return `${subTabs}${renderChronicleModalHtml(this.save, L)}`;
+    }
+
+    if (this.libraryTab === "catalog") {
+      const chBtns = `<div class="filter-row">
+        <button class="btn btn-mini${this.catalogFilterChapter === 0 ? " btn-accent" : ""}" data-cat-ch="0">${L === "zh" ? "全部 9 章" : "All 9 Ch"}</button>
+        ${CATALOG.chapters
+          .map(
+            (c) =>
+              `<button class="btn btn-mini${this.catalogFilterChapter === c.chapter ? " btn-accent" : ""}" data-cat-ch="${c.chapter}">Ch${c.chapter}</button>`,
+          )
+          .join("")}
+      </div>`;
+      const secs = CATALOG.sections.filter(
+        (s) => this.catalogFilterChapter === 0 || s.chapter === this.catalogFilterChapter,
+      );
+      const rows = secs
+        .map((s) => {
+          const done = this.save.completedScenarios.includes(s.scenarioId);
+          return `<div class="cat-row lvl-${s.level}">
+            <span>${done ? "✓" : "○"} <b>Ch${s.chapter}</b> ${L === "zh" ? s.titleZh : s.titleEn} <small>(${s.titleEn})</small></span>
+            <span class="cat-acts">
+              ${s.techId ? `<button class="btn btn-mini" data-open-tech="${s.techId}">${s.techId}</button>` : ""}
+              <button class="btn btn-mini btn-accent" data-jump-scen="${s.scenarioId}">${s.scenarioId}</button>
+            </span>
+          </div>`;
+        })
+        .join("");
+      return `${subTabs}${chBtns}<div class="cat-list">${rows}</div>`;
+    }
+
+    const chBtns = `<div class="filter-row">
+      <button class="btn btn-mini${this.figureFilterChapter === 0 ? " btn-accent" : ""}" data-fig-ch="0">${L === "zh" ? "全部 108 图" : "All 108"}</button>
+      ${CATALOG.chapters
+        .map(
+          (c) =>
+            `<button class="btn btn-mini${this.figureFilterChapter === c.chapter ? " btn-accent" : ""}" data-fig-ch="${c.chapter}">Ch${c.chapter}</button>`,
+        )
+        .join("")}
+    </div>`;
+    const figs = CATALOG.figures.filter(
+      (f) => this.figureFilterChapter === 0 || f.chapter === this.figureFilterChapter,
+    );
+    const grid = figs
+      .map(
+        (f) => `
+        <div class="fig-card">
+          ${renderInteractiveFigureSvg(f, L)}
+          <div class="fig-foot">
+            <span><b>Fig ${f.number}</b> → ${f.scenarioId}</span>
+            <button class="btn btn-mini btn-accent" data-jump-scen="${f.scenarioId}">${L === "zh" ? "直达本章" : "Play"}</button>
+          </div>
+        </div>`,
+      )
+      .join("");
+    return `${subTabs}${chBtns}<div class="fig-grid">${grid}</div>`;
+  }
+
   private renderModal(): void {
     const overlay = document.getElementById("evo-modal");
     if (!overlay) return;
@@ -1867,7 +1880,7 @@ class EvoCitadelApp {
     if (this.modal === "tech") {
       title =
         L === "zh"
-          ? "🌳 演化架构科技树（Civilization II 式研发 + Civilopedia 百科）"
+          ? "🌳 演化架构科技树与百科（Civilopedia）"
           : "🌳 Evolutionary Architecture Tech Tree & Civilopedia";
       content = renderTechTreeModalHtml(
         this.save,
@@ -1877,88 +1890,39 @@ class EvoCitadelApp {
         CATALOG,
         L,
       );
-    } else if (this.modal === "chronicle") {
+    } else if (this.modal === "library") {
       title =
         L === "zh"
-          ? "🏛 架构奇观殿堂 & PenultimateWidgets 十年编年史"
-          : "🏛 Hall of Architecture Wonders & 10-Year Chronicle";
-      content = renderChronicleModalHtml(this.save, L);
-    } else if (this.modal === "catalog") {
-      title =
-        L === "zh"
-          ? `全书 100% 双向覆盖目录（${CATALOG.counts.chapters} 章 · ${CATALOG.counts.sections} 小节 · ${CATALOG.counts.caseStudies} 案例 · ${CATALOG.counts.sidebars} 侧栏 · ${CATALOG.counts.figures} 插图）`
-          : `100% Bidirectional Book Index (${CATALOG.counts.chapters} Ch · ${CATALOG.counts.sections} Sections · ${CATALOG.counts.caseStudies} Cases · ${CATALOG.counts.figures} Figs)`;
-
-      const chBtns = `<div class="filter-row">
-        <button class="btn btn-mini${this.catalogFilterChapter === 0 ? " btn-accent" : ""}" data-cat-ch="0">${L === "zh" ? "全部 9 章" : "All 9 Ch"}</button>
-        ${CATALOG.chapters
-          .map(
-            (c) =>
-              `<button class="btn btn-mini${this.catalogFilterChapter === c.chapter ? " btn-accent" : ""}" data-cat-ch="${c.chapter}">Ch${c.chapter}</button>`,
-          )
-          .join("")}
-      </div>`;
-
-      const secs = CATALOG.sections.filter(
-        (s) => this.catalogFilterChapter === 0 || s.chapter === this.catalogFilterChapter,
-      );
-      const rows = secs
-        .map((s) => {
-          const done = this.save.completedScenarios.includes(s.scenarioId);
-          return `<div class="cat-row lvl-${s.level}">
-            <span>${done ? "✓" : "○"} <b>Ch${s.chapter}</b> ${L === "zh" ? s.titleZh : s.titleEn} <small>(${s.titleEn})</small></span>
-            <span class="cat-acts">
-              ${s.techId ? `<button class="btn btn-mini" data-open-tech="${s.techId}">${s.techId}</button>` : ""}
-              <button class="btn btn-mini btn-accent" data-jump-scen="${s.scenarioId}">${s.scenarioId}</button>
-            </span>
-          </div>`;
-        })
-        .join("");
-      content = `${chBtns}<div class="cat-list">${rows}</div>`;
-    } else if (this.modal === "figures") {
-      title =
-        L === "zh"
-          ? "108 张原创交互图鉴（全书 Figure 1-1 ~ 9-14）"
-          : "108 Interactive Book Figures (Fig 1-1 to 9-14)";
-      const chBtns = `<div class="filter-row">
-        <button class="btn btn-mini${this.figureFilterChapter === 0 ? " btn-accent" : ""}" data-fig-ch="0">${L === "zh" ? "全部 108 图" : "All 108"}</button>
-        ${CATALOG.chapters
-          .map(
-            (c) =>
-              `<button class="btn btn-mini${this.figureFilterChapter === c.chapter ? " btn-accent" : ""}" data-fig-ch="${c.chapter}">Ch${c.chapter}</button>`,
-          )
-          .join("")}
-      </div>`;
-      const figs = CATALOG.figures.filter(
-        (f) => this.figureFilterChapter === 0 || f.chapter === this.figureFilterChapter,
-      );
-      content = `${chBtns}<div class="fig-grid">${figs
-        .map(
-          (f) => `
-          <div class="fig-card">
-            ${renderInteractiveFigureSvg(f, L)}
-            <div class="fig-foot">
-              <span><b>Fig ${f.number}</b> → ${f.scenarioId}</span>
-              <button class="btn btn-mini btn-accent" data-jump-scen="${f.scenarioId}">${L === "zh" ? "直达本章" : "Play"}</button>
-            </div>
-          </div>`,
-        )
-        .join("")}</div>`;
-    } else if (this.modal === "save") {
-      title = L === "zh" ? "本地存档、债务返修与新开 2016 战役" : "Local Save, Debt Refactor & New 2016 Campaign";
+          ? "📖 奇观殿堂 · 全书 100% 目录 · 108 张原理图"
+          : "📖 Hall of Wonders · 100% Book Index · 108 Figures";
+      content = this.renderLibraryModalContent();
+    } else if (this.modal === "options") {
+      title = L === "zh" ? "⚙ 选项、音效、沙盒与存档" : "⚙ Options, Audio, Sandbox & Save";
       const debtHtml =
         this.save.debtLedger.length > 0
           ? `<div class="violations-box"><strong>${L === "zh" ? "当前架构技术债" : "Accrued Debt"}:</strong><ul>${this.save.debtLedger
               .map((d) => `<li>${d.scenarioId} (-${d.severity}): ${t(d.label, L)}</li>`)
               .join("")}</ul>
               <button class="btn btn-accent" id="btn-refactor-debt">${t(UI_COPY.refactorDebtBtn, L)}</button></div>`
-          : `<p class="tone-ok">${L === "zh" ? "✓ 你的十年演进系统当前保持零技术债健康状态！" : "✓ Your persistent empire is currently debt-free!"}</p>`;
+          : `<p class="tone-ok">${L === "zh" ? "✓ 当前十年演进系统零技术债！" : "✓ Your persistent empire is debt-free!"}</p>`;
 
       content = `
+        <div class="section-box">
+          <h4>🔊 ${L === "zh" ? "文明管弦配乐与音效音量" : "Civilization BGM & SFX Volume"}</h4>
+          <div class="field-row">
+            <span>${t(UI_COPY.audioMusic, L)}: <b>${Math.round(this.save.musicVolume * 100)}%</b></span>
+            <input id="rng-music" type="range" min="0" max="100" value="${Math.round(this.save.musicVolume * 100)}"/>
+          </div>
+          <div class="field-row">
+            <span>${t(UI_COPY.audioSfx, L)}: <b>${Math.round(this.save.sfxVolume * 100)}%</b></span>
+            <input id="rng-sfx" type="range" min="0" max="100" value="${Math.round(this.save.sfxVolume * 100)}"/>
+          </div>
+        </div>
         ${debtHtml}
         <div class="save-actions">
-          <button class="btn btn-danger" id="btn-new-campaign">🔄 ${L === "zh" ? "重新从 2016 年开启新战役" : "Start Fresh 2016 Campaign"}</button>
-          <button class="btn btn-accent" id="btn-export-json">${L === "zh" ? "导出存档 JSON" : "Export Save JSON"}</button>
+          <button class="btn btn-accent" id="btn-open-sandbox">🧪 ${L === "zh" ? "进入全解锁自由沙盒" : "Open Master Sandbox"}</button>
+          <button class="btn btn-danger" id="btn-new-campaign">🔄 ${L === "zh" ? "从 2016 年开启新战役" : "Start Fresh 2016 Campaign"}</button>
+          <button class="btn" id="btn-export-json">${L === "zh" ? "导出存档 JSON" : "Export Save JSON"}</button>
           <label class="btn">${L === "zh" ? "导入存档 JSON" : "Import Save JSON"}
             <input type="file" id="inp-import-json" accept=".json" style="display:none"/>
           </label>
@@ -1989,10 +1953,14 @@ class EvoCitadelApp {
       this.activeTab = "workbench";
       this.renderChrome();
     });
-    for (const b of Array.from(overlay.querySelectorAll<HTMLButtonElement>("[data-tech-id]"))) {
+    for (const b of Array.from(overlay.querySelectorAll<HTMLButtonElement>("[data-lib-tab]"))) {
       b.addEventListener("click", () => {
-        this.researchTech(b.dataset.techId as TechId);
+        this.libraryTab = b.dataset.libTab as LibraryTab;
+        this.renderModal();
       });
+    }
+    for (const b of Array.from(overlay.querySelectorAll<HTMLButtonElement>("[data-tech-id]"))) {
+      b.addEventListener("click", () => this.researchTech(b.dataset.techId as TechId));
     }
     for (const b of Array.from(overlay.querySelectorAll<HTMLButtonElement>("[data-open-tech]"))) {
       b.addEventListener("click", () => {
@@ -2021,6 +1989,31 @@ class EvoCitadelApp {
       });
     }
 
+    document.getElementById("rng-music")?.addEventListener("input", (e) => {
+      this.save.musicVolume = Number((e.target as HTMLInputElement).value) / 100;
+      this.audio.unlock();
+      this.audio.configure({
+        musicVolume: this.save.musicVolume,
+        sfxVolume: this.save.sfxVolume,
+        muted: this.save.muted,
+      });
+      void persistSaveData(this.save);
+    });
+    document.getElementById("rng-sfx")?.addEventListener("input", (e) => {
+      this.save.sfxVolume = Number((e.target as HTMLInputElement).value) / 100;
+      this.audio.unlock();
+      this.audio.configure({
+        musicVolume: this.save.musicVolume,
+        sfxVolume: this.save.sfxVolume,
+        muted: this.save.muted,
+      });
+      void persistSaveData(this.save);
+    });
+    document.getElementById("btn-open-sandbox")?.addEventListener("click", () => {
+      this.modal = "none";
+      this.audio.playSentinel();
+      this.enterChapter("SANDBOX");
+    });
     document.getElementById("btn-new-campaign")?.addEventListener("click", () => {
       const keepLang = this.save.lang;
       const keepView = this.save.viewMode;
@@ -2039,7 +2032,7 @@ class EvoCitadelApp {
       this.modal = "none";
       this.enterChapter("CH1", true, true);
       this.showToast(
-        this.lang === "zh" ? "已重置：欢迎回到 2016 年创立 PenultimateWidgets！" : "Started fresh 2016 campaign!",
+        this.lang === "zh" ? "欢迎回到 2016 年创立 PenultimateWidgets！" : "Started fresh 2016 campaign!",
       );
     });
     document.getElementById("btn-refactor-debt")?.addEventListener("click", () => {

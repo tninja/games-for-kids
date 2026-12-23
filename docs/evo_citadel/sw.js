@@ -1,5 +1,5 @@
 const prefix = `evo_citadel:${self.registration.scope}:`;
-const cacheName = `${prefix}49cd0b1a19c6417f`;
+const cacheName = `${prefix}7c78a62f4430b40d`;
 const assetFiles = ["index.html","style.css","catalog.json","app.js"];
 
 self.addEventListener("install", (event) => {

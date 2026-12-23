@@ -30,6 +30,7 @@ async function loadBundle() {
           canResearchTech,
           deriveUnlockedTools,
         } from "./ts/content/techTree";
+        export { CHAPTER_BACKGROUNDS, getBackgroundForChapter } from "./ts/content/backgrounds";
         export { renderInteractiveFigureSvg } from "./ts/ui/figures";
         export { renderRadarSvg, renderMainSequenceSvg, renderDsmHtml } from "./ts/ui/panels";
         export { serializeSaveJson, parseSaveJson } from "./ts/reader/storage";
@@ -199,6 +200,15 @@ test("20-Node Tech Tree DAG integrity & Civilopedia Teach-First lesson completen
     assert.ok(tech.lesson.keyPoints.length >= 3, `Tech ${tech.id} needs >= 3 takeaways`);
     assert.ok(tech.lesson.workedExample.code.length > 20, `Tech ${tech.id} needs concrete code example`);
     assert.ok(validFigureIds.has(tech.lesson.figureId), `Tech ${tech.id} invalid figureId ${tech.lesson.figureId}`);
+  }
+
+  // Every chapter CH1..CH9 and SANDBOX must provide rich Architect/Problem/Evolution background context
+  for (const id of [...mod.CAMPAIGN_CHAPTERS.map((c) => c.id), "SANDBOX"]) {
+    const bg = mod.getBackgroundForChapter(id);
+    assert.equal(bg.chapterId, id, `Missing dedicated background story for ${id}`);
+    assert.ok(bg.architectRole.zh.length > 25 && bg.architectRole.en.length > 25);
+    assert.ok(bg.problemStory.zh.length > 25 && bg.problemStory.en.length > 25);
+    assert.ok(bg.evolutionIdea.zh.length > 25 && bg.evolutionIdea.en.length > 25);
   }
 });
 
