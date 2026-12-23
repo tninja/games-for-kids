@@ -1,5 +1,6 @@
 import reviewData from "../../docs/ddia_game/review.json";
 import lessonsP1 from "../../docs/ddia_game/lessons_p1.json";
+import { ANIM_LAB_ROUTES, animLabOpenLabel, isAnimLab } from "./animlabs";
 import { renderMissionDiagramHtml } from "./diagrams";
 import { isChapterFinished, type World } from "./engine";
 import { chapterPrimers, lessonsForChapter } from "./lessons";
@@ -120,8 +121,14 @@ export function renderHandbookHtml(
     const cardsHtml = matching
       .map((l) => {
         const pts = l.points.map((pt) => `<li>${esc(p(pt))}</li>`).join("");
+        const labJump = isAnimLab(l.key)
+          ? `<button class="anim-jump-btn" data-action="ch${ANIM_LAB_ROUTES[l.key].chapter}go-${ANIM_LAB_ROUTES[l.key].tab}">${esc(animLabOpenLabel(zh))}</button>`
+          : "";
         return `<article class="handbook-lesson-card">
-          <h4>${esc(p(l.title))}</h4>
+          <div class="handbook-card-head">
+            <h4>${esc(p(l.title))}</h4>
+            ${labJump}
+          </div>
           <p class="lesson-summary">${esc(p(l.summary))}</p>
           ${renderMissionDiagramHtml(l.key, zh)}
           <ul class="lesson-points">${pts}</ul>

@@ -2034,10 +2034,31 @@ aside button.option-card.chosen:hover:not(:disabled) {
   padding: 13px 15px;
   min-width: 0;
 }
+.handbook-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
 .handbook-lesson-card h4 {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 15px;
   color: #123e42;
+}
+.anim-jump-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #c47c18;
+  background: #fff4d6;
+  color: #7a4208;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.anim-jump-btn:hover {
+  background: #ffe7ad;
 }
 .anim-lab {
   margin: 12px 0 14px;

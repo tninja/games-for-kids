@@ -5,7 +5,8 @@
     "prev": ["⏮ Prev", "⏮ 上一步"],
     "next": ["Next ⏭", "下一步 ⏭"],
     "reset": ["↺ Reset", "↺ 重置"],
-    "modeLabel": ["Compare mode:", "对比模式："]
+    "modeLabel": ["Compare mode:", "对比模式："],
+    "openLab": ["▶ Interactive Lab", "▶ 交互动画实验"]
   },
   "labs": {
     "cp4_sstable_memtable": {
@@ -184,6 +185,182 @@
         [
           ["5. Distorted Metrics: 10:00 under-counts and 10:03 shows a FAKE traffic spike! Switch to Event-Time mode to fix.", "5. 指标失真：10:00 漏算、10:03 冒出虚假流量尖峰！切换上方「按事件时间 + 水位线」看正解。"],
           ["5. Accurate Analytics: Engine emits a clean retraction/update for Bucket 10:00; 10:03 stays clean and replay stays deterministic!", "5. 精准统计：引擎为 10:00 窗口发出修正更新，10:03 不产生假峰，且历史重放结果完全确定！"]
+        ]
+      ]
+    },
+    "cp4_btree_wal": {
+      "title": ["B-Tree Page Split & WAL Crash Recovery (Fig. 4-7)", "B-Tree 页分裂与 WAL 预写日志崩溃恢复（图 4-7）"],
+      "modes": [
+        ["No WAL (Mid-Split Power Loss Corrupts Tree!)", "无 WAL（分裂中途断电破坏树结构！）"],
+        ["Write-Ahead Log First (Crash-Safe Recovery)", "先写 WAL 落盘（断电重放零损坏）"]
+      ],
+      "nodes": {
+        "client": ["Insert Key 334", "插入键 334"],
+        "wal": ["Append-Only WAL", "顺序预写日志 WAL"],
+        "parent": ["Parent Page", "父索引页"],
+        "leaf1": ["Child [330..333]", "新叶页 [330..333]"],
+        "leaf2": ["Child [334..335]", "新叶页 [334..335]"]
+      },
+      "steps": [
+        [
+          ["1. Client inserts key 334 into a full 4 KB B-Tree leaf page [330..335]. The page must split into two halves and update its Parent Page.", "1. 客户端向已满的 4 KB 叶页 [330..335] 插入键 334。该页必须分裂成两个新叶页，并更新父索引页指针。"],
+          ["1. Client inserts key 334 into a full 4 KB leaf page. Before touching any B-Tree page, the engine appends the intent to the sequential WAL and calls fsync!", "1. 客户端向已满叶页插入键 334。在修改任何 B-Tree 页之前，引擎先把变更意图顺序追加到 WAL 并落盘（fsync）！"]
+        ],
+        [
+          ["2. Without a WAL, the storage engine overwrites two child pages [330..333] and [334..335] directly on disk first.", "2. 没有 WAL 时，存储引擎直接先在磁盘上写出分裂后的两个新叶页 [330..333] 和 [334..335]。"],
+          ["2. WAL is safely durable on disk! Now the engine writes the two split child pages [330..333] and [334..335] in place.", "2. WAL 已安全落盘！引擎随后才开始原地写入分裂后的两个子叶页 [330..333] 与 [334..335]。"]
+        ],
+        [
+          ["3. POWER LOSS! The server crashes right before the Parent Page pointer can be updated to point to the two new children!", "3. 突发断电！就在父索引页指针尚未更新指向新子页的一瞬间，服务器崩溃宕机！"],
+          ["3. POWER LOSS! The server crashes mid-split right before updating the Parent Page—leaving an incomplete on-disk page layout.", "3. 突发断电！同样在父索引页更新前一刻崩溃，磁盘上的 B-Tree 页处于半分裂残缺状态。"]
+        ],
+        [
+          ["4. Server reboots: Parent Page still points to the old layout while [334..335] is an unreferenced ORPHAN page!", "4. 重启后检查磁盘：父页仍指向旧布局，新页 [334..335] 成了无人引用的「孤儿页」，索引彻底撕裂！"],
+          ["4. Server reboots and scans the sequential WAL from the last checkpoint, finding the committed insert of key 334.", "4. 重启后，引擎从最近检查点回扫顺序 WAL，立刻读出已落盘的键 334 插入记录。"]
+        ],
+        [
+          ["5. Index Corruption! In-place B-Tree page splits touch multiple disk pages non-atomically. Switch to “Write-Ahead Log First” to see crash safety!", "5. 索引损坏！B-Tree 原地页分裂涉及多页非原子改写。切换上方「先写 WAL 落盘」查看崩溃恢复！"],
+          ["5. Clean Recovery! Replaying the WAL completes the split and updates the Parent Page—zero orphan pages, 100% intact B-Tree!", "5. 完好恢复！重放 WAL 自动补齐页分裂并修复父页指针——零孤儿页，B-Tree 100% 一致！"]
+        ]
+      ]
+    },
+    "cp6_quorum_math": {
+      "title": ["Leaderless Quorum (w + r > n) & Read Repair (Fig. 6-10)", "无主复制法定人数（w + r > n）与读修复（图 6-10）"],
+      "modes": [
+        ["Non-Overlapping (w=1, r=1 -> Stale Read!)", "未相交读写（w=1, r=1 读到旧值！）"],
+        ["Strict Quorum (w=2, r=2, n=3 + Read Repair)", "严格法定人数（w=2, r=2 + 读修复）"]
+      ],
+      "nodes": {
+        "writer": ["Writer Client", "写入客户端"],
+        "reader": ["Reader Client", "读取客户端"],
+        "r1": ["Replica 1", "副本 R1"],
+        "r2": ["Replica 2", "副本 R2"],
+        "r3": ["Replica 3", "副本 R3"]
+      },
+      "steps": [
+        [
+          ["1. 3-replica Dynamo cluster starts at v6. Replica 3 momentarily drops packets during a write of v7.", "1. 三副本无主集群初始均为 v6。客户端写入新值 v7 时，副本 R3 恰好短暂丢包。"],
+          ["1. 3-replica Dynamo cluster starts at v6. Write requires w = 2 ACKs; Read requires r = 2 replies (w + r = 4 > 3).", "1. 三副本无主集群初始为 v6。配置写入需 w = 2 确认、读取需 r = 2 响应（满足 w + r = 4 > 3）。"]
+        ],
+        [
+          ["2. With w = 1, Writer succeeds as soon as R1 acknowledges v7. R2 and R3 still hold stale v6!", "2. 由于 w = 1，只要 R1 确认 v7 写入就返回成功。此时 R2 与 R3 仍停留在旧版本 v6！"],
+          ["2. Writer sends v7 in parallel to all 3 replicas. R1 and R2 ACK (w = 2 met!); R3 is offline and misses v7 (stays v6).", "2. 写入端并行发往 3 副本：R1 与 R2 确认成功（满足 w = 2），离线中的 R3 错过写入仍为 v6。"]
+        ],
+        [
+          ["3. R3 comes back online still holding v6. Now Reader sends a GET with r = 1 directly to R3!", "3. R3 恢复上线，手里仍是旧值 v6。此时读取端按 r = 1 恰好向 R3 发起查询！"],
+          ["3. R3 recovers with stale v6. Reader sends parallel GETs to R2 and R3 (r = 2). Because w + r > n, at least one replica MUST have v7!", "3. R3 恢复上线（仍持 v6）。读取端并行查询 R2 与 R3（r = 2）：因 w + r > n，两者中必有至少一台持有最新 v7！"]
+        ],
+        [
+          ["4. R3 returns stale v6 to Reader. Because r = 1 never checked R1, Reader accepts stale data and R3 is never healed.", "4. R3 直接返回旧值 v6。因 r = 1 未核对其他副本，客户端读到过期数据，且 R3 无人修复。"],
+          ["4. Reader receives {R2: v7, R3: v6}. Comparing version numbers/vectors, Reader picks newer v7 and returns v7 to the user!", "4. 读取端收到 {R2: v7, R3: v6}，依据版本号/版本向量识别出 v7 更新，立即向业务返回最新 v7！"]
+        ],
+        [
+          ["5. Stale Read! w + r = 2 <= 3 leaves blind spots. Switch to “Strict Quorum + Read Repair” to overlap writes and reads!", "5. 旧读事故！w + r = 2 ≤ 3 存在读盲区。切换上方「严格法定人数 + 读修复」查看重叠校验与自愈！"],
+          ["5. Self-Healed! Reader asynchronously writes v7 back to stale R3 (Read Repair), bringing all 3 replicas up to v7!", "5. 集群自愈！读取端顺手异步向落后的 R3 补写 v7（读修复 Read Repair），三副本迅速追齐！"]
+        ]
+      ]
+    },
+    "cp7_mod_n": {
+      "title": ["Hash Rebalancing: hash(k) % N vs. Fixed Shards (Fig. 7-4)", "哈希分片再平衡：hash % N vs. 固定分片数（图 7-4）"],
+      "modes": [
+        ["Naive hash(key) % N (75% Data Storm!)", "朴素 hash(key) % N（75% 键搬迁风暴！）"],
+        ["Fixed Shards (Move Only ~25% Whole Shards)", "固定分片数（仅迁移约 25% 整片）"]
+      ],
+      "nodes": {
+        "n1": ["Node 1", "节点 N1"],
+        "n2": ["Node 2", "节点 N2"],
+        "n3": ["Node 3", "节点 N3"],
+        "n4": ["Node 4 (New)", "新扩容节点 N4"]
+      },
+      "steps": [
+        [
+          ["1. A 3-node cluster routes keys using hash(key) % 3. Keys 0..11 are evenly spread across N1, N2, N3.", "1. 3 节点集群采用 hash(key) % 3 路由，键 0..11 均匀分布在 N1、N2、N3 上。"],
+          ["1. A 3-node cluster creates far more shards than nodes (e.g., 12 fixed shards S0..S11: 4 shards per node).", "1. 3 节点集群预先划分远多于节点数的固定分片（如 S0..S11 共 12 个分片，每节点托管 4 片）。"]
+        ],
+        [
+          ["2. Traffic grows—operators add Node 4 and switch the routing formula from % 3 to % 4!", "2. 业务增长，运维扩容新节点 N4，路由公式从 % 3 变为 % 4！"],
+          ["2. Traffic grows—operators add Node 4. Key-to-shard mapping hash(key) % 12 NEVER changes!", "2. 运维扩容新节点 N4。键到固定分片的映射 hash(key) % 12 保持绝对不变！"]
+        ],
+        [
+          ["3. Almost every key's owner changes: key 3 moves N1→N4, key 4 moves N2→N1, key 5 moves N3→N2, key 6 moves N1→N3...", "3. 几乎所有键的归属全部打乱：键 3 迁往 N4，键 4 迁往 N1，键 5 迁往 N2，键 6 迁往 N3……"],
+          ["3. Cluster manager transfers just 1 whole shard from each existing node to Node 4: S3 (from N1), S7 (from N2), S11 (from N3).", "3. 协调器只需从每台老节点各「整片」搬走 1 个分片给 N4：N1→S3、N2→S7、N3→S11。"]
+        ],
+        [
+          ["4. 9 out of 12 keys (75%) cross the network simultaneously! Even old nodes N1↔N2↔N3 shuffle data back and forth.", "4. 12 个键中有 9 个（75%）同时跨网搬迁！连老节点 N1、N2、N3 之间都在互相倒腾数据。"],
+          ["4. Only 3 out of 12 shards (25%) move—strictly from old nodes to N4. The remaining 9 shards (75%) stay untouched!", "4. 全集群仅 3/12（25%）的数据单向迁往 N4，老节点之间零互传，75% 数据纹丝不动！"]
+        ],
+        [
+          ["5. Rebalance Storm! % N couples node count to key placement. Switch to “Fixed Shards” to see minimal data movement!", "5. 再平衡风暴！% N 把节点数写死在哈希公式里。切换上方「固定分片数」看最小化迁移！"],
+          ["5. Minimal Overhead! Fixed shards (or dynamic split/merge) transfer only the fair 1/N share—and human approval prevents surprise storms.", "5. 极低开销！固定分片（或动态分裂）只迁移理应分担的 1/N 份额，配合人工审批安全平滑扩容！"]
+        ]
+      ]
+    },
+    "cp8_2pc_indoubt": {
+      "title": ["XA 2PC Coordinator Crash vs. Transactional Outbox (Fig. 8-12)", "XA 两阶段提交协调者宕机 vs. 事务性发件箱（图 8-12）"],
+      "modes": [
+        ["XA 2PC Crash (In-Doubt Locked Rows!)", "XA 2PC 协调者崩溃（存疑事务长期锁行！）"],
+        ["Outbox + Idempotent Consumer (Zero Cross-Locks)", "事务性发件箱 + 幂等消费（无跨库锁）"]
+      ],
+      "nodes": {
+        "coord": ["Coordinator / Relay", "协调者 / 发件中继"],
+        "p1": ["Orders DB", "订单数据库"],
+        "p2": ["Payment / Broker", "支付库 / 消息代理"]
+      },
+      "steps": [
+        [
+          ["1. Cross-DB checkout starts an XA 2PC transaction across Orders DB and Payment DB.", "1. 跨库下单开启 XA 2PC 分布式事务，试图原子更新订单库与支付库。"],
+          ["1. Service A opens a SINGLE local ACID transaction on Orders DB—no cross-system coordinator or lock!", "1. 服务 A 仅在订单库开启一笔本地 ACID 事务，无需任何跨系统协调者或全局锁！"]
+        ],
+        [
+          ["2. Phase 1 (PREPARE): Both Orders DB and Payment DB acquire exclusive row locks and vote YES (promising never to abort on their own).", "2. 第一阶段（PREPARE）：订单库与支付库都锁住相关数据行并回复 YES（承诺自己绝不单方面回滚）。"],
+          ["2. Inside that single local transaction, Service A inserts the Order AND writes an event (with idempotency_key=#901) into the Outbox table, then commits!", "2. 在同一笔本地事务内，服务 A 写入订单并同时向 Outbox 发件箱表写入事件（含幂等键 #901），立即提交释放行锁！"]
+        ],
+        [
+          ["3. COORDINATOR CRASH! Before sending Phase 2 COMMIT, the Coordinator machine dies with its log stuck on disk!", "3. 协调者宕机！在发出第二阶段 COMMIT 之前，协调者节点突然崩溃失联！"],
+          ["3. Outbox Relay crashes right after publishing event #901 to the broker, then restarts and accidentally sends #901 a SECOND time!", "3. 后台中继进程把事件 #901 发给消息代理后崩溃，重启后因未记清进度又重发了一次 #901！"]
+        ],
+        [
+          ["4. Both DBs are now IN-DOUBT! Neither can commit nor abort safely—they must hold exclusive row locks indefinitely, blocking 480+ live rows!", "4. 两座数据库双双陷入「存疑（In-Doubt）」状态！既不敢提交也不敢回滚，被迫无限期死死占住 480+ 行锁，阻塞全站业务！"],
+          ["4. Payment service receives duplicate #901, checks its deduplication table (idempotency_key=#901 already applied), and safely ignores the retry!", "4. 支付服务收到重复事件 #901，查去重表发现幂等键 #901 已执行过，安全跳过不重复扣款！"]
+        ],
+        [
+          ["5. Availability Collapse! 2PC is a blocking protocol—it makes a coordinator crash block every participant. Switch to Outbox + Idempotency!", "5. 可用性瘫痪！2PC 是阻塞协议，协调者单点故障会把所有参与者一起锁死。切换「事务性发件箱」看解耦方案！"],
+          ["5. Zero Blocking & Exactly-Once Effect! Local ACID Outbox + idempotent consumer survives crashes cleanly without cross-DB locks!", "5. 零跨库阻塞 + 等价恰好一次！本地发件箱 + 消费端幂等键轻松扛住崩溃与重试！"]
+        ]
+      ]
+    },
+    "cp11_shuffle_secondary_sort": {
+      "title": ["Deterministic Shuffle & Secondary Sort-Merge Join (Fig. 11-3)", "确定性混洗与二级排序归并连接（图 11-3）"],
+      "modes": [
+        ["Per-Click Remote DB RPC (10M Network Calls!)", "逐条远程查用户库（千万次 RPC 雪崩！）"],
+        ["Co-Partitioned Shuffle + Sort-Merge (0 RPCs!)", "同键混洗 + 二级排序归并（零远程 RPC！）"]
+      ],
+      "nodes": {
+        "clicks": ["Click Events (10M)", "点击日志流（千万条）"],
+        "users": ["User Snapshot", "用户表快照"],
+        "shuf": ["Shuffle / Network", "混洗分区 / 网络"],
+        "join": ["Reducer / Joiner", "归并连接节点"]
+      },
+      "steps": [
+        [
+          ["1. Batch job needs to enrich 10M click logs with each user's birth year from the Users table.", "1. 批处理作业需把 1,000 万条点击日志与用户表关联，补齐每位用户的出生年份。"],
+          ["1. Both Click Events and a snapshot of the Users table are read sequentially from distributed object storage.", "1. 批处理引擎从对象存储并行顺序读取「点击日志」与「用户表快照」两份不可变输入。"]
+        ],
+        [
+          ["2. Naive worker loops through 10M clicks and fires a synchronous remote RPC to the live production Users DB for every single click!", "2. 朴素实现遍历千万条点击，每处理一条就向线上生产用户库发一次同步远程查询 RPC！"],
+          ["2. Mappers extract user_id as the partition key for BOTH inputs and tag each record: (user_id, tag=0:User) or (user_id, tag=1:Click).", "2. Mapper 同时按 user_id 为两份输入提取分区键，并打上来源标签：(user_id, 0:用户) 与 (user_id, 1:点击)。"]
+        ],
+        [
+          ["3. 10M random network round-trips saturate the live Users DB, causing timeouts, retries, and degraded OLTP traffic!", "3. 千万次随机跨网往返瞬间打爆线上用户库，引发查询超时、重试与在线业务全面抖动！"],
+          ["3. Deterministic Shuffle routes every record with the same user_id to the SAME reducer, sorted by (user_id, tag)—so the User row ALWAYS arrives before its Clicks!", "3. 确定性混洗（绝非随机洗牌！）把同 user_id 的所有记录送入同一 Reducer，并按 (user_id, tag) 排序，确保「用户记录」永远排在「该用户所有点击」之前！"]
+        ],
+        [
+          ["4. Worse: because the live DB mutates during the 3-hour batch run, the join output is non-deterministic and unreproducible!", "4. 更糟的是：漫长运行期间线上库数据不断变化，导致同一批处理跑两次结果竟不一致！"],
+          ["4. Reducer streams sequentially: loads just ONE user's birth year into RAM, emits joined output for all that user's clicks, then moves to the next user_id!", "4. Reducer 顺序流式扫描：内存只需常驻「1 个用户」的出生年份，顺次拼完其全部点击后立刻滑向下一个 user_id！"]
+        ],
+        [
+          ["5. Slow & Fragile (185+ min)! Never join large batches via per-record live DB RPCs. Switch to “Shuffle + Sort-Merge”!", "5. 慢且脆弱（185+ 分钟）！切忌在批处理里逐条查生产库。切换上方「同键混洗 + 排序归并」看正解！"],
+          ["5. Fast, Local & 100% Deterministic! Zero live-DB RPCs, O(1) user RAM per reducer, and repeatable from immutable inputs!", "5. 极速且 100% 可复现！零生产库 RPC、单用户 O(1) 内存，基于不可变输入随时确定性重跑！"]
         ]
       ]
     }

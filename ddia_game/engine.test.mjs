@@ -343,6 +343,7 @@ const {
   buildFullHandbookMarkdown,
   renderHandbookHtml,
   ANIM_LAB_IDS,
+  ANIM_LAB_ROUTES,
   isAnimLab,
   getAnimLabState,
   stepAnimLab,
@@ -2016,11 +2017,14 @@ test("handbook, inline review diagrams, 5 interactive step labs, and 10 nautical
   const mdEn = buildFullHandbookMarkdown(false, { 1: "Trade-Offs in Data Systems Architecture" });
   assert.ok(mdZh.includes("## 01.") && mdZh.includes("## 14.") && mdEn.includes("## 14."));
 
-  // 3. 5 Interactive Step-by-Step Animated SVG Algorithm Labs
-  assert.equal(ANIM_LAB_IDS.length, 5);
+  // 3. 10 Interactive Step-by-Step Animated SVG Algorithm Labs (spanning all 3 Parts of DDIA)
+  assert.equal(ANIM_LAB_IDS.length, 10);
+  assert.equal((hbAll.match(/class="anim-jump-btn"/g) || []).length, 10);
   resetAllAnimLabs();
   for (const id of ANIM_LAB_IDS) {
     assert.ok(isAnimLab(id) && id in missionLessons, "AnimLab must match a mission firstCheckpointId: " + id);
+    const route = ANIM_LAB_ROUTES[id];
+    assert.ok(route && route.chapter >= 1 && route.chapter <= 14 && route.tab.length > 0);
     assert.deepEqual(getAnimLabState(id), { step: 0, mode: 0 });
     stepAnimLab(id, 1);
     assert.equal(getAnimLabState(id).step, 1);
