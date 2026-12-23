@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./audio";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -327,6 +327,22 @@ const {
   renderMissionLessonHtml,
   markLessonRead,
   resetReadLessons,
+  highlightLessonPoint,
+  clearLessonPointHint,
+  getLessonPointHint,
+  missionDiagrams,
+  checkpointPointMap,
+  renderMissionDiagramHtml,
+  pointIndexForCheckpoint,
+  TRACKS,
+  midiToHz,
+  isBgmEnabled,
+  isSfxEnabled,
+  toggleBgm,
+  toggleSfx,
+  setAudioScene,
+  getAudioScene,
+  playSfx,
 } = engine;
 const byPosition = { ...initial, policy: "position" };
 
@@ -1845,8 +1861,52 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
   const unread = renderMissionLessonHtml("cp_backend", 0, true, true);
   assert.equal(unread.waitingForRead, true);
   assert.ok(unread.html.includes("lessonRead-cp_backend"));
+  assert.ok(unread.html.includes("lesson-diagram") && unread.html.includes("<svg"));
   markLessonRead("cp_backend");
   const read = renderMissionLessonHtml("cp_backend", 0, true, true);
   assert.equal(read.waitingForRead, false);
   assert.ok(read.html.includes("lesson-folded"));
+  assert.ok(!read.html.includes(" open>"));
+
+  // Visual principle micro-diagrams cover all 65 missions in both EN and ZH
+  assert.equal(Object.keys(missionDiagrams).length, 65);
+  for (const k of Object.keys(missionLessons)) {
+    assert.ok(k in missionDiagrams, "Missing SVG diagram for mission: " + k);
+    const svgEn = renderMissionDiagramHtml(k, false);
+    const svgZh = renderMissionDiagramHtml(k, true);
+    assert.ok(svgEn.includes("<svg") && svgEn.includes("</svg>"), "Invalid EN SVG for " + k);
+    assert.ok(svgZh.includes("<svg") && svgZh.includes("</svg>"), "Invalid ZH SVG for " + k);
+  }
+
+  // Every mission checkpoint maps cleanly to a valid lesson point index (0..2)
+  const nonPrefaceCps = Object.keys(engine.allCheckpointAnswers).filter((id) => !id.startsWith("cp_pref_"));
+  assert.equal(Object.keys(checkpointPointMap).length, nonPrefaceCps.length);
+  for (const cpId of nonPrefaceCps) {
+    assert.ok(cpId in checkpointPointMap, "Missing cpPoints entry for " + cpId);
+    const idx = pointIndexForCheckpoint(cpId);
+    assert.ok(idx === 0 || idx === 1 || idx === 2, "Out-of-range point idx for " + cpId);
+  }
+
+  // Wrong-answer review loop auto-expands folded briefing and highlights matching point
+  highlightLessonPoint("cp_backend", 1, "cp_derived");
+  assert.deepEqual(getLessonPointHint(), { lessonKey: "cp_backend", pointIdx: 1, cpId: "cp_derived" });
+  const reviewing = renderMissionLessonHtml("cp_backend", 0, true, true);
+  assert.ok(reviewing.html.includes("lesson-reviewing") && reviewing.html.includes(" open>"));
+  assert.ok(reviewing.html.includes('data-point-idx="1" class="lesson-point-hit"'));
+  clearLessonPointHint("cp_derived");
+  assert.equal(getLessonPointHint(), null);
+
+  // Uncharted Waters procedural audio tracks & controls work cleanly in headless environments
+  assert.equal(Math.round(midiToHz(69)), 440);
+  assert.ok(TRACKS.sea.steps.length === 96 && TRACKS.harbor.steps.length === 128);
+  assert.equal(getAudioScene(), "sea");
+  setAudioScene("harbor");
+  assert.equal(getAudioScene(), "harbor");
+  const prevBgm = isBgmEnabled();
+  assert.equal(toggleBgm(), !prevBgm);
+  assert.equal(toggleBgm(), prevBgm);
+  const prevSfx = isSfxEnabled();
+  assert.equal(toggleSfx(), !prevSfx);
+  assert.equal(toggleSfx(), prevSfx);
+  playSfx("fanfare");
 });

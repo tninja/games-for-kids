@@ -1858,6 +1858,78 @@ aside button.option-card.chosen:hover:not(:disabled) {
   display: grid;
   gap: 3px;
 }
+#tools button.audio-btn {
+  font-size: 12.5px;
+  padding: 5px 9px;
+}
+#tools button.audio-btn.audio-on {
+  background: #e5f3ef;
+  border-color: #0b6863;
+  color: #0d4b48;
+  font-weight: 700;
+}
+.lesson-diagram {
+  margin: 8px 0 11px;
+  padding: 6px 8px 7px;
+  border-radius: 11px;
+  background: #fffdf5;
+  border: 1px solid #d7d5be;
+}
+.lesson-diagram .lesson-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+.lesson-diagram figcaption {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: #466062;
+  text-align: center;
+}
+.lesson-points li {
+  padding: 3px 6px;
+  border-radius: 7px;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+.lesson-points li.lesson-point-hit {
+  background: #fff2c2;
+  border-left: 4px solid #c97b18;
+  padding: 6px 9px;
+  box-shadow: 0 0 0 2px rgba(201, 123, 24, 0.22);
+  color: #3a2604;
+}
+.book-lesson.lesson-reviewing {
+  border-color: #c97b18;
+  box-shadow: 0 0 0 2px rgba(201, 123, 24, 0.16);
+}
+.point-hit-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #c97b18;
+  color: #fffbee;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.review-point-link {
+  display: inline-block;
+  margin-left: 8px;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #c97b18;
+  background: #fff8de;
+  color: #6b4106;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.review-point-link:hover {
+  background: #ffebc0;
+}
 .exam-summary h2 {
   margin-top: 0;
 }

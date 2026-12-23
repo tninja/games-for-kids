@@ -1,6 +1,7 @@
 import lessonsP1 from "../../docs/ddia_game/lessons_p1.json";
 import lessonsP2 from "../../docs/ddia_game/lessons_p2.json";
 import lessonsP3 from "../../docs/ddia_game/lessons_p3.json";
+import { diagramUi, renderMissionDiagramHtml } from "./diagrams";
 
 export interface MissionLesson {
   chapter: number;
@@ -8,6 +9,12 @@ export interface MissionLesson {
   summary: readonly [string, string];
   points: readonly (readonly [string, string])[];
   takeaway: readonly [string, string];
+}
+
+export interface LessonReviewHint {
+  lessonKey: string;
+  pointIdx: number;
+  cpId?: string;
 }
 
 export const chapterPrimers: Record<number, readonly [string, string]> = {
@@ -23,6 +30,7 @@ export const missionLessons: Record<string, MissionLesson> = {
 };
 
 const readSet = new Set<string>();
+let reviewHint: LessonReviewHint | null = null;
 
 export function isLessonRead(key: string): boolean {
   return readSet.has(key);
@@ -32,8 +40,26 @@ export function markLessonRead(key: string) {
   if (key) readSet.add(key);
 }
 
+export function highlightLessonPoint(lessonKey: string, pointIdx: number, cpId?: string) {
+  if (!missionLessons[lessonKey]) return;
+  const maxIdx = Math.max(0, missionLessons[lessonKey].points.length - 1);
+  const clamped = Math.min(maxIdx, Math.max(0, pointIdx));
+  reviewHint = { lessonKey, pointIdx: clamped, cpId };
+}
+
+export function clearLessonPointHint(cpId?: string) {
+  if (!cpId || !reviewHint?.cpId || reviewHint.cpId === cpId) {
+    reviewHint = null;
+  }
+}
+
+export function getLessonPointHint(): LessonReviewHint | null {
+  return reviewHint;
+}
+
 export function resetReadLessons() {
   readSet.clear();
+  reviewHint = null;
 }
 
 export function lessonsForChapter(chapter: number): (MissionLesson & { key: string })[] {
@@ -55,16 +81,30 @@ export function renderMissionLessonHtml(
   const ui = lessonsP1.ui;
   const p = (pair: readonly string[]) => pair[zh ? 1 : 0];
   const alreadyDone = solvedCount > 0 || isLessonRead(firstCheckpointId);
+  const hitIdx = reviewHint?.lessonKey === firstCheckpointId ? reviewHint.pointIdx : -1;
 
-  const listItems = lesson.points.map((pt) => `<li>${esc(p(pt))}</li>`).join("");
+  const listItems = lesson.points
+    .map((pt, idx) => {
+      const hit = idx === hitIdx;
+      const badge = hit
+        ? ` <span class="point-hit-badge">← ${esc(p(diagramUi.matchedPointBadge))}</span>`
+        : "";
+      return `<li data-point-idx="${idx}" class="${hit ? "lesson-point-hit" : ""}">${esc(p(pt))}${badge}</li>`;
+    })
+    .join("");
+  const diagramHtml = renderMissionDiagramHtml(firstCheckpointId, zh);
   const body = `<p class="lesson-summary">${esc(p(lesson.summary))}</p>
+    ${diagramHtml}
     <ul class="lesson-points">${listItems}</ul>
     <p class="lesson-takeaway"><strong>${esc(p(ui.takeawayLabel))}:</strong> ${esc(p(lesson.takeaway))}</p>`;
 
+  const anchorId = `lesson-${esc(firstCheckpointId)}`;
+
   if (alreadyDone) {
+    const forceOpen = hitIdx >= 0 ? " open" : "";
     return {
       waitingForRead: false,
-      html: `<details class="book-lesson lesson-folded">
+      html: `<details id="${anchorId}" class="book-lesson lesson-folded ${hitIdx >= 0 ? "lesson-reviewing" : ""}"${forceOpen}>
         <summary>📖 ${esc(p(ui.foldedPrefix))} · ${esc(p(lesson.title))}</summary>
         <div class="lesson-body">${body}</div>
       </details>`,
@@ -73,7 +113,7 @@ export function renderMissionLessonHtml(
 
   return {
     waitingForRead: true,
-    html: `<section class="book-lesson ${highlightNext ? "next-focus" : ""}">
+    html: `<section id="${anchorId}" class="book-lesson ${highlightNext ? "next-focus" : ""} ${hitIdx >= 0 ? "lesson-reviewing" : ""}">
       ${highlightNext ? `<span class="pointer-badge">${esc(p(ui.pointer))}</span>` : ""}
       <div class="lesson-head">
         <span class="lesson-badge">📖 ${esc(p(ui.badge))}</span>

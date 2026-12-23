@@ -341,11 +341,25 @@ import {
 } from "./review";
 import { buildMarkdownReport, renderDashboardHtml } from "./dashboard";
 import {
+  clearLessonPointHint,
+  highlightLessonPoint,
   markLessonRead,
+  missionLessons,
   renderChapterPrimerHtml,
   renderMissionLessonHtml,
   resetReadLessons,
 } from "./lessons";
+import { diagramUi, pointIndexForCheckpoint } from "./diagrams";
+import {
+  getAudioScene,
+  initAudio,
+  isBgmEnabled,
+  isSfxEnabled,
+  playSfx,
+  setAudioScene,
+  toggleBgm,
+  toggleSfx,
+} from "./audio";
 import {
   answerExamQuestion,
   renderExamHtml,
@@ -525,7 +539,12 @@ function navigation() {
       return btn(v, label, view === v ? "active" : "", v === "port" && !canHarbor);
     })
     .join("");
-  el("tools").innerHTML = action("language") + action("save") + action("newVoyage");
+  const bgmOn = isBgmEnabled();
+  const sfxOn = isSfxEnabled();
+  const bgmTitle = t(getAudioScene() === "sea" ? "bgmSeaTitle" : "bgmHarborTitle");
+  const bgmBtn = `<button data-action="toggleBgm" class="audio-btn ${bgmOn ? "audio-on" : ""}" title="${html(bgmTitle)}" aria-pressed="${bgmOn}">${t(bgmOn ? "bgmOn" : "bgmOff")}</button>`;
+  const sfxBtn = `<button data-action="toggleSfx" class="audio-btn ${sfxOn ? "audio-on" : ""}" title="${html(t("sfxTitle"))}" aria-pressed="${sfxOn}">${t(sfxOn ? "sfxOn" : "sfxOff")}</button>`;
+  el("tools").innerHTML = bgmBtn + sfxBtn + action("language") + action("save") + action("newVoyage");
   el("clock").innerHTML = `<span>${t("turn")} <b id="time"></b></span>`;
   const clearedCount = finishedChapters(world).length;
   el("progress").innerHTML =
@@ -1771,6 +1790,8 @@ function ch1AnchorForTab(tab: WorkbenchTab) {
   return ch1Summary;
 }
 
+const cpToLessonKey = new Map<string, string>();
+
 function renderCheckpointGroup(
   ids: readonly string[],
   heading: string,
@@ -1779,6 +1800,10 @@ function renderCheckpointGroup(
 ) {
   const c = ch1Data.common;
   const solvedCount = ids.filter((id) => world.ch1Checkpoints.includes(id)).length;
+  const firstId = ids.length && missionLessons[ids[0]] ? ids[0] : "";
+  if (firstId) {
+    for (const id of ids) cpToLessonKey.set(id, firstId);
+  }
   const lessonBlock = ids.length ? renderMissionLessonHtml(ids[0], solvedCount, highlightNext, isZh()) : { html: "", waitingForRead: false };
   const firstPending =
     !lessonBlock.waitingForRead && highlightNext ? ids.find((id) => !world.ch1Checkpoints.includes(id)) : undefined;
@@ -1818,6 +1843,10 @@ function renderCheckpointGroup(
           ? cp[rightChoice === 0 ? 6 + (isZh() ? 1 : 0) : 8 + (isZh() ? 1 : 0)]
           : "";
       const calloutOk = fb ? fb.ok : verified;
+      const reviewBtn =
+        !calloutOk && firstId
+          ? ` <button class="review-point-link" data-action="reviewPoint-${html(firstId)}-${pointIndexForCheckpoint(id)}">${html(pair(diagramUi.reviewPointBtn))}</button>`
+          : "";
       return `<div class="cp-item ${isNext ? "next-focus" : ""}">
         ${isNext ? `<span class="pointer-badge">${html(pair(c.pointerAnswer))}</span>` : ""}
         <p><strong>${verified ? "✓ " : ""}${html(cp[isZh() ? 1 : 0])}</strong></p>
@@ -1826,7 +1855,7 @@ function renderCheckpointGroup(
           explain
             ? `<p class="callout ${calloutOk ? "is-ok" : "is-wrong"}" aria-live="polite"><strong>${
                 calloutOk ? "✓ " + html(pair(c.correctBadge)) : "✗ " + html(pair(c.wrongBadge))
-              }</strong> · ${html(explain)}</p>`
+              }</strong> · ${html(explain)}${reviewBtn}</p>`
             : ""
         }
       </div>`;
@@ -2913,6 +2942,8 @@ function openCh14Tab(tab: Ch14Tab) {
 function openView(next: View) {
   running = false;
   view = next;
+  clearLessonPointHint();
+  setAudioScene(next === "map" ? "sea" : "harbor");
   window.scrollTo(0, 0);
   if (view === "lab") {
     if (selected >= 1 && selected <= 14) labChapter = selected as PlayableIsland;
@@ -3393,7 +3424,40 @@ document.addEventListener("click", (event) => {
     }
     return;
   }
+  if (key === "toggleBgm") {
+    toggleBgm();
+    navigation();
+    return;
+  }
+  if (key === "toggleSfx") {
+    toggleSfx();
+    navigation();
+    return;
+  }
+  if (key.startsWith("reviewPoint-")) {
+    const rest = key.slice(12);
+    const dash = rest.lastIndexOf("-");
+    if (dash > 0) {
+      const lessonKey = rest.slice(0, dash);
+      const pointIdx = Number(rest.slice(dash + 1));
+      playSfx("lesson");
+      highlightLessonPoint(lessonKey, pointIdx);
+      render();
+      const target =
+        document.querySelector(`#lesson-${lessonKey} [data-point-idx="${pointIdx}"]`) ??
+        document.getElementById(`lesson-${lessonKey}`);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.remove("flash-pulse");
+        void (target as HTMLElement).offsetWidth;
+        target.classList.add("flash-pulse");
+      }
+    }
+    return;
+  }
   if (key.startsWith("lessonRead-")) {
+    playSfx("lesson");
+    clearLessonPointHint();
     markLessonRead(key.slice(11));
     render();
     document.querySelector(".checkpoints")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -3402,8 +3466,19 @@ document.addEventListener("click", (event) => {
   if (key.startsWith("cp-")) {
     const [, id, choiceStr] = key.split("-");
     const choice = Number(choiceStr);
+    const prevCleared = finishedChapters(world).length;
     const ok = recordCheckpoint(world, id, choice);
     cpFeedback[id] = { choice, ok };
+    if (ok) {
+      clearLessonPointHint(id);
+      playSfx(finishedChapters(world).length > prevCleared ? "fanfare" : "correct");
+    } else {
+      playSfx("wrong");
+      const lessonKey = cpToLessonKey.get(id);
+      if (lessonKey) {
+        highlightLessonPoint(lessonKey, pointIndexForCheckpoint(id), id);
+      }
+    }
     persist();
     navigation();
     if (view === "map") {
@@ -3446,6 +3521,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch2deploy") {
     if (deployCurrentCh2(world)) {
+      playSfx("deploy");
       persist();
       return openCh2Tab(ch2Tab);
     }
@@ -3453,6 +3529,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch2certify") {
     if (certifyCurrentCh2(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3467,6 +3544,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch3deploy") {
     if (deployCurrentCh3(world)) {
+      playSfx("deploy");
       persist();
       return openCh3Tab(ch3Tab);
     }
@@ -3474,6 +3552,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch3certify") {
     if (certifyCurrentCh3(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3488,6 +3567,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch4deploy") {
     if (deployCurrentCh4(world)) {
+      playSfx("deploy");
       persist();
       return openCh4Tab(ch4Tab);
     }
@@ -3495,6 +3575,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch4certify") {
     if (certifyCurrentCh4(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3509,6 +3590,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch5deploy") {
     if (deployCurrentCh5(world)) {
+      playSfx("deploy");
       persist();
       return openCh5Tab(ch5Tab);
     }
@@ -3516,6 +3598,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch5certify") {
     if (certifyCurrentCh5(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3530,6 +3613,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch6deploy") {
     if (deployCurrentCh6Extra(world)) {
+      playSfx("deploy");
       persist();
       return openCh6Tab(ch6Tab);
     }
@@ -3537,6 +3621,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch6certify") {
     if (certifyCurrentCh6(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3551,6 +3636,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch7deploy") {
     if (deployCurrentCh7(world)) {
+      playSfx("deploy");
       persist();
       return openCh7Tab(ch7Tab);
     }
@@ -3558,6 +3644,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch7certify") {
     if (certifyCurrentCh7(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3572,6 +3659,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch8deploy") {
     if (deployCurrentCh8(world)) {
+      playSfx("deploy");
       persist();
       return openCh8Tab(ch8Tab);
     }
@@ -3579,6 +3667,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch8certify") {
     if (certifyCurrentCh8(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3593,6 +3682,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch9deploy") {
     if (deployCurrentCh9(world)) {
+      playSfx("deploy");
       persist();
       return openCh9Tab(ch9Tab);
     }
@@ -3600,6 +3690,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch9certify") {
     if (certifyCurrentCh9(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3614,6 +3705,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch10deploy") {
     if (deployCurrentCh10(world)) {
+      playSfx("deploy");
       persist();
       return openCh10Tab(ch10Tab);
     }
@@ -3621,6 +3713,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch10certify") {
     if (certifyCurrentCh10(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3635,6 +3728,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch11deploy") {
     if (deployCurrentCh11(world)) {
+      playSfx("deploy");
       persist();
       return openCh11Tab(ch11Tab);
     }
@@ -3642,6 +3736,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch11certify") {
     if (certifyCurrentCh11(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3656,6 +3751,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch12deploy") {
     if (deployCurrentCh12(world)) {
+      playSfx("deploy");
       persist();
       return openCh12Tab(ch12Tab);
     }
@@ -3663,6 +3759,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch12certify") {
     if (certifyCurrentCh12(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3677,6 +3774,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch13deploy") {
     if (deployCurrentCh13(world)) {
+      playSfx("deploy");
       persist();
       return openCh13Tab(ch13Tab);
     }
@@ -3684,6 +3782,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch13certify") {
     if (certifyCurrentCh13(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3698,6 +3797,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch14deploy") {
     if (deployCurrentCh14(world)) {
+      playSfx("deploy");
       persist();
       return openCh14Tab(ch14Tab);
     }
@@ -3705,6 +3805,7 @@ document.addEventListener("click", (event) => {
   }
   if (key === "ch14certify") {
     if (certifyCurrentCh14(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3727,6 +3828,7 @@ document.addEventListener("click", (event) => {
             ? ({ mission: "distributed", config: ch1Distributed } as const)
             : ({ mission: "compliance", config: ch1Compliance } as const);
     if (deployCh1(world, payload)) {
+      playSfx("deploy");
       ch1ComplianceRep = simulateCompliance(ch1Compliance, world.ch1Deployments);
       ch1TradeFairRep = runTradeFair(world.ch1Deployments);
       persist();
@@ -3741,6 +3843,7 @@ document.addEventListener("click", (event) => {
   if (key === "ch1certify") {
     ch1TradeFairRep = runTradeFair(world.ch1Deployments);
     if (completeCh1Synthesis(world)) {
+      playSfx("fanfare");
       persist();
       return openView("port");
     }
@@ -3908,7 +4011,9 @@ document.addEventListener("click", (event) => {
   }
   if (key.startsWith("revAns-")) {
     const [, id, choiceStr] = key.split("-");
-    answerReviewCard(world, id, Number(choiceStr));
+    const choice = Number(choiceStr);
+    answerReviewCard(world, id, choice);
+    playSfx(allCheckpointAnswers[id] === choice ? "correct" : "wrong");
     persist();
     render();
     return;
@@ -3927,8 +4032,12 @@ document.addEventListener("click", (event) => {
     resetReviewState(world);
     return openView("review");
   }
-  if (key === "map" || key === "lab" || key === "book" || key === "port") return openView(key);
+  if (key === "map" || key === "lab" || key === "book" || key === "port") {
+    playSfx("click");
+    return openView(key);
+  }
   if (key.startsWith("isle-") || key.startsWith("chapter-")) {
+    playSfx("click");
     decision = undefined;
     selected = Number(key.split("-")[1]);
     if (selected === 0) {
@@ -3987,6 +4096,7 @@ document.addEventListener("click", (event) => {
                                 : 6;
     selected = target;
     startVoyage(world, target);
+    playSfx("sail");
     persist();
     if (view === "lab") {
       render();
@@ -3995,62 +4105,77 @@ document.addEventListener("click", (event) => {
     return openView("map");
   }
   if (key === "home") {
+    playSfx("click");
     selected = 6;
     return openView("map");
   }
   if (key === "arrive") {
+    playSfx("arrive");
     selected = 6;
     return openView("port");
   }
   if (key === "arrive-1") {
+    playSfx("arrive");
     selected = 1;
     return openView("port");
   }
   if (key === "arrive-2") {
+    playSfx("arrive");
     selected = 2;
     return openView("port");
   }
   if (key === "arrive-3") {
+    playSfx("arrive");
     selected = 3;
     return openView("port");
   }
   if (key === "arrive-4") {
+    playSfx("arrive");
     selected = 4;
     return openView("port");
   }
   if (key === "arrive-5") {
+    playSfx("arrive");
     selected = 5;
     return openView("port");
   }
   if (key === "arrive-7") {
+    playSfx("arrive");
     selected = 7;
     return openView("port");
   }
   if (key === "arrive-8") {
+    playSfx("arrive");
     selected = 8;
     return openView("port");
   }
   if (key === "arrive-9") {
+    playSfx("arrive");
     selected = 9;
     return openView("port");
   }
   if (key === "arrive-10") {
+    playSfx("arrive");
     selected = 10;
     return openView("port");
   }
   if (key === "arrive-11") {
+    playSfx("arrive");
     selected = 11;
     return openView("port");
   }
   if (key === "arrive-12") {
+    playSfx("arrive");
     selected = 12;
     return openView("port");
   }
   if (key === "arrive-13") {
+    playSfx("arrive");
     selected = 13;
     return openView("port");
   }
   if (key === "arrive-14") {
+    playSfx("arrive");
     selected = 14;
     return openView("port");
   }
@@ -4083,6 +4208,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (key === "deploy" && done() && report && deploy(world, config)) {
+    playSfx("deploy");
     persist();
     selected = 6;
     return openCh6Tab(ch6DeployedCount(world) < 5 ? "leader_ops" : "synthesis");
@@ -4296,6 +4422,7 @@ async function start() {
       /* An outdated edition can be replaced from the guide. */
     }
   }
+  initAudio();
   render();
   if ("serviceWorker" in navigator && location.protocol !== "file:")
     navigator.serviceWorker.register("sw.js").catch(() => {

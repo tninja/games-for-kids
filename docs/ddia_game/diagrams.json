@@ -1,0 +1,1079 @@
+{
+  "ui": {
+    "diagramLabel": ["Visual Diagram", "原理微图"],
+    "reviewPointBtn": ["↑ Review matching book point", "↑ 回看对应原书要点"],
+    "matchedPointBadge": ["Matches your last question", "对应此题要点"]
+  },
+  "cpPoints": {
+    "cp_backend": 0,
+    "cp_derived": 1,
+    "cp_cloud_when": 0,
+    "cp_storage_compute": 1,
+    "cp_single_fast": 0,
+    "cp_hpc_cloud": 2,
+    "cp_erasure_hard": 1,
+    "cp_minimization": 2,
+    "cp_ch6_async": 0,
+    "cp_ch6_scope": 1,
+    "cp_ch6_storm": 2,
+    "cp2_polling": 0,
+    "cp2_celebrity": 1,
+    "cp2_tail_amp": 0,
+    "cp2_metastable": 2,
+    "cp2_fault_vs_failure": 0,
+    "cp2_postmortem": 2,
+    "cp2_load_linear": 0,
+    "cp2_magic_sauce": 2,
+    "cp2_abstraction": 1,
+    "cp2_irreversible": 2,
+    "cp3_norm_m2m": 0,
+    "cp3_star_declarative": 2,
+    "cp3_schema_read": 0,
+    "cp3_locality": 1,
+    "cp3_graph_recursive": 0,
+    "cp3_graphql_limit": 2,
+    "cp3_event_replay": 0,
+    "cp3_event_determinism": 1,
+    "cp3_sparse_matrix": 1,
+    "cp3_df_wrangle": 0,
+    "cp4_sstable_memtable": 0,
+    "cp4_bloom_missing": 1,
+    "cp4_btree_wal": 0,
+    "cp4_btree_vs_lsm": 1,
+    "cp4_concat_index": 0,
+    "cp4_inmemory_speed": 2,
+    "cp4_column_rle": 1,
+    "cp4_vectorized_cpu": 2,
+    "cp4_inverted_index": 0,
+    "cp4_vector_ann": 1,
+    "cp5_lang_pickle": 0,
+    "cp5_json_numbers": 1,
+    "cp5_field_tags": 0,
+    "cp5_avro_schemas": 1,
+    "cp5_db_unknown_fields": 0,
+    "cp5_archival": 2,
+    "cp5_rpc_vs_local": 0,
+    "cp5_rpc_compat": 2,
+    "cp5_durable_workflow": 0,
+    "cp5_broker_decouple": 2,
+    "cp6_semisync": 0,
+    "cp6_logical_log": 1,
+    "cp6_monotonic": 0,
+    "cp6_prefix": 1,
+    "cp6_lww_loss": 1,
+    "cp6_crdt_topo": 2,
+    "cp6_quorum_math": 0,
+    "cp6_version_vec": 2,
+    "cp7_range_hotspot": 0,
+    "cp7_multitenant_salt": 1,
+    "cp7_mod_n": 1,
+    "cp7_auto_rebalance": 2,
+    "cp7_routing_tiers": 0,
+    "cp7_zk_watch": 1,
+    "cp7_local_scatter": 0,
+    "cp7_global_async": 2,
+    "cp8_acid_atomicity": 0,
+    "cp8_mvcc_read_skew": 2,
+    "cp8_lost_update_rc": 0,
+    "cp8_atomic_or_for_update": 1,
+    "cp8_write_skew_si": 0,
+    "cp8_phantom_conflict": 2,
+    "cp8_2pl_blocking": 1,
+    "cp8_ssi_optimistic": 2,
+    "cp8_2pc_indoubt": 0,
+    "cp8_xa_vs_idempotent": 2,
+    "cp9_tcp_ack": 0,
+    "cp9_packet_vs_circuit": 1,
+    "cp9_monotonic_vs_tod": 0,
+    "cp9_lww_clock_skew": 1,
+    "cp9_fencing_token": 1,
+    "cp9_stonith_gap": 2,
+    "cp9_safety_liveness": 0,
+    "cp9_bft_datacenter": 1,
+    "cp9_model_vs_dst": 1,
+    "cp9_determinism_pitfall": 2,
+    "cp10_lin_vs_ser": 0,
+    "cp10_dynamo_quorum": 1,
+    "cp10_lamport_vs_vector": 0,
+    "cp10_id_not_consensus": 2,
+    "cp10_flp_practice": 2,
+    "cp10_fetch_and_add_cn2": 1,
+    "cp10_consensus_vs_2pc": 0,
+    "cp10_unclean_election": 1,
+    "cp10_zk_workload": 1,
+    "cp10_service_discovery": 2,
+    "cp11_sort_vs_hash": 0,
+    "cp11_object_vs_dfs": 1,
+    "cp11_gang_vs_heuristic": 0,
+    "cp11_spot_recovery": 2,
+    "cp11_shuffle_secondary_sort": 0,
+    "cp11_pandas_vs_spark_df": 2,
+    "cp11_direct_db_write": 0,
+    "cp11_serving_derived": 1,
+    "cp12_log_vs_amqp": 1,
+    "cp12_redelivery_dlq": 2,
+    "cp12_dual_write_outbox": 1,
+    "cp12_cdc_vs_es_compact": 2,
+    "cp12_event_vs_proc_time": 0,
+    "cp12_ivm_and_windows": 2,
+    "cp12_stream_table_join": 0,
+    "cp12_scd_time_join": 2,
+    "cp12_checkpoint_side_effect": 0,
+    "cp12_idempotent_offset": 1,
+    "cp13_kappa_vs_lambda": 0,
+    "cp13_causality_gradual_mig": 1,
+    "cp13_unbundling_vs_federation": 0,
+    "cp13_stream_vs_rpc": 2,
+    "cp13_write_read_boundary": 0,
+    "cp13_reads_as_events": 2,
+    "cp13_e2e_request_id": 0,
+    "cp13_timeliness_vs_integrity": 1,
+    "cp13_coordination_avoidance": 0,
+    "cp13_trust_but_verify": 1,
+    "cp14_proxy_bias": 0,
+    "cp14_feedback_loops": 2,
+    "cp14_privacy_definition": 0,
+    "cp14_meaningful_consent": 1,
+    "cp14_toxic_asset": 0,
+    "cp14_data_minimization": 1
+  },
+  "diagrams": {
+    "cp_backend": {
+      "kind": "compare",
+      "caption": ["OLTP Checkout vs. OLAP Analytics Path", "OLTP 在线交易 vs. OLAP 离线分析路径"],
+      "leftTitle": ["OLTP (Operational)", "OLTP 交易型"],
+      "leftA": ["Point Lookup", "主键点查"],
+      "leftB": ["Small Writes", "低延迟写入"],
+      "leftBadge": ["Latency-critical · Row store", "追求毫秒延迟 · 行存索引"],
+      "leftTone": "gold",
+      "rightTitle": ["OLAP / Lakehouse", "OLAP / 湖仓分析"],
+      "rightA": ["ETL / CDC", "异步同步"],
+      "rightB": ["Full-Col Scan", "百万行聚合"],
+      "rightBadge": ["Isolated · Columnar + ML", "隔离负载 · 列存与机器学习"],
+      "rightTone": "teal"
+    },
+    "cp_cloud_when": {
+      "kind": "layers",
+      "caption": ["Cloud-Native Separation of Compute and Object Storage", "云原生架构：无状态计算与对象存储分离"],
+      "tiers": [
+        { "title": ["Stateless Compute Pool", "无状态计算弹性池"], "sub": ["Auto-scale on spikes", "峰值弹性扩缩"], "tone": "teal" },
+        { "title": ["Local NVMe Cache", "本地 NVMe 缓存"], "sub": ["Hot blocks · ephemeral", "热数据加速 · 易失"], "tone": "gold" },
+        { "title": ["Shared Object Storage", "共享对象存储 (S3/GCS)"], "sub": ["Durable · pay per GB", "持久底座 · 按量计费"], "tone": "slate" }
+      ],
+      "sideTitle": ["FinOps Trade-Off", "成本与锁定期权衡"],
+      "sideItems": [
+        ["Spiky load -> Cloud wins", "脉冲负载 -> 云原生划算"],
+        ["Steady load -> Self-host", "平稳负载 -> 自建更省"],
+        ["Guard egress & lock-in", "警惕出口费与厂商锁定"]
+      ]
+    },
+    "cp_single_fast": {
+      "kind": "compare",
+      "caption": ["Single-Node Simplicity vs. Isolated Microservices", "单机低延迟 vs. 多团队隔离微服务"],
+      "leftTitle": ["Single Node (1 Team)", "单机架构（小团队）"],
+      "leftA": ["In-Process Call", "进程内调用"],
+      "leftB": ["1 Local DB", "单机本地库"],
+      "leftBadge": ["No network hops · Fastest", "零网络跳转 · 最简最快"],
+      "leftTone": "teal",
+      "rightTitle": ["Microservices (5 Teams)", "微服务（多团队并行）"],
+      "rightA": ["Independent DB", "各自独立库"],
+      "rightB": ["RPC + Tracing", "链路追踪+重试"],
+      "rightBadge": ["Org autonomy · Net faults", "团队解耦 · 需防网络故障"],
+      "rightTone": "gold"
+    },
+    "cp_erasure_hard": {
+      "kind": "layers",
+      "caption": ["Personal Data Spreads Across Derived Copies (GDPR Erasure)", "个人数据扩散至多层衍生副本（删除权难题）"],
+      "tiers": [
+        { "title": ["Primary DB & Caches", "主库与读缓存"], "sub": ["Easy DELETE", "可直接删除"], "tone": "teal" },
+        { "title": ["WAL / Backups / Logs", "WAL / 备份 / 服务日志"], "sub": ["Immutable history", "不可变历史"], "tone": "gold" },
+        { "title": ["Data Lake & ML Models", "数据湖与 ML 模型"], "sub": ["Hardest to scrub", "最难追溯擦除"], "tone": "rust" }
+      ],
+      "sideTitle": ["GDPR Defense", "合规三板斧"],
+      "sideItems": [
+        ["Collect minimum PII", "源头数据最小化"],
+        ["Enforce TTL retention", "严格 TTL 自动过期"],
+        ["Crypto-shred user keys", "按用户密钥加密销毁"]
+      ]
+    },
+    "cp2_polling": {
+      "kind": "compare",
+      "caption": ["Fan-out-on-Write vs. Hybrid Celebrity Pull", "写扩散 vs. 混合大 V 读拉取"],
+      "leftTitle": ["Pure Fan-out on Write", "纯写扩散（推模式）"],
+      "leftA": ["1 Celebrity Post", "大 V 发 1 条"],
+      "leftB": ["30M Cache Writes", "写入 3000 万缓存"],
+      "leftBadge": ["Fast read · Write storm!", "读快 · 大 V 写风暴！"],
+      "leftTone": "rust",
+      "rightTitle": ["Hybrid Strategy", "混合策略（原书方案）"],
+      "rightA": ["Normal -> Push", "普通用户推缓存"],
+      "rightB": ["Celeb -> Merge", "大 V 读时合并"],
+      "rightBadge": ["Bounded writes + fast feed", "读写平衡 · 消除热点"],
+      "rightTone": "teal"
+    },
+    "cp2_tail_amp": {
+      "kind": "topology",
+      "caption": ["Tail Latency Amplification Across Parallel Fan-out Calls", "并行扇出请求下的长尾延迟放大效应"],
+      "hub": ["API Gateway", "网关扇出聚合"],
+      "hubSub": ["Waits for SLOWEST", "必须等最慢分支返回"],
+      "nodes": [
+        { "label": ["Backend 1", "后端节点 1"], "sub": ["12 ms (fast)", "12 ms（正常）"], "edge": ["Req 1", "子请求 1"], "tone": "teal" },
+        { "label": ["Backend 2", "后端节点 2"], "sub": ["15 ms (fast)", "15 ms（正常）"], "edge": ["Req 2", "子请求 2"], "tone": "teal" },
+        { "label": ["Backend N (Slow)", "后端节点 N（慢节点）"], "sub": ["GC pause -> 480 ms!", "GC 停顿 -> 480 ms!"], "edge": ["Blocks all!", "拖垮整体 P99"], "tone": "rust" }
+      ],
+      "note": ["Measure p99 at client; use hedged requests + backoff to avoid retry storms", "在客户端度量 p99；用对冲请求 + 退避熔断防亚稳态重试风暴"]
+    },
+    "cp2_fault_vs_failure": {
+      "kind": "pipeline",
+      "caption": ["Fault Tolerance Stops Component Faults Becoming System Failure", "容错隔离：阻止局部故障演变为全局系统失效"],
+      "stages": [
+        { "title": ["Component Fault", "局部组件故障"], "sub": ["Disk / AZ / Human", "磁盘/机房/误操作"], "tone": "rust" },
+        { "title": ["Fault Tolerance", "容错隔离防线"], "sub": ["Multi-AZ + Rollback", "多可用区+灰度回滚"], "tone": "gold" },
+        { "title": ["Chaos Drills", "混沌演练验证"], "sub": ["Test before crisis", "常态化注入演练"], "tone": "teal" },
+        { "title": ["Service Up", "整体对外可用"], "sub": ["No system failure", "未引发全局失效"], "tone": "teal" }
+      ],
+      "note": ["Goal: tolerate faults gracefully + blameless postmortems to prevent repeat human errors", "目标：优雅容忍故障 + 无指责事后复盘，系统性降低人为失误"]
+    },
+    "cp2_load_linear": {
+      "kind": "compare",
+      "caption": ["Scale Up (Shared Memory) vs. Scale Out (Shared-Nothing)", "纵向扩展（共享内存）vs. 横向扩展（无共享）"],
+      "leftTitle": ["Scale Up (1x Load)", "单机纵向扩展"],
+      "leftA": ["Bigger CPU/RAM", "更强单机硬件"],
+      "leftB": ["Simple Code", "无分布式开销"],
+      "leftBadge": ["Best at small/medium scale", "中小规模成本最低"],
+      "leftTone": "gold",
+      "rightTitle": ["Shared-Nothing (10x)", "无共享横向扩展"],
+      "rightA": ["Independent Nodes", "独立计算/存储节点"],
+      "rightB": ["Queue + Shards", "队列解耦+分片"],
+      "rightBadge": ["Elastic scale · No magic box", "弹性扩容 · 需按负载定制"],
+      "rightTone": "teal"
+    },
+    "cp2_abstraction": {
+      "kind": "cycle",
+      "caption": ["Three Pillars of Maintainability in DDIA Chapter 2", "可维护性三支柱：可运维、简单性、可演化"],
+      "nodes": [
+        { "title": ["Operability", "可运维性"], "sub": ["Metrics, logs, safe defaults", "可观测+安全默认行为"], "tone": "teal" },
+        { "title": ["Simplicity", "简单性"], "sub": ["Clean abstractions cut debt", "好抽象消除偶发复杂度"], "tone": "gold" },
+        { "title": ["Evolvability", "可演化性"], "sub": ["Reversible small changes", "小步可逆演进变更"], "tone": "teal" }
+      ],
+      "edges": [
+        ["Clear boundaries", "清晰边界"],
+        ["Safe refactors", "安全重构"],
+        ["Low ops toil", "降低运维负担"]
+      ],
+      "note": ["Most software cost is ongoing maintenance, not initial development", "软件全生命周期的主要成本在持续维护，而非初期开发"]
+    },
+    "cp3_norm_m2m": {
+      "kind": "compare",
+      "caption": ["Document Nesting (1:N) vs. Relational Joins (M:N)", "文档嵌套（一对多）vs. 关系规范化（多对多）"],
+      "leftTitle": ["Document Model (1:N)", "文档模型（树状 1:N）"],
+      "leftA": ["Nested JSON", "整棵文档嵌套"],
+      "leftB": ["1 Read Fetch", "单次读取完整"],
+      "leftBadge": ["Weak on M:N joins & drift", "多对多需冗余易漂移"],
+      "leftTone": "gold",
+      "rightTitle": ["Relational / Hybrid", "关系规范化 / 混合"],
+      "rightA": ["Foreign Keys", "ID 引用去重"],
+      "rightB": ["Declarative SQL", "声明式优化器"],
+      "rightBadge": ["Single source of truth", "改一处全生效 · 适合多对多"],
+      "rightTone": "teal"
+    },
+    "cp3_schema_read": {
+      "kind": "compare",
+      "caption": ["Schema-on-Read Flexibility & Storage Locality", "读时模式灵活性与文档存储局部性"],
+      "leftTitle": ["Schema-on-Write", "写时模式（强校验）"],
+      "leftA": ["ALTER TABLE", "写入前严格校验"],
+      "leftB": ["Uniform Rows", "字段规整一致"],
+      "leftBadge": ["Best for homogeneous data", "适合结构统一的数据"],
+      "leftTone": "slate",
+      "rightTitle": ["Schema-on-Read + Locality", "读时模式 + 存储局部性"],
+      "rightA": ["Contiguous Doc", "连续字节块存放"],
+      "rightB": ["App Parses", "读取时按版本解析"],
+      "rightBadge": ["1 seek whole doc · Flexible", "一次寻道读全文档 · 适配异构"],
+      "rightTone": "teal"
+    },
+    "cp3_graph_recursive": {
+      "kind": "cycle",
+      "caption": ["Property Graph Traversal (Variable-Length Paths)", "属性图模型与不定长路径遍历（Cypher / Datalog）"],
+      "nodes": [
+        { "title": ["Vertex: Ship", "顶点：商船"], "sub": ["{id, tonnage}", "{编号, 载重}"], "tone": "teal" },
+        { "title": ["Vertex: Port", "顶点：港口"], "sub": ["{name, region}", "{港名, 区域}"], "tone": "gold" },
+        { "title": ["Vertex: Guild", "顶点：商会"], "sub": ["{charter, tier}", "{特许状, 等级}"], "tone": "teal" }
+      ],
+      "edges": [
+        ["DOCKED_AT ->", "停靠 ->"],
+        ["BELONGS_TO* ->", "隶属（不定跳）"],
+        ["TRADES_WITH", "贸易往来"]
+      ],
+      "note": ["Graph queries traverse arbitrary hops cleanly; GraphQL is an API query layer, not a graph DB", "图查询擅长不定长多跳遍历；GraphQL 是客户端取数 API，不是图数据库"]
+    },
+    "cp3_event_replay": {
+      "kind": "pipeline",
+      "caption": ["Event Sourcing & CQRS Read-View Projection", "事件溯源与 CQRS 读写分离投影"],
+      "stages": [
+        { "title": ["Command", "业务命令"], "sub": ["Validate intent", "校验业务意图"], "tone": "slate" },
+        { "title": ["Immutable Log", "不可变事件日志"], "sub": ["Append-only truth", "追加式事实源"], "tone": "gold" },
+        { "title": ["Det. Projector", "确定性投影器"], "sub": ["No side effects!", "无外部副作用"], "tone": "teal" },
+        { "title": ["CQRS Views", "多读视图缓存"], "sub": ["Rebuild anytime", "随时全量重放重建"], "tone": "teal" }
+      ],
+      "note": ["Deterministic replay lets you derive new views & audit bugs; guard external side effects", "确定性重放可重建任意读视图；重放必须屏蔽发邮件/扣款等外部副作用"]
+    },
+    "cp3_sparse_matrix": {
+      "kind": "pipeline",
+      "caption": ["DataFrame Wrangling to Sparse Numeric Matrices for ML", "从 DataFrame 数据清洗到稀疏数值矩阵（AI/ML）"],
+      "stages": [
+        { "title": ["Raw Tables", "原始混合表"], "sub": ["Strings, nulls", "文本、缺失值"], "tone": "slate" },
+        { "title": ["DataFrame", "DataFrame 清洗"], "sub": ["Filter, join, encode", "过滤、连接、编码"], "tone": "gold" },
+        { "title": ["Sparse Matrix", "稀疏数值矩阵"], "sub": ["Store non-zeros only", "仅存非零元素坐标"], "tone": "teal" },
+        { "title": ["SIMD / GPU", "向量化矩阵计算"], "sub": ["Fast linear algebra", "高效线性代数训练"], "tone": "teal" }
+      ],
+      "note": ["DataFrames excel at wrangling; sparse encodings prevent 99% zeros from blowing up RAM", "DataFrame 负责清洗特征，稀疏矩阵避免海量零值撑爆内存"]
+    },
+    "cp4_sstable_memtable": {
+      "kind": "layers",
+      "caption": ["LSM-Tree Write Path, Compaction & Bloom Filter", "LSM-Tree 顺序写路径、后台合并与布隆过滤器"],
+      "tiers": [
+        { "title": ["MemTable (RAM) + WAL", "内存 MemTable + 顺序 WAL"], "sub": ["Sorted in RAM, O(1) log", "内存有序，顺序追加"], "tone": "teal" },
+        { "title": ["L0 -> L1 SSTables", "不可变有序段 SSTable"], "sub": ["Flush & compact merge", "刷盘并后台归并去重"], "tone": "gold" },
+        { "title": ["Bloom Filter Gate", "布隆过滤器拦截"], "sub": ["Skip missing keys!", "秒判不存在的键"], "tone": "slate" }
+      ],
+      "sideTitle": ["LSM Strengths", "LSM-Tree 特性"],
+      "sideItems": [
+        ["Fast sequential writes", "高吞吐顺序写入"],
+        ["High compression ratio", "段紧凑压缩率高"],
+        ["Watch compaction spikes", "注意合并引起尾延迟"]
+      ]
+    },
+    "cp4_btree_wal": {
+      "kind": "compare",
+      "caption": ["B-Tree In-Place Pages (+ WAL) vs. LSM-Tree", "B-Tree 原地页修改（+WAL）vs. LSM-Tree"],
+      "leftTitle": ["B-Tree (4KB Pages)", "B-Tree（固定 4KB 页）"],
+      "leftA": ["Write WAL", "先写 WAL 日志"],
+      "leftB": ["Overwrite Page", "原地更新磁盘页"],
+      "leftBadge": ["Predictable reads · 1 key loc", "读延迟稳定 · 锁粒度好"],
+      "leftTone": "teal",
+      "rightTitle": ["LSM-Tree (SSTables)", "LSM-Tree（多层段）"],
+      "rightA": ["Append Log", "顺序刷出新段"],
+      "rightB": ["Compact Later", "后台归并压紧"],
+      "rightBadge": ["Higher write rate · Lower amp", "写吞吐更高 · 写放大更低"],
+      "rightTone": "gold"
+    },
+    "cp4_concat_index": {
+      "kind": "compare",
+      "caption": ["Heap Lookup vs. Covering Index (+ In-Memory Durability)", "回表查询 vs. 覆盖索引（及内存库持久性）"],
+      "leftTitle": ["Secondary -> Heap", "普通二级索引（需回表）"],
+      "leftA": ["Index Entry", "查索引得行指针"],
+      "leftB": ["Extra Heap Seek", "再随机回表取列"],
+      "leftBadge": ["Extra I/O per row", "每次查询多一次随机读"],
+      "leftTone": "gold",
+      "rightTitle": ["Covering Index", "覆盖索引（含所需列）"],
+      "rightA": ["Index Columns", "索引内直接存列"],
+      "rightB": ["Answer Direct!", "零回表直接返回"],
+      "rightBadge": ["Fast reads · Slight write cost", "免回表极速读 · 写略增"],
+      "rightTone": "teal"
+    },
+    "cp4_column_rle": {
+      "kind": "compare",
+      "caption": ["Row-Oriented Scan vs. Columnar Storage + RLE + SIMD", "行存全表扫描 vs. 列存 + 游程编码 + SIMD 向量化"],
+      "leftTitle": ["Row Storage", "行式存储（OLTP）"],
+      "leftA": ["Load All 100 Cols", "读入全部 100 列"],
+      "leftB": ["Discard 97 Cols", "丢弃 97 个无用列"],
+      "leftBadge": ["Huge I/O waste on analytics", "分析查询 I/O 浪费巨大"],
+      "leftTone": "rust",
+      "rightTitle": ["Columnar + RLE + SIMD", "列存 + 压缩 + 向量化"],
+      "rightA": ["Read 3 Cols Only", "仅读 3 列文件"],
+      "rightB": ["Tight SIMD Loop", "CPU 向量指令批算"],
+      "rightBadge": ["10-50x less I/O · Fast OLAP", "扫描量降数十倍 · 极速聚合"],
+      "rightTone": "teal"
+    },
+    "cp4_inverted_index": {
+      "kind": "compare",
+      "caption": ["Full-Text Inverted Index (BM25) + Vector ANN (HNSW)", "全文倒排索引（BM25）+ 向量近似近邻（HNSW）"],
+      "leftTitle": ["Inverted Index (BM25)", "倒排索引（词项精确）"],
+      "leftA": ["Token -> DocIDs", "词项 -> 文档列表"],
+      "leftB": ["Exact Keywords", "精准命中专有名词"],
+      "leftBadge": ["Misses synonyms / semantics", "难懂同义词与语义"],
+      "leftTone": "gold",
+      "rightTitle": ["Vector ANN (HNSW)", "向量索引（语义召回）"],
+      "rightA": ["Embedding Vec", "高维语义向量"],
+      "rightB": ["Hybrid Rerank", "与 BM25 混合重排"],
+      "rightBadge": ["Recall + Exactness combined", "语义召回 + 精确匹配双赢"],
+      "rightTone": "teal"
+    },
+    "cp5_lang_pickle": {
+      "kind": "compare",
+      "caption": ["Language-Specific Serialization vs. Cross-Language Formats", "语言绑定序列化（Pickle）vs. 跨语言规范编码"],
+      "leftTitle": ["Language-Specific", "语言原生（Pickle/Java）"],
+      "leftA": ["Tight Coupling", "强绑定单一语言"],
+      "leftB": ["Code Exec Risk", "反序列化安全漏洞"],
+      "leftBadge": ["Avoid for shared/long data", "禁用于跨服务与长期存储"],
+      "leftTone": "rust",
+      "rightTitle": ["JSON + Schema / Binary", "JSON（防精度坑）或二进制"],
+      "rightA": ["Stringify Int64", "大整数转字符串"],
+      "rightB": ["Cross-Lang Wire", "跨语言紧凑传输"],
+      "rightBadge": ["Safe · Portable · Evolvable", "安全 · 跨语言 · 易演进"],
+      "rightTone": "teal"
+    },
+    "cp5_field_tags": {
+      "kind": "compare",
+      "caption": ["Protobuf Field Tags vs. Avro Writer/Reader Schemas", "Protobuf 字段编号演进 vs. Avro 读写双 Schema"],
+      "leftTitle": ["Protobuf / Thrift", "Protobuf（字段编号）"],
+      "leftA": ["Tag #1, #2, #3", "二进制仅带编号"],
+      "leftB": ["Skip Unknown #", "旧代码跳过新编号"],
+      "leftBadge": ["Never reuse/change tag #!", "绝不可复用旧编号或改必填"],
+      "leftTone": "teal",
+      "rightTitle": ["Apache Avro", "Avro（无编号更紧凑）"],
+      "rightA": ["Writer Schema", "写时 Schema"],
+      "rightB": ["Reader Schema", "读时按字段名对齐"],
+      "rightBadge": ["Needs schema registry/header", "靠 Schema 映射 + 默认值演进"],
+      "rightTone": "gold"
+    },
+    "cp5_db_unknown_fields": {
+      "kind": "timeline",
+      "caption": ["Rolling Upgrade Trap: Old Node Overwrites New Field in DB", "滚动升级陷阱：旧版本写回数据库误删新版本字段"],
+      "lanes": [
+        ["New App (v2)", "新节点 (v2)"],
+        ["Database Row", "数据库记录"],
+        ["Old App (v1)", "旧节点 (v1)"]
+      ],
+      "events": [
+        { "lane": 0, "x": 16, "label": ["Write +tag", "写入新字段"], "tone": "teal" },
+        { "lane": 1, "x": 40, "label": ["v2 stored", "存有新字段"], "tone": "gold" },
+        { "lane": 2, "x": 64, "label": ["Read+Save!", "读出再写回"], "tone": "rust" },
+        { "lane": 1, "x": 88, "label": ["Field lost?", "新字段丢失!"], "tone": "rust" }
+      ],
+      "arrows": [
+        { "fromLane": 0, "fromX": 22, "toLane": 1, "toX": 33, "tone": "teal" },
+        { "fromLane": 1, "fromX": 47, "toLane": 2, "toX": 57, "tone": "gold" },
+        { "fromLane": 2, "fromX": 71, "toLane": 1, "toX": 81, "tone": "rust" }
+      ],
+      "note": ["Data outlives code: preserve unknown fields on write-back; snapshot archives in latest schema", "数据比代码长寿：写回须保留未知字段；归档快照统一用最新 Schema 编码"]
+    },
+    "cp5_rpc_vs_local": {
+      "kind": "compare",
+      "caption": ["Local Function Call vs. Network RPC Reality", "本地函数调用 vs. 网络 RPC 的本质差异"],
+      "leftTitle": ["Local Function Call", "本地函数调用"],
+      "leftA": ["Predictable ns", "纳秒级确定返回"],
+      "leftB": ["Shared Pointers", "可直传内存指针"],
+      "leftBadge": ["Succeeds or throws cleanly", "要么成功要么明确抛错"],
+      "leftTone": "slate",
+      "rightTitle": ["Network RPC / REST", "网络 RPC / REST"],
+      "rightA": ["Timeout = ???", "超时不知是否执行"],
+      "rightB": ["Idempotent Retry", "须幂等键+契约版本"],
+      "rightBadge": ["Partial failure & slow skew", "局部故障 + 跨版本共存"],
+      "rightTone": "gold"
+    },
+    "cp5_durable_workflow": {
+      "kind": "pipeline",
+      "caption": ["Message Broker Decoupling & Durable Execution Recovery", "消息代理异步解耦与持久化工作流崩溃恢复"],
+      "stages": [
+        { "title": ["Producer", "生产者"], "sub": ["Async enqueue", "异步投递即返"], "tone": "slate" },
+        { "title": ["Message Broker", "消息代理/队列"], "sub": ["Buffer & fan-out", "削峰缓冲与扇出"], "tone": "gold" },
+        { "title": ["Workflow Log", "持久化执行日志"], "sub": ["Record each step", "记录每步结果"], "tone": "teal" },
+        { "title": ["Crash Recovery", "崩溃续跑"], "sub": ["Replay, no dupes", "重放日志不重做"], "tone": "teal" }
+      ],
+      "note": ["Brokers decouple senders & receivers; durable execution survives worker crashes cleanly", "消息代理隔离故障与背压；持久化工作流靠事件日志在崩溃后无重复续跑"]
+    },
+    "cp_ch6_async": {
+      "kind": "timeline",
+      "caption": ["Figure 6-3: Replication Lag Causes Stale Read After Write", "图 6-3：异步复制延迟导致「读己之写」读到旧数据"],
+      "lanes": [
+        ["Client", "客户端"],
+        ["Leader", "主节点"],
+        ["Follower A", "从节点 A"]
+      ],
+      "events": [
+        { "lane": 0, "x": 14, "label": ["Write #41", "写单 #41"], "tone": "teal" },
+        { "lane": 1, "x": 34, "label": ["Commit 41", "提交 LSN 41"], "tone": "teal" },
+        { "lane": 0, "x": 58, "label": ["Read >=41", "携回执查单"], "tone": "gold" },
+        { "lane": 2, "x": 76, "label": ["Only 40!", "仅抄到 40!"], "tone": "rust" },
+        { "lane": 2, "x": 92, "label": ["Apply 41", "稍后追平"], "tone": "slate" }
+      ],
+      "arrows": [
+        { "fromLane": 0, "fromX": 20, "toLane": 1, "toX": 28, "tone": "teal" },
+        { "fromLane": 1, "fromX": 42, "toLane": 2, "toX": 86, "label": ["Async lag", "异步延迟"], "tone": "gold" },
+        { "fromLane": 0, "fromX": 63, "toLane": 2, "toX": 71, "tone": "rust" }
+      ],
+      "note": ["Route reads to a replica with LSN >= client receipt (or wait / read leader) for Read-Your-Writes", "用客户端回执 LSN 路由到已追平副本（或等待/读主），保证读己之写"]
+    },
+    "cp6_semisync": {
+      "kind": "topology",
+      "caption": ["Semi-Synchronous Replication & Split-Brain Prevention", "半同步复制拓扑与故障切换脑裂防护"],
+      "hub": ["Leader Node", "主节点 Leader"],
+      "hubSub": ["Logical Row Log", "逻辑行日志 (跨版本)"],
+      "nodes": [
+        { "label": ["Follower 1 (Sync)", "从节点 1（同步）"], "sub": ["Blocks commit until ACK", "确认落盘才返回成功"], "edge": ["Sync ACK", "同步确认"], "tone": "teal" },
+        { "label": ["Follower 2 (Async)", "从节点 2（异步）"], "sub": ["Never blocks writes", "慢也不拖死写入"], "edge": ["Async stream", "异步流"], "tone": "gold" },
+        { "label": ["Old Leader Guard", "旧主脑裂防护"], "sub": ["Fence / STONITH", "隔离旧主防双写"], "edge": ["Fencing!", "代际围栏"], "tone": "rust" }
+      ],
+      "note": ["Semi-sync keeps 2 up-to-date copies without halting all writes if one follower dies", "半同步保证始终有两份最新副本，且不会因单从节点宕机导致全站不可写"]
+    },
+    "cp6_monotonic": {
+      "kind": "timeline",
+      "caption": ["Monotonic Reads & Consistent Prefix Reads", "单调读（不时光倒流）与一致前缀读（不倒果为因）"],
+      "lanes": [
+        ["Reader", "读者会话"],
+        ["Fast Follower", "快副本 B"],
+        ["Slow Follower", "慢副本 A"]
+      ],
+      "events": [
+        { "lane": 0, "x": 18, "label": ["Read 1", "第 1 次读"], "tone": "teal" },
+        { "lane": 1, "x": 38, "label": ["Sees Msg", "看到新评论"], "tone": "teal" },
+        { "lane": 0, "x": 62, "label": ["Read 2", "第 2 次读"], "tone": "rust" },
+        { "lane": 2, "x": 84, "label": ["Empty!", "评论消失!"], "tone": "rust" }
+      ],
+      "arrows": [
+        { "fromLane": 0, "fromX": 24, "toLane": 1, "toX": 32, "tone": "teal" },
+        { "fromLane": 0, "fromX": 68, "toLane": 2, "toX": 78, "tone": "rust" }
+      ],
+      "note": ["Pin user reads to one replica for Monotonic Reads; keep causal writes in same shard for Prefix", "固定用户读同一副本防时光倒流；因果相关写入归同一分片保一致前缀"]
+    },
+    "cp6_lww_loss": {
+      "kind": "topology",
+      "caption": ["Multi-Leader Replication: Concurrent Writes & Conflict Resolution", "多主复制：并发写入冲突与自动合并（CRDT）"],
+      "hub": ["Region A Leader", "区域 A 主节点"],
+      "hubSub": ["Writes Title='B'", "写入标题='B'"],
+      "nodes": [
+        { "label": ["Region B Leader", "区域 B 主节点"], "sub": ["Concurrently writes 'C'", "同时写入标题='C'"], "edge": ["Async All-to-All", "全连接异步同步"], "tone": "gold" },
+        { "label": ["LWW Danger", "LWW 最后写覆盖"], "sub": ["Silently drops one write!", "静默丢弃并发写入！"], "edge": ["Data loss!", "丢数据风险"], "tone": "rust" },
+        { "label": ["CRDT / Merge", "CRDT 自动合并"], "sub": ["Convergent & lossless", "无损收敛同一状态"], "edge": ["Safe merge", "无冲突收敛"], "tone": "teal" }
+      ],
+      "note": ["All-to-all topology avoids single-node relay outages; CRDTs or app merges beat silent LWW loss", "全连接拓扑防单点阻断复制；用 CRDT 或业务合并替代会丢数据的 LWW"]
+    },
+    "cp6_quorum_math": {
+      "kind": "topology",
+      "caption": ["Leaderless Quorum Overlap (w + r > n) & Version Vectors", "无主复制法定人数重叠（w + r > n）与版本向量"],
+      "hub": ["Client (n=3)", "客户端 (n=3 副本)"],
+      "hubSub": ["w=2, r=2 -> Overlap!", "w=2, r=2 必有交集"],
+      "nodes": [
+        { "label": ["Replica 1", "副本 1"], "sub": ["v7 (Write + Read)", "v7（写且读：重叠！）"], "edge": ["W + R", "写+读重叠"], "tone": "teal" },
+        { "label": ["Replica 2", "副本 2"], "sub": ["v7 (Write ACK)", "v7（写入成功）"], "edge": ["Write #2", "写入 #2"], "tone": "teal" },
+        { "label": ["Replica 3 (Stale)", "副本 3（滞后）"], "sub": ["v6 -> Read Repair!", "v6 -> 触发读修复！"], "edge": ["Read #2", "读修复升级"], "tone": "gold" }
+      ],
+      "note": ["Strict w+r>n overlaps fresh data; sloppy quorums & concurrent writes still need version vectors", "严格 w+r>n 保证交集；宽松法定人数与并发冲突仍需版本向量+反熵修复"]
+    },
+    "cp7_range_hotspot": {
+      "kind": "compare",
+      "caption": ["Timestamp Key-Range Hotspot vs. Compound / Salted Key", "时间戳范围分片热点 vs. 复合键/加盐打散"],
+      "leftTitle": ["Key = Timestamp", "键 = 纯时间戳"],
+      "leftA": ["All Today Writes", "当日全部写入"],
+      "leftB": ["1 Hot Shard!", "全挤进单个分片!"],
+      "leftBadge": ["N-1 shards sit idle!", "其余分片闲置 · 单点打满"],
+      "leftTone": "rust",
+      "rightTitle": ["(Tenant, Time) / Salt", "复合键(租户,时间)或加盐"],
+      "rightA": ["Spread Writes", "写入分散到多分片"],
+      "rightB": ["Keep Range Scan", "仍支持单租户范围扫"],
+      "rightBadge": ["Balanced load + fast ranges", "消除热点 + 保留范围查询"],
+      "rightTone": "teal"
+    },
+    "cp7_mod_n": {
+      "kind": "compare",
+      "caption": ["Why hash(key) mod N Breaks Rebalancing vs. Fixed Shards", "为何 hash(k) mod N 扩容雪崩 vs. 固定虚拟分片"],
+      "leftTitle": ["hash(k) mod N", "直接对节点数取模"],
+      "leftA": ["N -> N+1 Nodes", "节点数加 1"],
+      "leftB": ["~90% Keys Move!", "几乎全部键迁移!"],
+      "leftBadge": ["Network & disk overload!", "灾难级全量数据搬家"],
+      "leftTone": "rust",
+      "rightTitle": ["Fixed Shards / Dynamic", "固定多虚拟分片迁移"],
+      "rightA": ["1000 Shards", "预设千级小分片"],
+      "rightB": ["Move Few Whole", "只搬少量完整分片"],
+      "rightBadge": ["Minimal moves + human gate", "最小迁移 + 人工审批护航"],
+      "rightTone": "teal"
+    },
+    "cp7_routing_tiers": {
+      "kind": "topology",
+      "caption": ["Request Routing Tiers & Metadata Coordination Watch", "分片请求路由层与元数据协调服务监听"],
+      "hub": ["ZooKeeper / etcd", "元数据协调服务"],
+      "hubSub": ["Shard -> Node Map", "权威分片归属表"],
+      "nodes": [
+        { "label": ["Routing Tier", "独立路由层"], "sub": ["Watches map updates", "订阅变更精准转发"], "edge": ["Watch push", "变更推送"], "tone": "teal" },
+        { "label": ["Shard-Aware Client", "感知分片客户端"], "sub": ["Direct to right node", "直连目标分片节点"], "edge": ["Cache map", "缓存路由表"], "tone": "gold" },
+        { "label": ["Node Gossip", "节点间 Gossip"], "sub": ["Decentralized, slower", "去中心化但收敛慢"], "edge": ["Peer sync", "对等传播"], "tone": "slate" }
+      ],
+      "note": ["Coordinate shard ownership in ZooKeeper/etcd so routers & clients never route to stale owners", "用协调服务维护权威分片映射，路由层订阅变更避免请求发往旧主节点"]
+    },
+    "cp7_local_scatter": {
+      "kind": "compare",
+      "caption": ["Local Secondary Index (Scatter/Gather) vs. Global Async Index", "本地二级索引（广播汇聚）vs. 全局异步索引"],
+      "leftTitle": ["Local Index (By Doc)", "本地索引（按文档分片）"],
+      "leftA": ["Fast Local Write", "写入只改本分片"],
+      "leftB": ["Scatter All Shards", "读须广播全部分片"],
+      "leftBadge": ["Tail latency amplified!", "读触发全分片扇出放大"],
+      "leftTone": "gold",
+      "rightTitle": ["Global Index (By Term)", "全局索引（按词项分片）"],
+      "rightA": ["Read 1 Shard!", "读只查单个索引分片"],
+      "rightB": ["Async Cross-Shard", "写入异步更新多片"],
+      "rightBadge": ["Fast reads · Eventual sync", "极速读 · 索引异步最终一致"],
+      "rightTone": "teal"
+    },
+    "cp8_acid_atomicity": {
+      "kind": "timeline",
+      "caption": ["MVCC Snapshot Isolation Prevents Non-Repeatable Read Skew", "MVCC 快照隔离：阻止长查询/备份读到跨时间切片"],
+      "lanes": [
+        ["Backup Tx (T1)", "备份事务 (T1)"],
+        ["Account A/B", "账户 A / B"],
+        ["Transfer Tx (T2)", "转账事务 (T2)"]
+      ],
+      "events": [
+        { "lane": 0, "x": 15, "label": ["Read A=500", "读 A=500"], "tone": "teal" },
+        { "lane": 2, "x": 42, "label": ["A-100,B+100", "转 100 提交"], "tone": "gold" },
+        { "lane": 1, "x": 64, "label": ["MVCC keeps v1", "保留旧版本"], "tone": "teal" },
+        { "lane": 0, "x": 85, "label": ["Read B=500!", "仍读 B=500!"], "tone": "teal" }
+      ],
+      "arrows": [
+        { "fromLane": 2, "fromX": 48, "toLane": 1, "toX": 58, "tone": "gold" },
+        { "fromLane": 1, "fromX": 71, "toLane": 0, "toX": 79, "tone": "teal" }
+      ],
+      "note": ["Readers never block writers, writers never block readers; T1 sees a consistent point-in-time", "读写互不阻塞：MVCC 多版本保证 T1 看到一致快照，彻底消除读倾斜"]
+    },
+    "cp8_lost_update_rc": {
+      "kind": "timeline",
+      "caption": ["Lost Update Race vs. Atomic Update / SELECT FOR UPDATE", "更新丢失竞态 vs. 原子更新 / 行锁防护"],
+      "lanes": [
+        ["Worker 1", "并发请求 1"],
+        ["Counter Row", "库存/计数行"],
+        ["Worker 2", "并发请求 2"]
+      ],
+      "events": [
+        { "lane": 0, "x": 16, "label": ["Read 42", "读得 42"], "tone": "gold" },
+        { "lane": 2, "x": 28, "label": ["Read 42", "也读得 42"], "tone": "gold" },
+        { "lane": 0, "x": 58, "label": ["Write 43", "写回 43"], "tone": "teal" },
+        { "lane": 2, "x": 78, "label": ["Write 43!", "覆盖写 43!"], "tone": "rust" },
+        { "lane": 1, "x": 92, "label": ["Lost +1!", "丢失一次+1"], "tone": "rust" }
+      ],
+      "arrows": [
+        { "fromLane": 0, "fromX": 62, "toLane": 1, "toX": 85, "tone": "teal" },
+        { "fromLane": 2, "fromX": 82, "toLane": 1, "toX": 88, "tone": "rust" }
+      ],
+      "note": ["Fix with atomic SET x=x+1, SELECT ... FOR UPDATE, CAS WHERE val=42, or Snapshot auto-detect", "用原子递增、FOR UPDATE 显式锁、CAS 条件更新或快照冲突检测根治更新丢失"]
+    },
+    "cp8_write_skew_si": {
+      "kind": "timeline",
+      "caption": ["Write Skew Under Snapshot Isolation (Two Rows, Shared Rule)", "快照隔离下的写倾斜：各改不同行却打破跨行约束"],
+      "lanes": [
+        ["Doctor Alice", "医生 Alice"],
+        ["On-Call Rule", "值班约束 (>=1)"],
+        ["Doctor Bob", "医生 Bob"]
+      ],
+      "events": [
+        { "lane": 0, "x": 16, "label": ["Count=2", "查值班=2人"], "tone": "gold" },
+        { "lane": 2, "x": 26, "label": ["Count=2", "也查=2人"], "tone": "gold" },
+        { "lane": 0, "x": 58, "label": ["Alice=off", "改 Alice 行"], "tone": "rust" },
+        { "lane": 2, "x": 72, "label": ["Bob=off", "改 Bob 行"], "tone": "rust" },
+        { "lane": 1, "x": 92, "label": ["0 on call!", "无人值班!"], "tone": "rust" }
+      ],
+      "arrows": [
+        { "fromLane": 0, "fromX": 64, "toLane": 1, "toX": 84, "tone": "rust" },
+        { "fromLane": 2, "fromX": 78, "toLane": 1, "toX": 86, "tone": "rust" }
+      ],
+      "note": ["Different rows modified -> SI misses conflict! Guard with FOR UPDATE, materialized lock row, or SSI", "双方改了不同行，快照隔离不报错！须用 FOR UPDATE、物化冲突行或可串行化"]
+    },
+    "cp8_2pl_blocking": {
+      "kind": "compare",
+      "caption": ["Pessimistic 2PL (Blocking Locks) vs. Optimistic SSI", "悲观两阶段锁（2PL 阻塞）vs. 乐观可串行化快照（SSI）"],
+      "leftTitle": ["2PL (Pessimistic)", "两阶段锁 2PL（悲观）"],
+      "leftA": ["Readers Block", "读写互相加锁阻塞"],
+      "leftB": ["Deadlocks", "易死锁与长尾抖动"],
+      "leftBadge": ["Strict · Unstable tail latency", "严格但高并发尾延迟差"],
+      "leftTone": "gold",
+      "rightTitle": ["SSI (Optimistic)", "可串行化快照 SSI（乐观）"],
+      "rightA": ["Never Blocks", "基于 MVCC 不阻塞"],
+      "rightB": ["Abort on Skew", "提交前检测冲突重试"],
+      "rightBadge": ["Best for short mixed txns", "短事务高吞吐 · 真可串行化"],
+      "rightTone": "teal"
+    },
+    "cp8_2pc_indoubt": {
+      "kind": "compare",
+      "caption": ["Two-Phase Commit (In-Doubt Locks) vs. Transactional Outbox", "两阶段提交（协调者宕机悬而未决）vs. 事务发件箱"],
+      "leftTitle": ["2PC / XA Coordinator", "两阶段提交（2PC / XA）"],
+      "leftA": ["Vote YES -> Lock", "参与者持锁待命"],
+      "leftB": ["Coord Crashes!", "协调者宕机卡死!"],
+      "leftBadge": ["In-doubt locks block tables!", "锁死直至协调者恢复"],
+      "leftTone": "rust",
+      "rightTitle": ["Outbox + Idempotency", "本地事务发件箱 + 幂等"],
+      "rightA": ["Local DB Commit", "业务与消息同库提交"],
+      "rightB": ["Async Dedup Key", "异步投递+幂等去重"],
+      "rightBadge": ["Non-blocking & fault-resilient", "不跨库持锁 · 容错可靠"],
+      "rightTone": "teal"
+    },
+    "cp9_tcp_ack": {
+      "kind": "timeline",
+      "caption": ["Asynchronous Network: Why a Timeout Is Ambiguous", "异步网络的残酷现实：超时无法区分究竟哪一步失联"],
+      "lanes": [
+        ["Client", "客户端"],
+        ["Network", "异步网络"],
+        ["Server", "服务端"]
+      ],
+      "events": [
+        { "lane": 0, "x": 14, "label": ["Send Req", "发送请求"], "tone": "teal" },
+        { "lane": 1, "x": 38, "label": ["Queue/Drop?", "拥塞或丢包?"], "tone": "gold" },
+        { "lane": 2, "x": 62, "label": ["Executed?", "可能已执行!"], "tone": "gold" },
+        { "lane": 0, "x": 86, "label": ["Timeout!", "超时无回应"], "tone": "rust" }
+      ],
+      "arrows": [
+        { "fromLane": 0, "fromX": 20, "toLane": 1, "toX": 31, "tone": "teal" },
+        { "fromLane": 1, "fromX": 46, "toLane": 2, "toX": 55, "tone": "gold" },
+        { "fromLane": 2, "fromX": 66, "toLane": 0, "toX": 80, "label": ["Reply lost?", "回包丢失?"], "tone": "rust" }
+      ],
+      "note": ["TCP ACK only means kernel received bytes, not app committed; use app-level idempotent ACKs & Phi Accrual", "TCP ACK 仅表示内核收包而非业务落盘；需应用层幂等确认 + 自适应超时"]
+    },
+    "cp9_monotonic_vs_tod": {
+      "kind": "compare",
+      "caption": ["Time-of-Day Clock (NTP Jumps) vs. Monotonic Clock", "墙上时钟（NTP 可回拨）vs. 单调时钟（只增不减）"],
+      "leftTitle": ["Time-of-Day (Wall)", "墙上时钟（NTP 同步）"],
+      "leftA": ["Skew & Jump Back", "漂移甚至向后跳变"],
+      "leftB": ["LWW Drops Data!", "按时间戳 LWW 丢写"],
+      "leftBadge": ["Never measure durations!", "不可用于超时或事件定序"],
+      "leftTone": "rust",
+      "rightTitle": ["Monotonic / TrueTime", "单调时钟 / 误差区间"],
+      "rightA": ["Strictly Forward", "本机严格单调递增"],
+      "rightB": ["[earliest, latest]", "显式暴露误差区间"],
+      "rightBadge": ["Safe timeouts + pause guard", "精准测耗时 + 警惕 GC 停顿"],
+      "rightTone": "teal"
+    },
+    "cp9_fencing_token": {
+      "kind": "timeline",
+      "caption": ["Figure 9-5: Monotonic Fencing Token Blocks Zombie Write After GC Pause", "图 9-5：单调递增围栏令牌（34 > 33）拦下 GC 停顿后的僵尸写"],
+      "lanes": [
+        ["Client 1 (Old)", "旧客户端 1"],
+        ["Storage", "存储服务"],
+        ["Client 2 (New)", "新客户端 2"]
+      ],
+      "events": [
+        { "lane": 0, "x": 14, "label": ["Token 33", "持令牌 33"], "tone": "gold" },
+        { "lane": 0, "x": 38, "label": ["GC Pause!", "长停顿卡死"], "tone": "rust" },
+        { "lane": 2, "x": 54, "label": ["Token 34", "获新令牌 34"], "tone": "teal" },
+        { "lane": 1, "x": 70, "label": ["Accept 34", "记录最高 34"], "tone": "teal" },
+        { "lane": 1, "x": 91, "label": ["Reject 33!", "拒绝 33!"], "tone": "rust" }
+      ],
+      "arrows": [
+        { "fromLane": 2, "fromX": 60, "toLane": 1, "toX": 65, "tone": "teal" },
+        { "fromLane": 0, "fromX": 46, "toLane": 1, "toX": 84, "label": ["Late write 33", "僵尸迟到写 33"], "tone": "rust" }
+      ],
+      "note": ["Never trust a client to know its own lease is valid; the storage server must verify token monotonicity", "不能指望客户端自知租约过期，必须由存储服务端校验围栏令牌递增"]
+    },
+    "cp9_safety_liveness": {
+      "kind": "compare",
+      "caption": ["Safety vs. Liveness & Crash-Recovery vs. Byzantine", "安全性 vs. 活性 · 崩溃恢复 vs. 拜占庭故障模型"],
+      "leftTitle": ["Safety (Must Hold)", "安全性（绝不可违背）"],
+      "leftA": ["No Bad State", "绝不发生错误状态"],
+      "leftB": ["Holds in Partitions", "网络分区时仍成立"],
+      "leftBadge": ["e.g. Unique leader, no corruption", "如：绝不双主、绝不损坏数据"],
+      "leftTone": "teal",
+      "rightTitle": ["Liveness (Eventually)", "活性（最终会完成）"],
+      "rightA": ["Makes Progress", "最终能响应与推进"],
+      "rightB": ["Needs Partial Sync", "需网络恢复+部分同步"],
+      "rightBadge": ["Datacenter uses crash-recovery", "机房多用崩溃模型而非 BFT"],
+      "rightTone": "gold"
+    },
+    "cp9_model_vs_dst": {
+      "kind": "compare",
+      "caption": ["Formal Verification (TLA+) vs. Deterministic Simulation Testing", "形式化验证（TLA+）vs. 确定性仿真测试（DST）"],
+      "leftTitle": ["Formal Spec (TLA+)", "形式化模型（TLA+）"],
+      "leftA": ["Exhaustive States", "穷举协议状态空间"],
+      "leftB": ["Finds Design Bugs", "抓协议设计级漏洞"],
+      "leftBadge": ["Does not test real code", "不直接运行生产代码"],
+      "leftTone": "gold",
+      "rightTitle": ["Deterministic Sim (DST)", "确定性仿真（DST）"],
+      "rightA": ["Mock Net & Clock", "接管网络/时钟/随机种子"],
+      "rightB": ["100% Replayable", "同一 Seed 必复现真代码 Bug"],
+      "rightBadge": ["Tests real code at high speed", "高速压测真实代码并稳定复现"],
+      "rightTone": "teal"
+    },
+    "cp10_lin_vs_ser": {
+      "kind": "timeline",
+      "caption": ["Linearizability: Once One Client Reads New Value, All Subsequent Reads Must Too", "线性一致性（最新鲜保证）：一旦有人读到新值，后续所有读都必须看到新值"],
+      "lanes": [
+        ["Writer", "写入者"],
+        ["Reader A", "读者 A"],
+        ["Reader B", "读者 B"]
+      ],
+      "events": [
+        { "lane": 0, "x": 20, "label": ["write(x=1)", "写入 x=1"], "tone": "teal" },
+        { "lane": 1, "x": 50, "label": ["read()->1", "读到 x=1"], "tone": "teal" },
+        { "lane": 2, "x": 80, "label": ["read()->1!", "必读到 1!"], "tone": "teal" }
+      ],
+      "arrows": [
+        { "fromLane": 0, "fromX": 29, "toLane": 1, "toX": 42, "label": ["Flip point", "生效瞬间"], "tone": "gold" },
+        { "fromLane": 1, "fromX": 58, "toLane": 2, "toX": 72, "label": ["No stale 0!", "绝不可回退 0"], "tone": "teal" }
+      ],
+      "note": ["Linearizability = single-object recency; Serializability = multi-object txn isolation (distinct!)", "线性一致管单对象最新值（CAP 权衡），可串行化管多对象事务隔离，二者不同！"]
+    },
+    "cp10_lamport_vs_vector": {
+      "kind": "compare",
+      "caption": ["Lamport Timestamps (Total Order) vs. Consensus", "兰伯特逻辑时钟（因果全序）vs. 实时共识约束"],
+      "leftTitle": ["Lamport Clock", "兰伯特时钟 (cnt, node)"],
+      "leftA": ["Carry Max+1", "随消息传递取大+1"],
+      "leftB": ["Consistent Causal", "捕获因果先后关系"],
+      "leftBadge": ["Knows order only AFTER collecting all", "仅事后定序，无法实时防重名"],
+      "leftTone": "gold",
+      "rightTitle": ["Linearizable / Consensus", "共识 / 线性化唯一性"],
+      "rightA": ["Decide Right Now", "写入当下即判决"],
+      "rightB": ["Unique Username", "实时阻止并发重名"],
+      "rightBadge": ["Requires majority coordination", "需多数派共识（非单纯发号器）"],
+      "rightTone": "teal"
+    },
+    "cp10_flp_practice": {
+      "kind": "topology",
+      "caption": ["The Many Faces of Consensus (All Equivalent in Power)", "共识的多种等价形态（单主选举 / 全序广播 / 线性化 CAS）"],
+      "hub": ["Consensus Core", "共识核心问题"],
+      "hubSub": ["Strict Majority > N/2", "严格多数派决策"],
+      "nodes": [
+        { "label": ["Total Order Broadcast", "全序广播日志"], "sub": ["Same order on all nodes", "所有节点按同序交付"], "edge": ["Equivalent", "完全等价"], "tone": "teal" },
+        { "label": ["Linearizable CAS", "线性化原子比较交换"], "sub": ["Single-value decide", "单值原子决策"], "edge": ["Equivalent", "完全等价"], "tone": "teal" },
+        { "label": ["FLP Impossibility", "FLP 不可能定理"], "sub": ["Solved via timeouts!", "工程靠超时+随机打破"], "edge": ["Partial sync", "部分同步绕过"], "tone": "gold" }
+      ],
+      "note": ["Fetch-and-add alone (consensus #2) is weaker than CAS; FLP assumes pure async without timeouts", "仅凭 Fetch-and-Add 不足以解决任意多节点共识；工程借超时与随机退避打破 FLP"]
+    },
+    "cp10_consensus_vs_2pc": {
+      "kind": "topology",
+      "caption": ["Raft / Paxos Majority Quorum Tolerates Minority Failures", "Raft / Paxos 多数派共识：容忍少数派故障不卡死"],
+      "hub": ["Leader (Term 5)", "任期 5 主节点"],
+      "hubSub": ["Pre-Vote avoids disruption", "Pre-Vote 防分区扰乱"],
+      "nodes": [
+        { "label": ["Follower A (Up)", "从节点 A（在线）"], "sub": ["Up-to-date log -> ACK", "日志完整 -> 确认"], "edge": ["Quorum 2/3", "达多数派 2/3"], "tone": "teal" },
+        { "label": ["Follower B (Down)", "从节点 B（宕机）"], "sub": ["Cluster still commits!", "集群仍正常提交！"], "edge": ["Tolerated", "容忍宕机"], "tone": "slate" },
+        { "label": ["Unclean Election", "严禁不洁选举"], "sub": ["Stale node loses data!", "落后节点当选会丢数据"], "edge": ["Blocked!", "日志对比拦截"], "tone": "rust" }
+      ],
+      "note": ["Unlike 2PC (all nodes must agree), Raft/Paxos commits with any strict majority (> N/2)", "与 2PC 需全员在线不同，Raft/Paxos 仅需严格多数派，且绝不选出日志落后的节点"]
+    },
+    "cp10_zk_workload": {
+      "kind": "layers",
+      "caption": ["ZooKeeper / etcd: Small Metadata Control Plane, Not Bulk Data", "ZooKeeper / etcd：小体积控制面协调，而非业务大库"],
+      "tiers": [
+        { "title": ["Ephemeral Leases & Locks", "临时会话租约与选主"], "sub": ["Auto-expire on crash", "断连自动释放"], "tone": "teal" },
+        { "title": ["zxid / Fencing Tokens", "单调递增版本号/令牌"], "sub": ["Monotonic ordering", "全局严格递增"], "tone": "gold" },
+        { "title": ["Watches & Config Map", "变更监听与分片目录"], "sub": ["Low-write, high-read", "少量元数据高频读"], "tone": "slate" }
+      ],
+      "sideTitle": ["Best Practices", "工程使用边界"],
+      "sideItems": [
+        ["Keep data tiny (KB-MB)", "仅存小体积元数据"],
+        ["Never store app rows", "绝不存高吞吐业务行"],
+        ["Reads can serve stale*", "服务发现常允许略旧读"]
+      ]
+    },
+    "cp11_sort_vs_hash": {
+      "kind": "compare",
+      "caption": ["Unix Pipe / External Mergesort & Object Storage vs. HDFS", "Unix 管道外部归并排序 · 云对象存储 vs. HDFS"],
+      "leftTitle": ["External Mergesort", "磁盘外部归并排序"],
+      "leftA": ["Sort RAM Chunks", "内存分段排序刷盘"],
+      "leftB": ["Sequential Merge", "顺序流式多路归并"],
+      "leftBadge": ["Handles > RAM · Sequential I/O", "超内存稳健 · 顺序 I/O 快"],
+      "leftTone": "teal",
+      "rightTitle": ["Cloud Object Store", "云对象存储底座"],
+      "rightA": ["Decoupled Compute", "存算解耦弹性伸缩"],
+      "rightB": ["Immutable Files", "不可变 Parquet 文件"],
+      "rightBadge": ["Replaced local HDFS in cloud", "云上已普遍取代本地 HDFS"],
+      "rightTone": "gold"
+    },
+    "cp11_gang_vs_heuristic": {
+      "kind": "pipeline",
+      "caption": ["Workflow DAG Orchestration & Spot VM Preemption Recovery", "工作流 DAG 编排与竞价实例（Spot VM）抢占恢复"],
+      "stages": [
+        { "title": ["DAG Scheduler", "DAG 编排器"], "sub": ["Track dependencies", "管理任务依赖"], "tone": "slate" },
+        { "title": ["Task Queue", "细粒度任务切分"], "sub": ["Small idempotent units", "小粒度幂等任务"], "tone": "gold" },
+        { "title": ["Spot VM Preempt", "Spot 实例被回收"], "sub": ["Checkpointed state", "仅丢单步中间态"], "tone": "rust" },
+        { "title": ["Re-Run Task", "自动重试续算"], "sub": ["Cheap & resilient", "低成本稳定收敛"], "tone": "teal" }
+      ],
+      "note": ["Heuristic bin-packing suits elastic data jobs; gang scheduling is for tightly coupled MPI/ML", "弹性批处理用启发式调度 + 小任务重试抗 Spot 回收；紧耦合训练才需整体（Gang）调度"]
+    },
+    "cp11_shuffle_secondary_sort": {
+      "kind": "pipeline",
+      "caption": ["Dataflow Engine Pipeline: Partition, Shuffle & Deterministic Sort", "现代数据流引擎（Spark/Flink）：分区、Shuffle 与确定性排序"],
+      "stages": [
+        { "title": ["Map / Filter", "映射与过滤"], "sub": ["Parallel per split", "按分片并行处理"], "tone": "slate" },
+        { "title": ["Hash Shuffle", "按键 Shuffle 重分布"], "sub": ["Same key -> same task", "同键汇聚同一节点"], "tone": "gold" },
+        { "title": ["Secondary Sort", "二次排序"], "sub": ["Order within key", "键内按时间有序"], "tone": "teal" },
+        { "title": ["SQL / DataFrame", "优化器自动选路"], "sub": ["Broadcast vs Shuffle", "自动选广播或洗牌"], "tone": "teal" }
+      ],
+      "note": ["Broadcast hash join skips shuffling the large fact table when the dimension table fits in RAM", "维表够小时优先广播哈希连接，避免大表全网 Shuffle；分布式 DataFrame 惰性优化"]
+    },
+    "cp11_direct_db_write": {
+      "kind": "compare",
+      "caption": ["Direct Live-DB Writes (Danger) vs. Atomic Derived File Swap", "批处理直写在线库（危险）vs. 构建完整文件原子切换"],
+      "leftTitle": ["Direct DB Writes", "逐条直写线上 OLTP 库"],
+      "leftA": ["10M Network Calls", "千万级远程写请求"],
+      "leftB": ["Partial Failure!", "中途崩溃留半成品!"],
+      "leftBadge": ["Overloads OLTP · Hard rollback", "打垮在线库 · 难回滚"],
+      "leftTone": "rust",
+      "rightTitle": ["Build & Atomic Swap", "离线生成整库原子切换"],
+      "rightA": ["Build Read-Only DB", "批作业生成完整文件"],
+      "rightB": ["Atomic Pointer Flip", "一键原子切流/回滚"],
+      "rightBadge": ["Zero OLTP load · Clean rollback", "零在线冲击 · 秒级安全回滚"],
+      "rightTone": "teal"
+    },
+    "cp12_log_vs_amqp": {
+      "kind": "compare",
+      "caption": ["AMQP/JMS Queue (Delete on ACK) vs. Log-Based Broker (Kafka)", "传统消息队列（消费即删）vs. 日志型代理（Kafka 可重放）"],
+      "leftTitle": ["Traditional Broker", "传统队列（AMQP）"],
+      "leftA": ["Transient Msg", "确认即删除消息"],
+      "leftB": ["Per-Msg Ack", "乱序重试+死信队列"],
+      "leftBadge": ["Great for async work queues", "适合无序独立任务分发"],
+      "leftTone": "gold",
+      "rightTitle": ["Log-Based (Kafka)", "日志型代理（Kafka）"],
+      "rightA": ["Append-Only Log", "分区持久化顺序日志"],
+      "rightB": ["Consumer Offset", "消费者自带偏移量"],
+      "rightBadge": ["Fan-out & replay anytime!", "多组独立消费 + 随时重放"],
+      "rightTone": "teal"
+    },
+    "cp12_dual_write_outbox": {
+      "kind": "compare",
+      "caption": ["Race-Prone Dual Writes vs. Single Source of Truth (CDC / Outbox)", "并发乱序双写 vs. 单一事实源（CDC / 发件箱）"],
+      "leftTitle": ["App Dual Writes", "应用层同时写 DB+缓存"],
+      "leftA": ["Req1 & Req2 Race", "并发到达顺序颠倒"],
+      "leftB": ["Permanent Drift!", "两库永久不一致!"],
+      "leftBadge": ["No shared order · Partial crash", "缺乏统一顺序 · 局部崩溃漂移"],
+      "leftTone": "rust",
+      "rightTitle": ["CDC / Outbox Log", "CDC / 事务发件箱单源"],
+      "rightA": ["1 Leader Order", "单主日志确定全局序"],
+      "rightB": ["Log Compaction", "日志压缩保最新快照"],
+      "rightBadge": ["Derived stores stay in sync", "所有衍生系统严格保序同步"],
+      "rightTone": "teal"
+    },
+    "cp12_event_vs_proc_time": {
+      "kind": "timeline",
+      "caption": ["Figure 12-8: Event Time vs. Processing Time & Watermark Stragglers", "图 12-8：事件时间 vs. 处理时间与水位线（处理迟到数据）"],
+      "lanes": [
+        ["Event Time", "事件发生时间"],
+        ["Network Delay", "离线/网络延迟"],
+        ["Proc Time", "服务器处理时间"]
+      ],
+      "events": [
+        { "lane": 0, "x": 16, "label": ["10:00 Click", "10:00 点击"], "tone": "teal" },
+        { "lane": 1, "x": 46, "label": ["Offline 8m", "弱网延迟 8m"], "tone": "gold" },
+        { "lane": 2, "x": 74, "label": ["Arrives 10:08", "10:08 到达"], "tone": "rust" },
+        { "lane": 2, "x": 91, "label": ["Retract/Fix", "修正 10:00 窗"], "tone": "teal" }
+      ],
+      "arrows": [
+        { "fromLane": 0, "fromX": 24, "toLane": 1, "toX": 38, "tone": "teal" },
+        { "fromLane": 1, "fromX": 54, "toLane": 2, "toX": 66, "tone": "gold" }
+      ],
+      "note": ["Bucket windows by Event Time (not Processing Time) so offline/replayed events land in true buckets", "按事件时间（而非处理时间）划分窗口，并配合水位线与迟到修正，避免统计失真"]
+    },
+    "cp12_stream_table_join": {
+      "kind": "pipeline",
+      "caption": ["Stream-Table Join with Local CDC Table & Time-Versioned Dimensions", "流表连接：本地 CDC 状态表 + 缓慢变化维（SCD）时间版本"],
+      "stages": [
+        { "title": ["Order Stream", "订单事件流"], "sub": ["Event @ 2025-03", "带事件时间戳"], "tone": "slate" },
+        { "title": ["Local CDC State", "本地同步状态表"], "sub": ["No slow remote RPC", "免远程 RPC 阻塞"], "tone": "gold" },
+        { "title": ["Versioned Rate", "按时间版本查维表"], "sub": ["Tax rate @ 2025-03", "匹配当时税率版本"], "tone": "teal" },
+        { "title": ["Det. Enriched", "确定性丰富结果"], "sub": ["Safe to replay!", "历史重放结果一致"], "tone": "teal" }
+      ],
+      "note": ["Join against a local CDC-maintained table; use SCD versioned rows so replays stay deterministic", "用本地 CDC 状态表替代远程 RPC，并按事件时间查历史维度版本保证重放确定性"]
+    },
+    "cp12_checkpoint_side_effect": {
+      "kind": "pipeline",
+      "caption": ["Chandy-Lamport Checkpoint Barriers & Idempotent Sinks", "流处理分布式检查点屏障（Barrier）与幂等输出"],
+      "stages": [
+        { "title": ["Barrier #42", "注入检查点屏障"], "sub": ["Flows in stream", "随数据流向下游走"], "tone": "gold" },
+        { "title": ["State Snapshot", "异步快照本地状态"], "sub": ["Offsets + operator", "偏移量+算子状态"], "tone": "teal" },
+        { "title": ["Idempotent Sink", "幂等外部写入"], "sub": ["Unique event key", "用事件 ID 防重复"], "tone": "teal" },
+        { "title": ["Effectively-Once", "端到端精准一次"], "sub": ["No dup emails/charges", "重试不重复扣款"], "tone": "teal" }
+      ],
+      "note": ["Checkpoints recover internal operator state; external side effects still require idempotency keys", "检查点屏障保护算子内部状态，而外部副作用（发信/扣款）仍需幂等键实现等效精确一次"]
+    },
+    "cp13_kappa_vs_lambda": {
+      "kind": "compare",
+      "caption": ["Lambda (Dual Codebases) vs. Kappa (Single Log + Stream Replay)", "Lambda 双轨代码维护 vs. Kappa 统一流处理架构"],
+      "leftTitle": ["Lambda Architecture", "Lambda 双轨架构"],
+      "leftA": ["Batch Code", "离线批处理代码"],
+      "leftB": ["Speed Code", "实时流代码合并"],
+      "leftBadge": ["Logic drift · 2x maintenance", "两套逻辑易漂移 · 双倍维护"],
+      "leftTone": "rust",
+      "rightTitle": ["Kappa / Unified", "Kappa 统一流架构"],
+      "rightA": ["1 Replayable Log", "一份可重放事件日志"],
+      "rightB": ["1 Stream Engine", "一套代码新旧并行切"],
+      "rightBadge": ["Gradual migration · No drift", "单代码库 · 渐进迁移零漂移"],
+      "rightTone": "teal"
+    },
+    "cp13_unbundling_vs_federation": {
+      "kind": "layers",
+      "caption": ["Unbundling Databases via Asynchronous Event Log Dataflow", "解耦数据库：以异步事件日志串联专用索引、缓存与视图"],
+      "tiers": [
+        { "title": ["System of Record (Log)", "记录系统（单一有序日志）"], "sub": ["All writes land here", "所有写入统一入口"], "tone": "teal" },
+        { "title": ["Async Dataflow Bus", "异步数据流总线"], "sub": ["Decoupled & resilient", "故障隔离 · 不级联雪崩"], "tone": "gold" },
+        { "title": ["Search + Cache + OLAP", "搜索 / 缓存 / 报表视图"], "sub": ["Specialized derived stores", "各司其职的衍生存储"], "tone": "slate" }
+      ],
+      "sideTitle": ["vs. Sync RPC", "对比同步 RPC"],
+      "sideItems": [
+        ["No cross-service locks", "无跨服务级联阻塞"],
+        ["Evolves schemas safely", "独立新增衍生视图"],
+        ["One tool per job", "专用引擎各展所长"]
+      ]
+    },
+    "cp13_write_read_boundary": {
+      "kind": "pipeline",
+      "caption": ["Shifting the Write/Read Boundary & Capturing Reads as Events", "移动读写预处理边界：推向边缘缓存与记录读事件"],
+      "stages": [
+        { "title": ["Write Event", "写入事件"], "sub": ["Append to log", "写入有序日志"], "tone": "slate" },
+        { "title": ["Stream Derive", "流式预计算"], "sub": ["Update mat. view", "增量更新物化视图"], "tone": "gold" },
+        { "title": ["Edge / Offline", "推送边缘/离线端"], "sub": ["Instant local read", "弱网离线极速可读"], "tone": "teal" },
+        { "title": ["Read Event", "读请求也作事件"], "sub": ["Provenance & recsys", "追溯因果与推荐归因"], "tone": "teal" }
+      ],
+      "note": ["Precomputing views trades write work for ultra-fast reads; logging reads tracks causal provenance", "物化视图把工作前移换极速读取；把读也记为事件可追溯用户决策所见的上下文"]
+    },
+    "cp13_e2e_request_id": {
+      "kind": "pipeline",
+      "caption": ["End-to-End Request ID: Integrity Without Slow 2PC", "端到端请求 ID：免 2PC 实现完整性与事后补偿"],
+      "stages": [
+        { "title": ["Client UUID", "客户端生成唯一 ID"], "sub": ["Same ID on retries", "重试复用同一 ID"], "tone": "teal" },
+        { "title": ["Network / DB", "跨网络与存储传递"], "sub": ["Deduplicate at sink", "终点按 ID 严格去重"], "tone": "gold" },
+        { "title": ["Integrity First", "先保完整性"], "sub": ["No dup/lost money", "绝不丢单或双倍扣款"], "tone": "teal" },
+        { "title": ["Apologize/Fix", "时效性可异步补偿"], "sub": ["Refund if oversold", "偶发超卖靠补偿修复"], "tone": "slate" }
+      ],
+      "note": ["Integrity (no corruption) is non-negotiable; Timeliness (strict real-time) can often be relaxed", "完整性（不丢不重不坏）不可妥协，时效性常可放宽并用异步补偿替代昂贵协调"]
+    },
+    "cp13_coordination_avoidance": {
+      "kind": "pipeline",
+      "caption": ["Trust, but Verify: End-to-End Cryptographic Auditing", "信任但须验证：端到端加密审计与防篡改日志"],
+      "stages": [
+        { "title": ["User Action", "用户提交操作"], "sub": ["Signed / hashed", "带哈希或数字签名"], "tone": "slate" },
+        { "title": ["Merkle Log", "防篡改默克尔日志"], "sub": ["Append-only proof", "只增可验证证明"], "tone": "gold" },
+        { "title": ["Indep. Audit", "独立核验账本"], "sub": ["Checks integrity!", "无需盲信任何单节点"], "tone": "teal" },
+        { "title": ["Catch Bugs/Fraud", "揪出静默损坏/作弊"], "sub": ["Hardware + software", "防磁盘静默翻转与篡改"], "tone": "teal" }
+      ],
+      "note": ["Even reliable databases suffer silent bit-rot or app bugs; end-to-end audits verify real integrity", "再可靠的系统也会遇硬件静默损坏或代码 Bug，端到端独立审计才是终极防线"]
+    },
+    "cp14_proxy_bias": {
+      "kind": "cycle",
+      "caption": ["Predictive Analytics: Proxy Bias & Self-Fulfilling Feedback Loops", "预测分析陷阱：代理变量偏见与自我强化的反馈回路"],
+      "nodes": [
+        { "title": ["Biased History", "含偏见的历史数据"], "sub": ["ZIP code = proxy", "邮编等成歧视代理"], "tone": "gold" },
+        { "title": ["Opaque Score", "黑箱模型打分"], "sub": ["Denies credit/job", "拒绝贷款或录用机会"], "tone": "rust" },
+        { "title": ["Worse Outcomes", "结果恶化再回流"], "sub": ["Confirms bias loop!", "反过来“印证”旧偏见"], "tone": "rust" }
+      ],
+      "edges": [
+        ["Trains model", "训练模型"],
+        ["Limits opportunity", "剥夺机会"],
+        ["Feeds next dataset", "污染下轮数据"]
+      ],
+      "note": ["Removing protected columns alone fails due to correlated proxies; require audits & human recourse", "仅删敏感列无法消除关联代理偏见；必须辅以公平性审计与人工申诉通道"]
+    },
+    "cp14_privacy_definition": {
+      "kind": "compare",
+      "caption": ["Coerced Blanket Consent vs. Privacy as Autonomy", "霸王条款式同意 vs. 作为自主选择权的隐私设计"],
+      "leftTitle": ["Surveillance Default", "默认全量监控收集"],
+      "leftA": ["Take-It-Or-Leave", "不同意就不给用"],
+      "leftB": ["Power Asymmetry", "信息与权力极度不对等"],
+      "leftBadge": ["Not meaningful consent!", "并非真正有意义的同意"],
+      "leftTone": "rust",
+      "rightTitle": ["Privacy as Autonomy", "以自主权为核心的隐私"],
+      "rightA": ["Granular Control", "细粒度知情可控"],
+      "rightB": ["User Owns Context", "决定向谁披露什么"],
+      "rightBadge": ["Respects dignity & trust", "尊重个体边界 · 赢得长期信任"],
+      "rightTone": "teal"
+    },
+    "cp14_toxic_asset": {
+      "kind": "compare",
+      "caption": ["Data Hoarding (Toxic Asset) vs. Data Minimization", "无节制囤积数据（有毒资产）vs. 源头最小化与到期销毁"],
+      "leftTitle": ["Hoard Everything", "来者不拒永久囤积"],
+      "leftA": ["Growing Liability", "泄露风险持续滚雪球"],
+      "leftB": ["Breach / Legal Hit", "一旦泄露遭重罚与失信"],
+      "leftBadge": ["Toxic asset, not free oil!", "不是免费石油，而是有毒负债"],
+      "leftTone": "rust",
+      "rightTitle": ["Data Minimization", "数据最小化原则"],
+      "rightA": ["Collect Only Needed", "仅采业务必需字段"],
+      "rightB": ["Auto-Expire & Purge", "到期自动脱敏销毁"],
+      "rightBadge": ["Lower risk & simpler compliance", "从源头降风险 · 轻松合规"],
+      "rightTone": "teal"
+    }
+  }
+}
