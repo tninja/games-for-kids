@@ -1,0 +1,64 @@
+{
+  "medals": [
+    {
+      "id": "preface_compass",
+      "icon": "🧭",
+      "title": ["Compass of Trade-Offs", "权衡罗盘"],
+      "desc": ["Complete Preface Isle (00) to chart DDIA's core mindset.", "完成序言岛（00），确立 DDIA 的工程权衡思维。"]
+    },
+    {
+      "id": "first_harbor",
+      "icon": "⚓",
+      "title": ["First Harbor Cleared", "首港告捷"],
+      "desc": ["Certify your first DDIA chapter island on the chart.", "完成任意 1 座章节岛屿的结业认证。"]
+    },
+    {
+      "id": "part1_foundations",
+      "icon": "🏛",
+      "title": ["Navigator of Foundations", "奠基海域领航员"],
+      "desc": ["Clear all 5 Part I islands (Ch. 1–5): Foundations of Data Systems.", "通关第一部分全部 5 座岛屿（第 1–5 章：数据系统基础）。"]
+    },
+    {
+      "id": "data_isles_gov",
+      "icon": "🏝",
+      "title": ["Governor of Data Isles", "分布式群岛总督"],
+      "desc": ["Clear Replication Isle (Ch. 6) and Shard Archipelago (Ch. 7).", "通关复制岛（第 6 章）与分片群岛（第 7 章）。"]
+    },
+    {
+      "id": "storm_conqueror",
+      "icon": "⚡",
+      "title": ["Storm Strait Conqueror", "风暴海峡征服者"],
+      "desc": ["Conquer Transactions (Ch. 8), Fault Strait (Ch. 9), and Consensus Citadel (Ch. 10).", "征服事务湾（第 8 章）、故障海峡（第 9 章）与共识要塞（第 10 章）。"]
+    },
+    {
+      "id": "endless_voyager",
+      "icon": "🌊",
+      "title": ["Voyager of Derived Seas", "派生数据远航者"],
+      "desc": ["Clear all 4 Part III islands (Ch. 11–14): Batch, Stream, Dataflow & Ethics.", "通关第三部分全部 4 座岛屿（第 11–14 章：批处理、流处理、数据流与伦理）。"]
+    },
+    {
+      "id": "century_100",
+      "icon": "📜",
+      "title": ["Centurion of Checkpoints", "百题精锐舰长"],
+      "desc": ["Master at least 100 DDIA interactive comprehension checkpoints.", "累计答对并掌握至少 100 道 DDIA 互动理解检查点。"]
+    },
+    {
+      "id": "clean_captain",
+      "icon": "💎",
+      "title": ["Zero-Mistake Logbook", "零错题航海日志"],
+      "desc": ["Master 20+ checkpoints with 0 unresolved mistakes in your review notebook.", "掌握至少 20 道检查点，且错题本待复习数为 0。"]
+    },
+    {
+      "id": "scholar_200",
+      "icon": "🗺",
+      "title": ["Chartmaker of 200 Topics", "两百主题绘海师"],
+      "desc": ["Master at least 200 of the 325 DDIA 2nd Edition leaf topics.", "在全书 325 个末级主题中掌握至少 200 个。"]
+    },
+    {
+      "id": "grand_admiral",
+      "icon": "👑",
+      "title": ["Grand Admiral of Data", "数据之海大提督"],
+      "desc": ["Light up every golden trade route by clearing all 14 chapter islands!", "通关全部 14 座章节岛屿，点亮整片数据之海的黄金航线！"]
+    }
+  ]
+}

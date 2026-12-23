@@ -28,10 +28,11 @@ import { ch12MissionCheckpoints, ch12Missions } from "./ch12";
 import { ch13MissionCheckpoints, ch13Missions } from "./ch13";
 import { ch14MissionCheckpoints, ch14Missions } from "./ch14";
 import { allCheckpointAnswers, recordReviewAnswer, type World } from "./engine";
+import { registerCheckpointLessons, renderInlineLessonCardHtml } from "./lessons";
 
 export type ReviewDeckMode = "missed" | "mastered" | "unseen" | "all";
 export type ReviewDisplay = "quiz" | "list";
-export type ReviewHubTab = "cards" | "exam" | "dashboard";
+export type ReviewHubTab = "cards" | "exam" | "handbook" | "dashboard";
 
 export interface ReviewCard {
   id: string;
@@ -142,6 +143,24 @@ function buildAllReviewCards(): ReviewCard[] {
 }
 
 export const allReviewCards: readonly ReviewCard[] = buildAllReviewCards();
+
+registerCheckpointLessons([
+  ...missions.map((m) => missionCheckpoints[m]),
+  ...ch2Missions.map((m) => ch2MissionCheckpoints[m]),
+  ...ch3Missions.map((m) => ch3MissionCheckpoints[m]),
+  ...ch4Missions.map((m) => ch4MissionCheckpoints[m]),
+  ...ch5Missions.map((m) => ch5MissionCheckpoints[m]),
+  ch6Checkpoints,
+  ...ch6Missions.map((m) => ch6MissionCheckpoints[m]),
+  ...ch7Missions.map((m) => ch7MissionCheckpoints[m]),
+  ...ch8Missions.map((m) => ch8MissionCheckpoints[m]),
+  ...ch9Missions.map((m) => ch9MissionCheckpoints[m]),
+  ...ch10Missions.map((m) => ch10MissionCheckpoints[m]),
+  ...ch11Missions.map((m) => ch11MissionCheckpoints[m]),
+  ...ch12Missions.map((m) => ch12MissionCheckpoints[m]),
+  ...ch13Missions.map((m) => ch13MissionCheckpoints[m]),
+  ...ch14Missions.map((m) => ch14MissionCheckpoints[m]),
+]);
 
 let hubTab: ReviewHubTab = "cards";
 let deckMode: ReviewDeckMode = "all";
@@ -378,7 +397,11 @@ export function renderReviewHtml(world: World, zh: boolean, readButton: (ch: num
         ans
           ? `<p class="callout ${ans.ok ? "is-ok" : "is-wrong"}" aria-live="polite"><strong>${
               ans.ok ? "✓ " + esc(p(c1.correctBadge)) : "✗ " + esc(p(c1.wrongBadge))
-            }</strong> · ${esc(explain)}${statusNote ? " " + esc(statusNote) : ""}</p>`
+            }</strong> · ${esc(explain)}${statusNote ? " " + esc(statusNote) : ""}</p>${renderInlineLessonCardHtml(
+              currentId,
+              zh,
+              !ans.ok,
+            )}`
           : ""
       }
       <div class="review-nav">
@@ -401,11 +424,12 @@ export function renderReviewHtml(world: World, zh: boolean, readButton: (ch: num
 }
 
 export function renderReviewShellHtml(zh: boolean, bodyHtml: string, missedCount: number) {
-  const r = reviewData;
+  const r = reviewData as unknown as Record<string, readonly [string, string]>;
   const p = (pair: readonly string[]) => pair[zh ? 1 : 0];
   const tabsHtml = `<div class="wb-tabs hub-tabs" role="tablist">
     ${btn("revHub-cards", esc(p(r.hubCards)) + (missedCount ? ` (${missedCount})` : ""), hubTab === "cards" ? "active" : "")}
     ${btn("revHub-exam", esc(p(r.hubExam)), hubTab === "exam" ? "active" : "")}
+    ${btn("revHub-handbook", esc(p(r.hubHandbook)), hubTab === "handbook" ? "active" : "")}
     ${btn("revHub-dashboard", esc(p(r.hubDashboard)), hubTab === "dashboard" ? "active" : "")}
   </div>`;
   return `<section class="guide review-shell">

@@ -1,6 +1,7 @@
 import ch1Data from "../../docs/ddia_game/ch1.json";
 import reviewData from "../../docs/ddia_game/review.json";
 import { allCheckpointAnswers, type World } from "./engine";
+import { renderInlineLessonCardHtml } from "./lessons";
 import { allReviewCards, type ReviewCard } from "./review";
 
 export type ExamScope = "all" | "part1" | "part2" | "part3";
@@ -251,6 +252,7 @@ export function renderExamHtml(
           <p><strong>${esc(card.cp[zh ? 1 : 0])}</strong></p>
           <p class="fine">${esc(p(r.examRightAnswer))}: ${esc(rightOpt)}</p>
           <p class="fine">${esc(explain)}</p>
+          ${renderInlineLessonCardHtml(id, zh, !ok)}
           <div class="review-item-btns">${readButton(card.chapter, card.anchor)} ${btn(card.labAction, esc(p(r.openLab)), "reference")}</div>
         </div>`;
       })

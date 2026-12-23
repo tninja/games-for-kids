@@ -12,7 +12,7 @@ const result = await build({
   target: "es2020",
   bundle: true,
   minify: true,
-  charset: "ascii",
+  charset: "utf8",
   write: false,
 });
 const check = process.argv.includes("--check");
@@ -22,11 +22,8 @@ async function publish(path, bytes) {
   } else await writeFile(path, bytes);
 }
 for (const file of result.outputFiles) await publish(file.path, file.contents);
-const assets = [
-  "index.html",
-  "style.css",
-  "app.js",
-  "worker.js",
+const shellAssets = ["index.html", "style.css", "app.js", "worker.js"];
+const audioAssets = [
   "audio/sea.mp3",
   "audio/harbor.mp3",
   "audio/isles.mp3",
@@ -34,12 +31,18 @@ const assets = [
   "audio/endless.mp3",
   "audio/orient.mp3",
 ];
+const allAssets = [...shellAssets, ...audioAssets];
 const hash = createHash("sha256");
-for (const asset of assets) hash.update(await readFile(new URL(asset, output)));
+for (const asset of allAssets) hash.update(await readFile(new URL(asset, output)));
 const template = await readFile(new URL("sw.js", import.meta.url), "utf8");
 const version = hash.update(template).digest("hex").slice(0, 16);
 await publish(
   new URL("sw.js", output),
-  Buffer.from(template.replace("BUILD_ID", version).replace("ASSET_LIST", JSON.stringify(assets))),
+  Buffer.from(
+    template
+      .replace("BUILD_ID", version)
+      .replace("SHELL_LIST", JSON.stringify(shellAssets))
+      .replace("ASSET_LIST", JSON.stringify(allAssets)),
+  ),
 );
 console.log(check ? "Sea of Data assets are in sync" : "Built docs/ddia_game");

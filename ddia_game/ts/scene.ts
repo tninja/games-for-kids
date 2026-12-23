@@ -562,7 +562,31 @@ function island(g: Graphics, x: number, y: number, n: number) {
   drawPier(g, x + 24, y + 14, 5);
 }
 
-function dashedLane(g: Graphics, a: [number, number], b: [number, number], arch: number, alpha = 0.75) {
+const seaLanes: readonly [PlayableIsland, PlayableIsland, number][] = [
+  [1, 2, 22],
+  [2, 3, 24],
+  [3, 4, 16],
+  [4, 5, 20],
+  [5, 6, 28],
+  [6, 7, 22],
+  [7, 8, 20],
+  [8, 9, 18],
+  [9, 10, 18],
+  [10, 11, 18],
+  [11, 12, 18],
+  [12, 13, 16],
+  [13, 14, 24],
+];
+
+function dashedLane(
+  g: Graphics,
+  a: [number, number],
+  b: [number, number],
+  arch: number,
+  alpha = 0.75,
+  color = ink,
+  width = 2.8,
+) {
   const steps = 36;
   for (let i = 0; i < steps; i++) {
     const t0 = i / steps,
@@ -573,8 +597,27 @@ function dashedLane(g: Graphics, a: [number, number], b: [number, number], arch:
     ];
     const [x0, y0] = pt(t0);
     const [x1, y1] = pt(t1);
-    line(g, [x0, y0, x1, y1], ink, 2.8, alpha);
+    line(g, [x0, y0, x1, y1], color, width, alpha);
   }
+}
+
+function goldenTradeRoute(
+  g: Graphics,
+  a: [number, number],
+  b: [number, number],
+  arch: number,
+  bothCleared: boolean,
+) {
+  const curve: number[] = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    curve.push(
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t - arch * Math.sin(t * Math.PI),
+    );
+  }
+  line(g, curve, 0xffe07d, bothCleared ? 9 : 6, bothCleared ? 0.36 : 0.22);
+  dashedLane(g, a, b, arch, bothCleared ? 0.98 : 0.85, 0xffd24d, bothCleared ? 3.2 : 2.6);
 }
 
 function boat(g: Graphics) {
@@ -1206,19 +1249,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
     ship = new Graphics();
 
   sea(water);
-  dashedLane(map, docks[1], docks[2], 22, 0.85);
-  dashedLane(map, docks[2], docks[3], 24, 0.85);
-  dashedLane(map, docks[3], docks[4], 16, 0.85);
-  dashedLane(map, docks[4], docks[5], 20, 0.85);
-  dashedLane(map, docks[5], docks[6], 28, 0.85);
-  dashedLane(map, docks[6], docks[7], 22, 0.85);
-  dashedLane(map, docks[7], docks[8], 20, 0.85);
-  dashedLane(map, docks[8], docks[9], 18, 0.85);
-  dashedLane(map, docks[9], docks[10], 18, 0.85);
-  dashedLane(map, docks[10], docks[11], 18, 0.85);
-  dashedLane(map, docks[11], docks[12], 18, 0.85);
-  dashedLane(map, docks[12], docks[13], 16, 0.85);
-  dashedLane(map, docks[13], docks[14], 24, 0.85);
+  for (const [from, to, arch] of seaLanes) dashedLane(map, docks[from], docks[to], arch, 0.85);
   island(map, prefaceIsland[0], prefaceIsland[1], 0);
   islands.forEach(([x, y], i) => island(map, x, y, i + 1));
   replicationPort(town6);
@@ -1653,9 +1684,19 @@ export async function createScene(canvas: HTMLCanvasElement) {
     if (badgeKey !== nextBadgeKey) {
       badgeKey = nextBadgeKey;
       chartBadges.clear();
+      const clearedSet = new Set(cleared);
+      if (prefDone) {
+        goldenTradeRoute(chartBadges, [prefaceIsland[0] - 24, prefaceIsland[1] + 12], docks[1], 14, clearedSet.has(1));
+      }
+      for (const [from, to, arch] of seaLanes) {
+        if (clearedSet.has(from) || clearedSet.has(to)) {
+          goldenTradeRoute(chartBadges, docks[from], docks[to], arch, clearedSet.has(from) && clearedSet.has(to));
+        }
+      }
       const drawStar = (ix: number, iy: number, dx = 44, dy = -42) => {
         const bx = ix + dx,
           by = iy + dy;
+        chartBadges.circle(bx, by, 19).fill({ color: 0xffdf70, alpha: 0.28 });
         chartBadges.circle(bx, by, 14).fill(0x0b6863).stroke({ color: 0xffd76a, width: 2.5 });
         const star: number[] = [];
         for (let k = 0; k < 10; k++) {

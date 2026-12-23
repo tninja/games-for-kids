@@ -1,0 +1,191 @@
+{
+  "ui": {
+    "badge": ["Interactive Step Lab", "交互单步动画实验"],
+    "stepLabel": ["Step {i} / {n}", "第 {i} / {n} 步"],
+    "prev": ["⏮ Prev", "⏮ 上一步"],
+    "next": ["Next ⏭", "下一步 ⏭"],
+    "reset": ["↺ Reset", "↺ 重置"],
+    "modeLabel": ["Compare mode:", "对比模式："]
+  },
+  "labs": {
+    "cp4_sstable_memtable": {
+      "title": ["LSM-Tree Write Path, Compaction & Bloom Filter", "LSM-Tree 写路径、后台合并与布隆过滤器拦截"],
+      "modes": [
+        ["Without Bloom Filter (Slow Missing Read)", "无布隆过滤器（缺失键全盘慢扫）"],
+        ["With Bloom Filter (O(1) Reject)", "开启布隆过滤器（O(1) 秒拦）"]
+      ],
+      "nodes": {
+        "client": ["Client", "客户端"],
+        "wal": ["WAL Log", "顺序 WAL"],
+        "mem": ["MemTable (RAM)", "内存表 MemTable"],
+        "l0": ["L0 SSTable", "L0 有序段"],
+        "l1": ["L1 Compacted", "L1 合并段"],
+        "bloom": ["Bloom Filter", "布隆过滤器"]
+      },
+      "steps": [
+        [
+          ["1. Client writes key='tea#99' (val=42). Instead of random disk seeks, LSM appends sequentially to WAL and inserts into sorted RAM MemTable.", "1. 客户端写入 key='tea#99'（值 42）。LSM 不做随机磁盘寻道，而是先顺序追加到 WAL，再插入内存有序表 MemTable。"],
+          ["1. Client writes key='tea#99' (val=42). LSM appends sequentially to WAL and inserts into RAM MemTable.", "1. 客户端写入 key='tea#99'（值 42）。LSM 顺序追加 WAL 并写入内存有序表 MemTable。"]
+        ],
+        [
+          ["2. MemTable reaches threshold and flushes sequentially to disk as an immutable sorted L0 SSTable segment.", "2. MemTable 达到阈值后，一次性顺序刷盘成为不可变有序文件 L0 SSTable。"],
+          ["2. MemTable flushes sequentially as an immutable L0 SSTable, simultaneously populating the in-memory Bloom Filter bit array.", "2. MemTable 顺序刷盘生成 L0 SSTable，同时更新内存中的布隆过滤器位数组。"]
+        ],
+        [
+          ["3. Background compaction merges L0 + L1 SSTables, discarding overwritten values and tombstones into a compact L1 file.", "3. 后台合并进程归并 L0 与 L1 有序段，清理旧覆盖值和墓碑记录，压缩磁盘空间。"],
+          ["3. Background compaction merges L0 + L1 SSTables cleanly while keeping the Bloom Filter up to date.", "3. 后台合并归并 L0 与 L1 有序段并去重压缩，同步维护布隆过滤器。"]
+        ],
+        [
+          ["4. Now a burst of reads asks for missing key='ghost#404'. With NO Bloom Filter, storage checks MemTable → L0 → L1 → L2 on disk!", "4. 此时突发大量查询不存在的键 key='ghost#404'。因为没有布隆过滤器，引擎被迫逐层查 MemTable → L0 → L1 → L2 磁盘段！"],
+          ["4. A burst of reads asks for missing key='ghost#404'. The query hits the in-memory Bloom Filter first.", "4. 突发大量查询不存在的键 key='ghost#404'。请求第一时间经过内存布隆过滤器。"]
+        ],
+        [
+          ["5. Result: Multiple unnecessary disk reads spike P99 tail latency! Toggle “With Bloom Filter” above to see the fix.", "5. 结果：多次无效磁盘 I/O 拖垮尾延迟 P99！切换上方「开启布隆过滤器」查看修复效果。"],
+          ["5. Result: Bloom Filter answers “definitely not present” in O(1) RAM with ZERO disk I/O—P99 stays flat!", "5. 结果：布隆过滤器在内存 O(1) 确认「绝对不存在」，零磁盘 I/O，P99 稳如泰山！"]
+        ]
+      ]
+    },
+    "cp8_write_skew_si": {
+      "title": ["MVCC Snapshot Isolation Write Skew (Two On-Call Doctors)", "MVCC 快照隔离下的写倾斜演练（两位值班医生）"],
+      "modes": [
+        ["Snapshot Isolation Only (Write Skew Bug!)", "仅用快照隔离（触发写倾斜！）"],
+        ["SELECT FOR UPDATE / SSI (Safe!)", "加 FOR UPDATE / SSI（安全防线）"]
+      ],
+      "nodes": {
+        "alice": ["Tx 1: Alice", "事务 1：Alice"],
+        "bob": ["Tx 2: Bob", "事务 2：Bob"],
+        "rule": ["Rule: on_call >= 1", "约束：值班 ≥ 1 人"],
+        "rowA": ["Row[Alice]", "Alice 值班行"],
+        "rowB": ["Row[Bob]", "Bob 值班行"]
+      },
+      "steps": [
+        [
+          ["1. Two doctors (Alice & Bob) are on call. Both feel sick and start concurrent Snapshot Isolation transactions.", "1. 当前有 Alice 和 Bob 两名医生值班。两人同时生病，并发开启快照隔离事务。"],
+          ["1. Two doctors (Alice & Bob) are on call. Both start concurrent transactions protected by SELECT ... FOR UPDATE / SSI.", "1. 当前有 Alice 和 Bob 两名医生值班。两人并发开启受 FOR UPDATE / SSI 保护的事务。"]
+        ],
+        [
+          ["2. Both Alice and Bob query COUNT(*) WHERE on_call=true from their own MVCC snapshot. Both see count = 2 (>= 2, safe to leave!).", "2. Alice 和 Bob 各自在 MVCC 快照中查值班人数，两人都看到 count = 2（以为至少还有 1 人顶班！）。"],
+          ["2. Alice runs SELECT ... FOR UPDATE (locking both on-call rows) and sees count = 2. Bob's SELECT ... FOR UPDATE waits on Alice's lock.", "2. Alice 执行 SELECT ... FOR UPDATE 锁住两条值班行并读到 count = 2；Bob 的查询在锁上排队等待（或由 SSI 追踪读集）。"]
+        ],
+        [
+          ["3. Alice updates Row[Alice] = off. Bob concurrently updates Row[Bob] = off. Notice they modify DIFFERENT rows!", "3. Alice 修改 Row[Alice] = off，Bob 同时修改 Row[Bob] = off。注意：两人改的是不同的行！"],
+          ["3. Alice updates Row[Alice] = off and commits first. Now only Bob remains on call (count = 1).", "3. Alice 将 Row[Alice] = off 并率先提交。此时只剩 Bob 一人值班（count = 1）。"]
+        ],
+        [
+          ["4. Snapshot Isolation only checks for write-write conflicts on the SAME row. Since Row[Alice] ≠ Row[Bob], BOTH transactions commit!", "4. 快照隔离只检测「同一行」的写写冲突。由于 Row[Alice] ≠ Row[Bob]，数据库放行两笔事务全部提交！"],
+          ["4. Bob's lock unblocks (or SSI detects stale premise read): Bob now sees count = 1 (or aborts & retries) and CANNOT go off call!", "4. Bob 拿到锁后重新读到 count = 1（或被 SSI 检测到前提失效而中止重试），系统拒绝其请假！"]
+        ],
+        [
+          ["5. Disaster: 0 doctors on call! Write skew broke the multi-row invariant. Switch to “FOR UPDATE / SSI” to prevent it.", "5. 灾难：医院 0 人值班！写倾斜打破了跨行业务约束。切换上方「FOR UPDATE / SSI」查看正确防护。"],
+          ["5. Safe: Invariant preserved (on_call = 1 >= 1). Multi-row check-then-act always requires explicit locking or Serializability!", "5. 安全：值班约束守住（on_call = 1 ≥ 1）！跨行「先查后改」必须加显式行锁或可串行化隔离。"]
+        ]
+      ]
+    },
+    "cp9_fencing_token": {
+      "title": ["GC Pause Zombie Write vs. Monotonic Fencing Token (Fig. 9-5)", "GC 长停顿僵尸写 vs. 单调递增围栏令牌（图 9-5）"],
+      "modes": [
+        ["No Fencing Token (Zombie Corrupts Data!)", "无围栏令牌（僵尸写破坏数据！）"],
+        ["Monotonic Fencing Token (33 < 34 Rejected)", "单调围栏令牌（33 < 34 被拒）"]
+      ],
+      "nodes": {
+        "lock": ["Lock Service", "锁与令牌服务"],
+        "c1": ["Client 1 (Old)", "旧客户端 1"],
+        "c2": ["Client 2 (New)", "新客户端 2"],
+        "store": ["Storage Server", "存储服务端"]
+      },
+      "steps": [
+        [
+          ["1. Client 1 acquires a distributed lease from the Lock Service—without any monotonic fencing token.", "1. 客户端 1 从锁服务拿到分布式租约，但没有单调递增的围栏令牌。"],
+          ["1. Client 1 acquires a lease AND receives monotonic fencing token #33 from the Lock Service.", "1. 客户端 1 从锁服务拿到租约，同时获得单调递增的围栏令牌 #33。"]
+        ],
+        [
+          ["2. Client 1 hits a 15-second Stop-the-World GC pause! Its lease expires while it is frozen, unaware that time passed.", "2. 客户端 1 突然遭遇 15 秒 Stop-the-World GC 停顿！租约在冻结期间悄然过期，它自己毫不知情。"],
+          ["2. Client 1 hits a 15-second Stop-the-World GC pause! Its lease expires while frozen.", "2. 客户端 1 突然遭遇 15 秒 GC 长停顿，租约在冻结期间过期。"]
+        ],
+        [
+          ["3. Lock Service grants the expired lease to Client 2. Client 2 writes safely to Storage.", "3. 锁服务将过期租约授予客户端 2，客户端 2 正常写入存储服务。"],
+          ["3. Lock Service grants the lease to Client 2 with a HIGHER token #34. Client 2 writes to Storage, which records max_token = 34.", "3. 锁服务把租约和更高编号的令牌 #34 交给客户端 2。客户端 2 写入存储，存储记录 max_token = 34。"]
+        ],
+        [
+          ["4. Client 1 wakes up from GC pause still believing it holds the lease, and sends its delayed write to Storage!", "4. 客户端 1 从 GC 醒来，仍坚信自己持有锁，把滞后的僵尸写发给存储服务！"],
+          ["4. Client 1 wakes up from GC pause and sends its delayed zombie write carrying stale token #33 to Storage.", "4. 客户端 1 醒来后，把携带着旧令牌 #33 的迟到僵尸写发往存储服务。"]
+        ],
+        [
+          ["5. Data Corruption! Storage has no way to tell Client 1's lease expired and overwrites Client 2's file. Switch to Fencing Token!", "5. 数据损坏！存储无从得知客户端 1 租约已过期，直接覆盖了客户端 2 的数据。切换「单调围栏令牌」看防线！"],
+          ["5. Blocked! Storage checks 33 < 34 and REJECTS the zombie write. Safety is enforced by the storage server, not the paused client!", "5. 成功拦截！存储核验 33 < 34 直接拒收僵尸写。安全性由存储端兜底，绝不依赖客户端自觉！"]
+        ]
+      ]
+    },
+    "cp10_consensus_vs_2pc": {
+      "title": ["Raft Election, Majority Quorum & Network Partition", "Raft 任期选主、多数派提交与网络分区隔离"],
+      "modes": [
+        ["Network Partition Active (2 vs 3 Split)", "网络分区中（2 节点 vs 3 节点）"],
+        ["Partition Heals (Old Leader Steps Down)", "分区恢复（旧主自动降级）"]
+      ],
+      "nodes": {
+        "n1": ["N1 (Old L)", "N1（旧主）"],
+        "n2": ["N2", "N2"],
+        "n3": ["N3 (New L)", "N3（新主）"],
+        "n4": ["N4", "N4"],
+        "n5": ["N5", "N5"]
+      },
+      "steps": [
+        [
+          ["1. Healthy 5-node Raft cluster: N1 is Leader in Term 4. Any write needs a strict majority (3 / 5 nodes) to commit.", "1. 健康的 5 节点 Raft 集群：N1 是第 4 任期（Term 4）主节点，任何写入须获严格多数派（3 / 5）确认才能提交。"],
+          ["1. Healthy 5-node Raft cluster in Term 4 before the network cut.", "1. 网络切断前，5 节点集群在 Term 4 正常运行。"]
+        ],
+        [
+          ["2. Network partition cuts the cluster into Minority {N1, N2} (2/5) and Majority {N3, N4, N5} (3/5)!", "2. 发生网络分区！集群裂成少数派 {N1, N2}（2/5）与多数派 {N3, N4, N5}（3/5）！"],
+          ["2. During the partition, Majority {N3, N4, N5} elected N3 in Term 5 and committed entry #88.", "2. 分区期间，多数派 {N3, N4, N5} 选出 Term 5 新主 N3 并提交了日志 #88。"]
+        ],
+        [
+          ["3. Election timeout fires on N3. N3 increments to Term 5, requests votes, and wins 3/5 majority from {N3, N4, N5}!", "3. N3 选举超时，自增任期至 Term 5 发起投票，获得 {N3, N4, N5} 3/5 多数票当选新主！"],
+          ["3. Meanwhile, isolated old Leader N1 (Term 4) received a client write #88' but could only reach 2/5 nodes—so it NEVER committed!", "3. 与此同时，孤立的旧主 N1（Term 4）收到写请求 #88'，但最多只联系到 2/5 节点，始终无法提交！"]
+        ],
+        [
+          ["4. New Leader N3 commits write #88 with 3/5 majority. Old Leader N1 tries to write in the minority—BLOCKED (only 2/5 < 3)!", "4. 新主 N3 获 3/5 确认成功提交 #88；旧主 N1 在少数派侧尝试写入被卡住（仅 2/5 < 3），绝不会产生脑裂双提交！"],
+          ["4. Network link heals! N3 sends Term 5 AppendEntries heartbeat to N1 and N2.", "4. 网络分区恢复！新主 N3 向 N1 和 N2 发送 Term 5 心跳与日志。"]
+        ],
+        [
+          ["5. Safety preserved: Because any two majorities overlap, two leaders can NEVER commit conflicting entries in the same slot!", "5. 安全性成立：任意两个多数派必然相交，集群绝不会在同一日志槽位提交两条冲突数据！"],
+          ["5. N1 sees higher Term 5 > 4, immediately steps down to Follower, discards uncommitted #88', and catches up to #88!", "5. N1 发现更高任期 5 > 4，立刻退位为从节点，丢弃未提交脏日志 #88'，同步追平正式日志 #88！"]
+        ]
+      ]
+    },
+    "cp12_event_vs_proc_time": {
+      "title": ["Event Time vs. Processing Time & Watermark Stragglers (Fig. 12-8)", "事件时间 vs. 处理时间与水位线迟到修正（图 12-8）"],
+      "modes": [
+        ["Processing-Time Window (Fake Spike Bug!)", "按处理时间开窗（制造假峰值！）"],
+        ["Event-Time + Watermark (True Bucket!)", "按事件时间 + 水位线（精准归桶）"]
+      ],
+      "nodes": {
+        "phone": ["Offline Phone", "离线手机端"],
+        "net": ["Delayed Upload", "弱网滞后上传"],
+        "w1000": ["Bucket 10:00", "10:00 窗口"],
+        "w1003": ["Bucket 10:03", "10:03 窗口"]
+      },
+      "steps": [
+        [
+          ["1. At 10:00:15, a traveler clicks an ad inside a subway tunnel. The phone stamps event_time = 10:00:15 locally.", "1. 10:00:15 乘客在地铁隧道点击了广告，手机本地打上事件时间戳 event_time = 10:00:15。"],
+          ["1. At 10:00:15, a traveler clicks inside a subway tunnel. The phone stamps event_time = 10:00:15 locally.", "1. 10:00:15 乘客在地铁隧道点击广告，手机本地记录 event_time = 10:00:15。"]
+        ],
+        [
+          ["2. The phone stays offline for 3 minutes. Server clock advances past 10:01 and closes the 10:00 window.", "2. 手机断网 3 分钟。服务器时钟继续走过 10:01，关闭了 10:00 分钟窗口。"],
+          ["2. The phone stays offline for 3 minutes. Stream Watermark advances past 10:01, emitting an initial 10:00 estimate.", "2. 手机断网 3 分钟。流处理水位线越过 10:01，先发出 10:00 窗口的初步聚合结果。"]
+        ],
+        [
+          ["3. At 10:03:20, the train exits the tunnel and uploads a batch of delayed events to the stream processor.", "3. 10:03:20 列车驶出隧道，手机把积压的点击事件批量上传至流处理引擎。"],
+          ["3. At 10:03:20, the train exits the tunnel and uploads the delayed event (event_time = 10:00:15).", "3. 10:03:20 列车出隧道，迟到事件（event_time = 10:00:15）终于抵达流处理器。"]
+        ],
+        [
+          ["4. Processing-Time mode ignores event_time and dumps all delayed clicks into the 10:03 bucket!", "4. 按处理时间开窗无视事件时间，直接把 3 分钟前的点击全塞进 10:03 窗口！"],
+          ["4. Event-Time mode inspects event_time = 10:00:15 (within allowed lateness) and routes it back to Bucket 10:00!", "4. 按事件时间开窗读取 event_time = 10:00:15（仍在容忍迟到窗口内），精准路由回 10:00 窗口！"]
+        ],
+        [
+          ["5. Distorted Metrics: 10:00 under-counts and 10:03 shows a FAKE traffic spike! Switch to Event-Time mode to fix.", "5. 指标失真：10:00 漏算、10:03 冒出虚假流量尖峰！切换上方「按事件时间 + 水位线」看正解。"],
+          ["5. Accurate Analytics: Engine emits a clean retraction/update for Bucket 10:00; 10:03 stays clean and replay stays deterministic!", "5. 精准统计：引擎为 10:00 窗口发出修正更新，10:03 不产生假峰，且历史重放结果完全确定！"]
+        ]
+      ]
+    }
+  }
+}

@@ -341,6 +341,23 @@ import {
 } from "./review";
 import { buildMarkdownReport, renderDashboardHtml } from "./dashboard";
 import {
+  buildFullHandbookMarkdown,
+  renderHandbookHtml,
+  resetHandbookState,
+  setHandbookChapter,
+  setHandbookPart,
+  setHandbookQuery,
+  type HandbookPart,
+} from "./handbook";
+import {
+  isAnimLab,
+  renderAnimLabHtml,
+  resetAllAnimLabs,
+  resetAnimLab,
+  setAnimLabMode,
+  stepAnimLab,
+} from "./animlabs";
+import {
   clearLessonPointHint,
   highlightLessonPoint,
   markLessonRead,
@@ -1906,7 +1923,8 @@ function renderCheckpointGroup(
       </div>`;
     })
     .join("");
-  return `${lessonBlock.html}<div class="checkpoints">
+  const animBlock = ids.length ? renderAnimLabHtml(ids[0], isZh()) : "";
+  return `${lessonBlock.html}${animBlock}<div class="checkpoints">
     <div class="cp-head"><strong>${html(heading)}</strong><span class="chip ${
       solvedCount === ids.length ? "done" : ""
     }">${solvedCount} / ${ids.length} · ${html(subtitle)}</span></div>
@@ -2730,7 +2748,9 @@ function render() {
         ? renderExamHtml(world, isZh(), readButton)
         : tab === "dashboard"
           ? renderDashboardHtml(world, isZh(), chTitles)
-          : renderReviewHtml(world, isZh(), readButton);
+          : tab === "handbook"
+            ? renderHandbookHtml(world, isZh(), chTitles)
+            : renderReviewHtml(world, isZh(), readButton);
     main.innerHTML = renderReviewShellHtml(isZh(), inner, world.missedCheckpoints.length);
   } else if (view === "lab") {
     if (labChapter === 1) renderCh1Workbench();
@@ -3075,6 +3095,8 @@ function replaceVoyage(next: typeof world) {
   syncCh14FromWorld(world);
   resetReviewState(world);
   resetExamState();
+  resetHandbookState();
+  resetAllAnimLabs();
   resetReadLessons();
   reset();
   persist();
@@ -3957,6 +3979,54 @@ document.addEventListener("click", (event) => {
     render();
     return;
   }
+  if (key.startsWith("hbPart-")) {
+    setHandbookPart(key.slice(7) as HandbookPart);
+    playSfx("click");
+    render();
+    return;
+  }
+  if (key === "exportHandbook") {
+    const chTitles: Record<number, string> = {};
+    for (const ch of chapters) chTitles[ch[0]] = ch[isZh() ? 4 : 3];
+    const md = buildFullHandbookMarkdown(isZh(), chTitles);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+    link.download = "sea-of-data-handbook.md";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    return;
+  }
+  if (
+    key.startsWith("animPrev-") ||
+    key.startsWith("animNext-") ||
+    key.startsWith("animReset-") ||
+    key.startsWith("animMode-")
+  ) {
+    let id = "";
+    if (key.startsWith("animPrev-")) {
+      id = key.slice(9);
+      if (isAnimLab(id)) stepAnimLab(id, -1);
+    } else if (key.startsWith("animNext-")) {
+      id = key.slice(9);
+      if (isAnimLab(id)) stepAnimLab(id, 1);
+    } else if (key.startsWith("animReset-")) {
+      id = key.slice(10);
+      if (isAnimLab(id)) resetAnimLab(id);
+    } else {
+      const rest = key.slice(9);
+      const sep = rest.lastIndexOf("-");
+      id = rest.slice(0, sep);
+      const m = Number(rest.slice(sep + 1)) === 1 ? 1 : 0;
+      if (isAnimLab(id)) setAnimLabMode(id, m);
+    }
+    if (isAnimLab(id)) {
+      playSfx("click");
+      const node = document.getElementById("anim-" + id);
+      if (node) node.outerHTML = renderAnimLabHtml(id, isZh());
+      else render();
+    }
+    return;
+  }
   if (key === "openDashboard") {
     setReviewHubTab("dashboard");
     return openView("review");
@@ -4305,6 +4375,17 @@ document.addEventListener("keydown", (event) => {
 main.oninput = (event) => {
   const field = event.target as HTMLInputElement;
   if (field.id === "search") guide(field.value);
+  if (field.id === "hbSearch") {
+    const pos = field.selectionStart ?? field.value.length;
+    setHandbookQuery(field.value);
+    render();
+    const next = document.getElementById("hbSearch") as HTMLInputElement | null;
+    if (next) {
+      next.focus();
+      next.setSelectionRange(pos, pos);
+    }
+    return;
+  }
   if (field.id === "lag") {
     el("ms").textContent = field.value;
     reset();
@@ -4313,7 +4394,12 @@ main.oninput = (event) => {
 };
 main.onchange = (event) => {
   const field = event.target as HTMLInputElement;
-  if (field.id === "search") return;
+  if (field.id === "search" || field.id === "hbSearch") return;
+  if (field.id === "hbChapter") {
+    setHandbookChapter(Number(field.value));
+    render();
+    return;
+  }
   if (field.id.startsWith("ch2-")) {
     handleCh2Input(field, world, isZh());
     renderCh2Workbench();

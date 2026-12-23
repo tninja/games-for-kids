@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./audio";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -324,7 +324,9 @@ const {
   chapterPrimers,
   missionLessons,
   lessonsForChapter,
+  lessonKeyForCheckpoint,
   renderMissionLessonHtml,
+  renderInlineLessonCardHtml,
   markLessonRead,
   resetReadLessons,
   highlightLessonPoint,
@@ -334,6 +336,22 @@ const {
   checkpointPointMap,
   renderMissionDiagramHtml,
   pointIndexForCheckpoint,
+  setHandbookPart,
+  setHandbookChapter,
+  setHandbookQuery,
+  resetHandbookState,
+  buildFullHandbookMarkdown,
+  renderHandbookHtml,
+  ANIM_LAB_IDS,
+  isAnimLab,
+  getAnimLabState,
+  stepAnimLab,
+  resetAnimLab,
+  setAnimLabMode,
+  resetAllAnimLabs,
+  renderAnimLabHtml,
+  computeAchievements,
+  renderAchievementsHtml,
   TRACKS,
   TRACK_AUDIO_URLS,
   getAudioEngine,
@@ -1962,4 +1980,95 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
   assert.equal(toggleSfx(), !prevSfx);
   assert.equal(toggleSfx(), prevSfx);
   playSfx("fanfare");
+});
+
+test("handbook, inline review diagrams, 5 interactive step labs, and 10 nautical achievement medals", () => {
+  // 1. All 131 non-preface checkpoints resolve to a registered mission lesson & render inline diagram cards
+  const nonPrefaceCps = Object.keys(engine.allCheckpointAnswers).filter((id) => !id.startsWith("cp_pref_"));
+  assert.equal(nonPrefaceCps.length, 131);
+  for (const cpId of nonPrefaceCps) {
+    const lk = lessonKeyForCheckpoint(cpId);
+    assert.ok(lk && lk in missionLessons, "Unmapped checkpoint in lessonKeyForCheckpoint: " + cpId);
+  }
+  const inlineOpen = renderInlineLessonCardHtml("cp_derived", true, true);
+  assert.ok(inlineOpen.includes("review-lesson-ref") && inlineOpen.includes(" open>"));
+  assert.ok(inlineOpen.includes("<svg") && inlineOpen.includes("lesson-point-hit"));
+  const inlineClosed = renderInlineLessonCardHtml("cp_derived", false, false);
+  assert.ok(inlineClosed.includes("review-lesson-ref") && !inlineClosed.includes(" open>"));
+
+  // 2. Full Study Handbook renders all 14 chapters / 65 briefings, filters cleanly, and exports Markdown
+  const w0 = freshWorld();
+  resetHandbookState();
+  const hbAll = renderHandbookHtml(w0, true, { 1: "Chapter 1" });
+  assert.ok(hbAll.includes("65") && hbAll.includes("<svg") && hbAll.includes("exportHandbook"));
+  setHandbookPart("part2");
+  const hbP2 = renderHandbookHtml(w0, false, {});
+  assert.ok(hbP2.includes("<h3>06.") && !hbP2.includes("<h3>01."));
+  setHandbookChapter(9);
+  const hbCh9 = renderHandbookHtml(w0, false, {});
+  assert.ok(hbCh9.includes("<h3>09.") && !hbCh9.includes("<h3>06."));
+  setHandbookPart("all");
+  setHandbookQuery("fencing");
+  const hbSearch = renderHandbookHtml(w0, false, {});
+  assert.ok(hbSearch.includes("<h3>09.") && hbSearch.includes("Fencing"));
+  resetHandbookState();
+  const mdZh = buildFullHandbookMarkdown(true, { 1: "Chapter 1" });
+  const mdEn = buildFullHandbookMarkdown(false, { 1: "Trade-Offs in Data Systems Architecture" });
+  assert.ok(mdZh.includes("## 01.") && mdZh.includes("## 14.") && mdEn.includes("## 14."));
+
+  // 3. 5 Interactive Step-by-Step Animated SVG Algorithm Labs
+  assert.equal(ANIM_LAB_IDS.length, 5);
+  resetAllAnimLabs();
+  for (const id of ANIM_LAB_IDS) {
+    assert.ok(isAnimLab(id) && id in missionLessons, "AnimLab must match a mission firstCheckpointId: " + id);
+    assert.deepEqual(getAnimLabState(id), { step: 0, mode: 0 });
+    stepAnimLab(id, 1);
+    assert.equal(getAnimLabState(id).step, 1);
+    setAnimLabMode(id, 1);
+    assert.deepEqual(getAnimLabState(id), { step: 0, mode: 1 });
+    for (let s = 0; s < 5; s++) {
+      const zhHtml = renderAnimLabHtml(id, true);
+      const enHtml = renderAnimLabHtml(id, false);
+      assert.ok(zhHtml.includes("anim-svg") && zhHtml.includes("<svg") && zhHtml.includes("</svg>"));
+      assert.ok(enHtml.includes("anim-svg") && enHtml.includes("<svg") && enHtml.includes("</svg>"));
+      stepAnimLab(id, 1);
+    }
+    assert.equal(getAnimLabState(id).step, 4);
+    resetAnimLab(id);
+    assert.equal(getAnimLabState(id).step, 0);
+  }
+  assert.equal(renderAnimLabHtml("not_an_anim_lab", true), "");
+  resetAllAnimLabs();
+
+  // 4. 10 Nautical Achievement Medals
+  const a0 = computeAchievements(w0);
+  assert.equal(a0.totalCount, 10);
+  assert.equal(a0.unlockedCount, 0);
+  const wPref = freshWorld();
+  wPref.ch1Checkpoints.push(...engine.prefaceCheckpoints);
+  const aPref = computeAchievements(wPref);
+  assert.equal(aPref.unlockedCount, 1);
+  assert.equal(aPref.medals.find((m) => m.id === "preface_compass").unlocked, true);
+
+  const wFull = freshWorld();
+  wFull.ch1Checkpoints = Object.keys(engine.allCheckpointAnswers);
+  wFull.masteredTopics = [...engine.playableLeafTopics];
+  wFull.ch1SynthesisPassed = true;
+  wFull.ch2SynthesisPassed = true;
+  wFull.ch3SynthesisPassed = true;
+  wFull.ch4SynthesisPassed = true;
+  wFull.ch5SynthesisPassed = true;
+  wFull.ch6SynthesisPassed = true;
+  wFull.ch7SynthesisPassed = true;
+  wFull.ch8SynthesisPassed = true;
+  wFull.ch9SynthesisPassed = true;
+  wFull.ch10SynthesisPassed = true;
+  wFull.ch11SynthesisPassed = true;
+  wFull.ch12SynthesisPassed = true;
+  wFull.ch13SynthesisPassed = true;
+  wFull.ch14SynthesisPassed = true;
+  const aFull = computeAchievements(wFull);
+  assert.equal(aFull.unlockedCount, 10);
+  const medalsHtml = renderAchievementsHtml(wFull, true);
+  assert.ok(medalsHtml.includes("medals-grid") && medalsHtml.includes("grand_admiral"));
 });

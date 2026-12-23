@@ -1,4 +1,5 @@
 import reviewData from "../../docs/ddia_game/review.json";
+import { computeAchievements, renderAchievementsHtml } from "./achievements";
 import {
   chapterLearningStats,
   finishedChapters,
@@ -133,6 +134,7 @@ export function buildMarkdownReport(
   chapterTitles: Record<number, string>,
 ): string {
   const s = computeLearningSummary(world);
+  const ach = computeAchievements(world);
   const r = reviewData;
   const p = (pair: readonly string[]) => pair[zh ? 1 : 0];
   const lines: string[] = [
@@ -141,6 +143,7 @@ export function buildMarkdownReport(
     `- ${p(r.dashIslands)}: **${s.clearedIslands} / ${s.totalIslands}**${s.allCleared ? " (★ " + p(r.certUnlockedTag) + ")" : ""}`,
     `- ${p(r.dashTopics)}: **${s.masteredTopics} / ${s.totalTopics}** (${s.topicsPct}%)`,
     `- ${p(r.dashCards)}: **${s.masteredCards} / ${s.totalCards}** (${s.cardsPct}%)`,
+    `- ${p(r.medalsHeading)}: **${ach.unlockedCount} / ${ach.totalCount}**`,
     `- ${p(r.missedCards)}: **${s.missedCards}**`,
     `- ${p(r.dashTurns)}: **${world.seconds}**`,
     "",
@@ -241,6 +244,7 @@ export function renderDashboardHtml(
       <div class="metric-card ${s.missedCards ? "bad" : "ok"}"><small>${esc(p(r.missedCards))}</small><b>${s.missedCards}</b></div>
     </div>
     ${certHtml}
+    ${renderAchievementsHtml(world, zh)}
     <h2 class="dash-heading">${esc(p(r.partHeading))}</h2>
     <div class="part-bars">${partsHtml}</div>
     <h2 class="dash-heading">${esc(p(r.chapterGridHeading))}</h2>

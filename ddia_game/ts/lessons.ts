@@ -1,7 +1,7 @@
 import lessonsP1 from "../../docs/ddia_game/lessons_p1.json";
 import lessonsP2 from "../../docs/ddia_game/lessons_p2.json";
 import lessonsP3 from "../../docs/ddia_game/lessons_p3.json";
-import { diagramUi, renderMissionDiagramHtml } from "./diagrams";
+import { diagramUi, pointIndexForCheckpoint, renderMissionDiagramHtml } from "./diagrams";
 
 export interface MissionLesson {
   chapter: number;
@@ -31,6 +31,48 @@ export const missionLessons: Record<string, MissionLesson> = {
 
 const readSet = new Set<string>();
 let reviewHint: LessonReviewHint | null = null;
+const cpLessonIndex = new Map<string, string>();
+
+export function registerCheckpointLessons(groups: readonly (readonly string[])[]) {
+  for (const ids of groups) {
+    if (!ids.length) continue;
+    const first = ids[0];
+    if (!missionLessons[first]) continue;
+    for (const id of ids) cpLessonIndex.set(id, first);
+  }
+}
+
+export function lessonKeyForCheckpoint(cpId: string): string | null {
+  if (missionLessons[cpId]) return cpId;
+  return cpLessonIndex.get(cpId) ?? null;
+}
+
+export function renderInlineLessonCardHtml(cpId: string, zh: boolean, openByDefault = false): string {
+  const key = lessonKeyForCheckpoint(cpId);
+  if (!key) return "";
+  const lesson = missionLessons[key];
+  if (!lesson) return "";
+  const ui = lessonsP1.ui;
+  const p = (pair: readonly string[]) => pair[zh ? 1 : 0];
+  const hitIdx = pointIndexForCheckpoint(cpId);
+  const diagramHtml = renderMissionDiagramHtml(key, zh);
+  const items = lesson.points
+    .map((pt, idx) => {
+      const hit = idx === hitIdx;
+      const badge = hit ? ` <span class="point-hit-badge">← ${esc(p(diagramUi.matchedPointBadge))}</span>` : "";
+      return `<li class="${hit ? "lesson-point-hit" : ""}">${esc(p(pt))}${badge}</li>`;
+    })
+    .join("");
+  return `<details class="book-lesson review-lesson-ref"${openByDefault ? " open" : ""}>
+    <summary>📖 ${esc(p(ui.foldedPrefix))} · ${esc(p(lesson.title))}</summary>
+    <div class="lesson-body">
+      <p class="lesson-summary">${esc(p(lesson.summary))}</p>
+      ${diagramHtml}
+      <ul class="lesson-points">${items}</ul>
+      <p class="lesson-takeaway"><strong>${esc(p(ui.takeawayLabel))}:</strong> ${esc(p(lesson.takeaway))}</p>
+    </div>
+  </details>`;
+}
 
 export function isLessonRead(key: string): boolean {
   return readSet.has(key);
