@@ -22,7 +22,16 @@ async function publish(path, bytes) {
   } else await writeFile(path, bytes);
 }
 for (const file of result.outputFiles) await publish(file.path, file.contents);
-const assets = ["index.html", "style.css", "app.js", "worker.js"];
+const assets = [
+  "index.html",
+  "style.css",
+  "app.js",
+  "worker.js",
+  "audio/sea.mp3",
+  "audio/harbor.mp3",
+  "audio/storm.mp3",
+  "audio/endless.mp3",
+];
 const hash = createHash("sha256");
 for (const asset of assets) hash.update(await readFile(new URL(asset, output)));
 const template = await readFile(new URL("sw.js", import.meta.url), "utf8");

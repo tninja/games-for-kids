@@ -335,6 +335,8 @@ const {
   renderMissionDiagramHtml,
   pointIndexForCheckpoint,
   TRACKS,
+  TRACK_AUDIO_URLS,
+  getAudioEngine,
   midiToHz,
   audioSceneFor,
   bgmGainFor,
@@ -1922,7 +1924,10 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
     assert.ok(tr.steps.some((s) => s.pad), "Missing warm pad in " + scene);
     assert.ok(tr.steps.some((s) => s.perc), "Missing nautical percussion in " + scene);
     assert.ok(tr.steps.some((s) => s.grace !== undefined), "Missing grace note in " + scene);
+    const audioPath = "docs/ddia_game/" + TRACK_AUDIO_URLS[scene];
+    assert.ok(readFileSync(audioPath).length > 100000, "Missing or tiny SoundFont MP3: " + audioPath);
   }
+  assert.ok(getAudioEngine() === "synth" || getAudioEngine() === "soundfont");
   assert.equal(audioSceneFor("map", 1), "sea");
   assert.equal(audioSceneFor("map", 8), "storm");
   assert.equal(audioSceneFor("lab", 9), "storm");

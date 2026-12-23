@@ -353,6 +353,7 @@ import { diagramUi, pointIndexForCheckpoint } from "./diagrams";
 import {
   audioSceneFor,
   cycleBgmLevel,
+  getAudioEngine,
   getAudioScene,
   getBgmLevel,
   initAudio,
@@ -563,7 +564,7 @@ function navigation() {
       : bgmLevel !== "mute" && sceneNow === "endless"
         ? " audio-endless"
         : "");
-  const bgmBtn = `<button data-action="toggleBgm" class="${bgmCls}" data-bgm-level="${bgmLevel}" data-audio-scene="${sceneNow}" title="${html(bgmTitle)}" aria-pressed="${bgmLevel !== "mute"}">${bgmLabel}</button>`;
+  const bgmBtn = `<button data-action="toggleBgm" class="${bgmCls}" data-bgm-level="${bgmLevel}" data-audio-scene="${sceneNow}" data-audio-engine="${getAudioEngine()}" title="${html(bgmTitle)}" aria-pressed="${bgmLevel !== "mute"}">${bgmLabel}</button>`;
   const sfxBtn = `<button data-action="toggleSfx" class="audio-btn ${sfxOn ? "audio-on" : ""}" title="${html(t("sfxTitle"))}" aria-pressed="${sfxOn}">${t(sfxOn ? "sfxOn" : "sfxOff")}</button>`;
   el("tools").innerHTML = bgmBtn + sfxBtn + action("language") + action("save") + action("newVoyage");
   el("clock").innerHTML = `<span>${t("turn")} <b id="time"></b></span>`;

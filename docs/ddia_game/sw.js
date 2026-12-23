@@ -1,6 +1,6 @@
 const prefix = "ddia:" + self.registration.scope + ":";
-const name = prefix + "6f50adcc786a74a2";
-const files = ["index.html","style.css","app.js","worker.js"];
+const name = prefix + "ce40aec7b785eae0";
+const files = ["index.html","style.css","app.js","worker.js","audio/sea.mp3","audio/harbor.mp3","audio/storm.mp3","audio/endless.mp3"];
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -22,13 +22,21 @@ self.addEventListener("activate", (event) => {
   );
 });
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   const file = url.href.split("?")[0].slice(self.registration.scope.length) || "index.html";
   if (!url.href.startsWith(self.registration.scope) || !files.includes(file)) return;
+  // Network-First with Cache Fallback so online users immediately receive updates,
+  // while offline reloads continue working seamlessly from cache.
   event.respondWith(
-    caches
-      .open(name)
-      .then((cache) => cache.match(file))
-      .then((response) => response || fetch(event.request)),
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(name).then((cache) => cache.put(file, copy)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.open(name).then((cache) => cache.match(file))),
   );
 });

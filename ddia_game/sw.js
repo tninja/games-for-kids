@@ -22,13 +22,21 @@ self.addEventListener("activate", (event) => {
   );
 });
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   const file = url.href.split("?")[0].slice(self.registration.scope.length) || "index.html";
   if (!url.href.startsWith(self.registration.scope) || !files.includes(file)) return;
+  // Network-First with Cache Fallback so online users immediately receive updates,
+  // while offline reloads continue working seamlessly from cache.
   event.respondWith(
-    caches
-      .open(name)
-      .then((cache) => cache.match(file))
-      .then((response) => response || fetch(event.request)),
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(name).then((cache) => cache.put(file, copy)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.open(name).then((cache) => cache.match(file))),
   );
 });

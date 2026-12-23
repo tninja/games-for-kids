@@ -7,7 +7,22 @@
 // - Four 32-bar multi-voice scores with grace notes, phrasing dynamics & humanization
 
 export type AudioScene = "sea" | "harbor" | "storm" | "endless";
+export type AudioEngineKind = "soundfont" | "synth";
 export type BgmLevel = "normal" | "low" | "mute";
+
+export const TRACK_AUDIO_URLS: Record<AudioScene, string> = {
+  sea: "audio/sea.mp3",
+  harbor: "audio/harbor.mp3",
+  storm: "audio/storm.mp3",
+  endless: "audio/endless.mp3",
+};
+
+const TRACK_LOOP_SEC: Record<AudioScene, number> = {
+  sea: 46.464,
+  harbor: 72.96,
+  storm: 56.832,
+  endless: 51.456,
+};
 export type PluckStyle = "nylon" | "harpsi" | "harp";
 export type LeadVoice = "flute" | "accordion" | "organ" | "strings";
 export type CounterVoice = "oboe" | "flute" | "strings";
@@ -1139,13 +1154,21 @@ export const TRACKS: Record<AudioScene, TrackDef> = {
 // ============================================================================
 let prefs: AudioPrefs = loadPrefs();
 let currentScene: AudioScene = "sea";
+let activeEngine: AudioEngineKind = "synth";
 let ctx: AudioContext | null = null;
 let bgmBus: GainNode | null = null;
+let sfBus: GainNode | null = null;
 let sfxBus: GainNode | null = null;
 let reverbSend: GainNode | null = null;
 let surfGain: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 const ksCache = new Map<string, AudioBuffer>();
+const sfBuffers = new Map<AudioScene, AudioBuffer>();
+const sfLoading = new Map<AudioScene, Promise<AudioBuffer | null>>();
+let activeSfSource: AudioBufferSourceNode | null = null;
+let activeSfGain: GainNode | null = null;
+let activeSfScene: AudioScene | null = null;
+let sfGeneration = 0;
 let schedulerId: ReturnType<typeof setInterval> | null = null;
 let stepIndex = 0;
 let nextNoteTime = 0;
@@ -1270,6 +1293,11 @@ function ensureContext(): AudioContext | null {
       bgmBus = ctx.createGain();
       bgmBus.gain.value = currentBgmGain();
       bgmBus.connect(comp);
+
+      // Dedicated dry bus for pre-rendered SoundFont orchestral tracks (reverb already baked in)
+      sfBus = ctx.createGain();
+      sfBus.gain.value = currentSfGain();
+      sfBus.connect(comp);
 
       sfxBus = ctx.createGain();
       sfxBus.gain.value = prefs.sfx ? 0.34 : 0;
@@ -1885,8 +1913,138 @@ function currentBgmGain(): number {
   return hiddenPaused ? 0 : bgmGainFor(prefs.bgmLevel);
 }
 
-function currentSurfTarget(): number {
+function currentSfGain(): number {
   if (hiddenPaused || prefs.bgmLevel === "mute") return 0;
+  return prefs.bgmLevel === "low" ? 0.17 : 0.42;
+}
+
+function canFetchSoundFont(): boolean {
+  return typeof window !== "undefined" && typeof fetch === "function" && window.location?.protocol !== "file:";
+}
+
+function loadSoundFontBuffer(audioCtx: AudioContext, scene: AudioScene): Promise<AudioBuffer | null> {
+  const cached = sfBuffers.get(scene);
+  if (cached) return Promise.resolve(cached);
+  const existing = sfLoading.get(scene);
+  if (existing) return existing;
+  if (!canFetchSoundFont()) return Promise.resolve(null);
+
+  const p = fetch(TRACK_AUDIO_URLS[scene])
+    .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error("HTTP " + res.status))))
+    .then((arr) => audioCtx.decodeAudioData(arr))
+    .then((decoded) => {
+      sfBuffers.set(scene, decoded);
+      sfLoading.delete(scene);
+      return decoded;
+    })
+    .catch(() => {
+      sfLoading.delete(scene);
+      return null;
+    });
+  sfLoading.set(scene, p);
+  return p;
+}
+
+function stopSoundFontPlayback(fadeSec = 0.25) {
+  const prevSrc = activeSfSource;
+  const prevGain = activeSfGain;
+  activeSfSource = null;
+  activeSfGain = null;
+  activeSfScene = null;
+  if (prevSrc && prevGain && ctx) {
+    const now = ctx.currentTime;
+    try {
+      prevGain.gain.cancelScheduledValues(now);
+      prevGain.gain.setValueAtTime(prevGain.gain.value, now);
+      prevGain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+      prevSrc.stop(now + fadeSec + 0.04);
+    } catch {
+      // Source may already be stopped.
+    }
+  }
+}
+
+function startSoundFontBuffer(audioCtx: AudioContext, scene: AudioScene, buf: AudioBuffer) {
+  if (!sfBus || prefs.bgmLevel === "mute" || hiddenPaused || currentScene !== scene) return;
+  if (activeSfSource && activeSfScene === scene) return;
+
+  // Crossfade out any previous orchestral track & silence synth fallback
+  stopSoundFontPlayback(0.32);
+  stopScheduler();
+  if (bgmBus) {
+    bgmBus.gain.cancelScheduledValues(audioCtx.currentTime);
+    bgmBus.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+  }
+  if (surfGain) {
+    surfGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    surfGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15);
+  }
+
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  src.loopStart = 0;
+  src.loopEnd = Math.min(buf.duration, TRACK_LOOP_SEC[scene]);
+
+  const fade = audioCtx.createGain();
+  const now = audioCtx.currentTime;
+  fade.gain.setValueAtTime(0.0001, now);
+  fade.gain.linearRampToValueAtTime(1, now + 0.35);
+
+  src.connect(fade);
+  fade.connect(sfBus);
+  sfBus.gain.cancelScheduledValues(now);
+  sfBus.gain.setTargetAtTime(currentSfGain(), now, 0.12);
+
+  src.start(now);
+  activeSfSource = src;
+  activeSfGain = fade;
+  activeSfScene = scene;
+  activeEngine = "soundfont";
+
+  // Reflect engine state on header BGM toggle if present
+  if (typeof document !== "undefined") {
+    const btn = document.querySelector('[data-action="toggleBgm"]');
+    if (btn) btn.setAttribute("data-audio-engine", "soundfont");
+  }
+}
+
+function playCurrentScene(audioCtx: AudioContext) {
+  if (prefs.bgmLevel === "mute" || hiddenPaused) return;
+  const scene = currentScene;
+  const gen = ++sfGeneration;
+
+  const cached = sfBuffers.get(scene);
+  if (cached) {
+    startSoundFontBuffer(audioCtx, scene, cached);
+    return;
+  }
+
+  // While fetching/decoding the SoundFont MP3 (or on file://), start synth immediately
+  // so there is zero dead air, then smoothly crossfade to the real orchestra once decoded.
+  if (!canFetchSoundFont()) {
+    activeEngine = "synth";
+    if (bgmBus) bgmBus.gain.setTargetAtTime(currentBgmGain(), audioCtx.currentTime, 0.12);
+    updateSurfGain();
+    startScheduler();
+    return;
+  }
+
+  void loadSoundFontBuffer(audioCtx, scene).then((buf) => {
+    if (gen !== sfGeneration || currentScene !== scene || prefs.bgmLevel === "mute" || hiddenPaused) return;
+    if (buf) {
+      startSoundFontBuffer(audioCtx, scene, buf);
+    } else {
+      activeEngine = "synth";
+      if (bgmBus) bgmBus.gain.setTargetAtTime(currentBgmGain(), audioCtx.currentTime, 0.12);
+      updateSurfGain();
+      startScheduler();
+    }
+  });
+}
+
+function currentSurfTarget(): number {
+  if (hiddenPaused || prefs.bgmLevel === "mute" || activeEngine === "soundfont") return 0;
   const scale = prefs.bgmLevel === "low" ? 0.45 : 1;
   return TRACKS[currentScene].surfLevel * scale;
 }
@@ -1984,11 +2142,18 @@ export function initAudio() {
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", () => {
       hiddenPaused = document.visibilityState === "hidden";
-      if (ctx && bgmBus) {
-        bgmBus.gain.setTargetAtTime(currentBgmGain(), ctx.currentTime, 0.12);
+      if (ctx) {
+        if (sfBus) sfBus.gain.setTargetAtTime(currentSfGain(), ctx.currentTime, 0.12);
+        if (bgmBus && activeEngine === "synth") {
+          bgmBus.gain.setTargetAtTime(currentBgmGain(), ctx.currentTime, 0.12);
+        }
         updateSurfGain();
         if (!hiddenPaused && prefs.bgmLevel !== "mute") {
-          nextNoteTime = ctx.currentTime + 0.08;
+          if (activeEngine === "soundfont" && !activeSfSource) {
+            playCurrentScene(ctx);
+          } else {
+            nextNoteTime = ctx.currentTime + 0.08;
+          }
         }
       }
     });
@@ -1999,9 +2164,7 @@ export function unlockAudio() {
   const audioCtx = ensureContext();
   if (!audioCtx) return;
   if (prefs.bgmLevel !== "mute" && !hiddenPaused) {
-    if (bgmBus) bgmBus.gain.setTargetAtTime(currentBgmGain(), audioCtx.currentTime, 0.15);
-    updateSurfGain();
-    startScheduler();
+    playCurrentScene(audioCtx);
   }
 }
 
@@ -2009,15 +2172,13 @@ export function setAudioScene(scene: AudioScene) {
   if (currentScene === scene) return;
   currentScene = scene;
   stepIndex = 0;
-  if (ctx && bgmBus && prefs.bgmLevel !== "mute" && !hiddenPaused) {
-    const now = ctx.currentTime;
-    const target = currentBgmGain();
-    bgmBus.gain.cancelScheduledValues(now);
-    bgmBus.gain.setTargetAtTime(Math.min(0.025, target * 0.2), now, 0.08);
-    bgmBus.gain.setTargetAtTime(target, now + 0.22, 0.18);
-    nextNoteTime = now + 0.22;
-    updateSurfGain();
+  if (ctx && prefs.bgmLevel !== "mute" && !hiddenPaused) {
+    playCurrentScene(ctx);
   }
+}
+
+export function getAudioEngine(): AudioEngineKind {
+  return activeEngine;
 }
 
 export function getBgmLevel(): BgmLevel {
@@ -2040,16 +2201,30 @@ export function setBgmLevel(level: BgmLevel): BgmLevel {
   prefs = { ...prefs, bgmLevel: level };
   savePrefs(prefs);
   const audioCtx = ensureContext();
-  if (audioCtx && bgmBus) {
+  if (audioCtx) {
     const now = audioCtx.currentTime;
-    bgmBus.gain.cancelScheduledValues(now);
     if (level !== "mute") {
-      bgmBus.gain.setTargetAtTime(currentBgmGain(), now, 0.12);
-      nextNoteTime = now + 0.06;
-      startScheduler();
+      if (sfBus) {
+        sfBus.gain.cancelScheduledValues(now);
+        sfBus.gain.setTargetAtTime(currentSfGain(), now, 0.12);
+      }
+      if (activeEngine === "soundfont" && activeSfSource && activeSfScene === currentScene) {
+        // Already playing the orchestral buffer; gain ramp above handles volume smoothly.
+      } else {
+        playCurrentScene(audioCtx);
+      }
     } else {
-      bgmBus.gain.setTargetAtTime(0, now, 0.08);
+      sfGeneration++;
+      stopSoundFontPlayback(0.15);
       stopScheduler();
+      if (sfBus) {
+        sfBus.gain.cancelScheduledValues(now);
+        sfBus.gain.setTargetAtTime(0, now, 0.08);
+      }
+      if (bgmBus) {
+        bgmBus.gain.cancelScheduledValues(now);
+        bgmBus.gain.setTargetAtTime(0, now, 0.08);
+      }
     }
     updateSurfGain();
   }
