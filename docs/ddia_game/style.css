@@ -2060,6 +2060,47 @@ aside button.option-card.chosen:hover:not(:disabled) {
 .anim-jump-btn:hover {
   background: #ffe7ad;
 }
+.concept-refs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed #d7d5be;
+  font-size: 12px;
+}
+.concept-refs-label {
+  color: var(--muted);
+  font-weight: 700;
+}
+.concept-ref-link,
+.term-ref-link {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid #9bb5ae;
+  background: #eef7f4;
+  color: #0d4b48;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.concept-ref-link:hover,
+.term-ref-link:hover {
+  background: #d7ede7;
+  border-color: #0b6863;
+  text-decoration: underline;
+}
+.term-ref-link {
+  margin-left: 8px;
+  font-size: 11.5px;
+}
+.ddia-refs-link {
+  padding: 6px 12px;
+  font-size: 13px;
+}
 .anim-lab {
   margin: 12px 0 14px;
   padding: 14px 16px;

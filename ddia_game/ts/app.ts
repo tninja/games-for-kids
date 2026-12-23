@@ -367,6 +367,7 @@ import {
   resetReadLessons,
 } from "./lessons";
 import { diagramUi, pointIndexForCheckpoint } from "./diagrams";
+import { renderDdiaRefsLinkHtml, renderTermReferenceLinkHtml } from "./references";
 import {
   audioSceneFor,
   cycleBgmLevel,
@@ -668,6 +669,7 @@ function prefacePanelHtml() {
     <div class="preface-actions">
       ${btn("isle-1", html(pair(p.startCh1)), "primary")}
       ${readButton(0, "preface")}
+      ${renderDdiaRefsLinkHtml(isZh())}
     </div>
   </aside>`;
 }
@@ -1765,7 +1767,9 @@ function guide(query = "", chapter = selected) {
       rows +
       (terms.length
         ? `<details ${q ? "open" : ""}><summary>${t("terms")} · ${terms.length}</summary>` +
-          terms.map(([a, b]) => `<div class="entry">${html(a)} · ${html(b)}</div>`).join("") +
+          terms
+            .map(([a, b]) => `<div class="entry">${html(a)} · ${html(b)}${renderTermReferenceLinkHtml(a, isZh())}</div>`)
+            .join("") +
           "</details>"
         : "") || t("empty");
 }

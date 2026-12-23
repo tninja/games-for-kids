@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -336,6 +336,13 @@ const {
   checkpointPointMap,
   renderMissionDiagramHtml,
   pointIndexForCheckpoint,
+  allReferenceConcepts,
+  missionReferenceKeys,
+  termReferenceKeys,
+  referencesForMission,
+  referenceForTerm,
+  renderMissionReferencesHtml,
+  renderTermReferenceLinkHtml,
   setHandbookPart,
   setHandbookChapter,
   setHandbookQuery,
@@ -2075,4 +2082,32 @@ test("handbook, inline review diagrams, 5 interactive step labs, and 10 nautical
   assert.equal(aFull.unlockedCount, 10);
   const medalsHtml = renderAchievementsHtml(wFull, true);
   assert.ok(medalsHtml.includes("medals-grid") && medalsHtml.includes("grand_admiral"));
+
+  // 5. External Wikipedia concept references cover ALL 65 missions and ALL 61 glossary terms
+  const { terms } = JSON.parse(readFileSync("docs/ddia_game/catalog.json", "utf8"));
+  for (const [ck, c] of Object.entries(allReferenceConcepts)) {
+    assert.ok(c.label[0]?.trim() && c.label[1]?.trim(), "Missing bilingual label for concept: " + ck);
+    assert.ok(c.en.startsWith("https://en.wikipedia.org/wiki/"), "Invalid EN Wiki URL for " + ck);
+    if (c.zh) assert.ok(c.zh.startsWith("https://zh.wikipedia.org/wiki/"), "Invalid ZH Wiki URL for " + ck);
+  }
+  for (const mk of Object.keys(missionLessons)) {
+    const refsEn = referencesForMission(mk, false);
+    const refsZh = referencesForMission(mk, true);
+    assert.ok(refsEn.length >= 1 && refsZh.length === refsEn.length, "Missing references for mission: " + mk);
+    for (const rk of missionReferenceKeys[mk]) {
+      assert.ok(rk in allReferenceConcepts, "Unknown concept key " + rk + " in mission " + mk);
+    }
+  }
+  for (const termEn of Object.keys(terms)) {
+    assert.ok(termEn in termReferenceKeys, "Missing Wikipedia link mapping for glossary term: " + termEn);
+    const refZh = referenceForTerm(termEn, true);
+    const refEn = referenceForTerm(termEn, false);
+    assert.ok(refZh && refEn && refEn.url.startsWith("https://en.wikipedia.org/wiki/"));
+  }
+  const lsmRefZh = renderMissionReferencesHtml("cp4_sstable_memtable", true);
+  const lsmRefEn = renderMissionReferencesHtml("cp4_sstable_memtable", false);
+  assert.ok(lsmRefZh.includes('target="_blank"') && lsmRefZh.includes('rel="noopener noreferrer"') && lsmRefZh.includes("zh.wikipedia.org"));
+  assert.ok(lsmRefEn.includes("en.wikipedia.org"));
+  assert.ok(renderTermReferenceLinkHtml("CAP theorem", true).includes("zh.wikipedia.org"));
+  assert.ok(mdEn.includes("https://en.wikipedia.org/wiki/"));
 });

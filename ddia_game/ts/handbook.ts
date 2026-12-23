@@ -2,6 +2,7 @@ import reviewData from "../../docs/ddia_game/review.json";
 import lessonsP1 from "../../docs/ddia_game/lessons_p1.json";
 import { ANIM_LAB_ROUTES, animLabOpenLabel, isAnimLab } from "./animlabs";
 import { renderMissionDiagramHtml } from "./diagrams";
+import { renderMissionReferencesHtml, renderMissionReferencesMarkdown } from "./references";
 import { isChapterFinished, type World } from "./engine";
 import { chapterPrimers, lessonsForChapter } from "./lessons";
 
@@ -69,6 +70,11 @@ export function buildFullHandbookMarkdown(zh: boolean, chapterTitles: Record<num
       for (const pt of l.points) lines.push(`- ${p(pt)}`);
       lines.push("");
       lines.push(`> **${p(ui.takeawayLabel)}:** ${p(l.takeaway)}`);
+      const refsMd = renderMissionReferencesMarkdown(l.key, zh);
+      if (refsMd) {
+        lines.push("");
+        lines.push(refsMd);
+      }
     }
     lines.push("");
   }
@@ -133,6 +139,7 @@ export function renderHandbookHtml(
           ${renderMissionDiagramHtml(l.key, zh)}
           <ul class="lesson-points">${pts}</ul>
           <p class="lesson-takeaway"><strong>${esc(p(ui.takeawayLabel))}:</strong> ${esc(p(l.takeaway))}</p>
+          ${renderMissionReferencesHtml(l.key, zh)}
         </article>`;
       })
       .join("");

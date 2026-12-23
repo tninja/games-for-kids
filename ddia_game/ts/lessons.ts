@@ -2,6 +2,7 @@ import lessonsP1 from "../../docs/ddia_game/lessons_p1.json";
 import lessonsP2 from "../../docs/ddia_game/lessons_p2.json";
 import lessonsP3 from "../../docs/ddia_game/lessons_p3.json";
 import { diagramUi, pointIndexForCheckpoint, renderMissionDiagramHtml } from "./diagrams";
+import { renderMissionReferencesHtml } from "./references";
 
 export interface MissionLesson {
   chapter: number;
@@ -70,6 +71,7 @@ export function renderInlineLessonCardHtml(cpId: string, zh: boolean, openByDefa
       ${diagramHtml}
       <ul class="lesson-points">${items}</ul>
       <p class="lesson-takeaway"><strong>${esc(p(ui.takeawayLabel))}:</strong> ${esc(p(lesson.takeaway))}</p>
+      ${renderMissionReferencesHtml(key, zh)}
     </div>
   </details>`;
 }
@@ -138,7 +140,8 @@ export function renderMissionLessonHtml(
   const body = `<p class="lesson-summary">${esc(p(lesson.summary))}</p>
     ${diagramHtml}
     <ul class="lesson-points">${listItems}</ul>
-    <p class="lesson-takeaway"><strong>${esc(p(ui.takeawayLabel))}:</strong> ${esc(p(lesson.takeaway))}</p>`;
+    <p class="lesson-takeaway"><strong>${esc(p(ui.takeawayLabel))}:</strong> ${esc(p(lesson.takeaway))}</p>
+    ${renderMissionReferencesHtml(firstCheckpointId, zh)}`;
 
   const anchorId = `lesson-${esc(firstCheckpointId)}`;
 
