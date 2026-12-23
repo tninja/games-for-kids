@@ -152,17 +152,17 @@
       "现在做一支可以重复使用的魔杖。定义里的 (boost x) 为咒语和参数命名。调用 (boost 5) 时，x 暂时代表 5。",
       "Make a reusable wand. In the definition, (boost x) names the spell and its parameter. Calling (boost 5) gives x the value 5 for this call."
     ],
-    "demo": "(define (boost x) (+ x 2))\n(boost 5)",
+    "demo": "(define (boost x)\n  (+ x 2))\n(boost 5)",
     "predict": [
       "5",
       "10",
       "7"
     ],
     "why": [
-      "把 5 放进过程体里得到 (+ 5 2)。只写定义还不会施法，第二行才调用它。",
-      "Put 5 into the body to get (+ 5 2). Defining a spell stores it. The second line calls it."
+      "把 5 放进过程体里得到 (+ 5 2)。只写定义还不会施法，最后一行才调用它。",
+      "Put 5 into the body to get (+ 5 2). Defining a spell stores it. The last line calls it."
     ],
-    "practice": "(define (boost x) (+ x 2))\n(boost _)",
+    "practice": "(define (boost x)\n  (+ x 2))\n(boost _)",
     "options": [
       "6",
       "8",
@@ -182,7 +182,7 @@
       "平方就是将参数 x 与自身相乘。",
       "To square x, multiply x by itself."
     ],
-    "solution": "(define (square x) (* x x))",
+    "solution": "(define (square x)\n  (* x x))",
     "cases": [
       [
         "square",
@@ -202,7 +202,7 @@
       "同一份法力能用两次。先算出实参的值，再把它代入过程体中每一个 x 的位置。",
       "One charge can be used twice. Find the argument’s value, then substitute it for every x in the procedure body."
     ],
-    "demo": "(define (twice x) (+ x x))\n(twice (+ 2 3))",
+    "demo": "(define (twice x)\n  (+ x x))\n(twice (+ 2 3))",
     "predict": [
       "10",
       "5",
@@ -212,7 +212,7 @@
       "(+ 2 3) 得 5。两处 x 都是 5，所以过程体变成 (+ 5 5)。",
       "The argument (+ 2 3) gives 5. Both occurrences of x are 5, giving (+ 5 5)."
     ],
-    "practice": "(define (twice x) (+ x x))\n(twice (+ 2 _))",
+    "practice": "(define (twice x)\n  (+ x x))\n(twice (+ 2 _))",
     "options": [
       "6",
       "2",
@@ -227,7 +227,7 @@
       "已提供 twice。把它连续调用两次，让一个数变成四倍。写出以 n 为起点的调用。",
       "The academy provides twice. Call it twice in succession to quadruple n. Write the call starting from n."
     ],
-    "setup": "(define (twice x) (+ x x))",
+    "setup": "(define (twice x)\n  (+ x x))",
     "starter": "",
     "hint": [
       "把 (twice n) 整体当作另一次调用的输入。",
@@ -252,7 +252,7 @@
       "守门咒语 if 有三个位置，依次是条件、成立时的结果、不成立时的结果。只会执行被选中的分支。",
       "The gate spell if has three slots. Give it a test, the answer if true and the answer if false. It evaluates only the selected branch."
     ],
-    "demo": "(if (> 2 5) 10 4)",
+    "demo": "(if (> 2 5)\n    10\n    4)",
     "predict": [
       "10",
       "4",
@@ -262,7 +262,7 @@
       "2 没有大于 5，所以跳过 10，选择最后的 4。",
       "Two is not greater than five. Skip 10 and take the final 4."
     ],
-    "practice": "(if (_ 5 2) 9 1)",
+    "practice": "(if (_ 5 2)\n    9\n    1)",
     "options": [
       "=",
       "<",
@@ -282,7 +282,7 @@
       "把除法放到最后一个位置。这样 n 为 0 时它就不会执行。",
       "Place the division last so it never runs when n is zero."
     ],
-    "solution": "(if (= n 0) 7 (/ 12 n))",
+    "solution": "(if (= n 0)\n    7\n    (/ 12 n))",
     "cases": [
       [
         "n",
@@ -331,7 +331,7 @@
       "先算 (/ 9 g)，把它和 g 相加，最后除以 2。",
       "Start with (/ 9 g). Add g and divide the sum by 2."
     ],
-    "solution": "(define (improve g) (/ (+ g (/ 9 g)) 2))",
+    "solution": "(define (improve g)\n  (/ (+ g (/ 9 g)) 2))",
     "cases": [
       [
         "improve",
@@ -356,7 +356,7 @@
       "把辅助咒语藏在大咒语里。外界只需要知道如何调用 power。里面的 sq 可以反复使用，还能避免与外面的同名过程冲突。",
       "Hide a helper inside a larger spell. Callers only need to know power. Its local sq can be reused without interfering with other spells."
     ],
-    "demo": "(define (power x)\n  (define (sq a) (* a a))\n  (+ (sq x) 1))\n(power 3)",
+    "demo": "(define (power x)\n  (define (sq a)\n    (* a a))\n  (+ (sq x) 1))\n(power 3)",
     "predict": [
       "10",
       "16",
@@ -366,7 +366,7 @@
       "内部的 sq 先给出 9，power 再加 1。离开 power 就不能直接调用这个局部的 sq。",
       "Local sq produces 9 and power adds one. That local sq is only available inside power."
     ],
-    "practice": "(define (power x)\n  (define (sq a) (* a a))\n  (+ (_ x) 1))\n(power 4)",
+    "practice": "(define (power x)\n  (define (sq a)\n    (* a a))\n  (+ (_ x) 1))\n(power 4)",
     "options": [
       "power",
       "sq",
@@ -381,12 +381,12 @@
       "为最后一盏灯定义 glow，利用局部过程 sq 求 x 的四次方。",
       "Define glow for the final lantern. Use its local helper sq to raise x to the fourth power."
     ],
-    "starter": "(define (glow x)\n  (define (sq a) (* a a))\n  _)",
+    "starter": "(define (glow x)\n  (define (sq a)\n    (* a a))\n  _)",
     "hint": [
       "对 x 求平方，再对结果求一次平方。",
       "Square x and then square the result."
     ],
-    "solution": "(define (glow x)\n  (define (sq a) (* a a))\n  (sq (sq x)))",
+    "solution": "(define (glow x)\n  (define (sq a)\n    (* a a))\n  (sq (sq x)))",
     "cases": [
       [
         "glow",

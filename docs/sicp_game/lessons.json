@@ -3,37 +3,37 @@
     "过程抽象",
     "给一段操作命名，就可以把它当作一次施法。定义平方后，用它组合出更复杂的过程。",
     "Name an operation to reuse it as one spell. Combine two calls to square into a larger procedure.",
-    "(define (square x) (* x x)) ( + (square 3) (square 4))"
+    "(define (square x)\n  (* x x))\n(+ (square 3) (square 4))"
   ],
   "2": [
     "数据抽象",
     "把材料打包成复合数据。使用者通过操作取得信息，不用了解内部布局。",
     "Bundle ingredients into compound data. Clients use operations without relying on layout.",
-    "(define relic (cons 'ruby 8)) (cdr relic)"
+    "(define relic (cons 'ruby 8))\n(cdr relic)"
   ],
   "3": [
     "模块化、对象与状态",
     "让守护兽记住上次施法的能量。赋值更新同一个绑定，后一次调用能读到新值。",
     "Let a guardian remember energy. Assignment updates a binding that the next call can read.",
-    "(define power 3) (set! power (+ power 1)) power"
+    "(define power 3)\n(set! power (+ power 1))\npower"
   ],
   "4": [
     "元语言抽象",
     "程序可以作为数据。为符号赋予规则，就能创造自己的咒语语言。",
     "Programs can be data. Give symbols rules to design a spell language.",
-    "(define (cast form) (if (eq? (car form) 'fire) (* 2 (cadr form)) 0)) (cast '(fire 6))"
+    "(define (cast form)\n  (if (eq? (car form) 'fire)\n      (* 2 (cadr form))\n      0))\n(cast '(fire 6))"
   ],
   "5": [
     "寄存器机器计算",
     "将施法拆成存取、计算和跳转。寄存器保留数值，控制器决定下一步。",
     "Break a spell into loads, arithmetic and jumps. Registers hold values and a controller selects the next step.",
-    "(define r (vector 3 5)) (vector-set! r 0 (+ (vector-ref r 0) (vector-ref r 1))) r"
+    "(define r (vector 3 5))\n(vector-set! r 0 (+ (vector-ref r 0) (vector-ref r 1)))\nr"
   ],
   "1.1": [
     "程序设计的基本元素",
     "原语提供材料，组合式把材料拼成咒语，定义让咒语可以复用。",
     "Primitives supply ingredients, combinations join them and definitions make spells reusable.",
-    "(define mana 5) (+ mana (* 2 3))"
+    "(define mana 5)\n(+ mana (* 2 3))"
   ],
   "1.1.1": [
     "表达式",
@@ -45,91 +45,91 @@
     "命名与环境",
     "环境把名字与值配对。定义新名字时也能查到已有绑定。",
     "An environment pairs names with values. A definition can refer to earlier bindings.",
-    "(define radius 3) (define area (* 3.14 radius radius)) area"
+    "(define radius 3)\n(define area (* 3.14 radius radius))\narea"
   ],
   "1.1.3": [
     "组合式求值",
     "先求出运算符和各个操作数，再把过程应用到参数上。运算符本身也可以由表达式选出。",
     "Evaluate operator and operands before application. Even the operator can be selected by an expression.",
-    "((if (> 4 3) + -) 7 2)"
+    "((if (> 4 3) + -)\n  7\n  2)"
   ],
   "1.1.4": [
     "复合过程",
     "形参是局部名字。调用时，每个实际参数对应一个形参。",
     "Each call binds a local parameter to its argument.",
-    "(define (ignite fuel heat) (* fuel heat)) (ignite 3 8)"
+    "(define (ignite fuel heat)\n  (* fuel heat))\n(ignite 3 8)"
   ],
   "1.1.5": [
     "过程应用的代换模型",
     "对无副作用的过程，可把实参代入过程体。正则序推迟参数求值，应用序先计算参数。",
     "For pure calls, substitute arguments into the body. Normal order delays arguments while applicative order evaluates them first.",
-    "(define (twice x) (+ x x)) (twice (* 2 3))"
+    "(define (twice x)\n  (+ x x))\n(twice (* 2 3))"
   ],
   "1.1.6": [
     "条件表达式与谓词",
     "谓词决定走哪条分支。if 只计算选中的一侧，另一侧即使除以零也不会出错。",
     "A predicate selects one branch. An unselected division by zero is never evaluated.",
-    "(if (= 0 0) 7 (/ 1 0))"
+    "(if (= 0 0)\n    7\n    (/ 1 0))"
   ],
   "1.1.7": [
     "牛顿法求平方根",
     "将猜测值与目标除以猜测值的商取平均，重复直到误差足够小。",
     "Average a guess with the target divided by that guess. Repeat until the error is small.",
-    "(define (improve g) (/ (+ g (/ 9 g)) 2)) (improve (improve 2))"
+    "(define (improve g)\n  (/ (+ g (/ 9 g)) 2))\n(improve (improve 2))"
   ],
   "1.1.8": [
     "作为黑箱的过程",
     "把辅助定义藏在过程内部，调用者只需知道输入和输出。",
     "Hide helpers inside a procedure so callers depend only on inputs and outputs.",
-    "(define (power x) (define (sq n) (* n n)) (sq (sq x))) (power 3)"
+    "(define (power x)\n  (define (sq n)\n    (* n n))\n  (sq (sq x)))\n(power 3)"
   ],
   "1.2": [
     "过程与计算过程",
     "递归定义可以产生迭代过程。观察递归调用返回后是否还有工作。",
     "A recursive definition can yield iteration. Look for pending work after a recursive call.",
-    "(let loop ((n 4) (s 0)) (if (= n 0) s (loop (- n 1) (+ n s))))"
+    "(let loop ((n 4)\n           (s 0))\n  (if (= n 0)\n      s\n      (loop (- n 1) (+ n s))))"
   ],
   "1.2.1": [
     "线性递归与迭代",
     "阶乘调用返回后还要相乘。把积放在累积参数里就能消除待执行的乘法。",
     "Factorial leaves multiplications pending. An accumulator can absorb that work before each call.",
-    "(define (fact n) (if (= n 0) 1 (* n (fact (- n 1))))) (fact 5)"
+    "(define (fact n)\n  (if (= n 0)\n      1\n      (* n (fact (- n 1)))))\n(fact 5)"
   ],
   "1.2.2": [
     "树形递归",
     "一次调用分成两支，相同的子问题可能被重复计算。",
     "Two branches can repeat work on the same smaller input.",
-    "(define (fib n) (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2))))) (fib 5)"
+    "(define (fib n)\n  (if (< n 2)\n      n\n      (+ (fib (- n 1)) (fib (- n 2)))))\n(fib 5)"
   ],
   "1.2.3": [
     "增长的阶",
     "输入翻倍时比较所需步数。连续折半让步骤数只增加常数量。",
     "Double the input and compare steps. Repeated halving adds only a constant number of steps.",
-    "(define (bits n) (if (= n 0) 0 (+ 1 (bits (quotient n 2))))) (bits 16)"
+    "(define (bits n)\n  (if (= n 0)\n      0\n      (+ 1 (bits (quotient n 2)))))\n(bits 16)"
   ],
   "1.2.4": [
     "求幂",
     "偶数指数可折半再平方。保存子结果能避免重复递归。",
     "For even exponents, halve and square. Keep the intermediate result to avoid repeated recursion.",
-    "(define (pow n) (cond ((= n 0) 1) ((odd? n) (* 2 (pow (- n 1)))) (else (let ((v (pow (/ n 2)))) (* v v))))) (pow 8)"
+    "(define (pow n)\n  (cond ((= n 0) 1)\n        ((odd? n) (* 2 (pow (- n 1))))\n        (else\n         (let ((v (pow (/ n 2))))\n           (* v v)))))\n(pow 8)"
   ],
   "1.2.5": [
     "最大公约数",
     "把数对换成除数与余数，公约数集合保持不变。余数为零时取除数。",
     "Replacing a pair by divisor and remainder preserves common divisors. Stop at remainder zero.",
-    "(define (g a b) (if (= b 0) a (g b (remainder a b)))) (g 206 40)"
+    "(define (g a b)\n  (if (= b 0)\n      a\n      (g b (remainder a b))))\n(g 206 40)"
   ],
   "1.2.6": [
     "素性检测",
     "若整数大于一且为合数，至少有一个因子不超过其平方根。",
     "Every composite integer above one has a factor no larger than its square root.",
-    "(define (prime n d) (cond ((> (* d d) n) #t) ((= 0 (remainder n d)) #f) (else (prime n (+ d 1))))) (prime 35 2)"
+    "(define (prime n d)\n  (cond ((> (* d d) n) #t)\n        ((= 0 (remainder n d)) #f)\n        (else (prime n (+ d 1)))))\n(prime 35 2)"
   ],
   "1.3": [
     "高阶过程",
     "把过程作为输入或结果，就能将计算方法与具体操作分开。",
     "Pass or return procedures to separate a method from its particular operation.",
-    "(define (twice f x) (f (f x))) (twice (lambda (n) (* n n)) 2)"
+    "(define (twice f x)\n  (f (f x)))\n(twice (lambda (n) (* n n)) 2)"
   ],
   "1.3.1": [
     "过程作为参数",
@@ -147,43 +147,43 @@
     "过程作为通用方法",
     "不动点满足 f(x)=x。不断应用同一函数，观察相邻结果是否接近。",
     "A fixed point satisfies f(x)=x. Apply a function repeatedly and compare adjacent results.",
-    "(define (f x) (+ 1 (/ 1 x))) (f (f (f 1)))"
+    "(define (f x)\n  (+ 1 (/ 1 x)))\n(f (f (f 1)))"
   ],
   "1.3.4": [
     "过程作为返回值",
     "返回的过程保留定义时的环境。由同一模板产生的咒语可记住不同参数。",
     "A returned closure retains its environment. Spells from one template can remember different parameters.",
-    "(define (boost k) (lambda (x) (+ x k))) ((boost 5) 8)"
+    "(define (boost k)\n  (lambda (x)\n    (+ x k)))\n((boost 5) 8)"
   ],
   "2.1": [
     "数据抽象导论",
     "构造器创建数据，选择器读取数据。两者的约定构成接口。",
     "Constructors build values and selectors read them. Their agreement defines the interface.",
-    "(define (rune a b) (cons a b)) (car (rune 2 3))"
+    "(define (rune a b)\n  (cons a b))\n(car (rune 2 3))"
   ],
   "2.1.1": [
     "有理数的算术运算",
     "用整数对保存分子和分母。加法先交叉相乘再通分。",
     "Store numerator and denominator in a pair. Cross multiply to add over a common denominator.",
-    "(define a (cons 1 2)) (define b (cons 1 3)) (cons (+ (* (car a) (cdr b)) (* (car b) (cdr a))) (* (cdr a) (cdr b)))"
+    "(define a (cons 1 2))\n(define b (cons 1 3))\n(cons (+ (* (car a) (cdr b)) (* (car b) (cdr a))) (* (cdr a) (cdr b)))"
   ],
   "2.1.2": [
     "抽象屏障",
     "改变坐标表示时，只需同步修改构造器和选择器。",
     "Changing coordinates only requires updating their constructors and selectors together.",
-    "(define (point x y) (list y x)) (define (x-of p) (cadr p)) (x-of (point 3 7))"
+    "(define (point x y)\n  (list y x))\n(define (x-of p)\n  (cadr p))\n(x-of (point 3 7))"
   ],
   "2.1.3": [
     "数据意味着什么",
     "能满足选择规律的过程也能表示点对。让选择器决定返回哪个值。",
     "Procedures can represent pairs if they obey the selector laws. Pass in the choice.",
-    "(define (pack a b) (lambda (f) (f a b))) ((pack 4 9) (lambda (a b) a))"
+    "(define (pack a b)\n  (lambda (f)\n    (f a b)))\n((pack 4 9) (lambda (a b) a))"
   ],
   "2.1.4": [
     "区间算术",
     "端点表达测量误差。乘积的上下界来自四个端点乘积的最小值和最大值。",
     "Endpoints describe uncertainty. Bound a product by the extrema of four endpoint products.",
-    "(define p (list (* -1 3) (* -1 4) (* 2 3) (* 2 4))) (cons (apply min p) (apply max p))"
+    "(define p (list (* -1 3) (* -1 4) (* 2 3) (* 2 4)))\n(cons (apply min p) (apply max p))"
   ],
   "2.2": [
     "层次数据与闭包性质",
@@ -201,7 +201,7 @@
     "层次结构",
     "遇到分支分别下降，遇到叶子处理单个值。",
     "Descend through both branches and handle leaves individually.",
-    "(define (leaves t) (cond ((null? t) 0) ((pair? t) (+ (leaves (car t)) (leaves (cdr t)))) (else 1))) (leaves '((1 2) 3))"
+    "(define (leaves t)\n  (cond ((null? t) 0)\n        ((pair? t) (+ (leaves (car t)) (leaves (cdr t))))\n        (else 1)))\n(leaves '((1 2) 3))"
   ],
   "2.2.3": [
     "序列作为约定接口",
@@ -213,7 +213,7 @@
     "图形语言",
     "画家把单位方框坐标映射到画框。组合画家时，只需改变各自的子画框。",
     "A painter maps unit coordinates into a frame. Combine painters by changing their subframes.",
-    "(define (left x) (/ x 2)) (map left '(0 0.5 1))"
+    "(define (left x)\n  (/ x 2))\n(map left '(0 0.5 1))"
   ],
   "2.3": [
     "符号数据",
@@ -225,13 +225,13 @@
     "引用",
     "引用阻止求值。同一个名字可以表示变量，也可指符号本身。",
     "Quotation stops evaluation. A name can denote a variable or the symbol itself.",
-    "(define x 9) (list x 'x)"
+    "(define x 9)\n(list x 'x)"
   ],
   "2.3.2": [
     "符号求导",
     "识别表达式的最外层运算，再递归地对各项应用求导法则。",
     "Recognize the outer operator and differentiate its terms recursively.",
-    "(define (d e) (cond ((number? e) 0) ((eq? e 'x) 1) (else (list '+ (d (cadr e)) (d (caddr e)))))) (d '(+ x 3))"
+    "(define (d e)\n  (cond ((number? e) 0)\n        ((eq? e 'x) 1)\n        (else (list '+ (d (cadr e)) (d (caddr e))))))\n(d '(+ x 3))"
   ],
   "2.3.3": [
     "集合的表示",
@@ -243,19 +243,19 @@
     "霍夫曼编码树",
     "频繁出现的符号靠近树根。沿零和一选择分支，到叶子才输出符号。",
     "Frequent symbols sit near the root. Follow bits until reaching a leaf to emit a symbol.",
-    "(define (decode bit) (if (= bit 0) 'oak 'ash)) (map decode '(1 0 0 1))"
+    "(define (decode bit)\n  (if (= bit 0)\n      'oak\n      'ash))\n(map decode '(1 0 0 1))"
   ],
   "2.4": [
     "抽象数据的多重表示",
     "同一复数可用直角坐标或极坐标存储，统一接口屏蔽差异。",
     "Rectangular and polar forms can share a common complex number interface.",
-    "(define (mag x y) (sqrt (+ (* x x) (* y y)))) (mag 3 4)"
+    "(define (mag x y)\n  (sqrt (+ (* x x) (* y y))))\n(mag 3 4)"
   ],
   "2.4.1": [
     "复数的表示",
     "直角坐标便于相加，极坐标便于相乘。余弦把半径投影到实轴。",
     "Rectangular form simplifies addition and polar form simplifies multiplication. Cosine projects onto the real axis.",
-    "(define (real r a) (* r (cos a))) (real 5 0)"
+    "(define (real r a)\n  (* r (cos a)))\n(real 5 0)"
   ],
   "2.4.2": [
     "带标志的数据",
@@ -267,139 +267,139 @@
     "数据导向与可加性",
     "用操作和类型查表得到过程。安装新条目无需改动旧方法。",
     "Look up a procedure by operation and type. Install entries without editing existing methods.",
-    "(define methods (list (cons 'square (lambda (x) (* x x))))) ((cdar methods) 4)"
+    "(define methods (list (cons 'square (lambda (x) (* x x)))))\n((cdar methods) 4)"
   ],
   "2.5": [
     "通用型操作系统",
     "通用操作根据参数类型选择方法，必要时先转换类型。",
     "Generic operations dispatch on argument types and can convert them first.",
-    "(define (value x) (if (number? x) x (/ (car x) (cdr x)))) (map value (list 1 (cons 1 2)))"
+    "(define (value x)\n  (if (number? x)\n      x\n      (/ (car x) (cdr x))))\n(map value (list 1 (cons 1 2)))"
   ],
   "2.5.1": [
     "通用型算术运算",
     "同一个加法入口可把工作交给不同数值包。",
     "One addition entry point can delegate to different numeric packages.",
-    "(define (add x y) (if (number? x) (+ x y) (+ (cdr x) (cdr y)))) (add '(n . 2) '(n . 3))"
+    "(define (add x y)\n  (if (number? x)\n      (+ x y)\n      (+ (cdr x) (cdr y))))\n(add '(n . 2) '(n . 3))"
   ],
   "2.5.2": [
     "不同类型数据的组合",
     "先提升到共同表示，再调用同类型运算。无变化的转换可能导致循环。",
     "Raise values to a common representation before dispatch. A conversion that makes no progress can loop.",
-    "(define (raise n) (cons n 1)) (raise 4)"
+    "(define (raise n)\n  (cons n 1))\n(raise 4)"
   ],
   "2.5.3": [
     "符号代数",
     "多项式是按次数排列的项。相同次数的项可以合并系数。",
     "A polynomial is an ordered sequence of terms. Add coefficients of matching degrees.",
-    "(define (term n c) (list n c)) (term 3 (+ 5 7))"
+    "(define (term n c)\n  (list n c))\n(term 3 (+ 5 7))"
   ],
   "3.1": [
     "赋值和局部状态",
     "把会变化的量放在过程内部，让外界通过规定的操作更新它。",
     "Hide a changing quantity inside a procedure. Expose only the operations allowed to change it.",
-    "(define ward (let ((n 0)) (lambda () (set! n (+ n 1)) n))) (list (ward) (ward))"
+    "(define ward\n  (let ((n 0))\n    (lambda ()\n      (set! n (+ n 1))\n      n)))\n(list (ward) (ward))"
   ],
   "3.1.1": [
     "局部状态变量",
     "每次创建账户都会分配独立的余额绑定。",
     "Each account creation allocates a separate balance binding.",
-    "(define (account b) (lambda (n) (set! b (- b n)) b)) (define a (account 10)) (list (a 2) (a 1))"
+    "(define (account b)\n  (lambda (n)\n    (set! b (- b n))\n    b))\n(define a (account 10))\n(list (a 2) (a 1))"
   ],
   "3.1.2": [
     "引进赋值的利益",
     "把随机序列的种子藏起来，调用者就不必逐次传递它。",
     "Hide a sequence seed so the caller need not thread it through every call.",
-    "(define seed 1) (define (next) (set! seed (modulo (+ (* seed 5) 1) 16)) seed) (list (next) (next))"
+    "(define seed 1)\n(define (next)\n  (set! seed (modulo (+ (* seed 5) 1) 16))\n  seed)\n(list (next) (next))"
   ],
   "3.1.3": [
     "引进赋值的代价",
     "两个名字可能指向同一对象。修改后，另一个名字看到的内容也会改变。",
     "Two names may alias one object. Mutation through either name affects both views.",
-    "(define x (list 1)) (define y x) (set-car! x 7) y"
+    "(define x (list 1))\n(define y x)\n(set-car! x 7)\ny"
   ],
   "3.2": [
     "求值的环境模型",
     "查找变量时先看当前框架，再沿外围环境向外寻找。",
     "Resolve a variable in the current frame before looking through enclosing environments.",
-    "(define x 8) (let ((x 3)) (+ x 1))"
+    "(define x 8)\n(let ((x 3))\n  (+ x 1))"
   ],
   "3.2.1": [
     "求值规则",
     "过程调用的新框架连接到定义环境，因此自由变量从定义处查找。",
     "A call frame links to the defining environment, where free variables are resolved.",
-    "(define x 4) (define (f) x) (let ((x 9)) (f))"
+    "(define x 4)\n(define (f)\n  x)\n(let ((x 9))\n  (f))"
   ],
   "3.2.2": [
     "简单过程的应用",
     "每次调用建立独立的形参绑定，即使两次调用使用相同名字。",
     "Each call has distinct parameter bindings even when the names match.",
-    "(define (sq x) (* x x)) (+ (sq 2) (sq 3))"
+    "(define (sq x)\n  (* x x))\n(+ (sq 2) (sq 3))"
   ],
   "3.2.3": [
     "局部状态的存储场所",
     "闭包让调用结束后的局部框架继续存在。",
     "A closure keeps its local frame alive after the call returns.",
-    "(define (vault x) (lambda () x)) (define v (vault 42)) (v)"
+    "(define (vault x)\n  (lambda ()\n    x))\n(define v (vault 42))\n(v)"
   ],
   "3.2.4": [
     "内部定义",
     "内部过程与所在过程共享环境，因此可以直接使用外层参数。",
     "An internal definition can access the surrounding parameters directly.",
-    "(define (scale k) (define (f x) (* k x)) (map f '(1 2 3))) (scale 4)"
+    "(define (scale k)\n  (define (f x)\n    (* k x))\n  (map f '(1 2 3)))\n(scale 4)"
   ],
   "3.3": [
     "用可变数据建模",
     "改变点对中的指针即可重新连接结构，共享部分会影响多个对象。",
     "Changing a pair pointer rewires structure and can affect multiple objects that share it.",
-    "(define path (list 1 2)) (set-cdr! path '(3 4)) path"
+    "(define path (list 1 2))\n(set-cdr! path '(3 4))\npath"
   ],
   "3.3.1": [
     "可变表结构",
     "破坏性操作直接替换单元。观察修改前后哪些指针仍指向同一对象。",
     "Destructive operations replace cells in place. Watch which pointers still share an object.",
-    "(define a (list 1 2)) (define b (cdr a)) (set-car! b 9) a"
+    "(define a (list 1 2))\n(define b (cdr a))\n(set-car! b 9)\na"
   ],
   "3.3.2": [
     "队列的表示",
     "队首删除，队尾插入。同时保留两端指针可避免遍历。",
     "Remove from the front and insert at the rear. Holding both pointers avoids traversal.",
-    "(define q (list 'a)) (define rear q) (set-cdr! rear (list 'b)) (cdr q)"
+    "(define q (list 'a))\n(define rear q)\n(set-cdr! rear (list 'b))\n(cdr q)"
   ],
   "3.3.3": [
     "表格的表示",
     "每条记录保存键和值。先查键，再修改匹配记录的值。",
     "Each record pairs a key with a value. Find the key before changing its record.",
-    "(define t (list (cons 'oak 3))) (set-cdr! (car t) 8) t"
+    "(define t (list (cons 'oak 3)))\n(set-cdr! (car t) 8)\nt"
   ],
   "3.3.4": [
     "数字电路模拟器",
     "输入信号的改变触发逻辑门。把输出变化排在当前时间加门延迟的位置。",
     "Input changes trigger gates. Schedule each output at the current time plus the gate delay.",
-    "(define (invert time bit) (list (+ time 2) (- 1 bit))) (invert 5 1)"
+    "(define (invert time bit)\n  (list (+ time 2) (- 1 bit)))\n(invert 5 1)"
   ],
   "3.3.5": [
     "约束的传播",
     "约束给出关系而非固定方向。知道和与一个加数就能反推出另一个数。",
     "A constraint can work in either direction. The sum and one addend determine the other.",
-    "(define (missing total known) (- total known)) (missing 12 5)"
+    "(define (missing total known)\n  (- total known))\n(missing 12 5)"
   ],
   "3.4": [
     "并发与时间",
     "共享状态的最终结果依赖操作交错的顺序。",
     "Interleaving operations on shared state can change the final result.",
-    "(define (double n) (* n 2)) (list (double (+ 3 1)) (+ 1 (double 3)))"
+    "(define (double n)\n  (* n 2))\n(list (double (+ 3 1)) (+ 1 (double 3)))"
   ],
   "3.4.1": [
     "并发系统的时间性质",
     "两个操作读取相同的旧值再写回，可能丢失一次更新。",
     "Two writers reading the same old value can lose an update.",
-    "(define x 5) (define old x) (set! x (+ x 1)) (set! x (+ old 1)) x"
+    "(define x 5)\n(define old x)\n(set! x (+ x 1))\n(set! x (+ old 1))\nx"
   ],
   "3.4.2": [
     "控制并发的机制",
     "串行化让临界区逐个执行。多把锁需遵循相同的获取顺序以避免循环等待。",
     "Serialization separates critical sections. A common lock order prevents circular waits.",
-    "(define (order a b) (list (min a b) (max a b))) (list (order 7 2) (order 2 7))"
+    "(define (order a b)\n  (list (min a b) (max a b)))\n(list (order 7 2) (order 2 7))"
   ],
   "3.5": [
     "流",
@@ -411,103 +411,103 @@
     "流是延迟的表",
     "流尾保存承诺。第一次强制求值后，后续访问复用结果。",
     "A stream tail is a promise. After forcing it once, later accesses reuse the result.",
-    "(define p (delay (+ 1 2))) (+ (force p) (force p))"
+    "(define p (delay (+ 1 2)))\n(+ (force p) (force p))"
   ],
   "3.5.2": [
     "无穷流",
     "流尾被延迟，定义便能引用尚未完全构造的流。",
     "Delaying the tail allows a stream to reference itself before completion.",
-    "(define (from n) (cons-stream n (from (+ n 1)))) (stream-car (stream-cdr (from 7)))"
+    "(define (from n)\n  (cons-stream n (from (+ n 1))))\n(stream-car (stream-cdr (from 7)))"
   ],
   "3.5.3": [
     "流计算的应用",
     "把迭代猜测组织成流，生成值与选择停止条件便能分开。",
     "Stream successive guesses to separate generation from a stopping rule.",
-    "(define (guesses g) (cons-stream g (guesses (/ (+ g (/ 9 g)) 2)))) (stream-car (stream-cdr (guesses 2)))"
+    "(define (guesses g)\n  (cons-stream g (guesses (/ (+ g (/ 9 g)) 2))))\n(stream-car (stream-cdr (guesses 2)))"
   ],
   "3.5.4": [
     "流和延迟求值",
     "反馈回路先提供初值，再在流尾使用上一时刻的结果。",
     "Seed a feedback loop before the delayed tail reads the previous result.",
-    "(define ones (cons-stream 1 ones)) (stream-car (stream-cdr ones))"
+    "(define ones (cons-stream 1 ones))\n(stream-car (stream-cdr ones))"
   ],
   "3.5.5": [
     "函数式程序和对象的模块化",
     "用一串不可变的余额描述账户历史，每一步显式接收前一状态。",
     "Model an account as immutable balances. Pass the previous state explicitly at each step.",
-    "(define (history n xs) (if (null? xs) (list n) (cons n (history (- n (car xs)) (cdr xs))))) (history 10 '(2 3))"
+    "(define (history n xs)\n  (if (null? xs)\n      (list n)\n      (cons n (history (- n (car xs)) (cdr xs)))))\n(history 10 '(2 3))"
   ],
   "4.1": [
     "元循环求值器",
     "求值器分析表达式，应用器把过程与参数结合并返回求值器。",
     "Eval analyzes expressions. Apply binds a procedure to arguments and reenters eval.",
-    "(define (calc e) (if (number? e) e (apply + (map calc (cdr e))))) (calc '(+ 1 (+ 2 3)))"
+    "(define (calc e)\n  (if (number? e)\n      e\n      (apply + (map calc (cdr e)))))\n(calc '(+ 1 (+ 2 3)))"
   ],
   "4.1.1": [
     "求值器的核心",
     "先根据表达式类型分派，遇到应用才计算操作数。",
     "Dispatch by expression type before evaluating operands of applications.",
-    "(define (kind e) (if (pair? e) 'call 'atom)) (map kind '(2 (+ 1 2)))"
+    "(define (kind e)\n  (if (pair? e)\n      'call\n      'atom))\n(map kind '(2 (+ 1 2)))"
   ],
   "4.1.2": [
     "表达式的表示",
     "用选择器隔离语法细节。改变 if 的写法时，求值逻辑仍可沿用。",
     "Selectors isolate syntax. A new spelling of if need not change evaluation logic.",
-    "(define (predicate form) (cadr form)) (predicate '(if (> x 1) x 0))"
+    "(define (predicate form)\n  (cadr form))\n(predicate '(if (> x 1) x 0))"
   ],
   "4.1.3": [
     "求值器的数据结构",
     "环境是一串框架，复合过程把形参、过程体和定义环境打包。",
     "An environment chains frames. A compound procedure packs parameters, body and defining environment.",
-    "(define env '(((x . 4)) ((x . 9)))) (cdaar env)"
+    "(define env '(((x . 4)) ((x . 9))))\n(cdaar env)"
   ],
   "4.1.4": [
     "作为程序运行求值器",
     "先准备原始过程和全局绑定，然后重复读取、求值、打印。",
     "Install primitives and global bindings before the read, evaluate and print loop.",
-    "(define ops (list + *)) (map (lambda (op) (op 2 5)) ops)"
+    "(define ops (list + *))\n(map (lambda (op) (op 2 5)) ops)"
   ],
   "4.1.5": [
     "作为程序的数据",
     "同一棵语法树既能被分析，也能被交给解释器运行。",
     "The same syntax tree can be inspected or interpreted.",
-    "(define form '(+ 3 5)) (list (car form) (apply + (cdr form)))"
+    "(define form '(+ 3 5))\n(list (car form) (apply + (cdr form)))"
   ],
   "4.1.6": [
     "内部定义的处理",
     "先创建所有局部名字再赋值，互相递归的过程就能找到对方。",
     "Create local names before assignment so mutually recursive procedures can find each other.",
-    "(letrec ((a (lambda (n) (if (= n 0) 1 (b (- n 1))))) (b (lambda (n) (a n)))) (a 2))"
+    "(letrec ((a (lambda (n)\n              (if (= n 0)\n                  1\n                  (b (- n 1)))))\n         (b (lambda (n)\n              (a n))))\n  (a 2))"
   ],
   "4.1.7": [
     "分离语法分析与执行",
     "把语法树预先分析成接收环境的过程，多次运行只需替换环境。",
     "Analyze a tree once into a procedure accepting an environment, then reuse it.",
-    "(define (analyze k) (lambda (x) (+ k x))) (map (analyze 3) '(1 4))"
+    "(define (analyze k)\n  (lambda (x)\n    (+ k x)))\n(map (analyze 3) '(1 4))"
   ],
   "4.2": [
     "惰性求值",
     "把参数表达式连同环境延后保存，到真正需要它的值时再计算。",
     "Save an expression with its environment and compute only when its value is needed.",
-    "(define (first a b) a) (first 5 (delay (/ 1 0)))"
+    "(define (first a b)\n  a)\n(first 5 (delay (/ 1 0)))"
   ],
   "4.2.1": [
     "正则序与应用序",
     "应用序先求参数值。正则序允许未使用的参数永远不求值。",
     "Applicative order evaluates arguments first. Normal order can leave unused arguments untouched.",
-    "(define (first a b) a) (first 7 (* 8 9))"
+    "(define (first a b)\n  a)\n(first 7 (* 8 9))"
   ],
   "4.2.2": [
     "惰性解释器",
     "记忆化的延迟对象只计算一次。观察两次 force 引起几次赋值。",
     "A memoized thunk runs once. Count assignments after two force calls.",
-    "(define n 0) (define p (delay (set! n (+ n 1)))) (force p) (force p) n"
+    "(define n 0)\n(define p (delay (set! n (+ n 1))))\n(force p)\n(force p)\nn"
   ],
   "4.2.3": [
     "流作为惰性表",
     "连表头也延迟时，只取尾部就不需要计算表头。",
     "If even the head is delayed, the tail can be read independently.",
-    "(define s (cons (delay (/ 1 0)) (delay 4))) (force (cdr s))"
+    "(define s (cons (delay (/ 1 0)) (delay 4)))\n(force (cdr s))"
   ],
   "4.3": [
     "非确定性计算",
@@ -531,19 +531,19 @@
     "实现 amb 求值器",
     "成功继续过程接收值，失败继续过程记录如何尝试下一条路径。",
     "A success continuation receives a value. A failure continuation remembers the next path.",
-    "(define (try x win fail) (if (> x 0) (win x) (fail))) (try -1 abs (lambda () 'retry))"
+    "(define (try x win fail)\n  (if (> x 0)\n      (win x)\n      (fail)))\n(try -1 abs (lambda () 'retry))"
   ],
   "4.4": [
     "逻辑程序设计",
     "事实描述已知关系，规则推导新关系，查询寻找满足条件的变量绑定。",
     "Facts describe relations, rules infer more and queries seek satisfying bindings.",
-    "(define facts '((owl tower) (cat hall))) (filter (lambda (f) (eq? (cadr f) 'hall)) facts)"
+    "(define facts '((owl tower) (cat hall)))\n(filter (lambda (f) (eq? (cadr f) 'hall)) facts)"
   ],
   "4.4.1": [
     "演绎信息检索",
     "模式中固定的部分筛选记录，变量收集未知字段。",
     "Fixed fields select records while variables collect unknown fields.",
-    "(map car (filter (lambda (p) (eq? 'oak (cadr p))) '((a oak) (b ash) (c oak))))"
+    "(map car\n     (filter (lambda (p) (eq? 'oak (cadr p))) '((a oak) (b ash) (c oak))))"
   ],
   "4.4.2": [
     "查询系统的工作方式",
@@ -567,7 +567,7 @@
     "驱动循环与实例化",
     "在输出答案前，用框架中已有的值替换查询变量。",
     "Replace variables with their frame values before presenting the answer.",
-    "(define frame '((?x . elm))) (list 'tree (cdar frame))"
+    "(define frame '((?x . elm)))\n(list 'tree (cdar frame))"
   ],
   "4.4.4.2": [
     "查询求值器",
@@ -585,192 +585,192 @@
     "规则与合一",
     "合一允许两侧都有变量。绑定前需排除变量包含自身的情况。",
     "Unification permits variables on both sides. Reject a binding containing the variable itself.",
-    "(define (occurs t) (if (pair? t) (or (occurs (car t)) (occurs (cdr t))) (eq? t '?x))) (occurs '(f ?x))"
+    "(define (occurs t)\n  (if (pair? t)\n      (or (occurs (car t)) (occurs (cdr t)))\n      (eq? t '?x)))\n(occurs '(f ?x))"
   ],
   "4.4.4.5": [
     "数据库维护",
     "按关系名建立索引，查询时只检查对应的记录。",
     "Index by relation name to search only relevant facts.",
-    "(define db '((bird owl crow) (tree oak))) (cdr (car db))"
+    "(define db '((bird owl crow) (tree oak)))\n(cdr (car db))"
   ],
   "4.4.4.6": [
     "流操作",
     "交替取出两路答案，避免第一路无限长时另一支永远得不到处理。",
     "Interleave streams so an infinite first branch cannot starve the second.",
-    "(define (mix a b) (if (null? a) b (cons (car a) (mix b (cdr a))))) (mix '(1 3) '(2 4))"
+    "(define (mix a b)\n  (if (null? a)\n      b\n      (cons (car a) (mix b (cdr a)))))\n(mix '(1 3) '(2 4))"
   ],
   "4.4.4.7": [
     "查询语法过程",
     "把变量标记和名字分开，便于改名和判断类型。",
     "Separate a variable marker from its name for renaming and type checks.",
-    "(define (variable name) (list '? name)) (variable 'bird)"
+    "(define (variable name)\n  (list '? name))\n(variable 'bird)"
   ],
   "4.4.4.8": [
     "框架与绑定",
     "加入新绑定时保留旧框架，回溯只需重新使用旧值。",
     "Extend a frame without changing the original so backtracking can reuse it.",
-    "(define old '((x . 1))) (list old (cons '(y . 2) old))"
+    "(define old '((x . 1)))\n(list old (cons '(y . 2) old))"
   ],
   "5.1": [
     "寄存器机器设计",
     "先画出每一步需要的数据，再把中间结果安排到寄存器中。",
     "Map each step's data needs before assigning intermediate values to registers.",
-    "(define a 18) (define b 12) (define t (remainder a b)) (set! a b) (set! b t) (list a b)"
+    "(define a 18)\n(define b 12)\n(define t (remainder a b))\n(set! a b)\n(set! b t)\n(list a b)"
   ],
   "5.1.1": [
     "机器描述语言",
     "赋值指令说明目标、运算和来源，标签给跳转提供地址。",
     "Assignment specifies a destination, operation and inputs. Labels name jump targets.",
-    "(define ins '(assign a (reg b))) (cadr ins)"
+    "(define ins '(assign a (reg b)))\n(cadr ins)"
   ],
   "5.1.2": [
     "机器设计中的抽象",
     "一个复杂操作可先当作原语，再逐步分解为简单的数据通路。",
     "Treat a complex operation as primitive before refining it into smaller data paths.",
-    "(define (square x) (* x x)) (square 6)"
+    "(define (square x)\n  (* x x))\n(square 6)"
   ],
   "5.1.3": [
     "子程序",
     "调用前将返回位置写入继续寄存器，子程序结束时跳到该位置。",
     "Save a return label in the continuation register and jump there after a subroutine.",
-    "(define continue 'after-square) (list (* 3 3) continue)"
+    "(define continue 'after-square)\n(list (* 3 3) continue)"
   ],
   "5.1.4": [
     "用栈实现递归",
     "递归调用前保存仍需要的寄存器，返回时按相反顺序恢复。",
     "Save live registers before recursion. Restore them in reverse order.",
-    "(define stack '()) (set! stack (cons 4 stack)) (set! stack (cons 8 stack)) (car stack)"
+    "(define stack '())\n(set! stack (cons 4 stack))\n(set! stack (cons 8 stack))\n(car stack)"
   ],
   "5.1.5": [
     "指令小结",
     "test 写入标志寄存器，branch 根据标志决定是否跳转。",
     "Test sets a flag and branch uses that flag to choose a jump.",
-    "(define flag (= 0 0)) (if flag 'done 'loop)"
+    "(define flag (= 0 0))\n(if flag\n    'done\n    'loop)"
   ],
   "5.2": [
     "寄存器机器模拟器",
     "用可变单元模拟寄存器，并用程序计数器指向下一条指令。",
     "Model registers with mutable cells and point a program counter at the next instruction.",
-    "(define pc 0) (define code '(load add halt)) (set! pc (+ pc 1)) (list-ref code pc)"
+    "(define pc 0)\n(define code '(load add halt))\n(set! pc (+ pc 1))\n(list-ref code pc)"
   ],
   "5.2.1": [
     "机器模型",
     "机器维护寄存器表、栈和控制状态，逐条执行指令。",
     "A machine maintains registers, stack and control state while executing instructions.",
-    "(define regs (make-vector 3 0)) (vector-set! regs 2 7) regs"
+    "(define regs (make-vector 3 0))\n(vector-set! regs 2 7)\nregs"
   ],
   "5.2.2": [
     "汇编器",
     "先收集标签与位置，再将符号跳转目标替换为实际位置。",
     "Collect labels and positions before resolving symbolic jumps.",
-    "(define labels '((loop . 0) (end . 5))) (cdar labels)"
+    "(define labels '((loop . 0) (end . 5)))\n(cdar labels)"
   ],
   "5.2.3": [
     "指令执行过程",
     "汇编时把操作和寄存器包装成过程，执行时只需调用它。",
     "Wrap an operation and its registers into a procedure at assembly time. Invoke it at run time.",
-    "(define a 0) (define (make-load n) (lambda () (set! a n))) ((make-load 9)) a"
+    "(define a 0)\n(define (make-load n)\n  (lambda ()\n    (set! a n)))\n((make-load 9))\na"
   ],
   "5.2.4": [
     "机器性能监视",
     "总压栈次数衡量累计工作，最大深度衡量峰值空间。",
     "Total pushes measure accumulated work. Maximum stack depth measures peak space.",
-    "(define depths '(0 1 2 1 2 1 0)) (apply max depths)"
+    "(define depths '(0 1 2 1 2 1 0))\n(apply max depths)"
   ],
   "5.3": [
     "存储分配与垃圾回收",
     "从根出发找出仍可到达的对象，其他存储空间可以重新利用。",
     "Start at roots to find reachable objects and reclaim the rest.",
-    "(define heap '(a b c)) (map (lambda (i) (list-ref heap i)) '(0 2))"
+    "(define heap '(a b c))\n(map (lambda (i) (list-ref heap i)) '(0 2))"
   ],
   "5.3.1": [
     "用向量表示存储器",
     "用同一索引访问两个向量，分别读取一个点对的头和尾。",
     "Index two parallel vectors to fetch a pair's head and tail.",
-    "(define heads (vector 'a 'b)) (define tails (vector 1 nil)) (vector-ref heads (vector-ref tails 0))"
+    "(define heads (vector 'a 'b))\n(define tails (vector 1 nil))\n(vector-ref heads (vector-ref tails 0))"
   ],
   "5.3.2": [
     "维持无限存储的假象",
     "复制收集器移动活对象，并记录转发地址来保留共享。",
     "A copying collector moves live objects and records forwarding addresses to preserve sharing.",
-    "(define moved (vector 2 0 1)) (map (lambda (i) (vector-ref moved i)) '(0 1 0))"
+    "(define moved (vector 2 0 1))\n(map (lambda (i) (vector-ref moved i)) '(0 1 0))"
   ],
   "5.4": [
     "显式控制求值器",
     "用寄存器保存表达式、环境和结果，将解释器的隐式调用变为显式跳转。",
     "Keep expression, environment and value in registers. Replace implicit evaluator calls with jumps.",
-    "(define exp '(+ 1 2)) (define val (apply + (cdr exp))) val"
+    "(define exp '(+ 1 2))\n(define val (apply + (cdr exp)))\nval"
   ],
   "5.4.1": [
     "显式控制求值器的核心",
     "分派入口检查表达式种类，进入相应的指令序列。",
     "Dispatch examines expression type and chooses an instruction sequence.",
-    "(define exp 'x) (cond ((symbol? exp) 'lookup) ((pair? exp) 'apply) (else 'literal))"
+    "(define exp 'x)\n(cond ((symbol? exp) 'lookup)\n      ((pair? exp) 'apply)\n      (else 'literal))"
   ],
   "5.4.2": [
     "序列求值与尾递归",
     "最后一个表达式可以直接使用调用者的继续位置，因此不需要多压一次栈。",
     "The last expression reuses the caller's continuation without another push.",
-    "(let loop ((n 30)) (if (= n 0) 'done (loop (- n 1))))"
+    "(let loop ((n 30))\n  (if (= n 0)\n      'done\n      (loop (- n 1))))"
   ],
   "5.4.3": [
     "条件、赋值和定义",
     "先保存环境再求谓词，恢复环境后进入选中的分支。",
     "Save the environment before evaluating a predicate. Restore it for the chosen branch.",
-    "(define energy 2) (if (> energy 0) (set! energy (- energy 1)) #f) energy"
+    "(define energy 2)\n(if (> energy 0)\n    (set! energy (- energy 1))\n    #f)\nenergy"
   ],
   "5.4.4": [
     "运行求值器",
     "从空栈启动，观察同一程序在不同输入规模下的操作次数。",
     "Start with an empty stack and compare operation counts as input grows.",
-    "(define (sum n) (if (= n 0) 0 (+ n (sum (- n 1))))) (sum 5)"
+    "(define (sum n)\n  (if (= n 0)\n      0\n      (+ n (sum (- n 1)))))\n(sum 5)"
   ],
   "5.5": [
     "编译",
     "编译器提前把表达式翻译为指令。生成的代码可多次运行。",
     "Translate expressions into instructions ahead of time and run the generated code repeatedly.",
-    "(define (literal n) (list 'assign 'val (list 'const n))) (literal 8)"
+    "(define (literal n)\n  (list 'assign 'val (list 'const n)))\n(literal 8)"
   ],
   "5.5.1": [
     "编译器的结构",
     "编译接口接收表达式、目标寄存器与后续跳转方式。",
     "Compilation takes an expression, a target register and a linkage.",
-    "(define (emit x target next) (list (list 'assign target x) next)) (emit 3 'val 'return)"
+    "(define (emit x target next)\n  (list (list 'assign target x) next))\n(emit 3 'val 'return)"
   ],
   "5.5.2": [
     "编译表达式",
     "常量可直接写入目标寄存器，变量需要运行时查找。",
     "Constants load directly into a target. Variables require lookup at run time.",
-    "(define (compile e) (if (number? e) (list 'load e) (list 'lookup e))) (map compile '(4 x))"
+    "(define (compile e)\n  (if (number? e)\n      (list 'load e)\n      (list 'lookup e)))\n(map compile '(4 x))"
   ],
   "5.5.3": [
     "编译组合式",
     "先生成过程和各个操作数的指令，再组装参数表并跳转调用。",
     "Compile the procedure and operands, build the argument list and jump to the call.",
-    "(define form '(f a b)) (list (car form) (reverse (cdr form)))"
+    "(define form '(f a b))\n(list (car form) (reverse (cdr form)))"
   ],
   "5.5.4": [
     "组合指令序列",
     "只在前一段改写、后一段仍需读取某寄存器时保存它。",
     "Preserve a register only when earlier code changes it and later code needs it.",
-    "(define changed '(val env)) (filter (lambda (r) (eq? r 'env)) changed)"
+    "(define changed '(val env))\n(filter (lambda (r) (eq? r 'env)) changed)"
   ],
   "5.5.5": [
     "编译代码实例",
     "检查阶乘调用后是否还要执行乘法，就能判断是否为尾调用。",
     "Inspect whether multiplication remains after a factorial call to identify a tail call.",
-    "(define code '(save call restore multiply)) (cdr (cdr code))"
+    "(define code '(save call restore multiply))\n(cdr (cdr code))"
   ],
   "5.5.6": [
     "词法地址",
     "用框架距离和槽位编号替换变量名，减少运行时搜索。",
     "Use frame distance and slot index instead of searching by variable name at run time.",
-    "(define frames '((7 8) (3 9))) (list-ref (list-ref frames 1) 0)"
+    "(define frames '((7 8) (3 9)))\n(list-ref (list-ref frames 1) 0)"
   ],
   "5.5.7": [
     "编译代码与求值器的接口",
     "编译过程和解释过程约定共同的参数、返回值和继续寄存器，就能互相调用。",
     "Compiled and interpreted procedures can interoperate by agreeing on argument, result and continuation registers.",
-    "(define (call f args) (apply f args)) (call + '(2 3 4))"
+    "(define (call f args)\n  (apply f args))\n(call + '(2 3 4))"
   ]
 }
