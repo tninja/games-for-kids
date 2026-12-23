@@ -1,7 +1,8 @@
 // Procedural Web Audio soundtrack & nautical SFX inspired by Koei's
 // Uncharted Waters II & IV (Baroque/Renaissance maritime chamber style).
 
-export type AudioScene = "sea" | "harbor";
+export type AudioScene = "sea" | "harbor" | "storm";
+export type BgmLevel = "normal" | "low" | "mute";
 export type SfxKind =
   | "click"
   | "sail"
@@ -13,11 +14,28 @@ export type SfxKind =
   | "fanfare";
 
 interface AudioPrefs {
-  bgm: boolean;
+  bgmLevel: BgmLevel;
   sfx: boolean;
 }
 
 const STORAGE_KEY = "sea_of_data_audio_v1";
+
+const BGM_GAIN: Record<BgmLevel, number> = {
+  normal: 0.24,
+  low: 0.1,
+  mute: 0,
+};
+
+export function bgmGainFor(level: BgmLevel): number {
+  return BGM_GAIN[level];
+}
+
+export function audioSceneFor(view: string, chapter: number): AudioScene {
+  if ((view === "map" || view === "port" || view === "lab") && chapter >= 8 && chapter <= 10) {
+    return "storm";
+  }
+  return view === "map" ? "sea" : "harbor";
+}
 
 function loadPrefs(): AudioPrefs {
   try {
@@ -25,8 +43,14 @@ function loadPrefs(): AudioPrefs {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
+        let bgmLevel: BgmLevel = "normal";
+        if (parsed.bgmLevel === "normal" || parsed.bgmLevel === "low" || parsed.bgmLevel === "mute") {
+          bgmLevel = parsed.bgmLevel;
+        } else if (typeof parsed.bgm === "boolean") {
+          bgmLevel = parsed.bgm ? "normal" : "mute";
+        }
         return {
-          bgm: typeof parsed.bgm === "boolean" ? parsed.bgm : true,
+          bgmLevel,
           sfx: typeof parsed.sfx === "boolean" ? parsed.sfx : true,
         };
       }
@@ -34,7 +58,7 @@ function loadPrefs(): AudioPrefs {
   } catch {
     // Ignore storage errors in restricted environments.
   }
-  return { bgm: true, sfx: true };
+  return { bgmLevel: "normal", sfx: true };
 }
 
 function savePrefs(p: AudioPrefs) {
@@ -54,10 +78,10 @@ export function midiToHz(midi: number): number {
 
 // Note constants for crisp readable Baroque scores.
 const N = {
-  E2: 40, F2: 41, Fs2: 42, G2: 43, A2: 45, B2: 47,
-  C3: 48, Cs3: 49, D3: 50, Eb3: 51, E3: 52, F3: 53, Fs3: 54, G3: 55, Gs3: 56, A3: 57, B3: 59,
-  C4: 60, Cs4: 61, D4: 62, Eb4: 63, E4: 64, F4: 65, Fs4: 66, G4: 67, Gs4: 68, A4: 69, B4: 71,
-  C5: 72, Cs5: 73, D5: 74, Eb5: 75, E5: 76, F5: 77, Fs5: 78, G5: 79, Gs5: 80, A5: 81, B5: 83,
+  E2: 40, F2: 41, Fs2: 42, G2: 43, A2: 45, Bb2: 46, B2: 47,
+  C3: 48, Cs3: 49, D3: 50, Eb3: 51, E3: 52, F3: 53, Fs3: 54, G3: 55, Gs3: 56, A3: 57, Bb3: 58, B3: 59,
+  C4: 60, Cs4: 61, D4: 62, Eb4: 63, E4: 64, F4: 65, Fs4: 66, G4: 67, Gs4: 68, A4: 69, Bb4: 70, B4: 71,
+  C5: 72, Cs5: 73, D5: 74, Eb5: 75, E5: 76, F5: 77, Fs5: 78, G5: 79, Gs5: 80, A5: 81, Bb5: 82, B5: 83,
   C6: 84, D6: 86, E6: 88, Fs6: 90, G6: 91,
 } as const;
 
@@ -72,6 +96,8 @@ interface TrackDef {
   stepSec: number;
   steps: readonly TrackStep[];
   surf: boolean;
+  surfLevel: number;
+  leadVoice: "flute" | "organ";
 }
 
 // Helper: expand bar definitions into flat step arrays.
@@ -84,6 +110,8 @@ function buildTrack(
     bass: readonly (readonly [number, number] | null)[];
     lead: readonly (readonly [number, number] | null)[];
   }[],
+  leadVoice: "flute" | "organ" = "flute",
+  surfLevel = surf ? 0.035 : 0,
 ): TrackDef {
   const steps: TrackStep[] = [];
   for (const bar of bars) {
@@ -95,7 +123,7 @@ function buildTrack(
       steps.push(s);
     }
   }
-  return { id, stepSec, steps, surf };
+  return { id, stepSec, steps, surf, surfLevel, leadVoice };
 }
 
 // Track 1: "Trade Winds of Lisbon" — 6/8 Open-Sea Sailing Waltz in G Major
@@ -300,9 +328,118 @@ const HARBOR_TRACK = buildTrack("harbor", 0.31, false, [
   },
 ]);
 
+// Track 3: "Strait of Tempests" — 4/4 Dramatic D-Minor Baroque Organ & Strings Theme
+// Plays in Storm Strait (Chapters 8-10: Transactions, Distributed Faults & Consensus).
+const STORM_TRACK = buildTrack(
+  "storm",
+  0.242,
+  true,
+  [
+    // Bar 1: Dm
+    {
+      arp: [N.D3, N.A3, N.F4, N.A3, N.D4, N.A3, N.F4, N.A3],
+      bass: [[N.D3, 2], null, [N.D3, 2], null, [N.A2, 2], null, [N.D3, 2], null],
+      lead: [[N.D5, 2], null, [N.F5, 1], [N.E5, 1], [N.D5, 2], null, [N.A4, 2], null],
+    },
+    // Bar 2: Bb
+    {
+      arp: [N.Bb2, N.F3, N.D4, N.F3, N.Bb3, N.F3, N.D4, N.F3],
+      bass: [[N.Bb2, 4], null, null, null, [N.F2, 4], null, null, null],
+      lead: [[N.Bb4, 2], null, [N.D5, 2], null, [N.F5, 2], null, [N.D5, 2], null],
+    },
+    // Bar 3: Gm
+    {
+      arp: [N.G2, N.D3, N.Bb3, N.D3, N.G3, N.D3, N.Bb3, N.D3],
+      bass: [[N.G2, 4], null, null, null, [N.D3, 4], null, null, null],
+      lead: [[N.G5, 2], null, [N.F5, 1], [N.E5, 1], [N.D5, 2], null, [N.Bb4, 2], null],
+    },
+    // Bar 4: A7 (Baroque harmonic minor tension)
+    {
+      arp: [N.A2, N.E3, N.Cs4, N.G3, N.E3, N.Cs4, N.E4, N.Cs4],
+      bass: [[N.A2, 4], null, null, null, [N.E2, 4], null, null, null],
+      lead: [[N.Cs5, 3], null, null, [N.E5, 1], [N.A4, 4], null, null, null],
+    },
+    // Bar 5: Dm
+    {
+      arp: [N.D3, N.A3, N.F4, N.A3, N.D4, N.F4, N.A4, N.F4],
+      bass: [[N.D3, 2], null, [N.D3, 2], null, [N.A2, 2], null, [N.D3, 2], null],
+      lead: [[N.D5, 2], null, [N.F5, 2], null, [N.A5, 3], null, null, [N.G5, 1]],
+    },
+    // Bar 6: C
+    {
+      arp: [N.C3, N.G3, N.E4, N.G3, N.C4, N.G3, N.E4, N.G3],
+      bass: [[N.C3, 4], null, null, null, [N.G2, 4], null, null, null],
+      lead: [[N.G5, 2], null, [N.E5, 2], null, [N.C5, 2], null, [N.E5, 2], null],
+    },
+    // Bar 7: Bb
+    {
+      arp: [N.Bb2, N.F3, N.D4, N.F3, N.Bb3, N.F3, N.D4, N.F3],
+      bass: [[N.Bb2, 4], null, null, null, [N.F2, 4], null, null, null],
+      lead: [[N.F5, 2], null, [N.D5, 2], null, [N.Bb4, 2], null, [N.D5, 2], null],
+    },
+    // Bar 8: A7
+    {
+      arp: [N.A2, N.E3, N.Cs4, N.A3, N.G3, N.E3, N.Cs4, N.E3],
+      bass: [[N.A2, 4], null, null, null, [N.E2, 4], null, null, null],
+      lead: [[N.E5, 4], null, null, null, [N.Cs5, 2], null, [N.A4, 2], null],
+    },
+    // Bar 9: Gm (soaring storm bridge)
+    {
+      arp: [N.G2, N.D3, N.Bb3, N.G3, N.D4, N.Bb3, N.G3, N.D3],
+      bass: [[N.G2, 2], null, [N.G2, 2], null, [N.D3, 4], null, null, null],
+      lead: [[N.Bb5, 2], null, [N.A5, 1], [N.G5, 1], [N.F5, 2], null, [N.D5, 2], null],
+    },
+    // Bar 10: C
+    {
+      arp: [N.C3, N.G3, N.E4, N.C4, N.G3, N.E4, N.C4, N.G3],
+      bass: [[N.C3, 4], null, null, null, [N.G2, 4], null, null, null],
+      lead: [[N.G5, 2], null, [N.F5, 1], [N.E5, 1], [N.C5, 2], null, [N.G5, 2], null],
+    },
+    // Bar 11: F
+    {
+      arp: [N.F2, N.C3, N.A3, N.F3, N.C4, N.A3, N.F3, N.C3],
+      bass: [[N.F2, 4], null, null, null, [N.C3, 4], null, null, null],
+      lead: [[N.A5, 2], null, [N.G5, 1], [N.F5, 1], [N.C5, 2], null, [N.F5, 2], null],
+    },
+    // Bar 12: Dm
+    {
+      arp: [N.D3, N.A3, N.F4, N.D4, N.A3, N.F3, N.A3, N.D4],
+      bass: [[N.D3, 4], null, null, null, [N.A2, 4], null, null, null],
+      lead: [[N.F5, 2], null, [N.E5, 1], [N.D5, 1], [N.A4, 4], null, null, null],
+    },
+    // Bar 13: Gm
+    {
+      arp: [N.G2, N.D3, N.Bb3, N.D4, N.G3, N.D4, N.Bb3, N.D3],
+      bass: [[N.G2, 2], null, [N.G2, 2], null, [N.D3, 4], null, null, null],
+      lead: [[N.G5, 2], null, [N.Bb5, 2], null, [N.A5, 2], null, [N.G5, 2], null],
+    },
+    // Bar 14: Gm6 / E half-dim tension
+    {
+      arp: [N.E2, N.Bb2, N.G3, N.D4, N.E3, N.Bb3, N.G3, N.E3],
+      bass: [[N.E2, 4], null, null, null, [N.Bb2, 4], null, null, null],
+      lead: [[N.F5, 2], null, [N.E5, 2], null, [N.D5, 2], null, [N.Bb4, 2], null],
+    },
+    // Bar 15: A
+    {
+      arp: [N.A2, N.E3, N.Cs4, N.E4, N.A3, N.E4, N.Cs4, N.E3],
+      bass: [[N.A2, 2], null, [N.A2, 2], null, [N.E3, 4], null, null, null],
+      lead: [[N.E5, 2], null, [N.A5, 2], null, [N.G5, 2], null, [N.F5, 2], null],
+    },
+    // Bar 16: A7 -> dramatic return to Dm
+    {
+      arp: [N.A2, N.E3, N.G3, N.Cs4, N.E4, N.Cs4, N.G3, N.E3],
+      bass: [[N.A2, 4], null, null, null, [N.E2, 4], null, null, null],
+      lead: [[N.E5, 3], null, null, [N.Cs5, 1], [N.A4, 2], null, [N.Cs5, 2], null],
+    },
+  ],
+  "organ",
+  0.055,
+);
+
 export const TRACKS: Record<AudioScene, TrackDef> = {
   sea: SEA_TRACK,
   harbor: HARBOR_TRACK,
+  storm: STORM_TRACK,
 };
 
 let prefs: AudioPrefs = loadPrefs();
@@ -333,7 +470,7 @@ function ensureContext(): AudioContext | null {
       comp.connect(ctx.destination);
 
       bgmBus = ctx.createGain();
-      bgmBus.gain.value = prefs.bgm ? 0.22 : 0;
+      bgmBus.gain.value = bgmGainFor(prefs.bgmLevel);
       bgmBus.connect(comp);
 
       sfxBus = ctx.createGain();
@@ -401,7 +538,7 @@ function setupOceanSurf(audioCtx: AudioContext, dest: GainNode) {
     lfoGain.connect(filter.frequency);
 
     surfGain = audioCtx.createGain();
-    surfGain.gain.value = TRACKS[currentScene].surf ? 0.035 : 0;
+    surfGain.gain.value = currentSurfTarget();
 
     noise.connect(filter);
     filter.connect(surfGain);
@@ -523,6 +660,55 @@ function playCello(audioCtx: AudioContext, dest: AudioNode, midi: number, t: num
   osc.stop(t + dur + 0.04);
 }
 
+// Baroque Pipe Organ & Minor Chamber Strings voice for Storm Strait
+function playOrgan(audioCtx: AudioContext, dest: AudioNode, midi: number, t: number, dur: number, vol: number) {
+  const freq = midiToHz(midi);
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const sub = audioCtx.createOscillator();
+  osc1.type = "sawtooth";
+  osc2.type = "triangle";
+  sub.type = "sine";
+  osc1.frequency.setValueAtTime(freq, t);
+  osc2.frequency.setValueAtTime(freq * 2, t);
+  sub.frequency.setValueAtTime(freq * 0.5, t);
+
+  const g2 = audioCtx.createGain();
+  g2.gain.value = 0.28;
+  const gSub = audioCtx.createGain();
+  gSub.gain.value = 0.35;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1450, t);
+  filter.frequency.linearRampToValueAtTime(2150, t + Math.min(0.14, dur * 0.35));
+  filter.frequency.exponentialRampToValueAtTime(1250, t + dur);
+
+  const g = audioCtx.createGain();
+  const attack = Math.min(0.055, dur * 0.2);
+  const release = Math.min(0.12, dur * 0.28);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + attack);
+  g.gain.setValueAtTime(vol * 0.88, Math.max(t + attack, t + dur - release));
+  g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+  osc1.connect(filter);
+  osc2.connect(g2);
+  g2.connect(filter);
+  sub.connect(gSub);
+  gSub.connect(filter);
+  filter.connect(g);
+  g.connect(dest);
+
+  const stopAt = t + dur + 0.04;
+  osc1.start(t);
+  osc2.start(t);
+  sub.start(t);
+  osc1.stop(stopAt);
+  osc2.stop(stopAt);
+  sub.stop(stopAt);
+}
+
 // Brass / Ship Bell tone for fanfare & maritime signals
 function playBrass(audioCtx: AudioContext, dest: AudioNode, midi: number, t: number, dur: number, vol: number) {
   const freq = midiToHz(midi);
@@ -569,8 +755,18 @@ function playBell(audioCtx: AudioContext, dest: AudioNode, freq: number, t: numb
   });
 }
 
+function currentBgmGain(): number {
+  return hiddenPaused ? 0 : bgmGainFor(prefs.bgmLevel);
+}
+
+function currentSurfTarget(): number {
+  if (hiddenPaused || prefs.bgmLevel === "mute") return 0;
+  const scale = prefs.bgmLevel === "low" ? 0.45 : 1;
+  return TRACKS[currentScene].surfLevel * scale;
+}
+
 function schedulerTick() {
-  if (!ctx || !bgmBus || !prefs.bgm || hiddenPaused || ctx.state !== "running") return;
+  if (!ctx || !bgmBus || prefs.bgmLevel === "mute" || hiddenPaused || ctx.state !== "running") return;
   const track = TRACKS[currentScene];
   const lookAhead = 0.18;
   while (nextNoteTime < ctx.currentTime + lookAhead) {
@@ -579,20 +775,24 @@ function schedulerTick() {
     const s = track.stepSec;
 
     if (step.harp !== undefined) {
-      playPluck(ctx, bgmBus, step.harp, t, s * 1.45, currentScene === "sea" ? 0.18 : 0.15);
+      playPluck(ctx, bgmBus, step.harp, t, s * 1.45, currentScene === "harbor" ? 0.15 : 0.18);
     }
     if (step.bass) {
-      playCello(ctx, bgmBus, step.bass[0], t, s * step.bass[1] * 0.96, 0.24);
+      playCello(ctx, bgmBus, step.bass[0], t, s * step.bass[1] * 0.96, currentScene === "storm" ? 0.28 : 0.24);
     }
     if (step.lead) {
-      playFlute(
-        ctx,
-        bgmBus,
-        step.lead[0],
-        t,
-        s * step.lead[1] * 0.95,
-        currentScene === "sea" ? 0.26 : 0.22,
-      );
+      if (track.leadVoice === "organ") {
+        playOrgan(ctx, bgmBus, step.lead[0], t, s * step.lead[1] * 0.94, 0.21);
+      } else {
+        playFlute(
+          ctx,
+          bgmBus,
+          step.lead[0],
+          t,
+          s * step.lead[1] * 0.95,
+          currentScene === "sea" ? 0.26 : 0.22,
+        );
+      }
     }
 
     nextNoteTime += s;
@@ -619,9 +819,8 @@ function stopScheduler() {
 
 function updateSurfGain() {
   if (!ctx || !surfGain) return;
-  const target = prefs.bgm && !hiddenPaused && TRACKS[currentScene].surf ? 0.035 : 0;
   surfGain.gain.cancelScheduledValues(ctx.currentTime);
-  surfGain.gain.setTargetAtTime(target, ctx.currentTime, 0.35);
+  surfGain.gain.setTargetAtTime(currentSurfTarget(), ctx.currentTime, 0.35);
 }
 
 export function initAudio() {
@@ -638,10 +837,9 @@ export function initAudio() {
     document.addEventListener("visibilitychange", () => {
       hiddenPaused = document.visibilityState === "hidden";
       if (ctx && bgmBus) {
-        const target = prefs.bgm && !hiddenPaused ? 0.22 : 0;
-        bgmBus.gain.setTargetAtTime(target, ctx.currentTime, 0.12);
+        bgmBus.gain.setTargetAtTime(currentBgmGain(), ctx.currentTime, 0.12);
         updateSurfGain();
-        if (!hiddenPaused && prefs.bgm) {
+        if (!hiddenPaused && prefs.bgmLevel !== "mute") {
           nextNoteTime = ctx.currentTime + 0.08;
         }
       }
@@ -652,8 +850,8 @@ export function initAudio() {
 export function unlockAudio() {
   const audioCtx = ensureContext();
   if (!audioCtx) return;
-  if (prefs.bgm && !hiddenPaused) {
-    if (bgmBus) bgmBus.gain.setTargetAtTime(0.22, audioCtx.currentTime, 0.15);
+  if (prefs.bgmLevel !== "mute" && !hiddenPaused) {
+    if (bgmBus) bgmBus.gain.setTargetAtTime(currentBgmGain(), audioCtx.currentTime, 0.15);
     updateSurfGain();
     startScheduler();
   }
@@ -663,18 +861,23 @@ export function setAudioScene(scene: AudioScene) {
   if (currentScene === scene) return;
   currentScene = scene;
   stepIndex = 0;
-  if (ctx && bgmBus && prefs.bgm && !hiddenPaused) {
+  if (ctx && bgmBus && prefs.bgmLevel !== "mute" && !hiddenPaused) {
     const now = ctx.currentTime;
+    const target = currentBgmGain();
     bgmBus.gain.cancelScheduledValues(now);
-    bgmBus.gain.setTargetAtTime(0.03, now, 0.08);
-    bgmBus.gain.setTargetAtTime(0.22, now + 0.22, 0.18);
+    bgmBus.gain.setTargetAtTime(Math.min(0.025, target * 0.2), now, 0.08);
+    bgmBus.gain.setTargetAtTime(target, now + 0.22, 0.18);
     nextNoteTime = now + 0.22;
     updateSurfGain();
   }
 }
 
+export function getBgmLevel(): BgmLevel {
+  return prefs.bgmLevel;
+}
+
 export function isBgmEnabled(): boolean {
-  return prefs.bgm;
+  return prefs.bgmLevel !== "mute";
 }
 
 export function isSfxEnabled(): boolean {
@@ -685,15 +888,15 @@ export function getAudioScene(): AudioScene {
   return currentScene;
 }
 
-export function toggleBgm(): boolean {
-  prefs = { ...prefs, bgm: !prefs.bgm };
+export function setBgmLevel(level: BgmLevel): BgmLevel {
+  prefs = { ...prefs, bgmLevel: level };
   savePrefs(prefs);
   const audioCtx = ensureContext();
   if (audioCtx && bgmBus) {
     const now = audioCtx.currentTime;
     bgmBus.gain.cancelScheduledValues(now);
-    if (prefs.bgm) {
-      bgmBus.gain.setTargetAtTime(0.22, now, 0.12);
+    if (level !== "mute") {
+      bgmBus.gain.setTargetAtTime(currentBgmGain(), now, 0.12);
       nextNoteTime = now + 0.06;
       startScheduler();
     } else {
@@ -702,7 +905,17 @@ export function toggleBgm(): boolean {
     }
     updateSurfGain();
   }
-  return prefs.bgm;
+  return prefs.bgmLevel;
+}
+
+export function cycleBgmLevel(): BgmLevel {
+  const next: BgmLevel =
+    prefs.bgmLevel === "normal" ? "low" : prefs.bgmLevel === "low" ? "mute" : "normal";
+  return setBgmLevel(next);
+}
+
+export function toggleBgm(): boolean {
+  return setBgmLevel(prefs.bgmLevel === "mute" ? "normal" : "mute") !== "mute";
 }
 
 export function toggleSfx(): boolean {

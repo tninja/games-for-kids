@@ -336,6 +336,11 @@ const {
   pointIndexForCheckpoint,
   TRACKS,
   midiToHz,
+  audioSceneFor,
+  bgmGainFor,
+  getBgmLevel,
+  cycleBgmLevel,
+  setBgmLevel,
   isBgmEnabled,
   isSfxEnabled,
   toggleBgm,
@@ -1896,15 +1901,30 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
   clearLessonPointHint("cp_derived");
   assert.equal(getLessonPointHint(), null);
 
-  // Uncharted Waters procedural audio tracks & controls work cleanly in headless environments
+  // Uncharted Waters procedural audio tracks (Sea, Harbor, Storm Strait) & 3-level volume controls
   assert.equal(Math.round(midiToHz(69)), 440);
-  assert.ok(TRACKS.sea.steps.length === 96 && TRACKS.harbor.steps.length === 128);
+  assert.ok(TRACKS.sea.steps.length === 96 && TRACKS.harbor.steps.length === 128 && TRACKS.storm.steps.length === 128);
+  assert.equal(TRACKS.storm.leadVoice, "organ");
+  assert.equal(audioSceneFor("map", 1), "sea");
+  assert.equal(audioSceneFor("map", 8), "storm");
+  assert.equal(audioSceneFor("lab", 9), "storm");
+  assert.equal(audioSceneFor("port", 10), "storm");
+  assert.equal(audioSceneFor("lab", 11), "harbor");
+  assert.equal(audioSceneFor("book", 9), "harbor");
   assert.equal(getAudioScene(), "sea");
+  setAudioScene("storm");
+  assert.equal(getAudioScene(), "storm");
   setAudioScene("harbor");
   assert.equal(getAudioScene(), "harbor");
-  const prevBgm = isBgmEnabled();
-  assert.equal(toggleBgm(), !prevBgm);
-  assert.equal(toggleBgm(), prevBgm);
+  setBgmLevel("normal");
+  assert.equal(getBgmLevel(), "normal");
+  assert.ok(bgmGainFor("normal") > bgmGainFor("low") && bgmGainFor("low") > bgmGainFor("mute"));
+  assert.equal(cycleBgmLevel(), "low");
+  assert.equal(isBgmEnabled(), true);
+  assert.equal(cycleBgmLevel(), "mute");
+  assert.equal(isBgmEnabled(), false);
+  assert.equal(cycleBgmLevel(), "normal");
+  assert.equal(isBgmEnabled(), true);
   const prevSfx = isSfxEnabled();
   assert.equal(toggleSfx(), !prevSfx);
   assert.equal(toggleSfx(), prevSfx);

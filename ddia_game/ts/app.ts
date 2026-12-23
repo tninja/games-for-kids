@@ -351,13 +351,14 @@ import {
 } from "./lessons";
 import { diagramUi, pointIndexForCheckpoint } from "./diagrams";
 import {
+  audioSceneFor,
+  cycleBgmLevel,
   getAudioScene,
+  getBgmLevel,
   initAudio,
-  isBgmEnabled,
   isSfxEnabled,
   playSfx,
   setAudioScene,
-  toggleBgm,
   toggleSfx,
 } from "./audio";
 import {
@@ -539,10 +540,20 @@ function navigation() {
       return btn(v, label, view === v ? "active" : "", v === "port" && !canHarbor);
     })
     .join("");
-  const bgmOn = isBgmEnabled();
+  const activeCh = view === "lab" ? labChapter : view === "port" ? activePlayableIsland() : selected;
+  setAudioScene(audioSceneFor(view, activeCh));
+  const bgmLevel = getBgmLevel();
   const sfxOn = isSfxEnabled();
-  const bgmTitle = t(getAudioScene() === "sea" ? "bgmSeaTitle" : "bgmHarborTitle");
-  const bgmBtn = `<button data-action="toggleBgm" class="audio-btn ${bgmOn ? "audio-on" : ""}" title="${html(bgmTitle)}" aria-pressed="${bgmOn}">${t(bgmOn ? "bgmOn" : "bgmOff")}</button>`;
+  const sceneNow = getAudioScene();
+  const bgmTitle = t(
+    sceneNow === "storm" ? "bgmStormTitle" : sceneNow === "sea" ? "bgmSeaTitle" : "bgmHarborTitle",
+  );
+  const bgmLabel = t(bgmLevel === "normal" ? "bgmNormal" : bgmLevel === "low" ? "bgmLow" : "bgmOff");
+  const bgmCls =
+    "audio-btn" +
+    (bgmLevel === "normal" ? " audio-on" : bgmLevel === "low" ? " audio-soft" : "") +
+    (sceneNow === "storm" && bgmLevel !== "mute" ? " audio-storm" : "");
+  const bgmBtn = `<button data-action="toggleBgm" class="${bgmCls}" data-bgm-level="${bgmLevel}" data-audio-scene="${sceneNow}" title="${html(bgmTitle)}" aria-pressed="${bgmLevel !== "mute"}">${bgmLabel}</button>`;
   const sfxBtn = `<button data-action="toggleSfx" class="audio-btn ${sfxOn ? "audio-on" : ""}" title="${html(t("sfxTitle"))}" aria-pressed="${sfxOn}">${t(sfxOn ? "sfxOn" : "sfxOff")}</button>`;
   el("tools").innerHTML = bgmBtn + sfxBtn + action("language") + action("save") + action("newVoyage");
   el("clock").innerHTML = `<span>${t("turn")} <b id="time"></b></span>`;
@@ -2943,7 +2954,6 @@ function openView(next: View) {
   running = false;
   view = next;
   clearLessonPointHint();
-  setAudioScene(next === "map" ? "sea" : "harbor");
   window.scrollTo(0, 0);
   if (view === "lab") {
     if (selected >= 1 && selected <= 14) labChapter = selected as PlayableIsland;
@@ -3425,7 +3435,7 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (key === "toggleBgm") {
-    toggleBgm();
+    cycleBgmLevel();
     navigation();
     return;
   }

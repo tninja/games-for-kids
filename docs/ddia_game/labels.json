@@ -191,10 +191,13 @@
   "eStale":["The reply was prepared with only 40 entries. The order is safe in the leader’s ledger.", "回复取自只有 40 条的旧账。第 41 条还在总港。"],
   "displayLog":["Receipt and log positions", "回执和账簿进度"],
   "bgmOn":["♪ BGM", "♪ 音乐"],
-  "bgmOff":["♪ Off", "♪ 静音"],
+  "bgmNormal":["♪ BGM: Med", "♪ 音乐:标准"],
+  "bgmLow":["♪ BGM: Soft", "♪ 音乐:轻柔"],
+  "bgmOff":["♪ Mute", "♪ 静音"],
   "sfxOn":["SFX", "音效"],
   "sfxOff":["SFX Off", "关音效"],
-  "bgmSeaTitle":["Uncharted Waters style BGM: Open Sea (Trade Winds) — click to mute", "大航海时代风格背景音乐：航海篇《航路之风》— 点击开关"],
-  "bgmHarborTitle":["Uncharted Waters style BGM: Harbor & Study (Sunlit Quay) — click to mute", "大航海时代风格背景音乐：港口篇《阳光港湾》— 点击开关"],
+  "bgmSeaTitle":["Uncharted Waters BGM · Open Sea (Trade Winds) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 航海篇《航路之风》— 点击切换音量：标准 / 轻柔 / 静音"],
+  "bgmHarborTitle":["Uncharted Waters BGM · Harbor & Study (Sunlit Quay) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 港口篇《阳光港湾》— 点击切换音量：标准 / 轻柔 / 静音"],
+  "bgmStormTitle":["Uncharted Waters BGM · Storm Strait Ch.8–10 (Strait of Tempests) — click to cycle: Med / Soft / Mute", "大航海时代风格音乐 · 风暴篇《风暴海峡》（第 8–10 章）— 点击切换音量：标准 / 轻柔 / 静音"],
   "sfxTitle":["Toggle nautical sound effects", "开关航海音效"]
 }

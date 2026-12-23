@@ -1868,6 +1868,17 @@ aside button.option-card.chosen:hover:not(:disabled) {
   color: #0d4b48;
   font-weight: 700;
 }
+#tools button.audio-btn.audio-soft {
+  background: #f9f2dc;
+  border-color: #c28e34;
+  color: #6b4b0e;
+  font-weight: 600;
+}
+#tools button.audio-btn.audio-storm {
+  background: #efe8f6;
+  border-color: #64458a;
+  color: #3f2461;
+}
 .lesson-diagram {
   margin: 8px 0 11px;
   padding: 6px 8px 7px;
