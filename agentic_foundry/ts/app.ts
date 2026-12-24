@@ -36,12 +36,14 @@ import type {
   SlotKey,
 } from "./types";
 import {
+  formatFigureTabLabel,
   getFigureSliderMeta,
   renderCircuitSvg,
   renderFigureSchematicSvg,
 } from "./ui/schematics";
 
 type AppTab = "foundry" | "workbench" | "sandbox" | "codex";
+type StagePhase = "learn" | "practice" | "complete";
 type CodexSubTab = "book1" | "book2" | "figures" | "questions";
 
 // SAFETY: docs/agentic_foundry/catalog.json tuple schema is asserted by agentic_foundry/engine.test.mjs.
@@ -75,6 +77,14 @@ function setMarkup(target: HTMLElement, markup: string): void {
   target.replaceChildren(...Array.from(parsed.body.childNodes).map((n) => document.importNode(n, true)));
 }
 
+function mountSvg(host: HTMLElement, svgMarkup: string): void {
+  const svgDoc = domParser.parseFromString(svgMarkup, "image/svg+xml");
+  const root = svgDoc.documentElement;
+  if (root && root.localName.toLowerCase() === "svg") {
+    host.replaceChildren(document.importNode(root, true));
+  }
+}
+
 const esc = (raw: string): string =>
   raw
     .replace(/&/g, "&amp;")
@@ -106,7 +116,7 @@ let replayCursor = activeRun.frames.length - 1;
 let replayTimer = 0;
 let pickedForensicIdx: number | null = null;
 let deployNotice: Bilingual | null = null;
-let lessonExpanded = true;
+let stagePhase: StagePhase = "learn";
 
 const localBooks: Record<BookSlot, LocalBookHandle | null> = { 1: null, 2: null };
 let releaseModalMedia: (() => void) | null = null;
@@ -123,13 +133,37 @@ function stopReplay(): void {
   }
 }
 
-function syncMissionBench(missionId: MissionId): void {
+function copySlot<K extends SlotKey>(dst: HarnessConfig, src: HarnessConfig, key: K): void {
+  dst[key] = src[key];
+}
+
+function buildCarryForwardConfig(m: MissionSpec): HarnessConfig {
+  const savedCfg = world.deployments[m.id];
+  if (savedCfg) return { ...savedCfg };
+
+  // Carry forward verified engineering layers from earlier levels so the workshop evolves continuously,
+  // while seeding only this level's stageFocusSlots with the fresh scenario problem!
+  const next: HarnessConfig = { ...m.brokenConfig };
+  const focusSet = new Set<SlotKey>(m.stageFocusSlots);
+  for (const prev of MISSIONS) {
+    if (prev.order >= m.order) break;
+    const prevDeployed = world.deployments[prev.id];
+    if (!prevDeployed) continue;
+    for (const slot of prev.stageFocusSlots) {
+      if (!focusSet.has(slot) && m.unlockedSlots.includes(slot)) {
+        copySlot(next, prevDeployed, slot);
+      }
+    }
+  }
+  return next;
+}
+
+function syncMissionBench(missionId: MissionId, preferredPhase?: StagePhase): void {
   const m = getMission(missionId);
   world.activeMission = missionId;
-  const savedCfg = world.deployments[missionId];
-  benchConfig = savedCfg ? { ...savedCfg } : { ...m.brokenConfig };
+  benchConfig = buildCarryForwardConfig(m);
   pickedForensicIdx = world.forensicSolved.includes(missionId) ? m.culpritIndex : null;
-  lessonExpanded = !world.lessonsRead.includes(missionId);
+  stagePhase = preferredPhase ?? "learn";
   deployNotice = null;
   activeRun = simulateLoop(benchConfig, m.targetChaos, 5000 + m.order * 97, m);
   replayCursor = activeRun.frames.length - 1;
@@ -279,7 +313,7 @@ function renderMetricsStrip(
   </div>`;
 }
 
-function renderReplayTimeline(run: SimulationRun): string {
+function renderReplayTimeline(run: SimulationRun, showCircuitSvg = false): string {
   const zh = world.language === "zh";
   const framesHtml = run.frames
     .map((f, idx) => {
@@ -306,7 +340,7 @@ function renderReplayTimeline(run: SimulationRun): string {
       </div>
       <span class="verdict-pill ${run.metrics.passed ? "pass" : "fail"}">${esc(T(run.summaryBadge))}</span>
     </div>
-    ${renderCircuitSvg(run.frames, replayCursor, world.language, world.metaphorLabels)}
+    ${showCircuitSvg ? `<div class="circuit-mount" data-circuit-mount="1"></div>` : ""}
     <div class="trace-strip">${framesHtml}</div>
     ${
       cur
@@ -339,13 +373,15 @@ function renderInteractiveFigureCard(
         value="${curVal}"
       />
     </div>
-    ${renderFigureSchematicSvg(figRow, world.language, world.metaphorLabels, curVal)}
+    <div class="figure-mount" data-fig-mount="${esc(figId)}"></div>
   `;
 }
 
 function renderStickyDock(): void {
   const dock = byId("liveDock");
-  if (currentTab !== "workbench" && currentTab !== "sandbox") {
+  const showDock =
+    currentTab === "sandbox" || (currentTab === "workbench" && stagePhase === "practice");
+  if (!showDock) {
     dock.replaceChildren();
     return;
   }
@@ -358,11 +394,12 @@ function renderStickyDock(): void {
       : undefined;
   const liveArtifact = buildLiveHarnessArtifact(cfg, mission);
 
+  // Keep Sandbox with optional full SVG circuit; Practice relies cleanly on the animated Canvas above (no duplicate diagram!)
   setMarkup(
     dock,
     `
       ${renderMetricsStrip(activeRun.metrics, baseline)}
-      ${renderReplayTimeline(activeRun)}
+      ${renderReplayTimeline(activeRun, currentTab === "sandbox")}
       <div class="artifact-box quality-${liveArtifact.quality}">
         <div class="artifact-head">
           <strong>${esc(T(liveArtifact.label))}</strong>
@@ -508,21 +545,221 @@ function renderSlotControls(
 function renderWorkbenchView(mission: MissionSpec): string {
   const zh = world.language === "zh";
   const lesson = MISSION_LESSONS[mission.id];
-  const lessonDone = world.lessonsRead.includes(mission.id);
   const solved = world.forensicSolved.includes(mission.id);
   const deployed = Boolean(world.deployments[mission.id]);
   const deployMode = world.deploymentModes[mission.id];
   const qualification = qualifiesMission(mission, benchConfig);
   const canCertifyNow = qualification.qualified;
+  const prevMission = MISSIONS.find((m) => m.order === mission.order - 1);
+  const nextMission = MISSIONS.find((m) => m.order === mission.order + 1);
 
-  const missionTabs = MISSIONS.map((m) => {
+  const featuredFigs = catalog.figures.filter((f) => mission.featuredFigures.includes(f[0]));
+  const currentFig = featuredFigs.find((f) => f[0] === activeFigId) ?? featuredFigs[0];
+
+  const statusBadgeHtml = deployed
+    ? `<span class="pill ${deployMode === "quick" ? "slate" : "gold"}">${esc(T(deployMode === "quick" ? UI_TEXT.quickShippedBadge : UI_TEXT.deployedBadge))}</span>`
+    : "";
+
+  // Clean compact level nav + 3-phase progress stepper (replaces 16-button clutter wall!)
+  const levelOptionsHtml = MISSIONS.map((m) => {
     const done = Boolean(world.deployments[m.id]);
-    const isQuick = world.deploymentModes[m.id] === "quick";
-    const mark = done ? (isQuick ? " ⚡" : " ★") : "";
-    return `<button data-action="select-mission-${m.id}" class="m-chip ${m.id === mission.id ? "active" : ""} ${done ? "done" : ""}">
-      ${m.id.toUpperCase()}${mark}
-    </button>`;
+    const mark = done ? (world.deploymentModes[m.id] === "quick" ? " ⚡" : " ★") : "";
+    return `<option value="${m.id}" ${m.id === mission.id ? "selected" : ""}>${esc(T(m.title))}${mark}</option>`;
   }).join("");
+
+  const headerAndStepper = `
+    <div class="level-topbar">
+      <div class="level-nav-group">
+        ${prevMission ? `<button data-action="jump-mission-${prevMission.id}" class="subtle">◀ ${prevMission.id.toUpperCase()}</button>` : ""}
+        <select id="levelPicker" class="level-select" aria-label="Select Level">${levelOptionsHtml}</select>
+        ${nextMission ? `<button data-action="jump-mission-${nextMission.id}" class="subtle">${nextMission.id.toUpperCase()} ▶</button>` : ""}
+      </div>
+      <div class="phase-stepper" role="tablist">
+        <button data-action="goto-phase-learn" class="step-pill ${stagePhase === "learn" ? "active" : ""}">
+          1 · ${zh ? "先懂原理" : "Learn"}
+        </button>
+        <span class="step-arrow">→</span>
+        <button data-action="goto-phase-practice" class="step-pill ${stagePhase === "practice" ? "active" : ""}">
+          2 · ${zh ? "动手修复" : "Practice"}
+        </button>
+        <span class="step-arrow">→</span>
+        <button data-action="goto-phase-complete" class="step-pill ${stagePhase === "complete" ? "active" : ""} ${canCertifyNow ? "ready" : ""}">
+          3 · ${zh ? "上线与下一关" : "Ship & Next"}
+        </button>
+      </div>
+    </div>
+  `;
+
+  // PHASE 1: Calm, airy single-column Learn screen — zero duplicate clutter!
+  if (stagePhase === "learn") {
+    const lessonPointsHtml = lesson.points
+      .map(
+        (pt) => `<article class="lesson-point">
+          <h4>${esc(T(pt.heading))}</h4>
+          <p>${esc(T(pt.body))}</p>
+        </article>`,
+      )
+      .join("");
+
+    return `
+      ${headerAndStepper}
+      <div class="calm-reading-column">
+        <section class="story-bridge-card">
+          <span class="bridge-tag">${zh ? `第 ${mission.order} / 16 关 · 为什么会遇到这个问题` : `Level ${mission.order} of 16 · How We Got Here`}</span>
+          <p>${esc(T(lesson.bridgeFromPrev))}</p>
+        </section>
+
+        <section class="mission-hero clean-hero">
+          <div class="hero-head">
+            <div>
+              <h2>${esc(T(mission.title))}</h2>
+              <p class="hero-sub">${esc(T(mission.subtitle))}</p>
+            </div>
+            ${statusBadgeHtml}
+          </div>
+          <p class="lesson-intro">${esc(T(lesson.intro))}</p>
+          <div class="book-links-row">
+            <span>📘 ${esc(T(mission.book1Refs))}</span>
+            <span>📙 ${esc(T(mission.book2Refs))}</span>
+          </div>
+        </section>
+
+        <section class="stage-panel lesson-panel">
+          <h3>📚 ${zh ? "核心知识（3 个关键点）" : "Core Knowledge (3 Key Ideas)"}</h3>
+          <div class="lesson-points-grid">${lessonPointsHtml}</div>
+
+          <div class="compare-grid">
+            <div class="compare-card bad">
+              <strong>✗ ${esc(T(lesson.badExampleTitle))}</strong>
+              <pre class="artifact-code">${esc(lesson.badExample)}</pre>
+            </div>
+            <div class="compare-card good">
+              <strong>✓ ${esc(T(lesson.goodExampleTitle))}</strong>
+              <pre class="artifact-code">${esc(lesson.goodExample)}</pre>
+            </div>
+          </div>
+
+          ${
+            currentFig
+              ? `<div class="lesson-diagram-box">
+                  <div class="stage-head-row">
+                    <strong>📐 ${zh ? "看图理解（拖动滑块看看规律）" : "Visual Guide (Drag the Slider)"}</strong>
+                    <div class="btn-row">
+                      ${featuredFigs
+                        .map(
+                          (f, idx) =>
+                            `<button data-action="pick-fig-${f[0]}" class="mini-tab ${f[0] === currentFig[0] ? "active" : ""}">${esc(formatFigureTabLabel(f, world.language, idx))}</button>`,
+                        )
+                        .join("")}
+                    </div>
+                  </div>
+                  ${renderInteractiveFigureCard(currentFig)}
+                </div>`
+              : ""
+          }
+
+          <div class="watchout-note">💡 <strong>${zh ? "避坑提醒：" : "Watch Out:"}</strong> ${esc(T(lesson.watchOut))}</div>
+
+          <div class="lesson-cta-row">
+            <button data-action="complete-lesson" class="primary big-cta">
+              ${zh ? "懂了！去动手修复这个真实案例 →" : "Got It! Let's Fix This Real Case →"}
+            </button>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  // PHASE 2: Laser-focused Hands-On Practice — shows ONLY this stage's 1..4 focus controls!
+  if (stagePhase === "practice") {
+    const focusSet = new Set<SlotKey>(mission.stageFocusSlots);
+    const inheritedSlots = mission.unlockedSlots.filter((s) => !focusSet.has(s));
+
+    const inheritedChipsHtml = inheritedSlots
+      .map((s) => {
+        const meta = SLOT_META[s];
+        const opt = meta.options.find((o) => o.value === benchConfig[s]);
+        return `<span class="carried-chip">✓ ${esc(T(meta.label))}: <b>${esc(opt ? T(opt.label) : benchConfig[s])}</b></span>`;
+      })
+      .join("");
+
+    const criteriaText = zh
+      ? `过关目标：完成度 ≥ ${mission.criteria.minCompletion}% · 稳定度 ≥ ${mission.criteria.minReliability}% · 花费 ≤ $${mission.criteria.maxTokenCost} · 精力 ≤ ${mission.criteria.maxWip}% · 理解度 ≥ ${mission.criteria.minComprehension}%`
+      : `Target: Done >= ${mission.criteria.minCompletion}% · Reliability >= ${mission.criteria.minReliability}% · Cost <= $${mission.criteria.maxTokenCost} · Load <= ${mission.criteria.maxWip}% · Understanding >= ${mission.criteria.minComprehension}%`;
+
+    return `
+      ${headerAndStepper}
+      <section class="stage-panel compact-scenario">
+        <div class="stage-head-row">
+          <h3>🔧 ${esc(T(mission.title))}</h3>
+          <button data-action="goto-phase-learn" class="subtle">📖 ${zh ? "回看原理讲解" : "Review Lesson"}</button>
+        </div>
+        <p class="story-hook">${esc(T(mission.storyHook))}</p>
+        <div class="artifact-box quality-fragile">
+          <div class="artifact-head">
+            <strong>📄 ${zh ? "需要修复的代码 / 日志" : "Broken Code / Log to Fix"}</strong>
+            <span class="artifact-path">${esc(mission.incidentArtifact.filePath)}</span>
+          </div>
+          <pre class="artifact-code">${esc(mission.incidentArtifact.snippet)}</pre>
+        </div>
+      </section>
+
+      <section class="stage-panel">
+        <div class="stage-head-row">
+          <h3>${zh ? `本关核心调整（聚焦 ${mission.stageFocusSlots.length} 项）` : `Focus Controls for This Level (${mission.stageFocusSlots.length})`}</h3>
+        </div>
+        ${renderSlotControls(mission.stageFocusSlots, benchConfig, "bench")}
+
+        ${
+          inheritedSlots.length > 0
+            ? `<details class="carried-layers-box">
+                <summary>✓ ${zh ? `沿用前几关已搭好的 ${inheritedSlots.length} 项基础护栏（点此可微调）` : `Carrying forward ${inheritedSlots.length} earlier layers (click to inspect or tweak)`}</summary>
+                <div class="carried-chips">${inheritedChipsHtml}</div>
+                ${renderSlotControls(inheritedSlots, benchConfig, "bench")}
+              </details>`
+            : ""
+        }
+
+        <div class="chaos-action-bar">
+          <div class="chaos-info">
+            <strong>⚡ ${zh ? "测试场景：" : "Test Case:"} ${esc(T(CHAOS_META[mission.targetChaos].title))}</strong>
+            <span>${esc(T(CHAOS_META[mission.targetChaos].desc))}</span>
+          </div>
+          <div class="btn-row">
+            <button data-action="bench-run-chaos" class="chaos-btn">⚡ ${esc(T(UI_TEXT.btnRunChaos))}</button>
+            <button data-action="bench-run-normal" class="secondary">${esc(T(UI_TEXT.btnRunNormal))}</button>
+            <button data-action="bench-reset-broken" class="subtle">${esc(T(UI_TEXT.btnLoadBroken))}</button>
+          </div>
+        </div>
+
+        <p class="criteria-bar">${esc(criteriaText)}</p>
+
+        ${
+          canCertifyNow
+            ? `<div class="pass-ready-bar">
+                <span>🎉 ${zh ? "太棒了！常规和压力测试全部通过，左边已生成对应配置文件。" : "Awesome! Both Normal & Hard tests passed—see your live config on the left."}</span>
+                <button data-action="goto-phase-complete" class="primary big-cta">
+                  ${zh ? "去上线并进入下一关 →" : "Review, Ship & Next Level →"}
+                </button>
+              </div>`
+            : `<div class="coach-hint">
+                💡 <strong>${zh ? "小提示：" : "Hint:"}</strong> ${esc(T(mission.recommendedHint))}
+                ${
+                  qualification.canQuickShip
+                    ? `<div class="quick-ship-inline">
+                        <button data-action="quick-ship-station" class="quick-ship-btn">${esc(T(UI_TEXT.btnQuickShip))}</button>
+                      </div>`
+                    : ""
+                }
+              </div>`
+        }
+      </section>
+    `;
+  }
+
+  // PHASE 3: Calm Wrap-Up, Ship & Smooth Transition to Next Level!
+  const baseline = simulateLoop(mission.brokenConfig, mission.targetChaos, 5000 + mission.order * 97, mission);
+  const currentChaos = qualification.chaosRun;
 
   const forensicCards = mission.forensicSteps
     .map((step) => {
@@ -545,184 +782,68 @@ function renderWorkbenchView(mission: MissionSpec): string {
     })
     .join("");
 
-  const featuredFigs = catalog.figures.filter((f) => mission.featuredFigures.includes(f[0]));
-  const currentFig = featuredFigs.find((f) => f[0] === activeFigId) ?? featuredFigs[0];
-
-  const criteriaText = zh
-    ? `过关标准（常规场景 + 压力测试都要通过）：完成度 ≥ ${mission.criteria.minCompletion}% · 稳定度 ≥ ${mission.criteria.minReliability}% · 花费 ≤ $${mission.criteria.maxTokenCost} · 精力占用 ≤ ${mission.criteria.maxWip}% · 理解度 ≥ ${mission.criteria.minComprehension}% · 0 个红牌故障`
-    : `Goal (Normal + Hard Case): Done >= ${mission.criteria.minCompletion}% · Reliability >= ${mission.criteria.minReliability}% · Cost <= $${mission.criteria.maxTokenCost} · Load <= ${mission.criteria.maxWip}% · Understanding >= ${mission.criteria.minComprehension}% · 0 Failures`;
-
-  const statusBadgeHtml = deployed
-    ? `<span class="pill ${deployMode === "quick" ? "slate" : "gold"}">${esc(T(deployMode === "quick" ? UI_TEXT.quickShippedBadge : UI_TEXT.deployedBadge))}</span>`
-    : "";
-
-  const deployGuidance = canCertifyNow
-    ? zh
-      ? "常规场景和压力测试都已经通过！点右边按钮就可以放心上线，也可以直接进入下一关。"
-      : "Both Normal and Stress tests passed! Click the button on the right to ship cleanly and move on."
-    : zh
-      ? "先在上面把配置调到通过压力测试再稳妥上线；如果好奇「贪快凑合上线会发生什么」，也可以点橙色按钮试试。"
-      : "Adjust the settings above until the stress test passes to ship cleanly—or click Quick-Ship to see how shortcuts pile up later.";
-
-  const lessonPointsHtml = lesson.points
-    .map(
-      (pt) => `<article class="lesson-point">
-        <h4>${esc(T(pt.heading))}</h4>
-        <p>${esc(T(pt.body))}</p>
-      </article>`,
-    )
-    .join("");
-
-  const lessonBodyHtml = lessonExpanded
-    ? `
-      <p class="lesson-intro">${esc(T(lesson.intro))}</p>
-      <div class="lesson-points-grid">${lessonPointsHtml}</div>
-      <div class="compare-grid">
-        <div class="compare-card bad">
-          <strong>✗ ${esc(T(lesson.badExampleTitle))}</strong>
-          <pre class="artifact-code">${esc(lesson.badExample)}</pre>
-        </div>
-        <div class="compare-card good">
-          <strong>✓ ${esc(T(lesson.goodExampleTitle))}</strong>
-          <pre class="artifact-code">${esc(lesson.goodExample)}</pre>
-        </div>
-      </div>
-      ${
-        currentFig
-          ? `<div class="lesson-diagram-box">
-              <div class="stage-head-row">
-                <strong>📐 ${zh ? "看图秒懂（拖动滑块亲自感受规律）" : "Visual Guide (Drag the Slider to See How It Behaves)"}</strong>
-                <div class="btn-row">
-                  ${featuredFigs
-                    .map(
-                      (f) =>
-                        `<button data-action="pick-fig-${f[0]}" class="mini-tab ${f[0] === currentFig[0] ? "active" : ""}">${esc(f[3])}</button>`,
-                    )
-                    .join("")}
-                  ${
-                    localBooks[currentFig[1] as BookSlot]
-                      ? `<button data-action="open-local-fig-${currentFig[1]}-${currentFig[3]}" class="secondary">${zh ? "原书 PNG" : "EPUB PNG"}</button>`
-                      : ""
-                  }
-                </div>
-              </div>
-              ${renderInteractiveFigureCard(currentFig)}
-            </div>`
-          : ""
-      }
-      <div class="watchout-note">💡 <strong>${zh ? "避坑提醒：" : "Watch Out:"}</strong> ${esc(T(lesson.watchOut))}</div>
-      <div class="lesson-cta-row">
-        <button data-action="complete-lesson" class="primary">${esc(T(UI_TEXT.btnGotItStartLab))}</button>
-      </div>
-    `
-    : `<p class="progressive-note">${esc(T(mission.engineeringEssence))}</p>`;
-
   return `
-    <div class="mission-switcher">${missionTabs}</div>
-    <section class="mission-hero">
-      <div class="hero-head">
-        <div>
-          <span class="tier-tag">Tier ${mission.tier} · ${esc(T(mission.foundryStation))}</span>
-          <h2>${esc(T(mission.title))}</h2>
-          <p class="hero-sub">${esc(T(mission.subtitle))}</p>
-        </div>
-        <div class="hero-badges">
-          ${lessonDone ? `<span class="pill teal">✓ ${zh ? "已学本课" : "Lesson Read"}</span>` : `<span class="pill gold">📚 ${zh ? "先读第 1 步讲解" : "Start With Step 1 Lesson"}</span>`}
+    ${headerAndStepper}
+    <div class="calm-reading-column">
+      <section class="stage-panel wrapup-panel">
+        <div class="stage-head-row">
+          <h2>${canCertifyNow ? (zh ? "🎉 本关修复达标！" : "🎉 Fix Verified!") : zh ? "本关上线确认" : "Ship Check"}</h2>
           ${statusBadgeHtml}
         </div>
-      </div>
-      <div class="book-links-row">
-        <span>📘 ${esc(T(mission.book1Refs))}</span>
-        <span>📙 ${esc(T(mission.book2Refs))}</span>
-      </div>
-    </section>
+        <p class="lesson-intro">${esc(T(mission.engineeringEssence))}</p>
+        ${renderMetricsStrip(currentChaos.metrics, baseline.metrics)}
 
-    <section class="stage-panel lesson-panel">
-      <div class="stage-head-row">
-        <h3>📚 ${esc(T(UI_TEXT.lessonTitle))}</h3>
-        <button data-action="toggle-lesson" class="secondary">
-          ${lessonExpanded ? (zh ? "收起讲解" : "Hide Lesson") : esc(T(UI_TEXT.btnReviewLesson))}
-        </button>
-      </div>
-      ${lessonBodyHtml}
-    </section>
-
-    <section id="handsOnLab" class="stage-panel">
-      <div class="stage-head-row">
-        <h3>${esc(T(UI_TEXT.stage2Title))}</h3>
-        <span class="slot-count-pill">
-          ${zh ? `当前开放 ${mission.unlockedSlots.length} / ${ALL_SLOTS.length} 个配置项` : `${mission.unlockedSlots.length} / ${ALL_SLOTS.length} Controls Active`}
-        </span>
-      </div>
-      <p class="story-hook">${esc(T(mission.storyHook))}</p>
-      <div class="artifact-box quality-fragile">
-        <div class="artifact-head">
-          <strong>📄 ${zh ? "事故代码 / 日志现场" : "Real Code / Log From This Scenario"}</strong>
-          <span class="artifact-path">${esc(mission.incidentArtifact.filePath)}</span>
+        <div class="deploy-row wrapup-actions">
+          <div>
+            ${deployNotice ? `<p class="deploy-ok">${esc(T(deployNotice))}</p>` : ""}
+            ${
+              !canCertifyNow
+                ? `<p class="progressive-note">${zh ? "当前配置还没通过压力测试，可以回第 2 步微调，或先凑合上线体验技术债后果。" : "Not passing stress tests yet—go back to Step 2 to tune, or Quick-Ship to test tech debt."}</p>`
+                : ""
+            }
+          </div>
+          <div class="btn-row">
+            <button data-action="goto-phase-practice" class="subtle">◀ ${zh ? "回去微调" : "Back to Practice"}</button>
+            ${
+              qualification.canQuickShip
+                ? `<button data-action="quick-ship-station" class="quick-ship-btn">${esc(T(UI_TEXT.btnQuickShip))}</button>`
+                : ""
+            }
+            <button
+              data-action="deploy-station"
+              class="primary"
+              ${canCertifyNow ? "" : "disabled"}
+            >
+              ${deployed && deployMode === "certified" ? (zh ? "✓ 已稳妥上线（更新配置）" : "✓ Shipped Cleanly (Update)") : esc(T(UI_TEXT.btnDeployStation))}
+            </button>
+          </div>
         </div>
-        <p class="artifact-caption">${esc(T(mission.incidentArtifact.caption))}</p>
-        <pre class="artifact-code">${esc(mission.incidentArtifact.snippet)}</pre>
-      </div>
-      ${mission.unlockedSlots.length < ALL_SLOTS.length ? `<p class="progressive-note">${esc(T(UI_TEXT.lockedSlotHint))}</p>` : ""}
-      ${renderSlotControls(mission.unlockedSlots, benchConfig, "bench")}
+      </section>
 
-      <div class="chaos-action-bar">
-        <div class="chaos-info">
-          <strong>⚡ ${zh ? "本关压力考验：" : "Hard Test Case:"} ${esc(T(CHAOS_META[mission.targetChaos].title))}</strong>
-          <span>${esc(T(CHAOS_META[mission.targetChaos].desc))}</span>
-        </div>
-        <div class="btn-row">
-          <button data-action="bench-run-normal" class="secondary">${esc(T(UI_TEXT.btnRunNormal))}</button>
-          <button data-action="bench-run-chaos" class="chaos-btn">⚡ ${esc(T(UI_TEXT.btnRunChaos))}</button>
-          <button data-action="bench-reset-broken" class="subtle">${esc(T(UI_TEXT.btnLoadBroken))}</button>
-        </div>
-      </div>
+      <details class="stage-panel optional-case-panel" ${solved ? "open" : ""}>
+        <summary>
+          <span>🔍 ${zh ? "选做复习：点一下事故日志里最关键的那一步" : "Optional Bonus: Spot the Exact Failure Step in the Trace"}</span>
+          ${solved ? `<span class="mini-badge teal">✓ ${zh ? "已答对" : "Checked"}</span>` : ""}
+        </summary>
+        <p class="stage-lead">${esc(T(mission.forensicQuestion))}</p>
+        <div class="forensic-grid">${forensicCards}</div>
+      </details>
 
-      <p class="criteria-bar">${esc(criteriaText)}</p>
-      ${
-        !qualification.qualified
-          ? `<div class="coach-hint">💡 <strong>${zh ? "小提示：" : "Hint:"}</strong> ${esc(T(mission.recommendedHint))}</div>`
-          : ""
-      }
-    </section>
-
-    <section class="stage-panel deploy-panel">
-      <h3>${esc(T(UI_TEXT.stage3Title))}</h3>
-      <div class="deploy-row">
-        <div>
-          <p>${esc(deployGuidance)}</p>
-          ${deployNotice ? `<p class="deploy-ok">${esc(T(deployNotice))}</p>` : ""}
-        </div>
+      <section class="next-bridge-card">
+        <span class="bridge-tag">${nextMission ? (zh ? "接下来会发生什么？" : "What Happens Next?") : zh ? "旅程圆满收官！" : "Journey Complete!"}</span>
+        <h3>${nextMission ? esc(T(nextMission.title)) : zh ? "全部 16 关已完成！" : "All 16 Levels Complete!"}</h3>
+        <p>${esc(T(lesson.nextTeaser))}</p>
         <div class="btn-row">
           ${
-            qualification.canQuickShip
-              ? `<button data-action="quick-ship-station" class="quick-ship-btn">${esc(T(UI_TEXT.btnQuickShip))}</button>`
-              : ""
-          }
-          <button
-            data-action="deploy-station"
-            class="primary deploy-btn"
-            ${canCertifyNow ? "" : "disabled"}
-          >
-            ${esc(T(UI_TEXT.btnDeployStation))}
-          </button>
-          ${
-            mission.order < MISSIONS.length
-              ? `<button data-action="next-mission" class="secondary">${zh ? "下一关 ->" : "Next Level ->"}</button>`
-              : ""
+            nextMission
+              ? `<button data-action="ship-and-next" class="primary big-cta">
+                  ${canCertifyNow ? (zh ? "稳妥上线，顺滑进入下一关 →" : "Ship & Continue to Next Level →") : zh ? "先去看看下一关原理 →" : "Continue to Next Level →"}
+                </button>`
+              : `<button data-action="tab-foundry" class="primary big-cta">${zh ? "回到总览查看完整工坊 →" : "View Your Full Workshop →"}</button>`
           }
         </div>
-      </div>
-    </section>
-
-    <details class="stage-panel optional-case-panel" ${solved ? "open" : ""}>
-      <summary>
-        <span>🔍 ${esc(T(UI_TEXT.stage1Title))}</span>
-        ${solved ? `<span class="mini-badge teal">✓ ${zh ? "已完成自测" : "Checked"}</span>` : ""}
-      </summary>
-      <p class="stage-lead">${esc(T(mission.forensicQuestion))}</p>
-      <div class="forensic-grid">${forensicCards}</div>
-    </details>
+      </section>
+    </div>
   `;
 }
 
@@ -847,7 +968,7 @@ function renderCodexView(): string {
               <div class="codex-main">
                 <span class="unit-pill ${bookNum === 2 ? "b2" : ""}">${bookNum === 1 ? "OSMANI" : "MERCED"} · ${esc(unit.toUpperCase())}</span>
                 <strong>${esc(zh ? zhTitle : en)}</strong>
-                <small>${esc(file)}</small>
+                <small>${esc(zh ? en : zhTitle)}</small>
               </div>
               <div class="codex-actions">
                 <button data-action="codex-fig-${fId}" class="subtle">${zh ? "展开交互图" : "Blueprint"}</button>
@@ -1002,8 +1123,11 @@ function updateCanvasScene(): void {
 
 function renderAll(): void {
   const shell = byId("workspaceShell");
-  const isSplit = currentTab === "workbench" || currentTab === "sandbox";
-  shell.className = isSplit ? "shell-split" : "shell-wide";
+  const stickyStage = byId("stickyStage");
+  const showSplit = currentTab === "sandbox" || (currentTab === "workbench" && stagePhase === "practice");
+  const showStage = currentTab === "foundry" || showSplit;
+  shell.className = showSplit ? "shell-split" : "shell-wide";
+  stickyStage.hidden = !showStage;
 
   renderTopChrome();
   renderStickyDock();
@@ -1020,6 +1144,13 @@ function renderAll(): void {
   }
   updateCanvasScene();
 
+  const levelPicker = document.getElementById("levelPicker") as HTMLSelectElement | null;
+  if (levelPicker) {
+    levelPicker.onchange = () => {
+      handleAction(`jump-mission-${levelPicker.value}`);
+    };
+  }
+
   const searchInput = document.getElementById("codexSearch") as HTMLInputElement | null;
   if (searchInput) {
     searchInput.oninput = () => {
@@ -1031,6 +1162,22 @@ function renderAll(): void {
         restored.setSelectionRange(codexQuery.length, codexQuery.length);
       }
     };
+  }
+
+  // Mount all interactive SVGs natively via image/svg+xml so every browser paints true SVG elements!
+  const figMounts = Array.from(document.querySelectorAll<HTMLElement>("[data-fig-mount]"));
+  for (let i = 0; i < figMounts.length; i++) {
+    const host = figMounts[i];
+    const fId = host.dataset.figMount;
+    const figRow = catalog.figures.find((f) => f[0] === fId);
+    if (!figRow) continue;
+    const meta = getFigureSliderMeta(figRow[0], figRow[7]);
+    const val = figSliderValues[figRow[0]] ?? meta.defaultVal;
+    mountSvg(host, renderFigureSchematicSvg(figRow, world.language, world.metaphorLabels, val));
+  }
+  const circuitHost = document.querySelector<HTMLElement>("[data-circuit-mount]");
+  if (circuitHost) {
+    mountSvg(circuitHost, renderCircuitSvg(activeRun.frames, replayCursor, world.language, world.metaphorLabels));
   }
 
   const sliders = Array.from(document.querySelectorAll<HTMLInputElement>("[data-fig-slider]"));
@@ -1045,14 +1192,9 @@ function renderAll(): void {
       const meta = getFigureSliderMeta(fId, figRow[7]);
       const labelBold = slider.parentElement?.querySelector("b");
       if (labelBold) labelBold.textContent = `${figSliderValues[fId]}${meta.unit}`;
-      const svgEl = slider.parentElement?.nextElementSibling;
-      if (svgEl && svgEl.classList.contains("figure-svg")) {
-        const parsed = domParser.parseFromString(
-          renderFigureSchematicSvg(figRow, world.language, world.metaphorLabels, figSliderValues[fId]),
-          "text/html",
-        );
-        const newSvg = parsed.body.firstElementChild;
-        if (newSvg) svgEl.replaceWith(document.importNode(newSvg, true));
+      const mountHost = slider.parentElement?.nextElementSibling as HTMLElement | null;
+      if (mountHost?.dataset.figMount === fId) {
+        mountSvg(mountHost, renderFigureSchematicSvg(figRow, world.language, world.metaphorLabels, figSliderValues[fId]));
       }
     };
   }
@@ -1270,10 +1412,17 @@ function handleAction(action: string): void {
     return;
   }
 
-  if (action === "toggle-lesson") {
-    lessonExpanded = !lessonExpanded;
-    sound.play("parchment_seal");
+  if (action.startsWith("goto-phase-")) {
+    const targetPhase = action.slice(11) as StagePhase;
+    const m = getMission(world.activeMission);
+    if (stagePhase === "learn" && targetPhase !== "learn" && !world.lessonsRead.includes(m.id)) {
+      world.lessonsRead.push(m.id);
+      void persistWorld();
+    }
+    stagePhase = targetPhase;
+    sound.play("gear_slot");
     renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
 
@@ -1283,12 +1432,35 @@ function handleAction(action: string): void {
       world.lessonsRead.push(m.id);
       void persistWorld();
     }
-    lessonExpanded = false;
+    stagePhase = "practice";
     sound.play("gate_pass");
     renderAll();
-    requestAnimationFrame(() => {
-      document.getElementById("handsOnLab")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (action === "ship-and-next") {
+    const cur = getMission(world.activeMission);
+    const qual = qualifiesMission(cur, benchConfig);
+    if (qual.qualified) {
+      world.deployments[cur.id] = { ...benchConfig };
+      world.deploymentModes[cur.id] = "certified";
+      if (!world.masteredMissions.includes(cur.id)) world.masteredMissions.push(cur.id);
+      if (!world.lessonsRead.includes(cur.id)) world.lessonsRead.push(cur.id);
+      markBookExploredForMission(cur.id);
+      world.empireTicks += 1;
+      sound.play("deploy_fanfare");
+    } else {
+      sound.play("gear_slot");
+    }
+    const next = MISSIONS.find((m) => m.order === cur.order + 1);
+    if (next) {
+      syncMissionBench(next.id, "learn");
+      markBookExploredForMission(next.id);
+      void persistWorld();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
     return;
   }
 

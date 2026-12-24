@@ -647,12 +647,25 @@ button.full-w {
   margin-top: 12px;
 }
 
-.circuit-svg,
+.figure-mount,
+.circuit-mount {
+  width: 100%;
+  margin: 10px 0;
+}
+
+.circuit-svg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 774 / 226;
+  display: block;
+}
+
 .figure-svg {
   width: 100%;
   height: auto;
+  aspect-ratio: 724 / 256;
+  min-height: 210px;
   display: block;
-  margin: 10px 0;
 }
 
 .circuit-node {
@@ -1233,5 +1246,178 @@ button.quick-ship-btn:hover:not(:disabled) {
   color: #a9c4d3;
   font-size: 12.5px;
   margin-top: 2px;
+}
+
+/* Smooth 3-Phase Guided Flow, Calm Reading Column & Story Bridges */
+.level-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+}
+
+.level-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.level-select {
+  background: #0d1a23;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 13.5px;
+  font-weight: 650;
+  max-width: 340px;
+}
+
+.phase-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.step-pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: #132532;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.step-pill.active {
+  background: #1d4a44;
+  border-color: var(--teal);
+  color: #e9fff7;
+}
+
+.step-pill.ready:not(.active) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.step-arrow {
+  color: #537082;
+  font-weight: 700;
+}
+
+.calm-reading-column {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.story-bridge-card,
+.next-bridge-card {
+  padding: 16px 20px;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, rgba(24, 58, 74, 0.72), rgba(15, 31, 42, 0.92));
+  border: 1px solid #3c6980;
+}
+
+.next-bridge-card {
+  border-color: var(--teal);
+  background: linear-gradient(135deg, rgba(19, 64, 56, 0.76), rgba(15, 30, 40, 0.94));
+}
+
+.bridge-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.story-bridge-card p,
+.next-bridge-card p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #eaf3f7;
+}
+
+.next-bridge-card h3 {
+  margin: 4px 0 6px;
+  font-size: 19px;
+}
+
+.next-bridge-card .btn-row {
+  margin-top: 14px;
+}
+
+.clean-hero {
+  border-color: #365669;
+}
+
+.big-cta {
+  padding: 11px 22px;
+  font-size: 15px;
+  border-radius: 12px;
+}
+
+.carried-layers-box {
+  margin: 14px 0 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #0e1c26;
+  border: 1px solid #264253;
+}
+
+.carried-layers-box summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  color: #9ff5d1;
+}
+
+.carried-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 12px;
+}
+
+.carried-chip {
+  font-size: 12px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #142a37;
+  border: 1px solid #2b4c5f;
+  color: #c7dce6;
+}
+
+.pass-ready-bar {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(73, 212, 157, 0.14);
+  border: 1.5px solid var(--teal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 650;
+}
+
+.quick-ship-inline {
+  margin-top: 10px;
+}
+
+.wrapup-actions {
+  margin-top: 14px;
 }
 

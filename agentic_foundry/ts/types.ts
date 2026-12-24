@@ -149,6 +149,7 @@ export interface LessonPoint {
 }
 
 export interface MissionLesson {
+  bridgeFromPrev: Bilingual;
   intro: Bilingual;
   points: readonly LessonPoint[];
   badExampleTitle: Bilingual;
@@ -156,6 +157,7 @@ export interface MissionLesson {
   goodExampleTitle: Bilingual;
   goodExample: string;
   watchOut: Bilingual;
+  nextTeaser: Bilingual;
 }
 
 export interface MissionSpec {
@@ -164,6 +166,7 @@ export interface MissionSpec {
   order: number;
   taskScale: TaskScale;
   focusSlot: SlotKey;
+  stageFocusSlots: readonly SlotKey[];
   title: Bilingual;
   subtitle: Bilingual;
   foundryStation: Bilingual;

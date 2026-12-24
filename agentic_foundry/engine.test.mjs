@@ -42,7 +42,9 @@ const {
   buildLiveHarnessArtifact,
   evaluateFoundryEmpire,
   expectedPrescriptionForChapter,
+  formatFigureTabLabel,
   freshWorldState,
+  getFigureSliderMeta,
   qualifiesMission,
   renderCircuitSvg,
   renderFigureSchematicSvg,
@@ -69,15 +71,23 @@ test("dual-book catalog covers 100% of Osmani (21 units, 23 figs) and Merced (13
   assert.equal(catalog.book2.filter((r) => r[7] === 1).length, 10);
   assert.ok(catalog.book2.every((r) => r[4] && r[5] && validMissionIds.has(r[6])));
 
-  // All 55 technical figures render bespoke interactive SVGs across slider states
+  // All 55 technical figures render bespoke interactive SVGs with explicit xmlns, zero raw .png labels, and live slider response
   assert.equal(catalog.figures.filter((f) => f[1] === 1).length, 23);
   assert.equal(catalog.figures.filter((f) => f[1] === 2).length, 32);
-  for (const fig of catalog.figures) {
+  for (let i = 0; i < catalog.figures.length; i++) {
+    const fig = catalog.figures[i];
     assert.ok(validMissionIds.has(fig[6]));
-    const svgLow = renderFigureSchematicSvg(fig, "zh", false, 15);
-    const svgHigh = renderFigureSchematicSvg(fig, "en", true, 90);
-    assert.ok(svgLow.startsWith("<svg") && svgLow.includes(fig[0]));
-    assert.ok(svgHigh.startsWith("<svg") && svgHigh.includes(fig[3]));
+    const meta = getFigureSliderMeta(fig[0], fig[7]);
+    const tabZh = formatFigureTabLabel(fig, "zh", i);
+    const tabEn = formatFigureTabLabel(fig, "en", i);
+    assert.ok(!tabZh.includes(".png") && !tabEn.includes(".png"), `Tab label should not leak filename: ${tabZh}`);
+
+    const svgLow = renderFigureSchematicSvg(fig, "zh", false, meta.min);
+    const svgHigh = renderFigureSchematicSvg(fig, "zh", false, meta.max);
+    assert.ok(svgLow.includes('xmlns="http://www.w3.org/2000/svg"'));
+    assert.ok(svgLow.includes('width="724"') && svgLow.includes('height="256"'));
+    assert.ok(!svgLow.includes(".png"), `SVG ${fig[0]} should not leak raw .png filename`);
+    assert.notEqual(svgLow, svgHigh, `Slider on ${fig[0]} must visually update the diagram`);
   }
 
   // All 69 Chapter 12 study topics have both plain-language explanations and valid prescriptions
@@ -102,9 +112,14 @@ test("every mission provides a Teach-First mini-lesson (3+ concepts + bad/good e
   for (const m of MISSIONS) {
     const lesson = MISSION_LESSONS[m.id];
     assert.ok(lesson, `Missing Teach-First lesson for ${m.id}`);
+    assert.ok(lesson.bridgeFromPrev[0].length > 12 && lesson.bridgeFromPrev[1].length > 8);
+    assert.ok(lesson.nextTeaser[0].length > 12 && lesson.nextTeaser[1].length > 8);
     assert.ok(lesson.points.length >= 3, `${m.id} lesson needs >= 3 concept points`);
     assert.ok(lesson.badExample.length > 20 && lesson.goodExample.length > 20);
     assert.ok(lesson.watchOut[0].length > 10 && lesson.watchOut[1].length > 10);
+
+    assert.ok(m.stageFocusSlots.length >= 1 && m.stageFocusSlots.length <= 4, `${m.id} should stay focused on 1..4 controls`);
+    assert.ok(m.stageFocusSlots.every((s) => m.unlockedSlots.includes(s)));
 
     assert.ok(m.forensicSteps.length >= 3);
     assert.equal(m.forensicSteps[m.culpritIndex].severity, "breach");
@@ -142,13 +157,13 @@ test("deterministic simulator, player-only slot reachability, and right-sizing o
   for (const mission of MISSIONS) {
     assert.equal(qualifiesMission(mission, mission.brokenConfig).qualified, false, `${mission.id} brokenConfig must fail`);
 
-    // Solvable using ONLY mission.unlockedSlots starting from brokenConfig
-    const playerReachable = { ...mission.brokenConfig };
-    for (const slot of mission.unlockedSlots) {
-      playerReachable[slot] = MASTER_REFERENCE_CONFIG[slot];
+    // Solvable using ONLY mission.stageFocusSlots starting from brokenConfig (no need to tweak old slots!)
+    const focusReachable = { ...mission.brokenConfig };
+    for (const slot of mission.stageFocusSlots) {
+      focusReachable[slot] = MASTER_REFERENCE_CONFIG[slot];
     }
-    const evalReach = qualifiesMission(mission, playerReachable);
-    assert.equal(evalReach.qualified, true, `${mission.id} must pass using only its unlocked slots`);
+    const evalFocus = qualifiesMission(mission, focusReachable);
+    assert.equal(evalFocus.qualified, true, `${mission.id} must pass using ONLY its focused stageFocusSlots`);
   }
 });
 
