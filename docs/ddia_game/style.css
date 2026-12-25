@@ -1170,6 +1170,22 @@ aside button.option-card.chosen:hover:not(:disabled) {
 .lineage-node.bad span {
   color: var(--red);
 }
+.ch0role-chart {
+  left: 22%;
+  top: 46%;
+}
+.ch0role-harbor {
+  left: 46%;
+  top: 26%;
+}
+.ch0role-lab {
+  left: 68%;
+  top: 46%;
+}
+.ch0role-review {
+  left: 50%;
+  top: 74%;
+}
 .ch1role-front {
   left: 56%;
   top: 86%;

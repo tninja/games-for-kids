@@ -408,18 +408,28 @@ import decisions from "../../docs/ddia_game/decisions.json";
 import { stops, canServe, explanations } from "./lesson";
 import {
   advanceHarborStoryAction,
+  advancePrefaceTourAction,
   answerHarborStoryChoice,
+  answerPrefaceTourChoice,
   exitHarborStory,
+  exitPrefaceTour,
   getActiveStoryChapter,
   harborStoryCtaLabel,
   harborStoryReplayLabel,
+  isPrefaceTourActive,
   isStoryChapter,
+  prefaceTourCtaLabel,
   prevHarborStoryStop,
+  prevPrefaceTourStop,
   renderHarborStoryMarkersHtml,
   renderHarborStoryPanelHtml,
+  renderPrefaceTourMarkersHtml,
+  renderPrefaceTourPanelHtml,
   resetAllHarborStories,
   setHarborStoryRole,
+  setPrefaceTourRole,
   startHarborStory,
+  startPrefaceTour,
   type StoryChapter,
 } from "./harbor_stories";
 import { openBook, bookCache } from "./reader";
@@ -648,6 +658,11 @@ function harborTourChapter(): PlayableIsland | null {
 
 function refreshWorld() {
   const tourCh = harborTourChapter();
+  if (view === "map" && isPrefaceTourActive()) {
+    scene(world, "map", world.location);
+    el("time").textContent = String(world.seconds);
+    return;
+  }
   const harborIsland: PlayableIsland = tourCh ?? (view === "port" ? activePlayableIsland() : world.location);
   scene(world, tourCh ? "port" : view, harborIsland);
   el("time").textContent = String(world.seconds);
@@ -689,7 +704,8 @@ function prefacePanelHtml() {
     <div class="block-strip preface-blocks">${blocks}</div>
     ${renderCheckpointGroup(prefaceCheckpoints, pair(p.warmupTitle), pair(ch1Data.common.ch6QuizHint))}
     <div class="preface-actions">
-      ${btn("isle-1", html(pair(p.startCh1)), "primary")}
+      ${btn("startPrefaceTour", html(prefaceTourCtaLabel(isZh())), "primary")}
+      ${btn("isle-1", html(pair(p.startCh1)), "")}
       ${readButton(0, "preface")}
       ${renderDdiaRefsLinkHtml(isZh())}
     </div>
@@ -810,6 +826,11 @@ function mountMarkup(target: Element, markup: string) {
 function renderHarborStoryView(ch: StoryChapter) {
   mountMarkup(el("markers"), renderHarborStoryMarkersHtml(ch, isZh()));
   mountMarkup(main, renderHarborStoryPanelHtml(ch, isZh(), readButton));
+}
+
+function renderPrefaceTourView() {
+  mountMarkup(el("markers"), renderPrefaceTourMarkersHtml(isZh()));
+  mountMarkup(main, renderPrefaceTourPanelHtml(isZh(), readButton));
 }
 
 function insertStoryReplayDom(ch: StoryChapter) {
@@ -2862,7 +2883,8 @@ function render() {
   document.title = t("title") + " · DDIA";
   navigation();
   const tourCh = harborTourChapter();
-  el("panel").className = view === "review" ? "book" : tourCh ? "port tour" : view;
+  const prefTour = view === "map" && isPrefaceTourActive();
+  el("panel").className = view === "review" ? "book" : tourCh || prefTour ? "port tour" : view;
   if (view === "book") {
     main.innerHTML = `<section class="guide">${bookInfo()}${readerTools()}<h1>${t("chapters")}</h1><p>${t("coverage")}</p>
       <input type="search" id="search" placeholder="${t("search")}" aria-label="${t("search")}">
@@ -2906,6 +2928,8 @@ function render() {
     else if (ch6Tab !== "ryw") renderCh6ExtraWorkbench();
     else if (guided) lesson();
     else laboratory();
+  } else if (prefTour) {
+    renderPrefaceTourView();
   } else voyage();
   refreshWorld();
 }
@@ -3147,6 +3171,7 @@ function openView(next: View) {
   view = next;
   clearLessonPointHint();
   if (next !== "lab") exitHarborStory();
+  if (next !== "map" || selected !== 0) exitPrefaceTour();
   window.scrollTo(0, 0);
   if (view === "lab") {
     if (selected >= 1 && selected <= 14) labChapter = selected as PlayableIsland;
@@ -3413,6 +3438,75 @@ document.addEventListener("click", (event) => {
       return openCh14Tab(ch14Tab);
     }
     return openView("map");
+  }
+  if (key === "startPrefaceTour") {
+    selected = 0;
+    world.prefaceSeen = true;
+    exitHarborStory();
+    startPrefaceTour();
+    playSfx("lesson");
+    persist();
+    return openView("map");
+  }
+  if (key.startsWith("pfRole-")) {
+    if (isPrefaceTourActive()) {
+      setPrefaceTourRole(key.slice(7));
+      playSfx("click");
+      renderPrefaceTourView();
+    }
+    return;
+  }
+  if (key === "pfPrev") {
+    if (isPrefaceTourActive()) {
+      prevPrefaceTourStop();
+      playSfx("click");
+      renderPrefaceTourView();
+    }
+    return;
+  }
+  if (key === "pfNext") {
+    if (isPrefaceTourActive()) {
+      const res = advancePrefaceTourAction();
+      playSfx(res.completedNow ? "arrive" : "click");
+      renderPrefaceTourView();
+      if (matchMedia("(max-width:950px)").matches) el("panel").scrollIntoView({ block: "start" });
+    }
+    return;
+  }
+  if (key.startsWith("pfChoice-")) {
+    if (isPrefaceTourActive()) {
+      const res = answerPrefaceTourChoice(key.slice(9));
+      if (res.completedNow) playSfx("arrive");
+      else playSfx(res.outcome === "ok" ? "correct" : "wrong");
+      renderPrefaceTourView();
+      if (res.advanced && matchMedia("(max-width:950px)").matches) {
+        el("panel").scrollIntoView({ block: "start" });
+      }
+    }
+    return;
+  }
+  if (key === "pfExit") {
+    exitPrefaceTour();
+    selected = 0;
+    playSfx("click");
+    return openView("map");
+  }
+  if (key.startsWith("pfLaunch-")) {
+    const dest = key.slice(9);
+    exitPrefaceTour();
+    playSfx("click");
+    if (dest === "story1") {
+      selected = 1;
+      labChapter = 1;
+      startHarborStory(1);
+      return openView("lab");
+    }
+    if (dest === "review") {
+      resetReviewState(world);
+      return openView("review");
+    }
+    selected = 1;
+    return openView(isDockedAt(world, 1) ? "port" : "map");
   }
   if (key.startsWith("startStory-")) {
     const chNum = Number(key.slice(11));

@@ -2272,4 +2272,70 @@ test("interactive harbor guidance stories cover all 13 other chapters (Ch1-5, Ch
   }
 
   resetAllHarborStories();
+
+  // Also verify Preface Isle (Ch. 00) 4-step interactive launch tour
+  const {
+    PREFACE_TOUR,
+    PREFACE_ROLE_COORDS,
+    isPrefaceTourActive,
+    isPrefaceTourCompleted,
+    getPrefaceTourState,
+    startPrefaceTour,
+    exitPrefaceTour,
+    setPrefaceTourRole,
+    prevPrefaceTourStop,
+    advancePrefaceTourAction,
+    answerPrefaceTourChoice,
+    prefaceTourCtaLabel,
+    renderPrefaceTourMarkersHtml,
+    renderPrefaceTourPanelHtml,
+  } = engine;
+
+  assert.equal(PREFACE_TOUR.stops.length, 4);
+  assert.deepEqual(Object.keys(PREFACE_ROLE_COORDS).sort(), Object.keys(PREFACE_TOUR.roles).sort());
+  assert.equal(isPrefaceTourActive(), false);
+  assert.equal(isPrefaceTourCompleted(), false);
+  assert.ok(!prefaceTourCtaLabel(false).includes("✓"));
+
+  startPrefaceTour();
+  assert.equal(isPrefaceTourActive(), true);
+  assert.equal(getPrefaceTourState().stage, 0);
+  setPrefaceTourRole("lab");
+  assert.equal(getPrefaceTourState().role, "lab");
+
+  for (let s = 0; s < PREFACE_TOUR.stops.length; s++) {
+    const stop = PREFACE_TOUR.stops[s];
+    assert.equal(getPrefaceTourState().stage, s);
+    const mEn = renderPrefaceTourMarkersHtml(false);
+    const mZh = renderPrefaceTourMarkersHtml(true);
+    const pEn = renderPrefaceTourPanelHtml(false, dummyReadBtn);
+    const pZh = renderPrefaceTourPanelHtml(true, dummyReadBtn);
+    assert.ok(mEn.includes('<svg class="routes"') && mEn.includes("ch0role-chart"));
+    assert.ok(mZh.includes('<svg class="routes"') && !mZh.includes("undefined"));
+    assert.ok(pEn.includes(`${s + 1}/4`) && !pEn.includes("undefined"));
+    assert.ok(pZh.includes(`${s + 1}/4`) && !pZh.includes("undefined"));
+
+    if (stop.kind === "action") {
+      advancePrefaceTourAction();
+      if (s === 0) {
+        prevPrefaceTourStop();
+        assert.equal(getPrefaceTourState().stage, 0);
+        advancePrefaceTourAction();
+      }
+    } else if (stop.kind === "choose") {
+      const bad = stop.choices.find((c) => !c.correct);
+      const good = stop.choices.find((c) => c.correct);
+      assert.ok(bad && good);
+      assert.equal(answerPrefaceTourChoice(bad.id).advanced, false);
+      assert.ok(renderPrefaceTourPanelHtml(false, dummyReadBtn).includes("choice-wrong"));
+      const ok = answerPrefaceTourChoice(good.id);
+      assert.equal(ok.advanced, true);
+      assert.equal(ok.completedNow, true);
+    }
+  }
+  assert.equal(isPrefaceTourCompleted(), true);
+  assert.ok(prefaceTourCtaLabel(true).includes("✓"));
+  exitPrefaceTour();
+  assert.equal(isPrefaceTourActive(), false);
+  resetAllHarborStories();
 });

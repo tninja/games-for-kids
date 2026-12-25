@@ -75,7 +75,25 @@ export interface HarborStory {
   stops: readonly StoryStop[];
 }
 
+export interface PrefaceTour {
+  chapterTag: Pair;
+  ctaLabel: Pair;
+  title: Pair;
+  transferTitle: Pair;
+  glossaryTitle: Pair;
+  glossaryBody: Pair;
+  roles: Record<string, readonly string[]>;
+  stops: readonly StoryStop[];
+}
+
 export const STORY_CHAPTERS: readonly StoryChapter[] = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14];
+
+export const PREFACE_ROLE_COORDS: Record<string, readonly [number, number]> = {
+  chart: [22, 46],
+  harbor: [46, 26],
+  lab: [68, 46],
+  review: [50, 74],
+};
 
 export function isStoryChapter(n: number): n is StoryChapter {
   return (STORY_CHAPTERS as readonly number[]).includes(n);
@@ -131,13 +149,16 @@ export const STORY_EXPLORE_TOPICS: Record<StoryChapter, readonly string[]> = {
   14: ch14MissionTopics.predictive_ethics.slice(0, 3),
 };
 
-// SAFETY: Static JSON story packs match HarborStory schema; every chapter, role key,
+// SAFETY: Static JSON story packs match HarborStory / PrefaceTour schemas; every chapter, role key,
 // stop structure, and launch tab ID is exhaustively verified by ddia_game/engine.test.mjs.
 const ALL_STORIES_RAW = {
   ...storiesP1,
   ...storiesP2,
   ...storiesP3,
 } as unknown as Record<string, HarborStory>;
+
+// SAFETY: Static JSON entry "0" matches PrefaceTour schema, verified exhaustively by ddia_game/engine.test.mjs.
+export const PREFACE_TOUR = storiesP1["0"] as unknown as PrefaceTour;
 
 export const HARBOR_STORIES: Record<StoryChapter, HarborStory> = {
   1: ALL_STORIES_RAW["1"],
@@ -176,8 +197,37 @@ let feedbackKind: "ok" | "wrong" = "ok";
 let wrongPicks: string[] = [];
 const completed = new Set<StoryChapter>();
 
+// Interactive Preface (Ch. 00) 4-step voyage guide state
+let prefaceActive = false;
+let prefaceStage = 0;
+let prefaceRole = "chart";
+let prefaceFeedback: Pair | null = null;
+let prefaceFeedbackKind: "ok" | "wrong" = "ok";
+let prefaceWrongPicks: string[] = [];
+let prefaceCompleted = false;
+
 export function getActiveStoryChapter(): StoryChapter | null {
   return activeChapter;
+}
+
+export function isPrefaceTourActive(): boolean {
+  return prefaceActive;
+}
+
+export function isPrefaceTourCompleted(): boolean {
+  return prefaceCompleted;
+}
+
+export function getPrefaceTourState() {
+  return {
+    active: prefaceActive,
+    stage: prefaceStage,
+    role: prefaceRole,
+    feedback: prefaceFeedback,
+    feedbackKind: prefaceFeedbackKind,
+    wrongPicks: [...prefaceWrongPicks],
+    completed: prefaceCompleted,
+  };
 }
 
 export function getHarborStoryState() {
@@ -204,6 +254,93 @@ export function resetAllHarborStories() {
   feedbackKind = "ok";
   wrongPicks = [];
   completed.clear();
+  prefaceActive = false;
+  prefaceStage = 0;
+  prefaceRole = "chart";
+  prefaceFeedback = null;
+  prefaceFeedbackKind = "ok";
+  prefaceWrongPicks = [];
+  prefaceCompleted = false;
+}
+
+export function startPrefaceTour() {
+  activeChapter = null;
+  prefaceActive = true;
+  prefaceStage = 0;
+  prefaceRole = PREFACE_TOUR.stops[0].focusRole;
+  prefaceFeedback = null;
+  prefaceFeedbackKind = "ok";
+  prefaceWrongPicks = [];
+}
+
+export function exitPrefaceTour() {
+  prefaceActive = false;
+  prefaceFeedback = null;
+  prefaceWrongPicks = [];
+}
+
+export function setPrefaceTourRole(roleKey: string) {
+  if (!prefaceActive) return;
+  if (roleKey in PREFACE_TOUR.roles) prefaceRole = roleKey;
+}
+
+export function prevPrefaceTourStop() {
+  if (!prefaceActive || prefaceStage <= 0) return;
+  prefaceStage -= 1;
+  prefaceRole = PREFACE_TOUR.stops[prefaceStage].focusRole;
+  prefaceFeedback = null;
+  prefaceFeedbackKind = "ok";
+  prefaceWrongPicks = [];
+}
+
+export function advancePrefaceTourAction(): { completedNow: boolean } {
+  if (!prefaceActive) return { completedNow: false };
+  const stop = PREFACE_TOUR.stops[prefaceStage];
+  if (stop.kind !== "action" || prefaceStage >= PREFACE_TOUR.stops.length - 1) {
+    return { completedNow: false };
+  }
+  prefaceStage += 1;
+  prefaceRole = PREFACE_TOUR.stops[prefaceStage].focusRole;
+  prefaceFeedback = null;
+  prefaceFeedbackKind = "ok";
+  prefaceWrongPicks = [];
+  const reachedEnd = prefaceStage === PREFACE_TOUR.stops.length - 1;
+  if (reachedEnd) prefaceCompleted = true;
+  return { completedNow: reachedEnd };
+}
+
+export function answerPrefaceTourChoice(choiceId: string): {
+  outcome: "ok" | "wrong";
+  advanced: boolean;
+  completedNow: boolean;
+} {
+  if (!prefaceActive) return { outcome: "wrong", advanced: false, completedNow: false };
+  const stop = PREFACE_TOUR.stops[prefaceStage];
+  const choice = stop.choices?.find((c) => c.id === choiceId);
+  if (!choice) return { outcome: "wrong", advanced: false, completedNow: false };
+
+  const outcome: "ok" | "wrong" = choice.correct ? "ok" : "wrong";
+  prefaceFeedback = choice.feedback;
+  prefaceFeedbackKind = outcome;
+
+  if ((stop.kind === "predict" || choice.correct) && prefaceStage < PREFACE_TOUR.stops.length - 1) {
+    prefaceStage += 1;
+    prefaceRole = PREFACE_TOUR.stops[prefaceStage].focusRole;
+    prefaceWrongPicks = [];
+    const reachedEnd = prefaceStage === PREFACE_TOUR.stops.length - 1;
+    if (reachedEnd) prefaceCompleted = true;
+    return { outcome, advanced: true, completedNow: reachedEnd };
+  }
+
+  if (!choice.correct && !prefaceWrongPicks.includes(choiceId)) {
+    prefaceWrongPicks.push(choiceId);
+  }
+  return { outcome, advanced: false, completedNow: false };
+}
+
+export function prefaceTourCtaLabel(zh: boolean): string {
+  const base = pick(PREFACE_TOUR.ctaLabel, zh);
+  return prefaceCompleted ? `${base} ✓` : base;
 }
 
 export function startHarborStory(ch: StoryChapter) {
@@ -312,9 +449,12 @@ export function harborStoryReplayLabel(zh: boolean): string {
   return zh ? "重走港口引导" : "Replay harbor story";
 }
 
-function renderRoutesSvg(ch: StoryChapter, routes: readonly StoryRoute[], zh: boolean): string {
+function renderRoutesSvgWithCoords(
+  coords: Record<string, readonly [number, number]>,
+  routes: readonly StoryRoute[],
+  zh: boolean,
+): string {
   if (!routes.length) return "";
-  const coords = HARBOR_ROLE_COORDS[ch];
   const defs = (["ok", "warn", "bad"] as const)
     .map(
       (tone) =>
@@ -394,7 +534,90 @@ export function renderHarborStoryMarkersHtml(ch: StoryChapter, zh: boolean): str
       );
     })
     .join("");
-  return renderRoutesSvg(ch, stop.routes, zh) + pins;
+  return renderRoutesSvgWithCoords(HARBOR_ROLE_COORDS[ch], stop.routes, zh) + pins;
+}
+
+export function renderPrefaceTourMarkersHtml(zh: boolean): string {
+  const stop = PREFACE_TOUR.stops[prefaceStage] ?? PREFACE_TOUR.stops[0];
+  const roles = PREFACE_TOUR.roles;
+  const pins = Object.keys(roles)
+    .map((rk) => {
+      const info = roles[rk];
+      const state = stop.pinStates[rk];
+      const statusText = state ? pick(state[0], zh) : "";
+      const tone: StatusTone = state ? state[1] : "idle";
+      const toneCls = tone === "idle" ? "" : ` pin-${tone}`;
+      const selCls = prefaceRole === rk ? " selected" : "";
+      return btn(
+        `pfRole-${rk}`,
+        `<b>${esc(info[zh ? 1 : 0])}</b><span>${esc(statusText)}</span>`,
+        `pin role ch0role-${rk}${toneCls}${selCls}`,
+      );
+    })
+    .join("");
+  return renderRoutesSvgWithCoords(PREFACE_ROLE_COORDS, stop.routes, zh) + pins;
+}
+
+export function renderPrefaceTourPanelHtml(
+  zh: boolean,
+  readButton: (chapter: number, anchor: string) => string,
+): string {
+  const stop = PREFACE_TOUR.stops[prefaceStage] ?? PREFACE_TOUR.stops[0];
+  const roleInfo = PREFACE_TOUR.roles[prefaceRole] ?? PREFACE_TOUR.roles[stop.focusRole] ?? PREFACE_TOUR.roles.chart;
+  const heading = stop.kind === "launch" ? pick(PREFACE_TOUR.transferTitle, zh) : pick(PREFACE_TOUR.title, zh);
+  const okBadge = zh ? "判断正确" : "Correct";
+  const wrongBadge = zh ? "再想想" : "Not quite";
+
+  let actionsHtml = "";
+  if (stop.kind === "action" && stop.actionLabel) {
+    actionsHtml = btn("pfNext", esc(pick(stop.actionLabel, zh)), "primary");
+  } else if (stop.choices?.length) {
+    actionsHtml = stop.choices
+      .map((c) => {
+        const isWrong = prefaceWrongPicks.includes(c.id);
+        const label = (isWrong ? "✗ " : "") + esc(pick(c.label, zh));
+        return btn(`pfChoice-${c.id}`, label, isWrong ? "choice-wrong" : "");
+      })
+      .join("");
+  } else if (stop.kind === "launch" && stop.launches?.length) {
+    const prompt = zh ? "挑一个起点开始你的数据之海航程：" : "Choose where to begin your voyage:";
+    actionsHtml =
+      `<p>${esc(prompt)}</p>` +
+      stop.launches
+        .map((opt) => btn(`pfLaunch-${opt.tab}`, esc(pick(opt.label, zh)), "primary"))
+        .join("");
+  }
+
+  const feedbackHtml = prefaceFeedback
+    ? `<p class="callout ${prefaceFeedbackKind === "ok" ? "is-ok" : "is-wrong"}"><strong>${
+        prefaceFeedbackKind === "ok" ? `✓ ${esc(okBadge)}` : `✗ ${esc(wrongBadge)}`
+      }</strong> · ${esc(pick(prefaceFeedback, zh))}</p>`
+    : "";
+
+  const prevBtn = prefaceStage > 0 ? btn("pfPrev", esc(zh ? "上一步" : "Previous"), "reference") : "";
+  const exitBtn = btn("pfExit", esc(zh ? "返回序言岛" : "Back to Preface Isle"), "reference");
+
+  return `<aside class="mission teaching">
+    <small class="tag">${esc(pick(PREFACE_TOUR.chapterTag, zh))} · ${prefaceStage + 1}/${PREFACE_TOUR.stops.length}</small>
+    <h1>${esc(heading)}</h1>
+    <div class="lessonText" aria-live="polite">
+      <b>${esc(pick(stop.stepMeta, zh))}</b>
+      <p>${esc(pick(stop.text, zh))}</p>
+      ${feedbackHtml}
+    </div>
+    ${actionsHtml}
+    <div class="lessonLinks">${prevBtn}${exitBtn}${readButton(0, "preface")}</div>
+  </aside>
+  <section class="legend">
+    <div class="primer" id="pf-role">
+      <b>${esc(roleInfo[zh ? 1 : 0])}</b>
+      <p>${esc(roleInfo[zh ? 3 : 2])}</p>
+    </div>
+    <div class="primer">
+      <b>${esc(pick(PREFACE_TOUR.glossaryTitle, zh))}</b>
+      <p>${esc(pick(PREFACE_TOUR.glossaryBody, zh))}</p>
+    </div>
+  </section>`;
 }
 
 export function renderHarborStoryPanelHtml(

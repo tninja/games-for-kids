@@ -1,4 +1,155 @@
 {
+  "0": {
+    "chapterTag": ["Prologue · 4-Step Voyage Guide", "启航序幕 · 4 步互动引导"],
+    "ctaLabel": ["Start 4-step voyage guide", "开启 4 步启航引导"],
+    "title": ["How to Navigate the Sea of Data", "如何扬帆探索《数据之海》？"],
+    "transferTitle": ["Ready to Set Sail", "准备扬帆启航"],
+    "glossaryTitle": ["5 Core Data Building Blocks", "数据系统的 5 大核心构件"],
+    "glossaryBody": [
+      "Databases store facts, Caches remember hot results, Search Indexes find keywords, Stream Processors react in real time, and Batch Systems crunch accumulated history. Every island explores how they fit together.",
+      "数据库负责可靠存储、缓存记住热点结果、搜索索引按关键词检索、流处理实时响应事件、批处理定期汇总历史数据。接下来的 14 座岛将带你亲手组合它们。"
+    ],
+    "roles": {
+      "chart": [
+        "1 · Sea Chart",
+        "1 · 航海图",
+        "All 14 chapters of DDIA 2e span four seas: Foundations (Ch. 1–5), Distributed Data (Ch. 6–10), and Derived Data (Ch. 11–14). Sailing is turn-based with zero timer pressure.",
+        "《数据密集型应用系统设计》第二版全书 14 章分布在四大海域：基础篇（1–5 章）、分布式篇（6–10 章）与派生数据篇（11–14 章）。全程回合制，没有计时焦虑。"
+      ],
+      "harbor": [
+        "2 · Harbor Story",
+        "2 · 港口剧情",
+        "Dock at any island and play its interactive Harbor Story first: trace a real trading incident across port buildings, predict what breaks, and diagnose the fix visually.",
+        "抵达任意岛屿后，先玩本章的互动港口剧情：在港口建筑间实时跟踪一笔贸易故障，先预测、再诊断、看数据流如何从红转绿。"
+      ],
+      "lab": [
+        "3 · Lab Workbench",
+        "3 · 实验场工作台",
+        "Tune real architectural knobs, inspect live diagrams and P99/throughput trade-offs, pass short concept checkpoints, and deploy your design to upgrade the harbor.",
+        "亲手调节真实架构参数、对比实时图示与 P99/吞吐权衡、通过精炼概念核验，再把方案部署回港口见证升级。"
+      ],
+      "review": [
+        "4 · Review Hub",
+        "4 · 复习卡与手册",
+        "Revisit missed questions in Review Cards, browse all 65 briefings and 10 animated algorithm labs in the Study Handbook, or test yourself with the 20-question Mock Exam.",
+        "用复习卡巩固错题，在学习手册里查阅全书 65 篇简报与 10 个交互动画实验，还能挑战 20 题模拟测验、解锁 10 枚航海勋章。"
+      ]
+    },
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "chart",
+        "stepMeta": ["Step 1 of 4 · The Sea Chart", "第 1/4 步 · 认识航海图"],
+        "text": [
+          "Welcome aboard! Each of the 14 islands on this chart corresponds to one chapter of DDIA (2nd Edition)—from Trade-Off Cove (Ch. 1) to Beacon of Ethics (Ch. 14). Pick any island on the map or Quick Jump bar at your own pace.",
+          "欢迎登船！海图上的 14 座岛屿一一对应 DDIA 第二版全书 14 章——从第 1 章权衡湾一直航行到第 14 章伦理灯塔。随时点选海图或顶部快速跳转条，按自己的节奏探索。"
+        ],
+        "pinStates": {
+          "chart": [["14 Islands · 325 Topics", "14 座岛 · 325 主题"], "ok"],
+          "harbor": [["Next: Enter Harbor", "下一步：进港"], "warn"],
+          "lab": [["Workbench waiting", "工作台待命"], "idle"],
+          "review": [["Cards & Exam", "复习与模考"], "idle"]
+        },
+        "routes": [
+          { "from": "chart", "to": "harbor", "tone": "ok", "label": ["1. Sail", "1. 扬帆进港"] }
+        ],
+        "actionLabel": ["Step into a Harbor Story", "看看港口互动剧情怎么玩"]
+      },
+      {
+        "kind": "action",
+        "focusRole": "harbor",
+        "stepMeta": ["Step 2 of 4 · Interactive Harbor Stories", "第 2/4 步 · 每章专属港口剧情"],
+        "text": [
+          "Every chapter harbor (Ch. 1–14) starts with an interactive visual story right on its port buildings! You'll trigger real failures—like stale reads, write skew, or hot shards—watch live routes flash red, and diagnose the engineering fix before entering the Lab.",
+          "全书 14 章的港口都配有专属的交互式剧情引导！你会亲手触发旧读、写偏斜、热点分片等真实故障，看着港口建筑间的航线变红、再用正确架构把它修绿，先建立直觉再进实验场。"
+        ],
+        "pinStates": {
+          "chart": [["14 Islands mapped", "海图已熟悉"], "ok"],
+          "harbor": [["14/14 Live Stories!", "14/14 章互动剧情！"], "ok"],
+          "lab": [["Next: Trade-Off Check", "下一步：权衡实战"], "warn"],
+          "review": [["Waiting", "待命"], "idle"]
+        },
+        "routes": [
+          { "from": "chart", "to": "harbor", "tone": "ok", "label": ["1. Chart", "1. 海图"] },
+          { "from": "harbor", "to": "lab", "tone": "warn", "label": ["2. Story", "2. 剧情"] }
+        ],
+        "actionLabel": ["Try a quick Preface trade-off check", "试一道序言「权衡之道」小判断"]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "lab",
+        "stepMeta": ["Step 3 of 4 · Lab Workbenches & \"It Depends\"", "第 3/4 步 · 实验场与「取决于权衡」"],
+        "text": [
+          "In each chapter's Lab Workbench, you test real simulators and checkpoints. To warm up with DDIA's central thesis: why do modern applications combine 5 building blocks (databases, caches, search, streams, batch) instead of picking one single \"best\" database?",
+          "在每章的实验场工作台里，你会动手跑仿真并做概念核验。先用 DDIA 序言的核心观点热个身：为什么现代应用要组合 5 大数据构件，而不是只选一种「最强」数据库？"
+        ],
+        "pinStates": {
+          "chart": [["Chart OK", "海图就绪"], "ok"],
+          "harbor": [["Stories OK", "剧情就绪"], "ok"],
+          "lab": [["Pick your answer!", "选出你的判断！"], "warn"],
+          "review": [["Next: Mastery loop", "下一步：巩固闭环"], "idle"]
+        },
+        "routes": [
+          { "from": "harbor", "to": "lab", "tone": "warn", "label": ["It depends?", "如何权衡？"] }
+        ],
+        "choices": [
+          {
+            "id": "one_best_db",
+            "label": ["Because one database actually can do OLTP, OLAP, search, and streams equally well with zero compromises", "其实一种数据库就能零妥协包办交易、分析、搜索和流处理"],
+            "correct": false,
+            "feedback": [
+              "No single tool excels at every access pattern—point writes, 100M-row scans, keyword search, and real-time streams pull in opposite directions!",
+              "没有任何单一工具能同时在短事务写入、亿级列扫描、全文搜索和实时流上零妥协——它们的底层数据结构彼此牵制！"
+            ]
+          },
+          {
+            "id": "newest_hype",
+            "label": ["Because engineers should always chase whichever database launched most recently", "因为工程师总该追逐最新发布的流行数据库"],
+            "correct": false,
+            "feedback": [
+              "Tools and buzzwords change every few years—DDIA teaches enduring principles so you can judge any new tool by its real workload trade-offs.",
+              "工具与热门名词隔几年就换一轮——DDIA 教的是历久弥新的底层原理，让你能看穿任何新工具的真实权衡。"
+            ]
+          },
+          {
+            "id": "compose_tradeoffs",
+            "label": ["Because every architecture is a trade-off—you compose specialized building blocks for your workload and verify the numbers in the Lab", "因为架构没有银弹只有权衡——需要根据业务负载组合专用构件，并在实验场用数据验证"],
+            "correct": true,
+            "feedback": [
+              "Exactly right! \"It depends\" is only the start—each Lab Workbench teaches you WHAT it depends on and HOW to measure it.",
+              "答得太准了！「取决于具体情况」只是起点——每一章工作台都会带你亲手测出「究竟取决于什么」。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "review",
+        "stepMeta": ["Step 4 of 4 · Review Hub & Full Voyage Loop", "第 4/4 步 · 复习闭环与正式启航"],
+        "text": [
+          "Every missed checkpoint automatically joins your Review Deck, the Study Handbook gathers all 65 briefings plus 10 animated algorithm labs, and clearing islands earns 10 Nautical Medals. Where would you like to sail first?",
+          "答错的核验题会自动进入「复习卡」，「学习手册」收录全书 65 篇精炼简报与 10 个交互动画实验，通关各岛还能点亮 10 枚航海勋章。现在想从哪里启航？"
+        ],
+        "pinStates": {
+          "chart": [["1. Chart · Ready", "1. 海图 · 就绪"], "ok"],
+          "harbor": [["2. Story · Ready", "2. 剧情 · 就绪"], "ok"],
+          "lab": [["3. Lab · Ready", "3. 实验 · 就绪"], "ok"],
+          "review": [["4. Review · Ready", "4. 复习 · 就绪"], "ok"]
+        },
+        "routes": [
+          { "from": "chart", "to": "harbor", "tone": "ok", "label": ["1. Chart", "1. 海图"] },
+          { "from": "harbor", "to": "lab", "tone": "ok", "label": ["2. Story", "2. 剧情"] },
+          { "from": "lab", "to": "review", "tone": "ok", "label": ["3. Lab", "3. 实验"] },
+          { "from": "review", "to": "chart", "tone": "ok", "label": ["4. Master", "4. 巩固"] }
+        ],
+        "launches": [
+          { "tab": "story1", "label": ["Play Ch. 1 Harbor Story now", "直接试玩第 1 章港口剧情"] },
+          { "tab": "ch1", "label": ["Visit Ch. 1 · Trade-Off Cove", "前往第 1 章 · 权衡湾"] },
+          { "tab": "review", "label": ["Open Review Hub & Handbook", "打开复习卡与学习手册"] }
+        ]
+      }
+    ]
+  },
   "1": {
     "chapter": 1,
     "chapterTag": [
