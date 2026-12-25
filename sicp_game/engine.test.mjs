@@ -7,7 +7,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./scheme";export * from "./projects"; export * from "./reader";export * from "./tutorial";',
+      'export * from "./engine"; export * from "./scheme"; export * from "./projects"; export * from "./reader"; export * from "./tutorial"; export * from "./helper"; export * from "./diagrams"; export * from "./kids";',
     resolveDir: "sicp_game/ts",
   },
   format: "esm",
@@ -26,6 +26,7 @@ const {
   sameSchemeSource,
   orderExample,
   quests,
+  questUnits,
   checks,
   matches,
   open,
@@ -33,11 +34,20 @@ const {
   restore,
   turn,
   start,
+  checkBrackets,
+  diagnoseFailure,
+  renderDiagram,
+  resolveGuide,
+  resolveHint,
 } = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64"));
 const read = (name) => readFileSync("docs/sicp_game/" + name, "utf8");
-const [book, lessons, exercises, solutions] = ["book", "lessons", "exercises", "solutions"].map((name) =>
-  JSON.parse(read(name + ".json")),
-);
+const [book, lessons, exercises, solutions, kidsData] = [
+  "book",
+  "lessons",
+  "exercises",
+  "solutions",
+  "kids",
+].map((name) => JSON.parse(read(name + ".json")));
 
 test("the five book trees are complete, bilingual and executable, including the standalone heading", () => {
   const ids = book.map((b) => b.id);
@@ -114,20 +124,26 @@ test("lesson credit accepts whitespace-only changes to the saved example", () =>
   assert.ok(!sameSchemeSource("; comment\n(+ 1 2)", "; comment (+ 1 2)"));
   assert.ok(!sameSchemeSource(compact.replace("(fact 5)", "(fact 6)"), lessons["1.2.1"][3]));
 });
-test("each unit has a reachable checked quest and only mastery or placement unlocks the next", () => {
+test("age-10 main quests are checked, reachable in sequence, and unlock each next year cleanly", () => {
   const state = fresh();
   for (const [i, group] of quests.entries()) {
-    for (const [j, key] of group.entries()) {
-      const unit = i + 1 + "." + (j + 1);
+    const yearNum = i + 1;
+    for (const key of group) {
       const id = book.find((b) => b.exercises[key]).id;
-      assert.ok(id === unit || id.startsWith(unit + "."), key);
       assert.ok(checks[key] && open(state, id), key);
-      const next = j === group.length - 1 ? String(i + 2) : i + 1 + "." + (j + 2);
+      const unit = Number(id.split(".")[1] || 1);
+      assert.equal(questUnits[key], unit, key);
       state.done.push(key);
-      if (i < 4 || j < group.length - 1) assert.equal(open(state, next), false, next);
       state.mastered.push(key);
     }
+    if (yearNum < 5) {
+      assert.equal(open(state, String(yearNum + 1) + ".1"), true, "unlock year " + (yearNum + 1));
+    }
   }
+  const locked = fresh();
+  assert.equal(open(locked, "1.1.6"), true);
+  assert.equal(open(locked, "1.2.4"), false);
+  assert.equal(open(locked, "2.1.1"), false);
   assert.equal(open({ ...fresh(), cleared: [1] }, "2.1.1"), true);
   assert.equal(open({ ...fresh(), free: true }, "5.5.7"), true);
 });
@@ -212,6 +228,7 @@ test("offline build caches both programs, the entire library and the scoped star
     "kit.json",
     "professor.svg",
     "tutorial.json",
+    "kids.json",
     "labels.json",
     "academy.svg",
     "zh.json",
@@ -324,4 +341,61 @@ test("lantern progress resumes unfinished lessons independently of book grades a
   const bad = restore({ ...old, tutorial: { current: 19, levels: [-1, 4, "3"] } }, book);
   assert.deepEqual(bad.tutorial, fresh().tutorial);
   assert.ok(placement.every((i) => tutorial[i]));
+});
+test("kids.json has complete bilingual story guides, valid SVG diagrams, and 4-step hints for Years 1-2 & all quests", () => {
+  const labels = JSON.parse(read("labels.json"));
+  for (const [id, g] of Object.entries(kidsData.guides)) {
+    assert.ok(g.cards.length >= 1, id);
+    assert.match(renderDiagram(g.diagram, 1), /<svg[\s\S]*<\/svg>/);
+    assert.match(renderDiagram(g.diagram, 0), /<svg[\s\S]*<\/svg>/);
+    for (const c of g.cards) {
+      assert.match(c.title[0], /\p{Script=Han}/u, id);
+      assert.match(c.title[1], /[A-Za-z]/, id);
+      if (c.diagram) assert.match(renderDiagram(c.diagram, 1), /<svg/);
+    }
+    for (const w of g.warmups) {
+      assert.ok(w.options.includes(w.answer), id + " warmup answer missing");
+      assert.equal(new Set(w.options).size, w.options.length, id + " duplicate warmup option");
+    }
+  }
+  // All Year 1 & Year 2 checked exercises + every main quest across all 5 years must have bespoke 4-step hints.
+  const requiredHints = new Set([
+    ...Object.keys(checks).filter((k) => k.startsWith("1.") || k.startsWith("2.")),
+    ...quests.flat(),
+  ]);
+  for (const key of requiredHints) {
+    const h = kidsData.hints[key];
+    assert.ok(h, "Missing bespoke 4-step hint for " + key);
+    for (const field of ["story", "steps", "skeletonNote", "walkthrough"]) {
+      assert.match(h[field][0], /\p{Script=Han}/u, key + "." + field);
+      assert.match(h[field][1], /[A-Za-z]/, key + "." + field);
+    }
+    assert.ok(h.skeleton.trim().length > 0, key + ".skeleton");
+    assert.ok(Array.isArray(h.chips) && h.chips.length >= 1, key + ".chips");
+  }
+  // Fallback 4-step hints work cleanly even for exercises outside custom hints.
+  const fallback = resolveHint(kidsData, "3.17", "3.3.1", lessons, exercises, labels);
+  assert.ok(fallback.story[1] && fallback.steps[1] && fallback.skeleton && fallback.walkthrough[1]);
+  assert.ok(resolveGuide(kidsData, "2.2.1", "2.21").diagram === "bead-train");
+});
+test("Bracket Doctor, Error Doctor, and parentMode/warmups save migration work accurately", () => {
+  assert.equal(checkBrackets("(+ 1 (* 2 3))", 1).ok, true);
+  assert.equal(checkBrackets("(+ 1 (* 2 3)", 1).missingClose, 1);
+  assert.equal(checkBrackets("(+ 1 2))", 1).extraClose, 1);
+  assert.equal(checkBrackets('; ) ignored\n(display "(")', 1).ok, true);
+
+  const unbound = diagnoseFailure({ error: "Unbound name: sqr", source: "(sqr 4)" }, 1);
+  assert.match(unbound.title, /sqr/);
+  const procErr = diagnoseFailure({ error: "Expected a procedure", source: "(2 + 3)" }, 0);
+  assert.match(procErr.title, /动作/);
+  const mismatch = diagnoseFailure({ actual: "6", expected: "9", input: "(square 3)" }, 1);
+  assert.match(mismatch.body, /6/);
+  assert.match(mismatch.body, /9/);
+
+  const freshSave = fresh();
+  assert.equal(freshSave.parentMode, false);
+  assert.deepEqual(freshSave.warmups, []);
+  const migrated = restore({ ...freshSave, parentMode: true, warmups: ["1:0", "2.2.1:1"] }, book);
+  assert.equal(migrated.parentMode, true);
+  assert.deepEqual(migrated.warmups, ["1:0", "2.2.1:1"]);
 });

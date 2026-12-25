@@ -34,6 +34,7 @@ const assets = [
   "book.json",
   "lessons.json",
   "tutorial.json",
+  "kids.json",
   "exercises.json",
   "labels.json",
   "kit.json",

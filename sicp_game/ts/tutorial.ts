@@ -3,6 +3,7 @@ import type { Result } from "./scheme";
 type Copy = [string, string];
 export interface Lesson {
   intro: Copy;
+  diagram?: string;
   demo: string;
   predict: string[];
   why: Copy;
@@ -12,7 +13,11 @@ export interface Lesson {
   explain: Copy;
   prompt: Copy;
   starter: string;
+  skeleton?: string;
   hint: Copy;
+  steps?: Copy;
+  walkthrough?: Copy;
+  chips?: string[];
   solution: string;
   setup?: string;
   suffix?: string;

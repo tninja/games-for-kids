@@ -64,24 +64,24 @@
     "Pass this year's challenge to skip the year."
   ],
   "story1": [
-    "雾气封住了通往钟楼的桥。学会控制求值顺序，让第一盏引路灯亮起来。",
-    "Mist seals the bridge to the bell tower. Master evaluation order to light the first beacon."
+    "欢迎来到烛光塔！从点亮 8 盏魔法灯起步，学会写算术咒语、造魔法机器，再一路闯过第一学年的趣味关卡！",
+    "Welcome to Candlekeep! Light 8 starter lanterns, build your first magic machines, and breeze through Year 1!"
   ],
   "story2": [
-    "星图碎成了几百枚符文。用点对、列表和编码树找回图书馆的钥匙。",
-    "The star chart shattered into runes. Use pairs, lists and codes to recover the library key."
+    "星图库的星图碎成了一堆符文！学会用双格百宝箱、串珠小火车和秘密解码树，帮学院拼回藏宝图！",
+    "The Star Archive’s map broke into runes! Use 2-pocket boxes, bead-train lists, and a secret decoder tree to rebuild it!"
   ],
   "story3": [
-    "石像每次醒来都会失忆。用闭包、赋值与流为它保存记忆。",
-    "The stone guardian forgets every dawn. Give it memory with closures, mutation and streams."
+    "记忆堡的石像总是忘事！教它用魔法存钱罐记住数字，再沿着现点现算的无限小河向前探险！",
+    "Echo Fort’s guardians keep forgetting! Build piggy banks with memory and sail along lazy magic number rivers!"
   ],
   "story4": [
-    "密室只听得懂古代咒语。编写解释器，再用逻辑推理找出真正的出口。",
-    "The vault speaks an ancient tongue. Interpret its spells and use logic to find an exit."
+    "秘语双塔藏着神秘逻辑谜题！先弄懂懒惰魔法，再化身小侦探破解五层公寓和真假话谜案！",
+    "Twin Spires is packed with mysteries! Master lazy magic and turn detective to crack 5-floor and truth-or-lie puzzles!"
   ],
   "story5": [
-    "浮空城正在下沉。设计寄存器机器，编译最后的咒语，重启学院核心。",
-    "The citadel is falling. Build a register machine and compile a spell to restart the core."
+    "天穹城需要重启核心！扮演拿着两块小黑板的小机器人，在储物柜地图里找回丢失的变量！",
+    "Sky Citadel needs a reboot! Play a chalkboard robot, count linked boxes, and hunt for variables in nested lockers!"
   ],
   "gate1": [
     "烛光塔",
@@ -1074,5 +1074,157 @@
   "answered": [
     "选了",
     "You chose"
+  ],
+  "advanced": [
+    "高阶挑战",
+    "Advanced"
+  ],
+  "tip1.1": [
+    "先记牢 a = 3、b = 4，再从头到尾逐个算好 11 个结果，放进 (list ...) 里！",
+    "Keep a = 3 and b = 4 in mind, evaluate all 11 expressions in order, and put them in (list ...)!"
+  ],
+  "tip1.3": [
+    "聪明捷径：把三个数的平方全加起来，再减去最小数 (min a b c) 的平方！",
+    "Clever shortcut: add all three squares together, then subtract the square of (min a b c)!"
+  ],
+  "tip1.17": [
+    "b 为 0 返回 0；b 为偶数时左边翻倍 (+ a a)、右边减半 (/ b 2)；b 为奇数时先拿一份 a 加上剩下的！",
+    "Stop at b = 0 -> 0; for even b double a and halve b; for odd b add one copy of a to (mul a (- b 1))!"
+  ],
+  "tip2.17": [
+    "检查后面是不是空了：(null? (cdr xs)) 为真就返回 xs，否则继续往后走 (last-pair (cdr xs))！",
+    "Check if nothing follows: when (null? (cdr xs)) is true return xs, else step forward with (last-pair (cdr xs))!"
+  ],
+  "tip2.21": [
+    "用魔法传送带 map！把平方小机器 (lambda (x) (* x x)) 和列表 xs 交给 map 就一行搞定！",
+    "Use the map conveyor belt! Pass (lambda (x) (* x x)) and xs to map in one clean line!"
+  ],
+  "tip2.25": [
+    "cdr 往右跳，car 打开盒子！也可以用快捷咒语 cadr（第 2 项）、caddr（第 3 项）、caar（连开两层盒）！",
+    "cdr hops right and car opens a box! Shortcuts cadr (2nd item), caddr (3rd), and caar (open twice) help too!"
+  ],
+  "tip3.2": [
+    "用 (let ((count 0)) ...) 藏一个计数器：收到 'how-many-calls? 就返回 count，否则先把 count 加 1 再算 (f x)！",
+    "Keep a hidden counter with (let ((count 0)) ...): return count on 'how-many-calls?, else bump count and run (f x)!"
+  ],
+  "tip4.42": [
+    "核对 5 位女生每人恰有 1 句真话和 1 句假话，从第 1 名到第 5 名排好名字！",
+    "Check that every girl gets exactly 1 true and 1 false claim, then list their names from 1st to 5th!"
+  ],
+  "tip5.8": [
+    "当出现两个同名路标 here 时，顺序查找会先命中第一个 here，看看它把寄存器 a 设成了几！",
+    "When two labels share the name here, lookup finds the first here — check what value it puts in register a!"
+  ],
+  "storyCards": [
+    "先看故事图解",
+    "Story & Pictures"
+  ],
+  "prevCard": [
+    "← 上一张",
+    "← Back"
+  ],
+  "nextCard": [
+    "下一张 →",
+    "Next card →"
+  ],
+  "warmupTitle": [
+    "零打字小热身",
+    "Quick Warm-Up (No Typing!)"
+  ],
+  "warmupDone": [
+    "热身全部过关！你已经准备好写魔法咒语啦！",
+    "Warm-up complete! You are ready for the quest!"
+  ],
+  "skipToTask": [
+    "我懂了，直接去做题 →",
+    "Got it — jump to quest →"
+  ],
+  "cheatSheet": [
+    "图解小抄",
+    "Visual Cheat-Sheet"
+  ],
+  "hintLadder": [
+    "4 级魔法提示梯",
+    "4-Step Magic Hints"
+  ],
+  "hintFreeBadge": [
+    "完全免费 · 不扣分",
+    "100% Free · No Penalty"
+  ],
+  "hintLevel1": [
+    "第 1 级 · 小故事讲清题意",
+    "Hint 1 · Story Breakdown"
+  ],
+  "hintLevel2": [
+    "第 2 级 · 拿数字一步步算",
+    "Hint 2 · Step-by-Step Numbers"
+  ],
+  "hintLevel3": [
+    "第 3 级 · 带空缺 _ 的代码骨架",
+    "Hint 3 · Fill-in-the-Blank Skeleton"
+  ],
+  "hintLevel4": [
+    "第 4 级 · 参考写法与逐行讲解",
+    "Hint 4 · Full Example & Walkthrough"
+  ],
+  "nextHintBtn": [
+    "打开下一级提示",
+    "Show next hint"
+  ],
+  "hideHintsBtn": [
+    "收起提示",
+    "Hide hints"
+  ],
+  "fillSkeleton": [
+    "一键填入骨架到编辑器",
+    "Fill skeleton into editor"
+  ],
+  "skeletonLoaded": [
+    "已把带 _ 的代码骨架放进编辑器！把 _ 替换成你的答案吧！",
+    "Skeleton loaded! Replace each _ with your spell!"
+  ],
+  "chipsLabel": [
+    "点一下插入常用魔法积木（省打字、少丢括号）：",
+    "Tap a Code Chip to insert it (less typing, fewer typos):"
+  ],
+  "parentMode": [
+    "家长与原书参考模式",
+    "Parent & Original Book Mode"
+  ],
+  "parentModeDesc": [
+    "开启后会显示 MIT 原书英文/机翻正文、全部 356 道原书习题、本地 AI 接口与 C 语言项目导出（默认对 10 岁孩子隐藏，避免干扰）。",
+    "Shows MIT textbook text, machine translation, all 356 book exercises, local AI URL, and C kit export (hidden by default so 10-year-olds stay focused)."
+  ],
+  "showFullVault": [
+    "显示原书全部 356 题书架",
+    "Show Full 356-Exercise Book Vault"
+  ],
+  "kidShelfOnly": [
+    "当前显示 10 岁精选闯关与热身题",
+    "Showing age-10 friendly quests & practice"
+  ],
+  "miniMissionTitle": [
+    "动手小热身任务（选做）",
+    "Mini Coding Warm-Up (Optional)"
+  ],
+  "miniCheck": [
+    "测试小热身",
+    "Check mini spell"
+  ],
+  "miniPassed": [
+    "小热身过关！现在挑战正式题目会轻松多啦！",
+    "Mini warm-up passed! Now the real quest will feel much easier!"
+  ],
+  "duelGuide": [
+    "守护兽决斗秘籍：用 if 配合 round 打赢它！",
+    "Guardian Duel Cheat-Sheet: Beat it using if and round!"
+  ],
+  "duelHint1": [
+    "第 1、2 回合敌人攻击很轻，直接返回 12 全力攻击最划算！",
+    "On rounds 1 & 2, the guardian hits lightly — return 12 for max attack!"
+  ],
+  "duelHint2": [
+    "第 3、6、9 回合会有 12 点重击！用 (= (remainder round 3) 0) 检查是不是第 3 的倍数，如果是就返回 -12 格挡并反弹 6 点伤害！",
+    "Every 3rd round brings a 12-damage heavy strike! Check (= (remainder round 3) 0) and return -12 to block & reflect 6 damage!"
   ]
 }

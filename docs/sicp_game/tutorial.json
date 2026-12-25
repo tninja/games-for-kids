@@ -1,9 +1,10 @@
 [
   {
     "intro": [
-      "我是林教授。第一盏灯需要两份星尘和三份月光。在 Scheme 里，把加号放在最前面，空格隔开材料，用一对括号包住整次计算。",
-      "I’m Professor Lin. Our first lantern needs two pinches of stardust and three of moonlight. In Scheme, put + first, separate the numbers with spaces and wrap the calculation in parentheses."
+      "你好呀，小魔法师！我是林教授。点亮第一盏灯需要 2 份星尘加 3 份月光。在 Scheme 魔法里，动作符号（比如 + 或 *）总是站在括号最前面，数字用空格隔开！",
+      "Hi, young wizard! I’m Professor Lin. Our first lantern needs 2 pinches of stardust plus 3 of moonlight. In Scheme, the action (+ or *) ALWAYS goes first right after (, with spaces between the numbers!"
     ],
+    "diagram": "prefix-cauldron",
     "demo": "(+ 2 3)",
     "predict": [
       "6",
@@ -11,8 +12,8 @@
       "23"
     ],
     "why": [
-      "+ 把两个数相加。要得到 6，可以把 + 换成表示乘法的 *。",
-      "The + adds the numbers. To get 6 instead, use * for multiplication."
+      "+ 把 2 和 3 加在一起，得到 5！想做乘法就换成 * 哦。",
+      "The + adds 2 and 3 to make 5! Use * when you want to multiply."
     ],
     "practice": "(_ 4 3)",
     "options": [
@@ -22,17 +23,31 @@
     ],
     "goal": "12",
     "explain": [
-      "我们需要三份 4。相加是 7，相减是 1。试试乘法。",
-      "We need three groups of four. Adding gives 7 and subtracting gives 1. Try multiplication."
+      "我们需要 3 份 4 拼成 12。4+3=7，4-3=1，只有乘法 * 能算出 12！",
+      "We need three groups of 4 to get 12. Adding gives 7 and subtracting gives 1 — try * to multiply!"
     ],
     "prompt": [
-      "每盏灯用 3 颗星。用 * 写一个表达式，算出 n 盏灯需要几颗星。n 已由学院提供。",
-      "Each lantern takes 3 stars. Use * to find the number of stars for n lanterns. The academy supplies n."
+      "每盏魔法灯要放 3 颗小星星。请用 * 写一句咒语，算出 n 盏灯一共需要几颗星星！（学院会替你准备不同的数字 n）",
+      "Each magic lantern needs 3 stars. Write a spell with * to find how many stars n lanterns need! (The academy will test different values of n.)"
     ],
     "starter": "",
+    "skeleton": "(* _ 3)",
+    "steps": [
+      "1) 4 盏灯是 (* 4 3) = 12 颗星；7 盏灯是 (* 7 3) = 21 颗星。2) 只要把会变的灯数写成名字 n，就能对任意灯数都有效！",
+      "1) For 4 lanterns, (* 4 3) = 12 stars; for 7 lanterns, (* 7 3) = 21. 2) Put the name n instead of a fixed number so it works for ANY n!"
+    ],
     "hint": [
-      "照着 (* 4 3)，把固定的 4 换成名字 n。",
-      "Start from (* 4 3) and replace 4 with the name n."
+      "照着 (* 4 3) 的样子，把固定数字 4 换成名字 n 就好啦！",
+      "Copy the pattern (* 4 3), and swap the fixed number 4 for the name n!"
+    ],
+    "walkthrough": [
+      "(* n 3) 的意思是：把动作 * 放在最前面，乘上灯的数量 n 和每盏灯的 3 颗星。",
+      "(* n 3) puts * first, then multiplies the lantern count n by 3 stars each."
+    ],
+    "chips": [
+      "(* _ _)",
+      "n",
+      "3"
     ],
     "solution": "(* n 3)",
     "cases": [
@@ -50,9 +65,10 @@
   },
   {
     "intro": [
-      "把水晶的数量命名为 gems。用 define 给名字绑定一个值，以后可以在表达式里直接用这个名字。",
-      "Name the crystal count gems. Use define to give a name a value. Later expressions can use the name in place of the number."
+      "如果数字要反复用，每次都背下来太累啦！用 define 就像给魔法罐贴上名字标签：(define gems 4) 就是把 4 装进叫 gems 的罐子里，以后直接叫 gems 就行！",
+      "Remembering numbers by heart is hard! Using define is like sticking a name tag on a magic jar: (define gems 4) stores 4 inside the jar named gems so you can reuse it anytime!"
     ],
+    "diagram": "name-tag",
     "demo": "(define gems 4)\n(+ gems 2)",
     "predict": [
       "2",
@@ -60,8 +76,8 @@
       "6"
     ],
     "why": [
-      "先记住 gems 是 4，再把 gems 放回算式。最后一行就是 (+ 4 2)。",
-      "Remember that gems is 4. Substituting that value makes the last line (+ 4 2)."
+      "学院先记住 gems 罐子里装的是 4，所以下一行的 (+ gems 2) 就变成了 (+ 4 2) = 6！",
+      "First the academy stores 4 in gems, so (+ gems 2) turns into (+ 4 2) = 6!"
     ],
     "practice": "(define gems 5)\n(* _ 2)",
     "options": [
@@ -71,17 +87,31 @@
     ],
     "goal": "10",
     "explain": [
-      "用刚刚定义的名字表示一袋水晶，乘以袋数。",
-      "Use the name you just defined for one bag, then multiply by the number of bags."
+      "gems 罐子里装着 5，乘以 2 正好得到 10！试试把名字 gems 放进空位。",
+      "The gems jar holds 5, and 5 × 2 = 10! Try putting the name gems in the blank."
     ],
     "prompt": [
-      "用 define 定义名字 reserve，保存 n 颗水晶用掉 2 颗后的余量。学院会读取 reserve。",
-      "Define reserve to hold the crystals left after using 2 from n. The academy will read reserve."
+      "你手里有 n 颗水晶，刚刚用掉了 2 颗。请用 define 创建一个叫 reserve（备用罐）的名字，把剩下的水晶数量存进去！",
+      "You start with n crystals and spend 2 of them. Use define to name a jar called reserve that holds the crystals left over!"
     ],
     "starter": "(define reserve _)",
+    "skeleton": "(define reserve (- _ _))",
+    "steps": [
+      "1) 如果原本有 8 颗，用掉 2 颗剩 (- 8 2) = 6。2) 把 8 换成变量 n，得到 (- n 2)，再放进 (define reserve ...) 里！",
+      "1) If you have 8 crystals and use 2, (- 8 2) = 6 are left. 2) Swap 8 for n to get (- n 2), and put it inside (define reserve ...)!"
+    ],
     "hint": [
-      "用 (- 总数 用量) 做减法，把算式放在 reserve 后面。",
-      "Use (- total used) for subtraction. Put the expression after reserve."
+      "减法写作 (- 总数 用掉的数量)，也就是 (- n 2)，把它填到 _ 的位置。",
+      "Subtraction is written (- total used), which is (- n 2). Put that right where _ is!"
+    ],
+    "walkthrough": [
+      "(define reserve (- n 2)) 先算出 n 减 2，再把结果存进叫 reserve 的标签罐里。",
+      "(define reserve (- n 2)) computes n minus 2 and stores the result under the name reserve."
+    ],
+    "chips": [
+      "(- _ _)",
+      "n",
+      "2"
     ],
     "solution": "(define reserve (- n 2))",
     "suffix": "reserve",
@@ -100,9 +130,10 @@
   },
   {
     "intro": [
-      "大锅里有一层小锅。先算内层括号，再把它的结果交给外层。把 (* 2 4) 看成一个整体。",
-      "One cauldron sits inside another. Evaluate the inner parentheses and give that result to the outer expression. Treat (* 2 4) as one unit."
+      "大魔法锅里还能放一个小魔法锅！遇到括号套括号时，永远先算最里面的小括号，算出一个数后再交给外面的大括号。",
+      "A big magic cauldron can hold a smaller cauldron inside it! Whenever you see parentheses inside parentheses, ALWAYS solve the inner pair first, then hand that number to the outer pair."
     ],
+    "diagram": "prefix-cauldron",
     "demo": "(+ 1 (* 2 4))",
     "predict": [
       "9",
@@ -110,8 +141,8 @@
       "7"
     ],
     "why": [
-      "内层产生 8，把它放回外层就得到 (+ 1 8)。括号决定先组合哪两份材料。",
-      "The inner expression gives 8. That leaves (+ 1 8). Parentheses decide which ingredients combine first."
+      "先算里层小锅 (* 2 4) = 8，再把 8 放回大锅变成 (+ 1 8) = 9！",
+      "Inner cauldron (* 2 4) gives 8 first, leaving outer cauldron (+ 1 8) = 9!"
     ],
     "practice": "(* 2 (_ 3 4))",
     "options": [
@@ -121,17 +152,32 @@
     ],
     "goal": "14",
     "explain": [
-      "外层会把内层结果翻倍。内层应该先得到 7。",
-      "The outside doubles the inner result. Which operation gives 7 inside?"
+      "外面会把里面的结果翻倍（× 2）。要得到 14，里面得先算出 7 —— 3 和 4 怎么算得 7？",
+      "The outside doubles whatever comes out of the inside. To reach 14, the inside needs to make 7!"
     ],
     "prompt": [
-      "给每瓶药再加 1 滴，把整瓶的 n + 1 滴翻倍。用一个嵌套表达式计算。",
-      "Add one drop to n, then double the whole mixture. Write one nested expression."
+      "给一瓶有 n 滴的药水先加 1 滴，再把整瓶翻倍（乘以 2）。请把两步写成一句嵌套的 Scheme 咒语！",
+      "Add 1 drop to a potion of n drops, then double the whole mixture (multiply by 2). Combine both steps in one nested spell!"
     ],
     "starter": "",
+    "skeleton": "(* 2 (+ _ _))",
+    "steps": [
+      "1) 里层小锅先算“n 加 1 滴”：(+ n 1)。比如 n = 3 时，(+ 3 1) = 4。2) 外层大锅把结果乘以 2：(* 2 (+ n 1)) = 8！",
+      "1) Inner cauldron adds 1 drop to n: (+ n 1). When n = 3, that gives 4. 2) Outer cauldron doubles it: (* 2 (+ n 1)) = 8!"
+    ],
     "hint": [
-      "外层用 (* 2 …)，把表示 n 加一的完整表达式放进去。",
-      "Use (* 2 …) on the outside. Insert the whole expression for n plus one."
+      "外层写 (* 2 ...)，把表示 n 加 1 的小括号 (+ n 1) 整个塞进去！",
+      "Put (* 2 ...) on the outside, and drop the whole (+ n 1) cauldron inside it!"
+    ],
+    "walkthrough": [
+      "(* 2 (+ n 1)) 先算出里层的 (+ n 1)，再把得到的结果乘以 2。",
+      "(* 2 (+ n 1)) computes the inner (+ n 1) first, then multiplies that total by 2."
+    ],
+    "chips": [
+      "(* 2 _)",
+      "(+ _ _)",
+      "n",
+      "1"
     ],
     "solution": "(* 2 (+ n 1))",
     "cases": [
@@ -149,9 +195,10 @@
   },
   {
     "intro": [
-      "现在做一支可以重复使用的魔杖。定义里的 (boost x) 为咒语和参数命名。调用 (boost 5) 时，x 暂时代表 5。",
-      "Make a reusable wand. In the definition, (boost x) names the spell and its parameter. Calling (boost 5) gives x the value 5 for this call."
+      "现在来造一台可以反复使用的魔法加工机！写 (define (boost x) (+ x 2)) 就像造一台叫 boost 的机器：不管丢进什么数字 x，它都会帮你加 2 再吐出来！",
+      "Let’s build a reusable magic machine! Writing (define (boost x) (+ x 2)) builds a machine named boost: drop ANY number x inside, and it adds 2 and pops out the answer!"
     ],
+    "diagram": "spell-machine",
     "demo": "(define (boost x)\n  (+ x 2))\n(boost 5)",
     "predict": [
       "5",
@@ -159,8 +206,8 @@
       "7"
     ],
     "why": [
-      "把 5 放进过程体里得到 (+ 5 2)。只写定义还不会施法，最后一行才调用它。",
-      "Put 5 into the body to get (+ 5 2). Defining a spell stores it. The last line calls it."
+      "把 5 丢进 boost 机器的 x 槽里，它算出 (+ 5 2) = 7！记住：define 只是造机器，最后一行 (boost 5) 才是按下启动键。",
+      "Dropping 5 into boost replaces x with 5, giving (+ 5 2) = 7! Remember: define builds the machine, and (boost 5) presses Start."
     ],
     "practice": "(define (boost x)\n  (+ x 2))\n(boost _)",
     "options": [
@@ -170,17 +217,30 @@
     ],
     "goal": "8",
     "explain": [
-      "boost 会多加 2。想想 8 减 2 是多少。",
-      "Boost adds 2. Work backwards from 8."
+      "boost 会给输入多加 2。哪个数加 2 等于 8 呢？倒推 8 - 2 就知道啦！",
+      "boost adds 2 to whatever you drop in. Which number plus 2 equals 8?"
     ],
     "prompt": [
-      "定义一个叫 square 的过程，输入一个数 x，返回它的平方。学院会用不同的数调用它。",
-      "Define a procedure named square that takes x and returns its square. The academy will call it with different numbers."
+      "请造一台叫 square（平方机）的魔法机器：输入一个数 x，吐出它的平方（也就是 x 乘以自己）！",
+      "Build a magic machine called square: drop in a number x, and return its square (x times itself)!"
     ],
     "starter": "(define (square x)\n  _)",
+    "skeleton": "(define (square x)\n  (* _ _))",
+    "steps": [
+      "1) 3 的平方是 (* 3 3) = 9；-4 的平方是 (* -4 -4) = 16。2) 把 3 换成机器的输入口 x，就是 (* x x)！",
+      "1) 3 squared is (* 3 3) = 9; -4 squared is (* -4 -4) = 16. 2) Use the machine input x instead of a fixed number: (* x x)!"
+    ],
     "hint": [
-      "平方就是将参数 x 与自身相乘。",
-      "To square x, multiply x by itself."
+      "平方就是把 x 和它自己相乘，写成 (* x x) 填在 _ 的位置。",
+      "To square x, multiply x by itself: write (* x x) in place of _."
+    ],
+    "walkthrough": [
+      "(define (square x) (* x x)) 定义了名为 square 的机器，输入是 x，里面的动作是 (* x x)。",
+      "(define (square x) (* x x)) defines a machine named square that takes x and returns (* x x)."
+    ],
+    "chips": [
+      "(* _ _)",
+      "x"
     ],
     "solution": "(define (square x)\n  (* x x))",
     "cases": [
@@ -199,9 +259,10 @@
   },
   {
     "intro": [
-      "同一份法力能用两次。先算出实参的值，再把它代入过程体中每一个 x 的位置。",
-      "One charge can be used twice. Find the argument’s value, then substitute it for every x in the procedure body."
+      "如果输入是一段算式，学院会先把它算成一个数，再复制进机器里每一个 x 的位置。而且你还能把一台机器的输出直接送进另一台机器！",
+      "When an input is a mini spell like (+ 2 3), the academy solves it first, then puts that number into EVERY x inside the machine. You can even feed one machine’s output straight into another!"
     ],
+    "diagram": "spell-machine",
     "demo": "(define (twice x)\n  (+ x x))\n(twice (+ 2 3))",
     "predict": [
       "10",
@@ -209,8 +270,8 @@
       "8"
     ],
     "why": [
-      "(+ 2 3) 得 5。两处 x 都是 5，所以过程体变成 (+ 5 5)。",
-      "The argument (+ 2 3) gives 5. Both occurrences of x are 5, giving (+ 5 5)."
+      "先算出 (+ 2 3) = 5，再把 5 放进两处 x，变成 (+ 5 5) = 10！",
+      "First (+ 2 3) becomes 5, then both x’s become 5, giving (+ 5 5) = 10!"
     ],
     "practice": "(define (twice x)\n  (+ x x))\n(twice (+ 2 _))",
     "options": [
@@ -220,18 +281,31 @@
     ],
     "goal": "12",
     "explain": [
-      "twice 的输入需要是 6，减去已有的 2 就是空缺值。",
-      "Twice needs an input of 6. Subtract the 2 already present."
+      "twice 会把输入翻倍成 12，所以 (+ 2 _) 需要等于 6！2 加几等于 6？",
+      "twice doubles its input to reach 12, so (+ 2 _) needs to equal 6! What plus 2 makes 6?"
     ],
     "prompt": [
-      "已提供 twice。把它连续调用两次，让一个数变成四倍。写出以 n 为起点的调用。",
-      "The academy provides twice. Call it twice in succession to quadruple n. Write the call starting from n."
+      "学院已经准备好了翻倍机 twice。请连续调用 twice 两次，让数字 n 变成原来的 4 倍！（先翻一次倍，再把结果翻一次倍）",
+      "The academy already built twice for you. Call twice TWO times in a row so n becomes 4 times as big!"
     ],
     "setup": "(define (twice x)\n  (+ x x))",
     "starter": "",
+    "skeleton": "(twice (twice _))",
+    "steps": [
+      "1) 如果 n = 5，先放进里层 (twice 5) 得到 10。2) 再把 10 放进外层 (twice 10) 得到 20！合起来就是 (twice (twice n))。",
+      "1) If n = 5, inner (twice 5) gives 10. 2) Pass that into outer (twice 10) to get 20! Put together: (twice (twice n))."
+    ],
     "hint": [
-      "把 (twice n) 整体当作另一次调用的输入。",
-      "Pass the whole expression (twice n) as the argument to another call."
+      "先把 (twice n) 算出来，再把它整个放进外层的 (twice ...) 里！",
+      "Wrap (twice n) inside another (twice ...) call!"
+    ],
+    "walkthrough": [
+      "(twice (twice n)) 会先算里层的 (twice n)（变 2 倍），再交给外层 twice（再变 2 倍 = 4 倍）。",
+      "(twice (twice n)) runs inner (twice n) first (×2), then feeds that into outer twice (×2 again = ×4)."
+    ],
+    "chips": [
+      "(twice _)",
+      "n"
     ],
     "solution": "(twice (twice n))",
     "cases": [
@@ -249,9 +323,10 @@
   },
   {
     "intro": [
-      "守门咒语 if 有三个位置，依次是条件、成立时的结果、不成立时的结果。只会执行被选中的分支。",
-      "The gate spell if has three slots. Give it a test, the answer if true and the answer if false. It evaluates only the selected branch."
+      "认识岔路口守门人 if！它有 3 个槽：① 要检查的问题；② 回答“是”走的路；③ 回答“不是”走的路。最神奇的是：没被选中的那条路根本不会运行！",
+      "Meet Gatekeeper if! It has 3 slots: (1) a yes/no question, (2) the answer if YES, and (3) the answer if NO. Best trick: the road NOT chosen never even runs!"
     ],
+    "diagram": "gate-fork",
     "demo": "(if (> 2 5)\n    10\n    4)",
     "predict": [
       "10",
@@ -259,8 +334,8 @@
       "2"
     ],
     "why": [
-      "2 没有大于 5，所以跳过 10，选择最后的 4。",
-      "Two is not greater than five. Skip 10 and take the final 4."
+      "问题 (> 2 5)“2 比 5 大吗？”回答是“不是”，所以守门人跳过 10，直接走向最后的 4！",
+      "Is 2 greater than 5? NO! So Gatekeeper if skips 10 and takes the second road: 4."
     ],
     "practice": "(if (_ 5 2)\n    9\n    1)",
     "options": [
@@ -270,17 +345,31 @@
     ],
     "goal": "9",
     "explain": [
-      "要选中 9，条件需要为真。5 和 2 谁更大？",
-      "For 9 to be selected, the test must be true. Which of 5 and 2 is larger?"
+      "要选到第一条路的 9，问题必须回答“是”。5 比 2 大，用哪个符号表示“大于”？",
+      "To pick the first branch (9), the question must be YES. Which symbol checks if 5 is greater than 2?"
     ],
     "prompt": [
-      "用 if 写出门锁规则。n 为 0 时返回 7，其他时候返回 12 除以 n。",
-      "Write a gate rule with if. Return 7 when n is zero. Otherwise divide 12 by n."
+      "帮城堡大门写一条安全锁规则：当 n 等于 0 时，安全返回 7；否则返回 12 除以 n！（记得千万别在 n=0 时做除法哦）",
+      "Write a safe castle gate rule with if: when n equals 0, safely return 7; otherwise return 12 divided by n!"
     ],
     "starter": "(if (= n 0)\n    _\n    _)",
+    "skeleton": "(if (= n 0)\n    7\n    (/ _ _))",
+    "steps": [
+      "1) 第一个空是 n 等于 0 时的安全答案：7。2) 第二个空是 n 不是 0 时的除法：(/ 12 n)。因为 n=0 时不会走第二条路，所以永远不会除以 0 报错！",
+      "1) First blank is the safe answer when n = 0: put 7. 2) Second blank is the division when n isn't 0: put (/ 12 n). Because if skips the unused road, dividing by 0 never happens!"
+    ],
     "hint": [
-      "把除法放到最后一个位置。这样 n 为 0 时它就不会执行。",
-      "Place the division last so it never runs when n is zero."
+      "第一个 _ 填 7，第二个 _ 填 (/ 12 n)。这样 n 为 0 时除法根本不会执行！",
+      "Put 7 in the first _ and (/ 12 n) in the second _. That way division never runs when n is 0!"
+    ],
+    "walkthrough": [
+      "当 (= n 0) 为真时直接返回 7；否则才去算 (/ 12 n)。",
+      "When (= n 0) is true, it returns 7 immediately; otherwise it computes (/ 12 n)."
+    ],
+    "chips": [
+      "7",
+      "(/ 12 _)",
+      "n"
     ],
     "solution": "(if (= n 0)\n    7\n    (/ 12 n))",
     "cases": [
@@ -298,9 +387,10 @@
   },
   {
     "intro": [
-      "水晶的面积为 16，边长是多少？牛顿法把猜测 g 与 16 / g 取平均，得到一个更好的猜测。先只试一步。",
-      "A crystal tile has area 16. What is its side length? Newton’s method averages a guess g with 16 / g. Try just one improvement."
+      "猜正方形瓷砖的边长！一块魔法瓷砖面积是 16。如果你猜边长是 g = 2，它的搭档边就是 16 ÷ 2 = 8（太细长了！）。把猜的 g 和搭档 16 ÷ g 取平均，就能得到一个更接近正方形的好猜测！",
+      "Let’s guess a square tile’s side! A magic floor tile has area 16. If you guess side g = 2, its partner side is 16 ÷ 2 = 8 (way too skinny!). Average g with 16 ÷ g, and your guess jumps much closer to a true square!"
     ],
+    "diagram": "newton-square",
     "demo": "(define g 2)\n(/ (+ g (/ 16 g)) 2)",
     "predict": [
       "4",
@@ -308,8 +398,8 @@
       "8"
     ],
     "why": [
-      "16 除以 2 得 8，2 与 8 的平均值是 5。目标是逐步靠近 4。",
-      "16 divided by 2 is 8. The average of 2 and 8 is 5. Repeated improvements approach 4."
+      "16 ÷ 2 = 8，然后把 2 和 8 取平均：(2 + 8) ÷ 2 = 5！你看，5 已经比 2 离真正的边长 4 近多啦。",
+      "16 ÷ 2 = 8, and the average of 2 and 8 is (2 + 8) ÷ 2 = 5! Notice 5 is already way closer to the true side 4."
     ],
     "practice": "(define g 3)\n(/ (+ g (/ _ g)) 2)",
     "options": [
@@ -319,17 +409,31 @@
     ],
     "goal": "3",
     "explain": [
-      "若 3 已经是正确的边长，面积应该是 3 的平方。",
-      "If 3 is already the correct side length, the area must be 3 squared."
+      "如果边长 3 已经是完美正方形，那它的面积就是 3 × 3 = 9！试试填 9。",
+      "If side 3 is already the exact square, its area must be 3 × 3 = 9! Try 9."
     ],
     "prompt": [
-      "定义 improve，输入正数猜测 g，用牛顿法向 9 的平方根靠近一步。",
-      "Define improve to take a positive guess g one Newton step closer to the square root of 9."
+      "现在换一块面积是 9 的正方形瓷砖！请造一台叫 improve 的机器，输入你猜的边长 g，把 g 和 9 ÷ g 取平均，给出更准的新猜测！",
+      "Now we have a square tile of area 9! Build a machine called improve that takes your guess g and averages g with 9 ÷ g to return a better guess!"
     ],
     "starter": "(define (improve g)\n  _)",
+    "skeleton": "(define (improve g)\n  (/ (+ g (/ _ g)) 2))",
+    "steps": [
+      "1) 先算出搭档边：(/ 9 g)（比如猜 g=1，搭档是 9）。2) 把 g 和搭档加起来：(+ g (/ 9 g))（得到 10）。3) 除以 2 取平均：(/ (+ g (/ 9 g)) 2)（得到 5，离 3 更近啦）！",
+      "1) Find the partner side: (/ 9 g) (if g=1, partner is 9). 2) Add them: (+ g (/ 9 g)) (= 10). 3) Divide by 2 for the average: (/ (+ g (/ 9 g)) 2) (= 5, closer to 3)!"
+    ],
     "hint": [
-      "先算 (/ 9 g)，把它和 g 相加，最后除以 2。",
-      "Start with (/ 9 g). Add g and divide the sum by 2."
+      "和上面的示例几乎一模一样，只是把面积 16 换成了 9：(/ (+ g (/ 9 g)) 2)！",
+      "It’s just like the example above, only with area 9 instead of 16: (/ (+ g (/ 9 g)) 2)!"
+    ],
+    "walkthrough": [
+      "先算 (/ 9 g) 找搭档边，再与 g 相加，最后除以 2 取平均值。",
+      "(/ 9 g) finds the partner side, (+ g ...) adds them, and (/ ... 2) takes their average."
+    ],
+    "chips": [
+      "(/ (+ g _) 2)",
+      "(/ 9 g)",
+      "g"
     ],
     "solution": "(define (improve g)\n  (/ (+ g (/ 9 g)) 2))",
     "cases": [
@@ -353,9 +457,10 @@
   },
   {
     "intro": [
-      "把辅助咒语藏在大咒语里。外界只需要知道如何调用 power。里面的 sq 可以反复使用，还能避免与外面的同名过程冲突。",
-      "Hide a helper inside a larger spell. Callers only need to know power. Its local sq can be reused without interfering with other spells."
+      "点亮最后一盏灯！大机器里面还可以藏着一台“私密小帮手”机器。别人只要用外面的 power，里面的小帮手 sq 不会和外面的其他咒语撞名！",
+      "Time for the final lantern! A big machine can hide a private helper machine inside it. Everyone else only sees power, while its secret helper sq stays neatly tucked inside!"
     ],
+    "diagram": "spell-machine",
     "demo": "(define (power x)\n  (define (sq a)\n    (* a a))\n  (+ (sq x) 1))\n(power 3)",
     "predict": [
       "10",
@@ -363,8 +468,8 @@
       "9"
     ],
     "why": [
-      "内部的 sq 先给出 9，power 再加 1。离开 power 就不能直接调用这个局部的 sq。",
-      "Local sq produces 9 and power adds one. That local sq is only available inside power."
+      "里面的小帮手 (sq 3) 先算出 9，外面的 power 再加 1 得到 10！离开 power 就看不到这个私密 sq 啦。",
+      "The private helper (sq 3) gives 9, then power adds 1 to get 10! Outside power, that private sq stays hidden."
     ],
     "practice": "(define (power x)\n  (define (sq a)\n    (* a a))\n  (+ (_ x) 1))\n(power 4)",
     "options": [
@@ -374,17 +479,30 @@
     ],
     "goal": "17",
     "explain": [
-      "用内部的平方过程。再次调用 power 会回到相同的起点。",
-      "Use the local squaring procedure. Calling power again would restart the same computation."
+      "我们要算 4 的平方（16）再加 1 得 17！该叫里面的哪台小帮手机器呢？",
+      "We want 4 squared (16) plus 1 to get 17! Which private helper machine squares a number?"
     ],
     "prompt": [
-      "为最后一盏灯定义 glow，利用局部过程 sq 求 x 的四次方。",
-      "Define glow for the final lantern. Use its local helper sq to raise x to the fourth power."
+      "请补全最后一盏灯的 glow 咒语：里面已经藏好了平方小帮手 sq，请用 sq 算出 x 的四次方（提示：平方一次再平方一次！）",
+      "Finish the final lantern spell glow! It already has a private helper sq inside. Use sq to raise x to the 4th power (hint: square it, then square the result!)."
     ],
     "starter": "(define (glow x)\n  (define (sq a)\n    (* a a))\n  _)",
+    "skeleton": "(define (glow x)\n  (define (sq a)\n    (* a a))\n  (sq (sq _)))",
+    "steps": [
+      "1) 拿 x = 2 试一试：先平方一次 (sq 2) = 4。2) 再把 4 平方一次 (sq 4) = 16，正好是 2×2×2×2！所以把 (sq x) 放进另一个 sq 里就行。",
+      "1) Test with x = 2: squaring once gives (sq 2) = 4. 2) Squaring again gives (sq 4) = 16 = 2×2×2×2! So wrap (sq x) inside another (sq ...)!"
+    ],
     "hint": [
-      "对 x 求平方，再对结果求一次平方。",
-      "Square x and then square the result."
+      "连续调用两次小帮手 sq：(sq (sq x))！",
+      "Call the helper sq twice in a row: (sq (sq x))!"
+    ],
+    "walkthrough": [
+      "(sq x) 算出 x²，外层的 (sq (sq x)) 再把 x² 平方一次，就得到了 x⁴！",
+      "(sq x) gives x², and outer (sq (sq x)) squares it one more time to get x⁴!"
+    ],
+    "chips": [
+      "(sq _)",
+      "x"
     ],
     "solution": "(define (glow x)\n  (define (sq a)\n    (* a a))\n  (sq (sq x)))",
     "cases": [

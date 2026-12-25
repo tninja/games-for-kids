@@ -1,6 +1,9 @@
-import { attempt, type Attempt, type Lesson, advice, placement, nextLantern } from "./tutorial";
+import { attempt, type Attempt, type Lesson, placement, nextLantern } from "./tutorial";
 import { projects } from "./projects";
 import { type Translation, chineseText } from "./reader";
+import { renderDiagram } from "./diagrams";
+import { checkBrackets, diagnoseFailure, sameSchemeText } from "./helper";
+import { resolveGuide, resolveHint, type KidsData } from "./kids";
 import {
   options,
   type Book,
@@ -20,20 +23,33 @@ import {
   matches,
   orderExample,
 } from "./engine";
-import { sameSchemeSource, type Result } from "./scheme";
+import type { Result } from "./scheme";
 import { audio, points, enchant } from "./media";
-import { save, load, download } from "./store";
-import { zipSync, strToU8 } from "fflate";
+import { save, load, download, buildZip } from "./store";
 
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const html = (v: unknown) =>
   String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function mount(el: Element, markup: string) {
+  const doc = new DOMParser().parseFromString(markup, "text/html");
+  for (const bad of Array.from(doc.body.querySelectorAll("script,iframe,object,embed"))) bad.remove();
+  for (const nodeEl of Array.from(doc.body.querySelectorAll("*"))) {
+    for (let i = nodeEl.attributes.length - 1; i >= 0; i--) {
+      const attr = nodeEl.attributes.item(i);
+      if (attr && (attr.name.toLowerCase().startsWith("on") || /^\s*javascript:/i.test(attr.value))) {
+        nodeEl.removeAttribute(attr.name);
+      }
+    }
+  }
+  el.replaceChildren(...Array.from(doc.body.childNodes));
+}
 const button = (action: string, text: string, cls = "") =>
   `<button type="button" data-act="${html(action)}" class="${cls}">${html(text)}</button>`;
 const bar = (v: number, total: number, text: string) =>
   `<div class="metric"><span>${text}</span> <b>${v} / ${total}</b><progress value="${v}" max="${total}"></progress></div>`;
+
 let translation: Translation;
-let book: Book, lessons: Notes, exercises: Notes, labels: Labels;
+let book: Book, lessons: Notes, exercises: Notes, labels: Labels, kidsData: KidsData;
 let s: Save = fresh();
 const t = (key: string) => labels[key]?.[s.lang] ?? key;
 const node = (id: string) => book.find((b) => b.id === id)!;
@@ -42,22 +58,28 @@ const owner = (key: string) => book.find((b) => Object.prototype.hasOwnProperty.
 const caption = (key: string) => key + " · " + exercises[key][s.lang];
 const years = [1, 2, 3, 4, 5];
 const dialog = $<HTMLDialogElement>("dialog");
+
 let approach = "",
-  model = "local-model";
-let project = "";
-let view = "map",
+  model = "local-model",
+  project = "",
+  view = "map",
   year = 1,
   key = "",
   exam = false,
   endpoint = "",
   hint = 0,
   answer = false,
-  normal = false;
+  normal = false,
+  cardIndex = 0,
+  libraryVault = false;
+
+let warmupPicks: Record<string, string> = {};
 let fight = start(1),
   history: { source: string; result: Result; state: string }[] = [];
 let result: Result | undefined,
   step = 0,
   noticeTimer = 0;
+
 const topic = () => s.topic;
 const draft = () =>
   view === "tutorial"
@@ -69,6 +91,7 @@ const draft = () =>
         : view === "lab" && project
           ? "project." + project
           : view;
+
 const defaultSource = () =>
   view === "tutorial"
     ? tutorials[currentIndex()].starter
@@ -77,60 +100,76 @@ const defaultSource = () =>
       : view === "task"
         ? (checks[key]?.[0] ?? "")
         : view === "battle"
-          ? "(+ 6 stone (if (= (remainder round 3) 0) 3 0))"
+          ? "(if (= (remainder round 3) 0)\n    -12\n    12)"
           : lessons[topic()][3];
+
 function code() {
   return s.drafts[draft()] ?? defaultSource();
 }
+
 function notice(text: string) {
   $("#notice").textContent = text;
   clearTimeout(noticeTimer);
   noticeTimer = window.setTimeout(() => ($("#notice").textContent = ""), 4500);
 }
+
 function persist() {
   void save(s).catch(() => notice(t("saveError")));
 }
+
 function add<T>(xs: T[], x: T) {
   if (!xs.includes(x)) xs.push(x);
 }
-function change(next: string) {
+
+function change(nextView: string) {
   lessonRun++;
   $("#book").textContent = "";
-  view = next;
+  view = nextView;
   triedEager = triedNormal = failed = debug = false;
   approach = "";
   result = undefined;
   hint = 0;
   answer = false;
   normal = false;
+  cardIndex = 0;
+  warmupPicks = {};
   dialog.close();
   render();
   window.scrollTo(0, 0);
 }
-function lesson(id: string, task = "", placement = false) {
-  if (!placement && !open(s, id)) {
+
+function lesson(id: string, taskKey = "", placementExam = false) {
+  if (!placementExam && !open(s, id)) {
     dialog.close();
     return notice(t("locked"));
   }
   s.topic = id;
   year = Number(id[0]);
-  key = task;
-  exam = placement;
-  change(task && s.read.includes(id) ? "task" : "lesson");
+  key = taskKey;
+  exam = placementExam;
+  // Teach first! Go directly to task only when the player already read this topic and asks to practice again.
+  change(taskKey && s.read.includes(id) ? "task" : "lesson");
 }
-function exercise(id: string, placement = false) {
-  lesson(owner(id).id, id, placement);
+
+function exercise(id: string, placementExam = false) {
+  lesson(owner(id).id, id, placementExam);
 }
+
 function mainQuest(y: number) {
   return quests[y - 1].find((k) => !s.mastered.includes(k)) ?? quests[y - 1][0];
 }
+
 function top() {
   document.documentElement.lang = s.lang ? "en" : "zh-CN";
   document.title = t("title");
-  $("header").innerHTML = `<div class="brand"><img src="icon.svg" alt="">${t("title")}</div>
+  mount(
+    $("header"),
+    `<div class="brand"><img src="icon.svg" alt="">${t("title")}</div>
  <nav>${["map", "catalog", "lab", "battle"].map((k) => button(k, t(k), view === k ? "active" : "")).join("")}</nav>
- <div class="tools">${button("mode", t(s.free ? "free" : "story"), "chip")}${button("lang", t("language"))}${button("tips", t(s.tips ? "hide" : "help"))}${button("settings", "⚙ " + t("settings"))}</div>`;
-  $("footer").innerHTML =
+ <div class="tools">${button("mode", t(s.free ? "free" : "story"), "chip")}${button("lang", t("language"))}${button("tips", t(s.tips ? "hide" : "help"))}${button("settings", "⚙ " + t("settings"))}</div>`,
+  );
+  mount(
+    $("footer"),
     [
       bar(
         years.filter((y) => quests[y - 1].every((k) => s.mastered.includes(k)) || s.cleared.includes(y))
@@ -141,12 +180,15 @@ function top() {
       bar(s.mastered.length, Object.keys(checks).length, t("mastery")),
       bar(s.read.length, book.length, t("read")),
       bar(s.done.length, Object.keys(exercises).length, t("done")),
-    ].join("") + `<a href="credits.txt" target="_blank" rel="noopener">${t("credit")} ↗</a>`;
+    ].join("") + `<a href="credits.txt" target="_blank" rel="noopener">${t("credit")} ↗</a>`,
+  );
 }
+
 let triedEager = false,
   triedNormal = false,
   failed = false,
   debug = false;
+
 function guide() {
   const message = (id: string, actions = "") => `<section class="guidance" aria-live="polite">
  <b>✦ ${t("guide")}</b><p>${html(t(id))}</p>${actions}</section>`;
@@ -166,58 +208,50 @@ function guide() {
     return message("fight", button("guard", t("applyHint")));
   }
   if (view === "lesson") {
-    const reset = !sameSchemeSource(code(), defaultSource());
-    if (!s.read.includes(topic()))
-      return message(
-        reset ? "unlockHelp" : key === "1.5" ? "startFirst" : "startTip",
-        button(reset ? "reset" : "run", t(reset ? "reset" : "run"), "active"),
-      );
     const upcoming = key || Object.keys(node(topic()).exercises)[0];
     return message(
-      key === "1.5" ? "doneFirst" : "doneTip",
-      upcoming ? button("practice:" + upcoming, t("chooseTask") + "  " + upcoming + " →", "active") : "",
+      upcoming ? "startTip" : "doneTip",
+      upcoming ? button("practiceNow:" + upcoming, t("skipToTask"), "primary") : "",
     );
   }
-  if (s.done.includes(key)) return message("moveOn", button("next", t("next") + " →", "active"));
-  if (failed)
-    return message(
-      result?.error ? advice(result.error) : key === "1.5" ? "wrongOrder" : "checkAgain",
-      button("hint", t("more")) +
-        (key === "1.5" ? button("light:5", t("recap") + " · " + title("1.1.6")) : ""),
-    );
+  if (s.done.includes(key)) return message("moveOn", button("next", t("next") + " →", "primary"));
   if (key === "1.5") {
-    if (!triedEager) return message("tryEager", button("eager", t("eager"), "active"));
-    if (!triedNormal) return message("tryNormal", button("normal", t("normal"), "active"));
+    if (!triedEager) return message("tryEager", button("eager", t("eager"), "primary"));
+    if (!triedNormal) return message("tryNormal", button("normal", t("normal"), "primary"));
     return message("tryPredict");
   }
   if (!checks[key]) return message("write");
   return message(
     labels["tip" + key] ? "tip" + key : checks[key][1] ? "tipCode" : "tipData",
-    button("hint", t("more")),
+    button("hint", t("nextHintBtn")),
   );
 }
+
 function arena() {
   return `<svg viewBox="0 0 320 96" class="duel-art" aria-hidden="true">
-  <path d="M0 87L160 53 320 87V96H0Z" fill="#265556"/>
-  <g fill="#f6cd81"><circle cx="42" cy="48" r="10"/><path d="M55 68l12-37 2 1-11 39z"/></g>
-  <path d="M23 79l17-28 17 28zM23 44l23-33 1 12 12 21Z" fill="#c36570" stroke="#fcd993"/>
-  <g stroke="#d3e1c7" stroke-width="2" fill="#437d7b">
+  <path d="M0 84L160 56 320 84V96H0Z" fill="#5fb977"/>
+  <g fill="#fde68a"><circle cx="42" cy="48" r="10"/><path d="M55 68l12-37 2 1-11 39z"/></g>
+  <path d="M23 79l17-28 17 28zM23 44l23-33 1 12 12 21Z" fill="#e05a5a" stroke="#ffd97d" stroke-width="1.5"/>
+  <g stroke="#ffffff" stroke-width="2" fill="#3a86a8">
    <path d="M250 75l-9-34-14-18 28 9 15-14 13 14 26-9-13 18-9 34-18 9z"/>
-   <path d="M246 45l16 6-3 4zM291 45l-16 6 3 4z" fill="#ffd569"/>
+   <path d="M246 45l16 6-3 4zM291 45l-16 6 3 4z" fill="#ffe066"/>
   </g>
-  <path class="bolt" d="M66 29l3 9 10 3-10 3-3 9-3-9-10-3 10-3z" fill="#ffe09a"/>
+  <path class="bolt" d="M66 29l3 9 10 3-10 3-3 9-3-9-10-3 10-3z" fill="#f59e0b"/>
  </svg>`;
 }
+
 let tutorials: Lesson[];
 let stage = 0,
   quiz = -1,
   selected = "",
   attemptResult: Attempt | undefined,
   lessonRun = 0;
+
 const currentIndex = () => (quiz >= 0 ? placement[quiz] : s.tutorial.current);
 const lightCount = () => s.tutorial.levels.filter((level) => level === 3).length;
 const beginner = () =>
-  year === 1 && !s.free && !s.mastered.includes("1.5") && !s.cleared.includes(1) && lightCount() < 8;
+  year === 1 && !s.free && !s.mastered.includes("1.1") && !s.cleared.includes(1) && lightCount() < 8;
+
 function firstSteps() {
   const count = lightCount();
   const primary = beginner();
@@ -228,6 +262,7 @@ function firstSteps() {
   ${button("quiz", t("diagnose"))}
  </div>`;
 }
+
 function visit(index: number, check = -1, review = false) {
   if (check < 0) {
     s.tutorial.current = index;
@@ -240,6 +275,7 @@ function visit(index: number, check = -1, review = false) {
   attemptResult = undefined;
   change("tutorial");
 }
+
 function route() {
   const i = currentIndex();
   const nav = tutorials
@@ -254,13 +290,30 @@ function route() {
     .join("");
   return `<div class="lanterns">${nav}</div><small>${t("routeHelp")}</small>`;
 }
+
+function bracketBadge(source: string) {
+  const b = checkBrackets(source, s.lang);
+  const cls = b.ok ? "ok" : b.extraClose > 0 ? "err" : "warn";
+  const icon = b.ok ? "✓" : "⚠";
+  return `<div id="bracket-pill" class="bracket-pill ${cls}" aria-live="polite">${icon} ${html(b.message)}</div>`;
+}
+
+function chipBar(chips: string[]) {
+  if (!chips.length) return "";
+  return `<div class="chip-bar"><small>${html(t("chipsLabel"))}</small>${chips
+    .map((chip, idx) => `<button type="button" class="code-chip" data-chip="${idx}">${html(chip)}</button>`)
+    .join("")}</div>`;
+}
+
+let activeChips: string[] = [];
+
 function tutorialView() {
   const i = currentIndex(),
-    lesson = tutorials[i],
+    lessonItem = tutorials[i],
     id = "1.1." + (i + 1);
   const testing = quiz >= 0,
-    attempt = attemptResult;
-  const passed = attempt?.ok,
+    att = attemptResult;
+  const passed = att?.ok,
     finished = stage === 3 || (stage === 2 && passed);
   const titleText = testing
     ? t("diagnose") + " · " + (quiz + 1) + " / " + placement.length
@@ -271,80 +324,98 @@ function tutorialView() {
         `<li class="${n < stage || (passed && n === stage) ? "past" : n === stage ? "here" : ""}">${n < stage || (passed && n === stage) ? "✓" : n + 1} ${t(label)}</li>`,
     )
     .join("");
+
   let response = "",
     action = "";
-  if (attempt) {
+  if (att) {
     const msg =
-      attempt.message === "why"
-        ? lesson.why[s.lang]
-        : attempt.message === "explain"
-          ? lesson.explain[s.lang]
-          : t(attempt.message);
-    const outcome = attempt.input
-      ? `<code>${html(attempt.input)}</code> · ${t("expected")} ${html(attempt.expected)}<br>`
+      att.message === "why"
+        ? lessonItem.why[s.lang]
+        : att.message === "explain"
+          ? lessonItem.explain[s.lang]
+          : t(att.message);
+    const outcome = att.input
+      ? `<code>${html(att.input)}</code> · ${t("expected")} ${html(att.expected)}<br>`
       : "";
     response = `<section role="status" class="remark ${passed ? "success" : "retry"}"><b>${passed ? "✓" : "↺"} ${stage === 2 && passed ? t("crystal") : passed ? t("correct") : testing ? t("notYet") : t("tryAgain")}</b>
-    ${stage === 2 && passed ? "" : `<p>${stage === 0 ? html(t("answered") + " · " + selected) + "<br>" : ""}${outcome}${attempt.actual ? t("actual") + " · <code>" + html(attempt.actual) + "</code>" : ""}</p><p>${html(msg)}</p>`}
+    ${stage === 2 && passed ? "" : `<p>${stage === 0 ? html(t("answered") + " · " + selected) + "<br>" : ""}${outcome}${att.actual ? t("actual") + " · <code>" + html(att.actual) + "</code>" : ""}</p><p>${html(msg)}</p>`}
     ${!passed && i > 0 && !testing ? button("light:" + (i - 1), t("recap") + " · " + title("1.1." + i)) : ""}</section>`;
   }
-  if (testing && attempt) {
+
+  if (testing && att) {
     if (!passed) action = button("light:" + i, t("goReview"), "primary cue");
     else if (quiz < placement.length - 1)
       action = button("quizNext", t("continueStep") + " →", "primary cue");
-    else action = `<p>${t("ready")}</p>${button("exercise:1.5", t("tourSkip") + " →", "primary cue")}`;
+    else action = `<p>${t("ready")}</p>${button("exercise:1.1", t("chooseTask") + " 1.1 →", "primary cue")}`;
   } else if (finished || (stage === 2 && passed)) {
-    const next = nextLantern(s.tutorial);
+    const nextIdx = nextLantern(s.tutorial);
     action =
-      next < 0
-        ? `<p>${t("completeTour")}</p>${button("exercise:1.5", t("tourSkip") + " →", "primary cue")}`
-        : button("light:" + next, t("oneMore") + " · " + title("1.1." + (next + 1)) + " →", "primary cue");
+      nextIdx < 0
+        ? `<p>${t("completeTour")}</p>${button("exercise:1.1", t("chooseTask") + " 1.1 →", "primary cue")}`
+        : button("light:" + nextIdx, t("oneMore") + " · " + title("1.1." + (nextIdx + 1)) + " →", "primary cue");
   } else if (passed)
     action = button(
       "tourNext",
       t("continueStep") + " · " + t(stage === 0 ? "imitate" : "create") + " →",
       "primary cue",
     );
+
+  const diagramHtml = lessonItem.diagram ? renderDiagram(lessonItem.diagram, s.lang) : "";
   const left = `<article class="tutor"><div class="eyebrow">${titleText}</div>
  <h2>${html(title(id))}</h2>
  ${testing ? "" : `<ol class="stages">${stages}</ol>`}
  <div class="mentor"><img src="professor.svg" alt=""><b>${t("prof")}</b></div>
- <p>${html(testing ? t("diagnosticIntro") : lesson.intro[s.lang])}</p>
- ${testing || stage === 0 ? "" : `<details class="review" ${stage === 1 ? "open" : ""}><summary>${t("exampleSteps")}</summary><pre>${html(lesson.demo)}</pre><p>${html(lesson.why[s.lang])}</p></details>`}
+ <p>${html(testing ? t("diagnosticIntro") : lessonItem.intro[s.lang])}</p>
+ ${testing ? "" : diagramHtml}
+ ${testing || stage === 0 ? "" : `<details class="review" ${stage === 1 ? "open" : ""}><summary>${t("exampleSteps")}</summary><pre>${html(lessonItem.demo)}</pre><p>${html(lessonItem.why[s.lang])}</p></details>`}
  ${route()}
- <div class="row">${button("exercise:1.5", t("tourSkip"))}${testing ? button("tour", t("tourStart")) : button("quiz", t("diagnose"))}</div>
+ <div class="row">${button("exercise:1.1", t("chooseTask") + " 1.1")}${testing ? button("tour", t("tourStart")) : button("quiz", t("diagnose"))}</div>
  </article>`;
+
   let work = "";
+  activeChips = [];
   if (stage < 2) {
     const demo = stage === 0;
-    const choices = (demo ? lesson.predict : lesson.options)
+    const choices = (demo ? lessonItem.predict : lessonItem.options)
       .map(
         (value, index) =>
-          `<button class="${selected === value ? (passed ? "hit" : "miss") : ""}" data-act="pick:${index}" ${passed || (testing && attempt) ? "disabled" : ""}>${html(value)}</button>`,
+          `<button class="${selected === value ? (passed ? "hit" : "miss") : ""}" data-act="pick:${index}" ${passed || (testing && att) ? "disabled" : ""}>${html(value)}</button>`,
       )
       .join("");
     const example = demo
-      ? html(lesson.demo)
-      : html(lesson.practice).replace("_", "<mark>" + html(selected || "_") + "</mark>");
-    work = `<h3>${demo ? t("guessValue") : t("chooseRune") + " " + lesson.goal}</h3>
+      ? html(lessonItem.demo)
+      : html(lessonItem.practice).replace("_", "<mark>" + html(selected || "_") + "</mark>");
+    work = `<h3>${demo ? t("guessValue") : t("chooseRune") + " " + lessonItem.goal}</h3>
    <pre class="demo">${example}</pre>
    <div class="picks ${!action ? "cue" : ""}">${choices}</div>`;
   } else {
-    const values = lesson.cases
+    activeChips = lessonItem.chips ?? [];
+    const values = lessonItem.cases
       .map(
         ([name, n, target]) =>
-          `<code>${lesson.call ? "(" + name + " " + n + ")" : name + " = " + n} → ${target}</code>`,
+          `<code>${lessonItem.call ? "(" + name + " " + n + ")" : name + " = " + n} → ${target}</code>`,
       )
       .join("");
-    const example = lesson.setup ? "<pre>" + html(lesson.setup) + "</pre>" : "";
-    work = `<h3>${t("writeSpell")}</h3><p>${html(lesson.prompt[s.lang])}</p>${example}
+    const example = lessonItem.setup ? "<pre>" + html(lessonItem.setup) + "</pre>" : "";
+    const tutHints = `<section class="hint-panel">
+      <div class="hint-head"><b>✦ ${t("hintLadder")}</b><span class="hint-free">${t("hintFreeBadge")}</span></div>
+      <div class="row">${button("hint", hint < 3 ? t("nextHintBtn") + " (" + hint + "/3)" : t("hideHintsBtn"))}</div>
+      ${hint >= 1 ? `<div class="hint-step"><span class="hint-badge">${t("hintLevel2")}</span><p>${html((lessonItem.steps ?? lessonItem.hint)[s.lang])}</p></div>` : ""}
+      ${hint >= 2 ? `<div class="hint-step"><span class="hint-badge">${t("hintLevel3")}</span><pre>${html(lessonItem.skeleton || lessonItem.solution)}</pre><p>${html(lessonItem.hint[s.lang])}</p>${lessonItem.skeleton ? button("fillTutSkeleton", t("fillSkeleton"), "active") : ""}</div>` : ""}
+      ${hint >= 3 ? `<div class="hint-step"><span class="hint-badge">${t("hintLevel4")}</span><pre>${html(lessonItem.solution)}</pre><p>${html((lessonItem.walkthrough ?? lessonItem.why)[s.lang])}</p><small>${t("reveal")}</small></div>` : ""}
+    </section>`;
+
+    work = `<h3>${t("writeSpell")}</h3><p>${html(lessonItem.prompt[s.lang])}</p>${example}
    <small>${t("testInputs")}</small><div class="samples">${values}</div>
    ${
      finished
        ? `<pre class="demo">${html(code())}</pre>`
-       : `<small>${lesson.starter ? t("fillBlank") : t("writeHere")}</small>
+       : `<small>${lessonItem.starter ? t("fillBlank") : t("writeHere")}</small>
+   ${bracketBadge(code())}
    <textarea id="code" spellcheck="false" maxlength="10000" aria-label="Scheme" placeholder="${t("writeHere")}">${html(code())}</textarea>
-   <div class="row">${button("checkSpell", t("testSpell"), passed ? "" : "primary cue")}${button("hint", t(hint === 0 ? "help1" : hint === 1 ? "help2" : "hide"))}</div>
-   ${hint ? `<blockquote>${html(lesson.hint[s.lang])}${hint === 2 ? `<pre>${html(lesson.solution)}</pre>${t("reveal")}` : ""}</blockquote>` : ""}`
+   ${chipBar(activeChips)}
+   <div class="row">${button("checkSpell", t("testSpell"), passed ? "" : "primary cue")}</div>
+   ${tutHints}`
    }`;
   }
   return (
@@ -353,19 +424,20 @@ function tutorialView() {
  ${finished ? button("repeat", t("reviewStep")) : ""}</article>`
   );
 }
+
 async function tryLesson(choice?: number) {
   if (running || view !== "tutorial" || stage > 2 || (quiz >= 0 && attemptResult)) return;
   const i = currentIndex(),
-    lesson = tutorials[i];
-  const answer = choice === undefined ? code() : (stage === 0 ? lesson.predict : lesson.options)[choice];
+    lessonItem = tutorials[i];
+  const chosen = choice === undefined ? code() : (stage === 0 ? lessonItem.predict : lessonItem.options)[choice];
   const ticket = ++lessonRun;
   running = true;
   $("#feedback").textContent = t("loading");
   try {
-    const verdict = await attempt(lesson, stage, answer, (source) => execute(source, false));
+    const verdict = await attempt(lessonItem, stage, chosen, (source) => execute(source, false));
     if (ticket !== lessonRun || view !== "tutorial") return;
     attemptResult = verdict;
-    selected = answer;
+    selected = chosen;
     if (quiz < 0 && verdict.ok) {
       const progress = s.tutorial;
       progress.levels[i] = Math.max(progress.levels[i], stage + 1);
@@ -382,83 +454,136 @@ async function tryLesson(choice?: number) {
 
 function campus() {
   $("canvas").dataset.year = String(year);
-  $("#markers").innerHTML = points
-    .map(
-      ([x, y], i) =>
-        `<div style="left:${x}%;top:${y}%">${button("year:" + (i + 1), (yearOpen(s, i + 1) ? i + 1 + "  " : "◇ ") + t("gate" + (i + 1)), year === i + 1 ? "chosen" : "")}</div>`,
-    )
-    .join("");
-  $("#markers").innerHTML +=
+  mount(
+    $("#markers"),
     points
       .map(
         ([x, y], i) =>
-          '<button class="building" aria-label="' +
-          t("gate" + (i + 1)) +
-          '" style="left:' +
-          x +
-          "%;top:" +
-          (y - 5) +
-          '%" data-act="year:' +
-          (i + 1) +
-          '"></button>',
+          `<div style="left:${x}%;top:${y}%">${button("year:" + (i + 1), (yearOpen(s, i + 1) ? i + 1 + "  " : "◇ ") + t("gate" + (i + 1)), year === i + 1 ? "chosen" : "")}</div>`,
       )
       .join("") +
-    '<span class="maphelp">' +
-    t("select") +
-    "</span>";
+      points
+        .map(
+          ([x, y], i) =>
+            '<button class="building" aria-label="' +
+            t("gate" + (i + 1)) +
+            '" style="left:' +
+            x +
+            "%;top:" +
+            (y - 5) +
+            '%" data-act="year:' +
+            (i + 1) +
+            '"></button>',
+        )
+        .join("") +
+      '<span class="maphelp">' +
+      t("select") +
+      "</span>",
+  );
   const q = mainQuest(year),
     list = quests[year - 1];
   const graduated = years.every(
     (y) => quests[y - 1].every((k) => s.mastered.includes(k)) || s.cleared.includes(y),
   );
-  $("aside").innerHTML = `<div class="eyebrow">✦　${t("year")} 0${year}　 /　05</div>
+  mount(
+    $("aside"),
+    `<div class="eyebrow">✦ ${t("year")} 0${year} / 05</div>
  <h1>${t("gate" + year)}</h1><h3>${title(String(year))}</h3><p>${t(graduated ? "graduated" : "story" + year)}</p>
  ${bar(list.filter((k) => s.mastered.includes(k)).length, list.length, t("main"))}
- ${guide()}${year === 1 ? firstSteps() : ""}<div class="quest">${yearOpen(s, year) ? `<b>${t("task")} ${html(caption(q))}</b>${button("exercise:" + q, (beginner() ? t("tourSkip") : t("study")) + "   →", beginner() ? "" : "primary")}` : t("locked")}</div>
+ ${guide()}${year === 1 ? firstSteps() : ""}<div class="quest">${yearOpen(s, year) ? `<b>${t("task")} ${html(caption(q))}</b>${button("exercise:" + q, t("study") + "   →", beginner() ? "" : "primary")}` : t("locked")}</div>
  <div class="row">${button("shelf:" + year, t("choose"))}${button("exam", t("skip"))}${button("battle", t("battle"))}</div>
- <small>✧ ${t("stone")} × ${s.wins.length}</small>`;
+ <small>✧ ${t("stone")} × ${s.wins.length}</small>`,
+  );
 }
+
 function modal(content: string) {
-  dialog.innerHTML = `<div class="dialogTop">${button("close", "×  " + t("close"))}</div>` + content;
+  mount(dialog, `<div class="dialogTop">${button("close", "×  " + t("close"))}</div>` + content);
   if (!dialog.open) dialog.showModal();
 }
+
+function cheatSheet() {
+  const g = resolveGuide(kidsData, view === "task" ? owner(key).id : topic(), view === "task" ? key : "");
+  const cardsHtml = g.cards
+    .map(
+      (c) => `<div class="hint-step">
+        <h3>${html(c.title[s.lang])}</h3>
+        <p>${html(c.body[s.lang])}</p>
+        ${c.code ? `<pre>${html(c.code)}</pre>` : ""}
+        ${c.callout ? `<div class="magic-rule">✦ ${html(c.callout[s.lang])}</div>` : ""}
+      </div>`,
+    )
+    .join("");
+  modal(`<h2>${t("cheatSheet")} · ${html(g.title[s.lang])}</h2>
+    ${renderDiagram(g.diagram, s.lang)}
+    ${cardsHtml}`);
+}
+
 function library(y = 0) {
-  modal(`<h2>${t("catalog")}</h2><div class="row">${button("catalog", t("all"))}${years.map((n) => button("shelf:" + n, t("year") + " " + n, n === y ? "active" : "")).join("")}</div>
- ${!y || y === 1 ? button("tour", t("tour") + " · 1.1") : ""}<input id="search" type="search" placeholder="${t("search")}"><div id="entries"></div>`);
+  const showVault = s.parentMode || libraryVault;
+  modal(`<h2>${t("catalog")}</h2>
+  <div class="row">${button("catalog", t("all"))}${years.map((n) => button("shelf:" + n, t("year") + " " + n, n === y ? "active" : "")).join("")}</div>
+  <div class="row">${!y || y === 1 ? button("tour", t("tour") + " · 1.1", "active") : ""}${button("toggleVault:" + y, showVault ? t("kidShelfOnly") : t("showFullVault"))}</div>
+  <input id="search" type="search" placeholder="${t("search")}"><div id="entries"></div>`);
   const search = $<HTMLInputElement>("#search");
   function filter() {
     const query = search.value.toLowerCase().trim();
-    $("#entries").innerHTML =
+    mount(
+      $("#entries"),
       book
         .filter((b) => !y || Number(b.id[0]) === y)
         .map((b) => {
           const hit = !query || [b.id, b.title, lessons[b.id][0]].join(" ").toLowerCase().includes(query);
-          const tasks = Object.keys(b.exercises).filter(
-            (k) => hit || [k, ...exercises[k].slice(0, 2)].join(" ").toLowerCase().includes(query),
-          );
-          if (!hit && !tasks.length) return "";
+          const tasks = Object.keys(b.exercises).filter((k) => {
+            if (!showVault && !checks[k]) return false;
+            return hit || [k, ...exercises[k].slice(0, 2)].join(" ").toLowerCase().includes(query);
+          });
+          if (!tasks.length && (!showVault || !hit)) return "";
           return `<div class="entry">${button("lesson:" + b.id, (open(s, b.id) ? (s.read.includes(b.id) ? "✓ " : "") : "◇ ") + b.id + " " + title(b.id), "link")}
-    ${tasks.map((k) => button("exercise:" + k, (s.done.includes(k) ? "✓ " : "") + t(category(k)) + "  " + caption(k), "sub")).join("")}</div>`;
+    ${tasks
+      .map((k) => {
+        const cat = category(k);
+        return button(
+          "exercise:" + k,
+          (s.done.includes(k) ? "✓ " : "") + "[" + t(cat) + "] " + caption(k),
+          "sub",
+        );
+      })
+      .join("")}</div>`;
         })
-        .join("") || t("noMatch");
+        .join("") || t("noMatch"),
+    );
   }
   search.oninput = filter;
   filter();
 }
+
 function settings() {
-  modal(`<h2>${t("settings")}</h2><div class="row">${button("music", t("music") + " · " + t(s.music ? "on" : "off"))}${button("sound", t("sound") + " · " + t(s.sfx ? "on" : "off"))}</div>
- <div class="row">${button("export", t("export"))}${button("import", t("import"))}<input id="file" hidden type="file" accept=".json"></div>
- <label>${t("endpoint")}<input id="endpoint" type="url" value="${html(endpoint)}" placeholder="http://localhost:1234/v1/chat/completions"></label><label>${t("model")}<input id="model" value="${html(model)}"></label><p>${t("privacy")}</p>`);
-  $<HTMLInputElement>("#endpoint").oninput = (e) => (endpoint = (e.target as HTMLInputElement).value.trim());
-  $<HTMLInputElement>("#model").oninput = (e) => (model = (e.target as HTMLInputElement).value.trim());
+  modal(`<h2>${t("settings")}</h2>
+  <div class="row">${button("music", t("music") + " · " + t(s.music ? "on" : "off"))}${button("sound", t("sound") + " · " + t(s.sfx ? "on" : "off"))}</div>
+  <div class="row">${button("export", t("export"))}${button("import", t("import"))}<input id="file" hidden type="file" accept=".json"></div>
+  <div class="parent-card">
+    <div class="row">${button("parentMode", t("parentMode") + " · " + t(s.parentMode ? "on" : "off"), s.parentMode ? "active" : "")}</div>
+    <small>${t("parentModeDesc")}</small>
+  </div>
+  ${
+    s.parentMode
+      ? `<label>${t("endpoint")}<input id="endpoint" type="url" value="${html(endpoint)}" placeholder="http://localhost:1234/v1/chat/completions"></label>
+         <label>${t("model")}<input id="model" value="${html(model)}"></label>
+         <p>${t("privacy")}</p>`
+      : ""
+  }`);
+  const ep = document.querySelector<HTMLInputElement>("#endpoint");
+  if (ep) ep.oninput = (e) => (endpoint = (e.target as HTMLInputElement).value.trim());
+  const md = document.querySelector<HTMLInputElement>("#model");
+  if (md) md.oninput = (e) => (model = (e.target as HTMLInputElement).value.trim());
   $<HTMLInputElement>("#file").onchange = async (e) => {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
     try {
       if (file.size > 20000000) throw Error();
-      const next = restore(JSON.parse(await file.text()), book);
+      const nextSave = restore(JSON.parse(await file.text()), book);
       if (!confirm(t("replace"))) return;
-      s = next;
+      s = nextSave;
       year = Number(s.topic[0]);
       fight = start(year);
       history = [];
@@ -468,17 +593,20 @@ function settings() {
     }
   };
 }
-function reading(id: string, exercise = false) {
-  const original = exercise ? owner(id).exercises[id] : node(id).reading;
+
+function reading(id: string, isEx = false) {
+  if (!s.parentMode) return "";
+  const original = isEx ? owner(id).exercises[id] : node(id).reading;
   const english = s.reader === 0 ? "" : '<pre lang="en">' + html(original) + "</pre>";
   const chinese =
-    s.reader === 1 ? "" : '<pre lang="zh-CN">' + chineseText(translation, id, exercise, html) + "</pre>";
+    s.reader === 1 ? "" : '<pre lang="zh-CN">' + chineseText(translation, id, isEx, html) + "</pre>";
   return `<details id="reading" ${s.depth === 2 ? "open" : ""}>
- <summary>${t(exercise ? "source" : "reader")} · ${t(["zh", "en", "both"][s.reader])}</summary>
+ <summary>${t(isEx ? "source" : "reader")} · ${t(["zh", "en", "both"][s.reader])}</summary>
  <div class="row" aria-label="${t("menu")}">${["en", "zh", "both"].map((name, i) => button("reader:" + [1, 0, 2][i], t(name), [1, 0, 2][i] === s.reader ? "active" : "")).join("")}</div>
  ${chinese ? "<small>" + t("machineNote") + "</small>" : ""}
  <div class="pages">${english}${chinese}</div></details>`;
 }
+
 function ideas() {
   return (
     '<div class="choices"><b>' +
@@ -495,55 +623,166 @@ function ideas() {
     "</small></div>"
   );
 }
+
 function lecture() {
-  const b = node(topic()),
-    ids = b.id.split(".").map((_, i, a) => a.slice(0, i + 1).join("."));
+  const b = node(topic());
+  const g = resolveGuide(kidsData, b.id, key);
+  const idx = Math.max(0, Math.min(g.cards.length - 1, cardIndex));
+  const card = g.cards[idx];
   const neighbor = book[book.indexOf(b) + 1],
     before = book[book.indexOf(b) - 1];
-  if (key === "1.5") ids.splice(-1, 0, "1.1.5");
   const tasks = key ? [key] : Object.keys(b.exercises);
-  return `<div class="eyebrow">${t("learn")}　 /　${b.id}</div><h1>${html(title(b.id))}</h1>
- <div class="row">${["basic", "principle", "deep"].map((k, i) => button("depth:" + i, t(k), i === s.depth ? "active" : "")).join("")}</div>
- ${ids.map((id) => `<p><b>${id} ${html(title(id))}</b><br>${html(lessons[id][s.lang + 1])}</p>`).join("")}
- ${s.depth > 0 ? `<blockquote>${t("transfer")}</blockquote><pre>${html(lessons[b.id][3])}</pre>` : ""}
- <small>${t("readingHelp")}</small>${reading(b.id)}${b.id.startsWith("1.1.") ? button("light:" + (Number(b.id.slice(4)) - 1), t("tour")) : ""}
- <hr><h3>${key ? t("task") + " " + key : t("tasks")}</h3>
- ${!tasks.length ? "<p>" + t("noTasks") + "</p>" : s.read.includes(b.id) ? tasks.map((k) => button("practice:" + k, t(category(k)) + " · " + caption(k), "primary")).join("") : "<p>" + t("unlock") + "</p>"}
- <div class="row">${before ? button("lesson:" + before.id, "← " + t("previous")) : ""}${neighbor ? button("lesson:" + neighbor.id, t("nextLesson") + " →") : ""}</div>`;
+
+  const dots = g.cards
+    .map((_, i) => `<button type="button" class="story-dot ${i === idx ? "here" : ""}" data-act="card:${i}">${i + 1} / ${g.cards.length}</button>`)
+    .join("");
+
+  const warmupsHtml = g.warmups
+    .map((w, wi) => {
+      const wKey = g.id + ":" + wi;
+      const picked = warmupPicks[wKey];
+      const ok = picked === w.answer;
+      const codePreview =
+        w.kind === "fill"
+          ? html(w.code).replace("_", "<mark>" + html(picked || "_") + "</mark>")
+          : html(w.code);
+      return `<div class="warmup-box">
+        <h3>✦ ${t("warmupTitle")} (${wi + 1}/${g.warmups.length})</h3>
+        <p>${html(w.prompt[s.lang])}</p>
+        <pre>${codePreview}</pre>
+        <div class="warmup-picks">${w.options
+          .map(
+            (opt, oi) =>
+              `<button type="button" data-act="warmup:${wi}:${oi}" class="${picked === opt ? (opt === w.answer ? "hit" : "miss") : ""}">${html(opt)}</button>`,
+          )
+          .join("")}</div>
+        ${picked ? `<div class="warmup-msg ${ok ? "ok" : "no"}">${ok ? "✓ " : "↺ "}${html((ok ? w.rightMsg : w.wrongMsg)[s.lang])}</div>` : ""}
+      </div>`;
+    })
+    .join("");
+
+  const allWarmupsDone =
+    g.warmups.length > 0 && g.warmups.every((w, wi) => warmupPicks[g.id + ":" + wi] === w.answer);
+
+  return `<div class="eyebrow">${t("storyCards")} · ${b.id}</div>
+  <h1>${html(g.title[s.lang])}</h1>
+  <p>${html(g.story[s.lang])}</p>
+
+  <section class="story-deck">
+    <div class="story-dots">${dots}</div>
+    <div class="story-card">
+      <h3>${html(card.title[s.lang])}</h3>
+      <p>${html(card.body[s.lang])}</p>
+      ${card.diagram ? renderDiagram(card.diagram, s.lang) : ""}
+      ${card.code ? `<pre>${html(card.code)}</pre>` : ""}
+      ${card.callout ? `<div class="magic-rule">✦ ${html(card.callout[s.lang])}</div>` : ""}
+    </div>
+    <div class="story-nav">
+      ${idx > 0 ? button("card:" + (idx - 1), t("prevCard")) : "<span></span>"}
+      ${
+        idx < g.cards.length - 1
+          ? button("card:" + (idx + 1), t("nextCard"), "active")
+          : tasks.length
+            ? button("practiceNow:" + tasks[0], t("chooseTask") + " " + tasks[0] + " →", "primary")
+            : ""
+      }
+    </div>
+  </section>
+
+  ${warmupsHtml}
+  ${allWarmupsDone ? `<div class="warmup-msg ok">★ ${t("warmupDone")}</div>` : ""}
+
+  ${b.id.startsWith("1.1.") ? `<div class="row">${button("light:" + (Number(b.id.slice(4)) - 1), t("tour") + " · " + b.id)}</div>` : ""}
+  ${reading(b.id)}
+
+  <hr><h3>${key ? t("task") + " " + key : t("tasks")}</h3>
+  ${
+    !tasks.length
+      ? "<p>" + t("noTasks") + "</p>"
+      : `<div class="row">${tasks.map((k) => button("practiceNow:" + k, t(category(k)) + " · " + caption(k), "primary")).join("")}</div>`
+  }
+  <div class="row">${before ? button("lesson:" + before.id, "← " + t("previous")) : ""}${neighbor ? button("lesson:" + neighbor.id, t("nextLesson") + " →") : ""}</div>`;
 }
+
 function task() {
   const b = owner(key),
     data = exercises[key],
     check = checks[key];
-  const explanation = data[s.lang + 2],
-    level = lessons[b.id];
-  return `<div class="eyebrow">${t(category(key))}　 /　${t("task")} ${key}</div>
- <h2>${html(data[s.lang])}</h2>${exam ? "<p>" + t("exam") + "</p>" : ""}
- ${reading(key, true)}
- <p>${key === "1.5" ? t("compareOrder") : labels[key] ? t(key) : check ? (check[1] ? t("exerciseHelp") : t("contract")) : t("self")}</p>
- ${key === "1.5" ? `<pre>${orderExample}</pre><div class="row">${button("eager", t("eager"))}${button("normal", t("normal"))}</div>` : ""}
- ${key === "1.5" && triedEager && triedNormal ? `<h3>${t("guess")}</h3><div class="row">${["0 / loop", "loop / 0", "0 / 0"].map((v, i) => button("guess:" + i, v)).join("")}</div>` : ""}
- ${check?.[1] ? `<details open><summary>${t("test")}</summary><pre>${html(check[1])}</pre><small>${t("check")}</small></details>` : ""}
- <div class="row">${button("review", t("review"))}${button("hint", t("hint") + " " + hint + "/2")}${button("answer", t("answer"))}</div>
- ${hint ? `<blockquote>${html(level[1 + s.lang])}<br>${hint === 1 ? html(labels["tip" + key] ? t("tip" + key) : check ? t(check[1] ? "tipCode" : "tipData") : t("firstHint")) : html(check ? t("format") + " · " + check[2].replace(/-?\d+(\.\d+)?/g, "?") : explanation.split(/[。．]|\. /)[0])}</blockquote>` : ""}
- ${answer ? `<blockquote>${html(explanation)}${check ? "<pre>" + html(solutions[key]) + "</pre>" : ""}</blockquote>` : ""}
- ${key === "5.51" || key === "5.52" ? button("external", t("external"), "primary") : ""}
- ${!check ? ideas() : ""}
- ${endpoint ? button("tutor", t("ai")) : ""}<div id="reply"></div>
- ${s.done.includes(key) ? `<p>✓ ${t("done")}</p>${button("next", t("next") + " →", "primary")}` : ""}`;
+  const h = resolveHint(kidsData, key, b.id, lessons, exercises, labels);
+  activeChips = h.chips;
+  const g = resolveGuide(kidsData, b.id, key);
+
+  return `<div class="eyebrow">${t(category(key))} · ${t("task")} ${key}</div>
+  <h2>${html(data[s.lang])}</h2>
+  ${exam ? "<p>" + t("exam") + "</p>" : ""}
+  <div class="row">
+    ${button("cheatsheet", "📖 " + t("cheatSheet"), "cheatsheet-btn")}
+    ${button("review", "← " + t("review"))}
+  </div>
+  <p>${html(h.story[s.lang])}</p>
+  ${renderDiagram(g.diagram, s.lang)}
+  ${reading(key, true)}
+  ${key === "1.5" ? `<pre>${orderExample}</pre><div class="row">${button("eager", t("eager"), triedEager ? "active" : "")}${button("normal", t("normal"), triedNormal ? "active" : "")}</div>` : ""}
+  ${key === "1.5" && triedEager && triedNormal ? `<h3>${t("guess")}</h3><div class="row">${["0 / loop", "loop / 0", "0 / 0"].map((v, i) => button("guess:" + i, v)).join("")}</div>` : ""}
+  ${check?.[1] ? `<details open><summary>${t("test")}</summary><pre>${html(check[1])}</pre><small>${t("check")}</small></details>` : ""}
+
+  <section class="hint-panel">
+    <div class="hint-head">
+      <b>✦ ${t("hintLadder")}</b>
+      <span class="hint-free">${t("hintFreeBadge")}</span>
+    </div>
+    <div class="row">
+      ${button("hint", hint < 4 ? t("nextHintBtn") + " (" + hint + "/4)" : t("hideHintsBtn"), hint === 0 ? "active" : "")}
+      ${hint > 0 ? button("hintReset", t("hideHintsBtn")) : ""}
+    </div>
+    ${hint >= 1 ? `<div class="hint-step"><span class="hint-badge">${t("hintLevel1")}</span><p>${html(h.story[s.lang])}</p></div>` : ""}
+    ${hint >= 2 ? `<div class="hint-step"><span class="hint-badge">${t("hintLevel2")}</span><p>${html(h.steps[s.lang])}</p></div>` : ""}
+    ${
+      hint >= 3
+        ? `<div class="hint-step"><span class="hint-badge">${t("hintLevel3")}</span><pre>${html(h.skeleton)}</pre><p>${html(h.skeletonNote[s.lang])}</p>${button("fillSkeleton", t("fillSkeleton"), "active")}</div>`
+        : ""
+    }
+    ${
+      hint >= 4
+        ? `<div class="hint-step"><span class="hint-badge">${t("hintLevel4")}</span><p>${html(h.walkthrough[s.lang])}</p>${check && solutions[key] ? `<pre>${html(solutions[key])}</pre><small>${t("reveal")}</small>` : ""}</div>`
+        : ""
+    }
+  </section>
+
+  ${s.parentMode && (key === "5.51" || key === "5.52") ? button("external", t("external"), "primary") : ""}
+  ${!check ? ideas() : ""}
+  ${s.parentMode && endpoint ? button("tutor", t("ai")) : ""}<div id="reply"></div>
+  ${s.done.includes(key) ? `<p>★ ${t("done")}</p>${button("next", t("next") + " →", "primary")}` : ""}`;
 }
+
 function duel() {
   const over = !fight.hp || !fight.foe;
-  return `<div class="eyebrow">${t("battle")}　/　${t("round")} ${fight.round}</div><h1>${t("gate" + year)}</h1>
- ${arena()}${bar(fight.hp, 24, t("health"))}${bar(fight.foe, start(year).foe, t("enemy"))}
- <p>${t("incoming")} · ${fight.round % 3 === 0 ? 12 : 3 + year}　✧ ${t("stone")} × ${s.wins.length}</p><p>${t("duelHelp")}</p>
- ${over ? `<h2>${t(fight.hp ? "won" : "lost")}</h2>` : ""}
- ${button("again", t("again"))}<hr>
- ${history.map((h, i) => button("replay:" + i, t("replay") + " " + (i + 1) + " · " + h.state)).join("")}
- <pre id="playback"></pre>`;
+  activeChips = [
+    "(if (= (remainder round 3) 0)\n    -12\n    12)",
+    "12",
+    "-12",
+    "round",
+    "stone",
+  ];
+  return `<div class="eyebrow">${t("battle")} · ${t("round")} ${fight.round}</div><h1>${t("gate" + year)}</h1>
+  ${arena()}${bar(fight.hp, 24, t("health"))}${bar(fight.foe, start(year).foe, t("enemy"))}
+  <p><b>${t("incoming")}: ${fight.round % 3 === 0 ? "12 ⚡" : 3 + year}</b>　✧ ${t("stone")} × ${s.wins.length}</p>
+  ${renderDiagram("duel-shield", s.lang)}
+  <section class="hint-panel">
+    <div class="hint-head"><b>✦ ${t("duelGuide")}</b><span class="hint-free">${t("hintFreeBadge")}</span></div>
+    <p>1) ${html(t("duelHint1"))}</p>
+    <p>2) ${html(t("duelHint2"))}</p>
+    <div class="row">${button("guard", t("applyHint"), "active")}</div>
+  </section>
+  ${over ? `<h2>${t(fight.hp ? "won" : "lost")}</h2>` : ""}
+  ${button("again", t("again"))}<hr>
+  ${history.map((h, i) => button("replay:" + i, t("replay") + " " + (i + 1) + " · " + h.state)).join("")}
+  <pre id="playback"></pre>`;
 }
+
 function studio() {
-  return `<div class="eyebrow">S C H E M E　 /　${t("lab")}</div><h1>${t("collection")}</h1>
+  activeChips = ["(+ _ _)", "(* _ _)", "(define (_ x)\n  _)", "(if (= _ _) _ _)", "(map _ _)"];
+  return `<div class="eyebrow">S C H E M E · ${t("lab")}</div><h1>${t("collection")}</h1>
  <p>${t("labHelp")}</p>
  <div class="row">${["", ...Object.keys(templates)].map((k) => button("template:" + k, t(k || "lab"), project === k ? "active" : "")).join("")}</div>
  <div class="row">${button("blank", t("blank"))}${button("example", t("example"))}</div>
@@ -554,59 +793,128 @@ function studio() {
    )
    .join("")}`;
 }
+
 function editor() {
   const playing = view === "battle",
     doing = view === "task";
-  return `<div class="eyebrow">✦　${t(view === "lesson" ? "demo" : "code")}</div>
- <textarea id="code" spellcheck="false" maxlength="200000" aria-label="Scheme" placeholder="${t("draft")}">${html(code())}</textarea>
- <div class="row">${button("run", "▶ " + t(playing ? "preview" : "run"), "active")}${button("debug", t("debug"))}
- ${doing ? (checks[key] ? button("submit", t("submit"), "primary") : button("mark", t("mark"), "primary")) : ""}
- ${playing && fight.hp && fight.foe ? button("cast", t("cast"), "primary") : ""}
- ${button("reset", t("reset"))}${playing ? "" : button("order", t(normal ? "normal" : "eager"))}</div>
- <div id="trace"></div>
- <div class="row">${button("save", t("save"))}${button("codeExport", t("projectFile"))}</div>
- ${
-   playing
-     ? Object.keys(s.inventory)
-         .map((k) => button("load:" + k, k))
-         .join("")
-     : ""
- }`;
+  if (view === "lesson") {
+    activeChips = resolveHint(kidsData, key || "1.1", topic(), lessons, exercises, labels).chips;
+  }
+  return `<div class="eyebrow">✦ ${t(view === "lesson" ? "demo" : "code")}</div>
+  ${bracketBadge(code())}
+  <textarea id="code" spellcheck="false" maxlength="200000" aria-label="Scheme" placeholder="${t("draft")}">${html(code())}</textarea>
+  ${chipBar(activeChips)}
+  <div class="row">${button("run", "▶ " + t(playing ? "preview" : "run"), "active")}${button("debug", t("debug"))}
+  ${doing ? (checks[key] ? button("submit", t("submit"), "primary") : button("mark", t("mark"), "primary")) : ""}
+  ${playing && fight.hp && fight.foe ? button("cast", t("cast"), "primary") : ""}
+  ${button("reset", t("reset"))}${playing ? "" : button("order", t(normal ? "normal" : "eager"))}</div>
+  <div id="trace"></div>
+  <div class="row">${button("save", t("save"))}${button("codeExport", t("projectFile"))}</div>
+  ${
+    playing
+      ? Object.keys(s.inventory)
+          .map((k) => button("load:" + k, k))
+          .join("")
+      : ""
+  }`;
 }
+
 function trace() {
   const el = $("#trace");
   if (!el) return;
   const r = result;
   if (!r) {
-    el.innerHTML = "";
+    el.textContent = "";
     return;
   }
   if (debug && step < r.frames.length - 1) {
     el.classList.add("debugging");
   } else el.classList.remove("debugging");
-  el.innerHTML = `${debug && step < r.frames.length - 1 ? "<p>" + t("dbgTip") + "</p>" : ""}<pre class="output">${t("result")}　${html(r.output + (r.error || r.value))}　·　${r.steps} ${t("step")}</pre>
- ${r.error ? `<p>${t(r.error === "Step limit" ? "limit" : r.error === t("slow") ? "slow" : advice(r.error))}</p>` : ""}
- ${
-   r.frames.length
-     ? `<small>${t("trace")} ${r.steps > 300 ? t("truncated") : ""}</small>
- <div class="row">${button("prevStep", "◀")}<input id="slider" type="range" min="0" max="${r.frames.length - 1}" value="${step}" aria-label="${t("step")}">${button("nextStep", "▶")}</div><pre id="frame"></pre>`
-     : ""
- }`;
-  const slider = $<HTMLInputElement>("#slider");
+
+  let doctorHtml = "";
+  if (r.error || (failed && view === "task")) {
+    const diag = diagnoseFailure(
+      {
+        error: r.error,
+        actual: r.value,
+        expected: view === "task" ? checks[key]?.[2] : undefined,
+        source: code(),
+      },
+      s.lang,
+    );
+    doctorHtml = `<div class="doctor-box" role="status">
+      <b>🩺 ${html(diag.title)}</b>
+      <p>${html(diag.body)}</p>
+      <p><b>→</b> ${html(diag.suggestion)}</p>
+    </div>`;
+  }
+
+  mount(
+    el,
+    `${debug && step < r.frames.length - 1 ? "<p>" + t("dbgTip") + "</p>" : ""}
+  <pre class="output">${t("result")}　${html(r.output + (r.error || r.value))}　·　${r.steps} ${t("step")}</pre>
+  ${doctorHtml}
+  ${
+    r.frames.length
+      ? `<small>${t("trace")} ${r.steps > 300 ? t("truncated") : ""}</small>
+  <div class="row">${button("prevStep", "◀")}<input id="slider" type="range" min="0" max="${r.frames.length - 1}" value="${step}" aria-label="${t("step")}">${button("nextStep", "▶")}</div><pre id="frame"></pre>`
+      : ""
+  }`,
+  );
+
+  const slider = document.querySelector<HTMLInputElement>("#slider");
   if (slider) {
     const update = () => {
       step = Number(slider.value);
       const [expr, bindings] = r.frames[step].split("   |  ");
-      $("#frame").innerHTML =
-        `<small>${step + 1} / ${r.frames.length}</small>   ${html(expr)}${bindings ? '<span class="locals">' + t("watch") + " · " + html(bindings) + "</span>" : ""}`;
+      mount(
+        $("#frame"),
+        `<small>${step + 1} / ${r.frames.length}</small>   ${html(expr)}${bindings ? '<span class="locals">' + t("watch") + " · " + html(bindings) + "</span>" : ""}`,
+      );
       if (step === r.frames.length - 1) el.classList.remove("debugging");
     };
     slider.oninput = update;
     update();
   }
 }
+
+function updateLiveBracketPill(val: string) {
+  const pill = document.querySelector<HTMLElement>("#bracket-pill");
+  if (!pill) return;
+  const b = checkBrackets(val, s.lang);
+  pill.className = "bracket-pill " + (b.ok ? "ok" : b.extraClose > 0 ? "err" : "warn");
+  pill.textContent = (b.ok ? "✓ " : "⚠ ") + b.message;
+}
+
+function insertChipIntoEditor(snippet: string) {
+  const ta = document.querySelector<HTMLTextAreaElement>("#code");
+  if (!ta) return;
+  const val = ta.value;
+  let startPos = ta.selectionStart ?? val.length;
+  let endPos = ta.selectionEnd ?? val.length;
+  // If user didn't select anything and there is a "_" placeholder, replace the first "_" cleanly!
+  if (startPos === endPos) {
+    const blankPos = val.indexOf("_");
+    if (blankPos >= 0 && !snippet.includes("_")) {
+      startPos = blankPos;
+      endPos = blankPos + 1;
+    }
+  }
+  const nextVal = val.slice(0, startPos) + snippet + val.slice(endPos);
+  ta.value = nextVal;
+  s.drafts[draft()] = nextVal;
+  const firstBlank = snippet.indexOf("_");
+  const cursor = firstBlank >= 0 ? startPos + firstBlank : startPos + snippet.length;
+  ta.focus();
+  ta.setSelectionRange(cursor, firstBlank >= 0 ? cursor + 1 : cursor);
+  result = undefined;
+  updateLiveBracketPill(nextVal);
+  trace();
+  persist();
+}
+
 function render() {
-  const wasReading = $<HTMLDetailsElement>("#reading")?.open;
+  const wasReading = document.querySelector<HTMLDetailsElement>("#reading")?.open;
   top();
   $("#campus").hidden = view !== "map";
   $("#book").hidden = view === "map";
@@ -614,26 +922,32 @@ function render() {
     $("#book").textContent = "";
     campus();
   } else if (view === "tutorial") {
-    $("#book").innerHTML = tutorialView();
-    const editor = $<HTMLTextAreaElement>("#code");
-    if (editor)
-      editor.oninput = () => {
+    mount($("#book"), tutorialView());
+    const ta = document.querySelector<HTMLTextAreaElement>("#code");
+    if (ta)
+      ta.oninput = () => {
         lessonRun++;
         attemptResult = undefined;
         $("#feedback").textContent = "";
-        s.drafts[draft()] = editor.value;
+        s.drafts[draft()] = ta.value;
+        updateLiveBracketPill(ta.value);
         persist();
       };
   } else {
-    $("#book").innerHTML =
-      `<article>${guide()}${view === "lesson" ? lecture() : view === "task" ? task() : view === "battle" ? duel() : studio()}</article><article>${editor()}</article>`;
+    const leftHtml =
+      view === "lesson" ? lecture() : view === "task" ? task() : view === "battle" ? duel() : studio();
+    mount($("#book"), `<article>${guide()}${leftHtml}</article><article>${editor()}</article>`);
     if (wasReading && $("#reading")) $<HTMLDetailsElement>("#reading").open = true;
-    $<HTMLTextAreaElement>("#code").oninput = (e) => {
-      s.drafts[draft()] = (e.target as HTMLTextAreaElement).value;
-      result = undefined;
-      trace();
-      persist();
-    };
+    const ta = document.querySelector<HTMLTextAreaElement>("#code");
+    if (ta) {
+      ta.oninput = () => {
+        s.drafts[draft()] = ta.value;
+        result = undefined;
+        updateLiveBracketPill(ta.value);
+        trace();
+        persist();
+      };
+    }
     trace();
   }
   persist();
@@ -656,6 +970,7 @@ function execute(source: string, lazy: boolean) {
     worker.postMessage({ source, normal: lazy });
   });
 }
+
 function complete(verified: boolean) {
   add(s.done, key);
   if (verified) {
@@ -666,6 +981,7 @@ function complete(verified: boolean) {
   notice(t(verified ? "pass" : "saved"));
   audio(s.music, s.sfx ? 81 : 0);
 }
+
 let running = false;
 async function evaluate(action: string) {
   if (running) return;
@@ -675,7 +991,7 @@ async function evaluate(action: string) {
   const current = s,
     oldKey = draft(),
     original = code(),
-    arena = fight;
+    arenaState = fight;
   if (compare || casting || grading) normal = action === "normal";
   const source = compare
     ? orderExample
@@ -686,7 +1002,7 @@ async function evaluate(action: string) {
   $("#trace").textContent = t("loading");
   try {
     const r = await execute(source, normal && !grading && view !== "battle");
-    if (current !== s || draft() !== oldKey || code() !== original || arena !== fight) return;
+    if (current !== s || draft() !== oldKey || code() !== original || arenaState !== fight) return;
     result = r;
     step = 0;
     debug = action === "debug";
@@ -699,14 +1015,7 @@ async function evaluate(action: string) {
       hint = Math.max(1, hint);
       notice(t("fail"));
     }
-    if (
-      !r.error &&
-      view === "lesson" &&
-      !s.read.includes(topic()) &&
-      !sameSchemeSource(original, defaultSource())
-    )
-      notice(t("new"));
-    if (!r.error && view === "lesson" && sameSchemeSource(original, defaultSource())) {
+    if (!r.error && view === "lesson" && sameSchemeText(original, defaultSource())) {
       for (const id of topic()
         .split(".")
         .map((_, i, a) => a.slice(0, i + 1).join(".")))
@@ -730,6 +1039,7 @@ async function evaluate(action: string) {
     running = false;
   }
 }
+
 async function tutor() {
   try {
     const url = new URL(endpoint);
@@ -752,7 +1062,8 @@ async function tutor() {
           {
             role: "system",
             content:
-              "Offer one SICP hint without the answer. Use " + (s.lang ? "English" : "Simplified Chinese"),
+              "Offer one kid-friendly (age 10) SICP hint without the full answer. Use " +
+              (s.lang ? "English" : "Simplified Chinese"),
           },
           { role: "user", content: caption(key) + "\n" + code() },
         ],
@@ -764,26 +1075,31 @@ async function tutor() {
     notice(t("offline"));
   }
 }
+
 function kit() {
-  const bundle: Record<string, Uint8Array> = {};
-  for (const [name, data] of Object.entries(kitFiles)) bundle[name] = strToU8(data);
-  bundle["exercise.txt"] = strToU8(
-    caption(key) + "\n" + owner(key).exercises[key] + "\n" + exercises[key][s.lang + 2],
-  );
-  bundle["draft.txt"] = strToU8(code());
+  const bundle: Record<string, string> = {
+    ...kitFiles,
+    "exercise.txt": caption(key) + "\n" + owner(key).exercises[key] + "\n" + exercises[key][s.lang + 2],
+    "draft.txt": code(),
+  };
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([new Uint8Array(zipSync(bundle))], { type: "application/zip" }));
+  link.href = URL.createObjectURL(new Blob([buildZip(bundle)], { type: "application/zip" }));
   link.download = "sicp-" + key + ".zip";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
+
 function next() {
   const nextKey = path.find((k) => !s.mastered.includes(k) && !s.cleared.includes(Number(k[0])));
   if (nextKey) exercise(nextKey);
   else change("map");
 }
+
 function act(input: string) {
-  const [a, arg = ""] = input.split(":");
+  const parts = input.split(":");
+  const a = parts[0],
+    arg = parts[1] ?? "",
+    arg2 = parts[2] ?? "";
   if (a === "music") s.music = !s.music;
   if (a === "sound") s.sfx = !s.sfx;
   audio(s.music, s.sfx ? 66 : 0);
@@ -811,6 +1127,59 @@ function act(input: string) {
       hint = 0;
       window.scrollTo(0, 0);
       break;
+    case "card":
+      cardIndex = Number(arg);
+      break;
+    case "warmup": {
+      const g = resolveGuide(kidsData, topic(), key);
+      const wi = Number(arg),
+        oi = Number(arg2);
+      const w = g.warmups[wi];
+      if (!w) break;
+      const opt = w.options[oi];
+      warmupPicks[g.id + ":" + wi] = opt;
+      if (opt === w.answer) {
+        add(s.warmups, g.id + ":" + wi);
+        audio(s.music, s.sfx ? 81 : 0);
+      } else {
+        audio(s.music, s.sfx ? 48 : 0);
+      }
+      break;
+    }
+    case "practiceNow": {
+      // Gentle non-blocking transition into the exercise while recording that the student visited the lesson.
+      const secId = owner(arg).id;
+      for (const id of secId.split(".").map((_, i, arr) => arr.slice(0, i + 1).join("."))) add(s.read, id);
+      s.topic = secId;
+      year = Number(secId[0]);
+      key = arg;
+      return change("task");
+    }
+    case "cheatsheet":
+      return cheatSheet();
+    case "fillSkeleton": {
+      const h = resolveHint(kidsData, key, owner(key).id, lessons, exercises, labels);
+      s.drafts[draft()] = h.skeleton;
+      result = undefined;
+      notice(t("skeletonLoaded"));
+      break;
+    }
+    case "fillTutSkeleton": {
+      const lessonItem = tutorials[currentIndex()];
+      if (lessonItem.skeleton) {
+        s.drafts[draft()] = lessonItem.skeleton;
+        attemptResult = undefined;
+        notice(t("skeletonLoaded"));
+      }
+      break;
+    }
+    case "parentMode":
+      s.parentMode = !s.parentMode;
+      persist();
+      return settings();
+    case "toggleVault":
+      libraryVault = !libraryVault;
+      return library(Number(arg) || 0);
     case "map":
     case "lab":
       return change(a);
@@ -818,7 +1187,6 @@ function act(input: string) {
       s.tips = !s.tips;
       break;
     case "guard":
-      if (s.drafts.battle && !confirm(t("replaceCode"))) return;
       s.drafts.battle = "(if (= (remainder round 3) 0)\n    -12\n    12)";
       result = undefined;
       break;
@@ -861,7 +1229,7 @@ function act(input: string) {
     case "depth":
       s.depth = Number(arg);
       render();
-      $<HTMLDetailsElement>("#reading").open = s.depth === 2;
+      if ($("#reading")) $<HTMLDetailsElement>("#reading").open = s.depth === 2;
       return;
     case "exercise":
       return exercise(arg);
@@ -878,18 +1246,27 @@ function act(input: string) {
       break;
     case "idea":
       approach = arg;
-      if (arg !== key) hint = 1;
+      if (arg !== key) hint = Math.max(1, hint);
       audio(s.music, s.sfx ? (arg === key ? 81 : 48) : 0);
       break;
     case "answer":
       answer = !answer;
       break;
-    case "hint":
-      hint = hint === 2 ? 0 : hint + 1;
+    case "hint": {
+      const maxHint = view === "tutorial" ? 3 : 4;
+      hint = hint >= maxHint ? 0 : hint + 1;
+      break;
+    }
+    case "hintReset":
+      hint = 0;
       break;
     case "mark":
       if (!code().trim()) return notice(t("notReady"));
-      if (!answer) return notice(t("compare"));
+      if (hint < 4 && !answer) {
+        hint = 4;
+        notice(t("compare"));
+        break;
+      }
       return complete(false);
     case "tutor":
       return void tutor();
@@ -959,14 +1336,17 @@ function act(input: string) {
   }
   render();
 }
+
 let templates: Record<string, string>;
 let kitFiles: Record<string, string>, solutions: Record<string, string>;
+
 async function init() {
-  [book, lessons, exercises, labels, kitFiles, solutions, translation, tutorials] = await Promise.all(
-    ["book", "lessons", "exercises", "labels", "kit", "solutions", "zh", "tutorial"].map(async (name) =>
-      (await fetch(name + ".json")).json(),
-    ),
-  );
+  [book, lessons, exercises, labels, kitFiles, solutions, translation, tutorials, kidsData] =
+    await Promise.all(
+      ["book", "lessons", "exercises", "labels", "kit", "solutions", "zh", "tutorial", "kids"].map(
+        async (name) => (await fetch(name + ".json")).json(),
+      ),
+    );
   templates = projects(book);
   try {
     const data = await load();
@@ -986,6 +1366,12 @@ async function init() {
     }
   });
   document.addEventListener("click", (e) => {
+    const chipBtn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-chip]");
+    if (chipBtn) {
+      const idx = Number(chipBtn.dataset.chip);
+      if (activeChips[idx] !== undefined) insertChipIntoEditor(activeChips[idx]);
+      return;
+    }
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
     if (b) act(b.dataset.act!);
   });
@@ -996,6 +1382,7 @@ async function init() {
   if ("serviceWorker" in navigator)
     void navigator.serviceWorker.register("./sw.js").catch(() => notice(t("offlineFail")));
 }
+
 void init().catch((e) => {
   $("main").textContent = String(e);
 });

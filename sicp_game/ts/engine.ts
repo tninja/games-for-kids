@@ -3,16 +3,79 @@ export type Book = { id: string; title: string; reading: string; exercises: Reco
 export type Notes = Record<string, [string, string, string, string]>;
 export type Lang = 0 | 1;
 export type Labels = Record<string, [string, string]>;
+// Age-10 friendly main quest path across all 5 years.
+// Tougher math/CS book exercises stay available under Advanced Challenges without blocking progress.
 export const quests = [
-  ["1.5", "1.16", "1.42"],
-  ["2.7", "2.18", "2.67", "2.75", "2.77"],
-  ["3.1", "3.9", "3.12", "3.38", "3.53"],
-  ["4.6", "4.27", "4.38", "4.65"],
-  ["5.2", "5.14", "5.20", "5.26", "5.41"],
+  ["1.1", "1.3", "1.5", "1.17", "1.42"],
+  ["2.7", "2.17", "2.21", "2.25", "2.67"],
+  ["3.1", "3.2", "3.12", "3.38", "3.53"],
+  ["4.27", "4.38", "4.42", "4.65"],
+  ["5.2", "5.8", "5.20", "5.41"],
+];
+export const questUnits: Record<string, number> = {
+  "1.1": 1,
+  "1.3": 1,
+  "1.5": 1,
+  "1.17": 2,
+  "1.42": 3,
+  "2.7": 1,
+  "2.17": 2,
+  "2.21": 2,
+  "2.25": 2,
+  "2.67": 3,
+  "3.1": 1,
+  "3.2": 1,
+  "3.12": 3,
+  "3.38": 4,
+  "3.53": 5,
+  "4.27": 2,
+  "4.38": 3,
+  "4.42": 3,
+  "4.65": 4,
+  "5.2": 1,
+  "5.8": 2,
+  "5.20": 3,
+  "5.41": 5,
+};
+export const advancedChallenges = [
+  "1.10",
+  "1.15",
+  "1.16",
+  "1.18",
+  "1.20",
+  "1.37",
+  "1.40",
+  "1.43",
+  "2.4",
+  "2.27",
+  "2.28",
+  "2.34",
+  "2.36",
+  "2.37",
+  "2.75",
+  "2.77",
+  "3.9",
+  "3.17",
+  "3.18",
+  "3.20",
+  "3.39",
+  "3.54",
+  "3.58",
+  "3.71",
+  "4.6",
+  "4.25",
+  "4.29",
+  "4.40",
+  "4.43",
+  "5.14",
+  "5.26",
+  "5.27",
+  "5.35",
 ];
 export const path = quests.flat();
 export function category(id: string) {
   if (path.includes(id)) return "main";
+  if (advancedChallenges.includes(id)) return "advanced";
   return [
     "2.42",
     "2.52",
@@ -182,9 +245,11 @@ export interface Save {
   lang: Lang;
   reader: Lang | 2;
   free: boolean;
+  parentMode: boolean;
   music: boolean;
   sfx: boolean;
   read: string[];
+  warmups: string[];
   done: string[];
   mastered: string[];
   cleared: number[];
@@ -202,9 +267,11 @@ export function fresh(): Save {
     lang: 1,
     reader: 1,
     free: false,
+    parentMode: false,
     music: true,
     sfx: true,
     read: [],
+    warmups: [],
     done: [],
     mastered: [],
     cleared: [],
@@ -225,6 +292,11 @@ export function restore(raw: unknown, book: Book): Save {
     if (!Array.isArray(input)) throw Error("Invalid list");
     return [...new Set(input.filter((x) => allowed.includes(x)))];
   }
+  function warmups(input: unknown): string[] {
+    if (input === undefined) return [];
+    if (!Array.isArray(input)) throw Error("Invalid list");
+    return [...new Set(input.filter((x): x is string => typeof x === "string" && /^[\w.:-]{1,40}$/.test(x)))];
+  }
   function programs(data: unknown) {
     if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("Invalid projects");
     return Object.fromEntries(
@@ -244,8 +316,10 @@ export function restore(raw: unknown, book: Book): Save {
     reader: s.reader === 2 || s.reader === 0 ? s.reader : 1,
     topic: ids.includes(s.topic) ? s.topic : "1",
     free: s.free === true,
+    parentMode: s.parentMode === true,
     depth: [0, 1, 2].includes(s.depth) ? s.depth : 0,
     read: valid(s.read ?? [], ids),
+    warmups: warmups(s.warmups),
     mastered: valid(
       s.mastered ?? [],
       done.filter((k) => checks[k]),
@@ -273,7 +347,8 @@ export function open(s: Save, section: string) {
   return (
     s.free ||
     s.cleared.includes(y) ||
-    (yearOpen(s, y) && quests[y - 1].slice(0, unit - 1).every((k) => s.mastered.includes(k)))
+    (yearOpen(s, y) &&
+      quests[y - 1].filter((k) => (questUnits[k] ?? 1) < unit).every((k) => s.mastered.includes(k)))
   );
 }
 export type Battle = { hp: number; foe: number; round: number };
