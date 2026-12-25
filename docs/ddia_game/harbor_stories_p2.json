@@ -1,0 +1,2660 @@
+{
+  "7": {
+    "chapter": 7,
+    "chapterTag": [
+      "Chapter 7 · Sharding",
+      "第 7 章 · 数据分片"
+    ],
+    "ctaLabel": [
+      "Trace the hotspot spike",
+      "跟踪热点分片"
+    ],
+    "title": [
+      "Why is Shard 4 melting while Shards 1–3 sit idle?",
+      "为什么 4 号分片热到发烫，1–3 号却在闲逛？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "Hot Spots, Rebalancing & Secondary Indexes",
+      "热点、再平衡与二级索引"
+    ],
+    "glossaryBody": [
+      "Sharding splits a dataset across nodes so no single disk or CPU is the bottleneck. Good keys prevent hot spots, fixed logical shards avoid moving 80% of data on resize, and secondary indexes trade write speed (local) against read speed (global).",
+      "分片把海量数据分散到多台节点，消除单机瓶颈。好的分片键能避免热点，固定逻辑分片避免扩容时搬走 80% 数据，二级索引则在本地写入快与全局读取快之间做权衡。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "range",
+        "stepMeta": [
+          "Step 1 · Orders sharded by timestamp",
+          "第 1 步 · 按时间戳切分范围分片"
+        ],
+        "text": [
+          "One database can no longer hold all harbor orders, so Range Dock splits them across 4 shards by month: Q1 on Shard 1, Q2 on Shard 2, Q3 on Shard 3, and Q4 (today!) on Shard 4. Let's open today's live trading session!",
+          "单台机器装不下全港订单了，于是范围码头按月份把数据切给 4 个分片：一季度在 1 号、二季度在 2 号、三季度在 3 号、四季度（今天！）在 4 号。打开今天的实时交易吧！"
+        ],
+        "pinStates": {
+          "range": [
+            [
+              "4 time-range shards",
+              "4 个时间范围分片"
+            ],
+            "ok"
+          ],
+          "rebal": [
+            [
+              "4 nodes",
+              "4 台节点"
+            ],
+            "idle"
+          ],
+          "route": [
+            [
+              "Routing table OK",
+              "路由表正常"
+            ],
+            "ok"
+          ],
+          "idx": [
+            [
+              "Primary key only",
+              "仅主键"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "route",
+            "to": "range",
+            "tone": "ok",
+            "label": [
+              "4 shards",
+              "4 分片"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Send today's 10,000 live orders into Range Dock",
+          "把今天的 10,000 笔实时订单送进范围码头"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "range",
+        "stepMeta": [
+          "Step 2 · Instant midnight hot spot!",
+          "第 2 步 · 瞬间引爆热点分片！"
+        ],
+        "text": [
+          "Every new order carries TODAY's timestamp, so 100% of live writes hammer Shard 4 (96% CPU!) while Shards 1, 2, and 3 sit almost idle at 4%! Four servers are acting like one overloaded server.",
+          "每笔新订单都带着「今天」的时间戳，结果 100% 的写入全砸在 4 号分片上（CPU 96%！），而 1、2、3 号分片闲在 4%！花四台机器的钱，只跑出了一台机器的吞吐。"
+        ],
+        "pinStates": {
+          "range": [
+            [
+              "Shard 4: 96% HOT!",
+              "4 号分片 96% 过热！"
+            ],
+            "bad"
+          ],
+          "rebal": [
+            [
+              "Add Node 5?",
+              "要不要加 5 号机？"
+            ],
+            "warn"
+          ],
+          "route": [
+            [
+              "All traffic -> #4",
+              "全量流向 4 号"
+            ],
+            "bad"
+          ],
+          "idx": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "route",
+            "to": "range",
+            "tone": "bad",
+            "label": [
+              "100% -> #4",
+              "全砸 4 号！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Test switching to hash(key) % N and adding Node 5",
+          "试试改成 hash(key) % N 并扩容第 5 台节点"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "rebal",
+        "stepMeta": [
+          "Step 3 · Pause and predict",
+          "第 3 步 · 先猜再看"
+        ],
+        "text": [
+          "Hashing keys spreads writes evenly—great! Now suppose we assign shards with `hash(key) % N` and add a 5th node (`N` changes from 4 to 5). Roughly what share of ALL keys suddenly change owners and must be copied across the network?",
+          "用哈希键确实能把写入摊匀！可如果我们用 `hash(key) % N` 分配分片，现在要从 4 台扩容到 5 台（`N`: 4→5），大约有多少比例的数据会突然换主人、被迫跨网大搬家？"
+        ],
+        "pinStates": {
+          "range": [
+            [
+              "Hash spread",
+              "哈希均摊"
+            ],
+            "ok"
+          ],
+          "rebal": [
+            [
+              "hash % 4 -> hash % 5",
+              "取模 4 变取模 5"
+            ],
+            "warn"
+          ],
+          "route": [
+            [
+              "Updating map",
+              "更新路由"
+            ],
+            "warn"
+          ],
+          "idx": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "range",
+            "to": "rebal",
+            "tone": "warn",
+            "label": [
+              "mod 4→5",
+              "取模扩容"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "move_20",
+            "label": [
+              "Only ~20% (one-fifth of the keys)",
+              "只搬大约 20%（五分之一）"
+            ],
+            "correct": false,
+            "feedback": [
+              "Because `x % 4` and `x % 5` disagree on almost every integer, ~80% of keys move all at once—triggering a massive rebalancing storm!",
+              "因为同一个数对 4 取模和对 5 取模的结果几乎全变了！约 80% 的数据会被迫同时跨网搬家，瞬间引爆「再平衡风暴」！"
+            ]
+          },
+          {
+            "id": "move_80",
+            "label": [
+              "About 80% of keys—causing a rebalancing storm!",
+              "高达约 80%——引爆网络大搬家风暴！"
+            ],
+            "correct": true,
+            "feedback": [
+              "Spot on! That is why DDIA warns never to use `hash % N`. Instead, create many fixed logical shards (say 1,000) and move only ~20% of whole shards to the new node!",
+              "太准了！所以 DDIA 明确提醒别用 `hash % N`，而是预先划定较多固定逻辑分片（比如 1000 个），扩容时只把其中约 20% 整片迁给新节点！"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "rebal",
+        "stepMeta": [
+          "Step 4 · Rebalancing storm & stale routing",
+          "第 4 步 · 再平衡风暴与路由失步"
+        ],
+        "text": [
+          "Sure enough, `hash % N` saturates the harbor cables copying 80% of keys! Worse, ships sending requests directly to old nodes get \"wrong shard\" errors unless Signal Desk coordinates the shard-to-node map.",
+          "果然，`hash % N` 把全港网线都挤爆了！更麻烦的是，如果不靠路由台统一维护「分片→节点」映射，商船把请求发给旧节点就会频频扑空。"
+        ],
+        "pinStates": {
+          "range": [
+            [
+              "Skew fixed, net busy",
+              "热点消了，网线堵了"
+            ],
+            "warn"
+          ],
+          "rebal": [
+            [
+              "80% data moving!",
+              "80% 数据大搬家！"
+            ],
+            "bad"
+          ],
+          "route": [
+            [
+              "Stale shard map!",
+              "路由映射过期！"
+            ],
+            "bad"
+          ],
+          "idx": [
+            [
+              "Waiting",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "range",
+            "to": "rebal",
+            "tone": "bad",
+            "label": [
+              "80% move!",
+              "搬家 80%！"
+            ]
+          },
+          {
+            "from": "rebal",
+            "to": "route",
+            "tone": "bad",
+            "label": [
+              "Stale map",
+              "路由过期"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Fix sharding, rebalancing, and routing together",
+          "把分片键、再平衡与路由一次理顺"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "route",
+        "stepMeta": [
+          "Step 5 · Diagnose & design",
+          "第 5 步 · 诊断与拍板"
+        ],
+        "text": [
+          "Which setup stops today's timestamp hot spot, moves only ~20% of data when adding a 5th node, AND routes every request to the right shard?",
+          "下面哪种方案既能消除今天的时间戳热点、加第 5 台节点只搬约 20% 数据，又能把每笔请求准确送达目标分片？"
+        ],
+        "pinStates": {
+          "range": [
+            [
+              "Pick key design",
+              "选择分片键"
+            ],
+            "warn"
+          ],
+          "rebal": [
+            [
+              "Pick rebalance mode",
+              "选择再平衡方式"
+            ],
+            "warn"
+          ],
+          "route": [
+            [
+              "Coordinate map",
+              "协调路由表"
+            ],
+            "warn"
+          ],
+          "idx": [
+            [
+              "Next: cargo search",
+              "下一步：二级索引"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "route",
+            "to": "rebal",
+            "tone": "warn",
+            "label": [
+              "Fix?",
+              "怎么治？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "keep_time",
+            "label": [
+              "Keep pure timestamp range shards—just buy a bigger Shard 4",
+              "继续纯按时间戳分片，把 4 号机买大一点就行"
+            ],
+            "correct": false,
+            "feedback": [
+              "Vertical scaling hits a ceiling fast and wastes Shards 1–3; a hot key needs a compound key or hash prefix to spread writes.",
+              "纵向堆硬件很快见顶，还白白闲置 1–3 号机；要彻底打散热点，必须靠复合键（如商户+时间）或加盐/哈希。"
+            ]
+          },
+          {
+            "id": "mod_n_guess",
+            "label": [
+              "Use hash(key) % N and let clients guess nodes",
+              "继续用 hash(key) % N，让客户端自己猜节点"
+            ],
+            "correct": false,
+            "feedback": [
+              "`hash % N` still moves ~80% of keys on every node change, and guessing causes cascading retries.",
+              "`hash % N` 每次增减节点都还是搬走约 80% 数据，客户端盲猜只会带来一连串重定向失败。"
+            ]
+          },
+          {
+            "id": "compound_fixed_zk",
+            "label": [
+              "Use compound/salted keys (or hash) + fixed logical shards + ZooKeeper-backed routing",
+              "用复合/加盐键（或哈希）打散热点 + 固定逻辑分片 + 协调服务维护路由表"
+            ],
+            "correct": true,
+            "feedback": [
+              "Balanced and smooth! Writes fan across all nodes evenly, adding Node 5 shifts only ~1/5 of logical shards, and Signal Desk keeps every router current.",
+              "丝滑均衡！写入均匀落到每台节点，扩容 5 号机只迁移约 1/5 逻辑分片，路由台实时同步最新归属。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "idx",
+        "stepMeta": [
+          "Step 6 · Now search by cargo type, not order ID!",
+          "第 6 步 · 按货物类型查询（二级索引）"
+        ],
+        "text": [
+          "Primary-key writes and reads now glide across all 5 shards at 24% CPU each! Next, a merchant asks Index Pier: \"Show me every order carrying `silk`\"—a secondary attribute that lives on ALL 5 shards.",
+          "按主键读写现在在 5 台节点上均衡跑到 24% CPU！紧接着一位商人来到索引码头问：「帮我查出所有运 `silk`（丝绸）的订单」——而 `silk` 散落在全部 5 个分片里。"
+        ],
+        "pinStates": {
+          "range": [
+            [
+              "Balanced · 24%",
+              "负载均衡 · 24%"
+            ],
+            "ok"
+          ],
+          "rebal": [
+            [
+              "Fixed shards · OK",
+              "固定分片 · 正常"
+            ],
+            "ok"
+          ],
+          "route": [
+            [
+              "Synced map · OK",
+              "路由同步 · 正常"
+            ],
+            "ok"
+          ],
+          "idx": [
+            [
+              "WHERE cargo='silk'",
+              "查 cargo='silk'"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "route",
+            "to": "range",
+            "tone": "ok",
+            "label": [
+              "24% even",
+              "均衡"
+            ]
+          },
+          {
+            "from": "range",
+            "to": "rebal",
+            "tone": "ok",
+            "label": [
+              "20% move",
+              "轻量迁移"
+            ]
+          },
+          {
+            "from": "route",
+            "to": "idx",
+            "tone": "warn",
+            "label": [
+              "2nd idx",
+              "二级索引"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Compare local vs global secondary indexes",
+          "对比本地二级索引与全局二级索引"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "idx",
+        "stepMeta": [
+          "In real apps · Scatter-gather trade-off",
+          "真实应用 · 扇出汇聚的代价"
+        ],
+        "text": [
+          "With a **local (document-partitioned)** secondary index, writing an order updates only the single shard that owns it. What is the main cost when you query `WHERE cargo = 'silk'`?",
+          "采用**本地（按文档分区）**二级索引时，写一笔订单只需改自己所在的那 1 个分片。那查询 `WHERE cargo = 'silk'` 时要付出什么代价？"
+        ],
+        "pinStates": {
+          "range": [
+            [
+              "5 shards",
+              "5 个分片"
+            ],
+            "ok"
+          ],
+          "rebal": [
+            [
+              "Balanced",
+              "已均衡"
+            ],
+            "ok"
+          ],
+          "route": [
+            [
+              "Scatter/Gather?",
+              "广播汇总？"
+            ],
+            "warn"
+          ],
+          "idx": [
+            [
+              "Local vs Global",
+              "本地 vs 全局"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "route",
+            "to": "idx",
+            "tone": "warn",
+            "label": [
+              "5× query?",
+              "查全部分片？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "local_one_shard",
+            "label": [
+              "Reads also touch only 1 shard",
+              "读取也只需要查 1 个分片"
+            ],
+            "correct": false,
+            "feedback": [
+              "That's a GLOBAL (term-partitioned) index—where all `'silk'` entries live on one index shard. A LOCAL index keeps each shard's own `'silk'` list, so reads must query ALL shards!",
+              "只查 1 个分片那是「全局（按词条分区）索引」的特点；在「本地索引」里，每个分片只管自己那份 `'silk'` 清单，读的时候必须向全部分片广播汇总（scatter/gather）！"
+            ]
+          },
+          {
+            "id": "local_scatter",
+            "label": [
+              "Reads must scatter-gather across every shard, exposing you to tail-latency amplification",
+              "读取必须向所有分片广播汇总（scatter/gather），容易被最慢分片的尾延迟拖累"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exact trade-off! Local indexes keep writes cheap and fast; global indexes keep reads fast (usually updated asynchronously to avoid slow cross-shard write transactions).",
+              "权衡非常精准！本地索引写入便宜、读取要广播汇聚；全局索引读取快，但写入要跨分片维护（通常改为异步更新）。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "range",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You've navigated every reef in Chapter 7: key-range hot spots, salting, fixed-shard rebalancing, routing metadata, and local vs global indexes. Choose a mission in the Shard Archipelago workbench!",
+          "第 7 章的全部礁石都已探明：键范围热点、加盐打散、固定分片再平衡、路由协调与本地/全局二级索引。挑一个任务进入分片群岛工作台实战！"
+        ],
+        "pinStates": {
+          "range": [
+            [
+              "No Hotspots",
+              "热点消除"
+            ],
+            "ok"
+          ],
+          "rebal": [
+            [
+              "Smooth Resize",
+              "平滑扩容"
+            ],
+            "ok"
+          ],
+          "route": [
+            [
+              "Synced Map",
+              "路由准确"
+            ],
+            "ok"
+          ],
+          "idx": [
+            [
+              "Index Tuned",
+              "索引权衡"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "route",
+            "to": "range",
+            "tone": "ok",
+            "label": [
+              "Keys",
+              "分片键"
+            ]
+          },
+          {
+            "from": "range",
+            "to": "rebal",
+            "tone": "ok",
+            "label": [
+              "Fixed",
+              "固定片"
+            ]
+          },
+          {
+            "from": "route",
+            "to": "idx",
+            "tone": "ok",
+            "label": [
+              "Index",
+              "索引"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "range_tenant",
+            "label": [
+              "Keys & Hotspots",
+              "键范围与热点加盐"
+            ]
+          },
+          {
+            "tab": "hash_rebalance",
+            "label": [
+              "Hash & Rebalance",
+              "固定分片再平衡"
+            ]
+          },
+          {
+            "tab": "secondary_idx",
+            "label": [
+              "Local vs Global Index",
+              "本地与全局二级索引"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "8": {
+    "chapter": 8,
+    "chapterTag": [
+      "Chapter 8 · Transactions",
+      "第 8 章 · 事务与隔离级别"
+    ],
+    "ctaLabel": [
+      "Trace the double booking",
+      "跟踪并发抢单"
+    ],
+    "title": [
+      "How did BOTH harbor pilots leave duty at once?",
+      "为什么两名值班引航员同时离岗了？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "MVCC Snapshot Isolation & Write Skew",
+      "MVCC 快照隔离与写偏斜"
+    ],
+    "glossaryBody": [
+      "Snapshot Isolation (MVCC) gives each transaction a consistent point-in-time snapshot and blocks dirty/lost updates on the SAME row—but two transactions reading a shared premise and updating DIFFERENT rows can still cause Write Skew unless you use Serializable isolation (2PL/SSI) or explicit locks.",
+      "快照隔离（MVCC）让每个事务看到一致的时间点快照，也能拦住对「同一行」的并发冲突；但如果两个事务读到同一前提后各自改「不同行」，仍会发生写偏斜（Write Skew），必须靠可串行化（2PL/SSI）或显式加锁防范。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "skew",
+        "stepMeta": [
+          "23:00 · Safety rule: ≥ 1 pilot on call",
+          "23:00 · 安全铁律：至少 1 人在岗"
+        ],
+        "text": [
+          "Harbor law requires at least ONE pilot on duty at all times. Right now both Alice and Bob are on call (`count = 2`). Both catch sea-fever at the exact same moment and open concurrent transactions under Snapshot Isolation (MVCC)!",
+          "港务铁律规定：任何时刻至少要有 1 名引航员值班。此刻爱丽丝和鲍勃都在岗（`count = 2`）。两人恰好在同一毫秒发烧请假，在快照隔离（MVCC）下并发开启了事务！"
+        ],
+        "pinStates": {
+          "acid": [
+            [
+              "MVCC Snapshot",
+              "MVCC 快照隔离"
+            ],
+            "ok"
+          ],
+          "lost": [
+            [
+              "Same-row guard OK",
+              "同行冲突已防护"
+            ],
+            "ok"
+          ],
+          "skew": [
+            [
+              "Alice: ON · Bob: ON",
+              "爱丽丝在岗 · 鲍勃在岗"
+            ],
+            "ok"
+          ],
+          "ssi": [
+            [
+              "Standby",
+              "待命"
+            ],
+            "idle"
+          ],
+          "dist": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "acid",
+            "to": "skew",
+            "tone": "ok",
+            "label": [
+              "on_call=2",
+              "在岗 2 人"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Let Alice and Bob both check `count >= 2` and update their own row",
+          "让两人同时检查 `count >= 2` 并修改各自那一行"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "skew",
+        "stepMeta": [
+          "23:00.01 · Both snapshots read `count = 2`",
+          "23:00.01 · 两份快照都读到 `count = 2`"
+        ],
+        "text": [
+          "Alice's snapshot sees `count = 2`, so she runs `UPDATE pilots SET on_call = false WHERE name = 'Alice'`. At the same millisecond, Bob's snapshot ALSO sees `count = 2`, so he updates `WHERE name = 'Bob'`!",
+          "爱丽丝的快照看到 `count = 2`，于是执行 `UPDATE ... WHERE name = 'Alice'`；同一毫秒，鲍勃的快照也看到 `count = 2`，于是执行 `UPDATE ... WHERE name = 'Bob'`！"
+        ],
+        "pinStates": {
+          "acid": [
+            [
+              "2 snapshots = 2",
+              "两份快照均见 2"
+            ],
+            "warn"
+          ],
+          "lost": [
+            [
+              "Different rows!",
+              "改的是不同行！"
+            ],
+            "warn"
+          ],
+          "skew": [
+            [
+              "Alice→OFF · Bob→OFF",
+              "两人同时改自己行"
+            ],
+            "warn"
+          ],
+          "ssi": [
+            [
+              "Not active yet",
+              "尚未启用 SSI"
+            ],
+            "idle"
+          ],
+          "dist": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "acid",
+            "to": "skew",
+            "tone": "warn",
+            "label": [
+              "2 txns",
+              "并发两事务"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Try to commit both transactions under Snapshot Isolation",
+          "在快照隔离下同时提交两个事务"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "skew",
+        "stepMeta": [
+          "23:00.02 · Pause and predict",
+          "23:00.02 · 先猜再看"
+        ],
+        "text": [
+          "Snapshot Isolation catches two transactions writing the **same** row. Since Alice only wrote `row('Alice')` and Bob only wrote `row('Bob')`, will Snapshot Isolation abort Bob's commit?",
+          "快照隔离能拦住两个事务修改**同一行**。可爱丽丝只改了 `Alice` 那行、鲍勃只改了 `Bob` 那行，快照隔离会拦下鲍勃的提交吗？"
+        ],
+        "pinStates": {
+          "acid": [
+            [
+              "Checks same-row only",
+              "只查同行写冲突"
+            ],
+            "warn"
+          ],
+          "lost": [
+            [
+              "Disjoint rows",
+              "互不相交的两行"
+            ],
+            "warn"
+          ],
+          "skew": [
+            [
+              "Commit race!",
+              "提交竞态！"
+            ],
+            "warn"
+          ],
+          "ssi": [
+            [
+              "Off",
+              "未启用"
+            ],
+            "idle"
+          ],
+          "dist": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "acid",
+            "to": "skew",
+            "tone": "warn",
+            "label": [
+              "Commit?",
+              "能拦住吗？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "si_blocks",
+            "label": [
+              "Yes—Snapshot Isolation prevents all concurrency anomalies",
+              "会——快照隔离能防住所有并发异常"
+            ],
+            "correct": false,
+            "feedback": [
+              "Snapshot Isolation only detects write-write conflicts on the SAME row. Because Alice and Bob edited two DIFFERENT rows, BOTH transactions commit—leaving ZERO pilots on duty!",
+              "快照隔离只检测对「同一行」的写写冲突。两人改的是不同行，所以两个事务全都成功提交——结果整个港口 0 人值班！"
+            ]
+          },
+          {
+            "id": "si_allows_skew",
+            "label": [
+              "No! Both commit because they updated different rows—leaving 0 pilots on duty!",
+              "不会！因为两人改的是不同行，全都会提交成功——结果 0 人值班！"
+            ],
+            "correct": true,
+            "feedback": [
+              "Nailed it! That is classic **Write Skew** (DDIA Chapter 8's on-call doctors bug): two transactions read a shared premise and mutate disjoint rows.",
+              "太准了！这就是 DDIA 第 8 章最经典的**写偏斜（Write Skew）**（值班医生 Bug）：两个事务读到同一前提，却各自修改互不重叠的行。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "ssi",
+        "stepMeta": [
+          "23:00.05 · Harbor unguarded! (0 pilots on duty)",
+          "23:00.05 · 港口无人值班！（写偏斜爆发）"
+        ],
+        "text": [
+          "The lighthouse goes dark—`on_call = 0`! Neither transaction failed on its own, yet together they violated the safety invariant. Even worse, checking \"no existing booking for room 1234\" has no row to lock yet—a **phantom**!",
+          "灯塔熄灯了——`on_call = 0`！单个事务看都合法，合在一起却破坏了安全不变量。更隐蔽的是，如果要检查「1234 号泊位还没被订」，连可供加锁的现成行都不存在——这就是**幻读（Phantom）**！"
+        ],
+        "pinStates": {
+          "acid": [
+            [
+              "SI missed skew",
+              "快照隔离漏过写偏斜"
+            ],
+            "bad"
+          ],
+          "lost": [
+            [
+              "OK for 1 row",
+              "仅保单行"
+            ],
+            "ok"
+          ],
+          "skew": [
+            [
+              "0 PILOTS! Write Skew",
+              "0 人值班！写偏斜"
+            ],
+            "bad"
+          ],
+          "ssi": [
+            [
+              "SSI / 2PL needed",
+              "需要 SSI / 2PL"
+            ],
+            "warn"
+          ],
+          "dist": [
+            [
+              "Standby",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "acid",
+            "to": "skew",
+            "tone": "bad",
+            "label": [
+              "0 on call!",
+              "无人值班！"
+            ]
+          },
+          {
+            "from": "skew",
+            "to": "ssi",
+            "tone": "warn",
+            "label": [
+              "Upgrade?",
+              "升级隔离？"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Pick the isolation mechanism that stops Write Skew",
+          "选出真正能根治写偏斜的隔离方案"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "ssi",
+        "stepMeta": [
+          "23:01 · Diagnose & design",
+          "23:01 · 诊断与拍板"
+        ],
+        "text": [
+          "How should Transaction Cove stop Write Skew while keeping read-only harbor queries fast and unblocked?",
+          "事务湾该怎样彻底拦住写偏斜，同时又不让只读查账的商船被死死堵住？"
+        ],
+        "pinStates": {
+          "acid": [
+            [
+              "MVCC base",
+              "MVCC 基础"
+            ],
+            "ok"
+          ],
+          "lost": [
+            [
+              "Row locks",
+              "行锁"
+            ],
+            "ok"
+          ],
+          "skew": [
+            [
+              "Needs invariant guard",
+              "需守护不变量"
+            ],
+            "bad"
+          ],
+          "ssi": [
+            [
+              "2PL vs SSI",
+              "2PL 还是 SSI？"
+            ],
+            "warn"
+          ],
+          "dist": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "skew",
+            "to": "ssi",
+            "tone": "warn",
+            "label": [
+              "Fix?",
+              "方案？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "drop_rc",
+            "label": [
+              "Switch down to Read Committed for higher speed",
+              "降级成读已提交（Read Committed）换取更高速度"
+            ],
+            "correct": false,
+            "feedback": [
+              "Read Committed is even weaker—it still allows Write Skew AND re-introduces read skew and lost updates!",
+              "读已提交比快照隔离更弱——不仅照样发生写偏斜，连读偏斜和丢失更新都会卷土重来！"
+            ]
+          },
+          {
+            "id": "keep_si_only",
+            "label": [
+              "Keep plain Snapshot Isolation and hope it's rare",
+              "继续只用普通快照隔离，祈祷并发很少撞上"
+            ],
+            "correct": false,
+            "feedback": [
+              "Under peak concurrency, Write Skew strikes reliably and silently corrupts invariants (double bookings, overdrafts, zero on-call staff).",
+              "高峰并发时写偏斜必然触发，而且静默破坏业务不变量（超卖、重复预订、无人值班）。"
+            ]
+          },
+          {
+            "id": "use_ssi_or_for_update",
+            "label": [
+              "Use Serializable Snapshot Isolation (SSI)—or explicitly lock the roster rows with SELECT FOR UPDATE",
+              "启用可串行化快照隔离（SSI），或在事务内用 SELECT FOR UPDATE 显式锁住值班行"
+            ],
+            "correct": true,
+            "feedback": [
+              "Bullseye! SSI tracks read premises optimistically (readers never block writers!) and aborts Bob cleanly on commit so he retries and sees `count = 1`.",
+              "非常漂亮！SSI 乐观追踪读前提（读写互不阻塞！），在提交时识别出鲍勃的前提已过期并安全回滚重试，重试后看到只剩 1 人就不会离岗。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "dist",
+        "stepMeta": [
+          "23:02 · SSI saves the roster; Outbox guards cross-service calls",
+          "23:02 · SSI 守住值班表，发件箱守住跨服务一致性"
+        ],
+        "text": [
+          "Under SSI, Alice commits cleanly while Bob gets a serialization retry, re-reads `on_call = 1`, and stays at the helm! Meanwhile, Outbox Pier shows how to notify another service reliably without fragile blocking 2PC locks: write the event in the same local DB transaction.",
+          "切到 SSI 后，爱丽丝顺利提交，鲍勃触发串行化重试后读到 `on_call = 1`，稳稳留守岗亭！同时，发件箱码头展示了跨服务通知的稳健做法：把事件和业务数据写进同一个本地事务，避免脆弱阻塞的 2PC 分布式锁。"
+        ],
+        "pinStates": {
+          "acid": [
+            [
+              "MVCC clean",
+              "MVCC 稳定"
+            ],
+            "ok"
+          ],
+          "lost": [
+            [
+              "Atomic updates",
+              "原子更新"
+            ],
+            "ok"
+          ],
+          "skew": [
+            [
+              "≥ 1 pilot guaranteed!",
+              "严格保证 ≥1 人在岗！"
+            ],
+            "ok"
+          ],
+          "ssi": [
+            [
+              "SSI active · Fast reads",
+              "SSI 生效 · 读不阻塞"
+            ],
+            "ok"
+          ],
+          "dist": [
+            [
+              "Outbox + Idempotent",
+              "发件箱 + 幂等"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "acid",
+            "to": "ssi",
+            "tone": "ok",
+            "label": [
+              "SSI",
+              "SSI"
+            ]
+          },
+          {
+            "from": "ssi",
+            "to": "skew",
+            "tone": "ok",
+            "label": [
+              "Retry Bob",
+              "重试鲍勃"
+            ]
+          },
+          {
+            "from": "ssi",
+            "to": "dist",
+            "tone": "ok",
+            "label": [
+              "Outbox",
+              "发件箱"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check the simpler single-row Lost Update case",
+          "再核对一下更常见的单行「丢失更新」"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "lost",
+        "stepMeta": [
+          "In real apps · Preventing Lost Updates",
+          "真实应用 · 防止丢失更新"
+        ],
+        "text": [
+          "Two clerks concurrently increment the SAME cargo counter with `x = SELECT count; UPDATE SET count = x + 1` and one increment vanishes (**Lost Update**). What is the cleanest, fastest fix for a single-row counter?",
+          "两位职员同时给**同一行**货物计数器加 1：先 `SELECT count`，算完 `+1` 再 `UPDATE`，结果其中一次加 1 莫名消失（**丢失更新**）。单行计数器最简洁高效的解法是什么？"
+        ],
+        "pinStates": {
+          "acid": [
+            [
+              "Snapshot OK",
+              "快照就绪"
+            ],
+            "ok"
+          ],
+          "lost": [
+            [
+              "Read-Modify-Write!",
+              "读-改-写竞态！"
+            ],
+            "warn"
+          ],
+          "skew": [
+            [
+              "Guarded",
+              "已防护"
+            ],
+            "ok"
+          ],
+          "ssi": [
+            [
+              "SSI ready",
+              "SSI 就绪"
+            ],
+            "ok"
+          ],
+          "dist": [
+            [
+              "Outbox ready",
+              "发件箱就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "acid",
+            "to": "lost",
+            "tone": "warn",
+            "label": [
+              "x = x+1",
+              "并发 +1"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "sleep_100",
+            "label": [
+              "Sleep 100 ms between read and write",
+              "读和写之间随机休眠 100 毫秒"
+            ],
+            "correct": false,
+            "feedback": [
+              "Sleeping actually widens the race window and still loses updates whenever two transactions overlap!",
+              "休眠只会把竞态窗口拉得更宽，两个请求一重叠照样丢更新！"
+            ]
+          },
+          {
+            "id": "atomic_inc",
+            "label": [
+              "Use an atomic database operation (`SET count = count + 1`) or Compare-and-Set",
+              "改用数据库原子操作（`SET count = count + 1`）或 Compare-and-Set 乐观校验"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! Pushing the increment into the database removes the client read-modify-write race completely.",
+              "非常准确！把自增直接交给数据库原子执行，就从根上消除了客户端读-改-写的竞态。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "acid",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You now know how isolation levels really differ: Read Committed, MVCC Snapshot Isolation, Lost Updates, Write Skew, SSI vs 2PL, and Outbox vs 2PC. Dive into the Transaction Cove workbench!",
+          "现在你已经彻底分清了各隔离级别的真实边界：读已提交、MVCC 快照、丢失更新、写偏斜、SSI 与 2PL 以及发件箱与 2PC。挑一项任务进工作台演练吧！"
+        ],
+        "pinStates": {
+          "acid": [
+            [
+              "ACID Ready",
+              "ACID 就绪"
+            ],
+            "ok"
+          ],
+          "lost": [
+            [
+              "Atomic OK",
+              "防丢更新"
+            ],
+            "ok"
+          ],
+          "skew": [
+            [
+              "Skew Guarded",
+              "防写偏斜"
+            ],
+            "ok"
+          ],
+          "ssi": [
+            [
+              "SSI Ready",
+              "SSI 就绪"
+            ],
+            "ok"
+          ],
+          "dist": [
+            [
+              "Outbox Ready",
+              "分布式事务"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "acid",
+            "to": "lost",
+            "tone": "ok",
+            "label": [
+              "Atomic",
+              "原子"
+            ]
+          },
+          {
+            "from": "acid",
+            "to": "skew",
+            "tone": "ok",
+            "label": [
+              "Skew",
+              "偏斜"
+            ]
+          },
+          {
+            "from": "ssi",
+            "to": "dist",
+            "tone": "ok",
+            "label": [
+              "Outbox",
+              "发件箱"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "acid_read_snap",
+            "label": [
+              "ACID & MVCC",
+              "ACID 与 MVCC 快照"
+            ]
+          },
+          {
+            "tab": "write_skew",
+            "label": [
+              "Write Skew & Phantoms",
+              "写偏斜与幻读"
+            ]
+          },
+          {
+            "tab": "serializable",
+            "label": [
+              "2PL vs SSI",
+              "2PL 与 SSI 串行化"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "9": {
+    "chapter": 9,
+    "chapterTag": [
+      "Chapter 9 · The Trouble with Distributed Systems",
+      "第 9 章 · 分布式系统的麻烦"
+    ],
+    "ctaLabel": [
+      "Trace the frozen lease",
+      "跟踪失联租约"
+    ],
+    "title": [
+      "How did an expired captain overwrite the cargo file?",
+      "租约已过期的船长，怎么还能覆盖新货单？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "Process Pauses, Clocks & Fencing Tokens",
+      "进程停顿、时钟与围栏令牌"
+    ],
+    "glossaryBody": [
+      "In asynchronous networks, a node can freeze mid-request (GC pause, VM live migration) while its lease expires. Only a monotonically increasing Fencing Token checked by the storage server itself stops zombie writes.",
+      "在异步网络里，节点随时可能在发请求前卡顿（GC 停顿、虚拟机迁移）导致租约过期。唯有让存储服务端自己校验单调递增的「围栏令牌（Fencing Token）」，才能挡住僵尸写入。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "fence",
+        "stepMeta": [
+          "t = 0 s · Captain 1 acquires lease #33",
+          "t = 0 秒 · 1 号船长拿到 33 号租约"
+        ],
+        "text": [
+          "To prevent two ships from corrupting the same cargo file, the Lock Service grants Captain 1 an exclusive 10-second lease—stamped with Fencing Token `#33`.",
+          "为防止两艘船同时改坏同一份货单，锁服务授予 1 号船长一份 10 秒独占租约——并盖上围栏令牌 `#33`。"
+        ],
+        "pinStates": {
+          "net": [
+            [
+              "Packet Pier · Calm",
+              "分组码头 · 通畅"
+            ],
+            "ok"
+          ],
+          "clock": [
+            [
+              "t = 0 s",
+              "t = 0 秒"
+            ],
+            "ok"
+          ],
+          "fence": [
+            [
+              "Lease holder: C1 (#33)",
+              "持锁者：C1 (#33)"
+            ],
+            "ok"
+          ],
+          "model": [
+            [
+              "Async network",
+              "异步网络"
+            ],
+            "idle"
+          ],
+          "dst": [
+            [
+              "Ready",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "clock",
+            "to": "fence",
+            "tone": "ok",
+            "label": [
+              "Token #33",
+              "令牌 #33"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Trigger a 15-second GC pause on Captain 1 right before writing!",
+          "让 1 号船长在落笔前突然遭遇 15 秒 GC 卡顿！"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "clock",
+        "stepMeta": [
+          "t = 12 s · Lease #33 expires; Captain 2 gets #34!",
+          "t = 12 秒 · 33 号租约过期，2 号船长拿到 #34！"
+        ],
+        "text": [
+          "Captain 1 is frozen mid-thought during a 15-second stop-the-world GC pause! At `t = 10 s` its lease expires. At `t = 12 s` Captain 2 legitimately acquires the new lease (**Token `#34`**) and safely writes the updated cargo manifest.",
+          "1 号船长在 15 秒的全局 GC 停顿里彻底僵住了！第 10 秒租约到期；第 12 秒，2 号船长合法拿到新租约（**令牌 `#34`**），顺利写下最新货单。"
+        ],
+        "pinStates": {
+          "net": [
+            [
+              "C1 paused · C2 active",
+              "C1 僵住 · C2 写入"
+            ],
+            "warn"
+          ],
+          "clock": [
+            [
+              "t = 12 s · #33 expired!",
+              "t = 12 秒 · #33 已过期"
+            ],
+            "warn"
+          ],
+          "fence": [
+            [
+              "C2 wrote with #34",
+              "C2 已用 #34 写入"
+            ],
+            "ok"
+          ],
+          "model": [
+            [
+              "Partial failure!",
+              "局部失效！"
+            ],
+            "warn"
+          ],
+          "dst": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "net",
+            "to": "fence",
+            "tone": "ok",
+            "label": [
+              "C2 #34",
+              "C2 写 #34"
+            ]
+          },
+          {
+            "from": "clock",
+            "to": "net",
+            "tone": "warn",
+            "label": [
+              "15s GC!",
+              "15 秒停顿"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "At t = 15 s, Captain 1 wakes up and sends its delayed write!",
+          "第 15 秒，1 号船长苏醒并把延迟的写入发出去！"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "net",
+        "stepMeta": [
+          "t = 15 s · Pause and predict",
+          "t = 15 秒 · 先猜再看"
+        ],
+        "text": [
+          "Captain 1 had ALREADY checked its lease at `t = 1 s` before freezing, so it wakes up blissfully unaware that 15 seconds passed! If storage does NOT verify a token, what happens when Captain 1's packet arrives?",
+          "1 号船长在卡顿前（第 1 秒）就已经检查过租约，醒来时根本不知道过去了 15 秒！如果存储服务端不验令牌，1 号的延迟数据包一到会发生什么？"
+        ],
+        "pinStates": {
+          "net": [
+            [
+              "Zombie packet (#33)!",
+              "僵尸报文 (#33) 在途！"
+            ],
+            "bad"
+          ],
+          "clock": [
+            [
+              "t = 15 s",
+              "t = 15 秒"
+            ],
+            "warn"
+          ],
+          "fence": [
+            [
+              "Holds C2's data",
+              "存着 C2 新数据"
+            ],
+            "warn"
+          ],
+          "model": [
+            [
+              "Unbounded delay",
+              "无界延迟"
+            ],
+            "warn"
+          ],
+          "dst": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "net",
+            "to": "fence",
+            "tone": "bad",
+            "label": [
+              "C1 stale!",
+              "C1 僵尸写！"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "tcp_drops",
+            "label": [
+              "The network automatically discards expired lease packets",
+              "网络会自动丢弃租约过期的数据包"
+            ],
+            "correct": false,
+            "feedback": [
+              "Networks know nothing about application leases! Without server-side token checks, Captain 1's stale write blindly overwrites Captain 2's newer manifest!",
+              "网络根本不懂什么应用层租约！只要存储端不验令牌，1 号船长的过期写入就会毫不留情地覆盖掉 2 号的新货单！"
+            ]
+          },
+          {
+            "id": "zombie_overwrites",
+            "label": [
+              "Captain 1 blindly overwrites Captain 2's newer manifest!",
+              "1 号船长会盲目覆盖 2 号船长刚写的新货单！"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! That is DDIA's famous Figure 9-3 zombie-write failure—a client can NEVER trust its own expired belief that it still holds a lock.",
+              "完全正确！这就是 DDIA 图 9-3 最著名的僵尸写入故障——客户端永远不能凭自己之前的记忆断定自己还握着锁。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "fence",
+        "stepMeta": [
+          "t = 15.1 s · Corrupted manifest!",
+          "t = 15.1 秒 · 货单被僵尸写覆盖！"
+        ],
+        "text": [
+          "Boom—Captain 2's committed cargo data is gone! Even checking the local wall-clock right before `send()` fails, because a pause or switch-queue delay can strike *between* the check and the packet arriving at storage.",
+          "啪——2 号船长提交的货单被覆盖没了！就算在 `send()` 前一刻再看一眼本机时间也没用，因为停顿或交换机排队完全可能发生在「检查完」和「到达存储端」之间。"
+        ],
+        "pinStates": {
+          "net": [
+            [
+              "Delayed packet landed",
+              "延迟包到达"
+            ],
+            "bad"
+          ],
+          "clock": [
+            [
+              "Wall clock untrusted",
+              "墙上时钟不可靠"
+            ],
+            "bad"
+          ],
+          "fence": [
+            [
+              "DATA CORRUPTED!",
+              "数据被覆盖损坏！"
+            ],
+            "bad"
+          ],
+          "model": [
+            [
+              "No upper delay bound",
+              "延迟无上限"
+            ],
+            "bad"
+          ],
+          "dst": [
+            [
+              "Reproduce bug!",
+              "可复现！"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "net",
+            "to": "fence",
+            "tone": "bad",
+            "label": [
+              "Corrupt!",
+              "覆写损坏！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Add the server-side defense at Fencing Gate",
+          "在围栏闸门加上服务端硬防线"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "fence",
+        "stepMeta": [
+          "t = 16 s · Diagnose & design",
+          "t = 16 秒 · 诊断与拍板"
+        ],
+        "text": [
+          "What guarantees that Captain 1's zombie write can NEVER overwrite Captain 2's newer write, even after arbitrary GC pauses or network delays?",
+          "就算遭遇任意长度的 GC 停顿或网络滞留，哪种机制能从根本上保证 1 号的僵尸写绝不可能覆盖 2 号的新写？"
+        ],
+        "pinStates": {
+          "net": [
+            [
+              "Unreliable",
+              "网络不可靠"
+            ],
+            "warn"
+          ],
+          "clock": [
+            [
+              "May drift/jump",
+              "时钟会漂移"
+            ],
+            "warn"
+          ],
+          "fence": [
+            [
+              "Choose defense",
+              "选择防护机制"
+            ],
+            "warn"
+          ],
+          "model": [
+            [
+              "Async model",
+              "异步模型"
+            ],
+            "idle"
+          ],
+          "dst": [
+            [
+              "Ready to test",
+              "待测试"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "net",
+            "to": "fence",
+            "tone": "warn",
+            "label": [
+              "Guard?",
+              "怎么挡？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "wall_clock_check",
+            "label": [
+              "Have Captain 1 check NTP wall-clock time before sending",
+              "让 1 号船长发包前核对一次 NTP 墙上时间"
+            ],
+            "correct": false,
+            "feedback": [
+              "NTP clocks can jump backwards, and a GC pause or network delay can still happen AFTER the check and BEFORE the storage server receives the packet.",
+              "NTP 墙上时钟可能倒退跳变，而且停顿和网络排队照样可能发生在「核对之后、抵达存储之前」。"
+            ]
+          },
+          {
+            "id": "short_timeout",
+            "label": [
+              "Lower TCP timeout to 500 ms",
+              "把 TCP 超时缩到 500 毫秒"
+            ],
+            "correct": false,
+            "feedback": [
+              "Short timeouts just create false-positive failovers during minor hiccups and still cannot stop a packet already sitting in a switch buffer.",
+              "把超时调太短只会在轻微抖动时引发大量误判切主，而且拦不住已经滞留在交换机队列里的旧数据包。"
+            ]
+          },
+          {
+            "id": "fencing_token",
+            "label": [
+              "Attach a monotonically increasing Fencing Token (#34 > #33) and have the storage server reject any lower token",
+              "每份租约附带单调递增的围栏令牌（#34 > #33），由存储服务端直接拒收更小的旧令牌"
+            ],
+            "correct": true,
+            "feedback": [
+              "Rock solid! Storage remembers `max_token = 34` and instantly rejects Captain 1's `#33 < #34`—no synchronized clocks or bounded network delays required!",
+              "铜墙铁壁！存储端记住 `max_token = 34`，看到 1 号带着 `#33 < #34` 直接拒收——既不依赖同步时钟，也不怕任意网络延迟！"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "dst",
+        "stepMeta": [
+          "t = 18 s · Fencing Gate blocks #33 + DST tests it deterministically",
+          "t = 18 秒 · 围栏闸门拒收 #33 + 确定性测试全覆盖"
+        ],
+        "text": [
+          "Fencing Gate rejects `#33` cleanly, preserving Captain 2's manifest! Even better, DST Drydock simulates 10,000 random packet drops, clock jumps, and GC pauses deterministically from a fixed seed before any ship sails.",
+          "围栏闸门干脆利落地拒收了 `#33`，2 号的货单毫发无损！更棒的是，确定性船坞（DST）用固定种子提前模拟一万种丢包、时钟跳变和 GC 停顿，出航前就把隐患全挖出来。"
+        ],
+        "pinStates": {
+          "net": [
+            [
+              "Delays tolerated",
+              "容忍任意延迟"
+            ],
+            "ok"
+          ],
+          "clock": [
+            [
+              "Monotonic timers",
+              "单调计时器"
+            ],
+            "ok"
+          ],
+          "fence": [
+            [
+              "#33 REJECTED · #34 Safe",
+              "拒收 #33 · #34 安全"
+            ],
+            "ok"
+          ],
+          "model": [
+            [
+              "Safety holds!",
+              "安全性守住！"
+            ],
+            "ok"
+          ],
+          "dst": [
+            [
+              "10k seeds passed",
+              "万次确定性通过"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "net",
+            "to": "fence",
+            "tone": "ok",
+            "label": [
+              "Reject #33",
+              "拒收 #33"
+            ]
+          },
+          {
+            "from": "fence",
+            "to": "dst",
+            "tone": "ok",
+            "label": [
+              "DST OK",
+              "DST 验证"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check the #1 clock rule for measuring timeouts",
+          "最后核对测耗时与超时的头号时钟准则"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "clock",
+        "stepMeta": [
+          "In real apps · Time-of-day vs Monotonic clocks",
+          "真实应用 · 墙上时钟 vs 单调时钟"
+        ],
+        "text": [
+          "Your code wants to measure how many milliseconds an RPC took (or whether a 5-second timeout elapsed). Which clock should you read?",
+          "你的代码想测量一次 RPC 耗时多少毫秒（或 5 秒超时到了没有），应该读哪种时钟？"
+        ],
+        "pinStates": {
+          "net": [
+            [
+              "RPC timing",
+              "RPC 计时"
+            ],
+            "ok"
+          ],
+          "clock": [
+            [
+              "Which clock?",
+              "选哪种时钟？"
+            ],
+            "warn"
+          ],
+          "fence": [
+            [
+              "Protected",
+              "已防护"
+            ],
+            "ok"
+          ],
+          "model": [
+            [
+              "Safe",
+              "安全"
+            ],
+            "ok"
+          ],
+          "dst": [
+            [
+              "Ready",
+              "就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "net",
+            "to": "clock",
+            "tone": "warn",
+            "label": [
+              "Elapsed?",
+              "测耗时？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "wall_clock",
+            "label": [
+              "Time-of-day wall clock (`Date.now()` / `System.currentTimeMillis()`)",
+              "墙上时间（`Date.now()` / `System.currentTimeMillis()`）"
+            ],
+            "correct": false,
+            "feedback": [
+              "Wall clocks sync via NTP and can jump BACKWARD (giving negative durations!) or jump forward by minutes, falsely tripping timeouts.",
+              "墙上时钟会随 NTP 同步突然**倒退**（算出负数耗时！）或猛跳几分钟，把正常请求误判成超时。"
+            ]
+          },
+          {
+            "id": "monotonic_clock",
+            "label": [
+              "Monotonic clock (`performance.now()` / `System.nanoTime()`), which only moves forward",
+              "单调时钟（`performance.now()` / `System.nanoTime()`），保证永远只向前走"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! Use wall clocks for calendar timestamps, and ALWAYS use monotonic clocks for durations and timeouts.",
+              "完全正确！日历时间戳用墙上时钟，测耗时和超时永远只认单调时钟。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "fence",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You've survived Fault Strait's nastiest traps: unbounded network queues, NTP clock jumps, GC pauses, fencing tokens, and deterministic simulation testing. Pick a mission below!",
+          "故障海峡最凶险的暗礁你都已经摸清：无界网络排队、NTP 时钟跳变、GC 停顿、围栏令牌与确定性仿真测试。选一项任务进工作台实战吧！"
+        ],
+        "pinStates": {
+          "net": [
+            [
+              "Packet Guard",
+              "网络容错"
+            ],
+            "ok"
+          ],
+          "clock": [
+            [
+              "Monotonic OK",
+              "单调时钟"
+            ],
+            "ok"
+          ],
+          "fence": [
+            [
+              "Fencing OK",
+              "围栏就绪"
+            ],
+            "ok"
+          ],
+          "model": [
+            [
+              "Models Clear",
+              "模型清晰"
+            ],
+            "ok"
+          ],
+          "dst": [
+            [
+              "DST Ready",
+              "DST 就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "net",
+            "to": "clock",
+            "tone": "ok",
+            "label": [
+              "Clocks",
+              "时钟"
+            ]
+          },
+          {
+            "from": "clock",
+            "to": "fence",
+            "tone": "ok",
+            "label": [
+              "Fence",
+              "围栏"
+            ]
+          },
+          {
+            "from": "fence",
+            "to": "dst",
+            "tone": "ok",
+            "label": [
+              "DST",
+              "仿真"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "unreliable_networks",
+            "label": [
+              "Unreliable Networks",
+              "不可靠网络与跛行节点"
+            ]
+          },
+          {
+            "tab": "clocks_pauses",
+            "label": [
+              "Clocks & GC Pauses",
+              "时钟漂移与进程停顿"
+            ]
+          },
+          {
+            "tab": "quorum_fencing",
+            "label": [
+              "Fencing Tokens",
+              "法定人数与围栏令牌"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "10": {
+    "chapter": 10,
+    "chapterTag": [
+      "Chapter 10 · Consistency & Consensus",
+      "第 10 章 · 一致性与共识"
+    ],
+    "ctaLabel": [
+      "Trace the split vote",
+      "跟踪共识投票"
+    ],
+    "title": [
+      "Two Captains Claim the Helm—Who Can Commit?",
+      "雾海断联、两位船长争权——谁能安全提交？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "Quorums, Linearizability & Consensus",
+      "多数派、线性一致性与共识"
+    ],
+    "glossaryBody": [
+      "Linearizability makes replicated data behave as if there were only one up-to-date copy. Raft/Paxos guarantee only one leader can commit per term by requiring a majority quorum (e.g., 3 of 5)—any two majorities always overlap.",
+      "线性一致性让多副本系统对外表现得像只有一份最新数据。Raft/Paxos 要求每轮任期必须拿到多数派（如 5 票里的 3 票）才能提交——任意两个多数派必有交集，从而杜绝脑裂。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "raft",
+        "stepMeta": [
+          "Term 4 · 5-node Raft fleet in harmony",
+          "第 4 任期 · 5 节点 Raft 船队正常协作"
+        ],
+        "text": [
+          "Consensus Citadel runs a 5-node Raft cluster (`N = 5`, majority quorum `= 3`). Captain A holds the helm in Term 4 and replicates every order cleanly to Register Hall so all clients see one linearizable ledger.",
+          "共识要塞运行着 5 节点 Raft 集群（`N = 5`，多数派法定人数 `= 3`）。A 船长在第 4 任期掌舵，把每笔订单稳稳复制到寄存器大厅，全港看到的就像只有一本绝对最新的账。"
+        ],
+        "pinStates": {
+          "lin": [
+            [
+              "Linearizable · OK",
+              "线性一致 · 正常"
+            ],
+            "ok"
+          ],
+          "clock": [
+            [
+              "Term 4 · LSN 12",
+              "任期 4 · 日志 12"
+            ],
+            "ok"
+          ],
+          "faces": [
+            [
+              "Total Order OK",
+              "全序广播正常"
+            ],
+            "ok"
+          ],
+          "raft": [
+            [
+              "Leader A (5/5)",
+              "主节点 A (5/5)"
+            ],
+            "ok"
+          ],
+          "coord": [
+            [
+              "Healthy",
+              "协调正常"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "raft",
+            "to": "lin",
+            "tone": "ok",
+            "label": [
+              "5/5 Term 4",
+              "5/5 任期 4"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Drop a thick fog bank splitting the fleet into 2 vs 3 nodes!",
+          "降下浓雾，把 5 节点船队劈成 2 个 vs 3 个！"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "raft",
+        "stepMeta": [
+          "Term 5 · Network partition! [2 nodes] || [3 nodes]",
+          "第 5 任期 · 网络分区！[2 节点] || [3 节点]"
+        ],
+        "text": [
+          "A network partition cuts the harbor in half! Captain A is marooned on the west side with just 1 follower (`2/5`). On the east side (`3/5`), the remaining three nodes time out and elect Captain B as Leader for **Term 5**!",
+          "网络分区把港口劈成两半！A 船长和 1 个从节点被困在西侧（`2/5`）；东侧剩下的 3 个节点（`3/5`）超时重选，推举 B 船长出任**第 5 任期**主节点！"
+        ],
+        "pinStates": {
+          "lin": [
+            [
+              "Split harbor!",
+              "港口断成两半！"
+            ],
+            "warn"
+          ],
+          "clock": [
+            [
+              "West T4 || East T5",
+              "西 T4 || 东 T5"
+            ],
+            "warn"
+          ],
+          "faces": [
+            [
+              "Partitioned",
+              "分区隔离"
+            ],
+            "warn"
+          ],
+          "raft": [
+            [
+              "A(2/5) || B(3/5)!",
+              "A(2/5) || B(3/5)！"
+            ],
+            "bad"
+          ],
+          "coord": [
+            [
+              "East holds quorum",
+              "东侧握多数派"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "raft",
+            "to": "lin",
+            "tone": "bad",
+            "label": [
+              "Split 2||3",
+              "断联 2||3"
+            ]
+          },
+          {
+            "from": "raft",
+            "to": "coord",
+            "tone": "ok",
+            "label": [
+              "B: 3/5 T5",
+              "B 握 3/5"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "A ship sails up to stranded Captain A (2/5) and submits a write",
+          "一艘商船向被困的 A 船长（2/5）提交新订单"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "raft",
+        "stepMeta": [
+          "Term 5 · Pause and predict",
+          "第 5 任期 · 先猜再看"
+        ],
+        "text": [
+          "Captain A hasn't heard about Term 5 yet and still thinks it's Leader! When a client asks Captain A to commit an order, can Captain A safely commit it with only 2 of 5 nodes reachable?",
+          "A 船长还不知道东侧已经进入第 5 任期，仍以为自己是老大！当客户端向 A 提交订单时，只能联系到 5 台里 2 台的 A 能安全提交吗？"
+        ],
+        "pinStates": {
+          "lin": [
+            [
+              "Client -> West A",
+              "请求发往西侧 A"
+            ],
+            "warn"
+          ],
+          "clock": [
+            [
+              "Term 4 (stale)",
+              "任期 4（已旧）"
+            ],
+            "bad"
+          ],
+          "faces": [
+            [
+              "Need ≥3 acks",
+              "需要 ≥3 确认"
+            ],
+            "warn"
+          ],
+          "raft": [
+            [
+              "A has 2/5 only!",
+              "A 只有 2/5！"
+            ],
+            "bad"
+          ],
+          "coord": [
+            [
+              "B active (3/5)",
+              "B 正常 (3/5)"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "lin",
+            "to": "raft",
+            "tone": "bad",
+            "label": [
+              "2/5 commit?",
+              "2/5 能提交吗？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "a_commits",
+            "label": [
+              "Yes—Captain A was elected earlier, so it can keep committing",
+              "能——A 之前就被选为老大，可以继续提交"
+            ],
+            "correct": false,
+            "feedback": [
+              "If Captain A committed on 2/5 while Captain B committed on 3/5, the two sides would diverge—causing catastrophic split-brain!",
+              "要是 A 在 2/5 上提交、B 同时在 3/5 上提交，两边账本立刻分叉——这就是灾难性的「脑裂（split-brain）」！"
+            ]
+          },
+          {
+            "id": "a_blocked",
+            "label": [
+              "No! 2/5 is not a majority quorum, so Captain A cannot commit—preventing split-brain",
+              "不能！2/5 凑不够多数派，A 无法提交——正好杜绝脑裂"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exact quorum magic! Because any two majorities (≥3 of 5) MUST overlap in at least one node, two leaders can never both commit conflicting histories.",
+              "这就是多数派的数学魔力！任意两个多数派（5 里取 ≥3）必有至少 1 个公共节点，两位主节点绝不可能同时提交冲突历史。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "lin",
+        "stepMeta": [
+          "CAP in action · What about reads on the 2-node side?",
+          "CAP 实战 · 少数派那侧的读取怎么办？"
+        ],
+        "text": [
+          "Captain A's write stalls safely because it only has 2 acks. Meanwhile, Captain B commits Order #13 on the 3-node side! Now a ship asks the isolated 2-node side to READ the latest ledger.",
+          "A 船长的写入因为凑不够 3 票而安全卡住；与此同时，B 船长在 3 节点东侧已经提交了第 13 号订单！现在有商船跑到被隔离的西侧 2 节点请求「读最新账本」。"
+        ],
+        "pinStates": {
+          "lin": [
+            [
+              "West: #12 || East: #13",
+              "西停 #12 || 东已 #13"
+            ],
+            "bad"
+          ],
+          "clock": [
+            [
+              "T4 vs T5",
+              "任期 4 vs 5"
+            ],
+            "warn"
+          ],
+          "faces": [
+            [
+              "Linearizability test",
+              "线性一致性考验"
+            ],
+            "warn"
+          ],
+          "raft": [
+            [
+              "A stalled · B #13",
+              "A 阻塞 · B 到 #13"
+            ],
+            "warn"
+          ],
+          "coord": [
+            [
+              "Quorum = East",
+              "东侧持法定人数"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "raft",
+            "to": "lin",
+            "tone": "bad",
+            "label": [
+              "Stale #12!",
+              "西侧落后！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Decide how a linearizable (CP) system answers that read",
+          "决定线性一致（CP）系统如何答复西侧读取"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "lin",
+        "stepMeta": [
+          "CAP choice · Diagnose & design",
+          "CAP 抉择 · 诊断与拍板"
+        ],
+        "text": [
+          "While the fog partition lasts, what MUST a **linearizable** system do when a client sends a read to the disconnected 2-node minority side?",
+          "在浓雾分区尚未恢复期间，如果客户端向断联的 2 节点少数派发来读取请求，**线性一致**系统必须怎么做？"
+        ],
+        "pinStates": {
+          "lin": [
+            [
+              "Pick CP behavior",
+              "选择线性一致行为"
+            ],
+            "warn"
+          ],
+          "clock": [
+            [
+              "East at #13",
+              "东侧已到 #13"
+            ],
+            "ok"
+          ],
+          "faces": [
+            [
+              "Safety first",
+              "安全优先"
+            ],
+            "warn"
+          ],
+          "raft": [
+            [
+              "2/5 isolated",
+              "2/5 被隔离"
+            ],
+            "warn"
+          ],
+          "coord": [
+            [
+              "3/5 healthy",
+              "3/5 正常"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "lin",
+            "to": "raft",
+            "tone": "warn",
+            "label": [
+              "CP choice?",
+              "如何抉择？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "return_12",
+            "label": [
+              "Return #12 immediately from local memory",
+              "立刻从本地内存返回旧值 #12"
+            ],
+            "correct": false,
+            "feedback": [
+              "Since Order #13 already finished committing on the east side, returning stale #12 violates linearizability (that would choose Availability over Linearizability).",
+              "既然第 13 号订单已在东侧确认提交，返回旧值 #12 就违背了线性一致性（那是牺牲线性一致换可用性）。"
+            ]
+          },
+          {
+            "id": "elect_west",
+            "label": [
+              "Lower quorum to 2 so West can elect its own leader",
+              "把法定人数临时降到 2，让西侧也选个老大"
+            ],
+            "correct": false,
+            "feedback": [
+              "Two quorums of 2 and 3 can be disjoint—both sides would accept conflicting writes and corrupt the entire harbor!",
+              "2 和 3 可以毫无交集——两边会同时写入冲突账目，彻底毁掉数据一致性！"
+            ]
+          },
+          {
+            "id": "refuse_minority",
+            "label": [
+              "Wait or return an error on the minority side until quorum is reachable (choosing Linearizability over Availability during a partition)",
+              "在少数派一侧拒绝或等待，直到能连上多数派（分区期间宁可牺牲少数派可用性，也要守住线性一致性）"
+            ],
+            "correct": true,
+            "feedback": [
+              "That is the true meaning of CAP! When the network partitions, you must choose either linearizability (minority waits/errors) or availability (minority may serve stale data).",
+              "这就是 CAP 定理的真谛！一旦发生网络分区，你要么保线性一致（少数派等待/报错），要么保可用性（少数派可能返回旧值）。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "coord",
+        "stepMeta": [
+          "Fog lifts · Term 5 heals the fleet",
+          "浓雾散去 · 第 5 任期自动愈合"
+        ],
+        "text": [
+          "The fog clears! Captain A receives a heartbeat stamped **Term 5 > Term 4**, steps down automatically without human intervention, discards any uncommitted entries, and catches up to Order #13 from Captain B.",
+          "浓雾散尽！A 船长收到盖着 **Term 5 > Term 4** 的心跳，立刻自动退位为从节点，丢弃未提交条目，向 B 船长追齐第 13 号订单。"
+        ],
+        "pinStates": {
+          "lin": [
+            [
+              "Single truth · #13",
+              "唯一真相 · #13"
+            ],
+            "ok"
+          ],
+          "clock": [
+            [
+              "All on Term 5",
+              "全员任期 5"
+            ],
+            "ok"
+          ],
+          "faces": [
+            [
+              "Log unified",
+              "日志完全一致"
+            ],
+            "ok"
+          ],
+          "raft": [
+            [
+              "Leader B (5/5)",
+              "主节点 B (5/5)"
+            ],
+            "ok"
+          ],
+          "coord": [
+            [
+              "ZooKeeper/etcd OK",
+              "协调服务正常"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "raft",
+            "to": "lin",
+            "tone": "ok",
+            "label": [
+              "Term 5 #13",
+              "任期 5 #13"
+            ]
+          },
+          {
+            "from": "raft",
+            "to": "coord",
+            "tone": "ok",
+            "label": [
+              "Synced 5/5",
+              "全员对齐"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check why Total Order Broadcast equals Consensus",
+          "看看为什么「全序广播」等价于「共识」"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "faces",
+        "stepMeta": [
+          "In real apps · The many faces of Consensus",
+          "真实应用 · 共识的多副面孔"
+        ],
+        "text": [
+          "In DDIA Chapter 10, why is **Total Order Broadcast** (every node delivers the exact same messages in the exact same order) considered mathematically equivalent to **Consensus**?",
+          "在 DDIA 第 10 章里，为什么说**全序广播**（所有节点按完全相同的顺序收到完全相同的消息）在数学上等价于**共识**？"
+        ],
+        "pinStates": {
+          "lin": [
+            [
+              "State machine",
+              "复制状态机"
+            ],
+            "ok"
+          ],
+          "clock": [
+            [
+              "Logical order",
+              "逻辑顺序"
+            ],
+            "ok"
+          ],
+          "faces": [
+            [
+              "TOB ⇔ Consensus",
+              "全序广播 ⇔ 共识"
+            ],
+            "warn"
+          ],
+          "raft": [
+            [
+              "Replicated log",
+              "共享日志"
+            ],
+            "ok"
+          ],
+          "coord": [
+            [
+              "Locks & leaders",
+              "选主与锁"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "raft",
+            "to": "faces",
+            "tone": "ok",
+            "label": [
+              "TOB ⇔ Raft",
+              "等价性"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "needs_gps",
+            "label": [
+              "Because both require atomic GPS clocks on every server",
+              "因为两者都要求每台服务器装原子 GPS 时钟"
+            ],
+            "correct": false,
+            "feedback": [
+              "Raft and Paxos rely on logical terms and majority quorums—not synchronized physical clocks!",
+              "Raft 和 Paxos 靠的是逻辑任期号与多数派投票，并不需要同步物理时钟！"
+            ]
+          },
+          {
+            "id": "log_solves_all",
+            "label": [
+              "Because agreeing on the exact sequence of every log entry lets you build leader election, linearizable compare-and-set, and atomic commits",
+              "因为只要所有节点就日志每一条的精确顺序达成一致，就能直接构造选主、线性一致 CAS 与原子提交"
+            ],
+            "correct": true,
+            "feedback": [
+              "Yes! That's why Raft, ZooKeeper, and etcd all center on a consensus-backed totally ordered log.",
+              "太透彻了！正因如此，Raft、ZooKeeper 和 etcd 的心脏都是一份由共识保护的全序共享日志。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "raft",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You've cracked the heart of Chapter 10: linearizability vs CAP, logical clocks, consensus equivalence, Raft terms & quorums, and coordination services. Pick a workbench mission below!",
+          "第 10 章最硬核的思想你已融会贯通：线性一致性与 CAP、逻辑时钟、共识等价性、Raft 任期与多数派，以及协调服务。挑一项任务进工作台演练吧！"
+        ],
+        "pinStates": {
+          "lin": [
+            [
+              "Linearizable",
+              "线性一致"
+            ],
+            "ok"
+          ],
+          "clock": [
+            [
+              "Lamport / HLC",
+              "逻辑时钟"
+            ],
+            "ok"
+          ],
+          "faces": [
+            [
+              "Equivalence OK",
+              "等价性"
+            ],
+            "ok"
+          ],
+          "raft": [
+            [
+              "Raft Quorum OK",
+              "Raft 就绪"
+            ],
+            "ok"
+          ],
+          "coord": [
+            [
+              "Coord Ready",
+              "协调就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "raft",
+            "to": "lin",
+            "tone": "ok",
+            "label": [
+              "CP",
+              "强一致"
+            ]
+          },
+          {
+            "from": "raft",
+            "to": "faces",
+            "tone": "ok",
+            "label": [
+              "TOB",
+              "全序"
+            ]
+          },
+          {
+            "from": "raft",
+            "to": "coord",
+            "tone": "ok",
+            "label": [
+              "ZK/etcd",
+              "协调"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "linearizability_cap",
+            "label": [
+              "Linearizability & CAP",
+              "线性一致性与 CAP"
+            ]
+          },
+          {
+            "tab": "consensus_faces",
+            "label": [
+              "Consensus Equivalence",
+              "共识的多面等价"
+            ]
+          },
+          {
+            "tab": "consensus_practice",
+            "label": [
+              "Raft & Quorums",
+              "Raft 选主与多数派"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

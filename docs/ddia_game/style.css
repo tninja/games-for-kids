@@ -647,6 +647,30 @@ aside .primer {
   display: block;
   font: 600 clamp(11px, 1.55cqw, 15px) system-ui;
 }
+.pin.role.pin-ok {
+  border-color: #006553;
+  background: #edf9f3;
+}
+.pin.role.pin-ok span {
+  color: #005445;
+}
+.pin.role.pin-warn {
+  border-color: #b86b08;
+  background: #fff7e2;
+}
+.pin.role.pin-warn span {
+  color: #8b4e00;
+}
+.pin.role.pin-bad {
+  border-color: #b63713;
+  background: #fff0ea;
+}
+.pin.role.pin-bad span {
+  color: #9e2a0b;
+}
+.pin.role.selected {
+  box-shadow: 0 0 0 3px rgba(11, 104, 99, 0.35), 0 4px 12px rgba(24, 51, 52, 0.25);
+}
 .tour .art {
   align-self: start;
 }

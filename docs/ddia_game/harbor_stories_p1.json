@@ -1,0 +1,3444 @@
+{
+  "1": {
+    "chapter": 1,
+    "chapterTag": [
+      "Chapter 1 · Data Architecture",
+      "第 1 章 · 数据架构权衡"
+    ],
+    "ctaLabel": [
+      "Trace the festival surge",
+      "跟踪节庆账单"
+    ],
+    "title": [
+      "Why did the monthly report stall every ship?",
+      "为什么一份月报卡住了所有商船？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "System of Record vs Derived Data",
+      "记录系统与派生数据"
+    ],
+    "glossaryBody": [
+      "The System of Record (OLTP) holds the single authoritative copy of live orders. Caches, search indexes, and OLAP warehouses are derived data—rebuilt from it so heavy analytics never starve live writes.",
+      "记录系统（OLTP）保存实时订单的唯一权威版本。缓存、搜索索引与 OLAP 数仓都是从它派生出的副本，这样繁重的分析扫描才不会拖垮实时下单。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "front",
+        "stepMeta": [
+          "09:00 · Morning market opens",
+          "09:00 · 早市开盘"
+        ],
+        "text": [
+          "Merchant ships tap the front counter to log live tea orders in your Counting House (OLTP). Right now writes finish in a brisk 18 ms. Then the harbor treasurer asks for a 12-month revenue report across every historical order.",
+          "商船通过前端柜台把实时茶叶订单写入主账房（OLTP），平时每笔只要 18 ms。就在这时，港务财务官要对过去 12 个月的全部历史订单跑一份年度营收月报。"
+        ],
+        "pinStates": {
+          "front": [
+            [
+              "Live orders · 18 ms",
+              "实时下单 · 18 ms"
+            ],
+            "ok"
+          ],
+          "oltp": [
+            [
+              "System of Record · OK",
+              "记录系统 · 正常"
+            ],
+            "ok"
+          ],
+          "olap": [
+            [
+              "Idle pier",
+              "分析码头 · 空闲"
+            ],
+            "idle"
+          ],
+          "cloud": [
+            [
+              "Fixed servers",
+              "固定主机"
+            ],
+            "idle"
+          ],
+          "audit": [
+            [
+              "Quiet",
+              "正常值守"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "front",
+            "to": "oltp",
+            "tone": "ok",
+            "label": [
+              "18 ms",
+              "18 ms"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Run the 12-month report directly on the Counting House",
+          "直接在主账房跑 12 个月大报表"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "oltp",
+        "stepMeta": [
+          "09:02 · Full table scan hits OLTP",
+          "09:02 · 全表扫描压垮主账房"
+        ],
+        "text": [
+          "The report scans millions of old rows straight off the OLTP disks, evicting hot order pages from memory and hogging I/O. Ships queuing at the front counter watch checkout latency jump from 18 ms to 940 ms!",
+          "大报表把数百万条历史记录直接从 OLTP 磁盘扫了一遍，挤爆了内存缓存并占满磁盘 I/O。排在前端柜台的商船眼看着下单耗时从 18 ms 飙到了 940 ms！"
+        ],
+        "pinStates": {
+          "front": [
+            [
+              "Blocked · 940 ms!",
+              "排队卡顿 · 940 ms！"
+            ],
+            "bad"
+          ],
+          "oltp": [
+            [
+              "Disk 99% · Scan lock",
+              "磁盘 99% · 扫描拥堵"
+            ],
+            "bad"
+          ],
+          "olap": [
+            [
+              "Unused",
+              "未启用"
+            ],
+            "idle"
+          ],
+          "cloud": [
+            [
+              "Fixed · Maxed",
+              "固定容量已满"
+            ],
+            "warn"
+          ],
+          "audit": [
+            [
+              "SLA alert",
+              "SLA 告警"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "front",
+            "to": "oltp",
+            "tone": "bad",
+            "label": [
+              "940 ms!",
+              "940 ms！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check if a read cache alone can save us",
+          "看看单加一层缓存能不能救场"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "oltp",
+        "stepMeta": [
+          "09:03 · Pause and predict",
+          "09:03 · 先猜再看"
+        ],
+        "text": [
+          "A clerk suggests putting a fast read cache in front of the Counting House so repeat lookups skip disk. Will that stop the 12-month analytical scan from slowing down new merchant orders?",
+          "有账房提议在主账房前面加一层高速读缓存，让重复查单不用走磁盘。这能阻止 12 个月分析扫描拖慢新订单写入吗？"
+        ],
+        "pinStates": {
+          "front": [
+            [
+              "Waiting · 940 ms",
+              "等待中 · 940 ms"
+            ],
+            "bad"
+          ],
+          "oltp": [
+            [
+              "OLTP + OLAP mixed",
+              "交易与分析混跑"
+            ],
+            "bad"
+          ],
+          "olap": [
+            [
+              "Ready to isolate",
+              "可做隔离"
+            ],
+            "warn"
+          ],
+          "cloud": [
+            [
+              "Fixed servers",
+              "固定主机"
+            ],
+            "idle"
+          ],
+          "audit": [
+            [
+              "Watching",
+              "观察中"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "front",
+            "to": "oltp",
+            "tone": "bad",
+            "label": [
+              "Mixed!",
+              "混跑拥堵"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "cache_yes",
+            "label": [
+              "Yes, a cache speeds up everything",
+              "能，加了缓存一切都会变快"
+            ],
+            "correct": false,
+            "feedback": [
+              "A cache speeds up repeated point reads, but an ad-hoc 12-month scan touches millions of cold rows that miss the cache and still starve OLTP writes.",
+              "缓存只对重复热点读取有效；临时的 12 个月全量扫描会穿透缓存、直接打满主账房磁盘，依然会拖垮实时写入。"
+            ]
+          },
+          {
+            "id": "cache_no",
+            "label": [
+              "No, the scan still hits OLTP disks",
+              "不能，大报表还是会打满主账房磁盘"
+            ],
+            "correct": true,
+            "feedback": [
+              "Spot on! Caches accelerate hot point lookups, not giant analytical scans. OLTP and OLAP have conflicting access patterns.",
+              "判断准确！缓存只加速热点点查，救不了全表分析扫描。OLTP 与 OLAP 的访问模式天生冲突。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "cloud",
+        "stepMeta": [
+          "09:05 · Festival surge arrives (5× traffic)",
+          "09:05 · 节庆 5 倍流量来袭"
+        ],
+        "text": [
+          "To make matters worse, the Autumn Spice Festival opens and 5× as many ships arrive for three hours! Fixed on-premise servers either choke during the spike or sit 80% idle all year.",
+          "屋漏偏逢连夜雨，秋季香料节开市，三小时内涌来 5 倍商船！如果全靠固定自建主机，要么高峰期直接崩溃，要么平时一年到头白白闲置 80% 算力。"
+        ],
+        "pinStates": {
+          "front": [
+            [
+              "5× surge · Timeout",
+              "5 倍波峰 · 超时"
+            ],
+            "bad"
+          ],
+          "oltp": [
+            [
+              "Overloaded",
+              "过载告警"
+            ],
+            "bad"
+          ],
+          "olap": [
+            [
+              "Needs ETL feed",
+              "等待 ETL 同步"
+            ],
+            "warn"
+          ],
+          "cloud": [
+            [
+              "Elastic compute ready",
+              "弹性算力待命"
+            ],
+            "warn"
+          ],
+          "audit": [
+            [
+              "5 guilds waiting",
+              "5 支船队待协作"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "front",
+            "to": "oltp",
+            "tone": "bad",
+            "label": [
+              "5× load",
+              "5 倍流量"
+            ]
+          },
+          {
+            "from": "oltp",
+            "to": "cloud",
+            "tone": "warn",
+            "label": [
+              "Spike?",
+              "如何扩缩？"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Pick an architecture for Trade-Off Cove",
+          "为权衡湾选择架构方案"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "olap",
+        "stepMeta": [
+          "09:06 · Diagnose & design",
+          "09:06 · 诊断与拍板"
+        ],
+        "text": [
+          "Which setup keeps live orders fast under 25 ms, lets analysts run 12-month reports freely, AND absorbs the 3-hour festival surge without paying for idle hardware all year?",
+          "下面哪种组合既能让实时下单稳定在 25 ms 内，又能让分析师随意跑大报表，还能从容吃下 3 小时节庆波峰且不浪费全年预算？"
+        ],
+        "pinStates": {
+          "front": [
+            [
+              "5× surge",
+              "5 倍波峰"
+            ],
+            "warn"
+          ],
+          "oltp": [
+            [
+              "Needs relief",
+              "急需减压"
+            ],
+            "bad"
+          ],
+          "olap": [
+            [
+              "Column warehouse",
+              "分析码头就绪"
+            ],
+            "warn"
+          ],
+          "cloud": [
+            [
+              "Auto-scale compute",
+              "存算分离弹性扩容"
+            ],
+            "warn"
+          ],
+          "audit": [
+            [
+              "Waiting",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "front",
+            "to": "oltp",
+            "tone": "warn",
+            "label": [
+              "Orders",
+              "下单"
+            ]
+          },
+          {
+            "from": "oltp",
+            "to": "olap",
+            "tone": "warn",
+            "label": [
+              "ETL?",
+              "ETL？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "night_oltp",
+            "label": [
+              "Run big reports at midnight on OLTP",
+              "把大报表挪到半夜在主账房跑"
+            ],
+            "correct": false,
+            "feedback": [
+              "Global trade ships arrive in other time zones at midnight too—and it still leaves you stuck with fixed servers during the 5× festival surge.",
+              "跨时区商船半夜也会来下单，而且这完全解决不了节庆 5 倍波峰下的算力弹性问题。"
+            ]
+          },
+          {
+            "id": "manual_csv",
+            "label": [
+              "Export CSV files by hand to Audit Hall",
+              "人工导出 CSV 扔进审计署"
+            ],
+            "correct": false,
+            "feedback": [
+              "Manual exports go stale quickly, break data lineage, and create uncontrolled copies that become a GDPR nightmare.",
+              "人工导出很快过期、割裂数据血缘，还会制造大量失控副本，给后续 GDPR 合规埋雷。"
+            ]
+          },
+          {
+            "id": "etl_cloud",
+            "label": [
+              "Feed Analytics Pier via ETL + scale Cloud Beacon compute",
+              "通过 ETL 同步到分析码头 + 云端灯塔弹性扩缩算力"
+            ],
+            "correct": true,
+            "feedback": [
+              "Clean separation! OLTP stays dedicated to short transactions, derived OLAP views serve heavy scans, and decoupled cloud compute scales cleanly for spikes.",
+              "漂亮解耦！主账房专心处理短事务，派生出的分析码头专跑大查询，存算分离的云端灯塔按需接住波峰。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "audit",
+        "stepMeta": [
+          "09:10 · Healthy harbor, new privacy request",
+          "09:10 · 系统恢复平稳，收到隐私删除请求"
+        ],
+        "text": [
+          "Live orders snap back to 19 ms while the Analytics Pier crunches 12-month reports peacefully in parallel. Just then, a captain docks at the Audit Hall exercising their GDPR right to erasure!",
+          "实时下单回落到流畅的 19 ms，分析码头也安稳地跑着年度报表。就在这时，一位船长走进审计署，提出 GDPR 隐私删除请求！"
+        ],
+        "pinStates": {
+          "front": [
+            [
+              "Fast · 19 ms",
+              "流畅 · 19 ms"
+            ],
+            "ok"
+          ],
+          "oltp": [
+            [
+              "OLTP · 19 ms",
+              "主账房 · 19 ms"
+            ],
+            "ok"
+          ],
+          "olap": [
+            [
+              "ETL synced",
+              "ETL 已同步"
+            ],
+            "ok"
+          ],
+          "cloud": [
+            [
+              "Auto-scaled · OK",
+              "弹性扩容 · 正常"
+            ],
+            "ok"
+          ],
+          "audit": [
+            [
+              "GDPR Erase Req!",
+              "GDPR 删除请求！"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "front",
+            "to": "oltp",
+            "tone": "ok",
+            "label": [
+              "19 ms",
+              "19 ms"
+            ]
+          },
+          {
+            "from": "oltp",
+            "to": "olap",
+            "tone": "ok",
+            "label": [
+              "ETL",
+              "ETL"
+            ]
+          },
+          {
+            "from": "oltp",
+            "to": "cloud",
+            "tone": "ok",
+            "label": [
+              "Scale",
+              "弹性"
+            ]
+          },
+          {
+            "from": "audit",
+            "to": "oltp",
+            "tone": "warn",
+            "label": [
+              "Erase",
+              "删除"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check how deletion propagates across derived data",
+          "检查删除请求如何穿透派生副本"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "audit",
+        "stepMeta": [
+          "In real apps · Right to erasure",
+          "真实应用 · 隐私删除边界"
+        ],
+        "text": [
+          "If a user deletes their account, is removing their row only from the Analytics Warehouse (derived data) enough to satisfy compliance?",
+          "如果用户申请注销账号，只把分析数仓（派生数据）里的记录删掉就足够合规了吗？"
+        ],
+        "pinStates": {
+          "front": [
+            [
+              "19 ms · OK",
+              "19 ms · 正常"
+            ],
+            "ok"
+          ],
+          "oltp": [
+            [
+              "Source of truth",
+              "唯一真相源"
+            ],
+            "ok"
+          ],
+          "olap": [
+            [
+              "Derived copy",
+              "派生副本"
+            ],
+            "ok"
+          ],
+          "cloud": [
+            [
+              "Elastic",
+              "弹性运行"
+            ],
+            "ok"
+          ],
+          "audit": [
+            [
+              "Lineage check",
+              "血缘核验"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "audit",
+            "to": "oltp",
+            "tone": "ok",
+            "label": [
+              "1. SoR",
+              "1. 删真相源"
+            ]
+          },
+          {
+            "from": "oltp",
+            "to": "olap",
+            "tone": "ok",
+            "label": [
+              "2. Derived",
+              "2. 删派生"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "olap_only",
+            "label": [
+              "Yes, hiding them from reports is enough",
+              "够了，报表里看不见就行"
+            ],
+            "correct": false,
+            "feedback": [
+              "Deleting only a derived copy leaves personal data sitting in the System of Record—and the very next ETL sync will copy it right back!",
+              "只删派生副本的话，个人数据还留在主账房记录系统里，下一次 ETL 同步又会把它重新拷回来！"
+            ]
+          },
+          {
+            "id": "sor_and_derived",
+            "label": [
+              "No—erase from OLTP System of Record and propagate to every derived copy",
+              "不够——必须先删记录系统（OLTP），再沿血缘清理所有派生副本"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! That is why tracking which store is the System of Record and which stores are derived is foundational to every architecture.",
+              "完全正确！正因如此，分清哪份是记录系统、哪些是派生副本，才是所有数据架构的地基。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "oltp",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You just saw all four pillars of Chapter 1 in action: OLTP vs OLAP separation, elastic cloud trade-offs, service boundaries, and privacy lineage. Pick a workbench mission below to engineer the exact numbers!",
+          "你刚刚亲眼走通了第 1 章的四大架构权衡：OLTP/OLAP 分离、云端弹性、服务边界与隐私血缘。选一个任务进入工作台亲手调优！"
+        ],
+        "pinStates": {
+          "front": [
+            [
+              "19 ms · Ready",
+              "19 ms · 就绪"
+            ],
+            "ok"
+          ],
+          "oltp": [
+            [
+              "Isolated SoR",
+              "隔离记录系统"
+            ],
+            "ok"
+          ],
+          "olap": [
+            [
+              "Fresh ETL",
+              "数仓同步"
+            ],
+            "ok"
+          ],
+          "cloud": [
+            [
+              "Elastic OK",
+              "弹性达标"
+            ],
+            "ok"
+          ],
+          "audit": [
+            [
+              "GDPR Verified",
+              "合规就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "front",
+            "to": "oltp",
+            "tone": "ok",
+            "label": [
+              "OLTP",
+              "OLTP"
+            ]
+          },
+          {
+            "from": "oltp",
+            "to": "olap",
+            "tone": "ok",
+            "label": [
+              "ETL",
+              "ETL"
+            ]
+          },
+          {
+            "from": "oltp",
+            "to": "cloud",
+            "tone": "ok",
+            "label": [
+              "Cloud",
+              "云端"
+            ]
+          },
+          {
+            "from": "audit",
+            "to": "oltp",
+            "tone": "ok",
+            "label": [
+              "GDPR",
+              "合规"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "analytics",
+            "label": [
+              "OLTP vs OLAP",
+              "分离交易与分析"
+            ]
+          },
+          {
+            "tab": "cloud",
+            "label": [
+              "Cloud & Elasticity",
+              "云端与存算分离"
+            ]
+          },
+          {
+            "tab": "compliance",
+            "label": [
+              "Privacy & GDPR",
+              "隐私与合规删除"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "2": {
+    "chapter": 2,
+    "chapterTag": [
+      "Chapter 2 · Nonfunctional Requirements",
+      "第 2 章 · 非功能指标与可扩展性"
+    ],
+    "ctaLabel": [
+      "Trace the celebrity post",
+      "跟踪名人公告"
+    ],
+    "title": [
+      "Why did one Admiral's post melt the Notice Board?",
+      "为什么司令一条公告就拖垮了公告栏？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "P99 Tail Latency & Fan-out",
+      "P99 尾延迟与扇出"
+    ],
+    "glossaryBody": [
+      "P99 means the slowest 1% of requests take at least that long. When one page waits on multiple backend calls, tail latency amplifies—and fan-out spikes from celebrity accounts can flood write queues.",
+      "P99 表示最慢的 1% 请求耗时至少达到该值。当一个页面同时等待多个后端调用时，尾延迟会成倍放大；名人账号的写入扇出更会瞬间塞爆队列。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "feed",
+        "stepMeta": [
+          "10:00 · Normal fan-out-on-write",
+          "10:00 · 正常写时扇出"
+        ],
+        "text": [
+          "Gauge Shoal's Notice Board uses fan-out-on-write: when an ordinary captain with 50 followers posts a wind report, we pre-copy it into 50 sailor inboxes in 12 ms so reading a timeline is instant!",
+          "度量礁的港务公告栏采用「写时扇出」：普通船长只有 50 位关注者，发一条风况动态只需 12 ms 就能预拷贝进 50 个水手收件箱，看时间线快如闪电。"
+        ],
+        "pinStates": {
+          "feed": [
+            [
+              "Fan-out · 50 writes",
+              "写扇出 · 50 次"
+            ],
+            "ok"
+          ],
+          "slo": [
+            [
+              "P50 18ms · P99 42ms",
+              "P50 18ms · P99 42ms"
+            ],
+            "ok"
+          ],
+          "chaos": [
+            [
+              "All disks OK",
+              "磁盘正常"
+            ],
+            "ok"
+          ],
+          "scale": [
+            [
+              "Load 1×",
+              "1 倍负载"
+            ],
+            "ok"
+          ],
+          "ops": [
+            [
+              "Quiet",
+              "运行平稳"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "feed",
+            "to": "slo",
+            "tone": "ok",
+            "label": [
+              "P99 42ms",
+              "P99 42ms"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Publish a bulletin from the Grand Admiral (500,000 followers!)",
+          "发布舰队司令的公告（50 万关注者！）"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "slo",
+        "stepMeta": [
+          "10:01 · Celebrity fan-out storm",
+          "10:01 · 名人扇出风暴"
+        ],
+        "text": [
+          "One single post from the Grand Admiral triggers 500,000 inbox writes all at once! The average latency looks calm at 45 ms, yet the Signal Tower's P99 alarm screams at 4,800 ms as queues back up.",
+          "司令区区一条公告，瞬间触发 50 万次收件箱写入！平均耗时看着还只有 45 ms，但信号塔的 P99 告警已飙到 4,800 ms，队列全线积压。"
+        ],
+        "pinStates": {
+          "feed": [
+            [
+              "500,000 writes!",
+              "50 万次写入！"
+            ],
+            "bad"
+          ],
+          "slo": [
+            [
+              "P99 4,800 ms!!",
+              "P99 4,800 ms！！"
+            ],
+            "bad"
+          ],
+          "chaos": [
+            [
+              "Queue pressure",
+              "队列承压"
+            ],
+            "warn"
+          ],
+          "scale": [
+            [
+              "Write workers 100%",
+              "写入节点 100%"
+            ],
+            "bad"
+          ],
+          "ops": [
+            [
+              "Pager ringing",
+              "值班告警"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "feed",
+            "to": "scale",
+            "tone": "bad",
+            "label": [
+              "500k!",
+              "50 万扇出"
+            ]
+          },
+          {
+            "from": "scale",
+            "to": "slo",
+            "tone": "bad",
+            "label": [
+              "P99 4.8s",
+              "P99 4.8s"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Inspect how parallel calls amplify that slow tail",
+          "看看并行调用如何把尾延迟越放越大"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "slo",
+        "stepMeta": [
+          "10:02 · Pause and predict",
+          "10:02 · 先猜再看"
+        ],
+        "text": [
+          "Loading a sailor's home screen waits for 5 backend services in parallel, and each service has a 1% chance of taking over 1 second. Roughly what percent of home-screen loads will wait over 1 second?",
+          "打开水手首页需要并行等待 5 个后端服务，每个服务都有 1% 的概率慢于 1 秒。大约有多少比例的首页加载会慢于 1 秒？"
+        ],
+        "pinStates": {
+          "feed": [
+            [
+              "5 parallel calls",
+              "5 路并行调用"
+            ],
+            "warn"
+          ],
+          "slo": [
+            [
+              "Each 1% slow",
+              "单路 1% 偏慢"
+            ],
+            "warn"
+          ],
+          "chaos": [
+            [
+              "Watching",
+              "观察中"
+            ],
+            "idle"
+          ],
+          "scale": [
+            [
+              "Queued",
+              "排队中"
+            ],
+            "bad"
+          ],
+          "ops": [
+            [
+              "Diagnosing",
+              "排查中"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "feed",
+            "to": "slo",
+            "tone": "warn",
+            "label": [
+              "5 calls",
+              "5 路并行"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "amp_1",
+            "label": [
+              "Still about 1%",
+              "大概还是 1%"
+            ],
+            "correct": false,
+            "feedback": [
+              "Because the page must wait for the SLOWEST of the 5 calls, the chance of at least one slow call is 1 - 0.99⁵ ≈ 4.9%—nearly 5× worse!",
+              "因为页面必须等最慢的那一路返回，只要 5 路里任意一路慢了整页就卡住：1 - 0.99⁵ ≈ 4.9%，慢请求比例直接放大近 5 倍！"
+            ]
+          },
+          {
+            "id": "amp_5",
+            "label": [
+              "Nearly 5% — the slowest call sets page time",
+              "接近 5%——整页耗时由最慢的那一路决定"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! That is tail-latency amplification (1 - 0.99⁵ ≈ 4.9%). And if timed-out clients blindly retry without backoff, they ignite a retry storm!",
+              "完全正确！这就是「尾延迟放大」（1 - 0.99⁵ ≈ 4.9%）。如果超时客户端还盲目重试，就会引爆雪崩般的「重试风暴」！"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "scale",
+        "stepMeta": [
+          "10:04 · Retry storm compounds the queue",
+          "10:04 · 重试风暴雪上加霜"
+        ],
+        "text": [
+          "Impatient ships time out after 2 seconds and retry immediately, doubling traffic on the already jammed Shipyard workers. Now even ordinary 50-follower captains cannot post!",
+          "等不及的商船在 2 秒超时后立刻发起重试，让原本就堵死的造船厂节点雪上加霜。连只有 50 个粉丝的普通船长也发不出公告了！"
+        ],
+        "pinStates": {
+          "feed": [
+            [
+              "Retries ×2.4",
+              "重试放大 2.4 倍"
+            ],
+            "bad"
+          ],
+          "slo": [
+            [
+              "SLO Breached!",
+              "SLO 击穿！"
+            ],
+            "bad"
+          ],
+          "chaos": [
+            [
+              "Cascading failure",
+              "级联故障风险"
+            ],
+            "bad"
+          ],
+          "scale": [
+            [
+              "Saturated",
+              "全线饱和"
+            ],
+            "bad"
+          ],
+          "ops": [
+            [
+              "Incident open",
+              "故障升级"
+            ],
+            "bad"
+          ]
+        },
+        "routes": [
+          {
+            "from": "feed",
+            "to": "scale",
+            "tone": "bad",
+            "label": [
+              "Retry×2",
+              "重试风暴"
+            ]
+          },
+          {
+            "from": "scale",
+            "to": "chaos",
+            "tone": "bad",
+            "label": [
+              "Cascade",
+              "级联过载"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Fix the fan-out architecture & stop the storm",
+          "改造扇出架构并止住风暴"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "feed",
+        "stepMeta": [
+          "10:06 · Diagnose & design",
+          "10:06 · 诊断与拍板"
+        ],
+        "text": [
+          "How should Gauge Shoal handle both millions of normal captains and a handful of 500,000-follower celebrities while keeping P99 low?",
+          "度量礁该怎么同时伺候好几百万普通船长和少数 50 万粉名人，把 P99 压回目标线以内？"
+        ],
+        "pinStates": {
+          "feed": [
+            [
+              "Pick fan-out strategy",
+              "选择扇出策略"
+            ],
+            "warn"
+          ],
+          "slo": [
+            [
+              "Target P99 < 120ms",
+              "目标 P99 < 120ms"
+            ],
+            "warn"
+          ],
+          "chaos": [
+            [
+              "Needs backoff",
+              "需要退避熔断"
+            ],
+            "warn"
+          ],
+          "scale": [
+            [
+              "Waiting",
+              "待减负"
+            ],
+            "warn"
+          ],
+          "ops": [
+            [
+              "Ready",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "feed",
+            "to": "slo",
+            "tone": "warn",
+            "label": [
+              "Design?",
+              "方案？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "push_all",
+            "label": [
+              "Keep fan-out-on-write for everyone, add faster retries",
+              "所有人继续写时扇出，再加快客户端重试"
+            ],
+            "correct": false,
+            "feedback": [
+              "Aggressive retries multiply queue load, and 500,000 writes per celebrity post will keep blowing P99 whenever the Admiral posts.",
+              "激进重试只会加剧队列拥堵，司令每发一条动态依然会瞬间砸出 50 万次写入、击穿 P99。"
+            ]
+          },
+          {
+            "id": "pull_all",
+            "label": [
+              "Switch every sailor to fan-out-on-read (merge all followed captains every load)",
+              "所有人全改成读时合并（每次刷首页都现场查所有关注的人）"
+            ],
+            "correct": false,
+            "feedback": [
+              "Pure fan-out-on-read makes every timeline refresh execute an expensive join across hundreds of captains—too slow for read-heavy harbors.",
+              "纯读时合并会让每次刷新首页都现场关联几百位船长，在读多写少的港口里读取开销太大。"
+            ]
+          },
+          {
+            "id": "hybrid_fanout",
+            "label": [
+              "Hybrid fan-out: push normal captains on write, merge Admiral posts on read + jittered backoff",
+              "混合扇出：普通船长写时推送，名人动态读时合并 + 抖动退避重试"
+            ],
+            "correct": true,
+            "feedback": [
+              "Classic DDIA solution! Most writes stay tiny, celebrity posts stop flooding queues, and jittered backoff + circuit breakers prevent retry storms.",
+              "经典的 DDIA 混合架构！绝大多数写入轻量、名人发帖不再冲垮队列，加上抖动退避与熔断彻底终结重试风暴。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "chaos",
+        "stepMeta": [
+          "10:12 · Drydock injects a real disk fault",
+          "10:12 · 干船坞主动注入磁盘故障"
+        ],
+        "text": [
+          "P99 settles smoothly at 68 ms! Next, Drydock intentionally pulls a disk plug during calm weather (chaos testing). Because you design for fault tolerance—not mythical zero faults—another node takes over without dropping a single sailor.",
+          "P99 稳稳回到 68 ms！接着干船坞在风平浪静时主动拔掉一块硬盘做混沌演练。因为我们追求的是「容错」而非幻想「永不出故障」，备用节点无缝接管，没有一名水手掉线。"
+        ],
+        "pinStates": {
+          "feed": [
+            [
+              "Hybrid · 68 ms",
+              "混合扇出 · 68 ms"
+            ],
+            "ok"
+          ],
+          "slo": [
+            [
+              "P99 68 ms · OK",
+              "P99 68 ms · 达标"
+            ],
+            "ok"
+          ],
+          "chaos": [
+            [
+              "1 disk failed · Survived",
+              "1 盘故障 · 容错通过"
+            ],
+            "ok"
+          ],
+          "scale": [
+            [
+              "Headroom 60%",
+              "余量 60%"
+            ],
+            "ok"
+          ],
+          "ops": [
+            [
+              "Observable & clean",
+              "可观测易维护"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "feed",
+            "to": "slo",
+            "tone": "ok",
+            "label": [
+              "68 ms",
+              "68 ms"
+            ]
+          },
+          {
+            "from": "scale",
+            "to": "chaos",
+            "tone": "ok",
+            "label": [
+              "Failover",
+              "自动容错"
+            ]
+          },
+          {
+            "from": "chaos",
+            "to": "ops",
+            "tone": "ok",
+            "label": [
+              "Healthy",
+              "运行正常"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check a key real-world percentile insight",
+          "验证一条真实世界的分位洞察"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "ops",
+        "stepMeta": [
+          "In real apps · Why P99 matters most",
+          "真实应用 · 为什么 P99 最关键"
+        ],
+        "text": [
+          "Suppose your app has a fast median (P50 = 25 ms) but a terrible P99 (2,400 ms). Who tends to suffer those slowest 1% of requests in real commerce apps?",
+          "假设你的应用 P50 中位数很快（25 ms），但 P99 高达 2,400 ms。在真实电商/社交应用里，最容易撞上这最慢 1% 的往往是哪类用户？"
+        ],
+        "pinStates": {
+          "feed": [
+            [
+              "Hybrid OK",
+              "混合架构正常"
+            ],
+            "ok"
+          ],
+          "slo": [
+            [
+              "P50 vs P99",
+              "P50 与 P99"
+            ],
+            "warn"
+          ],
+          "chaos": [
+            [
+              "Resilient",
+              "容错就绪"
+            ],
+            "ok"
+          ],
+          "scale": [
+            [
+              "Ready for 10×",
+              "支持 10 倍扩展"
+            ],
+            "ok"
+          ],
+          "ops": [
+            [
+              "SLO guard",
+              "SLO 守护"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "feed",
+            "to": "slo",
+            "tone": "ok",
+            "label": [
+              "P99 check",
+              "关注 P99"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "bad_wifi",
+            "label": [
+              "Only random users with weak phone signal",
+              "只有偶尔信号不好的随机路人"
+            ],
+            "correct": false,
+            "feedback": [
+              "On the server side, the slowest requests usually belong to users with the biggest accounts (most orders, most friends, most data)—your most valuable customers!",
+              "在服务端，最慢的请求往往来自数据量最大、订单和好友最多的重度老客户——也就是你最有价值的用户！"
+            ]
+          },
+          {
+            "id": "power_users",
+            "label": [
+              "Often your heaviest power users who have the most data and purchases",
+              "往往是数据最多、下单最频繁的核心重度用户"
+            ],
+            "correct": true,
+            "feedback": [
+              "Right! Power users trigger the heaviest queries, so ignoring P99 hurts your best customers first.",
+              "没错！重度用户的账号数据最庞大，放任 P99 恶化最先赶走的就是你最宝贵的客户。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "slo",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You now have the mental model for Chapter 2: describe load with real parameters, watch P99 tail amplification, design for faults, and evolve architecture cleanly at 10× scale. Jump into a mission below!",
+          "你已经掌握了第 2 章的核心思维：用具体参数描述负载、盯紧 P99 尾延迟放大、面向故障设计容错，并在 10 倍量级时平滑演进。选一项任务进工作台演练吧！"
+        ],
+        "pinStates": {
+          "feed": [
+            [
+              "Hybrid Ready",
+              "混合扇出就绪"
+            ],
+            "ok"
+          ],
+          "slo": [
+            [
+              "P99 Guarded",
+              "P99 达标"
+            ],
+            "ok"
+          ],
+          "chaos": [
+            [
+              "Fault-Tolerant",
+              "容错就绪"
+            ],
+            "ok"
+          ],
+          "scale": [
+            [
+              "10× Ready",
+              "10 倍就绪"
+            ],
+            "ok"
+          ],
+          "ops": [
+            [
+              "Maintainable",
+              "可维护"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "feed",
+            "to": "slo",
+            "tone": "ok",
+            "label": [
+              "SLO",
+              "SLO"
+            ]
+          },
+          {
+            "from": "slo",
+            "to": "chaos",
+            "tone": "ok",
+            "label": [
+              "Chaos",
+              "容错"
+            ]
+          },
+          {
+            "from": "scale",
+            "to": "ops",
+            "tone": "ok",
+            "label": [
+              "10×",
+              "扩展"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "timelines",
+            "label": [
+              "Celebrity Fan-out",
+              "名人时间线扇出"
+            ]
+          },
+          {
+            "tab": "performance",
+            "label": [
+              "P99 & Retry Storms",
+              "尾延迟与重试风暴"
+            ]
+          },
+          {
+            "tab": "reliability",
+            "label": [
+              "Fault Tolerance",
+              "故障容错演练"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "3": {
+    "chapter": 3,
+    "chapterTag": [
+      "Chapter 3 · Data Models & Query Languages",
+      "第 3 章 · 数据模型与查询语言"
+    ],
+    "ctaLabel": [
+      "Trace the cargo manifest",
+      "跟踪货单查询"
+    ],
+    "title": [
+      "One Cargo Manifest, Four Very Different Questions",
+      "同一份货单，为什么不同查询快慢悬殊？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "Locality, Graphs & Event Sourcing",
+      "局部性、图谱与事件溯源"
+    ],
+    "glossaryBody": [
+      "Document models shine when you read a self-contained tree together (data locality). Relational and graph models shine when records share many-to-many links. Event sourcing records immutable facts so multiple read views (CQRS) stay cleanly derived.",
+      "文档模型擅长把一整棵自包含树一次性读出（数据局部性）；关系与图模型擅长处理多对多关联；事件溯源把每次变更记为不可变事实，再衍生出多种专用读视图（CQRS）。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "rel",
+        "stepMeta": [
+          "Step 1 · A nested voyage profile",
+          "第 1 步 · 一份嵌套的航次档案"
+        ],
+        "text": [
+          "Every ship carries a voyage profile: ship name, 6 crew members, and 12 cargo lots. In the relational Manifest Vault, displaying one profile joins 3 separate tables across disk. Let's pack it as one self-contained document in Scroll Hall!",
+          "每艘船都有一份航次档案：船名、6 名船员和 12 批货物。在关系型货单库里，展示一份档案要跨 3 张表做连接。先试试把它打成一份自包含文档存进卷轴厅！"
+        ],
+        "pinStates": {
+          "rel": [
+            [
+              "3 tables · 3 joins",
+              "3 张表 · 3 次连接"
+            ],
+            "warn"
+          ],
+          "loc": [
+            [
+              "Document ready",
+              "文档卷轴就绪"
+            ],
+            "ok"
+          ],
+          "graph": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ],
+          "es": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ],
+          "ml": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "rel",
+            "to": "loc",
+            "tone": "ok",
+            "label": [
+              "1 doc",
+              "聚合成文档"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Read one full voyage manifest from Scroll Hall",
+          "从卷轴厅一次性读取整份航次货单"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "loc",
+        "stepMeta": [
+          "Step 2 · Data locality shines—until a new question arrives",
+          "第 2 步 · 数据局部性真香，直到新需求出现"
+        ],
+        "text": [
+          "One disk read returns the entire voyage profile—great data locality! Then the Customs Guild asks a brand-new question: \"Find every merchant connected within 3 trade hops of Spice Port #9, and list all ports sharing a guild charter.\"",
+          "一次磁盘读取就拿回整份档案，数据局部性极佳！可港务海关突然提了新需求：「找出在 3 跳贸易关系内连到香料 9 号港的所有商人，并列出共享同业特许状的全部港口！」"
+        ],
+        "pinStates": {
+          "rel": [
+            [
+              "Normalized IDs",
+              "规范化外键"
+            ],
+            "idle"
+          ],
+          "loc": [
+            [
+              "1-seek tree · Fast!",
+              "单次读取 · 极快！"
+            ],
+            "ok"
+          ],
+          "graph": [
+            [
+              "3-hop query!",
+              "3 跳图查询来了！"
+            ],
+            "warn"
+          ],
+          "es": [
+            [
+              "Audit needed later",
+              "稍后需要审计"
+            ],
+            "idle"
+          ],
+          "ml": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "loc",
+            "to": "graph",
+            "tone": "warn",
+            "label": [
+              "3 hops?",
+              "3 跳关联？"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Test how our nested document tree handles 3-hop links",
+          "看看嵌套文档树能不能应付 3 跳关系"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "graph",
+        "stepMeta": [
+          "Step 3 · Pause and predict",
+          "第 3 步 · 先猜再看"
+        ],
+        "text": [
+          "When data has rich many-to-many connections and variable-length hops (\"merchants who traded with merchants who docked at...\"), does a nested document tree stay clean and fast?",
+          "面对丰富的多对多关系与不定长跳数查询（「和曾在某港停靠的商人做过生意的商人…」），嵌套文档树还能保持简洁高效吗？"
+        ],
+        "pinStates": {
+          "rel": [
+            [
+              "Joins supported",
+              "支持连接"
+            ],
+            "idle"
+          ],
+          "loc": [
+            [
+              "Tree-only shape",
+              "擅长树形嵌套"
+            ],
+            "warn"
+          ],
+          "graph": [
+            [
+              "Many-to-many!",
+              "多对多网状关系！"
+            ],
+            "warn"
+          ],
+          "es": [
+            [
+              "Waiting",
+              "待命"
+            ],
+            "idle"
+          ],
+          "ml": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "loc",
+            "to": "graph",
+            "tone": "warn",
+            "label": [
+              "M:N",
+              "多对多"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "doc_hops_ok",
+            "label": [
+              "Yes, documents handle any relationship easily",
+              "可以，文档模型什么关系都能轻松处理"
+            ],
+            "correct": false,
+            "feedback": [
+              "Nested documents fit 1-to-many trees well, but many-to-many links force you either to duplicate data everywhere or run slow multi-round joins in application code.",
+              "嵌套文档很适合一对多树结构，但遇上多对多网状关联，要么到处复制冗余数据，要么被迫在应用代码里多轮手动拼接。"
+            ]
+          },
+          {
+            "id": "doc_hops_hard",
+            "label": [
+              "No—many-to-many hops outgrow trees and need joins or a graph",
+              "不行——多对多不定长跳数超出了树结构，需要关系连接或图模型"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! Hierarchical trees shine on self-contained records, whereas many-to-many traversals belong in relational tables or property graphs.",
+              "一针见血！树形文档适合自包含记录，而多对多与深跳遍历属于关系模型或属性图的主场。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "es",
+        "stepMeta": [
+          "Step 4 · Duplication & lost edit history",
+          "第 4 步 · 数据冗余与历史丢失"
+        ],
+        "text": [
+          "Trying to cram guild links into every document causes a renaming storm whenever a port changes its name, AND overwriting manifests in place erases who changed cargo weight from 40 to 38 crates!",
+          "硬把同业关系塞进每份文档后，只要一个港口改名就得翻遍成千上万份文档；更糟的是，原地覆盖货单会彻底抹掉「谁把 40 箱改成 38 箱」的来龙去脉！"
+        ],
+        "pinStates": {
+          "rel": [
+            [
+              "Clean foreign keys",
+              "外键无冗余"
+            ],
+            "idle"
+          ],
+          "loc": [
+            [
+              "Copy drift · Stale!",
+              "冗余副本漂移！"
+            ],
+            "bad"
+          ],
+          "graph": [
+            [
+              "App-side joins slow",
+              "应用层拼接很慢"
+            ],
+            "bad"
+          ],
+          "es": [
+            [
+              "History overwritten!",
+              "变更历史被覆盖！"
+            ],
+            "bad"
+          ],
+          "ml": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "loc",
+            "to": "graph",
+            "tone": "bad",
+            "label": [
+              "Slow joins",
+              "连接极慢"
+            ]
+          },
+          {
+            "from": "loc",
+            "to": "es",
+            "tone": "bad",
+            "label": [
+              "Lost diff",
+              "历史丢失"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Pick the right model mix for Model Atoll",
+          "为模型环礁搭配合适的数据模型"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "graph",
+        "stepMeta": [
+          "Step 5 · Diagnose & design",
+          "第 5 步 · 诊断与拍板"
+        ],
+        "text": [
+          "Which multi-model design gives fast whole-voyage reads, clean 3-hop merchant traversals, AND a permanent audit trail of every cargo adjustment?",
+          "下面哪种组合既能单次读出整份航次档案，又能顺畅做 3 跳商人图遍历，还能永久保留每笔货物改动的审计轨迹？"
+        ],
+        "pinStates": {
+          "rel": [
+            [
+              "Normalized refs",
+              "规范化引用"
+            ],
+            "warn"
+          ],
+          "loc": [
+            [
+              "Self-contained docs",
+              "局部性文档"
+            ],
+            "warn"
+          ],
+          "graph": [
+            [
+              "Property graph",
+              "属性图遍历"
+            ],
+            "warn"
+          ],
+          "es": [
+            [
+              "Append-only events",
+              "不可变事件日志"
+            ],
+            "warn"
+          ],
+          "ml": [
+            [
+              "Ready",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "loc",
+            "to": "graph",
+            "tone": "warn",
+            "label": [
+              "Choose?",
+              "选型？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "embed_all",
+            "label": [
+              "Embed the entire guild network inside every ship document",
+              "把整个港口的同业关系网完整嵌套进每艘船的文档里"
+            ],
+            "correct": false,
+            "feedback": [
+              "Duplicating the whole graph inside every ship explodes document size and turns a single port rename into thousands of inconsistent updates.",
+              "把整张关系网复制到每艘船的文档里会让体积暴涨，随便改一个港名就会引发成千上万次容易不一致的更新。"
+            ]
+          },
+          {
+            "id": "overwrite_sql",
+            "label": [
+              "Keep only one flat table and overwrite rows in place",
+              "只留一张大宽表，所有修改都原地覆盖"
+            ],
+            "correct": false,
+            "feedback": [
+              "Overwriting in place destroys the audit trail of how cargo totals changed, and recursive graph traversals remain awkward without explicit edges.",
+              "原地覆盖会直接丢掉货物数量如何演变的审计历史，没有清晰边表也让多跳图遍历很别扭。"
+            ]
+          },
+          {
+            "id": "fit_each_model",
+            "label": [
+              "Use documents for local trees, a graph for 3-hop links, and an append-only event log (CQRS) for history",
+              "自包含树用文档局部性，多跳关联用图模型，改动审计用事件溯源 + CQRS 读视图"
+            ],
+            "correct": true,
+            "feedback": [
+              "Yes! Real data systems match each query shape to the model that makes it natural—and CQRS lets immutable events feed multiple specialized read views.",
+              "非常漂亮！成熟的数据系统让每种查询落到最契合的模型上，再通过事件溯源与 CQRS 从同一份不可变事件流派生出各种专用读视图。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "es",
+        "stepMeta": [
+          "Step 6 · Immutable events feed every view",
+          "第 6 步 · 不可变事件流驱动所有视图"
+        ],
+        "text": [
+          "Now every cargo edit appends an immutable event (`CargoAdjusted -2`) to the Chronicle Log. Read projections update the Scroll Hall document, Chart Room graph edges, and even sparse ML matrices in Matrix Lab automatically!",
+          "现在每笔货物改动都以不可变事件（`CargoAdjusted -2`）追加到编年日志。下游投影自动更新卷轴厅文档、航线室图边，甚至矩阵工坊里的稀疏 ML 矩阵！"
+        ],
+        "pinStates": {
+          "rel": [
+            [
+              "Clean IDs",
+              "清晰标识"
+            ],
+            "ok"
+          ],
+          "loc": [
+            [
+              "1-seek view",
+              "单次读取视图"
+            ],
+            "ok"
+          ],
+          "graph": [
+            [
+              "3-hop · 9 ms",
+              "3 跳查询 · 9 ms"
+            ],
+            "ok"
+          ],
+          "es": [
+            [
+              "Immutable log · OK",
+              "事件日志 · 正常"
+            ],
+            "ok"
+          ],
+          "ml": [
+            [
+              "Sparse matrix synced",
+              "稀疏矩阵同步"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "es",
+            "to": "loc",
+            "tone": "ok",
+            "label": [
+              "CQRS",
+              "CQRS 投影"
+            ]
+          },
+          {
+            "from": "es",
+            "to": "graph",
+            "tone": "ok",
+            "label": [
+              "Edges",
+              "图边更新"
+            ]
+          },
+          {
+            "from": "es",
+            "to": "ml",
+            "tone": "ok",
+            "label": [
+              "Matrix",
+              "特征矩阵"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Test a common myth about \"schemaless\" documents",
+          "拆穿关于「无模式（Schemaless）」的常见误解"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "loc",
+        "stepMeta": [
+          "In real apps · Schema-on-read vs Schema-on-write",
+          "真实应用 · 读时模式 vs 写时模式"
+        ],
+        "text": [
+          "Document databases are often called \"schemaless.\" Does that mean your application never needs to care about data structure?",
+          "文档数据库常被称为「无模式（Schemaless）」。这是否意味着你的程序从此不用关心数据结构了？"
+        ],
+        "pinStates": {
+          "rel": [
+            [
+              "Schema-on-write",
+              "写时强校验"
+            ],
+            "ok"
+          ],
+          "loc": [
+            [
+              "Schema-on-read",
+              "读时隐式模式"
+            ],
+            "warn"
+          ],
+          "graph": [
+            [
+              "Typed edges",
+              "带类型边"
+            ],
+            "ok"
+          ],
+          "es": [
+            [
+              "Versioned events",
+              "带版本事件"
+            ],
+            "ok"
+          ],
+          "ml": [
+            [
+              "Typed tensors",
+              "张量维度"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "rel",
+            "to": "loc",
+            "tone": "ok",
+            "label": [
+              "Write vs Read",
+              "写时 vs 读时"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "no_schema_ever",
+            "label": [
+              "Yes, documents remove schemas completely",
+              "是的，用了文档库就彻底没有模式了"
+            ],
+            "correct": false,
+            "feedback": [
+              "Even without database-enforced columns, your reading code still expects fields like `cargo.weight`—if an old record uses `wt`, the reader breaks unless it handles both!",
+              "就算数据库不强行拦你，读数据的代码依然默认字段叫 `cargo.weight`；如果旧文档写的是 `wt`，读端不兼容照样报错！"
+            ]
+          },
+          {
+            "id": "schema_on_read",
+            "label": [
+              "No—there is still an implicit schema, checked by code at read time (schema-on-read)",
+              "不是——模式依然存在，只是从写入时校验变成了读取时由代码解析（读时模式）"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! \"Schema-on-read\" is much more accurate than \"schemaless\"—it trades write-time checks for read-time flexibility.",
+              "完全正确！「读时模式（schema-on-read）」比「无模式」准确得多——它只是把校验时机从写入搬到了读取。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "rel",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You've connected all of Chapter 3: document locality, schema-on-read vs schema-on-write, graph traversals, and event sourcing / CQRS. Pick a workbench mission below to experiment!",
+          "第 3 章的核心脉络已经串通：文档局部性、读时/写时模式、图遍历以及事件溯源/CQRS。挑一个任务进入工作台动手实验！"
+        ],
+        "pinStates": {
+          "rel": [
+            [
+              "Relational OK",
+              "关系就绪"
+            ],
+            "ok"
+          ],
+          "loc": [
+            [
+              "Locality OK",
+              "局部性就绪"
+            ],
+            "ok"
+          ],
+          "graph": [
+            [
+              "Graph Ready",
+              "图谱就绪"
+            ],
+            "ok"
+          ],
+          "es": [
+            [
+              "CQRS Ready",
+              "事件流就绪"
+            ],
+            "ok"
+          ],
+          "ml": [
+            [
+              "Arrays Ready",
+              "数组就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "es",
+            "to": "loc",
+            "tone": "ok",
+            "label": [
+              "Docs",
+              "文档"
+            ]
+          },
+          {
+            "from": "es",
+            "to": "graph",
+            "tone": "ok",
+            "label": [
+              "Graph",
+              "图谱"
+            ]
+          },
+          {
+            "from": "rel",
+            "to": "ml",
+            "tone": "ok",
+            "label": [
+              "Arrays",
+              "矩阵"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "relational_doc",
+            "label": [
+              "Relational vs Docs",
+              "关系与文档权衡"
+            ]
+          },
+          {
+            "tab": "graphs",
+            "label": [
+              "Graphs & GraphQL",
+              "图遍历与 GraphQL"
+            ]
+          },
+          {
+            "tab": "event_sourcing",
+            "label": [
+              "Event Sourcing & CQRS",
+              "事件溯源与 CQRS"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "4": {
+    "chapter": 4,
+    "chapterTag": [
+      "Chapter 4 · Storage & Retrieval",
+      "第 4 章 · 存储引擎与检索"
+    ],
+    "ctaLabel": [
+      "Trace the disk write",
+      "跟踪磁盘写入"
+    ],
+    "title": [
+      "What happens on disk when you write and search?",
+      "写入和查询时，磁盘深处究竟发生了什么？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "LSM-Trees, B-Trees & Column Storage",
+      "LSM 树、B 树与列式存储"
+    ],
+    "glossaryBody": [
+      "LSM-Trees turn random writes into fast sequential appends (MemTable + SSTables + compaction). B-Trees update fixed 4 KB pages in place (fast predictable reads + WAL crash safety). Column stores pack one column per file for 10× faster OLAP scans.",
+      "LSM 树把随机写转成极快的顺序追加（MemTable + SSTable + 压缩合并）；B 树原地更新固定 4 KB 页（读延迟稳、靠 WAL 防崩溃损坏）；列式存储按列连续压缩存放，让分析扫描提速 10 倍。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "lsm",
+        "stepMeta": [
+          "Step 1 · Burst of 40,000 cargo writes/sec",
+          "第 1 步 · 每秒 40,000 笔货物写入涌入"
+        ],
+        "text": [
+          "Thousands of crates arrive at Append Wharf (LSM-Tree). Instead of bouncing a disk head all over random pages, Append Wharf appends sequentially to a WAL and sorts keys in memory (MemTable), flushing sorted SSTable files in smooth bursts!",
+          "成千上万箱货物涌进追加码头（LSM 树）。它不让磁头在磁盘上四处乱跳，而是顺序追加到 WAL 并在内存（MemTable）排好序，凑满后整批刷成有序的 SSTable 文件！"
+        ],
+        "pinStates": {
+          "lsm": [
+            [
+              "42k writes/s · Fast!",
+              "4.2 万写/秒 · 极快！"
+            ],
+            "ok"
+          ],
+          "btree": [
+            [
+              "4 KB pages + WAL",
+              "4 KB 页 + WAL"
+            ],
+            "idle"
+          ],
+          "sec": [
+            [
+              "Idle",
+              "待命"
+            ],
+            "idle"
+          ],
+          "col": [
+            [
+              "Column Silo",
+              "列式粮仓"
+            ],
+            "idle"
+          ],
+          "vec": [
+            [
+              "Search Tower",
+              "检索灯塔"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "lsm",
+            "to": "sec",
+            "tone": "ok",
+            "label": [
+              "Seq WAL",
+              "顺序写入"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Search Append Wharf for a missing cargo ID (#99999)",
+          "在追加码头查询一笔不存在的货号（#99999）"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "lsm",
+        "stepMeta": [
+          "Step 2 · Absent-key read amplification",
+          "第 2 步 · 查无此键触发读放大"
+        ],
+        "text": [
+          "Uh oh! Because keys are spread across MemTable plus SSTable levels L0, L1, L2, and L3, looking up missing ID #99999 checks every single level on disk before finally admitting \"Not found\"—4 wasted disk reads!",
+          "糟了！因为键分散在 MemTable 以及 L0、L1、L2、L3 多层 SSTable 里，查一个根本不存在的 #99999，居然把每一层磁盘文件全翻了一遍才说「查无此单」——白白浪费 4 次磁盘读！"
+        ],
+        "pinStates": {
+          "lsm": [
+            [
+              "4 SSTables scanned!",
+              "连扫 4 层 SSTable！"
+            ],
+            "bad"
+          ],
+          "btree": [
+            [
+              "1 page path · Steady",
+              "单路径页查 · 稳定"
+            ],
+            "ok"
+          ],
+          "sec": [
+            [
+              "Read amp ×4",
+              "读放大 ×4"
+            ],
+            "warn"
+          ],
+          "col": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ],
+          "vec": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "lsm",
+            "to": "sec",
+            "tone": "bad",
+            "label": [
+              "4 reads!",
+              "4 次空读！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Find a tiny memory trick to skip empty SSTables",
+          "找一个极省内存的办法跳过无关 SSTable"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "lsm",
+        "stepMeta": [
+          "Step 3 · Pause and predict",
+          "第 3 步 · 先猜再看"
+        ],
+        "text": [
+          "Which compact in-memory structure can immediately tell an LSM engine \"cargo #99999 is definitely NOT inside this SSTable\" without doing a single disk seek?",
+          "哪种小巧的内存数据结构能立刻告诉 LSM 引擎「#99999 绝对不在这个 SSTable 里」，连一次磁盘寻道都不用？"
+        ],
+        "pinStates": {
+          "lsm": [
+            [
+              "Needs fast negative check",
+              "需要快速判不存在"
+            ],
+            "warn"
+          ],
+          "btree": [
+            [
+              "Fixed 4 KB pages",
+              "固定 4 KB 页"
+            ],
+            "ok"
+          ],
+          "sec": [
+            [
+              "Waiting",
+              "待加速"
+            ],
+            "warn"
+          ],
+          "col": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ],
+          "vec": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "lsm",
+            "to": "btree",
+            "tone": "warn",
+            "label": [
+              "Lookup?",
+              "如何剪枝？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "bloom",
+            "label": [
+              "A Bloom filter attached to each SSTable",
+              "给每个 SSTable 配一个布隆过滤器（Bloom filter）"
+            ],
+            "correct": true,
+            "feedback": [
+              "Bingo! A Bloom filter uses just a few bits per key and NEVER produces a false negative—if it says \"not here,\" the engine skips that SSTable immediately.",
+              "答对了！布隆过滤器每个键只占几个比特，而且绝不会漏报——只要它说「不在这里」，引擎就能直接跳过这个 SSTable！"
+            ]
+          },
+          {
+            "id": "page_split",
+            "label": [
+              "A B-Tree page split",
+              "做一次 B 树页分裂"
+            ],
+            "correct": false,
+            "feedback": [
+              "Page splits happen when inserting into a full B-Tree page—they do not filter absent keys in LSM SSTables. A Bloom filter solves absent-key reads in memory!",
+              "页分裂是 B 树写满一页时的操作，解决不了 LSM 查空键的问题。真正靠内存秒判不存在的是「布隆过滤器（Bloom filter）」！"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "col",
+        "stepMeta": [
+          "Step 4 · Now scan 2 columns across 100M rows",
+          "第 4 步 · 再来扫 1 亿行的其中 2 列"
+        ],
+        "text": [
+          "With Bloom filters on Append Wharf and predictable 4 KB pages in Page Vault (B-Tree), single-key lookups fly! Now the Governor asks for the total `tonnage` and `tariff` across 100 million rows—each row has 80 columns.",
+          "有了布隆过滤器，追加码头和页式金库（B 树）的点查都飞快！可总督紧接着要统计 1 亿行记录里「吨位」和「关税」这两列的总和——而每行足足有 80 列。"
+        ],
+        "pinStates": {
+          "lsm": [
+            [
+              "Bloom OK · Point fast",
+              "布隆就绪 · 点查快"
+            ],
+            "ok"
+          ],
+          "btree": [
+            [
+              "Row pages · 80 cols!",
+              "按行存页 · 80 列全读！"
+            ],
+            "bad"
+          ],
+          "sec": [
+            [
+              "Point lookup OK",
+              "点查正常"
+            ],
+            "ok"
+          ],
+          "col": [
+            [
+              "Column Silo waiting",
+              "列式粮仓待命"
+            ],
+            "warn"
+          ],
+          "vec": [
+            [
+              "Ready",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "btree",
+            "to": "col",
+            "tone": "bad",
+            "label": [
+              "80 cols!",
+              "读了 78 列废数据"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Pick the right storage layout for this 2-column scan",
+          "为 2 列全表统计挑出最合适的存储布局"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "col",
+        "stepMeta": [
+          "Step 5 · Diagnose & design",
+          "第 5 步 · 诊断与拍板"
+        ],
+        "text": [
+          "Why does scanning 100M rows in a row-oriented B-Tree crawl, and where should this 2-column aggregation run instead?",
+          "为什么在行式 B 树里扫 1 亿行这么慢？这种只看 2 列的聚合查询应该放到哪里跑？"
+        ],
+        "pinStates": {
+          "lsm": [
+            [
+              "Row-oriented",
+              "按行组织"
+            ],
+            "ok"
+          ],
+          "btree": [
+            [
+              "Loads 78 unused cols",
+              "白读 78 个无用列"
+            ],
+            "bad"
+          ],
+          "sec": [
+            [
+              "Covering index? Small",
+              "仅适合小索引"
+            ],
+            "warn"
+          ],
+          "col": [
+            [
+              "1 file per column + RLE",
+              "按列存放 + 游程压缩"
+            ],
+            "warn"
+          ],
+          "vec": [
+            [
+              "Text & embeddings",
+              "文本与向量"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "btree",
+            "to": "col",
+            "tone": "warn",
+            "label": [
+              "Layout?",
+              "存储布局？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "scan_btree",
+            "label": [
+              "Keep scanning row-oriented B-Tree pages from disk",
+              "继续从磁盘扫描行式 B 树页面"
+            ],
+            "correct": false,
+            "feedback": [
+              "Row-oriented pages store all 80 columns side by side, forcing the disk to read 78 irrelevant columns for every single row.",
+              "行式存储把 80 列挨在一起存，磁盘被迫为每一行白白读出 78 个完全用不上的列。"
+            ]
+          },
+          {
+            "id": "scan_memtable",
+            "label": [
+              "Probe the LSM MemTable one key at a time",
+              "去 LSM 的 MemTable 里逐键点查"
+            ],
+            "correct": false,
+            "feedback": [
+              "MemTable only holds the newest unsaved writes in RAM, not 100 million historical rows.",
+              "MemTable 里只存着最新还没刷盘的一小批写入，装不下 1 亿条历史数据。"
+            ]
+          },
+          {
+            "id": "use_column_silo",
+            "label": [
+              "Store analytics in Column Silo (column-oriented + bitmap/RLE compression + vectorized CPU loops)",
+              "放到列式粮仓（按列存放 + 位图/游程压缩 + 向量化 CPU 批算）"
+            ],
+            "correct": true,
+            "feedback": [
+              "Yes! Column-oriented storage reads ONLY the 2 needed columns, compresses repeated values tightly, and lets CPU SIMD vector loops sum millions of rows per second!",
+              "完全正确！列式存储只读需要的 2 列，同列重复值压缩率极高，再配上 CPU 向量化批算，每秒能汇总数百万行！"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "btree",
+        "stepMeta": [
+          "Step 6 · Every engine fits its workload",
+          "第 6 步 · 各司其职的存储岛"
+        ],
+        "text": [
+          "Now every pier plays to its strength: Append Wharf absorbs write bursts, Page Vault (B-Tree) serves steady transactional updates, Column Silo flies through analytics, and Search Tower handles full-text BM25 & vector HNSW similarity!",
+          "现在每座码头都物尽其用：追加码头吃下写入洪峰，页式金库（B 树）提供稳定事务读写，列式粮仓飞速分析，检索灯塔负责全文 BM25 与向量 HNSW 相似搜索！"
+        ],
+        "pinStates": {
+          "lsm": [
+            [
+              "Writes + Bloom · OK",
+              "高吞吐写 + 布隆"
+            ],
+            "ok"
+          ],
+          "btree": [
+            [
+              "B-Tree + WAL · OK",
+              "B 树 + WAL 稳定"
+            ],
+            "ok"
+          ],
+          "sec": [
+            [
+              "Covering idx · Fast",
+              "覆盖索引直出"
+            ],
+            "ok"
+          ],
+          "col": [
+            [
+              "10× OLAP scan · OK",
+              "列存提速 10 倍"
+            ],
+            "ok"
+          ],
+          "vec": [
+            [
+              "BM25 + HNSW · OK",
+              "全文与向量就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "lsm",
+            "to": "btree",
+            "tone": "ok",
+            "label": [
+              "OLTP",
+              "OLTP"
+            ]
+          },
+          {
+            "from": "btree",
+            "to": "col",
+            "tone": "ok",
+            "label": [
+              "Column",
+              "列式压缩"
+            ]
+          },
+          {
+            "from": "sec",
+            "to": "vec",
+            "tone": "ok",
+            "label": [
+              "Search",
+              "检索"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check why B-Trees STILL need an append-only WAL",
+          "考考你：B 树为什么还要配一个只追加的 WAL？"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "btree",
+        "stepMeta": [
+          "In real apps · Crash safety in B-Trees",
+          "真实应用 · B 树的崩溃恢复"
+        ],
+        "text": [
+          "B-Trees overwrite 4 KB pages in place. Why does almost every B-Tree database (PostgreSQL, InnoDB, SQLite) STILL write every modification to an append-only Write-Ahead Log (WAL) first?",
+          "B 树是原地覆写 4 KB 页面的。为什么几乎所有 B 树数据库（PostgreSQL、InnoDB、SQLite）依然坚持先把每次改动写进只追加的预写日志（WAL）？"
+        ],
+        "pinStates": {
+          "lsm": [
+            [
+              "Has WAL too",
+              "同样用 WAL"
+            ],
+            "ok"
+          ],
+          "btree": [
+            [
+              "Power cut mid-split!",
+              "页分裂中途断电！"
+            ],
+            "warn"
+          ],
+          "sec": [
+            [
+              "Protected",
+              "受保护"
+            ],
+            "ok"
+          ],
+          "col": [
+            [
+              "Immutable stripes",
+              "不可变列块"
+            ],
+            "ok"
+          ],
+          "vec": [
+            [
+              "Indexed",
+              "已建索引"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "lsm",
+            "to": "btree",
+            "tone": "ok",
+            "label": [
+              "WAL safety",
+              "WAL 兜底"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "wal_range",
+            "label": [
+              "Because range scans read directly from the WAL",
+              "因为范围查询要直接扫 WAL 日志"
+            ],
+            "correct": false,
+            "feedback": [
+              "Range scans read the sorted B-Tree leaf pages, not the WAL! The WAL exists for durability when power fails midway through a multi-page split.",
+              "范围查询读的是有序的 B 树叶子页，不是扫 WAL！WAL 是为了防止页分裂写到一半突然断电导致树结构损坏。"
+            ]
+          },
+          {
+            "id": "wal_crash",
+            "label": [
+              "So the database can replay the log and recover cleanly if power fails mid-page-split",
+              "防止页分裂写到一半断电造成孤儿页或树损坏，重启时可重放日志完整恢复"
+            ],
+            "correct": true,
+            "feedback": [
+              "Spot on! Splitting a B-Tree page writes two child pages plus a parent pointer—crashing halfway would corrupt the tree without the WAL.",
+              "非常准确！一次页分裂要同时改两个子页和父指针，没有 WAL 兜底，写到一半断电整棵树就坏了。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "lsm",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "Now you see beneath the SQL surface: LSM vs B-Tree amplification trade-offs, Bloom filters, WAL crash safety, column compression, and vector indexes. Pick a mission to benchmark in the Storage Isle workbench!",
+          "现在你已经看穿了 SQL 背后的底层引擎：LSM 与 B 树的读写放大权衡、布隆过滤器、WAL 恢复、列式压缩与向量索引。选一项任务进工作台实测吧！"
+        ],
+        "pinStates": {
+          "lsm": [
+            [
+              "LSM Ready",
+              "LSM 就绪"
+            ],
+            "ok"
+          ],
+          "btree": [
+            [
+              "B-Tree Ready",
+              "B 树就绪"
+            ],
+            "ok"
+          ],
+          "sec": [
+            [
+              "Indexes Ready",
+              "索引就绪"
+            ],
+            "ok"
+          ],
+          "col": [
+            [
+              "Columnar Ready",
+              "列存就绪"
+            ],
+            "ok"
+          ],
+          "vec": [
+            [
+              "Vector Ready",
+              "向量就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "lsm",
+            "to": "btree",
+            "tone": "ok",
+            "label": [
+              "LSM/BTree",
+              "引擎对比"
+            ]
+          },
+          {
+            "from": "btree",
+            "to": "col",
+            "tone": "ok",
+            "label": [
+              "OLAP",
+              "列式"
+            ]
+          },
+          {
+            "from": "col",
+            "to": "vec",
+            "tone": "ok",
+            "label": [
+              "Vector",
+              "向量"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "lsm_log",
+            "label": [
+              "LSM & Bloom Filters",
+              "LSM 与布隆过滤器"
+            ]
+          },
+          {
+            "tab": "btree_compare",
+            "label": [
+              "B-Trees & WAL",
+              "B 树与 WAL 对比"
+            ]
+          },
+          {
+            "tab": "column_olap",
+            "label": [
+              "Columnar OLAP",
+              "列式压缩与向量化"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "5": {
+    "chapter": 5,
+    "chapterTag": [
+      "Chapter 5 · Encoding & Evolution",
+      "第 5 章 · 数据编码与模式演化"
+    ],
+    "ctaLabel": [
+      "Trace the rolling upgrade",
+      "跟踪灰度升级"
+    ],
+    "title": [
+      "How do v1 and v2 ships talk without downtime?",
+      "灰度升级期间，v1 和 v2 船队如何和平共处？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "Backward vs Forward Compatibility",
+      "向后兼容与向前兼容"
+    ],
+    "glossaryBody": [
+      "Backward compatibility: NEW code can read data written by OLD code. Forward compatibility: OLD code can safely read data written by NEW code (ignoring new fields without crashing or corrupting them).",
+      "向后兼容：新代码能读懂旧代码写的数据；向前兼容：旧代码也能安全读懂新代码写的数据（跳过新增字段，既不崩溃也不破坏它）。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "proto",
+        "stepMeta": [
+          "Step 1 · Rolling upgrade begins (50% v2, 50% v1)",
+          "第 1 步 · 滚动升级开始（一半 v2，一半 v1）"
+        ],
+        "text": [
+          "You cannot stop the whole fleet at once! Half your ships upgrade to v2, adding an optional `tariffCode` field (tag `#4`) in Protobuf at Tag Vault. The other half still run v1 and only know tags `#1–#3`.",
+          "你不可能让整支船队同时停航升级！一半商船先升到 v2，在标签库的 Protobuf 模式里新增了可选字段 `tariffCode`（标签 `#4`）；另一半还在跑只认识 `#1–#3` 的 v1。"
+        ],
+        "pinStates": {
+          "fmt": [
+            [
+              "Compact binary",
+              "紧凑二进制"
+            ],
+            "ok"
+          ],
+          "proto": [
+            [
+              "v2 adds tag #4",
+              "v2 新增标签 #4"
+            ],
+            "ok"
+          ],
+          "db": [
+            [
+              "Shared archive",
+              "共享归档库"
+            ],
+            "idle"
+          ],
+          "rpc": [
+            [
+              "v1 & v2 mixed",
+              "v1/v2 混跑"
+            ],
+            "warn"
+          ],
+          "wf": [
+            [
+              "Broker ready",
+              "消息代理待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "proto",
+            "to": "rpc",
+            "tone": "ok",
+            "label": [
+              "v2 #1-#4",
+              "发 v2 报文"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Send a v2 manifest (with tag #4) to a v1 ship",
+          "把带标签 #4 的 v2 货单发给一艘 v1 船"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "db",
+        "stepMeta": [
+          "Step 2 · v1 reads cleanly—then updates the database!",
+          "第 2 步 · v1 读懂了——然后回写数据库！"
+        ],
+        "text": [
+          "Good news: because Protobuf carries type + length on every tag, the v1 ship cleanly skips unknown tag `#4` (forward compatibility!). Next, v2 saves a manifest into Archive Pier (DB), and a v1 clerk loads it to change only the berth number.",
+          "好消息：因为 Protobuf 每个标签都带类型和长度，v1 船轻松跳过了不认识的 `#4`（向前兼容！）。接着 v2 把货单存进了归档码头数据库，一名 v1 职员读出它，只想顺手改一下泊位号。"
+        ],
+        "pinStates": {
+          "fmt": [
+            [
+              "Wire OK",
+              "线缆解析正常"
+            ],
+            "ok"
+          ],
+          "proto": [
+            [
+              "Tag #4 skipped on read",
+              "读端跳过 #4"
+            ],
+            "ok"
+          ],
+          "db": [
+            [
+              "v1 updating v2 row!",
+              "v1 准备回写 v2 记录！"
+            ],
+            "warn"
+          ],
+          "rpc": [
+            [
+              "Mixed versions",
+              "新旧共存"
+            ],
+            "ok"
+          ],
+          "wf": [
+            [
+              "Standby",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "proto",
+            "to": "db",
+            "tone": "ok",
+            "label": [
+              "Write v2",
+              "存 v2"
+            ]
+          },
+          {
+            "from": "db",
+            "to": "rpc",
+            "tone": "warn",
+            "label": [
+              "v1 edit!",
+              "v1 改写！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Predict what happens when v1 writes that row back",
+          "预测 v1 把这条记录写回数据库后会发生什么"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "db",
+        "stepMeta": [
+          "Step 3 · Pause and predict",
+          "第 3 步 · 先猜再看"
+        ],
+        "text": [
+          "The v1 app decodes the v2 row into a v1 struct (which has no `tariffCode` slot), edits `berth`, and re-encodes it back to the database. If the codec does NOT preserve unknown fields, what happens to `tariffCode` (tag `#4`)?",
+          "v1 程序把 v2 记录解码成只有旧字段的 v1 结构体，改完 `berth` 后重新编码写回数据库。如果编解码器没有「保留未知字段」，`tariffCode`（标签 `#4`）会怎样？"
+        ],
+        "pinStates": {
+          "fmt": [
+            [
+              "Re-encoding...",
+              "重新编码中…"
+            ],
+            "warn"
+          ],
+          "proto": [
+            [
+              "Tag #4 missing in v1",
+              "v1 结构体里没 #4"
+            ],
+            "warn"
+          ],
+          "db": [
+            [
+              "Overwrite incoming!",
+              "即将覆写！"
+            ],
+            "warn"
+          ],
+          "rpc": [
+            [
+              "v1 clerk",
+              "v1 职员"
+            ],
+            "warn"
+          ],
+          "wf": [
+            [
+              "Idle",
+              "空闲"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "rpc",
+            "to": "db",
+            "tone": "warn",
+            "label": [
+              "Save v1?",
+              "回写 v1？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "tag4_safe",
+            "label": [
+              "The database automatically keeps tag #4 intact",
+              "数据库会自动把标签 #4 留着"
+            ],
+            "correct": false,
+            "feedback": [
+              "To the database, the encoded blob is just opaque bytes! When v1 re-serializes its old struct and overwrites the row, v2's `tariffCode` is silently wiped out!",
+              "数据库根本不知道二进制块里面有什么字段！v1 用旧结构体重新编码覆写后，v2 辛辛苦苦写入的 `tariffCode` 会悄无声息地被抹掉！"
+            ]
+          },
+          {
+            "id": "tag4_lost",
+            "label": [
+              "v1 silently wipes out v2's new tariffCode field!",
+              "v1 会悄无声息地把 v2 新增的 tariffCode 字段抹掉！"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! That is DDIA's classic \"data outlives code\" trap in Figure 5-6—old code updating a new record loses unknown fields unless the encoder preserves them.",
+              "完全正确！这就是 DDIA 图 5-6 经典的「数据比代码活得久」陷阱——老代码改写新记录时，除非显式保留未知字段，否则就会丢失新数据。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "db",
+        "stepMeta": [
+          "Step 4 · Silent field loss caught in Archive Pier!",
+          "第 4 步 · 归档码头抓到静默丢字段 Bug！"
+        ],
+        "text": [
+          "Sure enough, tag `#4` vanished from Archive Pier without throwing a single error! Meanwhile, a developer also asks whether they can reuse retired tag `#2` for a brand-new field to \"save tag numbers.\"",
+          "果不其然，标签 `#4` 在归档码头不声不响地蒸发了，连个报错都没有！与此同时，还有工程师问能不能把废弃的旧标签 `#2` 拿来复用给新字段「省几个编号」。"
+        ],
+        "pinStates": {
+          "fmt": [
+            [
+              "Blob overwritten",
+              "旧块覆盖新块"
+            ],
+            "bad"
+          ],
+          "proto": [
+            [
+              "Tag #2 reuse risk!",
+              "复用标签 #2 风险！"
+            ],
+            "bad"
+          ],
+          "db": [
+            [
+              "tariffCode LOST!",
+              "tariffCode 丢失！"
+            ],
+            "bad"
+          ],
+          "rpc": [
+            [
+              "v1 wrote back",
+              "v1 已回写"
+            ],
+            "bad"
+          ],
+          "wf": [
+            [
+              "Standby",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "rpc",
+            "to": "db",
+            "tone": "bad",
+            "label": [
+              "#4 wiped!",
+              "#4 被抹！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Establish safe schema evolution rules",
+          "定下安全的模式演化铁律"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "proto",
+        "stepMeta": [
+          "Step 5 · Diagnose & design",
+          "第 5 步 · 诊断与拍板"
+        ],
+        "text": [
+          "Which schema evolution rule keeps BOTH forward and backward compatibility intact across rolling upgrades and database reads/writes?",
+          "下面哪条模式演化规则能在滚动升级和数据库读写中同时守住「向前兼容」与「向后兼容」？"
+        ],
+        "pinStates": {
+          "fmt": [
+            [
+              "Needs safe codec",
+              "需要安全编解码"
+            ],
+            "warn"
+          ],
+          "proto": [
+            [
+              "Pick schema rule",
+              "选择演化规则"
+            ],
+            "warn"
+          ],
+          "db": [
+            [
+              "Protect unknown tags",
+              "保护未知标签"
+            ],
+            "warn"
+          ],
+          "rpc": [
+            [
+              "v1 & v2 live",
+              "新旧并行"
+            ],
+            "warn"
+          ],
+          "wf": [
+            [
+              "Ready",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "proto",
+            "to": "db",
+            "tone": "warn",
+            "label": [
+              "Rule?",
+              "演化规则？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "reuse_tag",
+            "label": [
+              "Reuse retired tag #2 for the new field",
+              "把废弃的旧标签 #2 复用给新字段"
+            ],
+            "correct": false,
+            "feedback": [
+              "Never reuse field tags! Old archives still hold tag #2 with the old type and meaning—new decoders will misinterpret old bytes as garbage.",
+              "千万别复用字段标签！历史归档里还存着旧语义的标签 #2，新代码一读就会把旧字节错解成乱码。"
+            ]
+          },
+          {
+            "id": "required_new",
+            "label": [
+              "Make every new field required with no default value",
+              "把新增字段设成无默认值的必填项"
+            ],
+            "correct": false,
+            "feedback": [
+              "If a new field is required with no default, new v2 readers will reject every message written by v1 ships—breaking backward compatibility!",
+              "新增无默认值的必填字段会让 v2 直接拒收所有 v1 船发来的消息——立刻破坏向后兼容！"
+            ]
+          },
+          {
+            "id": "optional_preserve",
+            "label": [
+              "Only add optional/default fields with fresh tags, never reuse tags, and preserve unknown fields on DB updates",
+              "只用新标签增加可选/带默认值字段、永不复用旧标签，并在数据库回写时保留未知字段"
+            ],
+            "correct": true,
+            "feedback": [
+              "Golden rules of DDIA Chapter 5! Fresh optional tags + unknown-field preservation let v1 and v2 coexist seamlessly.",
+              "这就是 DDIA 第 5 章的黄金法则！新标签可选字段 + 保留未知字段，让 v1 与 v2 在全港零停机平滑共存。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "wf",
+        "stepMeta": [
+          "Step 6 · Synchronous RPC vs Durable Message Broker",
+          "第 6 步 · 同步 RPC vs 持久化消息代理"
+        ],
+        "text": [
+          "Now Tag Vault and Archive Pier evolve cleanly. One last surprise: the remote Customs office goes offline for 5 minutes! Direct RPC calls at Mesh Gate fail immediately, whereas Flow Tower's message broker buffers events safely until Customs returns.",
+          "现在标签库和归档码头都稳了。最后来个突发状况：远程海关服务断网 5 分钟！网格闸口的同步 RPC 当场报错，而编排塔的消息代理稳稳把事件缓冲下来，等海关一恢复就继续送达。"
+        ],
+        "pinStates": {
+          "fmt": [
+            [
+              "Compact · OK",
+              "二进制高效"
+            ],
+            "ok"
+          ],
+          "proto": [
+            [
+              "Fresh tags · OK",
+              "标签演化安全"
+            ],
+            "ok"
+          ],
+          "db": [
+            [
+              "Unknown fields kept",
+              "未知字段已保留"
+            ],
+            "ok"
+          ],
+          "rpc": [
+            [
+              "Sync · Blocked 5m",
+              "同步调用中断"
+            ],
+            "warn"
+          ],
+          "wf": [
+            [
+              "Buffered · Durable!",
+              "消息缓冲 · 零丢失！"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "proto",
+            "to": "db",
+            "tone": "ok",
+            "label": [
+              "Keep #4",
+              "保留 #4"
+            ]
+          },
+          {
+            "from": "proto",
+            "to": "wf",
+            "tone": "ok",
+            "label": [
+              "Async",
+              "异步缓冲"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check backward vs forward compatibility one last time",
+          "最后辨清「向后兼容」和「向前兼容」"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "proto",
+        "stepMeta": [
+          "In real apps · Naming the two directions",
+          "真实应用 · 分清两个兼容方向"
+        ],
+        "text": [
+          "During a rolling deploy, an **old** v1 server receives a message written by a **new** v2 server and reads it safely. Which compatibility direction is that?",
+          "滚动发布时，一台**旧** v1 服务器收到**新** v2 服务器写出的消息并安全读懂。这叫哪个方向的兼容？"
+        ],
+        "pinStates": {
+          "fmt": [
+            [
+              "v2 -> v1 wire",
+              "v2 发给 v1"
+            ],
+            "ok"
+          ],
+          "proto": [
+            [
+              "Old reads New",
+              "旧代码读新数据"
+            ],
+            "warn"
+          ],
+          "db": [
+            [
+              "Safe",
+              "安全"
+            ],
+            "ok"
+          ],
+          "rpc": [
+            [
+              "Rolling deploy",
+              "灰度发布"
+            ],
+            "ok"
+          ],
+          "wf": [
+            [
+              "Durable",
+              "持久化"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "proto",
+            "to": "rpc",
+            "tone": "ok",
+            "label": [
+              "v2 → v1",
+              "新写旧读"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "backward",
+            "label": [
+              "Backward compatibility",
+              "向后兼容（Backward）"
+            ],
+            "correct": false,
+            "feedback": [
+              "Backward compatibility is the reverse—NEW code reading OLD data (looking back at the past). When OLD code handles NEW data from the future, that's forward compatibility!",
+              "反啦！向后兼容是「新代码读旧数据」（回顾过去）。让「旧代码读懂未来的新数据」，叫**向前兼容（Forward compatibility）**！"
+            ]
+          },
+          {
+            "id": "forward",
+            "label": [
+              "Forward compatibility (old code safely reads newer data)",
+              "向前兼容（旧代码安全读取新版本写出的数据）"
+            ],
+            "correct": true,
+            "feedback": [
+              "Nailed it! Rolling upgrades require BOTH: new servers read old data (backward) AND old servers survive new data (forward).",
+              "太准了！无停机滚动升级必须两者兼备：新节点读得懂旧数据（向后），旧节点也扛得住新数据（向前）。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "fmt",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You've traced dataflow through encodings, databases, RPC services, and durable workflows. Pick a mission in the Encoding Reef workbench to test real schema evolutions!",
+          "你已经走通了编码、数据库、RPC 与消息工作流里的数据流动。选一个任务进入编码礁工作台亲手验证模式演化！"
+        ],
+        "pinStates": {
+          "fmt": [
+            [
+              "Binary Ready",
+              "编码就绪"
+            ],
+            "ok"
+          ],
+          "proto": [
+            [
+              "Compat OK",
+              "双向兼容"
+            ],
+            "ok"
+          ],
+          "db": [
+            [
+              "Safe Updates",
+              "回写安全"
+            ],
+            "ok"
+          ],
+          "rpc": [
+            [
+              "Mesh OK",
+              "服务网格"
+            ],
+            "ok"
+          ],
+          "wf": [
+            [
+              "Workflows OK",
+              "工作流就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "fmt",
+            "to": "proto",
+            "tone": "ok",
+            "label": [
+              "Schema",
+              "模式"
+            ]
+          },
+          {
+            "from": "proto",
+            "to": "db",
+            "tone": "ok",
+            "label": [
+              "DB",
+              "归档"
+            ]
+          },
+          {
+            "from": "proto",
+            "to": "wf",
+            "tone": "ok",
+            "label": [
+              "Broker",
+              "代理"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "protobuf_avro",
+            "label": [
+              "Protobuf & Avro",
+              "Protobuf 与 Avro 演化"
+            ]
+          },
+          {
+            "tab": "dataflow_db",
+            "label": [
+              "DB Unknown Fields",
+              "数据库未知字段保护"
+            ]
+          },
+          {
+            "tab": "workflows_events",
+            "label": [
+              "Workflows & Brokers",
+              "持久化工作流与代理"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

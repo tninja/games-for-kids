@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio"; export * from "./harbor_stories";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -2115,4 +2115,161 @@ test("handbook, inline review diagrams, 5 interactive step labs, and 10 nautical
   assert.ok(lsmRefEn.includes("en.wikipedia.org"));
   assert.ok(renderTermReferenceLinkHtml("CAP theorem", true).includes("zh.wikipedia.org"));
   assert.ok(mdEn.includes("https://en.wikipedia.org/wiki/"));
+});
+
+test("interactive harbor guidance stories cover all 13 other chapters (Ch1-5, Ch7-14) with valid roles, SVG routes, choices, and workbench launches", () => {
+  const {
+    STORY_CHAPTERS,
+    HARBOR_STORIES,
+    HARBOR_ROLE_COORDS,
+    STORY_EXPLORE_TOPICS,
+    isStoryChapter,
+    startHarborStory,
+    exitHarborStory,
+    getActiveStoryChapter,
+    getHarborStoryState,
+    isHarborStoryCompleted,
+    resetAllHarborStories,
+    setHarborStoryRole,
+    prevHarborStoryStop,
+    advanceHarborStoryAction,
+    answerHarborStoryChoice,
+    harborStoryCtaLabel,
+    harborStoryReplayLabel,
+    renderHarborStoryMarkersHtml,
+    renderHarborStoryPanelHtml,
+  } = engine;
+
+  assert.deepEqual(STORY_CHAPTERS, [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14]);
+  assert.equal(isStoryChapter(6), false);
+  assert.equal(isStoryChapter(1), true);
+  assert.equal(isStoryChapter(14), true);
+  assert.ok(harborStoryReplayLabel(false).length > 3 && harborStoryReplayLabel(true).length > 3);
+
+  const catalog = JSON.parse(readFileSync("docs/ddia_game/catalog.json", "utf8"));
+  const catalogIds = new Set(catalog.entries.map((row) => row[2]));
+
+  const validTabsByCh = {
+    1: new Set([...engine.missions, "synthesis"]),
+    2: new Set([...engine.ch2Missions, "synthesis"]),
+    3: new Set([...engine.ch3Missions, "synthesis"]),
+    4: new Set([...engine.ch4Missions, "synthesis"]),
+    5: new Set([...engine.ch5Missions, "synthesis"]),
+    7: new Set([...engine.ch7Missions, "synthesis"]),
+    8: new Set([...engine.ch8Missions, "synthesis"]),
+    9: new Set([...engine.ch9Missions, "synthesis"]),
+    10: new Set([...engine.ch10Missions, "synthesis"]),
+    11: new Set([...engine.ch11Missions, "synthesis"]),
+    12: new Set([...engine.ch12Missions, "synthesis"]),
+    13: new Set([...engine.ch13Missions, "synthesis"]),
+    14: new Set([...engine.ch14Missions, "synthesis"]),
+  };
+
+  resetAllHarborStories();
+  const dummyReadBtn = (ch, anchor) => `<button data-action="read-${ch}/${anchor}">Read</button>`;
+
+  for (const ch of STORY_CHAPTERS) {
+    const story = HARBOR_STORIES[ch];
+    const chJson = JSON.parse(readFileSync(`docs/ddia_game/ch${ch}.json`, "utf8"));
+    const jsonRoles = Object.keys(chJson.harbor.roles);
+    const coordRoles = Object.keys(HARBOR_ROLE_COORDS[ch]);
+
+    assert.deepEqual(coordRoles.sort(), [...jsonRoles].sort(), `Role mismatch for Ch.${ch}`);
+    assert.equal(story.chapter, ch);
+    assert.equal(story.stops.length, 8, `Expected 8 stops in Ch.${ch}`);
+    assert.ok(story.ctaLabel[0].trim() && story.ctaLabel[1].trim());
+    assert.ok(story.title[0].trim() && story.title[1].trim());
+    assert.ok(story.glossaryTitle[0].trim() && story.glossaryBody[1].trim());
+
+    // All explore topics must be real catalog leaf IDs
+    assert.ok(STORY_EXPLORE_TOPICS[ch].length >= 1, `Missing explore topics for Ch.${ch}`);
+    for (const slug of STORY_EXPLORE_TOPICS[ch]) {
+      assert.ok(catalogIds.has(slug), `Unknown catalog topic '${slug}' in Ch.${ch} harbor story`);
+    }
+
+    // Validate every stop's roles, routes, choices, and launch tabs
+    for (const [idx, stop] of story.stops.entries()) {
+      assert.ok(jsonRoles.includes(stop.focusRole), `Invalid focusRole '${stop.focusRole}' in Ch.${ch} stop ${idx}`);
+      for (const rKey of jsonRoles) {
+        assert.ok(rKey in stop.pinStates, `Missing pinState for '${rKey}' in Ch.${ch} stop ${idx}`);
+      }
+      for (const rt of stop.routes) {
+        assert.ok(jsonRoles.includes(rt.from) && jsonRoles.includes(rt.to), `Invalid route in Ch.${ch} stop ${idx}`);
+      }
+      if (stop.kind === "launch") {
+        assert.ok(stop.launches && stop.launches.length === 3, `Expected 3 launch buttons in Ch.${ch}`);
+        for (const l of stop.launches) {
+          assert.ok(validTabsByCh[ch].has(l.tab), `Invalid launch tab '${l.tab}' in Ch.${ch}`);
+        }
+      }
+    }
+
+    // Full interactive playthrough of Ch.N from stop 0 -> stop 7
+    assert.equal(isHarborStoryCompleted(ch), false);
+    assert.ok(!harborStoryCtaLabel(ch, false).includes("✓"));
+    startHarborStory(ch);
+    assert.equal(getActiveStoryChapter(), ch);
+    assert.equal(getHarborStoryState().stage, 0);
+
+    // Inspect another harbor building pin mid-story
+    const altRole = jsonRoles.find((r) => r !== story.stops[0].focusRole) ?? jsonRoles[0];
+    setHarborStoryRole(altRole);
+    assert.equal(getHarborStoryState().role, altRole);
+
+    for (let s = 0; s < story.stops.length; s++) {
+      const stop = story.stops[s];
+      assert.equal(getHarborStoryState().stage, s);
+
+      // Render both EN and ZH markers + panel HTML cleanly
+      const markersEn = renderHarborStoryMarkersHtml(ch, false);
+      const markersZh = renderHarborStoryMarkersHtml(ch, true);
+      const panelEn = renderHarborStoryPanelHtml(ch, false, dummyReadBtn);
+      const panelZh = renderHarborStoryPanelHtml(ch, true, dummyReadBtn);
+      assert.ok(markersEn.includes(`<svg class="routes"`) && markersEn.includes(`ch${ch}role-`));
+      assert.ok(markersZh.includes(`<svg class="routes"`) && !markersZh.includes("undefined"));
+      assert.ok(panelEn.includes(`mission teaching`) && !panelEn.includes("undefined"));
+      assert.ok(panelZh.includes(`${s + 1}/${story.stops.length}`) && !panelZh.includes("undefined"));
+
+      if (stop.kind === "action") {
+        advanceHarborStoryAction();
+        // Verify previous button works from stop 1
+        if (s === 0) {
+          prevHarborStoryStop();
+          assert.equal(getHarborStoryState().stage, 0);
+          advanceHarborStoryAction();
+        }
+      } else if (stop.kind === "predict") {
+        const rightChoice = stop.choices.find((c) => c.correct);
+        assert.ok(rightChoice, `Missing correct predict choice in Ch.${ch} stop ${s}`);
+        const res = answerHarborStoryChoice(rightChoice.id);
+        assert.equal(res.outcome, "ok");
+        assert.equal(res.advanced, true);
+      } else if (stop.kind === "choose" || stop.kind === "transfer") {
+        const wrongChoice = stop.choices.find((c) => !c.correct);
+        const rightChoice = stop.choices.find((c) => c.correct);
+        assert.ok(wrongChoice && rightChoice, `Missing right/wrong choice in Ch.${ch} stop ${s}`);
+        // Wrong pick stays on stop with hint
+        const badRes = answerHarborStoryChoice(wrongChoice.id);
+        assert.equal(badRes.outcome, "wrong");
+        assert.equal(badRes.advanced, false);
+        assert.equal(getHarborStoryState().stage, s);
+        assert.ok(renderHarborStoryPanelHtml(ch, false, dummyReadBtn).includes("choice-wrong"));
+        // Right pick advances
+        const okRes = answerHarborStoryChoice(rightChoice.id);
+        assert.equal(okRes.outcome, "ok");
+        assert.equal(okRes.advanced, true);
+        if (s === story.stops.length - 2) {
+          assert.equal(okRes.completedNow, true);
+          assert.ok(okRes.exploreTopics.length >= 1);
+        }
+      }
+    }
+
+    assert.equal(isHarborStoryCompleted(ch), true);
+    assert.ok(harborStoryCtaLabel(ch, true).includes("✓"));
+    exitHarborStory();
+    assert.equal(getActiveStoryChapter(), null);
+  }
+
+  resetAllHarborStories();
 });

@@ -406,6 +406,22 @@ import ch13Data from "../../docs/ddia_game/ch13.json";
 import ch14Data from "../../docs/ddia_game/ch14.json";
 import decisions from "../../docs/ddia_game/decisions.json";
 import { stops, canServe, explanations } from "./lesson";
+import {
+  advanceHarborStoryAction,
+  answerHarborStoryChoice,
+  exitHarborStory,
+  getActiveStoryChapter,
+  harborStoryCtaLabel,
+  harborStoryReplayLabel,
+  isStoryChapter,
+  prevHarborStoryStop,
+  renderHarborStoryMarkersHtml,
+  renderHarborStoryPanelHtml,
+  resetAllHarborStories,
+  setHarborStoryRole,
+  startHarborStory,
+  type StoryChapter,
+} from "./harbor_stories";
 import { openBook, bookCache } from "./reader";
 import notesData from "../../docs/ddia_game/notes.json";
 import { createScene, islands, prefaceIsland } from "./scene";
@@ -607,27 +623,33 @@ function navigation() {
             : "");
   const bgmBtn = `<button data-action="toggleBgm" class="${bgmCls}" data-bgm-level="${bgmLevel}" data-audio-scene="${sceneNow}" data-audio-engine="${getAudioEngine()}" title="${html(bgmTitle)}" aria-pressed="${bgmLevel !== "mute"}">${bgmLabel}</button>`;
   const sfxBtn = `<button data-action="toggleSfx" class="audio-btn ${sfxOn ? "audio-on" : ""}" title="${html(t("sfxTitle"))}" aria-pressed="${sfxOn}">${t(sfxOn ? "sfxOn" : "sfxOff")}</button>`;
-  el("tools").innerHTML = bgmBtn + sfxBtn + action("language") + action("save") + action("newVoyage");
-  el("clock").innerHTML = `<span>${t("turn")} <b id="time"></b></span>`;
+  mountMarkup(el("tools"), bgmBtn + sfxBtn + action("language") + action("save") + action("newVoyage"));
+  mountMarkup(el("clock"), `<span>${t("turn")} <b id="time"></b></span>`);
   const clearedCount = finishedChapters(world).length;
-  el("progress").innerHTML =
+  mountMarkup(
+    el("progress"),
     `<button data-action="openDashboard" class="badge-count ${clearedCount ? "done" : ""}">★ ${html(pair(ch1Data.common.islandsCleared))} ${clearedCount} / 14</button>` +
-    `   ·   ${t("explored")} ${world.exploredTopics.length} / 325` +
-    `   ·   ${t("mastered")} ${world.masteredTopics.length} / 325`;
+      `   ·   ${t("explored")} ${world.exploredTopics.length} / 325` +
+      `   ·   ${t("mastered")} ${world.masteredTopics.length} / 325`,
+  );
   el("storage").textContent = t(storageError ? "unsaved" : "local");
   el("storage").classList.toggle("warn", storageError);
   el("manage").innerHTML = action("export", "primary") + action("import") + action("close");
   renderQuickJump();
 }
 
+function harborTourChapter(): PlayableIsland | null {
+  if (view !== "lab") return null;
+  if (labChapter === 6 && ch6Tab === "ryw" && guided) return 6;
+  const activeStory = getActiveStoryChapter();
+  if (activeStory && activeStory === labChapter) return activeStory;
+  return null;
+}
+
 function refreshWorld() {
-  const harborIsland: PlayableIsland =
-    view === "lab" && labChapter === 6 && ch6Tab === "ryw" && guided
-      ? 6
-      : view === "port"
-        ? activePlayableIsland()
-        : world.location;
-  scene(world, view === "lab" && labChapter === 6 && ch6Tab === "ryw" && guided ? "port" : view, harborIsland);
+  const tourCh = harborTourChapter();
+  const harborIsland: PlayableIsland = tourCh ?? (view === "port" ? activePlayableIsland() : world.location);
+  scene(world, tourCh ? "port" : view, harborIsland);
   el("time").textContent = String(world.seconds);
 }
 
@@ -780,6 +802,43 @@ function lesson() {
     <section class="legend">${roleInfo()}${stage === 0 ? chapterInfo() : `<div class="primer"><b>${t("displayLog")}</b><p>${t("progressNote")}</p></div>`}</section>`;
 }
 
+function mountMarkup(target: Element, markup: string) {
+  const doc = new DOMParser().parseFromString(markup, "text/html");
+  target.replaceChildren(...Array.from(doc.body.childNodes));
+}
+
+function renderHarborStoryView(ch: StoryChapter) {
+  mountMarkup(el("markers"), renderHarborStoryMarkersHtml(ch, isZh()));
+  mountMarkup(main, renderHarborStoryPanelHtml(ch, isZh(), readButton));
+}
+
+function insertStoryReplayDom(ch: StoryChapter) {
+  const heading = main.querySelector("section.instrument > h1");
+  if (!heading) return;
+  const replayBtn = document.createElement("button");
+  replayBtn.dataset.action = `startStory-${ch}`;
+  replayBtn.className = "reference";
+  replayBtn.textContent = harborStoryReplayLabel(isZh());
+  heading.insertAdjacentElement("afterend", replayBtn);
+}
+
+function openChapterTab(ch: StoryChapter, tab?: string) {
+  exitHarborStory();
+  if (ch === 1) return openCh1Tab((tab as WorkbenchTab) ?? ch1Tab);
+  if (ch === 2) return openCh2Tab((tab as Ch2Tab) ?? ch2Tab);
+  if (ch === 3) return openCh3Tab((tab as Ch3Tab) ?? ch3Tab);
+  if (ch === 4) return openCh4Tab((tab as Ch4Tab) ?? ch4Tab);
+  if (ch === 5) return openCh5Tab((tab as Ch5Tab) ?? ch5Tab);
+  if (ch === 7) return openCh7Tab((tab as Ch7Tab) ?? ch7Tab);
+  if (ch === 8) return openCh8Tab((tab as Ch8Tab) ?? ch8Tab);
+  if (ch === 9) return openCh9Tab((tab as Ch9Tab) ?? ch9Tab);
+  if (ch === 10) return openCh10Tab((tab as Ch10Tab) ?? ch10Tab);
+  if (ch === 11) return openCh11Tab((tab as Ch11Tab) ?? ch11Tab);
+  if (ch === 12) return openCh12Tab((tab as Ch12Tab) ?? ch12Tab);
+  if (ch === 13) return openCh13Tab((tab as Ch13Tab) ?? ch13Tab);
+  return openCh14Tab((tab as Ch14Tab) ?? ch14Tab);
+}
+
 function progressLesson(next: number, message?: Key, kind: "ok" | "wrong" = "ok", wrongPick?: string) {
   if (next !== stage) lessonWrongPicks = [];
   else if (wrongPick && !lessonWrongPicks.includes(wrongPick)) lessonWrongPicks.push(wrongPick);
@@ -903,12 +962,13 @@ function voyage() {
     const count = ch1DeployedCount(world);
     const docked1 = isDockedAt(world, 1);
     const primaryBtn = harbor
-      ? btn("openCh1", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-1", html(harborStoryCtaLabel(1, isZh())), "primary")
       : docked1
         ? btn("arrive-1", html(pair(h.enterHarbor)), "primary")
         : btn("sail-1", html(pair(h.sailTo1)), "primary");
     const secondaryBtn = harbor
-      ? btn("isle-2", html(pair(ch2Data.harbor.sailTo2)), "reference")
+      ? btn("openCh1", html(pair(h.openWorkbench)), "") +
+        btn("isle-2", html(pair(ch2Data.harbor.sailTo2)), "reference")
       : btn("openCh1", html(pair(h.openWorkbench)), docked1 ? "" : "reference");
     const doneBadge = world.ch1SynthesisPassed
       ? ` <span class="chapter-badge done">${html(pair(ch1Data.common.chapterDoneBadge))}</span>`
@@ -928,7 +988,7 @@ function voyage() {
     const count = ch2DeployedCount(world);
     const docked2 = isDockedAt(world, 2);
     const primaryBtn = harbor
-      ? btn("openCh2", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-2", html(harborStoryCtaLabel(2, isZh())), "primary")
       : docked2
         ? btn("arrive-2", html(pair(h.enterHarbor)), "primary")
         : btn("sail-2", html(pair(h.sailTo2)), "primary");
@@ -943,7 +1003,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-3", html(pair(ch3Data.harbor.sailTo3)), "reference")
+          ? btn("openCh2", html(pair(h.openWorkbench)), "") +
+            btn("isle-3", html(pair(ch3Data.harbor.sailTo3)), "reference")
           : btn("openCh2", html(pair(h.openWorkbench)), docked2 ? "" : "reference")
       }
       ${stats(2)}
@@ -954,7 +1015,7 @@ function voyage() {
     const count = ch3DeployedCount(world);
     const docked3 = isDockedAt(world, 3);
     const primaryBtn = harbor
-      ? btn("openCh3", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-3", html(harborStoryCtaLabel(3, isZh())), "primary")
       : docked3
         ? btn("arrive-3", html(pair(h.enterHarbor)), "primary")
         : btn("sail-3", html(pair(h.sailTo3)), "primary");
@@ -969,7 +1030,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-4", html(pair(ch4Data.harbor.sailTo4)), "reference")
+          ? btn("openCh3", html(pair(h.openWorkbench)), "") +
+            btn("isle-4", html(pair(ch4Data.harbor.sailTo4)), "reference")
           : btn("openCh3", html(pair(h.openWorkbench)), docked3 ? "" : "reference")
       }
       ${stats(3)}
@@ -980,7 +1042,7 @@ function voyage() {
     const count = ch4DeployedCount(world);
     const docked4 = isDockedAt(world, 4);
     const primaryBtn = harbor
-      ? btn("openCh4", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-4", html(harborStoryCtaLabel(4, isZh())), "primary")
       : docked4
         ? btn("arrive-4", html(pair(h.enterHarbor)), "primary")
         : btn("sail-4", html(pair(h.sailTo4)), "primary");
@@ -995,7 +1057,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-5", html(pair(ch5Data.harbor.sailTo5)), "reference")
+          ? btn("openCh4", html(pair(h.openWorkbench)), "") +
+            btn("isle-5", html(pair(ch5Data.harbor.sailTo5)), "reference")
           : btn("openCh4", html(pair(h.openWorkbench)), docked4 ? "" : "reference")
       }
       ${stats(4)}
@@ -1006,7 +1069,7 @@ function voyage() {
     const count = ch5DeployedCount(world);
     const docked5 = isDockedAt(world, 5);
     const primaryBtn = harbor
-      ? btn("openCh5", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-5", html(harborStoryCtaLabel(5, isZh())), "primary")
       : docked5
         ? btn("arrive-5", html(pair(h.enterHarbor)), "primary")
         : btn("sail-5", html(pair(h.sailTo5)), "primary");
@@ -1021,7 +1084,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-6", html(pair(ch1Data.harbor.sailTo6)), "reference")
+          ? btn("openCh5", html(pair(h.openWorkbench)), "") +
+            btn("isle-6", html(pair(ch1Data.harbor.sailTo6)), "reference")
           : btn("openCh5", html(pair(h.openWorkbench)), docked5 ? "" : "reference")
       }
       ${stats(5)}
@@ -1054,7 +1118,7 @@ function voyage() {
     const count = ch7DeployedCount(world);
     const docked7 = isDockedAt(world, 7);
     const primaryBtn = harbor
-      ? btn("openCh7", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-7", html(harborStoryCtaLabel(7, isZh())), "primary")
       : docked7
         ? btn("arrive-7", html(pair(h.enterHarbor)), "primary")
         : btn("sail-7", html(pair(h.sailTo7)), "primary");
@@ -1069,7 +1133,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-8", html(pair(ch8Data.harbor.sailTo8)), "reference")
+          ? btn("openCh7", html(pair(h.openWorkbench)), "") +
+            btn("isle-8", html(pair(ch8Data.harbor.sailTo8)), "reference")
           : btn("openCh7", html(pair(h.openWorkbench)), docked7 ? "" : "reference")
       }
       ${stats(7)}
@@ -1080,7 +1145,7 @@ function voyage() {
     const count = ch8DeployedCount(world);
     const docked8 = isDockedAt(world, 8);
     const primaryBtn = harbor
-      ? btn("openCh8", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-8", html(harborStoryCtaLabel(8, isZh())), "primary")
       : docked8
         ? btn("arrive-8", html(pair(h.enterHarbor)), "primary")
         : btn("sail-8", html(pair(h.sailTo8)), "primary");
@@ -1095,7 +1160,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-9", html(pair(ch9Data.harbor.sailTo9)), "reference")
+          ? btn("openCh8", html(pair(h.openWorkbench)), "") +
+            btn("isle-9", html(pair(ch9Data.harbor.sailTo9)), "reference")
           : btn("openCh8", html(pair(h.openWorkbench)), docked8 ? "" : "reference")
       }
       ${stats(8)}
@@ -1106,7 +1172,7 @@ function voyage() {
     const count = ch9DeployedCount(world);
     const docked9 = isDockedAt(world, 9);
     const primaryBtn = harbor
-      ? btn("openCh9", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-9", html(harborStoryCtaLabel(9, isZh())), "primary")
       : docked9
         ? btn("arrive-9", html(pair(h.enterHarbor)), "primary")
         : btn("sail-9", html(pair(h.sailTo9)), "primary");
@@ -1121,7 +1187,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-10", html(pair(ch10Data.harbor.sailTo10)), "reference")
+          ? btn("openCh9", html(pair(h.openWorkbench)), "") +
+            btn("isle-10", html(pair(ch10Data.harbor.sailTo10)), "reference")
           : btn("openCh9", html(pair(h.openWorkbench)), docked9 ? "" : "reference")
       }
       ${stats(9)}
@@ -1132,7 +1199,7 @@ function voyage() {
     const count = ch10DeployedCount(world);
     const docked10 = isDockedAt(world, 10);
     const primaryBtn = harbor
-      ? btn("openCh10", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-10", html(harborStoryCtaLabel(10, isZh())), "primary")
       : docked10
         ? btn("arrive-10", html(pair(h.enterHarbor)), "primary")
         : btn("sail-10", html(pair(h.sailTo10)), "primary");
@@ -1147,7 +1214,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-11", html(pair(ch11Data.harbor.sailTo11)), "reference")
+          ? btn("openCh10", html(pair(h.openWorkbench)), "") +
+            btn("isle-11", html(pair(ch11Data.harbor.sailTo11)), "reference")
           : btn("openCh10", html(pair(h.openWorkbench)), docked10 ? "" : "reference")
       }
       ${stats(10)}
@@ -1158,7 +1226,7 @@ function voyage() {
     const count = ch11DeployedCount(world);
     const docked11 = isDockedAt(world, 11);
     const primaryBtn = harbor
-      ? btn("openCh11", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-11", html(harborStoryCtaLabel(11, isZh())), "primary")
       : docked11
         ? btn("arrive-11", html(pair(h.enterHarbor)), "primary")
         : btn("sail-11", html(pair(h.sailTo11)), "primary");
@@ -1173,7 +1241,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-12", html(pair(ch12Data.harbor.sailTo12)), "reference")
+          ? btn("openCh11", html(pair(h.openWorkbench)), "") +
+            btn("isle-12", html(pair(ch12Data.harbor.sailTo12)), "reference")
           : btn("openCh11", html(pair(h.openWorkbench)), docked11 ? "" : "reference")
       }
       ${stats(11)}
@@ -1184,7 +1253,7 @@ function voyage() {
     const count = ch12DeployedCount(world);
     const docked12 = isDockedAt(world, 12);
     const primaryBtn = harbor
-      ? btn("openCh12", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-12", html(harborStoryCtaLabel(12, isZh())), "primary")
       : docked12
         ? btn("arrive-12", html(pair(h.enterHarbor)), "primary")
         : btn("sail-12", html(pair(h.sailTo12)), "primary");
@@ -1199,7 +1268,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-13", html(pair(ch13Data.harbor.sailTo13)), "reference")
+          ? btn("openCh12", html(pair(h.openWorkbench)), "") +
+            btn("isle-13", html(pair(ch13Data.harbor.sailTo13)), "reference")
           : btn("openCh12", html(pair(h.openWorkbench)), docked12 ? "" : "reference")
       }
       ${stats(12)}
@@ -1210,7 +1280,7 @@ function voyage() {
     const count = ch13DeployedCount(world);
     const docked13 = isDockedAt(world, 13);
     const primaryBtn = harbor
-      ? btn("openCh13", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-13", html(harborStoryCtaLabel(13, isZh())), "primary")
       : docked13
         ? btn("arrive-13", html(pair(h.enterHarbor)), "primary")
         : btn("sail-13", html(pair(h.sailTo13)), "primary");
@@ -1225,7 +1295,8 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("isle-14", html(pair(ch14Data.harbor.sailTo14)), "reference")
+          ? btn("openCh13", html(pair(h.openWorkbench)), "") +
+            btn("isle-14", html(pair(ch14Data.harbor.sailTo14)), "reference")
           : btn("openCh13", html(pair(h.openWorkbench)), docked13 ? "" : "reference")
       }
       ${stats(13)}
@@ -1236,7 +1307,7 @@ function voyage() {
     const count = ch14DeployedCount(world);
     const docked14 = isDockedAt(world, 14);
     const primaryBtn = harbor
-      ? btn("openCh14", html(pair(h.openWorkbench)), "primary")
+      ? btn("startStory-14", html(harborStoryCtaLabel(14, isZh())), "primary")
       : docked14
         ? btn("arrive-14", html(pair(h.enterHarbor)), "primary")
         : btn("sail-14", html(pair(h.sailTo14)), "primary");
@@ -1251,7 +1322,7 @@ function voyage() {
       ${primaryBtn}
       ${
         harbor
-          ? btn("review", t("review"), "reference")
+          ? btn("openCh14", html(pair(h.openWorkbench)), "") + btn("review", t("review"), "reference")
           : btn("openCh14", html(pair(h.openWorkbench)), docked14 ? "" : "reference")
       }
       ${stats(14)}
@@ -2055,7 +2126,9 @@ function renderCh1Workbench() {
             passed && docked1,
             pair(c.pointerCertify),
           );
-    main.innerHTML = `<section class="instrument">
+    mountMarkup(
+      main,
+      `<section class="instrument">
       ${btn("ch1source", html(pair(s.source)) + " ↗", "reference")}
       <h1>${html(pair(s.title))}</h1>
       ${readButton(1, ch1Summary)}
@@ -2068,7 +2141,9 @@ function renderCh1Workbench() {
       <b>${html(pair(c.workbenchTitle))}</b>
       <p class="callout ${passed ? "is-ok" : "is-wrong"}">${html(statusText)}</p>
       ${actionBlock}
-    </aside>`;
+    </aside>`,
+    );
+    insertStoryReplayDom(1);
     return;
   }
 
@@ -2347,7 +2422,9 @@ function renderCh1Workbench() {
           pair(c.pointerDeploy),
         );
 
-  main.innerHTML = `<section class="instrument">
+  mountMarkup(
+    main,
+    `<section class="instrument">
     ${btn("ch1source", html(sourceText) + " ↗", "reference")}
     <h1>${html(titleText)}</h1>
     ${readButton(1, anchor)}
@@ -2369,7 +2446,9 @@ function renderCh1Workbench() {
       simPassed && cpsOk ? "✓ " + html(pair(c.statusPass)) : "✗ " + html(pair(c.statusFail))
     }</strong> · ${html(finalAdvice)}</p>
     <div id="submit">${submitHtml}</div>
-  </aside>`;
+  </aside>`,
+  );
+  insertStoryReplayDom(1);
 }
 
 function ch6NextTarget(): "policy" | "controls" | "submit" {
@@ -2419,172 +2498,223 @@ function ch6StepBannerHtml() {
 }
 
 function renderCh2Workbench() {
-  main.innerHTML = renderCh2WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh2WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(2);
 }
 
 function renderCh3Workbench() {
-  main.innerHTML = renderCh3WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh3WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(3);
 }
 
 function renderCh4Workbench() {
-  main.innerHTML = renderCh4WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh4WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(4);
 }
 
 function renderCh5Workbench() {
-  main.innerHTML = renderCh5WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh5WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(5);
 }
 
 function renderCh6ExtraWorkbench() {
-  main.innerHTML = renderCh6ExtraWorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh6ExtraWorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
 }
 
 function renderCh7Workbench() {
-  main.innerHTML = renderCh7WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh7WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(7);
 }
 
 function renderCh8Workbench() {
-  main.innerHTML = renderCh8WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh8WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(8);
 }
 
 function renderCh9Workbench() {
-  main.innerHTML = renderCh9WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh9WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(9);
 }
 
 function renderCh10Workbench() {
-  main.innerHTML = renderCh10WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh10WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(10);
 }
 
 function renderCh11Workbench() {
-  main.innerHTML = renderCh11WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh11WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(11);
 }
 
 function renderCh12Workbench() {
-  main.innerHTML = renderCh12WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh12WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(12);
 }
 
 function renderCh13Workbench() {
-  main.innerHTML = renderCh13WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh13WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(13);
 }
 
 function renderCh14Workbench() {
-  main.innerHTML = renderCh14WorkbenchHtml({
-    world,
-    zh: isZh(),
-    entries,
-    readButton,
-    renderCheckpointGroup,
-    choiceCards,
-    focusWrap,
-    nextStepBanner,
-  });
+  mountMarkup(
+    main,
+    renderCh14WorkbenchHtml({
+      world,
+      zh: isZh(),
+      entries,
+      readButton,
+      renderCheckpointGroup,
+      choiceCards,
+      focusWrap,
+      nextStepBanner,
+    }),
+  );
+  insertStoryReplayDom(14);
 }
 
 function timeline() {
@@ -2731,8 +2861,8 @@ function render() {
   document.documentElement.lang = isZh() ? "zh-CN" : "en";
   document.title = t("title") + " · DDIA";
   navigation();
-  el("panel").className =
-    view === "review" ? "book" : view === "lab" && labChapter === 6 && ch6Tab === "ryw" && guided ? "port tour" : view;
+  const tourCh = harborTourChapter();
+  el("panel").className = view === "review" ? "book" : tourCh ? "port tour" : view;
   if (view === "book") {
     main.innerHTML = `<section class="guide">${bookInfo()}${readerTools()}<h1>${t("chapters")}</h1><p>${t("coverage")}</p>
       <input type="search" id="search" placeholder="${t("search")}" aria-label="${t("search")}">
@@ -2757,7 +2887,10 @@ function render() {
             : renderReviewHtml(world, isZh(), readButton);
     main.innerHTML = renderReviewShellHtml(isZh(), inner, world.missedCheckpoints.length);
   } else if (view === "lab") {
-    if (labChapter === 1) renderCh1Workbench();
+    const activeStory = getActiveStoryChapter();
+    if (activeStory && activeStory === labChapter) {
+      renderHarborStoryView(activeStory);
+    } else if (labChapter === 1) renderCh1Workbench();
     else if (labChapter === 2) renderCh2Workbench();
     else if (labChapter === 3) renderCh3Workbench();
     else if (labChapter === 4) renderCh4Workbench();
@@ -2771,7 +2904,8 @@ function render() {
     else if (labChapter === 13) renderCh13Workbench();
     else if (labChapter === 14) renderCh14Workbench();
     else if (ch6Tab !== "ryw") renderCh6ExtraWorkbench();
-    else guided ? lesson() : laboratory();
+    else if (guided) lesson();
+    else laboratory();
   } else voyage();
   refreshWorld();
 }
@@ -3012,9 +3146,12 @@ function openView(next: View) {
   running = false;
   view = next;
   clearLessonPointHint();
+  if (next !== "lab") exitHarborStory();
   window.scrollTo(0, 0);
   if (view === "lab") {
     if (selected >= 1 && selected <= 14) labChapter = selected as PlayableIsland;
+    const activeStory = getActiveStoryChapter();
+    if (activeStory && activeStory !== labChapter) exitHarborStory();
     if (labChapter === 6) {
       if (ch6Tab === "ryw") markExplored(world, [topic]);
       else if (ch6Tab !== "synthesis") markExplored(world, ch6MissionTopics[ch6Tab]);
@@ -3102,6 +3239,7 @@ function replaceVoyage(next: typeof world) {
   resetHandbookState();
   resetAllAnimLabs();
   resetReadLessons();
+  resetAllHarborStories();
   reset();
   persist();
   openView("map");
@@ -3258,6 +3396,7 @@ document.addEventListener("click", (event) => {
       return openView("map");
     }
     if (n <= 14 && (view === "lab" || view === "port")) {
+      exitHarborStory();
       if (n === 1) return openCh1Tab(ch1Tab);
       if (n === 2) return openCh2Tab(ch2Tab);
       if (n === 3) return openCh3Tab(ch3Tab);
@@ -3275,20 +3414,148 @@ document.addEventListener("click", (event) => {
     }
     return openView("map");
   }
-  if (key === "openCh1") return openCh1Tab(ch1Tab);
-  if (key === "openCh2") return openCh2Tab(ch2Tab);
-  if (key === "openCh3") return openCh3Tab(ch3Tab);
-  if (key === "openCh4") return openCh4Tab(ch4Tab);
-  if (key === "openCh5") return openCh5Tab(ch5Tab);
-  if (key === "openCh6") return openCh6Tab(ch6Tab);
-  if (key === "openCh7") return openCh7Tab(ch7Tab);
-  if (key === "openCh8") return openCh8Tab(ch8Tab);
-  if (key === "openCh9") return openCh9Tab(ch9Tab);
-  if (key === "openCh10") return openCh10Tab(ch10Tab);
-  if (key === "openCh11") return openCh11Tab(ch11Tab);
-  if (key === "openCh12") return openCh12Tab(ch12Tab);
-  if (key === "openCh13") return openCh13Tab(ch13Tab);
-  if (key === "openCh14") return openCh14Tab(ch14Tab);
+  if (key.startsWith("startStory-")) {
+    const chNum = Number(key.slice(11));
+    if (isStoryChapter(chNum)) {
+      selected = chNum;
+      labChapter = chNum;
+      startHarborStory(chNum);
+      playSfx("lesson");
+      return openView("lab");
+    }
+    return;
+  }
+  if (key.startsWith("hsRole-")) {
+    const chNow = getActiveStoryChapter();
+    if (chNow) {
+      setHarborStoryRole(key.slice(7));
+      playSfx("click");
+      renderHarborStoryView(chNow);
+    }
+    return;
+  }
+  if (key === "hsPrev") {
+    const chNow = getActiveStoryChapter();
+    if (chNow) {
+      prevHarborStoryStop();
+      playSfx("click");
+      renderHarborStoryView(chNow);
+    }
+    return;
+  }
+  if (key === "hsNext") {
+    const chNow = getActiveStoryChapter();
+    if (chNow) {
+      const res = advanceHarborStoryAction();
+      if (res.completedNow && res.exploreTopics.length) {
+        markExplored(world, res.exploreTopics);
+        persist();
+        navigation();
+        playSfx("arrive");
+      } else {
+        playSfx("click");
+      }
+      renderHarborStoryView(chNow);
+      if (matchMedia("(max-width:950px)").matches) el("panel").scrollIntoView({ block: "start" });
+    }
+    return;
+  }
+  if (key.startsWith("hsChoice-")) {
+    const chNow = getActiveStoryChapter();
+    if (chNow) {
+      const res = answerHarborStoryChoice(key.slice(9));
+      if (res.completedNow && res.exploreTopics.length) {
+        markExplored(world, res.exploreTopics);
+        persist();
+        navigation();
+        playSfx("arrive");
+      } else {
+        playSfx(res.outcome === "ok" ? "correct" : "wrong");
+      }
+      renderHarborStoryView(chNow);
+      if (res.advanced && matchMedia("(max-width:950px)").matches) {
+        el("panel").scrollIntoView({ block: "start" });
+      }
+    }
+    return;
+  }
+  if (key.startsWith("hsExit-")) {
+    const chNum = Number(key.slice(7));
+    if (isStoryChapter(chNum)) {
+      playSfx("click");
+      return openChapterTab(chNum);
+    }
+    return;
+  }
+  if (key.startsWith("hsLaunch-")) {
+    const rest = key.slice(9);
+    const dash = rest.indexOf("-");
+    if (dash > 0) {
+      const chNum = Number(rest.slice(0, dash));
+      const tab = rest.slice(dash + 1);
+      if (isStoryChapter(chNum)) {
+        playSfx("click");
+        return openChapterTab(chNum, tab);
+      }
+    }
+    return;
+  }
+  if (key === "openCh1") {
+    exitHarborStory();
+    return openCh1Tab(ch1Tab);
+  }
+  if (key === "openCh2") {
+    exitHarborStory();
+    return openCh2Tab(ch2Tab);
+  }
+  if (key === "openCh3") {
+    exitHarborStory();
+    return openCh3Tab(ch3Tab);
+  }
+  if (key === "openCh4") {
+    exitHarborStory();
+    return openCh4Tab(ch4Tab);
+  }
+  if (key === "openCh5") {
+    exitHarborStory();
+    return openCh5Tab(ch5Tab);
+  }
+  if (key === "openCh6") {
+    exitHarborStory();
+    return openCh6Tab(ch6Tab);
+  }
+  if (key === "openCh7") {
+    exitHarborStory();
+    return openCh7Tab(ch7Tab);
+  }
+  if (key === "openCh8") {
+    exitHarborStory();
+    return openCh8Tab(ch8Tab);
+  }
+  if (key === "openCh9") {
+    exitHarborStory();
+    return openCh9Tab(ch9Tab);
+  }
+  if (key === "openCh10") {
+    exitHarborStory();
+    return openCh10Tab(ch10Tab);
+  }
+  if (key === "openCh11") {
+    exitHarborStory();
+    return openCh11Tab(ch11Tab);
+  }
+  if (key === "openCh12") {
+    exitHarborStory();
+    return openCh12Tab(ch12Tab);
+  }
+  if (key === "openCh13") {
+    exitHarborStory();
+    return openCh13Tab(ch13Tab);
+  }
+  if (key === "openCh14") {
+    exitHarborStory();
+    return openCh14Tab(ch14Tab);
+  }
   if (key.startsWith("ch1tab-")) return openCh1Tab(key.slice(7) as WorkbenchTab);
   if (key.startsWith("ch1go-")) return openCh1Tab(key.slice(6) as WorkbenchTab);
   if (key.startsWith("ch2tab-")) return openCh2Tab(key.slice(7) as Ch2Tab);

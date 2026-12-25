@@ -1,0 +1,2557 @@
+{
+  "11": {
+    "chapter": 11,
+    "chapterTag": [
+      "Chapter 11 · Batch Processing",
+      "第 11 章 · 批处理系统"
+    ],
+    "ctaLabel": [
+      "Trace the night batch",
+      "跟踪夜间批处理"
+    ],
+    "title": [
+      "How do we rebuild 20M search records without breaking live trade?",
+      "怎么在不打扰白班交易的前提下重算 2000 万条索引？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "Immutable Inputs, Dataflow Shuffles & Atomic Serving",
+      "不可变输入、数据流混洗与原子发布"
+    ],
+    "glossaryBody": [
+      "Batch systems process bounded, immutable files. Because inputs are never modified in place, failed tasks and buggy deploys can simply re-run safely—and building immutable output files avoids hammering live OLTP databases.",
+      "批处理面向有界、不可变的输入文件。因为原始输入从不被原地改写，节点挂了或代码出 Bug 都能放心重跑；直接生成只读结果文件再原子切换，也能避免把在线 OLTP 库打垮。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "unix",
+        "stepMeta": [
+          "00:00 · 500 GB of immutable voyage logs arrive",
+          "00:00 · 500 GB 不可变航行日志入库"
+        ],
+        "text": [
+          "Midnight at Batch Foundry! Pipe & Object Yard stores 500 GB of raw voyage logs as **immutable** object files. DAG Dispatch launches a 3-stage pipeline to build tomorrow's cargo search index and merchant recommendations.",
+          "午夜的批处理工坊灯火通明！管道与对象货场把 500 GB 原始航行日志存成**不可变**对象文件。DAG 调度台启动三阶段流水线，准备生成明天的货物搜索索引与商船推荐表。"
+        ],
+        "pinStates": {
+          "unix": [
+            [
+              "500 GB immutable",
+              "500 GB 不可变输入"
+            ],
+            "ok"
+          ],
+          "orch": [
+            [
+              "DAG: 3 stages",
+              "3 阶段 DAG 启动"
+            ],
+            "ok"
+          ],
+          "flow": [
+            [
+              "Waiting for input",
+              "等待数据流"
+            ],
+            "idle"
+          ],
+          "serve": [
+            [
+              "Serving yesterday's",
+              "在线服务昨日版"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "unix",
+            "to": "orch",
+            "tone": "ok",
+            "label": [
+              "500 GB",
+              "500 GB"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Kick off the Shuffle Foundry join stage",
+          "启动混洗工坊的关联聚合阶段"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "flow",
+        "stepMeta": [
+          "00:18 · Worker #7 crashes + hot-key straggler!",
+          "00:18 · 7 号节点宕机 + 热点键拖尾！"
+        ],
+        "text": [
+          "Halfway through Stage 2, Worker #7 dies—AND one mega-guild (`EastIndiaCo`) owns 60% of the records, leaving one reducer crawling long after every other worker finished! Worse, you spot a bug in your discount formula.",
+          "第 2 阶段跑到一半，7 号计算节点突然宕机——而且一家巨型商会占了 60% 记录，单个归约任务拖住全队进度！更糟的是，你还发现刚才上线的折扣公式写错了一个小数点。"
+        ],
+        "pinStates": {
+          "unix": [
+            [
+              "Raw logs untouched!",
+              "原始日志完好无损！"
+            ],
+            "ok"
+          ],
+          "orch": [
+            [
+              "Retrying partition 7",
+              "重试 7 号分区"
+            ],
+            "warn"
+          ],
+          "flow": [
+            [
+              "Worker #7 dead · Skew!",
+              "7 号宕机 + 热点拖尾！"
+            ],
+            "bad"
+          ],
+          "serve": [
+            [
+              "Old index still live",
+              "旧索引安然在线"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "orch",
+            "to": "flow",
+            "tone": "bad",
+            "label": [
+              "Skew + Crash",
+              "倾斜与宕机"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check whether the buggy run ruined our raw logs",
+          "检查出错的批次有没有污染原始日志"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "unix",
+        "stepMeta": [
+          "00:22 · Pause and predict",
+          "00:22 · 先猜再看"
+        ],
+        "text": [
+          "Because the raw voyage logs in Pipe & Object Yard are **immutable**, what happens after you fix the discount formula bug?",
+          "因为管道与对象货场里的原始航行日志是**不可变**的，修完折扣公式 Bug 后局面会怎样？"
+        ],
+        "pinStates": {
+          "unix": [
+            [
+              "Read-only inputs",
+              "只读输入"
+            ],
+            "ok"
+          ],
+          "orch": [
+            [
+              "Ready to re-run",
+              "随时可重跑"
+            ],
+            "warn"
+          ],
+          "flow": [
+            [
+              "Bug fixed in v2",
+              "已修复公式"
+            ],
+            "warn"
+          ],
+          "serve": [
+            [
+              "Still serving clean v1",
+              "线上仍是干净旧版"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "unix",
+            "to": "flow",
+            "tone": "warn",
+            "label": [
+              "Re-run?",
+              "重算？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "ruined",
+            "label": [
+              "The bad run permanently corrupted our source data",
+              "跑错的那一轮已经永久毁掉了原始数据"
+            ],
+            "correct": false,
+            "feedback": [
+              "That's only true if you mutate data in place! Because batch inputs are immutable, you simply discard the bad output directory and re-run cleanly.",
+              "原地修改才会那样！批处理输入是只读不可变的，只要扔掉出错的输出目录、用修好的代码重新跑一遍就干干净净。"
+            ]
+          },
+          {
+            "id": "safe_rerun",
+            "label": [
+              "Fix the code, write to a fresh output path, and re-run cleanly—human-fault tolerance!",
+              "修好代码、换个新输出路径直接重跑即可——天然容忍人为代码失误！"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! Immutability gives batch systems both hardware fault recovery AND human-fault tolerance—you can even keep yesterday's output live while testing the new one.",
+              "完全正确！不可变性让批处理同时具备硬件容错和人为失误容错——甚至可以在保留旧版在线服务的同时验证新版输出。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "serve",
+        "stepMeta": [
+          "00:45 · 20M derived rows ready for Derived Quay",
+          "00:45 · 2000 万条派生结果就绪，准备上线"
+        ],
+        "text": [
+          "Salting the mega-guild key cured the straggler, and the clean batch finishes with 20 million fresh recommendation rows! Now a clerk suggests firing 20 million `UPDATE` statements straight into the live OLTP database.",
+          "给巨型商会键加盐拆分后，拖尾消失，2000 万条崭新的推荐结果顺利算出！这时有人提议：直接开 100 个并发往在线 OLTP 数据库里猛刷 2000 万条 `UPDATE`！"
+        ],
+        "pinStates": {
+          "unix": [
+            [
+              "Inputs intact",
+              "输入完好"
+            ],
+            "ok"
+          ],
+          "orch": [
+            [
+              "DAG complete!",
+              "DAG 跑完！"
+            ],
+            "ok"
+          ],
+          "flow": [
+            [
+              "20M rows ready",
+              "2000 万行产出"
+            ],
+            "ok"
+          ],
+          "serve": [
+            [
+              "20M live UPDATEs?!",
+              "2000 万条在线 UPDATE？！"
+            ],
+            "bad"
+          ]
+        },
+        "routes": [
+          {
+            "from": "flow",
+            "to": "serve",
+            "tone": "bad",
+            "label": [
+              "20M writes!",
+              "2000 万直写！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Stop the OLTP flood and choose a clean serving strategy",
+          "拦下直写风暴，选择安全的派生结果发布方式"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "serve",
+        "stepMeta": [
+          "00:46 · Diagnose & design",
+          "00:46 · 诊断与拍板"
+        ],
+        "text": [
+          "How should Batch Foundry publish 20 million newly derived recommendation records to live ships without hurting OLTP latency or risking half-written state?",
+          "批处理工坊该怎样把这 2000 万条派生推荐安全上线，既不拖垮 OLTP，也不出现「写到一半」的残缺状态？"
+        ],
+        "pinStates": {
+          "unix": [
+            [
+              "Clean",
+              "正常"
+            ],
+            "ok"
+          ],
+          "orch": [
+            [
+              "Ready to deploy",
+              "待发布"
+            ],
+            "ok"
+          ],
+          "flow": [
+            [
+              "20M rows",
+              "2000 万行"
+            ],
+            "ok"
+          ],
+          "serve": [
+            [
+              "Choose deploy mode",
+              "选择上线方式"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "flow",
+            "to": "serve",
+            "tone": "warn",
+            "label": [
+              "Publish?",
+              "如何上线？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "live_updates",
+            "label": [
+              "Send 20 million row-by-row UPDATE queries to the live OLTP database",
+              "直接向在线 OLTP 库逐行发送 2000 万条 UPDATE"
+            ],
+            "correct": false,
+            "feedback": [
+              "Hammering live OLTP with 20M batch writes saturates locks and disk I/O, and if the job fails halfway, live ships see a broken mix of old and new rows!",
+              "2000 万条批写直接砸在线 OLTP 会把锁和磁盘打爆，万一写到一半断了，线上还会露出新旧混杂的残缺数据！"
+            ]
+          },
+          {
+            "id": "truncate_load",
+            "label": [
+              "Delete the old table first, then load rows slowly over 20 minutes",
+              "先清空旧表，再花 20 分钟慢慢导进去"
+            ],
+            "correct": false,
+            "feedback": [
+              "Truncating first leaves ships seeing blank recommendations for 20 full minutes!",
+              "先清空旧表会让所有商船整整 20 分钟看到空白推荐！"
+            ]
+          },
+          {
+            "id": "immutable_swap",
+            "label": [
+              "Build a brand-new immutable read-only index file inside the batch job and atomically swap it into Derived Quay",
+              "在批处理里直接构建全新的只读索引文件，验完后在派生码头原子切换上线"
+            ],
+            "correct": true,
+            "feedback": [
+              "Zero OLTP impact, atomic all-or-nothing cutover, and instant rollback to yesterday's file if anything looks odd!",
+              "零 OLTP 干扰、全有或全无的原子切换，万一新版指标不对劲还能一秒切回昨天的只读文件！"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "orch",
+        "stepMeta": [
+          "00:50 · Atomic swap complete in 40 ms!",
+          "00:50 · 40 毫秒完成原子切换！"
+        ],
+        "text": [
+          "Derived Quay flips one pointer to the verified immutable index file—live ships get fresh recommendations instantaneously with zero lock contention and an instant rollback safety net!",
+          "派生码头轻轻切换一个指针，在线商船瞬间拿到崭新推荐，全程零锁竞争，背后还有一键回滚的安全网！"
+        ],
+        "pinStates": {
+          "unix": [
+            [
+              "Immutable source",
+              "不可变源"
+            ],
+            "ok"
+          ],
+          "orch": [
+            [
+              "DAG green",
+              "调度绿灯"
+            ],
+            "ok"
+          ],
+          "flow": [
+            [
+              "Skew handled",
+              "倾斜已化解"
+            ],
+            "ok"
+          ],
+          "serve": [
+            [
+              "Atomic swap · 40 ms",
+              "原子切换 · 40 ms"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "unix",
+            "to": "orch",
+            "tone": "ok",
+            "label": [
+              "Read",
+              "只读"
+            ]
+          },
+          {
+            "from": "orch",
+            "to": "flow",
+            "tone": "ok",
+            "label": [
+              "Pipeline",
+              "流水线"
+            ]
+          },
+          {
+            "from": "flow",
+            "to": "serve",
+            "tone": "ok",
+            "label": [
+              "Swap",
+              "原子切"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check why Spark/Flink beat classic MapReduce speed",
+          "看看 Spark/Flink 为什么比老式 MapReduce 快得多"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "flow",
+        "stepMeta": [
+          "In real apps · Materialization vs Dataflow Pipelining",
+          "真实应用 · 落盘物化 vs 数据流流水线"
+        ],
+        "text": [
+          "Classic MapReduce wrote every intermediate stage out to replicated HDFS disk. How do modern dataflow engines like Spark and Flink run the same multi-stage DAG far faster while still surviving worker crashes?",
+          "老式 MapReduce 每跑完一个阶段都要把中间结果写入多副本分布式磁盘。Spark 和 Flink 等现代数据流引擎怎么做到既快得多、又依然不怕节点宕机？"
+        ],
+        "pinStates": {
+          "unix": [
+            [
+              "Inputs on object store",
+              "输入在对象存储"
+            ],
+            "ok"
+          ],
+          "orch": [
+            [
+              "Lineage DAG",
+              "血缘 DAG"
+            ],
+            "ok"
+          ],
+          "flow": [
+            [
+              "In-memory pipeline",
+              "内存流水线"
+            ],
+            "warn"
+          ],
+          "serve": [
+            [
+              "Atomic ready",
+              "原子发布"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "orch",
+            "to": "flow",
+            "tone": "ok",
+            "label": [
+              "Lineage",
+              "血缘重算"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "no_recovery",
+            "label": [
+              "They ignore worker crashes and skip lost partitions",
+              "它们不管节点宕机，直接丢弃丢失的分区"
+            ],
+            "correct": false,
+            "feedback": [
+              "Skipping partitions would silently produce wrong numbers! Instead, dataflow engines remember the lineage DAG and recompute ONLY the lost partition from its ancestor.",
+              "丢掉分区会让统计结果彻底算错！数据流引擎记住血缘 DAG，节点挂了只重算丢失的那一小块分区。"
+            ]
+          },
+          {
+            "id": "pipeline_lineage",
+            "label": [
+              "They pipeline operators in memory/local shuffle and record the lineage DAG so only lost partitions recompute",
+              "算子尽量在内存/本地混洗流水线衔接，同时记录血缘 DAG，宕机时只精准重算丢失的分区"
+            ],
+            "correct": true,
+            "feedback": [
+              "Spot on! Avoiding needless replicated intermediate writes cuts I/O dramatically while deterministic operators keep recovery clean.",
+              "非常准确！省掉了大量冗余的中间多副本落盘，又靠确定性算子与血缘保住了干净的故障恢复。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "unix",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You've toured Part III's foundation: immutable batch inputs, DAG fault recovery, dataflow shuffles, skew mitigation, and atomic derived-index serving. Pick a Batch Foundry mission below!",
+          "第三部分「派生数据」的基石已经摸清：不可变输入、DAG 调度容错、数据流混洗、热点倾斜治理与原子发布。选一项任务进批处理工坊演练！"
+        ],
+        "pinStates": {
+          "unix": [
+            [
+              "Immutable OK",
+              "不可变源"
+            ],
+            "ok"
+          ],
+          "orch": [
+            [
+              "DAG Ready",
+              "调度就绪"
+            ],
+            "ok"
+          ],
+          "flow": [
+            [
+              "Dataflow OK",
+              "数据流"
+            ],
+            "ok"
+          ],
+          "serve": [
+            [
+              "Atomic Serve",
+              "原子发布"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "unix",
+            "to": "orch",
+            "tone": "ok",
+            "label": [
+              "Files",
+              "文件"
+            ]
+          },
+          {
+            "from": "orch",
+            "to": "flow",
+            "tone": "ok",
+            "label": [
+              "Shuffle",
+              "混洗"
+            ]
+          },
+          {
+            "from": "flow",
+            "to": "serve",
+            "tone": "ok",
+            "label": [
+              "Serve",
+              "上线"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "unix_storage",
+            "label": [
+              "Unix & Object Store",
+              "Unix 管道与对象存储"
+            ]
+          },
+          {
+            "tab": "dataflow_shuffle",
+            "label": [
+              "Dataflow & Skew",
+              "数据流混洗与倾斜"
+            ]
+          },
+          {
+            "tab": "batch_serving",
+            "label": [
+              "Atomic Serving",
+              "派生结果安全回灌"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "12": {
+    "chapter": 12,
+    "chapterTag": [
+      "Chapter 12 · Stream Processing",
+      "第 12 章 · 流处理系统"
+    ],
+    "ctaLabel": [
+      "Trace the late event",
+      "跟踪迟到事件"
+    ],
+    "title": [
+      "Why did a 10:02 squall appear on the 10:09 chart?",
+      "10:02 的风暴，为什么画在了 10:09 的图表上？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "Event Time, Watermarks & CDC",
+      "事件时间、水位线与 CDC"
+    ],
+    "glossaryBody": [
+      "Event time is when a fact actually happened on the ship; processing time is when your server received it. Watermarks track progress in event time so late packets land in the right window—while CDC streams committed DB logs without dual-write bugs.",
+      "事件时间是事情在船上真正发生的时刻，处理时间是服务器收到的时刻。水位线（Watermark）用来衡量事件时间进度，把迟到数据归回正确窗口；CDC 则直接捕获数据库日志，避免双写不一致。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "logs",
+        "stepMeta": [
+          "10:02 · Live stream flows into Log Sluice",
+          "10:02 · 实时事件流涌入日志水闸"
+        ],
+        "text": [
+          "Unlike midnight batch jobs, Stream Rapids never stops! Ships push wind-speed events into Log Sluice (a partitioned append-only log like Kafka), while CDC Outbox Pier streams committed currency rates straight from the database log.",
+          "和午夜批处理不同，流处理急滩永不停歇！商船把实时风速事件推进日志水闸（类似 Kafka 的分区追加日志），同时 CDC 发件码头直接从数据库日志流式推送最新汇率。"
+        ],
+        "pinStates": {
+          "logs": [
+            [
+              "Offset #8400 · Live",
+              "偏移 #8400 · 实时"
+            ],
+            "ok"
+          ],
+          "cdc": [
+            [
+              "Rate log streaming",
+              "汇率 CDC 推送"
+            ],
+            "ok"
+          ],
+          "time": [
+            [
+              "5-min windows",
+              "5 分钟窗口"
+            ],
+            "ok"
+          ],
+          "joins": [
+            [
+              "Ready",
+              "待命"
+            ],
+            "idle"
+          ],
+          "faults": [
+            [
+              "Checkpoints OK",
+              "检查点正常"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "logs",
+            "to": "time",
+            "tone": "ok",
+            "label": [
+              "10:02",
+              "实时流"
+            ]
+          },
+          {
+            "from": "cdc",
+            "to": "joins",
+            "tone": "ok",
+            "label": [
+              "CDC",
+              "CDC 汇率"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Cut Ship #9's radio in a 10:02 squall—reconnect at 10:09!",
+          "让 9 号船在 10:02 风暴中失联，直到 10:09 才恢复信号！"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "time",
+        "stepMeta": [
+          "10:09 · 7-minute late storm events arrive!",
+          "10:09 · 迟到 7 分钟的风暴事件抵达！"
+        ],
+        "text": [
+          "At `10:09`, Ship #9 finally regains radio and flushes 200 buffered storm readings stamped `event_time = 10:02` into Event-Time Watch!",
+          "到了 `10:09`，9 号船终于接通无线电，把船上缓存的 200 条风暴读数一口气冲进事件时间哨塔——每条上面都印着 `event_time = 10:02`！"
+        ],
+        "pinStates": {
+          "logs": [
+            [
+              "200 buffered events",
+              "200 条补传事件"
+            ],
+            "warn"
+          ],
+          "cdc": [
+            [
+              "Rate v2 at 10:05",
+              "10:05 汇率已变更"
+            ],
+            "ok"
+          ],
+          "time": [
+            [
+              "Arrived 10:09 (ts 10:02)",
+              "10:09 收到 10:02 事件"
+            ],
+            "warn"
+          ],
+          "joins": [
+            [
+              "Needs 10:02 rate!",
+              "需匹配 10:02 汇率！"
+            ],
+            "warn"
+          ],
+          "faults": [
+            [
+              "Watching",
+              "监控中"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "logs",
+            "to": "time",
+            "tone": "warn",
+            "label": [
+              "Late +7m!",
+              "迟到 7 分钟！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check what happens if we bucket by server processing time",
+          "看看按服务器「处理时间」分桶会画出什么图表"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "time",
+        "stepMeta": [
+          "10:09 · Pause and predict",
+          "10:09 · 先猜再看"
+        ],
+        "text": [
+          "If Event-Time Watch groups those 200 delayed readings by **processing time** (`10:09`, when the server received them) instead of **event time** (`10:02`), what will the harbor weather chart show?",
+          "如果哨塔按**处理时间**（服务器收到的 `10:09`）而不是**事件时间**（真实发生的 `10:02`）把这 200 条读数归入窗口，港口气象图会显示什么？"
+        ],
+        "pinStates": {
+          "logs": [
+            [
+              "Offset #8600",
+              "偏移 #8600"
+            ],
+            "warn"
+          ],
+          "cdc": [
+            [
+              "Live",
+              "实时"
+            ],
+            "ok"
+          ],
+          "time": [
+            [
+              "Processing vs Event",
+              "处理时间 vs 事件时间"
+            ],
+            "warn"
+          ],
+          "joins": [
+            [
+              "Waiting",
+              "待命"
+            ],
+            "idle"
+          ],
+          "faults": [
+            [
+              "OK",
+              "正常"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "logs",
+            "to": "time",
+            "tone": "warn",
+            "label": [
+              "10:02 or 10:09?",
+              "归哪一窗？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "chart_real",
+            "label": [
+              "The exact storm at 10:02",
+              "准确显示 10:02 的真实风暴"
+            ],
+            "correct": false,
+            "feedback": [
+              "Processing time uses the server's clock on arrival (`10:09`), so it draws a fake storm at 10:09 while 10:02 looks falsely calm—and replaying the log later scrambles every window!",
+              "处理时间只看服务器收到时的钟表（`10:09`），结果会在 10:09 画出一条假风暴、把 10:02 画成风平浪静；日后重放日志时窗口更会全乱套！"
+            ]
+          },
+          {
+            "id": "chart_fake",
+            "label": [
+              "A fake storm spike at 10:09 while 10:02 looks falsely calm!",
+              "在 10:09 画出一条假风暴，真正的 10:02 反而风平浪静！"
+            ],
+            "correct": true,
+            "feedback": [
+              "Spot on! That is why stream processors window by **event time** and use watermarks + allowed lateness to update late windows cleanly.",
+              "太准了！所以流处理必须按**事件时间**开窗，再配合水位线（Watermark）与允许迟到策略优雅修正迟到窗口。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "joins",
+        "stepMeta": [
+          "10:10 · Time-dependent join trap!",
+          "10:10 · 时变流连接陷阱！"
+        ],
+        "text": [
+          "And look at Join Foundry: the currency exchange rate changed at `10:05`! If a `10:02` order event blindly looks up *today's current* rate table at `10:09`, it prices a `10:02` trade with the wrong `10:05` rate—and replaying yesterday's stream gives totally different revenue!",
+          "再看连接工坊：港口汇率在 `10:05` 调过价！如果 `10:02` 的延迟订单在 `10:09` 盲目去查「此刻最新汇率」，就会错用 `10:05` 的汇率算账——重放昨天日志时营收数字全对不上！"
+        ],
+        "pinStates": {
+          "logs": [
+            [
+              "Replaying 10:02",
+              "处理 10:02 订单"
+            ],
+            "warn"
+          ],
+          "cdc": [
+            [
+              "v1(10:00) · v2(10:05)",
+              "v1(10:00) · v2(10:05)"
+            ],
+            "ok"
+          ],
+          "time": [
+            [
+              "Processing time WRONG!",
+              "处理时间画错图！"
+            ],
+            "bad"
+          ],
+          "joins": [
+            [
+              "Used 10:05 rate! Wrong!",
+              "错用了 10:05 汇率！"
+            ],
+            "bad"
+          ],
+          "faults": [
+            [
+              "Standby",
+              "待命"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "logs",
+            "to": "time",
+            "tone": "bad",
+            "label": [
+              "Wrong bin",
+              "错窗"
+            ]
+          },
+          {
+            "from": "cdc",
+            "to": "joins",
+            "tone": "bad",
+            "label": [
+              "Wrong rate",
+              "错汇率"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Fix both event-time windowing and stream-table joins",
+          "一次治好事件时间开窗与时变流连接"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "joins",
+        "stepMeta": [
+          "10:11 · Diagnose & design",
+          "10:11 · 诊断与拍板"
+        ],
+        "text": [
+          "How should Stream Rapids keep BOTH late storm windows AND historical order-rate joins deterministic and accurate—even when replaying logs?",
+          "流处理急滩该怎样同时保证迟到风暴窗口准确、历史订单汇率连接无误，而且日后重放日志结果完全一致？"
+        ],
+        "pinStates": {
+          "logs": [
+            [
+              "Append-only log",
+              "不可变日志"
+            ],
+            "ok"
+          ],
+          "cdc": [
+            [
+              "Versioned CDC stream",
+              "带版本 CDC 流"
+            ],
+            "warn"
+          ],
+          "time": [
+            [
+              "Choose time model",
+              "选时间模型"
+            ],
+            "warn"
+          ],
+          "joins": [
+            [
+              "Choose join model",
+              "选连接模型"
+            ],
+            "warn"
+          ],
+          "faults": [
+            [
+              "Idempotent sinks",
+              "幂等输出"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "time",
+            "to": "joins",
+            "tone": "warn",
+            "label": [
+              "Fix?",
+              "怎么治？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "proc_live_rate",
+            "label": [
+              "Window by processing time and query the live DB for the latest rate",
+              "按处理时间开窗，并现场查在线库拿最新汇率"
+            ],
+            "correct": false,
+            "feedback": [
+              "Both choices are non-deterministic: delayed events land in the wrong window and replaying old orders applies today's rate!",
+              "这两步都不具备确定性：迟到事件落错窗口，重放旧订单还会错用今天的汇率！"
+            ]
+          },
+          {
+            "id": "drop_late",
+            "label": [
+              "Drop every event that arrives more than 5 seconds late",
+              "凡是迟到超过 5 秒的事件一律丢弃"
+            ],
+            "correct": false,
+            "feedback": [
+              "Ships in storms routinely buffer telemetry for minutes; dropping all late events throws away the exact storm readings you needed most!",
+              "风暴里的商船经常缓存几分钟数据才补传；一刀切丢弃迟到事件等于把最关键的灾情数据全扔了！"
+            ]
+          },
+          {
+            "id": "event_time_versioned",
+            "label": [
+              "Window by event time with watermarks/allowed lateness, and join against a local versioned CDC rate table",
+              "按事件时间开窗 + 水位线/允许迟到修正，并连接本地带时间版本的 CDC 汇率表"
+            ],
+            "correct": true,
+            "feedback": [
+              "Deterministic stream perfection! Late 10:02 readings update the 10:00–10:05 window, and every order matches the exact exchange rate valid at its own event time.",
+              "确定性流处理的教科书解法！10:02 的迟到读数准确补回 10:00–10:05 窗口，每笔订单也都精确匹配下单那一刻的历史汇率。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "faults",
+        "stepMeta": [
+          "10:12 · Barrier Lock survives a mid-stream restart",
+          "10:12 · 屏障船闸扛住中途重启"
+        ],
+        "text": [
+          "Now a stream worker crashes and restarts from checkpoint offset `#8400`, replaying 200 events! Because Barrier Lock pairs periodic checkpoints with **idempotent** output writes, no storm reading or order is ever double-counted.",
+          "此时一台流计算节点崩溃重启，从检查点偏移 `#8400` 重放 200 条事件！由于屏障船闸将周期性检查点与**幂等**写入结合，没有任何风暴读数或订单被重复计算。"
+        ],
+        "pinStates": {
+          "logs": [
+            [
+              "Replay #8400 · OK",
+              "重放 #8400 · 正常"
+            ],
+            "ok"
+          ],
+          "cdc": [
+            [
+              "Versioned · OK",
+              "版本化正常"
+            ],
+            "ok"
+          ],
+          "time": [
+            [
+              "Event-time · Accurate",
+              "事件时间 · 精准"
+            ],
+            "ok"
+          ],
+          "joins": [
+            [
+              "10:02 rate matched!",
+              "匹配 10:02 汇率！"
+            ],
+            "ok"
+          ],
+          "faults": [
+            [
+              "Checkpoint + Idempotent",
+              "检查点 + 幂等"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "logs",
+            "to": "time",
+            "tone": "ok",
+            "label": [
+              "Watermark",
+              "水位线"
+            ]
+          },
+          {
+            "from": "cdc",
+            "to": "joins",
+            "tone": "ok",
+            "label": [
+              "Temporal",
+              "时态连接"
+            ]
+          },
+          {
+            "from": "joins",
+            "to": "faults",
+            "tone": "ok",
+            "label": [
+              "Idempotent",
+              "幂等"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check why CDC beats application dual writes",
+          "验证为什么 CDC 远胜应用层「双写」"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "cdc",
+        "stepMeta": [
+          "In real apps · CDC vs Dual Writes",
+          "真实应用 · CDC 对比双写"
+        ],
+        "text": [
+          "Why is **Change Data Capture (CDC)** from the database's own replication log safer than having your app code write to both the database and a search index (\"dual writes\")?",
+          "为什么直接从数据库复制日志做 **CDC**，比在应用代码里同时写数据库和搜索索引（「双写」）安全得多？"
+        ],
+        "pinStates": {
+          "logs": [
+            [
+              "Ordered log",
+              "有序日志"
+            ],
+            "ok"
+          ],
+          "cdc": [
+            [
+              "Single source order",
+              "单一真相顺序"
+            ],
+            "warn"
+          ],
+          "time": [
+            [
+              "Accurate",
+              "精准"
+            ],
+            "ok"
+          ],
+          "joins": [
+            [
+              "Consistent",
+              "一致"
+            ],
+            "ok"
+          ],
+          "faults": [
+            [
+              "Safe",
+              "安全"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "cdc",
+            "to": "logs",
+            "tone": "ok",
+            "label": [
+              "1 order",
+              "唯一顺序"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "dual_faster",
+            "label": [
+              "Because dual writes cannot be coded in modern languages",
+              "因为现代编程语言写不出双写代码"
+            ],
+            "correct": false,
+            "feedback": [
+              "Dual writes are easy to code—that's the trap! Under concurrency or partial crashes, two concurrent updates can arrive in opposite orders in the DB vs search index, leaving them permanently out of sync.",
+              "双写很好写，但恰恰是个大坑！只要遇到并发竞态或写完一半崩溃，数据库和搜索索引就会按相反顺序落盘，从此永久不一致。"
+            ]
+          },
+          {
+            "id": "cdc_single_order",
+            "label": [
+              "Dual writes suffer race conditions and partial failures that leave DB and search permanently out of sync—CDC preserves one single commit order",
+              "双写会因并发乱序和半途失败导致数据库与搜索永久分叉；CDC 严格沿用数据库唯一的提交顺序"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! Letting one database decide the commit order and streaming that log via CDC keeps every derived system consistent.",
+              "完全正确！由单一记录系统决定提交顺序，再通过 CDC 流式同步，才能让所有派生系统长期保持一致。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "logs",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You've tamed Stream Rapids: partitioned logs, CDC outboxes, event-time watermarks, temporal stream-table joins, and idempotent fault recovery. Pick a mission below!",
+          "流处理急滩的五大关键机制已全部打通：分区日志、CDC 发件箱、事件时间水位线、时态流表连接与幂等容错。选一项任务进工作台实战！"
+        ],
+        "pinStates": {
+          "logs": [
+            [
+              "Log Ready",
+              "日志就绪"
+            ],
+            "ok"
+          ],
+          "cdc": [
+            [
+              "CDC Ready",
+              "CDC 就绪"
+            ],
+            "ok"
+          ],
+          "time": [
+            [
+              "Event Time OK",
+              "事件时间"
+            ],
+            "ok"
+          ],
+          "joins": [
+            [
+              "Joins Ready",
+              "连接就绪"
+            ],
+            "ok"
+          ],
+          "faults": [
+            [
+              "Faults OK",
+              "容错就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "logs",
+            "to": "time",
+            "tone": "ok",
+            "label": [
+              "Stream",
+              "流"
+            ]
+          },
+          {
+            "from": "cdc",
+            "to": "joins",
+            "tone": "ok",
+            "label": [
+              "CDC",
+              "CDC"
+            ]
+          },
+          {
+            "from": "joins",
+            "to": "faults",
+            "tone": "ok",
+            "label": [
+              "Barrier",
+              "屏障"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "cdc_immutability",
+            "label": [
+              "CDC & Outbox",
+              "CDC 与不可变事件"
+            ]
+          },
+          {
+            "tab": "stream_uses_time",
+            "label": [
+              "Event-Time Windows",
+              "事件时间与水位线"
+            ]
+          },
+          {
+            "tab": "stream_faults",
+            "label": [
+              "Stream Fault Tolerance",
+              "流处理幂等容错"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "13": {
+    "chapter": 13,
+    "chapterTag": [
+      "Chapter 13 · Philosophy of Data Systems",
+      "第 13 章 · 数据系统的哲学"
+    ],
+    "ctaLabel": [
+      "Trace the live ledger",
+      "跟踪端到端数据流"
+    ],
+    "title": [
+      "If the broker is \"exactly-once,\" how was the captain charged twice?",
+      "消息代理号称「恰好一次」，为什么船长还是被扣了两次钱？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "End-to-End Request ID, Timeliness & Integrity",
+      "端到端请求 ID、时效性与完整性"
+    ],
+    "glossaryBody": [
+      "Internal broker guarantees cannot stop duplicate user retries over a shaky network—only an end-to-end client Request ID prevents double-charging. Unbundled dataflows separate timeliness (eventual freshness) from integrity (never corrupting facts) and verify with continuous auditing.",
+      "服务端内部代理的「恰好一次」挡不住弱网下的客户端重发——唯有端到端唯一请求 ID 能防重复扣款。解耦数据流把时效性（稍晚可见）与完整性（绝不损账）分开对待，并辅以持续自审计。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "unbundle",
+        "stepMeta": [
+          "Step 1 · Unbundled dataflow replaces fragile RPC chains",
+          "第 1 步 · 解耦数据流取代脆弱的同步 RPC 链"
+        ],
+        "text": [
+          "Instead of chaining 5 fragile synchronous RPC calls on every checkout, Dataflow Delta appends one payment event to Unbundled Quay's log—flowing cleanly into local read views and Live Push Spire!",
+          "数据流三角洲不再在每次结账时串联 5 个脆弱的同步 RPC，而是把支付事件写入解耦码头的日志，顺着数据流自动更新本地物化视图与实时推送塔！"
+        ],
+        "pinStates": {
+          "kappa": [
+            [
+              "Single log truth",
+              "统一日志源"
+            ],
+            "ok"
+          ],
+          "unbundle": [
+            [
+              "Exactly-once broker",
+              "代理号称恰好一次"
+            ],
+            "ok"
+          ],
+          "observe": [
+            [
+              "Live push ready",
+              "实时推送就绪"
+            ],
+            "ok"
+          ],
+          "e2e": [
+            [
+              "No Request ID yet!",
+              "尚未带请求 ID！"
+            ],
+            "warn"
+          ],
+          "audit": [
+            [
+              "Merkle watch",
+              "审计观星台"
+            ],
+            "idle"
+          ]
+        },
+        "routes": [
+          {
+            "from": "kappa",
+            "to": "unbundle",
+            "tone": "ok",
+            "label": [
+              "Event",
+              "事件"
+            ]
+          },
+          {
+            "from": "unbundle",
+            "to": "observe",
+            "tone": "ok",
+            "label": [
+              "Push",
+              "推送"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Captain taps \"Pay 500 gold\" on a shaky radio link—and retries!",
+          "船长在弱网下点了「支付 500 金币」，没收到回执又重发了一次！"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "e2e",
+        "stepMeta": [
+          "Step 2 · Duplicate HTTP retry crosses the shaky sea",
+          "第 2 步 · 弱网重发把同一笔支付送了两次"
+        ],
+        "text": [
+          "The first `Pay 500` actually succeeded, but the confirmation dropped at sea! The ship's app automatically retries `Pay 500`. Even though Unbundled Quay's internal stream processor has \"exactly-once\" turned on, both HTTP requests arrive at the harbor gate!",
+          "第一次 `Pay 500` 其实已经成功，只是回执在海上丢包了！船上 App 自动重发了 `Pay 500`。尽管解耦码头内部的流引擎开了「恰好一次」，但两条独立的 HTTP 请求还是先后进门了！"
+        ],
+        "pinStates": {
+          "kappa": [
+            [
+              "2 events logged!",
+              "记了 2 条支付事件！"
+            ],
+            "bad"
+          ],
+          "unbundle": [
+            [
+              "Processed both cleanly",
+              "两条都「恰好一次」执行"
+            ],
+            "warn"
+          ],
+          "observe": [
+            [
+              "Balance -1000?!",
+              "余额扣了 1000？！"
+            ],
+            "bad"
+          ],
+          "e2e": [
+            [
+              "No client ReqID!",
+              "缺少端到端请求 ID！"
+            ],
+            "bad"
+          ],
+          "audit": [
+            [
+              "Anomaly spotted",
+              "发现异常"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "unbundle",
+            "to": "e2e",
+            "tone": "bad",
+            "label": [
+              "2× Pay 500!",
+              "扣两次 500！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check why broker \"exactly-once\" failed to stop this",
+          "看看为什么代理的「恰好一次」没拦住这笔重复扣款"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "e2e",
+        "stepMeta": [
+          "Step 3 · Pause and predict",
+          "第 3 步 · 先猜再看"
+        ],
+        "text": [
+          "Does an internal broker's \"exactly-once\" guarantee stop a double-charge when the **client** retries a timed-out payment without a client-generated unique Request ID?",
+          "当**客户端**在超时重发支付请求、却没附带客户端生成的唯一 Request ID 时，服务端消息代理的「恰好一次」能拦住重复扣款吗？"
+        ],
+        "pinStates": {
+          "kappa": [
+            [
+              "Sees 2 distinct msgs",
+              "看见两条不同消息"
+            ],
+            "warn"
+          ],
+          "unbundle": [
+            [
+              "Internal only",
+              "仅保服务端内部"
+            ],
+            "warn"
+          ],
+          "observe": [
+            [
+              "-1000 gold!",
+              "扣了 1000 金币！"
+            ],
+            "bad"
+          ],
+          "e2e": [
+            [
+              "End-to-End gap!",
+              "端到端缺口！"
+            ],
+            "bad"
+          ],
+          "audit": [
+            [
+              "Alert",
+              "告警"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "kappa",
+            "to": "e2e",
+            "tone": "bad",
+            "label": [
+              "End-to-End?",
+              "端到端？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "broker_stops",
+            "label": [
+              "Yes—broker exactly-once eliminates all duplicates everywhere",
+              "能——消息代理开了恰好一次就能消灭一切重复"
+            ],
+            "correct": false,
+            "feedback": [
+              "To the broker, two HTTP retries without a shared Request ID look like two separate legitimate purchases! That is the classic End-to-End Argument.",
+              "没有共享的请求 ID 时，消息代理会把两次 HTTP 重发当成两笔完全合法的新订单！这就是经典的「端到端原则」。"
+            ]
+          },
+          {
+            "id": "need_reqid",
+            "label": [
+              "No! Without a client-generated Request ID passed all the way to the ledger, the broker sees two separate orders",
+              "不能！不把客户端生成的唯一请求 ID 一路透传到账本去重，代理会当成两笔独立订单"
+            ],
+            "correct": true,
+            "feedback": [
+              "Bullseye! Duplicate suppression must be **end-to-end**, starting from the user's button tap all the way to the final ledger.",
+              "直击要害！防重必须贯彻**端到端**——从用户手指按下按钮那一刻生成唯一 ID，一路贯穿到最终账本。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "audit",
+        "stepMeta": [
+          "Step 4 · Trust, but verify continuously",
+          "第 4 步 · 信任，但要持续自审计"
+        ],
+        "text": [
+          "Now imagine a subtle hardware bit-flip or software bug slips past even your ACID database! How does Audit Observatory detect corruption early instead of discovering it months later?",
+          "再往前想一步：万一连 ACID 数据库自己都遭遇了罕见的硬件位翻转或代码 Bug 怎么办？审计观星台怎样在第一时间发现账目异常，而不是几个月后才后知后觉？"
+        ],
+        "pinStates": {
+          "kappa": [
+            [
+              "Single event log",
+              "统一事件日志"
+            ],
+            "ok"
+          ],
+          "unbundle": [
+            [
+              "Materialized views",
+              "物化视图"
+            ],
+            "ok"
+          ],
+          "observe": [
+            [
+              "Live client push",
+              "实时推送"
+            ],
+            "ok"
+          ],
+          "e2e": [
+            [
+              "Needs ReqID guard",
+              "待补请求 ID"
+            ],
+            "warn"
+          ],
+          "audit": [
+            [
+              "Silent bit-rot check?",
+              "如何防静默损坏？"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "e2e",
+            "to": "audit",
+            "tone": "warn",
+            "label": [
+              "Verify?",
+              "如何验真？"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Assemble the end-to-end dataflow + audit architecture",
+          "拼装完整的端到端数据流与自审计架构"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "audit",
+        "stepMeta": [
+          "Step 5 · Diagnose & design",
+          "第 5 步 · 诊断与拍板"
+        ],
+        "text": [
+          "Which architecture delivers fast live client updates, zero duplicate charges on network retries, AND independent proof that no ledger entry was tampered with or silently corrupted?",
+          "下面哪种架构能同时做到：前端实时收到状态推送、弱网重试绝不重复扣款、还能独立验证账本从未被篡改或静默损坏？"
+        ],
+        "pinStates": {
+          "kappa": [
+            [
+              "Replayable log",
+              "可重算日志"
+            ],
+            "ok"
+          ],
+          "unbundle": [
+            [
+              "Local joins",
+              "本地流表连接"
+            ],
+            "ok"
+          ],
+          "observe": [
+            [
+              "Push deltas",
+              "增量推送"
+            ],
+            "warn"
+          ],
+          "e2e": [
+            [
+              "Client ReqID",
+              "客户端请求 ID"
+            ],
+            "warn"
+          ],
+          "audit": [
+            [
+              "Merkle audit",
+              "Merkle 审计"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "e2e",
+            "to": "audit",
+            "tone": "warn",
+            "label": [
+              "Design?",
+              "架构？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "sync_2pc_all",
+            "label": [
+              "Chain synchronous 2PC across all 5 harbors on every button click",
+              "每次点击按钮都跨 5 座港口跑同步 2PC 分布式锁"
+            ],
+            "correct": false,
+            "feedback": [
+              "Synchronous 2PC stalls whenever one harbor hiccups, hurts tail latency, and STILL doesn't protect against client retries or silent storage bugs!",
+              "跨 5 港同步 2PC 只要一处卡顿就全线阻塞、尾延迟爆炸，而且照样防不住客户端重发和静默存储损坏！"
+            ]
+          },
+          {
+            "id": "blind_trust_acid",
+            "label": [
+              "Skip auditing completely because our database claims to be ACID",
+              "数据库号称支持 ACID，完全不需要额外审计"
+            ],
+            "correct": false,
+            "feedback": [
+              "Hardware bit-rot, application bugs, and bad migrations happen even on ACID databases—DDIA stresses \"trust, but verify\" via continuous auditing.",
+              "就算是 ACID 数据库也挡不住硬件位翻转、应用 Bug 和错误迁移——DDIA 强调必须通过持续审计做到「信任，但要核验」。"
+            ]
+          },
+          {
+            "id": "e2e_unbundled_merkle",
+            "label": [
+              "Attach client-generated end-to-end Request IDs, push derived views asynchronously, and run continuous cryptographic Merkle auditing",
+              "全链路透传客户端唯一请求 ID、异步推送派生视图，并运行持续加密 Merkle 自审计"
+            ],
+            "correct": true,
+            "feedback": [
+              "The grand synthesis of DDIA! Fast decoupled reads, rock-solid end-to-end integrity on retries, and cryptographic self-verification.",
+              "DDIA 全书的大一统精华！读路径解耦极速推送、写路径靠端到端 ID 守死完整性，再加上加密自审计兜底。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "observe",
+        "stepMeta": [
+          "Step 6 · Unbroken dataflow from tap to audit",
+          "第 6 步 · 从点击到审计浑然一体"
+        ],
+        "text": [
+          "The ship retries `Pay 500 (req_id = 8f3a)` three times through a storm—Integrity Vault deduplicates it cleanly so the captain pays once, Live Push Spire updates the cabin screen in real time, and Audit Observatory seals the Merkle hash!",
+          "商船在风暴里把 `Pay 500 (req_id = 8f3a)` 重发了三次——完整性金库精准去重只扣一次，实时推送塔把新余额推到船舱屏幕，审计观星台盖上 Merkle 校验印章！"
+        ],
+        "pinStates": {
+          "kappa": [
+            [
+              "Kappa unified",
+              "Kappa 统一流"
+            ],
+            "ok"
+          ],
+          "unbundle": [
+            [
+              "Local views · Fast",
+              "本地视图 · 极速"
+            ],
+            "ok"
+          ],
+          "observe": [
+            [
+              "Live delta pushed",
+              "实时增量推送"
+            ],
+            "ok"
+          ],
+          "e2e": [
+            [
+              "ReqID 8f3a · Once!",
+              "ReqID 去重 · 仅扣 1 次"
+            ],
+            "ok"
+          ],
+          "audit": [
+            [
+              "Merkle verified ✓",
+              "Merkle 验真 ✓"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "kappa",
+            "to": "unbundle",
+            "tone": "ok",
+            "label": [
+              "Log",
+              "统一日志"
+            ]
+          },
+          {
+            "from": "unbundle",
+            "to": "observe",
+            "tone": "ok",
+            "label": [
+              "Push",
+              "实时推送"
+            ]
+          },
+          {
+            "from": "unbundle",
+            "to": "e2e",
+            "tone": "ok",
+            "label": [
+              "ReqID",
+              "端到端 ID"
+            ]
+          },
+          {
+            "from": "e2e",
+            "to": "audit",
+            "tone": "ok",
+            "label": [
+              "Merkle",
+              "自审计"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Distinguish Timeliness from Integrity",
+          "最后辨清「时效性」与「完整性」的区别"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "e2e",
+        "stepMeta": [
+          "In real apps · Timeliness vs Integrity",
+          "真实应用 · 时效性 vs 完整性"
+        ],
+        "text": [
+          "DDIA Chapter 13 splits \"consistency\" into two much clearer goals: **Timeliness** (seeing the latest state quickly) and **Integrity** (no corruption, lost records, or double-charges). Which violation hurts far worse?",
+          "DDIA 第 13 章把笼统的「一致性」拆成两个清晰概念：**时效性**（尽快看到最新视图）与**完整性**（不丢账、不损坏、不重复扣款）。哪一种被打破后果更严重？"
+        ],
+        "pinStates": {
+          "kappa": [
+            [
+              "Unified",
+              "统一"
+            ],
+            "ok"
+          ],
+          "unbundle": [
+            [
+              "Async views",
+              "异步视图"
+            ],
+            "ok"
+          ],
+          "observe": [
+            [
+              "Timeliness",
+              "时效性"
+            ],
+            "ok"
+          ],
+          "e2e": [
+            [
+              "Integrity!",
+              "完整性！"
+            ],
+            "warn"
+          ],
+          "audit": [
+            [
+              "Verifies integrity",
+              "校验完整性"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "observe",
+            "to": "e2e",
+            "tone": "ok",
+            "label": [
+              "Fresh vs Valid",
+              "新鲜 vs 正确"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "same_thing",
+            "label": [
+              "They are identical—a 1-second stale cache is just as bad as double-charging a bank account",
+              "两者一回事——缓存晚 1 秒刷新和银行卡扣两次钱一样严重"
+            ],
+            "correct": false,
+            "feedback": [
+              "A 1-second stale view fixes itself a moment later; broken integrity (a double charge or corrupted ledger) causes permanent damage and expensive manual cleanup!",
+              "晚 1 秒的旧视图下一秒自己就追平了；而完整性一旦被打破（重复扣款或账本损坏），会造成永久性损失与痛苦的人工擦屁股！"
+            ]
+          },
+          {
+            "id": "integrity_vital",
+            "label": [
+              "Broken integrity is far worse—brief staleness self-heals, while corrupted or duplicate facts cause lasting harm",
+              "完整性被打破严重得多——短暂延迟会自动愈合，而账目损坏或重复扣款会造成持久伤害"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! That insight unlocks fast, loosely coupled dataflow systems that stay safe without locking everything synchronously.",
+              "非常透彻！想通这一点，你就能设计出既高速解耦、又绝不损账的现代数据流系统。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "kappa",
+        "stepMeta": [
+          "Ready for the Workbench",
+          "进入工作台实战"
+        ],
+        "text": [
+          "You've synthesized Part III into one cohesive philosophy: Kappa reprocessing, unbundled dataflows, live client state, end-to-end Request IDs, and continuous auditing. Pick a mission below!",
+          "第三部分的哲学已经水到渠成：Kappa 重算、解耦数据流、状态推送、端到端请求 ID 与持续自审计。挑一项任务进数据流三角洲工作台实战！"
+        ],
+        "pinStates": {
+          "kappa": [
+            [
+              "Kappa OK",
+              "Kappa 就绪"
+            ],
+            "ok"
+          ],
+          "unbundle": [
+            [
+              "Unbundled OK",
+              "解耦就绪"
+            ],
+            "ok"
+          ],
+          "observe": [
+            [
+              "Live Push OK",
+              "推送就绪"
+            ],
+            "ok"
+          ],
+          "e2e": [
+            [
+              "E2E Integrity",
+              "完整性"
+            ],
+            "ok"
+          ],
+          "audit": [
+            [
+              "Audited OK",
+              "自审计"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "kappa",
+            "to": "unbundle",
+            "tone": "ok",
+            "label": [
+              "Kappa",
+              "统一"
+            ]
+          },
+          {
+            "from": "unbundle",
+            "to": "observe",
+            "tone": "ok",
+            "label": [
+              "Push",
+              "推送"
+            ]
+          },
+          {
+            "from": "e2e",
+            "to": "audit",
+            "tone": "ok",
+            "label": [
+              "Audit",
+              "审计"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "unbundling_dataflow",
+            "label": [
+              "Unbundled Dataflow",
+              "解耦数据库与流表连接"
+            ]
+          },
+          {
+            "tab": "e2e_constraints",
+            "label": [
+              "End-to-End Integrity",
+              "端到端 ID 与完整性"
+            ]
+          },
+          {
+            "tab": "trust_verify",
+            "label": [
+              "Auditing & Merkle Logs",
+              "信任与加密自审计"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "14": {
+    "chapter": 14,
+    "chapterTag": [
+      "Chapter 14 · Ethics of Data Systems",
+      "第 14 章 · 做正确的事"
+    ],
+    "ctaLabel": [
+      "Trace the scoring loop",
+      "跟踪算法风控"
+    ],
+    "title": [
+      "We removed nationality—so why is the credit model still biased?",
+      "表单里明明删掉了国籍，为什么信用评分还是有偏见？"
+    ],
+    "transferTitle": [
+      "In real systems",
+      "回到真实系统"
+    ],
+    "glossaryTitle": [
+      "Feedback Loops, Privacy & Toxic Assets",
+      "反馈回路、隐私权与有毒资产"
+    ],
+    "glossaryBody": [
+      "Removing a protected column doesn't erase bias when proxy features (like postal code) correlate with it—and rejections create self-fulfilling feedback loops. Privacy is the right to decide what to share, and hoarded unnecessary personal data is a toxic asset.",
+      "删掉敏感字段并不能消除偏见，因为邮编等代理特征仍会隐式映射它，拒贷还会形成自我强化的反馈回路。隐私是自主决定分享边界的权利，盲目囤积的多余个人数据则是高危「有毒资产」。"
+    ],
+    "stops": [
+      {
+        "kind": "action",
+        "focusRole": "fairness",
+        "stepMeta": [
+          "Year 1 · Harbor Credit Model goes live",
+          "第 1 年 · 港口信用评分模型上线"
+        ],
+        "text": [
+          "To approve ship loans faster, Fairness Lighthouse trains a scoring model on 10 years of past harbor loan decisions. The team carefully deletes the `home_island` column so the model looks \"neutral and objective.\"",
+          "为了更快审批造船贷款，公平灯塔用过去 10 年的历史放贷记录训练了一套风控模型。团队特意删掉了 `home_island`（籍贯）列，以为这样模型就绝对「中立客观」了。"
+        ],
+        "pinStates": {
+          "fairness": [
+            [
+              "Model v1 · \"Neutral\"",
+              "模型 v1 · 自认中立"
+            ],
+            "ok"
+          ],
+          "privacy": [
+            [
+              "Collects all logs",
+              "全量采集航迹"
+            ],
+            "warn"
+          ],
+          "steward": [
+            [
+              "Keep forever",
+              "永久留存"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "privacy",
+            "to": "fairness",
+            "tone": "ok",
+            "label": [
+              "10y data",
+              "10 年历史"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Run the credit model for 2 years and inspect approval rates",
+          "让评分模型跑两年，看看各岛船长的获批率"
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "fairness",
+        "stepMeta": [
+          "Year 3 · Proxy bias + self-fulfilling loop!",
+          "第 3 年 · 代理偏见 + 自我强化回路！"
+        ],
+        "text": [
+          "Shocking audit: Southern Isles captains are rejected 3× more often! Why? `berth_postcode` acts as a hidden proxy for home island—AND every rejected captain never gets a chance to build repayment history, teaching next year's model to reject them even harder!",
+          "审计结果令人震惊：南方群岛船长的拒贷率竟高出 3 倍！原来「停泊邮编」成了籍贯的隐形代理特征——而且被拒贷的船长永远没机会积累按时还款记录，次年重新训练时模型反而把他们判得更严！"
+        ],
+        "pinStates": {
+          "fairness": [
+            [
+              "3× reject · Feedback loop!",
+              "拒贷率 3 倍 · 恶性循环！"
+            ],
+            "bad"
+          ],
+          "privacy": [
+            [
+              "40-page fine print",
+              "40 页小字协议"
+            ],
+            "bad"
+          ],
+          "steward": [
+            [
+              "Unneeded data hoarded",
+              "囤积大量无关隐私"
+            ],
+            "bad"
+          ]
+        },
+        "routes": [
+          {
+            "from": "fairness",
+            "to": "fairness",
+            "tone": "bad",
+            "label": [
+              "Loop!",
+              "偏见循环"
+            ]
+          },
+          {
+            "from": "privacy",
+            "to": "steward",
+            "tone": "bad",
+            "label": [
+              "Hoarding!",
+              "过度囤积！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check why deleting one column wasn't enough",
+          "检验为什么光删一列远远不够"
+        ]
+      },
+      {
+        "kind": "predict",
+        "focusRole": "fairness",
+        "stepMeta": [
+          "Year 3 · Pause and predict",
+          "第 3 年 · 先猜再看"
+        ],
+        "text": [
+          "Simply dropping a protected attribute (like nationality or gender) from the training table guarantees an unbiased, fair algorithm—true or false?",
+          "只要从训练表里删掉受保护属性（如国籍、性别），就能保证算法公平无偏见——对还是错？"
+        ],
+        "pinStates": {
+          "fairness": [
+            [
+              "Proxy: postcode!",
+              "代理特征：邮编！"
+            ],
+            "bad"
+          ],
+          "privacy": [
+            [
+              "Tracking all ships",
+              "追踪每艘船"
+            ],
+            "warn"
+          ],
+          "steward": [
+            [
+              "Huge breach surface",
+              "泄露风险剧增"
+            ],
+            "bad"
+          ]
+        },
+        "routes": [
+          {
+            "from": "privacy",
+            "to": "fairness",
+            "tone": "bad",
+            "label": [
+              "Proxies",
+              "隐形代理"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "drop_is_fair",
+            "label": [
+              "True—if the column isn't there, the model cannot be biased",
+              "对——模型看不见那一列就不可能有偏见"
+            ],
+            "correct": false,
+            "feedback": [
+              "Algorithms readily learn historical prejudice through correlated proxy features (postal code, dock timing, past rejections) and lock it in with feedback loops!",
+              "模型会通过高度相关的代理特征（邮编、停靠时段、历史拒贷记录）把历史偏见学回去，再用反馈回路越锁越死！"
+            ]
+          },
+          {
+            "id": "drop_not_enough",
+            "label": [
+              "False—proxy features and self-fulfilling feedback loops still reproduce and amplify historical bias",
+              "错——代理特征和自我强化的反馈回路依然会复现并放大历史偏见"
+            ],
+            "correct": true,
+            "feedback": [
+              "Exactly! Fairness requires auditing real outcomes, breaking feedback loops, and giving affected people transparent explanation and human recourse.",
+              "非常清醒！真正的公平需要持续审计实际结果、打破反馈回路，并为受影响的人提供清晰解释与人工申诉通道。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "steward",
+        "stepMeta": [
+          "Year 3 · Breach alarm at Stewardship Vault!",
+          "第 3 年 · 金库遭遇数据泄露警报！"
+        ],
+        "text": [
+          "Meanwhile, Consent Sanctuary silently logged every sailor's tavern visits and private routes \"just in case it's useful someday\" behind a 40-page take-it-or-leave-it notice. When a leak hits Stewardship Vault, innocent sailors suffer real-world harm!",
+          "与此同时，同意庇护所打着「以后也许有用」的旗号，藏在 40 页霸王条款背后默默记下了每位水手的去向和私密航线。一次泄密事故，立刻给无辜水手带来无法挽回的现实伤害！"
+        ],
+        "pinStates": {
+          "fairness": [
+            [
+              "Bias audit needed",
+              "亟需公平审计"
+            ],
+            "bad"
+          ],
+          "privacy": [
+            [
+              "Fake consent!",
+              "流于形式的同意！"
+            ],
+            "bad"
+          ],
+          "steward": [
+            [
+              "LEAKED! Toxic asset",
+              "泄密！有毒资产爆发"
+            ],
+            "bad"
+          ]
+        },
+        "routes": [
+          {
+            "from": "privacy",
+            "to": "steward",
+            "tone": "bad",
+            "label": [
+              "Breach!",
+              "隐私泄露！"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Rebuild Beacon of Ethics with responsible engineering policies",
+          "用负责任的工程准则重建伦理灯塔"
+        ]
+      },
+      {
+        "kind": "choose",
+        "focusRole": "privacy",
+        "stepMeta": [
+          "Reform · Diagnose & design",
+          "整改 · 诊断与拍板"
+        ],
+        "text": [
+          "Which engineering policy fixes BOTH the biased credit loop AND the privacy/hoarding risk at Beacon of Ethics?",
+          "下面哪套工程准则能同时解决算法偏见回路与隐私过度囤积风险？"
+        ],
+        "pinStates": {
+          "fairness": [
+            [
+              "Audit + recourse",
+              "审计 + 申诉"
+            ],
+            "warn"
+          ],
+          "privacy": [
+            [
+              "Real choice",
+              "真正知情选择"
+            ],
+            "warn"
+          ],
+          "steward": [
+            [
+              "Minimize + expire",
+              "最小化 + 到期清理"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "fairness",
+            "to": "privacy",
+            "tone": "warn",
+            "label": [
+              "Reform?",
+              "怎么改？"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "hoard_forever",
+            "label": [
+              "Keep collecting everything forever because disk storage is cheap",
+              "硬盘很便宜，所有用户行为继续永久全量保存"
+            ],
+            "correct": false,
+            "feedback": [
+              "Cheap storage hides massive human and legal risk—unneeded personal data is a toxic liability waiting for a breach or misuse.",
+              "便宜的硬盘掩盖了巨大的人身与法律风险——不需要的个人数据就是随时可能引爆的「有毒资产」。"
+            ]
+          },
+          {
+            "id": "fine_print",
+            "label": [
+              "Hide an opt-out toggle inside a 40-page legal wall of text",
+              "把退出开关藏进 40 页法律小字协议里"
+            ],
+            "correct": false,
+            "feedback": [
+              "Coerced or buried fine print isn't genuine consent—privacy means giving people real, clear control over what they choose to share.",
+              "藏在 40 页小字里的霸王条款不算真正的同意——隐私权意味着让人清楚、自由地决定分享什么。"
+            ]
+          },
+          {
+            "id": "ethical_steward",
+            "label": [
+              "Audit outcomes with human appeal, ask clear purpose-bound consent, and minimize/auto-expire personal data",
+              "持续做公平审计并保留人工申诉、采用清晰限目的的知情同意，并最小化采集与到期自动清理"
+            ],
+            "correct": true,
+            "feedback": [
+              "That is DDIA Chapter 14 in action: treat people with dignity, collect only what you truly need, and verify algorithmic impact in the real world.",
+              "这正是 DDIA 第 14 章的精神：尊重每一个真实的人，只收集真正必要的数据，并对算法产生的现实影响持续负责。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "action",
+        "focusRole": "fairness",
+        "stepMeta": [
+          "Year 4 · Beacon shines clearly over the sea",
+          "第 4 年 · 伦理灯塔照亮海面"
+        ],
+        "text": [
+          "Fairness Lighthouse now audits disparity metrics and lets rejected captains appeal to a human review board; Consent Sanctuary asks plain-language, revocable consent; Stewardship Vault retains only necessary records and expires the rest automatically!",
+          "现在公平灯塔定期审计群体差异并为拒贷船长保留人工复核；同意庇护所用大白话征得可随时撤回的同意；最小化金库只留必要数据，其余到期自动销毁！"
+        ],
+        "pinStates": {
+          "fairness": [
+            [
+              "Audited + Appeal OK",
+              "审计 + 申诉就绪"
+            ],
+            "ok"
+          ],
+          "privacy": [
+            [
+              "Clear consent · OK",
+              "清晰知情同意"
+            ],
+            "ok"
+          ],
+          "steward": [
+            [
+              "Minimized + TTL · OK",
+              "最小化 + 自动清理"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "fairness",
+            "to": "privacy",
+            "tone": "ok",
+            "label": [
+              "Fair",
+              "公平"
+            ]
+          },
+          {
+            "from": "privacy",
+            "to": "steward",
+            "tone": "ok",
+            "label": [
+              "Minimize",
+              "最小化"
+            ]
+          }
+        ],
+        "actionLabel": [
+          "Check why DDIA calls hoarded personal data a \"toxic asset\"",
+          "最后确认为什么 DDIA 把过度囤积的个人数据称为「有毒资产」"
+        ]
+      },
+      {
+        "kind": "transfer",
+        "focusRole": "steward",
+        "stepMeta": [
+          "In real apps · Data as a Toxic Asset",
+          "真实应用 · 作为「有毒资产」的数据"
+        ],
+        "text": [
+          "Why does DDIA urge engineers to treat unnecessary hoarded personal data as a **toxic asset** rather than \"free value\"?",
+          "为什么 DDIA 呼吁工程师把多余囤积的个人数据当成**有毒资产**，而不是「白捡的宝藏」？"
+        ],
+        "pinStates": {
+          "fairness": [
+            [
+              "Human dignity",
+              "尊重人的尊严"
+            ],
+            "ok"
+          ],
+          "privacy": [
+            [
+              "Right to decide",
+              "自主决定权"
+            ],
+            "ok"
+          ],
+          "steward": [
+            [
+              "Toxic asset rule",
+              "有毒资产原则"
+            ],
+            "warn"
+          ]
+        },
+        "routes": [
+          {
+            "from": "privacy",
+            "to": "steward",
+            "tone": "ok",
+            "label": [
+              "Delete!",
+              "及时清理"
+            ]
+          }
+        ],
+        "choices": [
+          {
+            "id": "slow_db",
+            "label": [
+              "Only because extra rows make SQL queries slightly slower",
+              "仅仅因为多存几行会让 SQL 稍微慢一点"
+            ],
+            "correct": false,
+            "feedback": [
+              "Performance isn't the deepest danger—when personal data leaks or gets abused, you can never \"un-leak\" someone's private life, creating irreversible human harm and massive liability!",
+              "性能只是表面问题——一旦个人隐私泄露或被滥用，你永远无法「撤回泄露」，既会给真实个体带来不可逆的伤害，也让组织背负沉重责任！"
+            ]
+          },
+          {
+            "id": "irreversible_harm",
+            "label": [
+              "Because leaked or misused personal data causes irreversible harm to real people and severe liability—data you never kept cannot leak",
+              "因为个人数据一旦泄露或滥用会给真实个体带来不可逆的伤害和沉重追责——从来没囤过的数据绝不会泄露"
+            ],
+            "correct": true,
+            "feedback": [
+              "Well said! What you choose NOT to collect—and what you cleanly delete—is often the highest form of engineering craftsmanship.",
+              "说得太好了！懂得克制不去收集什么、以及按时干脆地删除什么，往往是数据工程师最高级的修养。"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "launch",
+        "focusRole": "fairness",
+        "stepMeta": [
+          "Ready for the Final Workbench",
+          "进入终章工作台实战"
+        ],
+        "text": [
+          "You've reached the ethical heart of DDIA: algorithmic fairness, genuine consent, and responsible data stewardship. Pick a mission in the Beacon of Ethics workbench to complete your voyage!",
+          "你已经抵达全书的伦理之心：算法公平、真正知情同意与负责任的数据治理。选一项任务进入伦理灯塔工作台，圆满走完这趟航程！"
+        ],
+        "pinStates": {
+          "fairness": [
+            [
+              "Fairness OK",
+              "公平就绪"
+            ],
+            "ok"
+          ],
+          "privacy": [
+            [
+              "Consent OK",
+              "同意就绪"
+            ],
+            "ok"
+          ],
+          "steward": [
+            [
+              "Stewardship OK",
+              "最小化就绪"
+            ],
+            "ok"
+          ]
+        },
+        "routes": [
+          {
+            "from": "fairness",
+            "to": "privacy",
+            "tone": "ok",
+            "label": [
+              "Ethics",
+              "伦理"
+            ]
+          },
+          {
+            "from": "privacy",
+            "to": "steward",
+            "tone": "ok",
+            "label": [
+              "Steward",
+              "治理"
+            ]
+          }
+        ],
+        "launches": [
+          {
+            "tab": "predictive_ethics",
+            "label": [
+              "Bias & Feedback Loops",
+              "偏见与反馈回路"
+            ]
+          },
+          {
+            "tab": "privacy_surveillance",
+            "label": [
+              "Privacy & Consent",
+              "隐私与知情同意"
+            ]
+          },
+          {
+            "tab": "toxic_assets_stewardship",
+            "label": [
+              "Data Minimization",
+              "数据最小化与治理"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
