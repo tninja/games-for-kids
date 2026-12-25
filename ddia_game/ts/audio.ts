@@ -21,7 +21,7 @@ export const TRACK_AUDIO_URLS: Record<AudioScene, string> = {
 
 const TRACK_LOOP_SEC: Record<AudioScene, number> = {
   sea: 46.464,
-  harbor: 72.96,
+  harbor: 75.84,
   isles: 66.048,
   storm: 56.832,
   endless: 51.456,
@@ -204,12 +204,6 @@ const SEA_PERC_LIGHT: readonly (readonly [PercHit, number?] | null)[] = [
 ];
 const SEA_PERC_FULL: readonly (readonly [PercHit, number?] | null)[] = [
   ["bodhran"], null, ["tamb"], ["bodhran"], null, ["tamb"],
-];
-const HARBOR_PERC_LIGHT: readonly (readonly [PercHit, number?] | null)[] = [
-  null, null, ["tamb"], null, ["bodhran"], null, ["tamb"], null,
-];
-const HARBOR_PERC_FULL: readonly (readonly [PercHit, number?] | null)[] = [
-  ["bodhran"], null, ["tamb"], null, ["bodhran"], null, ["tamb"], ["tamb"],
 ];
 const stormPerc = (rootMidi: number, intense = false): readonly (readonly [PercHit, number?] | null)[] =>
   intense
@@ -473,226 +467,225 @@ const SEA_TRACK = buildTrack("sea", 0.248, true, "harpsi", "flute", "oboe", 0.03
 ]);
 
 // ============================================================================
-// Track 2: "Sunlit Seville Quay" (32 bars, 4/4, A Minor / C Major Andalusian)
-// Iconic Uncharted Waters II Lisbon / Seville / Mediterranean Harbor & Tavern:
-// - Karplus-Strong nylon Spanish guitar + Mediterranean musette accordion
-// - Classic Andalusian progression (Am -> G -> F -> E7) + sunny C Major market B-section
-// - Part 2 weaves a sweet wooden flute counter-melody + warm strings + soft tambourine
+// Track 2: "Misty Harbor of Lisbon" (32 bars, 3/4, D Major / B Minor)
+// Calm, nostalgic Atlantic morning-mist port barcarolle (~76 BPM quarter-note):
+// - Karplus-Strong classical nylon guitar + breathy concert flute lead
+// - Warm stepwise descending cello bass (D3 -> C#3 -> B2 -> A2 -> G2 -> F#2 -> E2 -> A2)
+// - Gentle oboe / English horn dialogue + drifting slow strings (no accordion or shakers)
 // ============================================================================
 const HARBOR_A_BARS: readonly BarSpec[] = [
-  { // 1: Am
-    arp: [N.A2, N.E3, N.A3, N.C4, N.E4, N.C4, N.A3, N.E3],
-    bass: [[N.A2, 4], null, null, null, [N.E3, 4], null, null, null],
-    lead: [[N.E5, 3], null, null, [N.F5, 1], [N.E5, 2], null, [N.C5, 2], null],
-    grace: { 0: N.D5 },
+  { // 1: D
+    arp: [N.D3, N.A3, N.Fs4, N.A4, N.Fs4, N.D4],
+    bass: [[N.D3, 6], null, null, null, null, null],
+    lead: [[N.Fs5, 3], null, null, [N.E5, 1], [N.D5, 2], null],
+    grace: { 0: N.E5 },
+    dyn: 0.88,
+  },
+  { // 2: A/C#
+    arp: [N.Cs3, N.A3, N.E4, N.A4, N.E4, N.A3],
+    bass: [[N.Cs3, 6], null, null, null, null, null],
+    lead: [[N.E5, 4], null, null, null, [N.Cs5, 2], null],
+    dyn: 0.88,
+  },
+  { // 3: Bm7
+    arp: [N.B2, N.Fs3, N.B3, N.D4, N.A4, N.D4],
+    bass: [[N.B2, 6], null, null, null, null, null],
+    lead: [[N.D5, 3], null, null, [N.E5, 1], [N.Fs5, 2], null],
     dyn: 0.9,
   },
-  { // 2: G (Andalusian descent!)
-    arp: [N.G2, N.D3, N.G3, N.B3, N.D4, N.B3, N.G3, N.D3],
-    bass: [[N.G2, 4], null, null, null, [N.D3, 4], null, null, null],
-    lead: [[N.D5, 3], null, null, [N.E5, 1], [N.D5, 2], null, [N.B4, 2], null],
+  { // 4: F#m7/A (breathing rest on steps 4-5)
+    arp: [N.A2, N.Fs3, N.A3, N.Cs4, N.Fs4, N.Cs4],
+    bass: [[N.A2, 6], null, null, null, null, null],
+    lead: [[N.Cs5, 4], null, null, null, null, null],
+    dyn: 0.86,
+  },
+  { // 5: Gmaj7
+    arp: [N.G2, N.D3, N.G3, N.B3, N.Fs4, N.B3],
+    bass: [[N.G2, 6], null, null, null, null, null],
+    lead: [[N.B4, 2], null, [N.D5, 1], [N.G5, 3], null, null],
     dyn: 0.92,
   },
-  { // 3: F
-    arp: [N.F2, N.C3, N.F3, N.A3, N.C4, N.A3, N.F3, N.C3],
-    bass: [[N.F2, 4], null, null, null, [N.C3, 4], null, null, null],
-    lead: [[N.C5, 3], null, null, [N.D5, 1], [N.C5, 2], null, [N.A4, 2], null],
-    grace: { 0: N.B4 },
-    dyn: 0.92,
-  },
-  { // 4: E7 (signature Iberian Phrygian dominant cadence!)
-    arp: [N.E2, N.B2, N.E3, N.Gs3, N.B3, N.D4, N.B3, N.Gs3],
-    bass: [[N.E2, 4], null, null, null, [N.B2, 4], null, null, null],
-    lead: [[N.B4, 4], null, null, null, [N.Gs4, 2], null, [N.B4, 2], null],
+  { // 6: D/F#
+    arp: [N.Fs2, N.D3, N.A3, N.D4, N.Fs4, N.D4],
+    bass: [[N.Fs2, 6], null, null, null, null, null],
+    lead: [[N.Fs5, 3], null, null, [N.E5, 1], [N.D5, 2], null],
     dyn: 0.9,
   },
-  { // 5: Am
-    arp: [N.A2, N.E3, N.A3, N.C4, N.E4, N.C4, N.A3, N.E3],
-    bass: [[N.A2, 4], null, null, null, [N.E3, 4], null, null, null],
-    lead: [[N.A4, 2], null, [N.C5, 2], null, [N.E5, 3], null, null, [N.G5, 1]],
-    dyn: 0.95,
+  { // 7: Em7
+    arp: [N.E2, N.B2, N.E3, N.G3, N.D4, N.G3],
+    bass: [[N.E2, 6], null, null, null, null, null],
+    lead: [[N.E5, 3], null, null, [N.D5, 1], [N.B4, 2], null],
+    dyn: 0.88,
   },
-  { // 6: G
-    arp: [N.G2, N.D3, N.G3, N.B3, N.D4, N.B3, N.G3, N.D3],
-    bass: [[N.G2, 4], null, null, null, [N.D3, 4], null, null, null],
-    lead: [[N.G5, 2], null, [N.F5, 1], [N.E5, 1], [N.D5, 4], null, null, null],
-    dyn: 0.96,
-  },
-  { // 7: F
-    arp: [N.F2, N.C3, N.F3, N.A3, N.C4, N.A3, N.F3, N.C3],
-    bass: [[N.F2, 4], null, null, null, [N.C3, 4], null, null, null],
-    lead: [[N.C5, 2], null, [N.E5, 2], null, [N.D5, 2], null, [N.C5, 2], null],
-    dyn: 0.94,
-  },
-  { // 8: E7
-    arp: [N.E2, N.B2, N.E3, N.Gs3, N.D4, N.B3, N.Gs3, N.E3],
-    bass: [[N.E2, 4], null, null, null, [N.B2, 4], null, null, null],
-    lead: [[N.B4, 4], null, null, null, [N.E5, 2], null, [N.D5, 2], null],
-    dyn: 0.9,
+  { // 8: A7sus4 -> A7 (breathing rest on steps 4-5)
+    arp: [N.A2, N.E3, N.A3, N.D4, N.Cs4, N.E4],
+    bass: [[N.A2, 6], null, null, null, null, null],
+    lead: [[N.D5, 2], null, [N.Cs5, 2], null, null, null],
+    dyn: 0.86,
   },
 ];
 
 const HARBOR_A2_COUNTERS: readonly (readonly (readonly [number, number] | null)[])[] = [
-  [[N.C5, 4], null, null, null, [N.A4, 4], null, null, null],
-  [[N.B4, 4], null, null, null, [N.G4, 4], null, null, null],
-  [[N.A4, 4], null, null, null, [N.F4, 4], null, null, null],
-  [[N.Gs4, 4], null, null, null, [N.E4, 2], null, [N.Gs4, 2], null],
-  [[N.C5, 2], null, [N.E5, 2], null, [N.C5, 4], null, null, null],
-  [[N.D5, 2], null, [N.B4, 2], null, [N.B4, 4], null, null, null],
-  [[N.A4, 2], null, [N.C5, 2], null, [N.A4, 4], null, null, null],
-  [[N.Gs4, 4], null, null, null, [N.B4, 4], null, null, null],
+  [[N.D5, 3], null, null, [N.A4, 3], null, null],
+  [[N.Cs5, 4], null, null, null, [N.A4, 2], null],
+  [[N.B4, 3], null, null, [N.Cs5, 1], [N.D5, 2], null],
+  [[N.A4, 3], null, null, null, [N.Fs4, 2], null],
+  [[N.G4, 2], null, [N.B4, 1], [N.D5, 3], null, null],
+  [[N.D5, 3], null, null, [N.Cs5, 1], [N.A4, 2], null],
+  [[N.B4, 3], null, null, [N.A4, 1], [N.G4, 2], null],
+  [[N.A4, 2], null, [N.G4, 2], null, null, null],
 ];
 
 const HARBOR_A2_PADS: readonly (readonly number[])[] = [
-  [N.A3, N.C4, N.E4],
-  [N.G3, N.B3, N.D4],
-  [N.F3, N.A3, N.C4],
-  [N.E3, N.Gs3, N.B3],
-  [N.A3, N.C4, N.E4],
-  [N.G3, N.B3, N.D4],
-  [N.F3, N.A3, N.C4],
-  [N.E3, N.Gs3, N.D4],
+  [N.D3, N.Fs3, N.A3],
+  [N.Cs3, N.E3, N.A3],
+  [N.B2, N.D3, N.Fs3],
+  [N.A2, N.Cs3, N.Fs3],
+  [N.G2, N.B2, N.D3],
+  [N.Fs3, N.A3, N.D4],
+  [N.E3, N.G3, N.B3],
+  [N.A2, N.E3, N.G3],
 ];
 
-const HARBOR_TRACK = buildTrack("harbor", 0.295, false, "nylon", "accordion", "flute", 0, [
+const HARBOR_TRACK = buildTrack("harbor", 0.395, false, "nylon", "flute", "oboe", 0, [
   ...HARBOR_A_BARS,
-  // Bars 9-16: Section B — Sunlit Mediterranean Market in C Major
-  { // 9: C
-    arp: [N.C3, N.G3, N.C4, N.E4, N.G4, N.E4, N.C4, N.G3],
-    bass: [[N.C3, 4], null, null, null, [N.G2, 4], null, null, null],
-    lead: [[N.E5, 2], null, [N.G5, 2], null, [N.G5, 2], null, [N.E5, 2], null],
-    grace: { 0: N.D5 },
-    perc: HARBOR_PERC_LIGHT,
-    dyn: 0.98,
+  // Bars 9-16: Section B — Quiet Quayside Reflections (Flute & Oboe gentle call-and-response)
+  { // 9: Gmaj7
+    arp: [N.G2, N.D3, N.B3, N.D4, N.Fs4, N.D4],
+    bass: [[N.G2, 6], null, null, null, null, null],
+    lead: [[N.G5, 2], null, [N.Fs5, 1], [N.D5, 3], null, null],
+    counter: [null, null, null, [N.B4, 3], null, null],
+    pad: [N.G3, N.B3, N.D4],
+    grace: { 0: N.Fs5 },
+    dyn: 0.94,
   },
-  { // 10: G/B
-    arp: [N.B2, N.G3, N.B3, N.D4, N.G4, N.D4, N.B3, N.G3],
-    bass: [[N.B2, 4], null, null, null, [N.G2, 4], null, null, null],
-    lead: [[N.D5, 3], null, null, [N.E5, 1], [N.D5, 2], null, [N.B4, 2], null],
-    perc: HARBOR_PERC_LIGHT,
+  { // 10: A/G
+    arp: [N.G2, N.E3, N.A3, N.Cs4, N.E4, N.Cs4],
+    bass: [[N.G2, 6], null, null, null, null, null],
+    lead: [[N.E5, 3], null, null, [N.Fs5, 1], [N.E5, 2], null],
+    counter: [[N.Cs5, 4], null, null, null, null, null],
+    pad: [N.G3, N.A3, N.Cs4],
+    dyn: 0.94,
+  },
+  { // 11: F#m7
+    arp: [N.Fs2, N.Cs3, N.A3, N.Cs4, N.E4, N.Cs4],
+    bass: [[N.Fs2, 6], null, null, null, null, null],
+    lead: [[N.A5, 3], null, null, [N.Fs5, 1], [N.E5, 2], null],
+    counter: [[N.Cs5, 3], null, null, [N.A4, 3], null, null],
+    pad: [N.Fs3, N.A3, N.Cs4],
     dyn: 0.96,
   },
-  { // 11: Am
-    arp: [N.A2, N.E3, N.A3, N.C4, N.E4, N.C4, N.A3, N.E3],
-    bass: [[N.A2, 4], null, null, null, [N.E3, 4], null, null, null],
-    lead: [[N.C5, 2], null, [N.E5, 2], null, [N.A5, 2], null, [N.G5, 2], null],
-    perc: HARBOR_PERC_LIGHT,
-    dyn: 1.0,
-  },
-  { // 12: Em
-    arp: [N.E2, N.B2, N.E3, N.G3, N.B3, N.G3, N.E3, N.B2],
-    bass: [[N.E2, 4], null, null, null, [N.B2, 4], null, null, null],
-    lead: [[N.G5, 2], null, [N.E5, 2], null, [N.B4, 4], null, null, null],
-    perc: HARBOR_PERC_LIGHT,
-    dyn: 0.95,
-  },
-  { // 13: F
-    arp: [N.F2, N.C3, N.F3, N.A3, N.C4, N.A3, N.F3, N.C3],
-    bass: [[N.F2, 4], null, null, null, [N.C3, 4], null, null, null],
-    lead: [[N.C5, 2], null, [N.F5, 2], null, [N.E5, 2], null, [N.D5, 2], null],
-    perc: HARBOR_PERC_LIGHT,
-    dyn: 0.98,
-  },
-  { // 14: C/E
-    arp: [N.E2, N.C3, N.G3, N.C4, N.E4, N.C4, N.G3, N.C3],
-    bass: [[N.E2, 4], null, null, null, [N.C3, 4], null, null, null],
-    lead: [[N.E5, 3], null, null, [N.D5, 1], [N.C5, 4], null, null, null],
-    perc: HARBOR_PERC_LIGHT,
-    dyn: 0.94,
-  },
-  { // 15: Dm7
-    arp: [N.D3, N.A3, N.C4, N.F4, N.A3, N.C4, N.F4, N.A3],
-    bass: [[N.D3, 4], null, null, null, [N.A2, 4], null, null, null],
-    lead: [[N.D5, 2], null, [N.F5, 2], null, [N.E5, 2], null, [N.D5, 2], null],
-    perc: HARBOR_PERC_LIGHT,
-    dyn: 0.94,
-  },
-  { // 16: E7 (warm Iberian turn back to Am)
-    arp: [N.E2, N.B2, N.E3, N.Gs3, N.B3, N.D4, N.B3, N.Gs3],
-    bass: [[N.E2, 4], null, null, null, [N.B2, 4], null, null, null],
-    lead: [[N.E5, 4], null, null, null, [N.Gs4, 2], null, [N.B4, 2], null],
-    perc: HARBOR_PERC_LIGHT,
+  { // 12: Bm7 (oboe answers during flute rest)
+    arp: [N.B2, N.Fs3, N.B3, N.D4, N.Fs4, N.D4],
+    bass: [[N.B2, 6], null, null, null, null, null],
+    lead: [[N.D5, 4], null, null, null, null, null],
+    counter: [[N.B4, 2], null, null, [N.Fs4, 1], [N.B4, 2], null],
+    pad: [N.B2, N.D3, N.Fs3],
     dyn: 0.92,
   },
-  // Bars 17-24: Section A' — Full Seville Quay Ensemble (Accordion + Flute counter + Strings + Tambourine)
+  { // 13: Em7
+    arp: [N.E2, N.B2, N.G3, N.B3, N.D4, N.B3],
+    bass: [[N.E2, 6], null, null, null, null, null],
+    lead: [[N.G5, 3], null, null, [N.Fs5, 1], [N.E5, 2], null],
+    counter: [[N.B4, 3], null, null, [N.D5, 3], null, null],
+    pad: [N.E3, N.G3, N.B3],
+    dyn: 0.94,
+  },
+  { // 14: A7
+    arp: [N.A2, N.E3, N.G3, N.Cs4, N.E4, N.Cs4],
+    bass: [[N.A2, 6], null, null, null, null, null],
+    lead: [[N.E5, 2], null, [N.D5, 1], [N.Cs5, 3], null, null],
+    counter: [[N.Cs5, 2], null, [N.B4, 1], [N.G4, 3], null, null],
+    pad: [N.A2, N.Cs3, N.G3],
+    dyn: 0.92,
+  },
+  { // 15: D
+    arp: [N.D3, N.A3, N.D4, N.Fs4, N.A4, N.Fs4],
+    bass: [[N.D2, 6], null, null, null, null, null],
+    lead: [[N.D5, 4], null, null, null, null, null],
+    counter: [[N.Fs4, 3], null, null, [N.A4, 3], null, null],
+    pad: [N.D3, N.Fs3, N.A3],
+    dyn: 0.9,
+  },
+  { // 16: A7sus4 -> A7 (gentle pickup into Section A')
+    arp: [N.A2, N.E3, N.A3, N.D4, N.Cs4, N.E4],
+    bass: [[N.A2, 6], null, null, null, null, null],
+    lead: [null, null, null, [N.D5, 1], [N.E5, 2], null],
+    counter: [[N.A4, 3], null, null, [N.G4, 3], null, null],
+    pad: [N.A2, N.E3, N.G3],
+    dyn: 0.9,
+  },
+  // Bars 17-24: Section A' — Sunbeams Through the Fog (Flute + Oboe duet + Warm Strings)
   ...HARBOR_A_BARS.map((bar, idx) => ({
     ...bar,
     counter: HARBOR_A2_COUNTERS[idx],
     pad: HARBOR_A2_PADS[idx],
-    perc: HARBOR_PERC_FULL,
-    dyn: (bar.dyn ?? 1) * 1.07,
+    dyn: (bar.dyn ?? 0.9) * 1.12,
   })),
-  // Bars 25-32: Section C — Golden Afternoon Quay Dialogue
-  { // 25: Dm
-    arp: [N.D3, N.A3, N.D4, N.F4, N.A3, N.D4, N.F4, N.A3],
-    bass: [[N.D3, 4], null, null, null, [N.A2, 4], null, null, null],
-    lead: [[N.F5, 3], null, null, [N.E5, 1], [N.D5, 2], null, [N.A4, 2], null],
-    counter: [[N.D5, 2], null, [N.A4, 2], null, [N.F4, 4], null, null, null],
-    pad: [N.D4, N.F4, N.A4],
-    perc: HARBOR_PERC_FULL,
-    dyn: 1.02,
+  // Bars 25-32: Section C — Anchored Sails at Dawn (Serene Nostalgic Return)
+  { // 25: Bm7
+    arp: [N.B2, N.Fs3, N.B3, N.D4, N.Fs4, N.D4],
+    bass: [[N.B2, 6], null, null, null, null, null],
+    lead: [[N.Fs5, 3], null, null, [N.D5, 1], [N.B4, 2], null],
+    counter: [[N.D5, 3], null, null, [N.B4, 3], null, null],
+    pad: [N.B2, N.D3, N.Fs3],
+    dyn: 0.94,
   },
-  { // 26: Am
-    arp: [N.A2, N.E3, N.A3, N.C4, N.E4, N.C4, N.A3, N.E3],
-    bass: [[N.A2, 4], null, null, null, [N.E3, 4], null, null, null],
-    lead: [[N.E5, 3], null, null, [N.D5, 1], [N.C5, 2], null, [N.A4, 2], null],
-    counter: [[N.C5, 2], null, [N.A4, 2], null, [N.E4, 4], null, null, null],
-    pad: [N.A3, N.C4, N.E4],
-    perc: HARBOR_PERC_FULL,
-    dyn: 1.0,
+  { // 26: F#m7
+    arp: [N.Fs2, N.Cs3, N.A3, N.Cs4, N.E4, N.Cs4],
+    bass: [[N.Fs2, 6], null, null, null, null, null],
+    lead: [[N.Cs5, 3], null, null, [N.E5, 1], [N.Fs5, 2], null],
+    counter: [[N.A4, 3], null, null, [N.Cs5, 3], null, null],
+    pad: [N.Fs3, N.A3, N.Cs4],
+    dyn: 0.94,
   },
-  { // 27: F
-    arp: [N.F2, N.C3, N.F3, N.A3, N.C4, N.A3, N.F3, N.C3],
-    bass: [[N.F2, 4], null, null, null, [N.C3, 4], null, null, null],
-    lead: [[N.C5, 2], null, [N.D5, 2], null, [N.E5, 2], null, [N.F5, 2], null],
-    counter: [[N.A4, 4], null, null, null, [N.C5, 4], null, null, null],
-    pad: [N.F3, N.A3, N.C4],
-    perc: HARBOR_PERC_FULL,
-    dyn: 1.04,
+  { // 27: Gmaj7
+    arp: [N.G2, N.D3, N.B3, N.D4, N.Fs4, N.D4],
+    bass: [[N.G2, 6], null, null, null, null, null],
+    lead: [[N.G5, 3], null, null, [N.Fs5, 1], [N.D5, 2], null],
+    counter: [[N.B4, 3], null, null, [N.D5, 3], null, null],
+    pad: [N.G3, N.B3, N.D4],
+    dyn: 0.96,
   },
-  { // 28: E7
-    arp: [N.E2, N.B2, N.E3, N.Gs3, N.D4, N.B3, N.Gs3, N.E3],
-    bass: [[N.E2, 4], null, null, null, [N.B2, 4], null, null, null],
-    lead: [[N.E5, 4], null, null, null, [N.B4, 2], null, [N.D5, 2], null],
-    counter: [[N.Gs4, 4], null, null, null, [N.E4, 4], null, null, null],
-    pad: [N.E3, N.Gs3, N.D4],
-    perc: HARBOR_PERC_FULL,
-    dyn: 1.02,
+  { // 28: D/F#
+    arp: [N.Fs2, N.D3, N.A3, N.D4, N.Fs4, N.D4],
+    bass: [[N.Fs2, 6], null, null, null, null, null],
+    lead: [[N.A5, 4], null, null, null, null, null],
+    counter: [[N.D5, 3], null, null, [N.Fs4, 3], null, null],
+    pad: [N.Fs3, N.A3, N.D4],
+    dyn: 0.94,
   },
-  { // 29: C
-    arp: [N.C3, N.G3, N.C4, N.E4, N.G4, N.E4, N.C4, N.G3],
-    bass: [[N.C3, 4], null, null, null, [N.G2, 4], null, null, null],
-    lead: [[N.E5, 2], null, [N.G5, 2], null, [N.F5, 2], null, [N.E5, 2], null],
-    counter: [[N.C5, 4], null, null, null, [N.C5, 4], null, null, null],
-    pad: [N.C4, N.E4, N.G4],
-    perc: HARBOR_PERC_LIGHT,
-    dyn: 0.98,
-  },
-  { // 30: Dm
-    arp: [N.D3, N.A3, N.D4, N.F4, N.A3, N.D4, N.F4, N.A3],
-    bass: [[N.D3, 4], null, null, null, [N.A2, 4], null, null, null],
-    lead: [[N.D5, 2], null, [N.F5, 2], null, [N.E5, 2], null, [N.D5, 2], null],
-    counter: [[N.A4, 4], null, null, null, [N.A4, 4], null, null, null],
-    pad: [N.D4, N.F4, N.A4],
-    perc: HARBOR_PERC_LIGHT,
-    dyn: 0.95,
-  },
-  { // 31: Am/E
-    arp: [N.E2, N.A2, N.E3, N.C4, N.A3, N.E3, N.C4, N.A3],
-    bass: [[N.E2, 4], null, null, null, [N.A2, 4], null, null, null],
-    lead: [[N.C5, 4], null, null, null, [N.A4, 2], null, [N.C5, 2], null],
-    counter: [[N.E4, 4], null, null, null, [N.E4, 4], null, null, null],
-    pad: [N.A3, N.C4, N.E4],
-    perc: HARBOR_PERC_LIGHT,
+  { // 29: Em7
+    arp: [N.E2, N.B2, N.G3, N.B3, N.D4, N.B3],
+    bass: [[N.E2, 6], null, null, null, null, null],
+    lead: [[N.G5, 2], null, [N.Fs5, 1], [N.E5, 2], null, [N.D5, 1]],
+    counter: [[N.B4, 3], null, null, [N.G4, 3], null, null],
+    pad: [N.E3, N.G3, N.B3],
     dyn: 0.92,
   },
-  { // 32: E7 -> settles smoothly back into Bar 1 Am
-    arp: [N.E2, N.B2, N.E3, N.Gs3, N.B3, N.E4, N.B3, N.Gs3],
-    bass: [[N.E2, 4], null, null, null, [N.E2, 4], null, null, null],
-    lead: [[N.B4, 4], null, null, null, [N.Gs4, 2], null, [N.B4, 2], null],
-    counter: [[N.E4, 4], null, null, null, [N.E4, 4], null, null, null],
-    pad: [N.E3, N.Gs3, N.B3],
+  { // 30: Bm7/D
+    arp: [N.D3, N.Fs3, N.B3, N.D4, N.Fs4, N.B3],
+    bass: [[N.D2, 6], null, null, null, null, null],
+    lead: [[N.D5, 3], null, null, [N.B4, 1], [N.A4, 2], null],
+    counter: [[N.Fs4, 4], null, null, null, null, null],
+    pad: [N.D3, N.Fs3, N.B3],
+    dyn: 0.9,
+  },
+  { // 31: Gmaj7
+    arp: [N.G2, N.D3, N.B3, N.D4, N.Fs4, N.D4],
+    bass: [[N.G2, 6], null, null, null, null, null],
+    lead: [[N.B4, 3], null, null, [N.D5, 3], null, null],
+    counter: [[N.G4, 4], null, null, null, null, null],
+    pad: [N.G3, N.B3, N.D4],
     dyn: 0.88,
+  },
+  { // 32: A7sus4 -> A7 (calm half-bar breath settling into Bar 1 D Major)
+    arp: [N.A2, N.E3, N.A3, N.D4, N.Cs4, N.E4],
+    bass: [[N.A2, 6], null, null, null, null, null],
+    lead: [[N.E5, 3], null, null, null, null, null],
+    counter: [[N.A4, 3], null, null, null, null, null],
+    pad: [N.A2, N.E3, N.G3],
+    dyn: 0.84,
   },
 ]);
 
@@ -1236,6 +1229,31 @@ function getNoiseBuffer(audioCtx: AudioContext): AudioBuffer {
 }
 
 // Karplus-Strong physically modeled plucked string buffer (cached per style:midi).
+const PLUCK_PARAMS: Record<PluckStyle, { durSec: number; smoothPasses: number; decay: number; blend: number; toneHz: number; baseVol: number }> = {
+  harp: { durSec: 1.55, smoothPasses: 2, decay: 0.9968, blend: 0.5, toneHz: 3200, baseVol: 0.2 },
+  nylon: { durSec: 1.25, smoothPasses: 3, decay: 0.9955, blend: 0.54, toneHz: 2600, baseVol: 0.22 },
+  harpsi: { durSec: 0.95, smoothPasses: 0, decay: 0.9928, blend: 0.38, toneHz: 4400, baseVol: 0.17 },
+};
+
+const PERC_VOL: Record<PercHit, number> = {
+  timpani: 0.22,
+  bodhran: 0.15,
+  tamb: 0.12,
+};
+
+const LEAD_VOL: Record<LeadVoice, number> = {
+  accordion: 0.19,
+  organ: 0.2,
+  strings: 0.2,
+  flute: 0.24,
+};
+
+const NEXT_BGM_LEVEL: Record<BgmLevel, BgmLevel> = {
+  normal: "low",
+  low: "mute",
+  mute: "normal",
+};
+
 function getKarplusBuffer(audioCtx: AudioContext, style: PluckStyle, midi: number): AudioBuffer {
   const key = `${style}:${midi}`;
   const cached = ksCache.get(key);
@@ -1243,8 +1261,8 @@ function getKarplusBuffer(audioCtx: AudioContext, style: PluckStyle, midi: numbe
 
   const sr = audioCtx.sampleRate;
   const freq = midiToHz(midi);
-  const durSec = style === "harp" ? 1.55 : style === "nylon" ? 1.25 : 0.95;
-  const len = Math.floor(sr * durSec);
+  const params = PLUCK_PARAMS[style];
+  const len = Math.floor(sr * params.durSec);
   const buf = audioCtx.createBuffer(1, len, sr);
   const out = buf.getChannelData(0);
 
@@ -1259,18 +1277,22 @@ function getKarplusBuffer(audioCtx: AudioContext, style: PluckStyle, midi: numbe
   for (let i = 0; i < p + 2; i++) {
     const rnd = Math.random() * 2 - 1;
     const body = Math.sin((2 * Math.PI * i) / exactPeriod);
-    raw[i] = style === "harp" ? rnd * 0.45 + body * 0.55 : style === "nylon" ? rnd * 0.72 + body * 0.28 : rnd;
+    if (style === "harp") {
+      raw[i] = rnd * 0.45 + body * 0.55;
+    } else if (style === "nylon") {
+      raw[i] = rnd * 0.72 + body * 0.28;
+    } else {
+      raw[i] = rnd;
+    }
   }
-  const smoothPasses = style === "nylon" ? 3 : style === "harp" ? 2 : 0;
-  for (let pass = 0; pass < smoothPasses; pass++) {
+  for (let pass = 0; pass < params.smoothPasses; pass++) {
     for (let i = 1; i < p + 1; i++) {
       raw[i] = 0.25 * raw[i - 1] + 0.5 * raw[i] + 0.25 * raw[i + 1];
     }
   }
   for (let i = 0; i <= p; i++) out[i] = raw[i];
 
-  const decay = style === "harp" ? 0.9968 : style === "nylon" ? 0.9955 : 0.9928;
-  const blend = style === "harpsi" ? 0.38 : style === "nylon" ? 0.54 : 0.5;
+  const { decay, blend } = params;
   const attackSamples = Math.min(p, Math.floor(sr * 0.002));
 
   for (let i = p + 1; i < len; i++) {
@@ -1414,7 +1436,7 @@ function playKarplusPluck(
 
   const tone = audioCtx.createBiquadFilter();
   tone.type = "lowpass";
-  tone.frequency.value = style === "harpsi" ? 4400 : style === "nylon" ? 2600 : 3200;
+  tone.frequency.value = PLUCK_PARAMS[style].toneHz;
 
   const g = audioCtx.createGain();
   const stopDur = Math.min(src.buffer.duration, Math.max(0.22, dur * 1.45));
@@ -1946,7 +1968,7 @@ function loadSoundFontBuffer(audioCtx: AudioContext, scene: AudioScene): Promise
   if (!canFetchSoundFont()) return Promise.resolve(null);
 
   const p = fetch(TRACK_AUDIO_URLS[scene])
-    .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error("HTTP " + res.status))))
+    .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`))))
     .then((arr) => audioCtx.decodeAudioData(arr))
     .then((decoded) => {
       sfBuffers.set(scene, decoded);
@@ -2140,15 +2162,13 @@ function schedulerTick() {
       playWarmPad(ctx, bgmBus, step.pad[0], t, s * step.pad[1] * 1.02, 0.13 * d);
     }
     if (step.harp !== undefined) {
-      const baseHarp = track.pluckStyle === "nylon" ? 0.22 : track.pluckStyle === "harp" ? 0.2 : 0.17;
-      playKarplusPluck(ctx, bgmBus, track.pluckStyle, step.harp, t, s * 1.5, baseHarp * d, -0.34);
+      playKarplusPluck(ctx, bgmBus, track.pluckStyle, step.harp, t, s * 1.5, PLUCK_PARAMS[track.pluckStyle].baseVol * d, -0.34);
     }
     if (step.bass) {
       playCello(ctx, bgmBus, step.bass[0], t, s * step.bass[1] * 0.96, (currentScene === "storm" ? 0.26 : 0.22) * d, 0.1);
     }
     if (step.perc) {
-      const percVol = step.perc[0] === "timpani" ? 0.22 : step.perc[0] === "bodhran" ? 0.15 : 0.12;
-      playPerc(ctx, bgmBus, step.perc[0], t, percVol * d, step.perc[1]);
+      playPerc(ctx, bgmBus, step.perc[0], t, PERC_VOL[step.perc[0]] * d, step.perc[1]);
     }
     if (step.counter) {
       const cDur = s * step.counter[1] * 0.95;
@@ -2161,14 +2181,7 @@ function schedulerTick() {
       }
     }
     if (step.lead) {
-      const leadVol =
-        track.leadVoice === "accordion"
-          ? 0.19
-          : track.leadVoice === "organ"
-            ? 0.2
-            : track.leadVoice === "strings"
-              ? 0.2
-              : 0.24;
+      const leadVol = LEAD_VOL[track.leadVoice];
       if (step.grace !== undefined) {
         const gStart = Math.max(ctx.currentTime + 0.001, t - 0.052);
         playLeadVoice(ctx, bgmBus, track.leadVoice, step.grace, gStart, 0.06, leadVol * 0.65 * d, -0.06);
@@ -2284,23 +2297,7 @@ export function setBgmLevel(level: BgmLevel): BgmLevel {
   prefs = { ...prefs, bgmLevel: level };
   savePrefs(prefs);
   const audioCtx = ensureContext();
-  if (level !== "mute") {
-    if (activeHtmlAudio && activeHtmlScene === currentScene) {
-      activeHtmlAudio.volume = currentSfGain();
-      if (activeHtmlAudio.paused) activeHtmlAudio.play().catch(() => {});
-    } else if (audioCtx) {
-      const now = audioCtx.currentTime;
-      if (sfBus) {
-        sfBus.gain.cancelScheduledValues(now);
-        sfBus.gain.setTargetAtTime(currentSfGain(), now, 0.12);
-      }
-      if (activeEngine === "soundfont" && activeSfSource && activeSfScene === currentScene) {
-        // Already playing the orchestral buffer; gain ramp above handles volume smoothly.
-      } else {
-        playCurrentScene(audioCtx);
-      }
-    }
-  } else {
+  if (level === "mute") {
     sfGeneration++;
     stopHtmlAudio();
     stopSoundFontPlayback(0.15);
@@ -2316,15 +2313,25 @@ export function setBgmLevel(level: BgmLevel): BgmLevel {
         bgmBus.gain.setTargetAtTime(0, now, 0.08);
       }
     }
+  } else if (activeHtmlAudio && activeHtmlScene === currentScene) {
+    activeHtmlAudio.volume = currentSfGain();
+    if (activeHtmlAudio.paused) activeHtmlAudio.play().catch(() => {});
+  } else if (audioCtx) {
+    const now = audioCtx.currentTime;
+    if (sfBus) {
+      sfBus.gain.cancelScheduledValues(now);
+      sfBus.gain.setTargetAtTime(currentSfGain(), now, 0.12);
+    }
+    if (!(activeEngine === "soundfont" && activeSfSource && activeSfScene === currentScene)) {
+      playCurrentScene(audioCtx);
+    }
   }
   updateSurfGain();
   return prefs.bgmLevel;
 }
 
 export function cycleBgmLevel(): BgmLevel {
-  const next: BgmLevel =
-    prefs.bgmLevel === "normal" ? "low" : prefs.bgmLevel === "low" ? "mute" : "normal";
-  return setBgmLevel(next);
+  return setBgmLevel(NEXT_BGM_LEVEL[prefs.bgmLevel]);
 }
 
 export function toggleBgm(): boolean {
@@ -2393,9 +2400,9 @@ export function playSfx(kind: SfxKind) {
       const chord1 = [N.D4, N.Fs4, N.A4];
       const chord2 = [N.G4, N.B4, N.D5];
       const chord3 = [N.D4, N.A4, N.D5, N.Fs5];
-      chord1.forEach((m) => playKarplusPluck(audioCtx, bus, "harpsi", m, t, 0.3, 0.2, -0.15));
-      chord2.forEach((m) => playKarplusPluck(audioCtx, bus, "harpsi", m, t + 0.14, 0.3, 0.22, 0.15));
-      chord3.forEach((m) => playBrass(audioCtx, bus, m, t + 0.28, 0.42, 0.16));
+      for (const m of chord1) playKarplusPluck(audioCtx, bus, "harpsi", m, t, 0.3, 0.2, -0.15);
+      for (const m of chord2) playKarplusPluck(audioCtx, bus, "harpsi", m, t + 0.14, 0.3, 0.22, 0.15);
+      for (const m of chord3) playBrass(audioCtx, bus, m, t + 0.28, 0.42, 0.16);
       break;
     }
     case "fanfare": {
@@ -2413,7 +2420,9 @@ export function playSfx(kind: SfxKind) {
         playKarplusPluck(audioCtx, bus, "harpsi", m, t + dt, dur * 1.2, 0.18, 0);
       }
       playPerc(audioCtx, bus, "timpani", t + 0.68, 0.28, N.G2);
-      [N.G3, N.D4, N.G4, N.B4].forEach((m) => playCello(audioCtx, bus, m, t + 0.68, 0.65, 0.18, 0));
+      for (const m of [N.G3, N.D4, N.G4, N.B4]) {
+        playCello(audioCtx, bus, m, t + 0.68, 0.65, 0.18, 0);
+      }
       break;
     }
   }

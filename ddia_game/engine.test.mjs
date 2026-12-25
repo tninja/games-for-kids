@@ -1933,13 +1933,14 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
   assert.equal(Math.round(midiToHz(69)), 440);
   assert.ok(
     TRACKS.sea.steps.length === 192 &&
-      TRACKS.harbor.steps.length === 256 &&
+      TRACKS.harbor.steps.length === 192 &&
       TRACKS.storm.steps.length === 256 &&
       TRACKS.endless.steps.length === 192,
   );
   assert.equal(TRACKS.sea.leadVoice, "flute");
   assert.equal(TRACKS.sea.counterVoice, "oboe");
-  assert.equal(TRACKS.harbor.leadVoice, "accordion");
+  assert.equal(TRACKS.harbor.leadVoice, "flute");
+  assert.equal(TRACKS.harbor.counterVoice, "oboe");
   assert.equal(TRACKS.harbor.pluckStyle, "nylon");
   assert.equal(TRACKS.storm.leadVoice, "organ");
   assert.equal(TRACKS.endless.leadVoice, "strings");
@@ -1952,7 +1953,11 @@ test("book-accuracy regression checks, 14-chapter learning dashboard, and 20-que
     const tr = TRACKS[scene];
     assert.ok(tr.steps.some((s) => s.counter), "Missing counter-melody in " + scene);
     assert.ok(tr.steps.some((s) => s.pad), "Missing warm pad in " + scene);
-    assert.ok(tr.steps.some((s) => s.perc), "Missing nautical percussion in " + scene);
+    if (scene === "harbor") {
+      assert.ok(tr.steps.every((s) => !s.perc), "Misty Harbor should stay serene without percussion");
+    } else {
+      assert.ok(tr.steps.some((s) => s.perc), "Missing nautical percussion in " + scene);
+    }
     assert.ok(tr.steps.some((s) => s.grace !== undefined), "Missing grace note in " + scene);
   }
   assert.ok(getAudioEngine() === "synth" || getAudioEngine() === "soundfont");
