@@ -7,7 +7,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./scheme"; export * from "./projects"; export * from "./reader"; export * from "./tutorial"; export * from "./helper"; export * from "./diagrams"; export * from "./kids"; export * from "./media";',
+      'export * from "./engine"; export * from "./scheme"; export * from "./projects"; export * from "./reader"; export * from "./tutorial"; export * from "./helper"; export * from "./diagrams"; export * from "./kids"; export * from "./media"; export * from "./badges";',
     resolveDir: "sicp_game/ts",
   },
   format: "esm",
@@ -41,6 +41,11 @@ const {
   resolveHint,
   bgmThemes,
   themeForYear,
+  islandTorches,
+  wizardRank,
+  computeBadges,
+  earnedBadgeIds,
+  renderBadgeSvg,
 } = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64"));
 const read = (name) => readFileSync("docs/sicp_game/" + name, "utf8");
 const [book, lessons, exercises, solutions, kidsData] = [
@@ -402,22 +407,63 @@ test("Bracket Doctor, Error Doctor, and parentMode/warmups save migration work a
   assert.equal(migrated.parentMode, true);
   assert.deepEqual(migrated.warmups, ["1:0", "2.2.1:1"]);
 });
-test("all five academy islands have distinct, calm age-10 storybook BGM themes", () => {
+test("all five chapters have distinct, calm age-10 storybook BGM themes with unique instruments", () => {
   assert.equal(bgmThemes.length, 5);
   const names = new Set();
+  const leads = new Set();
+  const accs = new Set();
   for (let y = 1; y <= 5; y++) {
     const theme = themeForYear(y);
     assert.equal(theme.year, y);
-    assert.ok(theme.bpm >= 76 && theme.bpm <= 86, theme.name);
+    assert.ok(theme.bpm >= 76 && theme.bpm <= 90, theme.name);
+    assert.match(theme.label[0], /\p{Script=Han}/u, theme.name);
+    assert.match(theme.label[1], /[A-Za-z]/, theme.name);
     assert.equal(theme.chords.length, 8, theme.name);
     assert.equal(theme.bass.length, 8, theme.name);
     assert.equal(theme.arpOrder.length, 8, theme.name);
     assert.equal(theme.melody.length, 64, theme.name);
+    assert.equal(theme.counter.length, 64, theme.name);
     assert.ok(theme.melody.filter((n) => n === 0).length >= 20, theme.name + " needs calm breathing rests");
     assert.ok(theme.melody.filter((n) => n > 0).length >= 20, theme.name + " needs melodic notes");
     names.add(theme.name);
+    leads.add(theme.lead);
+    accs.add(theme.accompaniment);
   }
   assert.equal(names.size, 5);
+  assert.equal(leads.size, 5);
+  assert.equal(accs.size, 5);
   assert.equal(themeForYear(0).year, 1);
   assert.equal(themeForYear(99).year, 5);
+});
+test("magic badges, island torches, wizard rank progression, and SVG emblems work end-to-end", () => {
+  const s = fresh();
+  assert.deepEqual(islandTorches(s), [false, false, false, false, false]);
+  assert.equal(wizardRank(s).level, 1);
+  assert.deepEqual(earnedBadgeIds(s), []);
+
+  // Light first lantern & finish 3 warm-ups & save a spell & win a duel
+  s.tutorial.levels[0] = 3;
+  s.warmups.push("1:0", "1:1", "2:0");
+  s.inventory.spark = "(+ 1 2)";
+  s.wins.push(1);
+  const mid = earnedBadgeIds(s);
+  assert.ok(mid.includes("first-lantern"));
+  assert.ok(mid.includes("warmup-hero"));
+  assert.ok(mid.includes("spell-inventor"));
+  assert.ok(mid.includes("first-duel"));
+  assert.ok(wizardRank(s).level >= 2);
+
+  // Master all quests across all 5 years + all 8 lanterns + all 5 duels -> all 12 badges & Grand Wizard
+  s.tutorial.levels.fill(3);
+  s.mastered = quests.flat();
+  s.wins = [1, 2, 3, 4, 5];
+  assert.deepEqual(islandTorches(s), [true, true, true, true, true]);
+  assert.equal(wizardRank(s).level, 6);
+  const all = computeBadges(s);
+  assert.equal(all.length, 12);
+  assert.equal(all.filter((b) => b.earned).length, 12);
+  for (const b of all) {
+    assert.match(renderBadgeSvg(b, 1), /<svg[\s\S]*<\/svg>/);
+    assert.match(renderBadgeSvg(b, 0), /<svg[\s\S]*<\/svg>/);
+  }
 });

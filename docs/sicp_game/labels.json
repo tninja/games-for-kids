@@ -1226,5 +1226,57 @@
   "duelHint2": [
     "第 3、6、9 回合会有 12 点重击！用 (= (remainder round 3) 0) 检查是不是第 3 的倍数，如果是就返回 -12 格挡并反弹 6 点伤害！",
     "Every 3rd round brings a 12-damage heavy strike! Check (= (remainder round 3) 0) and return -12 to block & reflect 6 damage!"
+  ],
+  "badges": [
+    "徽章墙",
+    "Badges"
+  ],
+  "badgeWall": [
+    "我的魔法徽章墙",
+    "My Magic Badge Wall"
+  ],
+  "wizardRank": [
+    "魔法师称号",
+    "Wizard Rank"
+  ],
+  "islandTorches": [
+    "五座岛屿火炬",
+    "5 Island Beacons"
+  ],
+  "torchLit": [
+    "火炬已点亮！",
+    "Beacon Lit!"
+  ],
+  "torchUnlit": [
+    "等待点亮",
+    "Not lit yet"
+  ],
+  "badgeUnlocked": [
+    "解锁新魔法徽章！",
+    "New Magic Badge Unlocked!"
+  ],
+  "torchCelebration": [
+    "整座岛屿火炬点亮啦！",
+    "Island Beacon Lit Up!"
+  ],
+  "viewBadges": [
+    "打开徽章墙",
+    "Open Badge Wall"
+  ],
+  "nextRank": [
+    "距离下一称号",
+    "Next rank at"
+  ],
+  "maxRank": [
+    "已达到最高魔法师称号！",
+    "Top Wizard Rank Reached!"
+  ],
+  "earned": [
+    "已获得",
+    "Earned"
+  ],
+  "lockedBadge": [
+    "解锁条件",
+    "How to earn"
   ]
 }

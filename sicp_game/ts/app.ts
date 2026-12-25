@@ -24,7 +24,8 @@ import {
   orderExample,
 } from "./engine";
 import type { Result } from "./scheme";
-import { audio, points, enchant } from "./media";
+import { audio, sfx, points, enchant, themeForYear, bgmThemes, type SfxKind } from "./media";
+import { computeBadges, earnedBadgeIds, islandTorches, renderBadgeSvg, wizardRank, type Badge } from "./badges";
 import { save, load, download, buildZip } from "./store";
 
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -78,7 +79,51 @@ let fight = start(1),
   history: { source: string; result: Result; state: string }[] = [];
 let result: Result | undefined,
   step = 0,
-  noticeTimer = 0;
+  noticeTimer = 0,
+  celebrateTimer = 0;
+let seenBadges = new Set<string>();
+
+function playCue(kind: SfxKind, y = year) {
+  if (s.sfx) sfx(s.music, kind, y);
+  else audio(s.music, 0, y);
+}
+
+function celebrate(unlocked: Badge[]) {
+  const host = document.querySelector<HTMLElement>("#celebrate");
+  if (!host || !unlocked.length) return;
+  const lead = unlocked.find((b) => b.year) ?? unlocked[0];
+  const heading = lead.year ? t("torchCelebration") : t("badgeUnlocked");
+  const stars = Array.from({ length: 18 }, (_, i) => {
+    const left = (i * 5.7 + 3) % 96;
+    const delay = ((i % 6) * 0.12).toFixed(2);
+    const glyph = ["✦", "★", "✨", "🔥"][i % 4];
+    const color = ["#f59e0b", "#10b981", "#3b82f6", "#ef4444", "#8b5cf6"][i % 5];
+    return `<span class="confetti-star" style="left:${left}%;animation-delay:${delay}s;color:${color}">${glyph}</span>`;
+  }).join("");
+  mount(
+    host,
+    `${stars}<div class="celebrate-card">
+      ${renderBadgeSvg(lead, s.lang)}
+      <div>
+        <h3>★ ${html(heading)}</h3>
+        <p><b>${html(lead.title[s.lang])}</b> — ${html(lead.desc[s.lang])}</p>
+        <div class="row">${button("badges", "🏆 " + t("viewBadges"), "active")}${button("dismissCelebrate", t("close"))}</div>
+      </div>
+    </div>`,
+  );
+  playCue("torch", lead.year ?? year);
+  clearTimeout(celebrateTimer);
+  celebrateTimer = window.setTimeout(() => {
+    host.textContent = "";
+  }, 6200);
+}
+
+function checkNewBadges() {
+  const current = computeBadges(s).filter((b) => b.earned);
+  const freshOnes = current.filter((b) => !seenBadges.has(b.id));
+  for (const b of current) seenBadges.add(b.id);
+  if (freshOnes.length) celebrate(freshOnes);
+}
 
 const topic = () => s.topic;
 const draft = () =>
@@ -163,10 +208,12 @@ function mainQuest(y: number) {
 function top() {
   document.documentElement.lang = s.lang ? "en" : "zh-CN";
   document.title = t("title");
+  const badgeTotal = computeBadges(s).length;
+  const badgeCount = earnedBadgeIds(s).length;
   mount(
     $("header"),
     `<div class="brand"><img src="icon.svg" alt="">${t("title")}</div>
- <nav>${["map", "catalog", "lab", "battle"].map((k) => button(k, t(k), view === k ? "active" : "")).join("")}</nav>
+ <nav>${["map", "catalog", "lab", "battle"].map((k) => button(k, t(k), view === k ? "active" : "")).join("")}${button("badges", `🏆 ${t("badges")} ${badgeCount}/${badgeTotal}`, "badge-nav")}</nav>
  <div class="tools">${button("mode", t(s.free ? "free" : "story"), "chip")}${button("lang", t("language"))}${button("tips", t(s.tips ? "hide" : "help"))}${button("settings", "⚙ " + t("settings"))}</div>`,
   );
   mount(
@@ -444,7 +491,8 @@ async function tryLesson(choice?: number) {
       progress.levels[i] = Math.max(progress.levels[i], stage + 1);
     }
     render();
-    audio(s.music, s.sfx ? (verdict.ok ? 81 : 48) : 0, year);
+    playCue(verdict.ok ? "correct" : "retry", year);
+    checkNewBadges();
     $("#feedback").scrollIntoView?.({ block: "nearest" });
   } catch (e) {
     if (ticket === lessonRun) $("#feedback").textContent = String(e);
@@ -454,13 +502,20 @@ async function tryLesson(choice?: number) {
 }
 
 function campus() {
+  const torches = islandTorches(s);
+  const rank = wizardRank(s);
+  const theme = themeForYear(year);
   $("canvas").dataset.year = String(year);
+  $("canvas").dataset.torches = torches
+    .map((lit, i) => (lit ? i + 1 : 0))
+    .filter(Boolean)
+    .join(",");
   mount(
     $("#markers"),
     points
       .map(
         ([x, y], i) =>
-          `<div style="left:${x}%;top:${y}%">${button("year:" + (i + 1), (yearOpen(s, i + 1) ? i + 1 + "  " : "◇ ") + t("gate" + (i + 1)), year === i + 1 ? "chosen" : "")}</div>`,
+          `<div style="left:${x}%;top:${y}%">${button("year:" + (i + 1), (torches[i] ? "🔥 " : yearOpen(s, i + 1) ? i + 1 + "  " : "◇ ") + t("gate" + (i + 1)), year === i + 1 ? "chosen" : "")}</div>`,
       )
       .join("") +
       points
@@ -483,18 +538,64 @@ function campus() {
   );
   const q = mainQuest(year),
     list = quests[year - 1];
-  const graduated = years.every(
-    (y) => quests[y - 1].every((k) => s.mastered.includes(k)) || s.cleared.includes(y),
-  );
+  const graduated = torches.every(Boolean);
+  const torchRow = torches
+    .map(
+      (lit, i) =>
+        `<div class="torch-chip ${lit ? "lit" : ""}" title="${html(t("gate" + (i + 1)))}">${lit ? "🔥" : "○"} ${i + 1}</div>`,
+    )
+    .join("");
   mount(
     $("aside"),
-    `<div class="eyebrow">✦ ${t("year")} 0${year} / 05</div>
+    `<div class="eyebrow">✦ ${t("year")} 0${year} / 05 · ♪ ${html(theme.label[s.lang])}</div>
  <h1>${t("gate" + year)}</h1><h3>${title(String(year))}</h3><p>${t(graduated ? "graduated" : "story" + year)}</p>
+ <div class="rank-card">
+   <div class="rank-head">
+     <span class="rank-pill" style="background:${rank.color}">★ ${html(rank.title[s.lang])}</span>
+     ${button("badges", `🏆 ${earnedBadgeIds(s).length}/${computeBadges(s).length}`, "badge-nav")}
+   </div>
+   <div class="torch-row">${torchRow}</div>
+ </div>
  ${bar(list.filter((k) => s.mastered.includes(k)).length, list.length, t("main"))}
  ${guide()}${year === 1 ? firstSteps() : ""}<div class="quest">${yearOpen(s, year) ? `<b>${t("task")} ${html(caption(q))}</b>${button("exercise:" + q, t("study") + "   →", beginner() ? "" : "primary")}` : t("locked")}</div>
  <div class="row">${button("shelf:" + year, t("choose"))}${button("exam", t("skip"))}${button("battle", t("battle"))}</div>
  <small>✧ ${t("stone")} × ${s.wins.length}</small>`,
   );
+}
+
+function badgeWall() {
+  const rank = wizardRank(s);
+  const badges = computeBadges(s);
+  const earnedCount = badges.filter((b) => b.earned).length;
+  const torches = islandTorches(s);
+  const nextInfo =
+    rank.points >= rank.nextAt
+      ? t("maxRank")
+      : `${t("nextRank")}: ${rank.points} / ${rank.nextAt}`;
+  const cards = badges
+    .map(
+      (b) => `<div class="badge-card ${b.earned ? "earned" : "locked"}">
+        ${renderBadgeSvg(b, s.lang)}
+        <b>${html(b.title[s.lang])}</b>
+        <small>${html(b.desc[s.lang])}</small>
+        <span class="badge-status ${b.earned ? "yes" : "no"}">${b.earned ? "✓ " + t("earned") : t("lockedBadge")}</span>
+      </div>`,
+    )
+    .join("");
+  modal(`<h2>🏆 ${t("badgeWall")} (${earnedCount} / ${badges.length})</h2>
+    <div class="badge-hero">
+      <div class="rank-head">
+        <span class="rank-pill" style="background:${rank.color}">★ ${t("wizardRank")} · ${html(rank.title[s.lang])}</span>
+        <small>${html(nextInfo)}</small>
+      </div>
+      <div class="torch-row">${torches
+        .map(
+          (lit, i) =>
+            `<div class="torch-chip ${lit ? "lit" : ""}">${lit ? "🔥" : "○"} ${html(t("gate" + (i + 1)))} · ${lit ? t("torchLit") : t("torchUnlit")}</div>`,
+        )
+        .join("")}</div>
+    </div>
+    <div class="badge-grid">${cards}</div>`);
 }
 
 function modal(content: string) {
@@ -559,8 +660,24 @@ function library(y = 0) {
 }
 
 function settings() {
+  const trackButtons = bgmThemes
+    .map((th) => button(`previewBgm:${th.year}`, `♪ ${th.label[s.lang]}`, year === th.year ? "active" : ""))
+    .join("");
   modal(`<h2>${t("settings")}</h2>
   <div class="row">${button("music", t("music") + " · " + t(s.music ? "on" : "off"))}${button("sound", t("sound") + " · " + t(s.sfx ? "on" : "off"))}</div>
+  <div class="rank-card">
+    <small><b>♪ ${s.lang ? "Chapter BGM Jukebox (Try Each Chapter's Music!)" : "分章背景音乐点唱机（点击试听每一章专属配乐）"}</b></small>
+    <div class="row">${trackButtons}</div>
+    <small><b>🔊 ${s.lang ? "Try Kid-Friendly Sound Effects" : "试听 10 岁专属趣味音效"}</b></small>
+    <div class="row">
+      ${button("previewSfx:page", s.lang ? "Page Flip" : "翻页声")}
+      ${button("previewSfx:chip", s.lang ? "Code Block" : "积木咔哒")}
+      ${button("previewSfx:hint", s.lang ? "Magic Hint" : "提示星铃")}
+      ${button("previewSfx:correct", s.lang ? "Success!" : "过关欢呼")}
+      ${button("previewSfx:retry", s.lang ? "Try Again" : "轻柔重试")}
+      ${button("previewSfx:torch", s.lang ? "Torch Fanfare!" : "火炬庆典")}
+    </div>
+  </div>
   <div class="row">${button("export", t("export"))}${button("import", t("import"))}<input id="file" hidden type="file" accept=".json"></div>
   <div class="parent-card">
     <div class="row">${button("parentMode", t("parentMode") + " · " + t(s.parentMode ? "on" : "off"), s.parentMode ? "active" : "")}</div>
@@ -585,6 +702,7 @@ function settings() {
       const nextSave = restore(JSON.parse(await file.text()), book);
       if (!confirm(t("replace"))) return;
       s = nextSave;
+      seenBadges = new Set(earnedBadgeIds(s));
       year = Number(s.topic[0]);
       fight = start(year);
       history = [];
@@ -980,7 +1098,8 @@ function complete(verified: boolean) {
   }
   render();
   notice(t(verified ? "pass" : "saved"));
-  audio(s.music, s.sfx ? 81 : 0, year);
+  playCue("correct", year);
+  checkNewBadges();
 }
 
 let running = false;
@@ -1014,7 +1133,10 @@ async function evaluate(action: string) {
       if (!r.error && matches(key, r.value)) return complete(true);
       failed = true;
       hint = Math.max(1, hint);
+      playCue("retry", year);
       notice(t("fail"));
+    } else if (!casting) {
+      playCue(r.error ? "retry" : "run", year);
     }
     if (!r.error && view === "lesson" && sameSchemeText(original, defaultSource())) {
       for (const id of topic()
@@ -1028,8 +1150,10 @@ async function evaluate(action: string) {
         fight = turn(fight, year, r.value);
         history.push({ source, result: r, state: r.value + " → " + fight.hp + " / " + fight.foe });
         if (!fight.foe) add(s.wins, year);
-        audio(s.music, s.sfx ? 76 : 0, year);
+        playCue("shield", year);
+        checkNewBadges();
       } catch {
+        playCue("retry", year);
         notice(t("badSpell"));
       }
     }
@@ -1103,9 +1227,37 @@ function act(input: string) {
     arg2 = parts[2] ?? "";
   if (a === "music") s.music = !s.music;
   if (a === "sound") s.sfx = !s.sfx;
-  const nextYear = a === "year" ? Number(arg) : year;
-  audio(s.music, s.sfx ? 66 : 0, nextYear);
+  const nextYear = a === "year" || a === "previewBgm" ? Number(arg) : year;
+  const customCue: Partial<Record<string, SfxKind>> = {
+    card: "page",
+    hint: "hint",
+    cheatsheet: "hint",
+    fillSkeleton: "chip",
+    fillTutSkeleton: "chip",
+    badges: "hint",
+  };
+  if (a === "previewSfx") {
+    playCue(arg as SfxKind, year);
+    return;
+  }
+  if (a === "previewBgm") {
+    year = Number(arg);
+    s.music = true;
+    playCue("tap", year);
+    render();
+    return settings();
+  }
+  if (!["warmup", "idea", "dismissCelebrate"].includes(a)) {
+    playCue(customCue[a] ?? "tap", nextYear);
+  }
   switch (a) {
+    case "badges":
+      return badgeWall();
+    case "dismissCelebrate": {
+      const host = document.querySelector<HTMLElement>("#celebrate");
+      if (host) host.textContent = "";
+      return;
+    }
     case "tour": {
       const p = s.tutorial;
       return visit(p.levels[p.current] === 3 && lightCount() < 8 ? nextLantern(p) : p.current);
@@ -1142,9 +1294,10 @@ function act(input: string) {
       warmupPicks[g.id + ":" + wi] = opt;
       if (opt === w.answer) {
         add(s.warmups, g.id + ":" + wi);
-        audio(s.music, s.sfx ? 81 : 0, year);
+        playCue("correct", year);
+        checkNewBadges();
       } else {
-        audio(s.music, s.sfx ? 48 : 0, year);
+        playCue("retry", year);
       }
       break;
     }
@@ -1250,7 +1403,7 @@ function act(input: string) {
     case "idea":
       approach = arg;
       if (arg !== key) hint = Math.max(1, hint);
-      audio(s.music, s.sfx ? (arg === key ? 81 : 48) : 0, year);
+      playCue(arg === key ? "correct" : "retry", year);
       break;
     case "answer":
       answer = !answer;
@@ -1296,6 +1449,7 @@ function act(input: string) {
       if (Object.prototype.hasOwnProperty.call(s.inventory, name) && !confirm(t("replace"))) return;
       s.inventory[name] = code();
       notice(t("saved"));
+      checkNewBadges();
       break;
     }
     case "template":
@@ -1358,6 +1512,7 @@ async function init() {
     notice(t("saveError"));
   }
   year = Number(s.topic[0]);
+  seenBadges = new Set(earnedBadgeIds(s));
   document.addEventListener("keydown", (e) => {
     if (view !== "map" || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
     if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
@@ -1372,7 +1527,10 @@ async function init() {
     const chipBtn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-chip]");
     if (chipBtn) {
       const idx = Number(chipBtn.dataset.chip);
-      if (activeChips[idx] !== undefined) insertChipIntoEditor(activeChips[idx]);
+      if (activeChips[idx] !== undefined) {
+        playCue("chip", year);
+        insertChipIntoEditor(activeChips[idx]);
+      }
       return;
     }
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
