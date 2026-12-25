@@ -145,6 +145,7 @@ function lesson(id: string, taskKey = "", placementExam = false) {
   }
   s.topic = id;
   year = Number(id[0]);
+  audio(s.music, 0, year);
   key = taskKey;
   exam = placementExam;
   // Teach first! Go directly to task only when the player already read this topic and asks to practice again.
@@ -443,7 +444,7 @@ async function tryLesson(choice?: number) {
       progress.levels[i] = Math.max(progress.levels[i], stage + 1);
     }
     render();
-    audio(s.music, s.sfx ? (verdict.ok ? 81 : 48) : 0);
+    audio(s.music, s.sfx ? (verdict.ok ? 81 : 48) : 0, year);
     $("#feedback").scrollIntoView?.({ block: "nearest" });
   } catch (e) {
     if (ticket === lessonRun) $("#feedback").textContent = String(e);
@@ -979,7 +980,7 @@ function complete(verified: boolean) {
   }
   render();
   notice(t(verified ? "pass" : "saved"));
-  audio(s.music, s.sfx ? 81 : 0);
+  audio(s.music, s.sfx ? 81 : 0, year);
 }
 
 let running = false;
@@ -1027,7 +1028,7 @@ async function evaluate(action: string) {
         fight = turn(fight, year, r.value);
         history.push({ source, result: r, state: r.value + " → " + fight.hp + " / " + fight.foe });
         if (!fight.foe) add(s.wins, year);
-        audio(s.music, s.sfx ? 76 : 0);
+        audio(s.music, s.sfx ? 76 : 0, year);
       } catch {
         notice(t("badSpell"));
       }
@@ -1102,7 +1103,8 @@ function act(input: string) {
     arg2 = parts[2] ?? "";
   if (a === "music") s.music = !s.music;
   if (a === "sound") s.sfx = !s.sfx;
-  audio(s.music, s.sfx ? 66 : 0);
+  const nextYear = a === "year" ? Number(arg) : year;
+  audio(s.music, s.sfx ? 66 : 0, nextYear);
   switch (a) {
     case "tour": {
       const p = s.tutorial;
@@ -1140,9 +1142,9 @@ function act(input: string) {
       warmupPicks[g.id + ":" + wi] = opt;
       if (opt === w.answer) {
         add(s.warmups, g.id + ":" + wi);
-        audio(s.music, s.sfx ? 81 : 0);
+        audio(s.music, s.sfx ? 81 : 0, year);
       } else {
-        audio(s.music, s.sfx ? 48 : 0);
+        audio(s.music, s.sfx ? 48 : 0, year);
       }
       break;
     }
@@ -1152,6 +1154,7 @@ function act(input: string) {
       for (const id of secId.split(".").map((_, i, arr) => arr.slice(0, i + 1).join("."))) add(s.read, id);
       s.topic = secId;
       year = Number(secId[0]);
+      audio(s.music, 0, year);
       key = arg;
       return change("task");
     }
@@ -1247,7 +1250,7 @@ function act(input: string) {
     case "idea":
       approach = arg;
       if (arg !== key) hint = Math.max(1, hint);
-      audio(s.music, s.sfx ? (arg === key ? 81 : 48) : 0);
+      audio(s.music, s.sfx ? (arg === key ? 81 : 48) : 0, year);
       break;
     case "answer":
       answer = !answer;

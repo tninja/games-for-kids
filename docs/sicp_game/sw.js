@@ -1,5 +1,5 @@
 const prefix = "sicp:" + self.registration.scope + ":";
-const name = prefix + "d8ddc744bfdb97d7";
+const name = prefix + "a7dd6cc472f3c26d";
 const files = ["index.html","style.css","app.js","worker.js","academy.svg","professor.svg","icon.svg","icon-192.png","icon-512.png","manifest.webmanifest","book.json","lessons.json","tutorial.json","kids.json","exercises.json","labels.json","kit.json","solutions.json","zh.json","credits.txt","GPL-3.txt"];
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -7,7 +7,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./scheme"; export * from "./projects"; export * from "./reader"; export * from "./tutorial"; export * from "./helper"; export * from "./diagrams"; export * from "./kids";',
+      'export * from "./engine"; export * from "./scheme"; export * from "./projects"; export * from "./reader"; export * from "./tutorial"; export * from "./helper"; export * from "./diagrams"; export * from "./kids"; export * from "./media";',
     resolveDir: "sicp_game/ts",
   },
   format: "esm",
@@ -39,6 +39,8 @@ const {
   renderDiagram,
   resolveGuide,
   resolveHint,
+  bgmThemes,
+  themeForYear,
 } = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64"));
 const read = (name) => readFileSync("docs/sicp_game/" + name, "utf8");
 const [book, lessons, exercises, solutions, kidsData] = [
@@ -399,4 +401,23 @@ test("Bracket Doctor, Error Doctor, and parentMode/warmups save migration work a
   const migrated = restore({ ...freshSave, parentMode: true, warmups: ["1:0", "2.2.1:1"] }, book);
   assert.equal(migrated.parentMode, true);
   assert.deepEqual(migrated.warmups, ["1:0", "2.2.1:1"]);
+});
+test("all five academy islands have distinct, calm age-10 storybook BGM themes", () => {
+  assert.equal(bgmThemes.length, 5);
+  const names = new Set();
+  for (let y = 1; y <= 5; y++) {
+    const theme = themeForYear(y);
+    assert.equal(theme.year, y);
+    assert.ok(theme.bpm >= 76 && theme.bpm <= 86, theme.name);
+    assert.equal(theme.chords.length, 8, theme.name);
+    assert.equal(theme.bass.length, 8, theme.name);
+    assert.equal(theme.arpOrder.length, 8, theme.name);
+    assert.equal(theme.melody.length, 64, theme.name);
+    assert.ok(theme.melody.filter((n) => n === 0).length >= 20, theme.name + " needs calm breathing rests");
+    assert.ok(theme.melody.filter((n) => n > 0).length >= 20, theme.name + " needs melodic notes");
+    names.add(theme.name);
+  }
+  assert.equal(names.size, 5);
+  assert.equal(themeForYear(0).year, 1);
+  assert.equal(themeForYear(99).year, 5);
 });
