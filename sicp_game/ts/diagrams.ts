@@ -385,6 +385,127 @@ function renderDiagramBody(id: string, t: (zh: string, en: string) => string): s
         <text x="454" y="126" text-anchor="middle" font-size="14" font-weight="800" fill="#b45309">🛡 -12</text>
       </svg>`;
 
+    case "pointer-glue":
+      return `<svg viewBox="0 0 560 205" class="concept-svg" role="img" aria-label="${t("复制火车 vs 直接粘合火车", "Copying vs gluing list trains")}">
+        <rect x="6" y="6" width="548" height="193" rx="18" fill="#fff7f5" stroke="#f5b7aa" stroke-width="2"/>
+        <text x="280" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#9a3412">${t("append 复制新火车不改 x；append! 直接把 y 粘在 x 尾巴上！", "append copies a new train (x stays safe); append! GLUES y onto x's tail!")}</text>
+        <rect x="24" y="46" width="246" height="138" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+        <text x="147" y="70" text-anchor="middle" font-size="14" font-weight="800" fill="#047857">append (${t("安全复制", "Safe Copy")})</text>
+        <text x="147" y="102" text-anchor="middle" font-size="15" font-family="monospace" font-weight="700" fill="#065f46">x: [a] → [b] → ∅</text>
+        <text x="147" y="132" text-anchor="middle" font-size="13" font-family="monospace" fill="#047857">(cdr x) → (b)</text>
+        <text x="147" y="162" text-anchor="middle" font-size="12" fill="#065f46">${t("原火车 x 丝毫未变！", "Original train x stays untouched!")}</text>
+        <rect x="290" y="46" width="246" height="138" rx="14" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+        <text x="413" y="70" text-anchor="middle" font-size="14" font-weight="800" fill="#be123c">append! (${t("原地粘合", "Glued In Place")})</text>
+        <text x="413" y="102" text-anchor="middle" font-size="14" font-family="monospace" font-weight="700" fill="#9f1239">x: [a]→[b]→[c]→[d]</text>
+        <text x="413" y="132" text-anchor="middle" font-size="13" font-family="monospace" fill="#be123c">(cdr x) → (b c d)</text>
+        <text x="413" y="162" text-anchor="middle" font-size="12" fill="#881337">${t("感叹号 ! 表示直接改动了原盒子！", "The ! warns that x itself changed!")}</text>
+      </svg>`;
+
+    case "bank-turns":
+      return `<svg viewBox="0 0 560 205" class="concept-svg" role="img" aria-label="${t("银行排队顺序", "Bank turn order")}">
+        <rect x="6" y="6" width="548" height="193" rx="18" fill="#fefce8" stroke="#facc15" stroke-width="2"/>
+        <text x="280" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#854d0e">${t("初始余额 100：看“取一半 (÷2)”排在第几位，决定最终结果！", "Start $100: WHEN ÷2 happens decides which of 4 balances you get!")}</text>
+        <rect x="24" y="46" width="122" height="136" rx="12" fill="#fff" stroke="#eab308" stroke-width="2"/>
+        <text x="85" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#a16207">${t("+10 → ÷2 → -20", "+10 → ÷2 → -20")}</text>
+        <text x="85" y="102" text-anchor="middle" font-size="12" fill="#713f12">110 → 55</text>
+        <text x="85" y="144" text-anchor="middle" font-size="24" font-weight="800" fill="#b45309">35</text>
+        <rect x="155" y="46" width="122" height="136" rx="12" fill="#fff" stroke="#eab308" stroke-width="2"/>
+        <text x="216" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#a16207">${t("÷2 最先做", "÷2 First")}</text>
+        <text x="216" y="102" text-anchor="middle" font-size="12" fill="#713f12">50 + 10 - 20</text>
+        <text x="216" y="144" text-anchor="middle" font-size="24" font-weight="800" fill="#b45309">40</text>
+        <rect x="286" y="46" width="122" height="136" rx="12" fill="#fff" stroke="#eab308" stroke-width="2"/>
+        <text x="347" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#a16207">${t("÷2 最后做", "÷2 Last")}</text>
+        <text x="347" y="102" text-anchor="middle" font-size="12" fill="#713f12">(100+10-20)÷2</text>
+        <text x="347" y="144" text-anchor="middle" font-size="24" font-weight="800" fill="#b45309">45</text>
+        <rect x="417" y="46" width="122" height="136" rx="12" fill="#fff" stroke="#eab308" stroke-width="2"/>
+        <text x="478" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#a16207">${t("-20 → ÷2 → +10", "-20 → ÷2 → +10")}</text>
+        <text x="478" y="102" text-anchor="middle" font-size="12" fill="#713f12">80 → 40</text>
+        <text x="478" y="144" text-anchor="middle" font-size="24" font-weight="800" fill="#b45309">50</text>
+      </svg>`;
+
+    case "lazy-sleep":
+      return `<svg viewBox="0 0 560 198" class="concept-svg" role="img" aria-label="${t("沉睡中的懒惰咒语", "Sleeping lazy spells")}">
+        <rect x="6" y="6" width="548" height="186" rx="18" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+        <text x="280" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">${t("懒惰求值：(define w (id (id 10))) 先醒外层，内层睡到读 w 才醒！", "Lazy Magic: (define w (id (id 10))) runs outer id; inner naps until w is read!")}</text>
+        <rect x="24" y="48" width="154" height="122" rx="14" fill="#fff" stroke="#7c3aed" stroke-width="2"/>
+        <text x="101" y="74" text-anchor="middle" font-size="13" font-weight="800" fill="#4c1d95">${t("1. 定义 w 时", "1. Define w")}</text>
+        <text x="101" y="102" text-anchor="middle" font-size="12" fill="#5b21b6">${t("外层 id 运行 1 次", "Outer id runs once")}</text>
+        <text x="101" y="128" text-anchor="middle" font-size="12" fill="#6d28d9">${t("内层 (id 10) 沉睡💤", "Inner (id 10) sleeps 💤")}</text>
+        <text x="101" y="156" text-anchor="middle" font-size="15" font-weight="800" fill="#4c1d95">count = 1</text>
+        <path d="M184 109 L204 109" stroke="#7c3aed" stroke-width="3"/>
+        <rect x="208" y="48" width="154" height="122" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+        <text x="285" y="74" text-anchor="middle" font-size="13" font-weight="800" fill="#4c1d95">${t("2. 读取打印 w", "2. Print w")}</text>
+        <text x="285" y="102" text-anchor="middle" font-size="12" fill="#5b21b6">${t("叫醒内层 (id 10)！", "Wakes inner (id 10)!")}</text>
+        <text x="285" y="128" text-anchor="middle" font-size="12" fill="#6d28d9">${t("得到真正数字", "Returns real value")}</text>
+        <text x="285" y="156" text-anchor="middle" font-size="15" font-weight="800" fill="#4c1d95">w = 10</text>
+        <path d="M368 109 L388 109" stroke="#7c3aed" stroke-width="3"/>
+        <rect x="392" y="48" width="144" height="122" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+        <text x="464" y="74" text-anchor="middle" font-size="13" font-weight="800" fill="#166534">${t("3. 再查 count", "3. Check count")}</text>
+        <text x="464" y="108" text-anchor="middle" font-size="12" fill="#14532d">${t("两层都运行过了", "Both id calls ran")}</text>
+        <text x="464" y="152" text-anchor="middle" font-size="18" font-weight="800" fill="#15803d">count = 2</text>
+      </svg>`;
+
+    case "truth-detective":
+      return `<svg viewBox="0 0 560 198" class="concept-svg" role="img" aria-label="${t("两级汇报链大老板图", "Two-level reporting chains")}">
+        <rect x="6" y="6" width="548" height="186" rx="18" fill="#eef2ff" stroke="#818cf8" stroke-width="2"/>
+        <text x="280" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#312e81">${t("wheel 规则：数清每一条“员工 → 主管 → Warbucks”的两级路径！", "wheel rule: Count every 2-step chain (worker → middle boss → Warbucks)!")}</text>
+        <rect x="30" y="48" width="160" height="32" rx="9" fill="#fff" stroke="#6366f1"/>
+        <text x="110" y="69" text-anchor="middle" font-size="12" font-weight="700" fill="#3730a3">Hacker, Fect, Tweakit (3)</text>
+        <path d="M196 64 L236 64" stroke="#6366f1" stroke-width="3"/>
+        <rect x="240" y="48" width="118" height="32" rx="9" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="299" y="69" text-anchor="middle" font-size="12" font-weight="800" fill="#1e40af">Bitdiddle</text>
+        <path d="M362 64 L404 96" stroke="#2563eb" stroke-width="3"/>
+        <rect x="30" y="114" width="160" height="32" rx="9" fill="#fff" stroke="#6366f1"/>
+        <text x="110" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#3730a3">Cratchet (1)</text>
+        <path d="M196 130 L236 130" stroke="#6366f1" stroke-width="3"/>
+        <rect x="240" y="114" width="118" height="32" rx="9" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="299" y="135" text-anchor="middle" font-size="12" font-weight="800" fill="#1e40af">Scrooge</text>
+        <path d="M362 130 L404 106" stroke="#2563eb" stroke-width="3"/>
+        <rect x="408" y="76" width="126" height="50" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+        <text x="471" y="99" text-anchor="middle" font-size="14" font-weight="800" fill="#92400e">Warbucks</text>
+        <text x="471" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">3 + 1 = 4!</text>
+        <text x="280" y="176" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">${t("共 4 条不同路径 → Warbucks 被列出 4 次！", "4 different chains → Warbucks is listed 4 times!")}</text>
+      </svg>`;
+
+    case "locker-frames":
+      return `<svg viewBox="0 0 560 205" class="concept-svg" role="img" aria-label="${t("多层储物柜环境地图", "Classroom locker environment map")}">
+        <rect x="6" y="6" width="548" height="193" rx="18" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2"/>
+        <text x="280" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#0369a1">${t("词法地址 (层号 d, 格号 i)：从第 0 层第 0 格开始数！", "Locker Address (row d, slot i): start counting from Row 0, Slot 0!")}</text>
+        <text x="58" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#0c4a6e">Row 0</text>
+        <rect x="98" y="46" width="66" height="34" rx="8" fill="#fff" stroke="#0284c7"/><text x="131" y="68" text-anchor="middle" font-size="14" font-family="monospace">0: y</text>
+        <rect x="172" y="46" width="66" height="34" rx="8" fill="#fff" stroke="#0284c7"/><text x="205" y="68" text-anchor="middle" font-size="14" font-family="monospace">1: z</text>
+        <text x="58" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#0c4a6e">Row 1</text>
+        <rect x="98" y="92" width="66" height="34" rx="8" fill="#fff" stroke="#0284c7"/><text x="131" y="114" text-anchor="middle" font-size="14" font-family="monospace">0: a</text>
+        <rect x="172" y="92" width="66" height="34" rx="8" fill="#fff" stroke="#0284c7"/><text x="205" y="114" text-anchor="middle" font-size="14" font-family="monospace">1: b</text>
+        <rect x="246" y="92" width="66" height="34" rx="8" fill="#bbf7d0" stroke="#16a34a" stroke-width="2.5"/><text x="279" y="114" text-anchor="middle" font-size="14" font-family="monospace" font-weight="800" fill="#14532d">2: c ★</text>
+        <rect x="320" y="92" width="66" height="34" rx="8" fill="#fff" stroke="#0284c7"/><text x="353" y="114" text-anchor="middle" font-size="14" font-family="monospace">3: d</text>
+        <rect x="394" y="92" width="66" height="34" rx="8" fill="#fff" stroke="#0284c7"/><text x="427" y="114" text-anchor="middle" font-size="14" font-family="monospace">4: e</text>
+        <text x="58" y="160" text-anchor="middle" font-size="13" font-weight="800" fill="#0c4a6e">Row 2</text>
+        <rect x="98" y="138" width="66" height="34" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/><text x="131" y="160" text-anchor="middle" font-size="14" font-family="monospace" font-weight="800" fill="#92400e">0: x ★</text>
+        <rect x="172" y="138" width="66" height="34" rx="8" fill="#fff" stroke="#0284c7"/><text x="205" y="160" text-anchor="middle" font-size="14" font-family="monospace">1: y</text>
+        <text x="395" y="159" text-anchor="middle" font-size="13" font-weight="800" fill="#0369a1">c → (1 2) · x → (2 0) · w → not-found</text>
+      </svg>`;
+
+    case "stack-plates":
+      return `<svg viewBox="0 0 560 195" class="concept-svg" role="img" aria-label="${t("托盘叠栈工作原理", "Cafeteria tray stack")}">
+        <rect x="6" y="6" width="548" height="183" rx="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+        <text x="280" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">${t("栈 = 叠餐盘！递归每进一层就压盘子 (save)，尾递归循环只用固定高度！", "Stack = Cafeteria Trays! Recursion piles trays up; tail loops reuse the same height!")}</text>
+        <rect x="34" y="50" width="234" height="122" rx="14" fill="#fff1f2" stroke="#f43f5e" stroke-width="2"/>
+        <text x="151" y="72" text-anchor="middle" font-size="13" font-weight="800" fill="#be123c">${t("递归：越叠越高", "Recursion: Stack Grows")}</text>
+        <rect x="86" y="84" width="130" height="18" rx="6" fill="#fecdd3" stroke="#e11d48"/>
+        <text x="151" y="97" text-anchor="middle" font-size="11" font-family="monospace" fill="#881337">save n=2, continue</text>
+        <rect x="86" y="106" width="130" height="18" rx="6" fill="#fecdd3" stroke="#e11d48"/>
+        <text x="151" y="119" text-anchor="middle" font-size="11" font-family="monospace" fill="#881337">save n=3, continue</text>
+        <rect x="86" y="128" width="130" height="18" rx="6" fill="#fecdd3" stroke="#e11d48"/>
+        <text x="151" y="141" text-anchor="middle" font-size="11" font-family="monospace" fill="#881337">save n=4, continue</text>
+        <text x="151" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#be123c">${t("高度随 n 增长！", "Height grows with n!")}</text>
+        <rect x="292" y="50" width="234" height="122" rx="14" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+        <text x="409" y="72" text-anchor="middle" font-size="13" font-weight="800" fill="#047857">${t("尾递归迭代：固定高度！", "Tail Loop: Flat Height!")}</text>
+        <rect x="344" y="118" width="130" height="24" rx="6" fill="#a7f3d0" stroke="#059669"/>
+        <text x="409" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">${t("最大栈深始终 = 10", "Max depth stays 10!")}</text>
+        <text x="409" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">${t("算完就扔掉旧盘子！", "Reuses the same slot!")}</text>
+      </svg>`;
+
     default:
       return renderDiagramBody("spell-machine", t);
   }

@@ -615,6 +615,420 @@
           "wrongMsg": ["用 product 乘以 counter：6 × 4 = 24！", "Multiply product by counter: 6 × 4 = 24!"]
         }
       ]
+    },
+    "3.1.1": {
+      "id": "3.1.1",
+      "title": ["带小账本的魔法存钱罐（闭包与 set!）", "Piggy Banks with Private Notebooks (Closures & set!)"],
+      "story": [
+        "给每只石像发一个专属存钱罐！每次投进金币就用 set! 改写它自己的余额，还能装上计数器记住被叫了几次！",
+        "Give every guardian its own piggy bank! Update its private total with set!, or attach a counter to track every spell cast!"
+      ],
+      "diagram": "piggy-bank",
+      "cards": [
+        {
+          "title": ["1. set! 会记住新数值", "1. set! Remembers the New Number"],
+          "body": [
+            "(set! n (+ n x)) 会把罐子 n 里的旧数字擦掉，换成新的总数。下一次再调用这个存钱罐时，它会从新总数接着算！",
+            "(set! n (+ n x)) erases the old number inside jar n and writes the new total. Next time you call it, it starts from that new number!"
+          ],
+          "diagram": "piggy-bank",
+          "code": "(define (make-accumulator n)\n  (lambda (x)\n    (set! n (+ n x))\n    n))",
+          "callout": ["别忘了在最后一行写上 n，把更新后的余额交出来！", "Don't forget to put n on the last line so it returns the new balance!"]
+        },
+        {
+          "title": ["2. 给机器装上“使用次数计步器”", "2. Attach a Step Counter to Any Machine"],
+          "body": [
+            "用 (let ((count 0)) ...) 藏一个计数器：如果收到暗号 'how-many-calls? 就汇报 count，否则先把 count 加 1 再运行 (f x)！",
+            "Hide a counter with (let ((count 0)) ...): return count on 'how-many-calls?, otherwise bump count by 1 and run (f x)!"
+          ],
+          "diagram": "piggy-bank",
+          "code": "(begin\n  (set! count (+ count 1))\n  (f x))",
+          "callout": ["begin 可以按顺序做两件事，并返回最后一件的结果！", "begin runs steps in order and returns the last step's value!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["如果 s 是装了计数器的 sqrt，先调用一次 (s 100)，再问 (s 'how-many-calls?) 得到几？", "If s monitors sqrt, and you run (s 100), what does (s 'how-many-calls?) return?"],
+          "code": "(define s (make-monitored sqrt))\n(s 100)\n(s 'how-many-calls?)",
+          "options": ["1", "10", "0"],
+          "answer": "1",
+          "rightMsg": ["对啦！只调用过 1 次 sqrt，所以计数器汇报 1！", "Yes! sqrt ran 1 time, so the counter reports 1!"],
+          "wrongMsg": ["问 'how-many-calls? 是查次数，不是查结果 10，所以返回 1！", "'how-many-calls? asks how many times it ran (1), not the square root (10)!"]
+        }
+      ]
+    },
+    "3.2.2": {
+      "id": "3.2.2",
+      "title": ["看懂环境图：递归 6! 与迭代 6!", "Inside the Memory Rooms: Recursive vs Iterative 6!"],
+      "story": [
+        "每次调用函数，学院都会开一间临时小房间（环境帧）存下这次的参数！一起来数两种阶乘分别停在哪个数字！",
+        "Every function call opens a temporary memory room (frame) for its inputs! Trace where recursive vs iterative 6! stops!"
+      ],
+      "diagram": "locker-frames",
+      "cards": [
+        {
+          "title": ["1. 递归往回倒数，迭代往前数", "1. Recursion Counts Down, Iteration Counts Up"],
+          "body": [
+            "递归版 (factorial 6) 会依次打开 n=6, 5, 4, 3, 2, 1 的房间，最小停在 1；迭代版从 counter=1 数到 6，最后变成 7 超过 6 才停！",
+            "Recursive (factorial 6) opens rooms for n=6, 5, 4, 3, 2, 1 (stopping at 1); iterative counts 1→6 and stops when counter reaches 7!"
+          ],
+          "diagram": "locker-frames",
+          "code": "; Recursive min n: 1\n; Iterative max counter: 7 (> 6 stops!)",
+          "callout": ["注意迭代循环是在 counter 超过 n（也就是 n+1 = 7）时退出！", "Iteration stops only AFTER counter passes n (at n + 1 = 7)!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["用迭代算 6! 时，规则是 (> counter 6) 就停。最后停下时 counter 是几？", "Iterative 6! stops when (> counter 6). What is counter when it stops?"],
+          "code": "(> counter 6)",
+          "options": ["7", "6", "5"],
+          "answer": "7",
+          "rightMsg": ["对啦！6 还没大于 6，要数到 7 才会停下！", "Right! 6 is not > 6, so it stops at counter = 7!"],
+          "wrongMsg": ["想一想：哪一个整数刚好多过 6？是 7！", "Which whole number is the first one greater than 6? 7!"]
+        }
+      ]
+    },
+    "3.3.1": {
+      "id": "3.3.1",
+      "title": ["复制新火车 vs 直接粘合尾巴（set-cdr!）", "Copying Trains vs Gluing Tails (set-cdr!)"],
+      "story": [
+        "带感叹号 ! 的魔法（比如 append! 和 set-cdr!）会直接改写原来的盒子箭头！不小心还会把火车粘成一个首尾相连的圆环！",
+        "Spells ending in ! (like append! and set-cdr!) rewire the original box arrows — and can even glue a train into a loop!"
+      ],
+      "diagram": "pointer-glue",
+      "cards": [
+        {
+          "title": ["1. append 安全复制，append! 原地粘合", "1. append Copies Safely, append! Glues In Place"],
+          "body": [
+            "x = '(a b)，y = '(c d)。用 (append x y) 会造一列新火车，旧的 x 还是 '(a b)；但 (append! x y) 直接把 y 粘在 x 后面，x 自己变成了 '(a b c d)！",
+            "With x = '(a b) and y = '(c d): (append x y) copies a new train so x stays '(a b); (append! x y) glues y onto x, turning x into '(a b c d)!"
+          ],
+          "diagram": "pointer-glue",
+          "code": "; After append:  (cdr x) -> (b)\n; After append!: (cdr x) -> (b c d)",
+          "callout": ["看到函数名末尾的 !，就提醒自己：原数据会被直接改动！", "An ! at the end of a spell name warns: it mutates the original box!"]
+        },
+        {
+          "title": ["2. 怎么防止在圆环火车里绕晕？", "2. How to Spot a Looped Train"],
+          "body": [
+            "如果盒子的箭头绕回了自己，一直沿着 cdr 走就会转圈圈！解决办法超简单：准备一本“去过的盒子小本子 seen”，用 (memq p seen) 一查就知道是不是绕回来了！",
+            "If an arrow loops back to an earlier box, following cdr spins forever! Trick: keep a checklist seen and check (memq p seen) to spot repeats!"
+          ],
+          "diagram": "pointer-glue",
+          "code": "(cond ((null? p) #f)\n      ((memq p seen) #t)\n      (else (loop (cdr p) (cons p seen))))",
+          "callout": ["memq 按“是不是同一个盒子”来对比，完美捉住圆环和共享盒子！", "memq checks whether it's the exact same box — perfect for catching cycles!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["x 原来是 '(a b)。执行完原地粘合 (append! x '(c d)) 后，(cdr x) 变成什么？", "x starts as '(a b). After (append! x '(c d)), what is (cdr x)?"],
+          "code": "(define x (list 'a 'b))\n(append! x (list 'c 'd))\n(cdr x)",
+          "options": ["(b c d)", "(b)", "(c d)"],
+          "answer": "(b c d)",
+          "rightMsg": ["对啦！append! 把 '(c d) 粘到了 b 的后面，所以 (cdr x) 变成 (b c d)！", "Spot on! append! glued '(c d) behind b, making (cdr x) equal (b c d)!"],
+          "wrongMsg": ["append! 会直接改写 x 成 (a b c d)，去掉队头 a 后剩下 (b c d)！", "append! changes x itself into (a b c d), so cdr leaves (b c d)!"]
+        }
+      ]
+    },
+    "3.4.1": {
+      "id": "3.4.1",
+      "title": ["谁先谁后？共享银行账户的排队谜题", "Who Goes First? Shared Bank Account Turns"],
+      "story": [
+        "三位好朋友轮流操作同一个 100 元魔法账户：加 10、减 20、取一半。顺序一变，算出来的钱竟然完全不一样！",
+        "Three friends take turns on the same $100 vault: +10, -20, and ÷2. Change their order, and the final money changes too!"
+      ],
+      "diagram": "bank-turns",
+      "cards": [
+        {
+          "title": ["1. 加减谁先都一样，关键看“取一半 (÷2)”在哪！", "1. + and - Swap Easily — Watch ÷2!"],
+          "body": [
+            "因为 +10 和 -20 互换顺序结果不变，决定最终余额的其实是“÷2 排在开头、中间还是最后”！",
+            "Swapping +10 and -20 doesn't change their sum — what really changes the answer is whether ÷2 goes 1st, 2nd, or 3rd!"
+          ],
+          "diagram": "bank-turns",
+          "code": "; ÷2 first:  100 -> 50 -> 40\n; ÷2 last:   100 -> 90 -> 45\n; ÷2 middle: 35 or 50!",
+          "callout": ["把 4 种结果从小到大排好：'(35 40 45 50)！", "Sorted smallest to largest: '(35 40 45 50)!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["如果顺序是：先减 20 → 再取一半 (÷2) → 最后加 10，100 元最后变成多少？", "Starting at 100: subtract 20, then ÷2, then add 10. What is the final balance?"],
+          "code": "(+ (/ (- 100 20) 2) 10)",
+          "options": ["50", "35", "45"],
+          "answer": "50",
+          "rightMsg": ["算得真快！100 - 20 = 80，80 ÷ 2 = 40，40 + 10 = 50！", "Fast math! 100 - 20 = 80, 80 ÷ 2 = 40, 40 + 10 = 50!"],
+          "wrongMsg": ["一步步算：100-20=80，除以 2 得 40，再加 10 等于 50！", "Step by step: 100 - 20 = 80, ÷ 2 = 40, + 10 = 50!"]
+        }
+      ]
+    },
+    "3.5.2": {
+      "id": "3.5.2",
+      "title": ["永远流不完的数字小河（流 Stream）", "The Endless Number River (Streams)"],
+      "story": [
+        "普通列表一次就要装下所有数字，装不下无穷大；魔法小河 cons-stream 只先算出第一滴水，后面的波浪等你去舀才现算！",
+        "Ordinary lists can't hold infinite numbers, but cons-stream computes only the front wave and waits until you scoop the next!"
+      ],
+      "diagram": "stream-river",
+      "cards": [
+        {
+          "title": ["1. cons-stream = 眼前的数 + 沉睡的尾巴", "1. cons-stream = Front Number + Sleeping Tail"],
+          "body": [
+            "(stream-car s) 舀出河面第一个数；(stream-cdr s) 叫醒并舀出下一段小河！用它可以轻松表示 1, 2, 4, 8, 16… 或阶乘 1, 2, 6, 24…！",
+            "(stream-car s) grabs the front number; (stream-cdr s) wakes the next wave! It easily represents 1, 2, 4, 8, 16… or factorials 1, 2, 6, 24…!"
+          ],
+          "diagram": "stream-river",
+          "code": "(define (facts n product)\n  (cons-stream product\n               (facts (+ n 1) (* n product))))",
+          "callout": ["cons-stream 会自动把第二个参数延时睡起来，不会陷入死循环！", "cons-stream automatically delays its second argument so infinite streams never hang!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["如果小河 s 从 1 开始，每一项都是前一项加自己（翻倍），第 5 项是多少？", "If stream s starts at 1 and doubles each step (1, 2, 4, 8, ...), what is the 5th item?"],
+          "code": "; 1, 2, 4, 8, ?",
+          "options": ["16", "10", "32"],
+          "answer": "16",
+          "rightMsg": ["对了！1 → 2 → 4 → 8 → 16！", "Right! 1 → 2 → 4 → 8 → 16!"],
+          "wrongMsg": ["第 4 项是 8，8 + 8 = 16！", "The 4th item is 8, and 8 + 8 = 16!"]
+        }
+      ]
+    },
+    "4.1.2": {
+      "id": "4.1.2",
+      "title": ["咒语翻译官：把 let 改写成 lambda 调用", "Spell Translator: Turning let into lambda"],
+      "story": [
+        "在元语言魔法里，程序本身就是列表！把 (let ((x 1) (y 2)) (+ x y)) 拆成零件，就能重新拼成等价的 lambda 调用！",
+        "In metalinguistic magic, code itself is just a list! Take (let ((x 1) (y 2)) (+ x y)) apart and snap it into a lambda call!"
+      ],
+      "diagram": "spell-machine",
+      "cards": [
+        {
+          "title": ["1. let 其实是 lambda 的语法糖衣", "1. let Is Secretly a lambda Call"],
+          "body": [
+            "(let ((x 1) (y 2)) (+ x y)) 的意思其实就是“造一台吃 (x y) 的 lambda 机器，立刻喂给它 1 和 2”！",
+            "(let ((x 1) (y 2)) (+ x y)) is just shorthand for building a (lambda (x y) (+ x y)) machine and calling it with 1 and 2!"
+          ],
+          "diagram": "spell-machine",
+          "code": "; Input:  '(let ((x 1) (y 2)) (+ x y))\n; Output: '((lambda (x y) (+ x y)) 1 2)",
+          "callout": ["(map car bindings) 抽出所有名字 (x y)；(map cadr bindings) 抽出所有初值 (1 2)！", "(map car bindings) grabs all names (x y); (map cadr bindings) grabs all values (1 2)!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["对于绑定列表 '((x 1) (y 2))，(map car '((x 1) (y 2))) 会抽出什么？", "What does (map car '((x 1) (y 2))) pull out?"],
+          "code": "(map car '((x 1) (y 2)))",
+          "options": ["(x y)", "(1 2)", "(x 1)"],
+          "answer": "(x y)",
+          "rightMsg": ["答对啦！每一对的 car 正是变量名 (x y)！", "Right! The car of each pair gives the variable names (x y)!"],
+          "wrongMsg": ["car 取每一对的第一个元素，所以是 (x y)！", "car takes the first item of each pair, producing (x y)!"]
+        }
+      ]
+    },
+    "4.2.2": {
+      "id": "4.2.2",
+      "title": ["睡懒觉的咒语：惰性求值与记忆缓存", "Sleepy Spells: Lazy Evaluation & Caching"],
+      "story": [
+        "懒惰解释器会把参数放进睡眠泡泡里，直到真正需要打印或计算时才叫醒它！顺便看看“记住算过的结果”能省多少力气！",
+        "A lazy evaluator wraps arguments in sleep bubbles until their value is truly needed — and caching avoids waking them twice!"
+      ],
+      "diagram": "lazy-sleep",
+      "cards": [
+        {
+          "title": ["1. 定义时只醒外层，打印时才醒内层", "1. Define Runs Outer, Printing Wakes Inner"],
+          "body": [
+            "运行 (define w (id (id 10))) 时，外层 id 立即执行（count 变成 1），但传进去的参数 (id 10) 被放进睡眠泡泡里！直到打印 w，内层才醒来变成 10（count 变成 2）！",
+            "In (define w (id (id 10))), outer id runs right away (count = 1) while inner (id 10) naps! Printing w wakes inner (id 10) → 10 and bumps count to 2!"
+          ],
+          "diagram": "lazy-sleep",
+          "code": "; count -> 1\n; w     -> 10\n; count -> 2",
+          "callout": ["有缓存（记忆化）时，同一个睡眠泡泡只唤醒一次；没缓存时每次用都要重算！", "With memoization (caching), a sleep bubble wakes only once; without it, it runs every time!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["刚执行完 (define w (id (id 10)))，还没打印 w，此时 count 是多少？", "Right after (define w (id (id 10))), before printing w, what is count?"],
+          "code": "; outer id ran, inner (id 10) is sleeping",
+          "options": ["1", "2", "0"],
+          "answer": "1",
+          "rightMsg": ["对啦！只有外层 id 运行了，内层还在睡觉，所以 count = 1！", "Yes! Only the outer id ran while the inner one sleeps, so count = 1!"],
+          "wrongMsg": ["外层 id 已经执行了 1 次，内层 (id 10) 还没醒，所以是 1！", "Outer id ran once and inner (id 10) is still asleep, so count is 1!"]
+        }
+      ]
+    },
+    "4.3.2": {
+      "id": "4.3.2",
+      "title": ["逻辑小侦探：五层公寓与真假话谜案", "Logic Detective: 5-Floor & Truth-or-Lie Mysteries"],
+      "story": [
+        "化身秘语双塔的小侦探！不管猜楼层、猜名次还是猜船长的女儿，只要用线索一步步划掉不可能的选项，真相立刻水落石出！",
+        "Put on your detective hat! Whether solving 5-floor apartments or truth-or-lie rankings, crossing out impossible cases reveals the truth!"
+      ],
+      "diagram": "logic-floors",
+      "cards": [
+        {
+          "title": ["1. 先从限制最多的人下手！", "1. Start with the Tightest Clues!"],
+          "body": [
+            "比如五层楼里，Fletcher 不能住 1 楼和 5 楼（只剩 2, 3, 4）；Cooper 不能住 1 楼也不能紧挨 Fletcher，而且 Miller 比 Cooper 高！",
+            "In the 5-floor puzzle, Fletcher can only be on 2, 3, or 4; Cooper ≠ 1, not next to Fletcher, and below Miller!"
+          ],
+          "diagram": "logic-floors",
+          "code": "; Fletcher=4, Cooper=2 -> 3 layouts\n; Fletcher=2, Cooper=4 -> 2 layouts\n; Total = 5!",
+          "callout": ["越早检查线索（剪枝），需要试的组合就越少，从 3125 骤降到 120！", "Checking clues early shrinks possibilities fast — from 5⁵ = 3125 down to 5! = 120!"]
+        },
+        {
+          "title": ["2. 一真一假侦探检验法", "2. Checking One-Truth-One-Lie Claims"],
+          "body": [
+            "遇到五位女生每人说两句（一真一假）时，把候选名次代回去核对：如果 5 个人全都是“恰好 1 句对、1 句错”，就破案啦！",
+            "When 5 girls each make 2 claims (1 true, 1 false), test a ranking: if EVERY girl scores exactly 1 true and 1 false, case solved!"
+          ],
+          "diagram": "logic-floors",
+          "code": "'(Kitty Joan Betty Mary Ethel)",
+          "callout": ["记得英文名字首字母要大写哦！", "Remember to capitalize each first letter!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["5 个人住 5 层不同楼层（不能同层），一共有 5×4×3×2×1 = 多少种排法？", "5 people on 5 DIFFERENT floors gives 5 × 4 × 3 × 2 × 1 = how many layouts?"],
+          "code": "(* 5 4 3 2 1)",
+          "options": ["120", "25", "3125"],
+          "answer": "120",
+          "rightMsg": ["答对啦！不重楼层有 120 种，允许重楼层有 5⁵ = 3125 种！", "Correct! Distinct floors = 120, whereas allowing repeats gives 5⁵ = 3125!"],
+          "wrongMsg": ["算一算：5×4=20，20×3=60，60×2=120！", "Multiply it out: 5×4=20, 20×3=60, 60×2=120!"]
+        }
+      ]
+    },
+    "4.4.3": {
+      "id": "4.4.3",
+      "title": ["逻辑查询树：数清大老板的每一条汇报链", "Logic Queries: Counting Every Boss Chain"],
+      "story": [
+        "逻辑系统就像超级勤劳的侦探助手，它会把“所有符合规则的不同证明路径”全部列出来——就算最后指向同一个名字也不漏掉！",
+        "A logic query engine lists EVERY separate proof path that matches a rule — even when several paths point to the same person!"
+      ],
+      "diagram": "truth-detective",
+      "cards": [
+        {
+          "title": ["1. 每条两级路径算一次！", "1. Every 2-Step Path Counts Once!"],
+          "body": [
+            "wheel 规则寻找“员工 → 主管 → 大老板”的两级关系。Bitdiddle 手下有 3 位员工，Scrooge 手下有 1 位员工，两位主管都向 Warbucks 汇报，所以一共 3 + 1 = 4 条路径！",
+            "The wheel rule finds every (worker → middle boss → big boss) chain. Bitdiddle has 3 workers and Scrooge has 1, both under Warbucks: 3 + 1 = 4 paths!"
+          ],
+          "diagram": "truth-detective",
+          "code": "; 3 chains via Bitdiddle + 1 chain via Scrooge = 4",
+          "callout": ["逻辑系统不会自动去重，有几条证明路径就会输出几次！", "The logic engine outputs one answer per proof path!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["看上面的汇报树：经过 Bitdiddle 的 3 条链加上经过 Scrooge 的 1 条链，总共几条？", "In the tree above, 3 chains via Bitdiddle plus 1 via Scrooge makes how many?"],
+          "code": "(+ 3 1)",
+          "options": ["4", "2", "3"],
+          "answer": "4",
+          "rightMsg": ["对啦！4 条不同路径，所以 Warbucks 被列出 4 次！", "Yes! 4 distinct chains, so Warbucks appears 4 times!"],
+          "wrongMsg": ["3 加 1 等于 4 条路径哦！", "3 + 1 equals 4 paths!"]
+        }
+      ]
+    },
+    "5.1.1": {
+      "id": "5.1.1",
+      "title": ["小黑板机器人：用寄存器循环算阶乘", "Chalkboard Robot: Factorial Register Loop"],
+      "story": [
+        "计算机芯片内部没有神秘魔法，只有几块名叫“寄存器”的小黑板和一个按步骤跳转的控制器！用 named let 亲自扮演它吧！",
+        "Inside a computer chip there are just chalkboards called registers and simple step loops! Play the robot using named let!"
+      ],
+      "diagram": "register-robot",
+      "cards": [
+        {
+          "title": ["1. 两块小黑板不断翻新", "1. Update Two Chalkboards Every Turn"],
+          "body": [
+            "product 初始是 1，counter 初始是 1。每回合检查 (> counter n)：超过就停下交出 product；没超过就算出新积 (* product counter) 和新计数 (+ counter 1) 跳回 loop！",
+            "Start product = 1, counter = 1. If (> counter n), stop and return product; else loop with (* product counter) and (+ counter 1)!"
+          ],
+          "diagram": "register-robot",
+          "code": "(let loop ((product 1)\n           (counter 1))\n  (if (> counter n)\n      product\n      (loop (* product counter)\n            (+ counter 1))))",
+          "callout": ["不用额外叠栈，两块小黑板就能算出任意大的阶乘！", "No growing stack needed — just two chalkboards updating in place!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["算 4! 时，小黑板从 (1, 1) → (1, 2) → (2, 3) → (6, 4)，下一回合变成？", "For 4!: boards go (1,1) → (1,2) → (2,3) → (6,4). What is the next pair?"],
+          "code": "(list (* 6 4) (+ 4 1))",
+          "options": ["(24 5)", "(10 5)", "(24 4)"],
+          "answer": "(24 5)",
+          "rightMsg": ["完美！变成 (24, 5)，接着 (> 5 4) 为真，机器人停下返回 24！", "Perfect! (24, 5) — then (> 5 4) is true, so the robot stops with 24!"],
+          "wrongMsg": ["新积是 6×4=24，新计数是 4+1=5，合起来是 (24 5)！", "New product is 6×4=24 and new counter is 4+1=5 → (24 5)!"]
+        }
+      ]
+    },
+    "5.2.2": {
+      "id": "5.2.2",
+      "title": ["路标查找、数盒子与食堂餐盘栈", "Road Signs, Shared Boxes & Cafeteria Tray Stack"],
+      "story": [
+        "深入了解机器内部：同名路标只认第一个、两个箭头指着同一个盒子不重复算、递归靠“叠餐盘栈”记住回来的路！",
+        "Peek inside the machine: duplicate labels pick the first, shared arrows reuse the same box, and recursion stacks trays to remember the way back!"
+      ],
+      "diagram": "stack-plates",
+      "cards": [
+        {
+          "title": ["1. 叠餐盘栈：save 放盘子，restore 拿盘子", "1. Cafeteria Tray Stack: save & restore"],
+          "body": [
+            "递归每次进入更深一层都要把当前数字和返回路标压上餐盘栈（每次 2 个盘子，n=1 不用压），所以总共压 2(n-1) 次！而尾递归循环直接覆盖黑板，最大栈深永远平平地停在 10！",
+            "Dedicated recursive factorial pushes 2 trays per extra step (0 at n=1) → 2(n-1) pushes! Tail-recursive loops reuse registers so peak stack depth stays flat at 10!"
+          ],
+          "diagram": "stack-plates",
+          "code": "; Dedicated factorial pushes: (* 2 (- n 1))\n; Iterative max depth: always 10!",
+          "callout": ["只有每次调用 (cons ...) 才会真的造出一个新双格盒子！", "Only a real (cons ...) creates a new box — sharing x twice makes no extra copy!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["专用递归阶乘机的压栈公式是 2(n - 1)。当 n = 5 时，一共压栈几次？", "Dedicated factorial uses 2(n - 1) pushes. How many pushes when n = 5?"],
+          "code": "(* 2 (- 5 1))",
+          "options": ["8", "10", "4"],
+          "answer": "8",
+          "rightMsg": ["答对啦！5 - 1 = 4，4 × 2 = 8 次压栈！", "Right! 5 - 1 = 4, and 4 × 2 = 8 pushes!"],
+          "wrongMsg": ["先算 5 - 1 = 4，再乘以 2 得 8！", "First 5 - 1 = 4, then × 2 gives 8!"]
+        }
+      ]
+    },
+    "5.5.6": {
+      "id": "5.5.6",
+      "title": ["储物柜环境地图与编译器逆向侦探", "Locker Room Map & Compiler Reverse-Detective"],
+      "story": [
+        "编译器为了跑得飞快，不再每次按名字慢慢找变量，而是直接记住每个变量的“第几层储物柜、第几个格子” (d i)！",
+        "To run super fast, the compiler stops searching by name at runtime and stores each variable’s exact (row slot) locker address!"
+      ],
+      "diagram": "locker-frames",
+      "cards": [
+        {
+          "title": ["1. 从第 0 层第 0 格开始找名字！", "1. Count Rows & Slots Starting at 0!"],
+          "body": [
+            "环境 env 是很多层储物柜组成的列表：'((y z) (a b c d e) (x y))。第 0 层是 (y z)，第 1 层是 (a b c d e)（c 在第 2 格 → (1 2)！），第 2 层是 (x y)（x 在第 0 格 → (2 0)！），全找不到就返回 'not-found！",
+            "env is a list of locker rows: '((y z) (a b c d e) (x y)). Row 0 is (y z), Row 1 has c at slot 2 → (1 2)!, Row 2 has x at slot 0 → (2 0)!, and missing names return 'not-found!"
+          ],
+          "diagram": "locker-frames",
+          "code": "; c -> (1 2)\n; x -> (2 0)\n; w -> not-found",
+          "callout": ["外层循环推进层号 (+ d 1)，内层循环推进格号 (+ i 1)！", "Outer loop bumps row (+ d 1); inner loop bumps slot (+ i 1)!"]
+        }
+      ],
+      "warmups": [
+        {
+          "kind": "predict",
+          "prompt": ["看上面的储物柜图：字母 e 在第 1 层的第几个格子（从 0 开始数）？", "Look at the locker map above: what is the address (row slot) of e (counting from 0)?"],
+          "code": "; Row 1: (a b c d e)",
+          "options": ["(1 4)", "(1 5)", "(2 4)"],
+          "answer": "(1 4)",
+          "rightMsg": ["精准！a=0, b=1, c=2, d=3, e=4，在第 1 层，所以是 (1 4)！", "Spot on! a=0, b=1, c=2, d=3, e=4 in Row 1 → (1 4)!"],
+          "wrongMsg": ["记住从 0 开始数：a 是 0、b 是 1、c 是 2、d 是 3、e 是 4，所在行是第 1 层 → (1 4)！", "Start counting at 0: a=0, b=1, c=2, d=3, e=4 in Row 1 → (1 4)!"]
+        }
+      ]
     }
   },
   "hints": {
@@ -1435,7 +1849,7 @@
         "Each accumulator owns its own captured n; (set! n (+ n x)) mutates it and returns the updated balance."
       ],
       "chips": ["(set! n (+ n x))", "(lambda (x) _)", "n"],
-      "guideId": "3"
+      "guideId": "3.1.1"
     },
     "3.2": {
       "story": [
@@ -1456,7 +1870,28 @@
         "The closure tracks count; on 'how-many-calls? return count, else increment count and return (f x)."
       ],
       "chips": ["(eq? x 'how-many-calls?)", "(set! count (+ count 1))", "(f x)"],
-      "guideId": "3"
+      "guideId": "3.1.1"
+    },
+    "3.9": {
+      "story": [
+        "追踪两种计算 6! 的环境房间：递归版把 n 从 6 一直降到几停下？迭代版把 counter 从 1 一直数到几才停下？列出 (list 最小n 最大counter)！",
+        "Trace the memory frames of 6!: what smallest n does recursive factorial stop at, and what largest counter does iterative factorial reach? Return (list min-n max-counter)!"
+      ],
+      "steps": [
+        "1) 递归版在 (= n 1) 时返回 1，所以最小 n = 1。2) 迭代版在 (> counter 6) 时停下，所以 counter 最后达到 7！合起来是 (list 1 7)！",
+        "1) Recursion stops at (= n 1) → smallest n is 1. 2) Iteration stops when (> counter 6) → largest counter is 7! Answer: (list 1 7)!"
+      ],
+      "skeleton": "(list _ _)",
+      "skeletonNote": [
+        "依次填入递归停止时的 n (1) 和迭代停止时的 counter (7)！",
+        "Fill in recursive stopping n (1) and iterative stopping counter (7)!"
+      ],
+      "walkthrough": [
+        "递归 6! 展开到 n=1 终止，迭代 6! 推进到 counter=7 超过 6 时终止，写作 (list 1 7)。",
+        "Recursive 6! stops at n=1 and iterative 6! stops at counter=7: (list 1 7)."
+      ],
+      "chips": ["(list 1 7)"],
+      "guideId": "3.2.2"
     },
     "3.12": {
       "story": [
@@ -1477,7 +1912,91 @@
         "append leaves x unchanged ((b)), while append! mutates x's tail into (b c d)."
       ],
       "chips": ["'((b) (b c d))"],
-      "guideId": "3"
+      "guideId": "3.3.1"
+    },
+    "3.14": {
+      "story": [
+        "神秘过程 mystery 把火车 v = '(a b c d) 的车厢连接箭头一个个原地掉头！结束后，旧名字 v 和新返回值 w 分别指向什么列表？",
+        "Spell mystery flips every arrow inside train v = '(a b c d) in place! Afterward, what lists do v and w point to?"
+      ],
+      "steps": [
+        "1) 第一步就把原来车头 a 的尾巴改成空表 '()，而 v 依然抓着 a 这节车厢，所以 v 变成了 '(a)！2) 整条火车被原地倒转，w 抓着新队头 d，所以 w 是 '(d c b a)！",
+        "1) Step 1 sets a's tail to '(), and v still points at box a, so v becomes '(a)! 2) The whole chain reverses in place, so w points to '(d c b a)!"
+      ],
+      "skeleton": "'((_) (d c _ _))",
+      "skeletonNote": [
+        "第一个 _ 填 a，后两个 _ 填 b 和 a！",
+        "Put a in the first _ and b, a in the last two _ blanks!"
+      ],
+      "walkthrough": [
+        "mystery 原地反转指针：v 指向原来的首节点（现已变成尾节点）(a)，w 指向反转后的新表头 (d c b a)。",
+        "mystery reverses cdr pointers in place: v ends up as (a) and w as (d c b a)."
+      ],
+      "chips": ["'((a) (d c b a))"],
+      "guideId": "3.3.1"
+    },
+    "3.17": {
+      "story": [
+        "高阶挑战：如果两个箭头指着同一个盒子（甚至绕成环），普通数盒子程序会重复数或卡死！用一本“去过的小本子 seen”只统计真正不同的盒子数！",
+        "Advanced challenge: Shared arrows or cycles fool naive pair counters! Keep a visited checklist seen so every distinct box is counted only once!"
+      ],
+      "steps": [
+        "1) 准备记录本 (define seen nil)。2) 访问 v：如果它不是盒子 (not (pair? v)) 或已经在小本子里 (memq v seen)，返回 0！3) 否则先立刻登记 (set! seen (cons v seen))，再返回 1 + 左边 + 右边！",
+        "1) Keep (define seen nil). 2) If v is not a pair or already in (memq v seen), return 0! 3) Otherwise record v in seen right away and return (+ 1 (visit (car v)) (visit (cdr v)))!"
+      ],
+      "skeleton": "(define (count-pairs x)\n  (define seen nil)\n  (define (visit v)\n    (if (or (not (pair? v)) (memq v seen))\n        0\n        (begin\n          (set! seen (cons v seen))\n          (+ 1 (visit _) (visit _)))))\n  (visit x))",
+      "skeletonNote": [
+        "两个 _ 分别填左格 (car v) 和右格 (cdr v)！",
+        "Fill the two _ blanks with (car v) and (cdr v)!"
+      ],
+      "walkthrough": [
+        "利用 memq 按对象同一性查重，访问前先把盒子加入 seen，就能同时防止重复计数与死循环。",
+        "Recording each pair in seen before recursing on car and cdr prevents double counting and infinite loops."
+      ],
+      "chips": ["(car v)", "(cdr v)", "(memq v seen)"],
+      "guideId": "3.3.1"
+    },
+    "3.18": {
+      "story": [
+        "高阶挑战：环路侦探 (cycle? xs)！沿着小火车的 cdr 一节节往前走，判断是否绕回了自己（有环返回 #t，能走到空尾巴返回 #f）！",
+        "Advanced challenge: Cycle detective (cycle? xs)! Walk along cdr links and return #t if you loop back to a seen car, or #f if you hit the empty end!"
+      ],
+      "steps": [
+        "1) 走到头了 (null? p) → 没环，返回 #f！2) 这个盒子已经在小本子里了 (memq p seen) → 抓到圆环！返回 #t！3) 否则把 p 记进 seen，继续检查下一节 (cdr p)！",
+        "1) Hit the end (null? p) → #f! 2) Already visited (memq p seen) → cycle found, return #t! 3) Else add p to seen and check (cdr p)!"
+      ],
+      "skeleton": "(define (cycle? xs)\n  (let loop ((p xs)\n             (seen nil))\n    (cond ((null? p) #f)\n          ((memq p seen) _)\n          (else (loop _ (cons p seen))))))",
+      "skeletonNote": [
+        "第一个 _ 填 #t（发现圆环！），第二个 _ 填 (cdr p)（走下一节车厢）！",
+        "Put #t in the first _ and (cdr p) in the second _!"
+      ],
+      "walkthrough": [
+        "沿着 cdr 链表前进并记录经过的序对；一旦再次遇到 seen 中的同一序对即为成环 (#t)，走到空表则无环 (#f)。",
+        "Walk cdr pointers while saving visited pairs in seen; hitting a seen pair proves a cycle (#t), hitting null proves none (#f)."
+      ],
+      "chips": ["#t", "(cdr p)", "(memq p seen)"],
+      "guideId": "3.3.1"
+    },
+    "3.20": {
+      "story": [
+        "高阶挑战：双格盒子 z 的左格和右格都指向同一个盒子 x = (1 . 2)。通过 z 的右格把左值改成 17 后，直接读 (car x) 会得到几？",
+        "Advanced challenge: Both halves of z point to the SAME box x = (1 . 2). After setting the car of (cdr z) to 17, what is (car x)?"
+      ],
+      "steps": [
+        "因为 (cdr z) 其实就是 x 本身！把 (cdr z) 的左格改成 17，就是把 x 的左格改成了 17，所以 (car x) 变成 17！",
+        "(cdr z) IS x itself! Mutating its car to 17 mutates x's car directly, so (car x) returns 17!"
+      ],
+      "skeleton": "_",
+      "skeletonNote": [
+        "直接填上修改后的值 17！",
+        "Enter the updated value: 17!"
+      ],
+      "walkthrough": [
+        "z 的 car 与 cdr 共享同一个过程式序对 x，修改 (cdr z) 的第一格等价于修改 x 的第一格，结果是 17。",
+        "Since (cdr z) shares the exact same pair as x, updating it changes (car x) to 17."
+      ],
+      "chips": ["17"],
+      "guideId": "3.3.1"
     },
     "3.38": {
       "story": [
@@ -1498,7 +2017,28 @@
         "The 6 orderings produce 4 distinct balances: 35, 40, 45, 50."
       ],
       "chips": ["'(35 40 45 50)"],
-      "guideId": "3"
+      "guideId": "3.4.1"
+    },
+    "3.39": {
+      "story": [
+        "高阶挑战：x 初始为 10。如果把“算平方”和“加一并写回”各自上锁，但“把平方结果写回 x”没上锁，最终可能留下哪 4 种不同的数字？（从小到大排）",
+        "Advanced challenge: Starting at x = 10, squaring and incrementing are locked, but writing the square back isn't! Which 4 values can remain? (Sorted!)"
+      ],
+      "steps": [
+        "1) 先平方再加一：10²=100 → 101。2) 先加一再平方：11²=121。3) 算完 10²=100 后还没写回，加一把 x 改成 11，接着 100 覆盖回去 → 100！4) 算完 10²=100 并写回前插队或写回后再被覆盖出 11 → 合起来是 '(11 100 101 121)！",
+        "1) Square then +1 → 101. 2) +1 then square → 121. 3) Square computes 100, +1 sets 11, then 100 overwrites → 100! 4) +1 reads 10 before 100 is written and writes 11 after → 11! Sorted: '(11 100 101 121)."
+      ],
+      "skeleton": "'(11 _ 101 _)",
+      "skeletonNote": [
+        "两个 _ 分别填 100 和 121！",
+        "Fill the two _ blanks with 100 and 121!"
+      ],
+      "walkthrough": [
+        "未加锁的写回操作允许交错，可能得到 11、100、101、121 四种结果（只有 110 不会出现）。",
+        "Unserialized write-back allows 11, 100, 101, and 121 (only 110 is ruled out)."
+      ],
+      "chips": ["'(11 100 101 121)"],
+      "guideId": "3.4.1"
     },
     "3.53": {
       "story": [
@@ -1519,7 +2059,112 @@
         "Each term doubles the previous one, giving powers of two: '(1 2 4 8 16)."
       ],
       "chips": ["'(1 2 4 8 16)"],
-      "guideId": "3"
+      "guideId": "3.5.2"
+    },
+    "3.54": {
+      "story": [
+        "高阶挑战：造一条阶乘小河 factorials！第 1 项是 1! = 1，第 2 项是 2! = 2，第 3 项是 3! = 6，第 4 项是 4! = 24！",
+        "Advanced challenge: Build an endless stream factorials whose items are 1, 2, 6, 24, 120, ...!"
+      ],
+      "steps": [
+        "写个小帮手 (facts n product)：当前河面产出 product，后面的沉睡尾巴递归调用 (facts (+ n 1) (* n product))！从 (facts 2 1) 出发：1 → 2 → 6 → 24！",
+        "Helper (facts n product) puts product at the front with (cons-stream product (facts (+ n 1) (* n product)))! Starting at (facts 2 1) produces 1, 2, 6, 24!"
+      ],
+      "skeleton": "(define (facts n product)\n  (cons-stream product\n               (facts _ _)))\n(define factorials (facts 2 1))",
+      "skeletonNote": [
+        "两个 _ 分别填 (+ n 1) 和 (* n product)！",
+        "Put (+ n 1) in the first _ and (* n product) in the second _!"
+      ],
+      "walkthrough": [
+        "cons-stream 延时生成下一项：每次把乘数 n 加 1，把当前乘积乘上 n，第 4 项即 4! = 24。",
+        "cons-stream delays the tail while stepping n by 1 and multiplying product by n; the 4th entry is 24."
+      ],
+      "chips": ["(cons-stream product _)", "(+ n 1)", "(* n product)"],
+      "guideId": "3.5.2"
+    },
+    "3.58": {
+      "story": [
+        "高阶挑战：expand 把分数竖式除法变成无限小数流！依次写出 1 ÷ 7 和 3 ÷ 8 的前 6 位小数数字列表！",
+        "Advanced challenge: expand turns long division into a stream of base-10 digits! List the first 6 digits of 1/7 and 3/8!"
+      ],
+      "steps": [
+        "1) 1 ÷ 7 = 0.142857142857… → 前 6 位是 (1 4 2 8 5 7)！2) 3 ÷ 8 = 0.375000… → 前 6 位是 (3 7 5 0 0 0)！",
+        "1) Divide 1 by 7: 0.142857… gives first 6 digits (1 4 2 8 5 7)! 2) Divide 3 by 8: 0.375000… gives (3 7 5 0 0 0)!"
+      ],
+      "skeleton": "'((1 4 2 _ _ _) (3 7 5 _ _ _))",
+      "skeletonNote": [
+        "左边补全 8 5 7，右边补全 0 0 0！",
+        "Finish the left list with 8 5 7 and the right list with 0 0 0!"
+      ],
+      "walkthrough": [
+        "十进制长除法展开 1/7 得循环节 (1 4 2 8 5 7)，展开 3/8 得有限小数补零 (3 7 5 0 0 0)。",
+        "Long division yields (1 4 2 8 5 7) for 1/7 and (3 7 5 0 0 0) for 3/8."
+      ],
+      "chips": ["'((1 4 2 8 5 7) (3 7 5 0 0 0))"],
+      "guideId": "3.5.2"
+    },
+    "3.71": {
+      "story": [
+        "高阶挑战：神奇的“拉马努金出租车数”！1729 是最小能用两种方式写成两数立方和的数 (1³+12³ = 9³+10³)。写出 1729 之后的下 5 个！",
+        "Advanced challenge: Ramanujan taxi numbers can be written as a³ + b³ in two different ways (first is 1729). List the next 5!"
+      ],
+      "steps": [
+        "紧接在 1729 后面的 5 个拉马努金数是：4104 (=2³+16³=9³+15³)、13832、20683、32832 和 39312！",
+        "The 5 Ramanujan numbers right after 1729 are: 4104, 13832, 20683, 32832, and 39312!"
+      ],
+      "skeleton": "'(4104 13832 _ _ 39312)",
+      "skeletonNote": [
+        "把中间两个 _ 填成 20683 和 32832！",
+        "Fill the two middle _ blanks with 20683 and 32832!"
+      ],
+      "walkthrough": [
+        "按立方和排序流检测相邻相等项，1729 之后依次为 '(4104 13832 20683 32832 39312)。",
+        "Scanning equal consecutive sums of cubes after 1729 yields '(4104 13832 20683 32832 39312)."
+      ],
+      "chips": ["'(4104 13832 20683 32832 39312)"],
+      "guideId": "3.5.2"
+    },
+    "4.6": {
+      "story": [
+        "高阶挑战：咒语翻译官！写一个 (expand form)，把 '(let ((x 1) (y 2)) (+ x y)) 翻译成等价的 '((lambda (x y) (+ x y)) 1 2)！",
+        "Advanced challenge: Spell translator! Write (expand form) to turn '(let ((x 1) (y 2)) (+ x y)) into '((lambda (x y) (+ x y)) 1 2)!"
+      ],
+      "steps": [
+        "1) 拆零件：bindings = (cadr form) 是 ((x 1) (y 2))，body = (cddr form) 是 ((+ x y))。2) 抽名字 (map car bindings) → (x y)；抽初值 (map cadr bindings) → (1 2)。3) 拼成 (cons (cons 'lambda (cons 名字 body)) 初值)！",
+        "1) Split parts: bindings = (cadr form), body = (cddr form). 2) Extract names (map car bindings) and values (map cadr bindings). 3) Assemble (cons (cons 'lambda (cons names body)) values)!"
+      ],
+      "skeleton": "(define (expand form)\n  (let ((bindings (cadr form))\n        (body (cddr form)))\n    (cons (cons 'lambda (cons (map _ bindings) body))\n          (map _ bindings))))",
+      "skeletonNote": [
+        "第一个 _ 填 car（抽变量名），第二个 _ 填 cadr（抽初值）！",
+        "Put car in the first _ (names) and cadr in the second _ (initial values)!"
+      ],
+      "walkthrough": [
+        "提取绑定名列表作 lambda 形参、绑定值列表作调用实参，再把原 body 接进 lambda，完成 let→lambda 语法展开。",
+        "Map car for lambda parameters, map cadr for call arguments, and keep the full body intact."
+      ],
+      "chips": ["(map car bindings)", "(map cadr bindings)", "(cadr form)"],
+      "guideId": "4.1.2"
+    },
+    "4.25": {
+      "story": [
+        "高阶挑战：用普通函数 unless（不是特殊形式 if）写阶乘 (factorial 5)，在“心急（应用序）”和“省力（正则序）”下分别会发生什么？",
+        "Advanced challenge: Using an ordinary procedure unless for (factorial 5), what happens under applicative order vs normal order?"
+      ],
+      "steps": [
+        "1) 应用序会先把递归分支算完，即使 n=1 也继续算 0, -1, -2… 陷入死循环 → 'loop！2) 正则序只走选中的分支，在 n=1 停下算出 5! = 120！",
+        "1) Applicative order evaluates the recursive branch even at n=1 → 'loop! 2) Normal order only evaluates the chosen branch → 5! = 120!"
+      ],
+      "skeleton": "(list '_ _)",
+      "skeletonNote": [
+        "第一个 _ 填 loop，第二个 _ 填 120！",
+        "Put loop in the first _ and 120 in the second _!"
+      ],
+      "walkthrough": [
+        "普通过程在应用序下总是先求两个分支导致无限递归 ('loop)，正则序下按需选分支正确得到 120。",
+        "Applicative order loops forever ('loop) evaluating both branches, while normal order returns 5! = 120."
+      ],
+      "chips": ["(list 'loop 120)"],
+      "guideId": "4.2.2"
     },
     "4.27": {
       "story": [
@@ -1540,7 +2185,28 @@
         "Defining w runs outer id (count=1); reading w forces inner id giving 10 and count=2: (list 1 10 2)."
       ],
       "chips": ["(list 1 10 2)"],
-      "guideId": "4"
+      "guideId": "4.2.2"
+    },
+    "4.29": {
+      "story": [
+        "高阶挑战：运行 (square (id 10)) 时，x 被用到了两次 (* x x)。有记忆缓存和没有记忆缓存时，id 分别被调用了几次？",
+        "Advanced challenge: Running (square (id 10)) uses x twice (* x x). How many times does id run WITH memoization vs WITHOUT?"
+      ],
+      "steps": [
+        "1) 有缓存：第一次算出 (id 10)=10 后就记住了，第二次直接拿 10 → 只调用 1 次！2) 没缓存：两个 x 各自重算一遍 (id 10) → 调用 2 次！",
+        "1) With memoization: computes (id 10) once and reuses 10 → 1 call! 2) Without memoization: evaluates both x's separately → 2 calls!"
+      ],
+      "skeleton": "(list _ _)",
+      "skeletonNote": [
+        "依次填入有缓存的次数 1 和无缓存的次数 2！",
+        "Fill in memoized count (1) and unmemoized count (2)!"
+      ],
+      "walkthrough": [
+        "记忆化避免重复强制同一延时对象，因此 (square (id 10)) 在有缓存时只调 1 次 id，无缓存时调 2 次。",
+        "Memoization avoids forcing the same thunk twice: 1 call with caching vs 2 without."
+      ],
+      "chips": ["(list 1 2)"],
+      "guideId": "4.2.2"
     },
     "4.38": {
       "story": [
@@ -1561,7 +2227,28 @@
         "Counting F=4,C=2 (3 solutions) and F=2,C=4 (2 solutions) yields 5 total solutions."
       ],
       "chips": ["5"],
-      "guideId": "4"
+      "guideId": "4.3.2"
+    },
+    "4.40": {
+      "story": [
+        "高阶挑战：五人住五层楼，检查“各住不同楼层”之前（允许撞楼）有多少种组合？去掉撞楼（每人不同层）后还剩多少种？",
+        "Advanced challenge: How many floor assignments exist BEFORE requiring distinct floors (5⁵) vs AFTER requiring distinct floors (5!)?"
+      ],
+      "steps": [
+        "1) 每人都能选 1~5 楼：5×5×5×5×5 = 3125 种！2) 不能撞楼层：5×4×3×2×1 = 120 种！",
+        "1) Allowing repeats: 5⁵ = 3125! 2) Distinct floors: 5! = 5×4×3×2×1 = 120!"
+      ],
+      "skeleton": "(list _ _)",
+      "skeletonNote": [
+        "依次填入 3125 和 120！",
+        "Fill in 3125 and 120!"
+      ],
+      "walkthrough": [
+        "不去重前共 5⁵=3125 种赋值，去重后只剩 5!=120 种，尽早剪枝可大幅提速。",
+        "5⁵ = 3125 assignments shrink to 5! = 120 once distinct floors are enforced."
+      ],
+      "chips": ["(list 3125 120)", "(expt 5 5)"],
+      "guideId": "4.3.2"
     },
     "4.42": {
       "story": [
@@ -1582,7 +2269,28 @@
         "The unique ranking where every girl tells one truth and one lie is '(Kitty Joan Betty Mary Ethel)."
       ],
       "chips": ["'(Kitty Joan Betty Mary Ethel)"],
-      "guideId": "4"
+      "guideId": "4.3.2"
+    },
+    "4.43": {
+      "story": [
+        "高阶挑战：帆船谜案！每位船长把帆船以别人女儿的名字命名。找出 Lorna 的亲生父亲姓氏，以及如果删掉“Mary Ann 姓 Moore”后会有几种解！",
+        "Advanced challenge: Yacht mystery! Each father named his yacht after another's daughter. Find Lorna's father's surname and the solution count if Mary Ann's surname clue is dropped!"
+      ],
+      "steps": [
+        "1) 完整线索推出唯一解：Lorna 的父亲是 Downing 上校！2) 删去 Mary Ann 姓 Moore 这条线索后，会出现 2 组满足条件的解！写成 '(Downing 2)！",
+        "1) Full clues uniquely show Lorna's father is Colonel Downing! 2) Dropping Mary Ann's surname clue leaves 2 solutions → '(Downing 2)!"
+      ],
+      "skeleton": "(list '_ _)",
+      "skeletonNote": [
+        "第一个 _ 填 Downing（首字母大写），第二个 _ 填 2！",
+        "Put Downing in the first _ and 2 in the second _!"
+      ],
+      "walkthrough": [
+        "Lorna 的父亲为 Downing；去掉 Mary Ann 的姓氏线索后共有 2 种合法解，写作 (list 'Downing 2)。",
+        "Colonel Downing is Lorna's father, and omitting Mary Ann's surname yields 2 solutions: (list 'Downing 2)."
+      ],
+      "chips": ["(list 'Downing 2)"],
+      "guideId": "4.3.2"
     },
     "4.65": {
       "story": [
@@ -1603,7 +2311,7 @@
         "Four distinct two-level chains lead to Warbucks, so the rule lists him 4 times."
       ],
       "chips": ["4"],
-      "guideId": "4"
+      "guideId": "4.4.3"
     },
     "5.2": {
       "story": [
@@ -1624,7 +2332,7 @@
         "Named let models register updates: stop and return product when counter > n, else multiply product by counter and increment counter."
       ],
       "chips": ["(if (> counter n) product _)", "(* product counter)", "(+ counter 1)"],
-      "guideId": "5"
+      "guideId": "5.1.1"
     },
     "5.8": {
       "story": [
@@ -1645,7 +2353,28 @@
         "Label lookup returns the first here, assigning 3 to register a."
       ],
       "chips": ["3"],
-      "guideId": "5"
+      "guideId": "5.2.2"
+    },
+    "5.14": {
+      "story": [
+        "高阶挑战：写出公式函数 (pushes n)，算出专用递归阶乘机算 n! 时一共压栈几次！",
+        "Advanced challenge: Write (pushes n) to compute how many stack pushes the dedicated recursive factorial machine performs for n!"
+      ],
+      "steps": [
+        "1) n=1 不用压栈 → 0；n=2 压 2 次；n=5 压 8 次；n=9 压 16 次！2) 看出规律了吗？每多一层压 2 个盘子（n 和 continue），总共 (* 2 (- n 1))！",
+        "1) n=1 → 0, n=2 → 2, n=5 → 8, n=9 → 16! 2) Each extra step saves 2 trays (n and continue): (* 2 (- n 1))!"
+      ],
+      "skeleton": "(define (pushes n)\n  (* 2 _))",
+      "skeletonNote": [
+        "把 _ 换成 (- n 1)！",
+        "Replace _ with (- n 1)!"
+      ],
+      "walkthrough": [
+        "n=1 无需压栈，其余每次递归保存 continue 与 n 共两次压栈，故总压栈数与最大深度均为 2(n-1)。",
+        "Base case n=1 needs 0 pushes; each extra recursive call pushes 2 values, giving 2(n-1)."
+      ],
+      "chips": ["(* 2 (- n 1))", "(- n 1)"],
+      "guideId": "5.2.2"
     },
     "5.20": {
       "story": [
@@ -1666,7 +2395,70 @@
         "x is 1 pair and (list x x) adds 2 pairs sharing pointers to x, making 3 pairs total."
       ],
       "chips": ["3"],
-      "guideId": "5"
+      "guideId": "5.2.2"
+    },
+    "5.26": {
+      "story": [
+        "高阶挑战：写出 (stats n)，返回解释执行迭代阶乘 n! 时的 [最大栈深, 压栈总次数]！",
+        "Advanced challenge: Write (stats n) returning (list max-depth total-pushes) for interpreted iterative factorial!"
+      ],
+      "steps": [
+        "1) 因为是尾递归迭代，最大栈深始终保持常数 10！2) 每次循环多压 35 次栈，加上固定启动开销 29 次 → (+ (* 35 n) 29)！（检验：n=1 得 64，n=4 得 169！）",
+        "1) Because tail calls reuse the stack, max depth is always 10! 2) Total pushes grow by 35 per loop plus 29 overhead → (+ (* 35 n) 29)! (n=1 → 64, n=4 → 169!)"
+      ],
+      "skeleton": "(define (stats n)\n  (list 10 (+ (* 35 n) _)))",
+      "skeletonNote": [
+        "把 _ 换成固定启动开销 29！",
+        "Put the constant startup overhead 29 in _!"
+      ],
+      "walkthrough": [
+        "尾递归优化使最大栈深恒为 10，压栈总次数随迭代次数线性增长为 35n + 29。",
+        "Tail-call optimization keeps peak depth flat at 10 while total pushes follow 35n + 29."
+      ],
+      "chips": ["(list 10 (+ (* 35 n) 29))"],
+      "guideId": "5.2.2"
+    },
+    "5.27": {
+      "story": [
+        "高阶挑战：对比 5.26！写出 (stats n)，返回解释执行“普通递归”阶乘 n! 时的 [最大栈深, 压栈总次数]！",
+        "Advanced challenge: Compare with 5.26! Write (stats n) returning (list max-depth total-pushes) for interpreted RECURSIVE factorial!"
+      ],
+      "steps": [
+        "1) 递归不再保持常数深度！最大栈深每次加 5，公式是 (+ (* 5 n) 3)（n=1→8, n=4→23）。2) 压栈总次数公式是 (- (* 32 n) 16)（n=1→16, n=4→112）！",
+        "1) Recursion grows the stack! Max depth is (+ (* 5 n) 3) (n=1→8, n=4→23). 2) Total pushes follow (- (* 32 n) 16) (n=1→16, n=4→112)!"
+      ],
+      "skeleton": "(define (stats n)\n  (list (+ (* 5 n) _) (- (* 32 n) _)))",
+      "skeletonNote": [
+        "第一个 _ 填 3，第二个 _ 填 16！",
+        "Put 3 in the first _ and 16 in the second _!"
+      ],
+      "walkthrough": [
+        "普通递归阶乘最大栈深随 n 线性增长为 5n+3，压栈总次数为 32n-16。",
+        "Recursive factorial needs 5n+3 max depth and 32n-16 total pushes."
+      ],
+      "chips": ["(+ (* 5 n) 3)", "(- (* 32 n) 16)"],
+      "guideId": "5.2.2"
+    },
+    "5.35": {
+      "story": [
+        "高阶挑战：编译器逆向侦探！从书上图 5.18 的编译指令反推出原来的 Scheme 定义——它定义了一个函数 f，输入 x，算出 x 加上 (g (+ x 2))！",
+        "Advanced challenge: Compiler detective! Recover the original Scheme definition compiled in Figure 5.18 — it defines f of x returning x + g(x + 2)!"
+      ],
+      "steps": [
+        "1) 外层定义一个叫 f 的函数：(define (f x) ...)。2) 先把 (+ x 2) 交给 g，再把 x 和 (g (+ x 2)) 相加！3) 整个表达式前面加单引号原样返回：'(define (f x) (+ x (g (+ x 2))))！",
+        "1) Define f taking x: (define (f x) ...). 2) Compute (g (+ x 2)), then add x! 3) Quote the whole form: '(define (f x) (+ x (g (+ x 2))))!"
+      ],
+      "skeleton": "'(define (f x) (+ x (g _)))",
+      "skeletonNote": [
+        "把 _ 换成传给 g 的参数 (+ x 2)！",
+        "Replace _ with the argument passed to g: (+ x 2)!"
+      ],
+      "walkthrough": [
+        "指令先构造 (+ x 2) 传给 g，再将返回值与 x 相加，还原出 '(define (f x) (+ x (g (+ x 2))))。",
+        "The compiled instructions compute (+ x 2), call g, and add x, matching '(define (f x) (+ x (g (+ x 2))))."
+      ],
+      "chips": ["'(define (f x) (+ x (g (+ x 2))))"],
+      "guideId": "5.5.6"
     },
     "5.41": {
       "story": [
@@ -1687,7 +2479,7 @@
         "Outer loop steps frame index d, inner loop scans slot index i, returning (list d i) on match or 'not-found."
       ],
       "chips": ["(list d i)", "(+ i 1)", "(+ d 1)", "'not-found"],
-      "guideId": "5"
+      "guideId": "5.5.6"
     }
   }
 }

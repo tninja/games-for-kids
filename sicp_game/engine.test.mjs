@@ -342,8 +342,9 @@ test("lantern progress resumes unfinished lessons independently of book grades a
   assert.deepEqual(bad.tutorial, fresh().tutorial);
   assert.ok(placement.every((i) => tutorial[i]));
 });
-test("kids.json has complete bilingual story guides, valid SVG diagrams, and 4-step hints for Years 1-2 & all quests", () => {
+test("kids.json has complete bilingual story guides, valid SVG diagrams, and 4-step hints for ALL 69 checked exercises", () => {
   const labels = JSON.parse(read("labels.json"));
+  assert.ok(Object.keys(kidsData.guides).length >= 22);
   for (const [id, g] of Object.entries(kidsData.guides)) {
     assert.ok(g.cards.length >= 1, id);
     assert.match(renderDiagram(g.diagram, 1), /<svg[\s\S]*<\/svg>/);
@@ -358,12 +359,8 @@ test("kids.json has complete bilingual story guides, valid SVG diagrams, and 4-s
       assert.equal(new Set(w.options).size, w.options.length, id + " duplicate warmup option");
     }
   }
-  // All Year 1 & Year 2 checked exercises + every main quest across all 5 years must have bespoke 4-step hints.
-  const requiredHints = new Set([
-    ...Object.keys(checks).filter((k) => k.startsWith("1.") || k.startsWith("2.")),
-    ...quests.flat(),
-  ]);
-  for (const key of requiredHints) {
+  // 100% of ALL 69 checked exercises across all 5 years must have bespoke 4-step hints.
+  for (const key of Object.keys(checks)) {
     const h = kidsData.hints[key];
     assert.ok(h, "Missing bespoke 4-step hint for " + key);
     for (const field of ["story", "steps", "skeletonNote", "walkthrough"]) {
@@ -372,11 +369,15 @@ test("kids.json has complete bilingual story guides, valid SVG diagrams, and 4-s
     }
     assert.ok(h.skeleton.trim().length > 0, key + ".skeleton");
     assert.ok(Array.isArray(h.chips) && h.chips.length >= 1, key + ".chips");
+    if (h.guideId) assert.ok(kidsData.guides[h.guideId], key + " unknown guideId " + h.guideId);
   }
-  // Fallback 4-step hints work cleanly even for exercises outside custom hints.
-  const fallback = resolveHint(kidsData, "3.17", "3.3.1", lessons, exercises, labels);
+  // Fallback 4-step hints work cleanly even for open exercises outside checks.
+  const fallback = resolveHint(kidsData, "1.4", "1.1.6", lessons, exercises, labels);
   assert.ok(fallback.story[1] && fallback.steps[1] && fallback.skeleton && fallback.walkthrough[1]);
-  assert.ok(resolveGuide(kidsData, "2.2.1", "2.21").diagram === "bead-train");
+  assert.equal(resolveGuide(kidsData, "2.2.1", "2.21").diagram, "bead-train");
+  assert.equal(resolveGuide(kidsData, "3.3.1", "3.12").diagram, "pointer-glue");
+  assert.equal(resolveGuide(kidsData, "4.2.2", "4.27").diagram, "lazy-sleep");
+  assert.equal(resolveGuide(kidsData, "5.5.6", "5.41").diagram, "locker-frames");
 });
 test("Bracket Doctor, Error Doctor, and parentMode/warmups save migration work accurately", () => {
   assert.equal(checkBrackets("(+ 1 (* 2 3))", 1).ok, true);
