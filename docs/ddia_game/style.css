@@ -2285,3 +2285,29 @@ aside button.option-card.chosen:hover:not(:disabled) {
 .treasure-hunt .cp-opts { margin-bottom: 8px; }
 .treasure-hunt .wb-tabs { margin: 10px 0; }
 .treasure-hunt .cp-opts button.active { background: var(--ink); color: white; }
+
+/* Optional expeditions: full-width, responsive chart log and artifact cabinet. */
+.expedition-tabs { margin: .6rem 0; }
+.relic-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:.75rem; margin:1rem 0; }
+.relic-card { display:flex; flex-direction:column; align-items:flex-start; gap:.45rem; border:1px solid var(--line,#827d6b); padding:.85rem; border-radius:10px; }
+.relic-card.recovered { border-color:#b79b53; background:rgba(183,155,83,.11); }
+.relic-card.locked .treasure-icon { opacity:.5; }
+.relic-card small { font-size:.83rem; opacity:.8; }
+.relic-card button { align-self:stretch; }
+.relic-diagnostic { padding:.75rem; margin:.75rem 0; border:1px solid #b79b53; border-radius:9px; }
+.relic-diagnostic details { margin:.5rem 0; }
+.relic-diagnostic summary,.expedition-lab-links summary { cursor:pointer; }
+.relic-table { overflow-x:auto; max-width:100%; }
+.relic-table table { width:100%; font-size:.85rem; }
+.relic-table th small { display:block; font-weight:normal; }
+.expedition-routes { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.5rem; }
+.expedition-track { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin:1rem 0; }
+.expedition-track span { padding:.35rem .55rem; border:1px solid currentColor; border-radius:8px; }
+.expedition-track .pending { opacity:.65; }
+.expedition-track .pass,.expedition-stage.pass h3 { color:#328b69; }
+.expedition-track .fail,.expedition-stage.fail h3 { color:#b15339; }
+.expedition-stage { padding:.9rem; border:1px solid var(--line,#827d6b); border-radius:9px; margin:1rem 0; }
+.expedition-stage h3 { margin-top:0; }
+.expedition-stage button,.expedition-lab-links button { margin:.3rem .35rem .3rem 0; }
+.expedition-lab-links { margin:.5rem 0; }
+@media(max-width:480px) { .relic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; } .relic-card { padding:.55rem; } .expedition-routes { grid-template-columns:1fr; } }

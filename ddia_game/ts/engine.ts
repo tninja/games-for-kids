@@ -538,6 +538,7 @@ export interface World {
   decisionsSolved: number[];
   missedCheckpoints: string[];
   treasureLog: TreasureLog;
+  expeditionStamps: string[];
 }
 
 export function freshWorld(): World {
@@ -596,6 +597,7 @@ export function freshWorld(): World {
     decisionsSolved: [],
     missedCheckpoints: [],
     treasureLog: {},
+    expeditionStamps: [],
   };
 }
 
@@ -1646,6 +1648,9 @@ export function restore(raw: string): World {
   if (w.missedCheckpoints === undefined) w.missedCheckpoints = [];
   if (w.treasureLog === undefined) w.treasureLog = {};
   if (!validTreasureLog(w.treasureLog)) throw new Error("Invalid voyage");
+  if (w.expeditionStamps === undefined) w.expeditionStamps = [];
+  if (!Array.isArray(w.expeditionStamps) || w.expeditionStamps.some((s:unknown) => typeof s !== "string" || !/^[0-3]:(charted|frontier)$/.test(s)) ||
+      new Set(w.expeditionStamps).size !== w.expeditionStamps.length) throw new Error("Invalid voyage");
 
   const d = w.deployment;
   const ch1 = w.ch1Deployments;
