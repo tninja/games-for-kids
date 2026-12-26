@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio"; export * from "./harbor_stories"; export * from "./replication_challenges"; export * from "./checkpoints"; export * from "./discovery"; export * from "./chapter_challenges"; export * from "./treasure"; export * from "./treasure_state";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio"; export * from "./harbor_stories"; export * from "./replication_challenges"; export * from "./checkpoints"; export * from "./discovery"; export * from "./chapter_challenges"; export * from "./treasure"; export * from "./treasure_state"; export * from "./expeditions";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -2554,4 +2554,115 @@ test("Treasure expeditions cover every chapter and require evidence, not clicks"
   assert.equal(engine.validTreasureLog({15:{clues:3,solved:[0,0]}}),false);
   assert.equal(engine.validTreasureLog({1:{clues:1,solved:[0,-1]}}),false);
   assert.equal(engine.validTreasureLog({6:{clues:3,solved:[0,9,0]}}),false);
+});
+
+// Deployment fixtures use the same architectural choices as the original
+// chapter tests. Expedition workloads may change but these choices must not.
+function expeditionFleet() {
+  const w=freshWorld();
+  w.ch1Deployments.cloud={hosting:"cloud_native",workload:"spiky",finops:true,outage:true};
+  w.ch2Deployments.scalability={arch:"shared_nothing",loadX:10,decoupleQueues:true};
+  w.ch3Deployments.relational_doc={mode:"hybrid_rel_json",starWarehouse:true,manyToManyLoad:true};
+  w.ch4Deployments.btree_compare={mode:"btree_wal_cow",readHeavyMix:true,crashDrill:true};
+  w.ch5Deployments.formats_json={format:"json_schema_or_bin",stringifyBigInt:true,crossLangFleet:true};
+  w.deployment={policy:"position",lag:100,second:true,storm:true};
+  w.ch7Deployments.secondary_idx={mode:"global_async_term",readHeavySecondary:true};
+  w.ch8Deployments.serializable={mode:"ssi_optimistic",shortTransactions:true,mixedReadWrite:true};
+  w.ch9Deployments.unreliable_networks={mode:"adaptive_phi_app_ack",appIdempotentAck:true,noisyNeighborBurst:true};
+  w.ch10Deployments.linearizability_cap={mode:"consensus_linearizable",quorumReadCheck:true,crossChannelRace:true};
+  w.ch11Deployments.dataflow_shuffle={mode:"dataflow_sql_df",secondarySortMerge:true,petabyteJoinLoad:true};
+  w.ch12Deployments.messaging_logs={mode:"partitioned_log_broker",offsetsAndDlq:true,offlineConsumerReplay:true};
+  w.ch13Deployments.observing_state={mode:"e2e_push_and_read_events",offlineOffsetSync:true,mobileDisconnectStorm:true};
+  w.ch14Deployments.toxic_assets_stewardship={mode:"minimize_purge_encrypt",ttlPurgeAndDignityReview:true,breachOrSubpoenaEvent:true};
+  return w;
+}
+test("Four regional routes cover all fourteen deployments, both contracts can be completed",()=>{
+  const w=expeditionFleet();
+  const before=structuredClone(w);
+  let seen=[];
+  for(const route of engine.expeditionRoutes) {
+    seen.push(...route.chapters);
+    for(const mode of ["charted","frontier"]) {
+      const r=engine.evaluateExpedition(w,route.id,mode);
+      assert.deepEqual(r.map(s=>s.chapter),[...route.chapters]);
+      assert.deepEqual(r,engine.evaluateExpedition(w,route.id,mode));
+      assert.ok(engine.expeditionCleared(r),JSON.stringify(r.filter(s=>s.status!=="pass")));
+      const missing=engine.evaluateExpedition(freshWorld(),route.id,mode);
+      assert.ok(missing.every(s=>s.status==="missing"&&s.metrics.length===0));
+      assert.equal(engine.expeditionCleared(missing),false);
+    }
+  }
+  assert.deepEqual(seen,Array.from({length:14},(_,i)=>i+1));
+  assert.deepEqual(w,before);
+  assert.equal(engine.expeditionCleared([]),false);
+  assert.equal(engine.recordExpedition(freshWorld(),0,"charted"),false);
+  for(const r of engine.expeditionRoutes) for(const mode of ["charted","frontier"]) {
+    assert.equal(engine.recordExpedition(w,r.id,mode),true);
+    assert.equal(engine.recordExpedition(w,r.id,mode),false);
+  }
+  assert.equal(w.expeditionStamps.length,8);
+  assert.deepEqual({...w,expeditionStamps:[]},before);
+  const save=freshWorld();
+  save.expeditionStamps=w.expeditionStamps;
+  assert.deepEqual(restore(JSON.stringify(save)).expeditionStamps,w.expeditionStamps);
+  delete save.expeditionStamps;
+  assert.deepEqual(restore(JSON.stringify(save)).expeditionStamps,[]);
+  save.expeditionStamps=["4:charted"];
+  assert.throws(()=>restore(JSON.stringify(save)));
+});
+test("Upstream stage affects actual downstream model workload and numeric evidence",()=>{
+  const w=expeditionFleet();
+  const sample=(route,ch)=>engine.evaluateExpedition(w,route,"charted").find(s=>s.chapter===ch);
+  const normal2=sample(0,2);
+  w.ch1Deployments.cloud={hosting:"self_hosted",workload:"steady",finops:false,outage:false};
+  assert.equal(sample(0,1).status,"fail");
+  assert.notDeepEqual(sample(0,2).metrics,normal2.metrics);
+  assert.match(sample(0,2).workload[0],/retry load/);
+  // Here the deployed read policy is unsafe in the changed situation, so the
+  // next search stage receives increased load. Compare the actual simulator.
+  w.ch7Deployments.secondary_idx={mode:"local_scatter_gather",readHeavySecondary:false};
+  const normal7=sample(1,7);
+  w.deployment={policy:"near",lag:30,storm:false,second:true};
+  assert.equal(sample(1,6).status,"fail");
+  assert.notDeepEqual(sample(1,7).metrics,normal7.metrics);
+  w.ch9Deployments.unreliable_networks={mode:"aggressive_fixed_tcp",appIdempotentAck:true,noisyNeighborBurst:false};
+  const normal9=sample(2,9);
+  w.ch8Deployments.serializable={mode:"two_phase_locking",shortTransactions:false,mixedReadWrite:true};
+  assert.equal(sample(2,8).status,"fail");
+  assert.notDeepEqual(sample(2,9).metrics,normal9.metrics);
+  w.ch12Deployments.messaging_logs={mode:"direct_udp_webhooks",offsetsAndDlq:false,offlineConsumerReplay:false};
+  const normal12=sample(3,12);
+  w.ch11Deployments.dataflow_shuffle={mode:"eager_single_pandas",secondarySortMerge:false,petabyteJoinLoad:false};
+  assert.equal(sample(3,11).status,"fail");
+  assert.notDeepEqual(sample(3,12).metrics,normal12.metrics);
+});
+test("Museum and campaign keep diagnostic comparisons locked until relic recovery",()=>{
+  const w=expeditionFleet();
+  for(const zh of [true,false]) {
+    const m=engine.renderMuseum(w,null,zh);
+    assert.equal((m.match(/class="relic-card locked"/g)||[]).length,14);
+    const c=engine.renderCampaign(w,0,"charted",0,null,zh);
+    assert.doesNotMatch(c,/<tbody>/);
+    assert.match(c,/expForecast-pass/);
+    assert.match(c,/expNext/);
+    assert.doesNotMatch(c,/expedition-stage pass/);
+  }
+  for(let ch=1;ch<=14;ch++){
+    assert.equal(engine.renderRelicDiagnostic(w,ch,true),"");
+    engine.discoverClue(w.treasureLog,ch,0);engine.discoverClue(w.treasureLog,ch,1);
+    engine.treasureScenarios(ch).forEach((s,i)=>engine.testRelic(w.treasureLog,ch,i,s.options.findIndex(o=>engine.scenarioPasses(s,o.run()))));
+    for(const zh of [true,false]){
+      const tool=engine.renderRelicDiagnostic(w,ch,zh);
+      assert.equal((tool.match(/<tbody>/g)||[]).length,engine.treasureScenarios(ch).length);
+      assert.match(tool,/<details>/);
+      assert.match(engine.renderMuseum(w,ch,zh),/relic-inspection/);
+    }
+  }
+  for(const zh of [true,false]){
+    assert.equal((engine.renderMuseum(w,null,zh).match(/class="relic-card recovered"/g)||[]).length,14);
+    const c=engine.renderCampaign(w,0,"charted",1,null,zh,{1:"pass"});
+    assert.equal((c.match(/class="expedition-stage pass"/g)||[]).length,1);
+    assert.match(c,/expInspect-2/);
+    assert.equal((c.match(/<tbody>/g)||[]).length,1);
+  }
 });

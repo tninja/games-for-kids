@@ -1,5 +1,5 @@
 const prefix = "ddia:" + self.registration.scope + ":";
-const name = prefix + "6bf0e81e149005c2";
+const name = prefix + "0d26c35f7e69dacd";
 const shellFiles = ["index.html","style.css","app.js","worker.js"];
 const files = ["index.html","style.css","app.js","worker.js","audio/sea.mp3","audio/harbor.mp3","audio/isles.mp3","audio/storm.mp3","audio/endless.mp3","audio/orient.mp3"];
 self.addEventListener("install", (event) => {

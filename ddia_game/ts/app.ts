@@ -1,3 +1,4 @@
+import { expeditionRoutes, routeForChapter, evaluateExpedition, expeditionCleared, renderMuseum, renderCampaign, renderRelicDiagnostic, recordExpedition, type ExpeditionForecast, type ExpeditionMode } from "./expeditions";
 import { discoverClue, foundRelic, relicCount, treasureProgress } from "./treasure_state";
 import { relics, renderTreasureRumor, renderTreasureHunt, treasureScenarios, testRelic, type TreasureTrial } from "./treasure";
 import { discoveryPrompt, shouldRevealLesson } from "./discovery";
@@ -456,7 +457,7 @@ import {
   synthesisSummaryGrid,
 } from "./workbench";
 
-type View = "map" | "port" | "lab" | "book" | "review";
+type View = "map" | "port" | "lab" | "book" | "review" | "expedition";
 type GuideFilter = "all" | "playable" | "unmastered";
 type Key = keyof typeof labels;
 type Entry = [number, number, string, string, string];
@@ -474,6 +475,13 @@ let view: View = "map",
   selected = 1,
   labChapter: PlayableIsland = 1;
 let world = freshWorld();
+let expeditionTab: "museum" | "campaign" = "museum";
+let expeditionRoute = 0;
+let expeditionMode: ExpeditionMode = "charted";
+let expeditionShown = 0;
+let expeditionInspect: number | null = null;
+let expeditionForecasts: Partial<Record<number,ExpeditionForecast>> = {};
+function resetExpeditionProgress() { expeditionShown=0; expeditionInspect=null; expeditionForecasts={}; }
 let config = { ...initial };
 let scene: Awaited<ReturnType<typeof createScene>>;
 let frames = trace(config).frames,
@@ -540,7 +548,7 @@ function stats(island: PlayableIsland) {
 function renderQuickJump() {
   const host = document.getElementById("quickjump");
   if (!host) return;
-  if (view === "book" || view === "review") {
+  if (view === "book" || view === "review" || view === "expedition") {
     host.innerHTML = "";
     host.hidden = true;
     return;
@@ -590,9 +598,9 @@ function navigation() {
     isDockedAt(world, 12) ||
     isDockedAt(world, 13) ||
     isDockedAt(world, 14);
-  el("tabs").innerHTML = (["map", "port", "lab", "book", "review"] as const)
+  el("tabs").innerHTML = (["map", "port", "lab", "book", "review", "expedition"] as const)
     .map((v) => {
-      const label =
+      const label = v === "expedition" ? (isZh() ? "探险" : "Expeditions") :
         v === "review" && world.missedCheckpoints.length
           ? `${t(v)} (${world.missedCheckpoints.length})`
           : t(v);
@@ -655,7 +663,7 @@ function navigation() {
     `<button data-action="openDashboard" class="badge-count ${clearedCount ? "done" : ""}">★ ${html(pair(ch1Data.common.islandsCleared))} ${clearedCount} / 14</button>` +
       `   ·   ${t("explored")} ${world.exploredTopics.length} / 325` +
       `   ·   ${t("mastered")} ${world.masteredTopics.length} / 325` +
-      `   ·   <span class="relic-count">✦ ${isZh()?"宝物":"Relics"} ${relicCount(world.treasureLog)}/14</span>`,
+      `   ·   <button data-action="openMuseum" class="badge-count relic-count">✦ ${isZh()?"宝物":"Relics"} ${relicCount(world.treasureLog)}/14</button>`,
   );
   el("storage").textContent = t(storageError ? "unsaved" : "local");
   el("storage").classList.toggle("warn", storageError);
@@ -855,7 +863,7 @@ function resetRelicView() {
 function insertRelicLink() {
   if (view !== "lab" || main.querySelector("[data-action^='relicMap-']")) return;
   const h = main.querySelector("section.instrument > h1, aside.mission > h1");
-  h?.insertAdjacentHTML("afterend", btn(`relicMap-${labChapter}`, isZh() ? "探索本岛隐藏宝物" : "Explore hidden relic", "reference"));
+  h?.insertAdjacentHTML("afterend", `<div class="expedition-lab-links">${btn(`relicMap-${labChapter}`, isZh() ? "探索本岛隐藏宝物" : "Explore hidden relic", "reference")}${btn(`expLab-${labChapter}`,isZh()?"本章的海域挑战":"Regional challenge","reference")}${foundRelic(world.treasureLog,labChapter)?`<details><summary>${isZh()?"使用已解锁宝物诊断":"Use unlocked relic diagnostic"}</summary>${renderRelicDiagnostic(world,labChapter,isZh())}</details>`:""}</div>`);
 }
 function renderRelicMap() {
   if (view !== "map" || !relics[selected]) return;
@@ -908,6 +916,7 @@ function mountMarkup(target: Element, markup: string) {
 function renderHarborStoryView(ch: StoryChapter) {
   mountMarkup(el("markers"), renderHarborStoryMarkersHtml(ch, isZh()));
   mountMarkup(main, renderHarborStoryPanelHtml(ch, isZh(), readButton));
+  insertRelicLink();
 }
 
 function renderPrefaceTourView() {
@@ -3007,7 +3016,7 @@ function render() {
   navigation();
   const tourCh = harborTourChapter();
   const prefTour = view === "map" && isPrefaceTourActive();
-  el("panel").className = view === "review" ? "book" : tourCh || prefTour ? "port tour" : view;
+  el("panel").className = (view === "review" || view === "expedition") ? "book" : tourCh || prefTour ? "port tour" : view;
   if (view === "book") {
     main.innerHTML = `<section class="guide">${bookInfo()}${readerTools()}<h1>${t("chapters")}</h1><p>${t("coverage")}</p>
       <input type="search" id="search" placeholder="${t("search")}" aria-label="${t("search")}">
@@ -3018,6 +3027,9 @@ function render() {
       </div>
       <div id="entries"></div></section>`;
     guide();
+  } else if (view === "expedition") {
+    main.innerHTML = `<div class="wb-tabs expedition-tabs">${btn("openMuseum",isZh()?"知识宝物":"Relic museum",expeditionTab==="museum"?"active":"")}${btn("openCampaign",isZh()?"海域挑战":"Regional expeditions",expeditionTab==="campaign"?"active":"")}</div>`+
+      (expeditionTab==="museum"?renderMuseum(world,expeditionInspect,isZh()):renderCampaign(world,expeditionRoute,expeditionMode,expeditionShown,expeditionInspect,isZh(),expeditionForecasts));
   } else if (view === "review") {
     const chTitles: Record<number, string> = {};
     for (const ch of chapters) chTitles[ch[0]] = ch[isZh() ? 4 : 3];
@@ -3296,6 +3308,7 @@ function openCh14Tab(tab: Ch14Tab) {
 }
 
 function openView(next: View) {
+  if (next !== "expedition") resetExpeditionProgress();
   resetRelicView();
   running = false;
   view = next;
@@ -3348,6 +3361,7 @@ function openView(next: View) {
 }
 
 function replaceVoyage(next: typeof world) {
+  resetExpeditionProgress(); expeditionTab="museum"; expeditionRoute=0; expeditionMode="charted";
   world = next;
   config = { ...(world.deployment ?? initial) };
   history = [];
@@ -3414,6 +3428,50 @@ document.addEventListener("click", (event) => {
   const button = (event.target as Element).closest("button");
   const key = button?.dataset.action;
   if (!key) return;
+  if (key === "expedition" || key === "openMuseum" || key === "openCampaign") {
+    if (key!=="expedition") expeditionTab=key==="openMuseum"?"museum":"campaign";
+    resetExpeditionProgress(); return openView("expedition");
+  }
+  if (key.startsWith("expLab-")) {
+    const ch=Number(key.slice("expLab-".length));
+    if (!relics[ch]) return;
+    expeditionTab="campaign"; expeditionRoute=routeForChapter(ch);
+    resetExpeditionProgress(); return openView("expedition");
+  }
+  if (view==="expedition") {
+    if (key.startsWith("relicInspect-") || key.startsWith("expInspect-")) {
+      const ch=Number(key.split("-")[1]);
+      if (!relics[ch] || !foundRelic(world.treasureLog,ch)) return;
+      expeditionInspect=expeditionInspect===ch?null:ch; render();
+      main.querySelector("#relic-inspection")?.scrollIntoView({block:"nearest"}); return;
+    }
+    if (key.startsWith("expRoute-")) {
+      const id=Number(key.slice("expRoute-".length));
+      if (!expeditionRoutes[id]) return;
+      expeditionRoute=id; resetExpeditionProgress(); render(); return;
+    }
+    if (key==="expMode-charted" || key==="expMode-frontier") {
+      expeditionMode=key==="expMode-charted"?"charted":"frontier";
+      resetExpeditionProgress(); render(); return;
+    }
+    if (key==="expRestart") { resetExpeditionProgress(); render(); return; }
+    if (key.startsWith("expForecast-") && expeditionTab==="campaign") {
+      const leg=expeditionRoutes[expeditionRoute].chapters[expeditionShown];
+      const f=key.slice("expForecast-".length);
+      if (!leg || (f!=="pass"&&f!=="fail"&&f!=="missing")) return;
+      if(expeditionForecasts[leg]===f) delete expeditionForecasts[leg]; else expeditionForecasts[leg]=f;
+      render(); return;
+    }
+    if (key==="expNext" && expeditionTab==="campaign") {
+      const stages=evaluateExpedition(world,expeditionRoute,expeditionMode);
+      if (expeditionShown>=stages.length) return;
+      expeditionShown++;
+      expeditionInspect=null;
+      if (expeditionShown===stages.length && recordExpedition(world,expeditionRoute,expeditionMode)) persist();
+      playSfx(expeditionShown===stages.length && expeditionCleared(stages)?"correct":stages[expeditionShown-1].status==="fail"?"wrong":"arrive");
+      render(); return;
+    }
+  }
   if (key.startsWith("relicMap-")) {
     const ch = Number(key.slice("relicMap-".length));
     if (!relics[ch]) return;

@@ -86,3 +86,21 @@ mastery, deployment, sailing, and resource systems; older saves default to an
 empty treasure log. Comparison evidence is withheld until deliberately tested;
 study-first explanations remain accessible. The models are illustrative, not
 production benchmarks.
+
+* Museum and regional expedition campaign
+The artifact cabinet lists all fourteen relics, clue and experiment progress, and
+the diagnostic tool unlocked by each recovered relic. Diagnostics compare actual
+model outputs and target constraints, in a collapsible report, also accessible
+from the chapter lab or the regional expedition. They never fix or deploy a
+design for the player.
+
+Four routes cover chapters 1–4, 5–7, 8–10, and 11–14. Each has a charted and
+frontier contract: sail one stage at a time, optionally predict its status, then
+reveal the actual simulator metrics and constraints. Stages read the player's
+deployed representative configurations, change only the workload, and link to
+the real lab when no deployment exists or a target is missed. If a predecessor
+fails or is unverified, the next stage may activate a specified retry/recovery
+workload; these are explicit educational scenario assumptions, not a real
+integrated data pipeline. Eight persistent stamps recognize previously completed
+contracts, not guaranteed current-system performance. Failed/unverified stages
+cannot earn a stamp. Neither forecasts nor stamps gate learning/deployment.
