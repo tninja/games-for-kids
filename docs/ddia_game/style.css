@@ -2269,3 +2269,19 @@ aside button.option-card.chosen:hover:not(:disabled) {
 .replication-results {
   overflow-x: auto;
 }
+
+/* Optional discovery expedition: the location appears only after both clues. */
+.treasure-rumor, .treasure-hunt { border: 1px solid #b68b48; background: #fff9e8; margin-top: 12px; }
+.treasure-rumor h2 { margin: 0 0 8px; }
+.treasure-clues { display: grid; gap: 8px; }
+.treasure-clue { border-bottom: 1px dashed #c9b88a; padding: 6px 0; }
+.treasure-clue p { margin: 6px 0; }
+.treasure-pin { position: absolute; transform: translate(-50%,-50%); z-index: 2; border: 2px solid #764a18; background: #ffeb9d; color: #764a18; font-size: clamp(13px,2.8cqw,24px); width: 1.9em; height: 1.9em; border-radius: 50%; padding: 0; box-shadow: 0 2px 5px #243d3c66; }
+.treasure-pin:hover:not(:disabled) { background: #ffe384; color: #764a18; }
+.treasure-count,.relic-count { color: #80591f; font-weight: 700; }
+.treasure-reward { text-align: center; padding: 12px; border: 1px solid #bb964f; border-radius: 8px; background: #f9edc6; color: #654721; margin-top: 12px; }
+.treasure-icon { display: block; font-size: 2.5rem; }
+.treasure-hunt table { width: 100%; font-size: .88rem; }
+.treasure-hunt .cp-opts { margin-bottom: 8px; }
+.treasure-hunt .wb-tabs { margin: 10px 0; }
+.treasure-hunt .cp-opts button.active { background: var(--ink); color: white; }

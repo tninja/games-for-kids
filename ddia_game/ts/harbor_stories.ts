@@ -679,13 +679,13 @@ export function renderHarborStoryPanelHtml(
     <div class="lessonLinks">${prevBtn}${wbBtn}${portBtn}${firstAnchor ? readButton(ch, firstAnchor) : ""}</div>
   </aside>
   <section class="legend">
-    <div class="primer" id="hs-role">
-      <b>${esc(roleInfo[zh ? 1 : 0])}</b>
+    <details class="primer" id="hs-role" ${stop.kind==="transfer"||stop.kind==="launch"?"open":""}>
+      <summary><b>${esc(roleInfo[zh ? 1 : 0])}</b> · ${zh?"查看提示":"View hint"}</summary>
       <p>${esc(roleInfo[zh ? 3 : 2])}</p>
-    </div>
-    <div class="primer">
-      <b>${esc(pick(story.glossaryTitle, zh))}</b>
+    </details>
+    <details class="primer" ${stop.kind==="transfer"||stop.kind==="launch"?"open":""}>
+      <summary><b>${esc(pick(story.glossaryTitle, zh))}</b> · ${zh?"查看原理":"View explanation"}</summary>
       <p>${esc(pick(story.glossaryBody, zh))}</p>
-    </div>
+    </details>
   </section>`;
 }

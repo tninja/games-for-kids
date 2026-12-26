@@ -74,3 +74,15 @@
 - 普通任务首次进入时展示基线与控制项，暂缓讲义与核验题。实际修改参数或运行挑战后解锁；也可选择先学习。已完成的题目不隐藏，实验解锁状态只在当前会话内保存，不修改存档格式。第 6 章读己之写保留“观察旧读 + 尝试替代策略”的专用引导。
 - 每章至少一个代表性任务提供独立的固定场景挑战（第 6 章已有三个，其余每章两个）。不同负载/目标要求使不同架构达标；玩家测试之前不显示结果。复用现有确定性模拟器；平台限制作为显式要求，而非伪造测量值。第 14 章使用明确假设的保留上界小模型，尊严、用途限制与访问控制为底线。这些挑战不改变部署，也不改变通关条件。
 - 每章更新两道双语四选项情境题，要求解释因果、预测故障或权衡方案；保留其余已有题目及题目 ID、复习与考试流程。这是全章代表性覆盖，不把每道旧题都扩写。
+
+* Optional treasure expeditions (all 14 chapters)
+Each chapter has a harbor rumor, two independently inspected clues, a revealed
+ruin and a knowledge relic. The ruin uses the chapter's contrasting workload
+models (three replication cases in chapter 6, two elsewhere). Select a predicted
+design, then verify against explicit numerical constraints; failures are free to
+retry. Recover the relic only after all cases pass. This is not a random loot
+system or a new mandatory gate. Progress is stored separately from the existing
+mastery, deployment, sailing, and resource systems; older saves default to an
+empty treasure log. Comparison evidence is withheld until deliberately tested;
+study-first explanations remain accessible. The models are illustrative, not
+production benchmarks.

@@ -1,3 +1,4 @@
+import { validTreasureLog, type TreasureLog } from "./treasure_state";
 import {
   ch1LeafTopics,
   checkpointAnswers,
@@ -536,6 +537,7 @@ export interface World {
   ch14SynthesisPassed: boolean;
   decisionsSolved: number[];
   missedCheckpoints: string[];
+  treasureLog: TreasureLog;
 }
 
 export function freshWorld(): World {
@@ -593,6 +595,7 @@ export function freshWorld(): World {
     ch14SynthesisPassed: false,
     decisionsSolved: [],
     missedCheckpoints: [],
+    treasureLog: {},
   };
 }
 
@@ -1641,6 +1644,8 @@ export function restore(raw: string): World {
   if (w.ch14SynthesisPassed === undefined) w.ch14SynthesisPassed = false;
   if (w.decisionsSolved === undefined) w.decisionsSolved = [];
   if (w.missedCheckpoints === undefined) w.missedCheckpoints = [];
+  if (w.treasureLog === undefined) w.treasureLog = {};
+  if (!validTreasureLog(w.treasureLog)) throw new Error("Invalid voyage");
 
   const d = w.deployment;
   const ch1 = w.ch1Deployments;

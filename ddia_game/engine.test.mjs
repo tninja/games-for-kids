@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio"; export * from "./harbor_stories"; export * from "./replication_challenges"; export * from "./checkpoints"; export * from "./discovery"; export * from "./chapter_challenges";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio"; export * from "./harbor_stories"; export * from "./replication_challenges"; export * from "./checkpoints"; export * from "./discovery"; export * from "./chapter_challenges"; export * from "./treasure"; export * from "./treasure_state";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -2511,4 +2511,47 @@ test("P0 four-option contextual checkpoints in every chapter", () => {
       }
     }
   }
+});
+
+test("Treasure expeditions cover every chapter and require evidence, not clicks", () => {
+  const world = freshWorld();
+  const before = structuredClone(world);
+  for (let ch = 1; ch <= 14; ch++) {
+    const log = world.treasureLog;
+    const scenarios = engine.treasureScenarios(ch);
+    assert.equal(scenarios.length, ch === 6 ? 3 : 2);
+    assert.equal(engine.testRelic(log,ch,0,0),null);
+    assert.equal(engine.discoverClue(log,ch,0),true);
+    assert.equal(engine.discoverClue(log,ch,0),false);
+    assert.doesNotMatch(engine.renderTreasureRumor(log,ch,true),/relicOpen-/);
+    assert.equal(engine.discoverClue(log,ch,1),true);
+    assert.match(engine.renderTreasureRumor(log,ch,true),/relicOpen-/);
+    assert.equal(engine.foundRelic(log,ch),false);
+    for (const [i,s] of scenarios.entries()) {
+      const wins=s.options.map(o=>engine.scenarioPasses(s,o.run()));
+      const loser=wins.indexOf(false), winner=wins.indexOf(true);
+      assert.ok(loser>=0 && winner>=0, `Chapter ${ch} case ${i}`);
+      for (const zh of [false,true]) {
+        const prior=engine.renderTreasureHunt(log,ch,i,null,null,zh);
+        assert.doesNotMatch(prior,/<tbody>/);
+        assert.match(prior,/data-action="relicTest" disabled/);
+      }
+      const fail=engine.testRelic(log,ch,i,loser);
+      assert.equal(fail.passed,false);
+      assert.equal(engine.treasureProgress(log,ch).solved[i],-1);
+      assert.match(engine.renderTreasureHunt(log,ch,i,loser,fail,true),/<tbody>/);
+      const pass=engine.testRelic(log,ch,i,winner);
+      assert.equal(pass.passed,true);
+      assert.deepEqual(pass.values,s.options[winner].run());
+      assert.equal(engine.foundRelic(log,ch),i===scenarios.length-1);
+    }
+  }
+  assert.equal(engine.relicCount(world.treasureLog),14);
+  assert.deepEqual({...world,treasureLog:{}},before);
+  assert.deepEqual(restore(JSON.stringify(world)).treasureLog,world.treasureLog);
+  delete before.treasureLog;
+  assert.deepEqual(restore(JSON.stringify(before)).treasureLog,{});
+  assert.equal(engine.validTreasureLog({15:{clues:3,solved:[0,0]}}),false);
+  assert.equal(engine.validTreasureLog({1:{clues:1,solved:[0,-1]}}),false);
+  assert.equal(engine.validTreasureLog({6:{clues:3,solved:[0,9,0]}}),false);
 });
