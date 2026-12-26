@@ -30,8 +30,8 @@ export const ch5MissionCheckpoints: Record<Ch5MissionId, readonly string[]> = {
 };
 
 export const ch5CheckpointAnswers: Record<string, number> = {
-  cp5_lang_pickle: 0,
-  cp5_json_numbers: 1,
+  cp5_lang_pickle: 3,
+  cp5_json_numbers: 2,
   cp5_field_tags: 0,
   cp5_avro_schemas: 1,
   cp5_db_unknown_fields: 0,

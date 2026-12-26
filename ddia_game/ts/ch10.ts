@@ -55,8 +55,8 @@ export const ch10MissionCheckpoints: Record<Ch10MissionId, readonly string[]> = 
 };
 
 export const ch10CheckpointAnswers: Record<string, number> = {
-  cp10_lin_vs_ser: 0,
-  cp10_dynamo_quorum: 1,
+  cp10_lin_vs_ser: 2,
+  cp10_dynamo_quorum: 3,
   cp10_lamport_vs_vector: 1,
   cp10_id_not_consensus: 0,
   cp10_flp_practice: 0,

@@ -74,8 +74,8 @@ export const ch12MissionCheckpoints: Record<Ch12MissionId, readonly string[]> = 
 };
 
 export const ch12CheckpointAnswers: Record<string, number> = {
-  cp12_log_vs_amqp: 0,
-  cp12_redelivery_dlq: 1,
+  cp12_log_vs_amqp: 2,
+  cp12_redelivery_dlq: 3,
   cp12_dual_write_outbox: 0,
   cp12_cdc_vs_es_compact: 1,
   cp12_event_vs_proc_time: 0,

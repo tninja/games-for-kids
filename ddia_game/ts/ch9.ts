@@ -65,8 +65,8 @@ export const ch9MissionCheckpoints: Record<Ch9MissionId, readonly string[]> = {
 };
 
 export const ch9CheckpointAnswers: Record<string, number> = {
-  cp9_tcp_ack: 1,
-  cp9_packet_vs_circuit: 0,
+  cp9_tcp_ack: 3,
+  cp9_packet_vs_circuit: 2,
   cp9_monotonic_vs_tod: 1,
   cp9_lww_clock_skew: 0,
   cp9_fencing_token: 0,

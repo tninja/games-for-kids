@@ -42,8 +42,8 @@ export const ch2CheckpointAnswers: Record<string, number> = {
   cp2_metastable: 0,
   cp2_fault_vs_failure: 0,
   cp2_postmortem: 1,
-  cp2_load_linear: 0,
-  cp2_magic_sauce: 1,
+  cp2_load_linear: 2,
+  cp2_magic_sauce: 3,
   cp2_abstraction: 0,
   cp2_irreversible: 1,
 };

@@ -1,3 +1,5 @@
+import { discoveryPrompt, shouldRevealLesson } from "./discovery";
+import { chapterChallenges, renderChapterChallenges, type ChapterTrials } from "./chapter_challenges";
 import { checkpointChoices, checkpointOption, checkpointFeedback } from "./checkpoints";
 import {
   evaluateReplicationScenario, renderReplicationChallenges, replicationScenarios, shouldRevealReplicationLesson,
@@ -828,9 +830,41 @@ function lesson() {
     <section class="legend">${roleInfo()}${stage === 0 ? chapterInfo() : `<div class="primer"><b>${t("displayLog")}</b><p>${t("progressNote")}</p></div>`}</section>`;
 }
 
+function currentMissionTab(): string {
+  return [ "", ch1Tab, ch2Tab, ch3Tab, ch4Tab, ch5Tab, ch6Tab, ch7Tab, ch8Tab, ch9Tab, ch10Tab, ch11Tab, ch12Tab, ch13Tab, ch14Tab ][labChapter] ?? "";
+}
+
+const discoveryExplored = new Set<string>();
+let chapterScenarioIds: Record<number, string> = {};
+let chapterTrials: ChapterTrials = {};
+
+function currentDiscoveryIds(): string[] {
+  if (view !== "lab") return [];
+  return allReviewCards.filter(c => c.labAction === `ch${labChapter}go-${currentMissionTab()}`).map(c => c.id);
+}
+function lessonNeedsDiscovery(ids = currentDiscoveryIds()): boolean {
+  return !shouldRevealLesson(ids, world.ch1Checkpoints, discoveryExplored);
+}
+function markCurrentExperiment() {
+  const ids = currentDiscoveryIds();
+  if (ids.length) discoveryExplored.add(ids[0]);
+}
+
 function mountMarkup(target: Element, markup: string) {
   const doc = new DOMParser().parseFromString(markup, "text/html");
   target.replaceChildren(...Array.from(doc.body.childNodes));
+  if (target !== main || view !== "lab" || getActiveStoryChapter()) return;
+  const instrument = target.querySelector("section.instrument");
+  const challenge = chapterChallenges[labChapter];
+  // Put the measured results before explanations, even after the lesson unlocks.
+  const learning = instrument?.querySelector("#mission-learning");
+  if (challenge?.tab === currentMissionTab()) {
+    instrument?.insertAdjacentHTML("beforeend",
+      renderChapterChallenges(labChapter, chapterScenarioIds[labChapter], chapterTrials, isZh()));
+    const prompt = instrument?.querySelector("#discovery-prompt");
+    prompt?.insertAdjacentHTML("beforeend", btn("discoveryChallenge", isZh() ? "前往场景挑战" : "Go to scenario challenge", "reference"));
+  }
+  if (learning) instrument?.appendChild(learning);
 }
 
 function renderHarborStoryView(ch: StoryChapter) {
@@ -1967,6 +2001,10 @@ function renderCheckpointGroup(
   highlightNext = false,
 ) {
   const c = ch1Data.common;
+  const activeIds = currentDiscoveryIds();
+  if (ids.length && ids[0] === activeIds[0] && lessonNeedsDiscovery(activeIds)) {
+    return discoveryPrompt(isZh());
+  }
   const solvedCount = ids.filter((id) => world.ch1Checkpoints.includes(id)).length;
   const firstId = ids.length && missionLessons[ids[0]] ? ids[0] : "";
   if (firstId) {
@@ -2030,12 +2068,13 @@ function renderCheckpointGroup(
     })
     .join("");
   const animBlock = ids.length ? renderAnimLabHtml(ids[0], isZh()) : "";
-  return `${lessonBlock.html}${animBlock}<div class="checkpoints">
+  const content = `${lessonBlock.html}${animBlock}<div class="checkpoints">
     <div class="cp-head"><strong>${html(heading)}</strong><span class="chip ${
       solvedCount === ids.length ? "done" : ""
     }">${solvedCount} / ${ids.length} · ${html(subtitle)}</span></div>
     ${items}
   </div>`;
+  return ids.length && ids[0] === activeIds[0] ? `<div id="mission-learning">${content}</div>` : content;
 }
 
 function renderCheckpoints(mission: MissionId, highlightNext = false) {
@@ -2085,6 +2124,14 @@ function nextStepBanner(
   message: string,
 ) {
   const c = ch1Data.common;
+  if (lessonNeedsDiscovery()) {
+    return `<div class="step-guide" role="status">
+      <div class="step-rail"><span class="step-pill current">${isZh() ? "▶ 1. 探索" : "▶ 1. Explore"}</span>
+      <span class="step-arrow">→</span><span class="step-pill">${isZh() ? "2. 学习与验证" : "2. Learn and verify"}</span>
+      <span class="step-arrow">→</span><span class="step-pill">${isZh() ? "3. 达标部署" : "3. Meet targets and deploy"}</span></div>
+      <div class="step-prompt">${isZh() ? "先预测、修改参数、观察结果。" : "Predict, change a parameter, and observe the result."}</div>
+    </div>`;
+  }
   const pill = (n: 1 | 2 | 3, label: string, isDone: boolean) =>
     `<span class="step-pill ${isDone ? "done" : activeStep === n ? "current" : ""}">${
       isDone ? "✓ " : activeStep === n ? "▶ " : ""
@@ -3262,6 +3309,9 @@ function replaceVoyage(next: typeof world) {
   ch6TriedAlternative = false;
   ch6Scenario = "small";
   ch6ScenarioTrials = {};
+  discoveryExplored.clear();
+  chapterScenarioIds = {};
+  chapterTrials = {};
   selected = world.location;
   labChapter = world.location;
   guided = true;
@@ -3312,8 +3362,44 @@ function replaceVoyage(next: typeof world) {
 }
 
 document.addEventListener("click", (event) => {
-  const key = (event.target as Element).closest("button")?.dataset.action;
+  const button = (event.target as Element).closest("button");
+  const key = button?.dataset.action;
   if (!key) return;
+  if (key === "discoveryControls") {
+    main.querySelector("aside")?.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (key === "discoveryChallenge") {
+    main.querySelector("#chapter-challenges")?.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (key === "discoveryStudy") {
+    markCurrentExperiment();
+    render();
+    main.querySelector("#mission-learning")?.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (key.startsWith("chapterScenario-") || key.startsWith("chapterTrial-")) {
+    const challenge = chapterChallenges[labChapter];
+    if (view !== "lab" || challenge?.tab !== currentMissionTab()) return;
+    if (key.startsWith("chapterScenario-")) {
+      const id = key.slice("chapterScenario-".length);
+      if (!challenge.scenarios.some(s => s.id === id)) return;
+      chapterScenarioIds[labChapter] = id;
+    } else {
+      const s = challenge.scenarios.find(x => x.id === chapterScenarioIds[labChapter]) ?? challenge.scenarios[0];
+      const option = s.options.find(o => o.id === key.slice("chapterTrial-".length));
+      if (!option) return;
+      (chapterTrials[`${labChapter}:${s.id}`] ??= {})[option.id] = option.run();
+      markCurrentExperiment();
+    }
+    // Re-render because a first trial may also reveal the lesson; keep the
+    // independent challenge in view even after the layout changes.
+    render();
+    main.querySelector("#chapter-challenges")?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (/^ch(?:[1-9]|1[0-4])pick-/.test(key) && !button?.classList.contains("chosen")) markCurrentExperiment();
   if (key === "newVoyage") {
     if (confirm(t("confirmNewVoyage"))) replaceVoyage({ ...freshWorld(), language: world.language });
     return;
@@ -4826,6 +4912,7 @@ main.oninput = (event) => {
 main.onchange = (event) => {
   const field = event.target as HTMLInputElement;
   if (field.id === "search" || field.id === "hbSearch") return;
+  if (/^ch(?:[1-9]|1[0-4])-/.test(field.id)) markCurrentExperiment();
   if (field.id === "hbChapter") {
     setHandbookChapter(Number(field.value));
     render();

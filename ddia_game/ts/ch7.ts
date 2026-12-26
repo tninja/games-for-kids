@@ -29,8 +29,8 @@ export const ch7CheckpointAnswers: Record<string, number> = {
   cp7_auto_rebalance: 1,
   cp7_routing_tiers: 0,
   cp7_zk_watch: 1,
-  cp7_local_scatter: 0,
-  cp7_global_async: 1,
+  cp7_local_scatter: 2,
+  cp7_global_async: 3,
 };
 
 export function topicToCh7Tab(anchor: string): Ch7Tab | undefined {

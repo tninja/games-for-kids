@@ -57,8 +57,8 @@ export const ch6MissionCheckpoints: Record<Ch6MissionId, readonly string[]> = {
 };
 
 export const ch6ExtraCheckpointAnswers: Record<string, number> = {
-  cp6_semisync: 0,
-  cp6_logical_log: 1,
+  cp6_semisync: 2,
+  cp6_logical_log: 3,
   cp6_monotonic: 0,
   cp6_prefix: 1,
   cp6_lww_loss: 0,

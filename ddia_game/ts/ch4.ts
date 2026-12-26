@@ -40,8 +40,8 @@ export const ch4MissionCheckpoints: Record<Ch4MissionId, readonly string[]> = {
 export const ch4CheckpointAnswers: Record<string, number> = {
   cp4_sstable_memtable: 0,
   cp4_bloom_missing: 1,
-  cp4_btree_wal: 0,
-  cp4_btree_vs_lsm: 1,
+  cp4_btree_wal: 2,
+  cp4_btree_vs_lsm: 3,
   cp4_concat_index: 0,
   cp4_inmemory_speed: 1,
   cp4_column_rle: 0,
