@@ -1,3 +1,5 @@
+import { discoverClue, foundRelic, relicCount, treasureProgress } from "./treasure_state";
+import { relics, renderTreasureRumor, renderTreasureHunt, treasureScenarios, testRelic, type TreasureTrial } from "./treasure";
 import { discoveryPrompt, shouldRevealLesson } from "./discovery";
 import { chapterChallenges, renderChapterChallenges, type ChapterTrials } from "./chapter_challenges";
 import { checkpointChoices, checkpointOption, checkpointFeedback } from "./checkpoints";
@@ -652,7 +654,8 @@ function navigation() {
     el("progress"),
     `<button data-action="openDashboard" class="badge-count ${clearedCount ? "done" : ""}">★ ${html(pair(ch1Data.common.islandsCleared))} ${clearedCount} / 14</button>` +
       `   ·   ${t("explored")} ${world.exploredTopics.length} / 325` +
-      `   ·   ${t("mastered")} ${world.masteredTopics.length} / 325`,
+      `   ·   ${t("mastered")} ${world.masteredTopics.length} / 325` +
+      `   ·   <span class="relic-count">✦ ${isZh()?"宝物":"Relics"} ${relicCount(world.treasureLog)}/14</span>`,
   );
   el("storage").textContent = t(storageError ? "unsaved" : "local");
   el("storage").classList.toggle("warn", storageError);
@@ -837,6 +840,40 @@ function currentMissionTab(): string {
 const discoveryExplored = new Set<string>();
 let chapterScenarioIds: Record<number, string> = {};
 let chapterTrials: ChapterTrials = {};
+const studiedChoices = new Set<string>();
+const testedChoices = new Set<string>();
+let activeRelic: number | null = null;
+let relicCase = 0;
+let relicSelection: number | null = null;
+let relicTrial: TreasureTrial | null = null;
+function resetRelicView() {
+  activeRelic = null;
+  relicCase = 0;
+  relicSelection = null;
+  relicTrial = null;
+}
+function insertRelicLink() {
+  if (view !== "lab" || main.querySelector("[data-action^='relicMap-']")) return;
+  const h = main.querySelector("section.instrument > h1, aside.mission > h1");
+  h?.insertAdjacentHTML("afterend", btn(`relicMap-${labChapter}`, isZh() ? "探索本岛隐藏宝物" : "Explore hidden relic", "reference"));
+}
+function renderRelicMap() {
+  if (view !== "map" || !relics[selected]) return;
+  const ch = selected;
+  const progress = treasureProgress(world.treasureLog, ch);
+  if (progress.clues===3) {
+    const [x,y] = islands[ch-1];
+    // Reveal a nearby waypoint only for the selected island, so labels never crowd the chart.
+    const offsetX = x > 800 ? -77 : 77;
+    el("markers").insertAdjacentHTML("beforeend", `<button class="treasure-pin" style="left:${(x+offsetX)/10}%;top:${(y-45)/6.4}%" data-action="relicOpen-${ch}" title="${html(pair(relics[ch].site))}" aria-label="${html(pair(relics[ch].site))}">${foundRelic(world.treasureLog,ch)?"✓":"✦"}</button>`);
+  }
+  if (activeRelic===ch && progress.clues===3) {
+    main.innerHTML=renderTreasureHunt(world.treasureLog,ch,relicCase,relicSelection,relicTrial,isZh());
+  } else {
+    main.insertAdjacentHTML("beforeend",renderTreasureRumor(world.treasureLog,ch,isZh()));
+    main.querySelector("aside.mission h1")?.insertAdjacentHTML("afterend",btn("relicRumor",isZh()?"调查隐藏遗迹":"Investigate hidden ruins","reference"));
+  }
+}
 
 function currentDiscoveryIds(): string[] {
   if (view !== "lab") return [];
@@ -865,6 +902,7 @@ function mountMarkup(target: Element, markup: string) {
     prompt?.insertAdjacentHTML("beforeend", btn("discoveryChallenge", isZh() ? "前往场景挑战" : "Go to scenario challenge", "reference"));
   }
   if (learning) instrument?.appendChild(learning);
+  insertRelicLink();
 }
 
 function renderHarborStoryView(ch: StoryChapter) {
@@ -2106,7 +2144,9 @@ function choiceCards<T extends string>(
       (v) =>
         `<button data-action="${actionPrefix}-${v}" class="option-card ${current === v ? "chosen" : ""}">
           <strong>${current === v ? "● " : ""}${html(labelOf(v))}</strong>
-          <span>${html(infoOf(v))}</span>
+          ${(view !== "lab" ||
+        (actionPrefix === "ch6pick" ? ch6StudyFirst || !!world.deployment : currentDiscoveryIds().every(id => world.ch1Checkpoints.includes(id)) || studiedChoices.has(currentDiscoveryIds()[0])) ||
+        testedChoices.has(`${actionPrefix}-${v}`)) ? `<span>${html(infoOf(v))}</span>` : ""}
         </button>`,
     )
     .join("")}</div></div>`;
@@ -3013,7 +3053,11 @@ function render() {
     else laboratory();
   } else if (prefTour) {
     renderPrefaceTourView();
-  } else voyage();
+  } else {
+    voyage();
+    renderRelicMap();
+  }
+  insertRelicLink();
   refreshWorld();
 }
 
@@ -3030,6 +3074,7 @@ let worker: Worker | undefined;
 function receive(id: number, result: Report) {
   if (id !== requestId || !done()) return;
   report = result;
+  testedChoices.add(`ch6pick-${config.policy}`);
   if (config.policy !== "near") ch6TriedAlternative = true;
   history = [
     { config: { ...config }, result },
@@ -3251,6 +3296,7 @@ function openCh14Tab(tab: Ch14Tab) {
 }
 
 function openView(next: View) {
+  resetRelicView();
   running = false;
   view = next;
   clearLessonPointHint();
@@ -3310,6 +3356,9 @@ function replaceVoyage(next: typeof world) {
   ch6Scenario = "small";
   ch6ScenarioTrials = {};
   discoveryExplored.clear();
+  studiedChoices.clear();
+  testedChoices.clear();
+  resetRelicView();
   chapterScenarioIds = {};
   chapterTrials = {};
   selected = world.location;
@@ -3365,6 +3414,65 @@ document.addEventListener("click", (event) => {
   const button = (event.target as Element).closest("button");
   const key = button?.dataset.action;
   if (!key) return;
+  if (key.startsWith("relicMap-")) {
+    const ch = Number(key.slice("relicMap-".length));
+    if (!relics[ch]) return;
+    selected = ch;
+    openView("map");
+    main.querySelector("#treasure-rumor")?.scrollIntoView({block:"start"});
+    return;
+  }
+  if (key === "relicRumor") {
+    main.querySelector("#treasure-rumor")?.scrollIntoView({block:"start"});
+    return;
+  }
+  if (key.startsWith("relicClue-")) {
+    const [,c,i]=key.split("-");
+    const ch=Number(c);
+    if (view==="map" && selected===ch && discoverClue(world.treasureLog,ch,Number(i))) {
+      persist(); playSfx("click"); render();
+      main.querySelector("#treasure-rumor")?.scrollIntoView({block:"nearest"});
+    }
+    return;
+  }
+  if (key.startsWith("relicOpen-")) {
+    const ch=Number(key.slice("relicOpen-".length));
+    if (view!=="map" || selected!==ch || treasureProgress(world.treasureLog,ch).clues!==3) return;
+    resetRelicView(); activeRelic=ch;
+    const next=treasureProgress(world.treasureLog,ch).solved.findIndex(i=>i<0);
+    relicCase=next<0?0:next;
+    playSfx("arrive"); render(); return;
+  }
+  if (key==="relicClose") { resetRelicView(); render(); return; }
+  if (key.startsWith("relicLab-")) {
+    const ch=Number(key.slice("relicLab-".length));
+    if (ch===6) { exitHarborStory(); return openCh6Tab("ryw"); }
+    if (isStoryChapter(ch) && chapterChallenges[ch]) return openChapterTab(ch,chapterChallenges[ch].tab);
+    return;
+  }
+  if (activeRelic!==null && view==="map") {
+    const s=treasureScenarios(activeRelic);
+    if (key.startsWith("relicCase-")) {
+      const i=Number(key.slice("relicCase-".length));
+      if (!s[i]) return;
+      relicCase=i; relicSelection=null; relicTrial=null; render(); return;
+    }
+    if (key.startsWith("relicPick-")) {
+      const i=Number(key.slice("relicPick-".length));
+      if (!s[relicCase]?.options[i]) return;
+      relicSelection=i; relicTrial=null; render(); return;
+    }
+    if (key==="relicTest" && relicSelection!==null) {
+      const alreadyFound=foundRelic(world.treasureLog,activeRelic);
+      relicTrial=testRelic(world.treasureLog,activeRelic,relicCase,relicSelection);
+      if (relicTrial) {
+        if (relicTrial.passed) persist();
+        playSfx(!alreadyFound && foundRelic(world.treasureLog,activeRelic)?"fanfare":relicTrial.passed?"correct":"wrong");
+        render();
+      }
+      return;
+    }
+  }
   if (key === "discoveryControls") {
     main.querySelector("aside")?.scrollIntoView({ block: "start" });
     return;
@@ -3374,6 +3482,8 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (key === "discoveryStudy") {
+    const first=currentDiscoveryIds()[0];
+    if(first) studiedChoices.add(first);
     markCurrentExperiment();
     render();
     main.querySelector("#mission-learning")?.scrollIntoView({ block: "start" });
@@ -3399,7 +3509,10 @@ document.addEventListener("click", (event) => {
     main.querySelector("#chapter-challenges")?.scrollIntoView({ block: "nearest" });
     return;
   }
-  if (/^ch(?:[1-9]|1[0-4])pick-/.test(key) && !button?.classList.contains("chosen")) markCurrentExperiment();
+  if (/^ch(?:[1-9]|1[0-4])pick-/.test(key) && !button?.classList.contains("chosen")) {
+    if (!/^ch6pick-(near|primary|wait|position)$/.test(key)) testedChoices.add(key);
+    markCurrentExperiment();
+  }
   if (key === "newVoyage") {
     if (confirm(t("confirmNewVoyage"))) replaceVoyage({ ...freshWorld(), language: world.language });
     return;
