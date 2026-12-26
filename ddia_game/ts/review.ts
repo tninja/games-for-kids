@@ -1,3 +1,4 @@
+import { checkpointChoices, checkpointOption, checkpointFeedback } from "./checkpoints";
 import ch1Data from "../../docs/ddia_game/ch1.json";
 import ch2Data from "../../docs/ddia_game/ch2.json";
 import ch3Data from "../../docs/ddia_game/ch3.json";
@@ -39,7 +40,7 @@ export interface ReviewCard {
   chapter: number; // 0 for Preface, 1..6 for Chapters 1..6
   labAction: string; // action to jump to exact workbench tab
   anchor: string; // EPUB anchor
-  cp: readonly string[]; // 10-element EN/ZH checkpoint array
+  cp: readonly string[]; // EN/ZH prompt, option pairs, feedback pairs
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -242,6 +243,8 @@ export function jumpToReviewCard(id: string) {
 }
 
 export function answerReviewCard(world: World, id: string, choice: number) {
+  const card = allReviewCards.find((c) => c.id === id);
+  if (!card || !checkpointChoices(card.cp).includes(choice)) return false;
   const wasMissed = world.missedCheckpoints.includes(id);
   const ok = recordReviewAnswer(world, id, choice);
   sessionAnswers[id] = { choice, ok, wasMissed };
@@ -362,8 +365,8 @@ export function renderReviewHtml(world: World, zh: boolean, readButton: (ch: num
     const ans = sessionAnswers[currentId];
     const rightIdx = allCheckpointAnswers[currentId];
     const wasOrIsMissed = ans ? ans.wasMissed : world.missedCheckpoints.includes(currentId);
-    const optButton = (idx: 0 | 1) => {
-      const label = esc(card.cp[idx === 0 ? (zh ? 3 : 2) : zh ? 5 : 4]);
+    const optButton = (idx: number) => {
+      const label = esc(checkpointOption(card.cp, idx, zh));
       const isPicked = ans?.choice === idx;
       const showRight = isPicked && ans.ok;
       const showWrong = isPicked && !ans.ok;
@@ -373,7 +376,7 @@ export function renderReviewHtml(world: World, zh: boolean, readButton: (ch: num
       return btn(`revAns-${currentId}-${idx}`, prefix + label, style);
     };
     const explain = ans
-      ? card.cp[ans.choice === 0 ? 6 + (zh ? 1 : 0) : 8 + (zh ? 1 : 0)]
+      ? checkpointFeedback(card.cp, ans.choice, zh)
       : "";
     const statusNote = ans
       ? ans.ok && ans.wasMissed
@@ -392,7 +395,7 @@ export function renderReviewHtml(world: World, zh: boolean, readButton: (ch: num
         <div>${wasOrIsMissed ? `<span class="chip bad">${esc(p(r.missedTag))}</span>` : ""} ${readButton(card.chapter, card.anchor)}</div>
       </div>
       <h2>${esc(card.cp[zh ? 1 : 0])}</h2>
-      <div class="cp-opts">${optButton(0)}${optButton(1)}</div>
+      <div class="cp-opts">${checkpointChoices(card.cp).map(optButton).join("")}</div>
       ${
         ans
           ? `<p class="callout ${ans.ok ? "is-ok" : "is-wrong"}" aria-live="polite"><strong>${
@@ -409,7 +412,7 @@ export function renderReviewHtml(world: World, zh: boolean, readButton: (ch: num
         ${btn(card.labAction, esc(p(r.openLab)), "reference")}
         ${btn("revNext", esc(p(r.nextCard)), ans ? "primary next-focus" : "")}
       </div>
-      <p class="fine shortcut-hint">${esc(p(r.shortcutHint))}</p>
+      <p class="fine shortcut-hint">${esc(p(r.shortcutHint).replace("{n}", String(checkpointChoices(card.cp).length)))}</p>
     </article>`;
   }
 

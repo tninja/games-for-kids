@@ -42,8 +42,8 @@ export const checkpointAnswers: Record<string, number> = {
   cp_erasure_hard: 1,
   cp_minimization: 0,
   cp_ch6_async: 0,
-  cp_ch6_scope: 0,
-  cp_ch6_storm: 1,
+  cp_ch6_scope: 2,
+  cp_ch6_storm: 3,
 };
 
 // Recommended engineering choice (1 or 2) for each field-note island decision card.

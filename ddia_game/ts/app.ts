@@ -1,3 +1,8 @@
+import { checkpointChoices, checkpointOption, checkpointFeedback } from "./checkpoints";
+import {
+  evaluateReplicationScenario, renderReplicationChallenges, replicationScenarios, shouldRevealReplicationLesson,
+  type ReplicationScenarioId, type ScenarioTrials,
+} from "./replication_challenges";
 import {
   analyticsModes,
   ch1Sidebar,
@@ -322,6 +327,7 @@ import {
   type Ch14Role,
 } from "./ch14view";
 import {
+  allReviewCards,
   answerReviewCard,
   getActiveQuizCardId,
   getReviewHubTab,
@@ -474,6 +480,10 @@ let playTimer = 0;
 let report: Report | undefined;
 let history: { config: typeof config; result: Report }[] = [];
 let storageError = false;
+let ch6StudyFirst = false;
+let ch6TriedAlternative = false;
+let ch6Scenario: ReplicationScenarioId = "small";
+let ch6ScenarioTrials: ScenarioTrials = {};
 
 // Chapter 1 workbench state
 let ch1Tab: WorkbenchTab = "analytics";
@@ -1986,8 +1996,8 @@ function renderCheckpointGroup(
       const isNext = id === firstPending;
       const rightChoice = allCheckpointAnswers[id];
       const fb = cpFeedback[id];
-      const optButton = (idx: 0 | 1) => {
-        const label = html(cp[idx === 0 ? (isZh() ? 3 : 2) : isZh() ? 5 : 4]);
+      const optButton = (idx: number) => {
+        const label = html(checkpointOption(cp, idx, isZh()));
         const isPicked = fb?.choice === idx;
         const showRight = (isPicked && fb.ok) || (verified && idx === rightChoice && !fb);
         const showWrong = isPicked && !fb.ok;
@@ -1996,9 +2006,9 @@ function renderCheckpointGroup(
         return btn(`cp-${id}-${idx}`, prefix + label, style);
       };
       const explain = fb
-        ? cp[fb.choice === 0 ? 6 + (isZh() ? 1 : 0) : 8 + (isZh() ? 1 : 0)]
+        ? checkpointFeedback(cp, fb.choice, isZh())
         : verified
-          ? cp[rightChoice === 0 ? 6 + (isZh() ? 1 : 0) : 8 + (isZh() ? 1 : 0)]
+          ? checkpointFeedback(cp, rightChoice, isZh())
           : "";
       const calloutOk = fb ? fb.ok : verified;
       const reviewBtn =
@@ -2008,7 +2018,7 @@ function renderCheckpointGroup(
       return `<div class="cp-item ${isNext ? "next-focus" : ""}">
         ${isNext ? `<span class="pointer-badge">${html(pair(c.pointerAnswer))}</span>` : ""}
         <p><strong>${verified ? "✓ " : ""}${html(cp[isZh() ? 1 : 0])}</strong></p>
-        <div class="cp-opts">${optButton(0)}${optButton(1)}</div>
+        <div class="cp-opts">${checkpointChoices(cp).map(optButton).join("")}</div>
         ${
           explain
             ? `<p class="callout ${calloutOk ? "is-ok" : "is-wrong"}" aria-live="polite"><strong>${
@@ -2851,10 +2861,34 @@ function timeline() {
   el("help").textContent = t(advice) + (ok ? " " + t(docked6 ? "pass" : "preview") : "");
   const submitBtn = ok && !docked6 ? action("sail", "primary") : action("deploy", "primary", !ok);
   el("submit").innerHTML = focusWrap(submitBtn, focusTarget === "submit", pair(c1.pointerDeploy));
+  refreshReplicationLearning();
+  if (world.witnessed && !el("ch6scenarios").hasChildNodes()) refreshReplicationScenarios();
+}
+
+function refreshReplicationLearning() {
+  const host = el("ch6learning");
+  const reveal = shouldRevealReplicationLesson(world.witnessed, ch6TriedAlternative, ch6StudyFirst, world.deployment !== null);
+  // Keep active lesson controls stable while stepping or receiving worker results.
+  if (host.dataset.revealed === String(reveal)) return;
+  host.dataset.revealed = String(reveal);
+  const c = ch1Data.common;
+  host.innerHTML = reveal
+    ? renderCheckpointGroup(ch6Checkpoints, pair(c.ch6QuizTitle), pair(c.ch6QuizHint))
+    : `<div class="primer"><p>${isZh()
+      ? "先重现旧读，再选择另一种策略完成一次模拟。观察结果之后，解锁原理讲解和概念核验。"
+      : "Witness a stale read, then finish a run with a different policy. The lesson and concept checks unlock after you observe the results."}</p>
+      </div>`;
+}
+
+function refreshReplicationScenarios() {
+  const host = el("ch6scenarios");
+  // Optional challenges become available once a stale read has been witnessed.
+  host.innerHTML = world.witnessed
+    ? renderReplicationChallenges(ch6Scenario, ch6ScenarioTrials, isZh(), p => t(p))
+    : "";
 }
 
 function laboratory() {
-  const c = ch1Data.common;
   main.innerHTML = `<section class="instrument">
     ${btn("source", t("source") + " ↗", "reference")}
     <h1>${t("topic")} <small>${isZh() ? labels.topic[0] : t("mission")}</small></h1>
@@ -2862,12 +2896,14 @@ function laboratory() {
     ${ch6TabsHtml(world, isZh())}
     <div id="ch6guide"></div>
     <p class="fine">${t("progressNote")}</p>
-    ${renderCheckpointGroup(ch6Checkpoints, pair(c.ch6QuizTitle), pair(c.ch6QuizHint))}
+    ${btn("ch6StudyFirst", isZh() ? "查看原理与概念核验（可提前学习）" : "Principle & concept checks (study anytime)", "reference")}
     <div id="timeline"></div>
     <p class="feedback" id="narration" aria-live="polite"></p>
     <strong id="result" aria-live="polite"></strong><div id="ch6controlsWrap"><div id="controls"></div></div>
     <details id="measures"><summary>${t("goals")}</summary><p class="fine">${t("latency")}</p></details><div id="compare"></div>
     <details><summary>${t("model")}</summary>${t("details")}</details>
+    <div id="ch6learning"></div>
+    <div id="ch6scenarios"></div>
     </section><aside>
       <div id="ch6policies"></div>
       <label>${t("lag")} <output id="ms">${config.lag}</output> ms
@@ -2947,11 +2983,12 @@ let worker: Worker | undefined;
 function receive(id: number, result: Report) {
   if (id !== requestId || !done()) return;
   report = result;
+  if (config.policy !== "near") ch6TriedAlternative = true;
   history = [
     { config: { ...config }, result },
     ...history.filter((h) => JSON.stringify(h.config) !== JSON.stringify(config)),
   ].slice(0, 4);
-  if (view === "lab" && labChapter === 6 && !guided) timeline();
+  if (view === "lab" && labChapter === 6 && ch6Tab === "ryw" && !guided) timeline();
 }
 function step() {
   clearTimeout(playTimer);
@@ -3221,6 +3258,10 @@ function replaceVoyage(next: typeof world) {
   world = next;
   config = { ...(world.deployment ?? initial) };
   history = [];
+  ch6StudyFirst = false;
+  ch6TriedAlternative = false;
+  ch6Scenario = "small";
+  ch6ScenarioTrials = {};
   selected = world.location;
   labChapter = world.location;
   guided = true;
@@ -4243,6 +4284,29 @@ document.addEventListener("click", (event) => {
     renderCh14Workbench();
     return;
   }
+  if (key === "ch6StudyFirst") {
+    ch6StudyFirst = true;
+    refreshReplicationLearning();
+    el("ch6learning").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (key.startsWith("ch6scenario-")) {
+    const id = key.slice("ch6scenario-".length) as ReplicationScenarioId;
+    if (Object.prototype.hasOwnProperty.call(replicationScenarios, id)) {
+      ch6Scenario = id;
+      refreshReplicationScenarios();
+    }
+    return;
+  }
+  if (key.startsWith("ch6scenarioTry-")) {
+    const policy = key.slice("ch6scenarioTry-".length) as Policy;
+    if (policies.includes(policy)) {
+      const trial = evaluateReplicationScenario(ch6Scenario, policy);
+      (ch6ScenarioTrials[ch6Scenario] ??= {})[policy] = trial.report;
+      refreshReplicationScenarios();
+    }
+    return;
+  }
   if (key.startsWith("ch6pick-")) {
     config.policy = key.slice(8) as Policy;
     reset();
@@ -4721,9 +4785,11 @@ document.addEventListener("keydown", (event) => {
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
   const activeId = getActiveQuizCardId();
   if (!activeId) return;
-  if (event.key === "1" || event.key === "2") {
+  const card = allReviewCards.find(c => c.id === activeId);
+  const choice = /^[1-9]$/.test(event.key) ? Number(event.key) - 1 : -1;
+  if (card && checkpointChoices(card.cp).includes(choice)) {
     event.preventDefault();
-    answerReviewCard(world, activeId, event.key === "1" ? 0 : 1);
+    answerReviewCard(world, activeId, choice);
     persist();
     render();
   } else if (event.key === "ArrowRight") {

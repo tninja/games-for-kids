@@ -2264,3 +2264,8 @@ aside button.option-card.chosen:hover:not(:disabled) {
     font-size: 13px;
   }
 }
+
+/* Keep the scenario comparison readable on narrow screens. */
+.replication-results {
+  overflow-x: auto;
+}

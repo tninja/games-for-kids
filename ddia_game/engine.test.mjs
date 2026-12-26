@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio"; export * from "./harbor_stories";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio"; export * from "./harbor_stories"; export * from "./replication_challenges"; export * from "./checkpoints";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -531,6 +531,93 @@ test("a fixed workload distinguishes safety, tail latency and leader costs", () 
   assert.equal(qualifies(benchmark({ ...initial, policy: "wait", lag: 30 })), true);
 });
 
+test("exploration waits for a witnessed stale read and alternative benchmark, unless the player chooses study first", () => {
+  const reveal = engine.shouldRevealReplicationLesson;
+  assert.equal(reveal(false, false, false, false), false);
+  assert.equal(reveal(true, false, false, false), false);
+  assert.equal(reveal(false, true, false, false), false);
+  assert.equal(reveal(true, true, false, false), true);
+  assert.equal(reveal(false, false, true, false), true);
+  assert.equal(reveal(true, false, false, true), true);
+});
+
+test("fixed replication scenarios teach different optimal policies and report the actual failed constraints", () => {
+  const { replicationScenarios, evaluateReplicationScenario, renderReplicationChallenges } = engine;
+  const expected = { small: ["wait"], storm: ["position"], display: ["near"] };
+  for (const id of Object.keys(replicationScenarios)) {
+    const trials = engine.policies.map(policy => [policy, evaluateReplicationScenario(id, policy)]);
+    assert.deepEqual(trials.filter(([, x]) => x.passed).map(([policy]) => policy), expected[id]);
+    for (const [policy, result] of trials) {
+      assert.deepEqual(result.report, benchmark({ ...replicationScenarios[id].workload, policy }));
+      assert.deepEqual(evaluateReplicationScenario(id, policy), result);
+    }
+  }
+  assert.equal(evaluateReplicationScenario("storm", "wait").checks.latency, false);
+  assert.equal(evaluateReplicationScenario("small", "primary").checks.leader, false);
+  assert.equal(evaluateReplicationScenario("storm", "near").checks.freshness, false);
+  const empty = renderReplicationChallenges("small", {}, true, p => p);
+  assert.match(empty, /小渔港/);
+  assert.doesNotMatch(empty, /<tbody>/);
+  const trials = { small: { near: evaluateReplicationScenario("small", "near").report } };
+  const reportHtml = renderReplicationChallenges("small", trials, false, p => p);
+  assert.match(reportHtml, /<tbody>/);
+  assert.match(reportHtml, /182 ✗/);
+  assert.doesNotMatch(renderReplicationChallenges("storm", trials, true, p => p), /<tbody>/);
+});
+
+test("four-option replication cards render and grade every choice without changing legacy two-option cards", () => {
+  const w = freshWorld();
+  const ids = engine.ch6Checkpoints;
+  for (const id of ids) {
+    const card = allReviewCards.find(c => c.id === id);
+    assert.deepEqual(engine.checkpointChoices(card.cp), [0, 1, 2, 3]);
+    for (const zh of [false, true]) for (const i of engine.checkpointChoices(card.cp)) {
+      assert.ok(engine.checkpointOption(card.cp, i, zh));
+      assert.ok(engine.checkpointFeedback(card.cp, i, zh));
+    }
+    const right = engine.allCheckpointAnswers[id];
+    const wrong = (right + 1) % 4;
+    assert.equal(engine.answerReviewCard(w, id, wrong), false);
+    assert.ok(w.missedCheckpoints.includes(id));
+    assert.equal(engine.answerReviewCard(w, id, right), true);
+    assert.ok(!w.missedCheckpoints.includes(id));
+    assert.equal(engine.gradeExam([id], { [id]: right }).correct, 1);
+    assert.equal(engine.gradeExam([id], { [id]: wrong }).correct, 0);
+  }
+  const old = allReviewCards.find(c => c.id === "cp_backend");
+  assert.deepEqual(engine.checkpointChoices(old.cp), [0, 1]);
+  assert.equal(engine.checkpointOption(old.cp, 1, true), old.cp[5]);
+  assert.equal(engine.checkpointFeedback(old.cp, 1, true), old.cp[9]);
+  const oldMisses = [...w.missedCheckpoints];
+  assert.equal(engine.answerReviewCard(w, old.id, 3), false);
+  assert.deepEqual(w.missedCheckpoints, oldMisses);
+  engine.resetReviewState(w);
+  engine.setReviewChapter(6, w);
+  engine.jumpToReviewCard(ids[0]);
+  for (const zh of [false, true]) {
+    const markup = engine.renderReviewHtml(w, zh, () => "");
+    assert.match(markup, new RegExp("revAns-" + ids[0] + "-3"));
+  }
+  engine.answerReviewCard(w, ids[0], 3);
+  assert.match(engine.renderReviewHtml(w, false, () => ""), /Nearest-replica routing in this model/);
+  // Find a deterministic part-II exam containing a four-option card.
+  let testedExam = false;
+  for (let seed = 0; seed < 10; seed++) {
+    engine.startMockExam("part2", seed);
+    const markup = engine.renderExamHtml(w, false, () => "");
+    const found = ids.find(id => markup.includes("examAns-" + id + "-3"));
+    if (!found) continue;
+    engine.answerExamQuestion(found, 3);
+    engine.submitMockExam();
+    assert.match(engine.renderExamHtml(w, false, () => ""), /exam-summary/);
+    testedExam = true;
+    break;
+  }
+  assert.ok(testedExam, "Seeded exam must exercise a four-option card");
+  engine.resetReviewState(w);
+  engine.resetExamState();
+});
+
 test("Chapter 1 deterministic simulators model trade-offs, counter-examples, and M1-M3 to M4 lineage", () => {
   // Mission 1: OLTP contention vs Warehouse batch ETL vs Data Lake + Stream
   const aOltp = simulateAnalytics(initialAnalytics);
@@ -1024,7 +1111,7 @@ test("world time freezes in lab; dual-island sailing, Ch1 & Ch6 deployment, and 
   assert.equal(recordCheckpoint(world, "cp_pref_search", 1), true);
   assert.equal(recordCheckpoint(world, "cp_ch6_async", 1), false);
   assert.equal(recordCheckpoint(world, "cp_ch6_async", 0), true);
-  assert.equal(recordCheckpoint(world, "cp_ch6_storm", 1), true);
+  assert.equal(recordCheckpoint(world, "cp_ch6_storm", 3), true);
   assert.equal(world.masteredTopics.length, 12);
   assert.equal(completeCh1Synthesis(world), true);
   assert.equal(ch1Capacity(world), 6);
@@ -1603,7 +1690,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(labels[engine.explanations[frame.event]]);
   }
   for (const [id, cp] of Object.entries(ch1.checkpoints)) {
-    assert.equal(cp.length, 10, "Checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Checkpoint must have a prompt and matching bilingual choices/feedback: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.checkpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.checkpointAnswers, "Missing answer key for checkpoint: " + id);
   }

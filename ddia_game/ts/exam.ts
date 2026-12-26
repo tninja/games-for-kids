@@ -1,3 +1,4 @@
+import { checkpointChoices, checkpointOption, checkpointFeedback } from "./checkpoints";
 import ch1Data from "../../docs/ddia_game/ch1.json";
 import reviewData from "../../docs/ddia_game/review.json";
 import { allCheckpointAnswers, type World } from "./engine";
@@ -166,7 +167,9 @@ export function setExamScope(scope: ExamScope) {
 }
 
 export function answerExamQuestion(id: string, choice: number) {
-  if (exam.submitted) return;
+  if (exam.submitted || !exam.questionIds.includes(id)) return;
+  const card = allReviewCards.find((c) => c.id === id);
+  if (!card || !checkpointChoices(card.cp).includes(choice)) return;
   exam.answers[id] = choice;
 }
 
@@ -242,8 +245,8 @@ export function renderExamHtml(
         const picked = exam.answers[id];
         const right = allCheckpointAnswers[id];
         const ok = picked === right;
-        const explain = card.cp[right === 0 ? 6 + (zh ? 1 : 0) : 8 + (zh ? 1 : 0)];
-        const rightOpt = card.cp[right === 0 ? (zh ? 3 : 2) : zh ? 5 : 4];
+        const explain = checkpointFeedback(card.cp, right, zh);
+        const rightOpt = checkpointOption(card.cp, right, zh);
         return `<div class="exam-item ${ok ? "is-ok" : "is-wrong"}">
           <div class="cp-head">
             <small class="tag">#${idx + 1} · ${esc(chapterName(card.chapter))}</small>
@@ -282,8 +285,8 @@ export function renderExamHtml(
     .map((id, idx) => {
       const card = allReviewCards.find((c) => c.id === id) as ReviewCard;
       const picked = exam.answers[id];
-      const optBtn = (choice: 0 | 1) => {
-        const lbl = card.cp[choice === 0 ? (zh ? 3 : 2) : zh ? 5 : 4];
+      const optBtn = (choice: number) => {
+        const lbl = checkpointOption(card.cp, choice, zh);
         return btn(
           `examAns-${id}-${choice}`,
           (picked === choice ? "● " : "") + esc(lbl),
@@ -296,7 +299,7 @@ export function renderExamHtml(
           ${picked !== undefined ? `<span class="chip done">✓</span>` : ""}
         </div>
         <p><strong>${esc(card.cp[zh ? 1 : 0])}</strong></p>
-        <div class="cp-opts">${optBtn(0)}${optBtn(1)}</div>
+        <div class="cp-opts">${checkpointChoices(card.cp).map(optBtn).join("")}</div>
       </article>`;
     })
     .join("");
