@@ -8,7 +8,7 @@ import { build } from "esbuild";
 const { outputFiles } = await build({
   stdin: {
     contents:
-      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio"; export * from "./harbor_stories"; export * from "./replication_challenges"; export * from "./checkpoints";',
+      'export * from "./engine"; export * from "./lesson"; export * from "./ch1"; export * from "./ch2"; export * from "./ch3"; export * from "./ch4"; export * from "./ch5"; export * from "./ch6"; export * from "./ch7"; export * from "./ch8"; export * from "./ch9"; export * from "./ch10"; export * from "./ch11"; export * from "./ch12"; export * from "./ch13"; export * from "./ch14"; export * from "./review"; export * from "./dashboard"; export * from "./exam"; export * from "./lessons"; export * from "./diagrams"; export * from "./references"; export * from "./handbook"; export * from "./animlabs"; export * from "./achievements"; export * from "./audio"; export * from "./harbor_stories"; export * from "./replication_challenges"; export * from "./checkpoints"; export * from "./discovery"; export * from "./chapter_challenges";',
     resolveDir: fileURLToPath(new URL("ts/", import.meta.url)),
   },
   bundle: true,
@@ -1710,7 +1710,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
   bilingual(ch1.preface.title);
   bilingual(ch1.preface.guideTitle);
   for (const [id, cp] of Object.entries(ch2.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch2 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch2 checkpoint: " + id);
   }
@@ -1724,7 +1725,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch2.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch3.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch3 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch3 checkpoint: " + id);
   }
@@ -1740,7 +1742,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
   bilingual(ch3.common.scoutBadge);
   bilingual(ch3.common.scoutHint);
   for (const [id, cp] of Object.entries(ch4.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch4 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch4 checkpoint: " + id);
   }
@@ -1754,7 +1757,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch4.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch5.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch5 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch5 checkpoint: " + id);
   }
@@ -1768,7 +1772,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch5.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch6.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch6 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch6 checkpoint: " + id);
   }
@@ -1782,7 +1787,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch6.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch7.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch7 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch7 checkpoint: " + id);
   }
@@ -1796,7 +1802,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch7.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch8.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch8 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch8 checkpoint: " + id);
   }
@@ -1810,7 +1817,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch8.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch9.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch9 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch9 checkpoint: " + id);
   }
@@ -1824,7 +1832,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch9.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch10.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch10 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch10 checkpoint: " + id);
   }
@@ -1838,7 +1847,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch10.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch11.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch11 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch11 checkpoint: " + id);
   }
@@ -1852,7 +1862,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch11.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch12.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch12 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch12 checkpoint: " + id);
   }
@@ -1866,7 +1877,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch12.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch13.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch13 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch13 checkpoint: " + id);
   }
@@ -1880,7 +1892,8 @@ test("each island and Chapter 1 workbench asset has complete bilingual teaching 
     bilingual(ch13.missions[m].brief);
   }
   for (const [id, cp] of Object.entries(ch14.checkpoints)) {
-    assert.equal(cp.length, 10, "Ch14 checkpoint must have 5 EN/ZH pairs: " + id);
+    assert.ok(cp.length >= 10 && (cp.length - 2) % 4 === 0, "Invalid bilingual checkpoint: " + id);
+    assert.ok(engine.checkpointChoices(cp).includes(engine.allCheckpointAnswers[id]));
     cp.forEach((s) => assert.ok(typeof s === "string" && s.trim()));
     assert.ok(id in engine.allCheckpointAnswers, "Missing answer key for Ch14 checkpoint: " + id);
   }
@@ -2426,4 +2439,76 @@ test("interactive harbor guidance stories cover all 13 other chapters (Ch1-5, Ch
   exitPrefaceTour();
   assert.equal(isPrefaceTourActive(), false);
   resetAllHarborStories();
+});
+
+
+test("P0 discovery coverage: all ordinary missions can unlock independently, with explicit study-first and completed progress", () => {
+  const cards = engine.allReviewCards;
+  const groups = new Map();
+  for (const c of cards.filter(c => /^ch\d+go-/.test(c.labAction))) {
+    groups.set(c.labAction, [...(groups.get(c.labAction) ?? []), c]);
+  }
+  const visited = new Set();
+  for (const [action, group] of groups) {
+    const ids = group.map(c => c.id);
+    assert.equal(engine.shouldRevealLesson(ids, [], new Set()), false, action);
+    assert.equal(engine.shouldRevealLesson(ids, [], new Set([ids[0]])), true, action);
+    assert.equal(engine.shouldRevealLesson(ids, [ids[0]], new Set()), true, action);
+    assert.equal(engine.shouldRevealLesson(ids, [], new Set(["other-mission"])), false, action);
+    visited.add(group[0].chapter);
+  }
+  assert.deepEqual([...visited].sort((a,b)=>a-b), Array.from({length:14},(_,i)=>i+1));
+  assert.equal(engine.shouldRevealLesson([], [], new Set()), true);
+  for (const zh of [true,false]) {
+    const markup=engine.discoveryPrompt(zh);
+    assert.match(markup,/data-action="discoveryStudy"/);
+    assert.match(markup,/data-action="discoveryControls"/);
+    assert.doesNotMatch(markup,/cp-opts/);
+  }
+});
+
+test("P0 chapter challenges: two fixed workloads change viable architecture in all non-RYW chapters", () => {
+  const chs=Object.keys(engine.chapterChallenges).map(Number);
+  assert.deepEqual(chs, Array.from({length:14},(_,i)=>i+1).filter(ch=>ch!==6));
+  for (const ch of chs) {
+    const {tab,scenarios}=engine.chapterChallenges[ch];
+    assert.ok(engine.allReviewCards.some(c=>c.labAction===`ch${ch}go-${tab}`),`Chapter ${ch} linked to valid mission`);
+    assert.equal(scenarios.length,2);
+    const winners=scenarios.map(s=>{
+      const passed=[];
+      for (const o of s.options) {
+        const values=o.run();
+        assert.equal(values.length,s.metrics.length);
+        assert.ok(values.every(Number.isFinite));
+        assert.deepEqual(values,o.run(),`Chapter ${ch} deterministic`);
+        if(engine.scenarioPasses(s,values)) passed.push(o.id);
+      }
+      assert.ok(passed.length>0 && passed.length<s.options.length,`Chapter ${ch}/${s.id} offers meaningful decisions; winners: ${passed}`);
+      const option=s.options[0];
+      for(const zh of [true,false]) {
+        const initial=engine.renderChapterChallenges(ch,s.id,{},zh);
+        const tested=engine.renderChapterChallenges(ch,s.id,{[`${ch}:${s.id}`]:{[option.id]:option.run()}},zh);
+        assert.doesNotMatch(initial,/<tbody>/);
+        assert.match(tested,/<tbody><tr>/);
+        assert.equal((tested.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr>/g)??[]).length,1);
+      }
+      return passed;
+    });
+    assert.ok(winners[0].every(id=>!winners[1].includes(id)),`Chapter ${ch} must not have a universally winning strategy`);
+  }
+});
+
+test("P0 four-option contextual checkpoints in every chapter", () => {
+  for (let ch=1;ch<=14;ch++) {
+    const cards=engine.allReviewCards.filter(c=>c.chapter===ch && engine.checkpointChoices(c.cp).length===4);
+    assert.ok(cards.length>=2,`Chapter ${ch} needs at least two four-option questions`);
+    for(const c of cards) {
+      assert.ok(engine.checkpointChoices(c.cp).includes(engine.allCheckpointAnswers[c.id]));
+      for(const zh of [true,false]) {
+        const options=engine.checkpointChoices(c.cp).map(i=>engine.checkpointOption(c.cp,i,zh));
+        assert.equal(new Set(options).size,4);
+        for(const i of engine.checkpointChoices(c.cp)) assert.ok(engine.checkpointFeedback(c.cp,i,zh).trim());
+      }
+    }
+  }
 });

@@ -43,8 +43,8 @@ export const ch3MissionCheckpoints: Record<Ch3MissionId, readonly string[]> = {
 };
 
 export const ch3CheckpointAnswers: Record<string, number> = {
-  cp3_norm_m2m: 0,
-  cp3_star_declarative: 1,
+  cp3_norm_m2m: 3,
+  cp3_star_declarative: 2,
   cp3_schema_read: 1,
   cp3_locality: 0,
   cp3_graph_recursive: 0,

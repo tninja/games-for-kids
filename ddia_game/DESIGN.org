@@ -69,3 +69,8 @@
 - [[file:/home/tninja/Documents/ebooks/Architect/ddia/Designing Data-Intensive Applications, 2nd - CN.epub][本地正式版 EPUB]]，用于核对章节结构、锚点和图示。
 - 作者维护的第二版参考文献 https://github.com/ept/ddia2-references
 - 仓库先例（供复用参考）包括 [[file:../adventure_worlds/ts/engine.ts][探索与存档]]、[[file:../adventure_worlds/engine.test.mjs][探索测试]]、[[file:../soccer_strategy/soccer_smart/book.py][书目与活动映射]]、[[file:../soccer_strategy/soccer_smart/test_book.py][覆盖测试]]、[[file:../football_iq/ts/app.ts][快照回退]] 和 [[file:../package.json][构建与测试配置]]。
+
+** P0：先实验、再解释（全 14 章）
+- 普通任务首次进入时展示基线与控制项，暂缓讲义与核验题。实际修改参数或运行挑战后解锁；也可选择先学习。已完成的题目不隐藏，实验解锁状态只在当前会话内保存，不修改存档格式。第 6 章读己之写保留“观察旧读 + 尝试替代策略”的专用引导。
+- 每章至少一个代表性任务提供独立的固定场景挑战（第 6 章已有三个，其余每章两个）。不同负载/目标要求使不同架构达标；玩家测试之前不显示结果。复用现有确定性模拟器；平台限制作为显式要求，而非伪造测量值。第 14 章使用明确假设的保留上界小模型，尊严、用途限制与访问控制为底线。这些挑战不改变部署，也不改变通关条件。
+- 每章更新两道双语四选项情境题，要求解释因果、预测故障或权衡方案；保留其余已有题目及题目 ID、复习与考试流程。这是全章代表性覆盖，不把每道旧题都扩写。

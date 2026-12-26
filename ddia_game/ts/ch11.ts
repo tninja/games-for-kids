@@ -43,8 +43,8 @@ export const ch11CheckpointAnswers: Record<string, number> = {
   cp11_object_vs_dfs: 1,
   cp11_gang_vs_heuristic: 0,
   cp11_spot_recovery: 1,
-  cp11_shuffle_secondary_sort: 0,
-  cp11_pandas_vs_spark_df: 1,
+  cp11_shuffle_secondary_sort: 3,
+  cp11_pandas_vs_spark_df: 2,
   cp11_direct_db_write: 0,
   cp11_serving_derived: 1,
 };

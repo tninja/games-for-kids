@@ -77,8 +77,8 @@ export const ch8CheckpointAnswers: Record<string, number> = {
   cp8_atomic_or_for_update: 1,
   cp8_write_skew_si: 0,
   cp8_phantom_conflict: 1,
-  cp8_2pl_blocking: 0,
-  cp8_ssi_optimistic: 1,
+  cp8_2pl_blocking: 3,
+  cp8_ssi_optimistic: 2,
   cp8_2pc_indoubt: 0,
   cp8_xa_vs_idempotent: 1,
 };

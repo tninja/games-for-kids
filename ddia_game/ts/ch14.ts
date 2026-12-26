@@ -28,8 +28,8 @@ export const ch14CheckpointAnswers: Record<string, number> = {
   cp14_feedback_loops: 1,
   cp14_privacy_definition: 0,
   cp14_meaningful_consent: 1,
-  cp14_toxic_asset: 0,
-  cp14_data_minimization: 1,
+  cp14_toxic_asset: 2,
+  cp14_data_minimization: 3,
 };
 
 export function topicToCh14Tab(anchor: string): Ch14Tab | undefined {
