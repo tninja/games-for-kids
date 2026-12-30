@@ -33,16 +33,46 @@ try{
       const top=Math.min(c.height*.24,108);
       return {w:c.width,top,field:hud.top-c.top-top-8};
     });
-    for(const seed of SEED_POSITIONS){
+    await page.screenshot({path:'world_of_light/screenshots/'+name+'-start.png'});
+    for(const [i,seed] of SEED_POSITIONS.entries()){
+      if(i%3===0)await page.locator('[data-color="'+(i/3)+'"]').click();
       const x=seed.x*bounds.w,y=bounds.top+seed.y*bounds.field;
       if(touch)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
+      if((i+1)%4===0){
+        assert.equal(await page.locator('#phaseName').innerText(),['Petal tide','Garden of stars','Full bloom'][(i+1)/4-1]);
+      }
     }
     assert.equal(await page.locator('#progress').getAttribute('aria-valuenow'),'12',name);
     assert.match(await page.locator('#goal').innerText(),/full bloom/);
-    await page.waitForTimeout(950);
+    await page.waitForTimeout(1800);
     await page.screenshot({path:'world_of_light/screenshots/'+name+'.png'});
     await page.locator('[data-color="2"]').click();
     assert.equal(await page.locator('[data-color="2"]').getAttribute('aria-pressed'),'true');
+    if(name==='mobile'){
+      // Freeze ambient movement so the pixel check only sees the new palette.
+      await page.emulateMedia({reducedMotion:'reduce'});
+      const seed=SEED_POSITIONS[0];
+      const point={x:seed.x*bounds.w,y:bounds.top+seed.y*bounds.field};
+      const sample=()=>page.evaluate(async({x,y})=>{
+        await new Promise(requestAnimationFrame);
+        const ctx=document.querySelector('canvas').getContext('2d');
+        const pixels=ctx.getImageData(x-18,y-18,36,36).data;
+        let green=0;
+        for(let i=1;i<pixels.length;i+=4)green+=pixels[i];
+        return green;
+      },point);
+      const pink=await sample();
+      assert.equal(await sample(),pink,'reduced motion holds the scene still');
+      await page.touchscreen.tap(point.x,point.y);
+      assert.ok(await sample()>pink,'gold petals replace rose petals');
+      assert.equal(await page.locator('#progress').getAttribute('aria-valuenow'),'12');
+    }
+    if(name==='small-phone'){
+      await page.setViewportSize({width:667,height:375});
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator('#progress').getAttribute('aria-valuenow'),'12');
+      await page.screenshot({path:'world_of_light/screenshots/landscape.png'});
+    }
     await page.locator('#reset').click();
     assert.equal(await page.locator('#progress').getAttribute('aria-valuenow'),'0');
     if(!touch){
@@ -54,11 +84,6 @@ try{
       await page.mouse.down();await page.mouse.move(bounds.w-1,bounds.top+.25*bounds.field);await page.mouse.up();
       assert.ok(Number(await page.locator('#progress').getAttribute('aria-valuenow'))>=4,'fast swipe');
     }
-    if(name==='small-phone'){
-      await page.setViewportSize({width:667,height:375});
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator('#progress').getAttribute('aria-valuenow'),'0');
-    }
     await page.close();
   }
   const page=await browser.newPage();
@@ -69,7 +94,7 @@ try{
   await page.locator('.home').click();
   assert.ok(page.url().endsWith('/index.html'));
   assert.deepEqual(errors,[]);
-  console.log('Desktop, touch, small-screen, rotation, keyboard, reset, navigation passed.');
+  console.log('Desktop, touch, phases, recoloring, reduced motion, rotation, keyboard, reset, navigation passed.');
 }finally{
   await browser.close();await new Promise(resolve=>server.close(resolve));
 }

@@ -19,13 +19,12 @@
     <a class="home" href="../index.html" aria-label="Return to games">‹ <span>Games</span></a>
   </header>
   <div class="phase" id="phase" aria-live="polite"><i></i><span id="phaseName">First light</span></div>
-  <div id="message" class="message" aria-live="polite"></div>
   <div id="fallback" class="fallback" hidden>Your browser could not create a canvas. Try another browser to enter the garden.</div>
   <footer class="hud">
     <div class="mission">
       <div class="mission-line"><strong id="goal">Awaken the sleeping seeds</strong><span id="count">0 / 12</span></div>
       <div class="progress" role="progressbar" aria-label="Seeds awakened" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="progress"></div>
-      <p id="hint">Touch or drag over the glowing rings. Use arrows + Space on keyboard.</p>
+      <p id="hint" aria-live="polite">Tap the rings or drag to paint with light.</p>
     </div>
     <div class="tools" aria-label="Garden controls">
       <div class="palette" role="group" aria-label="Flower color">
