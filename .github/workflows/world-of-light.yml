@@ -1,0 +1,33 @@
+name: World of Light checks
+on:
+  pull_request:
+    paths:
+      - 'world_of_light/**'
+      - 'docs/world_of_light/**'
+      - 'docs/index.html'
+      - 'package.json'
+      - '.github/workflows/world-of-light.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck:world_of_light
+      - run: npm run test:world_of_light
+      - run: git diff --exit-code -- docs/world_of_light
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node world_of_light/browser.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-of-light-screenshots
+          path: world_of_light/screenshots/

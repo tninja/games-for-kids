@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f4eaf5;background:#080b1b}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer}
+.garden{position:relative;width:100%;height:100%;height:100dvh;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 45% 45%,#224756,#080b1b 80%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+canvas:focus-visible{outline:2px solid #e9cbff;outline-offset:-3px}
+.top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:start;padding:calc(24px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left));pointer-events:none;background:linear-gradient(#080b1b94,transparent)}
+.eyebrow{font-size:10px;letter-spacing:.26em;font-weight:700;color:#99e6dc}
+h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(27px,4vw,48px);letter-spacing:-.035em;line-height:1.05;margin:7px 0 5px;text-shadow:0 2px 24px #15172a}
+.brand p{font-size:12px;margin:0;color:#c8d0dd}
+.home,.reset{border:1px solid #e8e0fa30;border-radius:100px;background:#11182dbe;text-decoration:none;padding:10px 16px;pointer-events:auto;white-space:nowrap;font-size:12px}
+.phase{position:absolute;right:max(24px,env(safe-area-inset-right));top:calc(86px + env(safe-area-inset-top));font-size:11px;letter-spacing:.06em;color:#d4e8e5;display:flex;gap:7px;align-items:center;pointer-events:none;text-shadow:0 1px 8px #070b19}
+.phase i{width:6px;height:6px;border-radius:50%;background:#a9f3d1;box-shadow:0 0 10px #9affd8}
+.hud{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(730px,calc(100% - 28px));padding:15px 18px;display:flex;align-items:center;gap:22px;border-radius:18px;border:1px solid #dce5ff22;background:linear-gradient(120deg,#10172edb,#19263cdd);box-shadow:0 12px 45px #04061291;backdrop-filter:blur(18px)}
+.mission{flex:1;min-width:0}
+.mission-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.mission-line strong{font-weight:600}
+#count{font-size:12px;color:#a9e4d8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.progress{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:9px 0}
+.progress span{height:3px;background:#a1bddb29;border-radius:8px}
+.progress span.awake{background:#aaf4da;box-shadow:0 0 8px #94ffcb86}
+.mission p{margin:0;font-size:11px;line-height:1.4;color:#b7c1d5}
+.tools{display:flex;align-items:center;gap:13px}
+.palette{display:flex;gap:6px}
+.color{background:var(--swatch);border:2px solid #10172f;border-radius:100%;width:30px;height:30px;padding:0;box-shadow:inset 0 0 8px #fff5;opacity:.8}
+.color[aria-pressed=true]{outline:1px solid #f7edf2;outline-offset:2px;opacity:1}
+.pink{--swatch:#e895da}.blue{--swatch:#75d8e8}.gold{--swatch:#f3c66f}.violet{--swatch:#b69bff}
+button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button:hover,.home:hover{filter:brightness(1.2)}
+.message{position:absolute;top:25%;left:50%;transform:translateX(-50%);text-align:center;font-family:Georgia,serif;font-size:clamp(19px,3.5vw,36px);color:#fff0de;text-shadow:0 1px 14px #0a1022,0 0 24px #d2c5ff;pointer-events:none;width:90%;transition:opacity .8s;opacity:0}
+.message.show{opacity:1}
+.fallback{position:absolute;top:40%;left:10%;right:10%;text-align:center;background:#10172d;padding:24px;border-radius:14px}
+@media(max-width:600px){.top{padding:calc(17px + env(safe-area-inset-top)) 17px 0}.brand p{font-size:11px}.home{padding:9px 12px}.phase{right:17px;top:calc(95px + env(safe-area-inset-top))}.hud{padding:12px 14px;flex-direction:column;align-items:stretch;gap:10px;bottom:max(9px,env(safe-area-inset-bottom))}.tools{justify-content:space-between}.color{width:34px;height:34px}.palette{gap:12px}.reset{padding:9px 15px}.progress{margin:7px 0}.message{top:19%}}
+@media(max-height:460px) and (min-width:601px){.top{padding-top:10px}.brand p{display:none}.phase{top:60px}.hud{bottom:6px;padding:9px 12px}}
+@media(prefers-reduced-motion:reduce){.message{transition:none}}
