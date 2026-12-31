@@ -169,3 +169,114 @@ test('each computer dragon can chase a player on either pillar and win', () => {
     }
   }
 });
+
+test('all eight dragons have a unique ranged move that can hit from outside melee reach', () => {
+  assert.equal(new Set(roster.flatMap(d => [d.basic.name,d.special.name,d.ranged.name])).size,24);
+  roster.forEach((d,i) => {
+    // Stay far enough away for every basic attack to miss, including Vine lash.
+    const duel = fixture(i,285);
+    const { player, cpu } = duel;
+    attack(duel,'ranged');
+    assert.equal(duel.projectiles.length,d.ranged.vertical.length,d.name);
+    assert.equal(cpu.hp,MAX_HP,'the shot takes time to travel');
+    assert.ok(player.rangedCooldown > 0);
+    assert.equal(player.cooldown,0);
+    for (let tick=0; tick<d.ranged.life && cpu.hp===MAX_HP; tick++) wait(duel,1);
+    assert.ok(cpu.hp < MAX_HP,d.name);
+    if (d.ranged.status) {
+      const {key,duration} = d.ranged.status;
+      assert.equal(cpu[key],duration,d.name);
+    }
+    assert.equal(player.hp,MAX_HP,'own projectiles cannot hurt their owner');
+  });
+});
+
+test('ranged wind-up can be interrupted, but a released shot keeps flying', () => {
+  const first = fixture(7);
+  first.cpu.dragon = roster[3];
+  first.step({ranged:true},{basic:true});
+  wait(first,roster[7].ranged.windup);
+  assert.equal(first.projectiles.length,0);
+  assert.ok(first.player.hp < MAX_HP);
+  const second = fixture(5,480);
+  attack(second,'ranged');
+  second.player.stun = 20;
+  wait(second,28);
+  assert.ok(second.cpu.hp < MAX_HP);
+});
+
+test('separate attack cooldowns, ranged priority over basic, and ranged recharge', () => {
+  const duel = fixture(5,570);
+  duel.step({ranged:true,basic:true},{});
+  assert.equal(duel.player.attack.move,roster[5].ranged);
+  wait(duel,45);
+  duel.step({ranged:true},{});
+  assert.equal(duel.player.attack,undefined);
+  duel.step({special:true},{});
+  assert.equal(duel.player.attack.move,roster[5].special);
+  assert.ok(duel.player.rangedCooldown > 0 && duel.player.cooldown > 0);
+  wait(duel,roster[5].ranged.recharge);
+  duel.step({ranged:true},{});
+  assert.equal(duel.player.attack.move,roster[5].ranged);
+  assert.ok(duel.player.cooldown > 0);
+});
+
+test('a dragon can jump over a horizontal projectile and fire from a pillar', () => {
+  const duel = fixture(0,380);
+  duel.cpu.x = 780;
+  attack(duel,'ranged');
+  duel.step({},{jump:true});
+  wait(duel,12);
+  duel.step({},{jump:true});
+  wait(duel,40);
+  assert.equal(duel.cpu.hp,MAX_HP);
+  assert.equal(duel.projectiles.length,0);
+
+  const air = fixture(5,550);
+  air.player.x = pillars[0].x;
+  air.cpu.x = pillars[1].x;
+  air.player.y = air.cpu.y = pillars[0].y;
+  attack(air,'ranged');
+  wait(air,30);
+  assert.ok(air.cpu.hp < MAX_HP);
+});
+
+test('mirage spreads two bolts, bramble arcs, zippy disc returns without self-damage', () => {
+  const fan = fixture(3,370);
+  attack(fan,'ranged');
+  assert.equal(fan.projectiles.length,2);
+  wait(fan,6);
+  assert.ok(fan.projectiles[0].y < fan.projectiles[1].y);
+  const lob = fixture(4,530);
+  attack(lob,'ranged');
+  assert.ok(lob.projectiles[0].vy < 0);
+  wait(lob,21);
+  assert.ok(lob.projectiles[0].vy > 0,'gravity makes it fall');
+  const disc = fixture(6,550);
+  attack(disc,'ranged');
+  wait(disc,19);
+  assert.ok(disc.projectiles[0].vx < 0);
+  wait(disc,25);
+  assert.equal(disc.projectiles.length,0);
+  assert.equal(disc.player.hp,MAX_HP);
+});
+
+test('CPU can fire each of the eight ranged attacks at a visible distant target', () => {
+  for (const level of ['Easy','Normal','Hard']) {
+    for (const d of roster) {
+      const duel = new Duel(roster[0],d,level,false,() => .1);
+      duel.player.x = 330;
+      duel.cpu.x = 650;
+      for (let n=0; n<50 && !duel.projectiles.some(p=>p.owner===duel.cpu); n++) duel.step({});
+      assert.ok(duel.projectiles.some(p=>p.owner===duel.cpu),level+' '+d.name);
+    }
+  }
+});
+
+test('hard CPU evades an incoming shot', () => {
+  const duel = fixture(0,300);
+  duel.level = 'Hard';
+  attack(duel,'ranged');
+  for (let i=0;i<20 && !duel.cpu.jumps;i++) duel.step({});
+  assert.ok(duel.cpu.jumps);
+});

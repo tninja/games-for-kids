@@ -40,8 +40,10 @@ h3:after { transform:rotate(180deg) }
 #roster button:hover { border-color:var(--gold) }
 #roster [aria-pressed=true] { border-color:var(--blue); box-shadow:0 0 16px #3cbffe66; color:var(--blue) }
 #roster .opponent { border-color:var(--red) }
-.moves { margin:17px auto 20px; max-width:790px; gap:4%; text-align:left }
-.moves>div { gap:10px; width:46%; justify-content:start }
+.moves { margin:17px auto 20px; max-width:960px; gap:3%; text-align:left }
+.moves>div { gap:10px; flex:1; min-width:0; justify-content:start }
+.move-type { display:block; color:#a6b7d5; font:800 10px/1.25 system-ui; text-transform:uppercase; letter-spacing:.07em }
+.moves>div:last-child .move-type { color:#d7c0ff }
 .moves span { display:block; font-size:14px; color:#c4cadd; font-weight:500 }
 kbd { font:800 14px system-ui; padding:6px 10px; background:#1f304b; border:1px solid #63708d; border-bottom-width:3px; border-radius:7px; color:#ffdc8a }
 .settings { gap:3%; font-size:15px; max-width:850px; margin:auto }
@@ -58,7 +60,8 @@ input { width:19px; height:19px; accent-color:var(--gold) }
 .life>div:first-child { display:flex; justify-content:space-between; align-items:center }
 .life:last-child>div:first-child { flex-direction:row-reverse }
 .life strong { font-weight:900 }
-.life small { font-size:.78em }
+.life small { display:block; font-size:.73em; line-height:1.25 }
+.ranged-status { color:#d7c0ff }
 .bar { height:1.8cqw; border:2px solid #192037; background:#361833; border-radius:6px; overflow:hidden }
 .bar i { display:block; height:100%; background:linear-gradient(#fff8,var(--color) 38%); background-color:var(--color) }
 .life:last-child i { margin-left:auto }
@@ -71,9 +74,13 @@ input { width:19px; height:19px; accent-color:var(--gold) }
 #pad button { touch-action:none; min-height:56px; min-width:67px; font-weight:800; box-shadow:0 3px #040814 }
 #pad button.down { background:#385b80; transform:translateY(2px) }
 #pad kbd { margin-right:8px }
+#pad button span { display:inline-flex; flex-direction:column; align-items:center; gap:2px }
+#pad button small { color:#ddd8f5; font-size:11px; line-height:1; font-weight:600 }
+#pad button small:empty { display:none }
 #pad [data-key=basic] { background:#145778 }
 #pad [data-key=special] { background:#a83f29; min-width:142px }
-#pad [data-key=special].cool { background:#41455a }
+#pad [data-key=ranged] { background:#653cb0; min-width:132px }
+#pad button.cool { background:#41455a }
 p { text-align:center; font-size:14px; color:#c3cde4; padding:0 10px }
 @media(max-width:740px) {
   header { height:48px; padding:0 1% }
@@ -91,7 +98,8 @@ p { text-align:center; font-size:14px; color:#c3cde4; padding:0 10px }
   #roster { gap:6px; margin-top:10px; max-width:96vw }
   #roster span { font-size:11px }
   .moves { font-size:14px; align-items:start; margin:13px auto }
-  .moves span { font-size:12px }
+  .moves span { font-size:11px }
+  .move-type { font-size:9px }
   .moves>div { align-items:start; gap:5px }
   kbd { display:none }
   .settings { gap:10px; font-size:13px; flex-wrap:wrap }
@@ -99,8 +107,8 @@ p { text-align:center; font-size:14px; color:#c3cde4; padding:0 10px }
   select { padding:7px }
   .primary { padding:8px; min-width:155px; font-size:20px }
   #pad { gap:5px; padding:0 4px }
-  #pad button,#pad [data-key=special] { padding:4px; min-width:0; flex:1; font-size:13px }
-  #pad [data-key=special] { flex:1.25 }
+  #pad button,#pad [data-key=special],#pad [data-key=ranged] { padding:4px; min-width:0; flex:1; font-size:13px }
+  #pad [data-key=special],#pad [data-key=ranged] { flex:1.25 }
   #pad [data-key=jump] { margin-left:3% }
   #overlay { gap:7px }
   p { font-size:12px }
@@ -111,8 +119,8 @@ p { text-align:center; font-size:14px; color:#c3cde4; padding:0 10px }
   h1 svg { width:1.1em }
   h1 { font-size:15px }
   #game { padding-top:10svh }
-  #pad { margin-top:30px }
-  #pad button { min-height:68px }
+  #pad { margin-top:22px }
+  #pad button { min-height:64px; font-size:12px }
   .bar { border-width:1px }
   p { max-width:300px; margin:20px auto }
   p:after { content:" · Turn sideways for a bigger arena" }
@@ -127,16 +135,17 @@ p { text-align:center; font-size:14px; color:#c3cde4; padding:0 10px }
   h3, #pad kbd, p { display:none }
   #roster { max-width:138svh; margin:0 auto }
   #roster span { display:none }
-  .moves { margin:5px auto; font-size:12px; max-width:620px }
+  .moves { margin:5px auto; font-size:12px; max-width:96vw }
   .moves span { font-size:11px }
+  .move-type { font-size:9px }
   .settings { font-size:12px }
   .primary,select { min-width:0; padding:5px 20px }
   .primary { font-size:17px }
   #game { max-width:100% }
   #arena { max-height:calc(100dvh - 102px); margin:auto }
   #pad { margin:4px auto; max-width:95vw }
-  #pad button,#pad [data-key=special] { min-width:13%; min-height:48px; font-size:15px }
-  #pad [data-key=jump] { margin-left:10% }
+  #pad button,#pad [data-key=special],#pad [data-key=ranged] { min-width:0; flex:1; min-height:48px; font-size:14px }
+  #pad [data-key=jump] { margin-left:5% }
 }
 
 #pad [data-key=left], #pad [data-key=right] { font-size:25px }

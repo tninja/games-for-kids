@@ -7,10 +7,11 @@ const stage = get('#preview');
 const battle = get('#battle').getContext('2d');
 const pauseButton = get('#pause'), again = get('#again'), sound = get('#sound');
 const notice = get('#notice'), clock = get('#clock'), special = get('[data-key=special]');
+const ranged = get('[data-key=ranged]');
 const bars = Array.from(document.querySelectorAll('.life'));
 let hero = 0, rival = 1;
 let duel;
-let paused = false, countdown = 0, specialBuffer = 0;
+let paused = false, countdown = 0, specialBuffer = 0, rangedBuffer = 0;
 let audio;
 function beep(start, end, duration = .1) {
     if (!audio || sound.getAttribute('aria-pressed') === 'false')
@@ -61,7 +62,7 @@ function choose(player, cpu) {
         card.classList.toggle('opponent', i === rival);
     });
     document.querySelectorAll('.moves>div').forEach((box, i) => {
-        const move = i ? roster[hero].special : roster[hero].basic;
+        const move = [roster[hero].basic, roster[hero].special, roster[hero].ranged][i];
         box.querySelector('b').textContent = move.name;
         box.querySelector('span').textContent = move.tip;
     });
@@ -82,7 +83,7 @@ document.querySelectorAll('.pick button').forEach((button, i) => {
 choose(hero, rival);
 const keys = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-    Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyJ: 'basic', KeyK: 'special'
+    Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyJ: 'basic', KeyK: 'special', KeyL: 'ranged'
 };
 const held = new Map();
 const pressed = new Set();
@@ -98,7 +99,7 @@ function press(id, key) {
         b.classList.toggle('down', Array.from(held.values()).includes(b.dataset.key));
 }
 function clear() {
-    specialBuffer = 0;
+    specialBuffer = rangedBuffer = 0;
     held.clear();
     pressed.clear();
     press('');
@@ -186,10 +187,18 @@ function updateHud(match) {
         bar.querySelector('span').textContent = f.hp + ' HP';
         bar.querySelector('i').style.width = f.hp / MAX_HP * 100 + '%';
         const cd = f.cooldown ? (f.cooldown / 60).toFixed(1) + 's' : 'Ready';
-        bar.querySelector('small').textContent = f.dragon.special.name + ' · ' + cd;
+        bar.querySelector('.special-status').textContent = f.dragon.special.name + ' · ' + cd;
+        const rd = f.rangedCooldown ? (f.rangedCooldown / 60).toFixed(1) + 's' : 'Ready';
+        bar.querySelector('.ranged-status').textContent = f.dragon.ranged.name + ' · ' + rd;
         if (!i) {
             special.classList.toggle('cool', !!f.cooldown);
-            special.querySelector('span').textContent = f.cooldown ? cd : 'Special';
+            special.querySelector('small').textContent = f.cooldown ? cd : '';
+            special.title = f.dragon.special.name + ' · ' + cd;
+            special.setAttribute('aria-label', 'Special: ' + special.title);
+            ranged.classList.toggle('cool', !!f.rangedCooldown);
+            ranged.querySelector('small').textContent = f.rangedCooldown ? rd : '';
+            ranged.title = f.dragon.ranged.name + ' · ' + rd;
+            ranged.setAttribute('aria-label', 'Ranged: ' + ranged.title);
         }
     });
 }
@@ -201,23 +210,31 @@ function tick(match) {
             beep(320, 820, .2);
         return;
     }
-    if (match.time === 30)
+    if (match.time === 18)
         notice.textContent = '';
     const down = (action) => pressed.has(action) || Array.from(held.values()).includes(action);
     // Let a quick tap during attack recovery fire at the next opportunity.
     if (pressed.has('special') && match.player.cooldown <= 12)
         specialBuffer = 35;
+    if (pressed.has('ranged') && match.player.rangedCooldown <= 12)
+        rangedBuffer = 35;
     const before = match.player.hp + match.cpu.hp;
-    const jumps = match.player.jumps, cooldown = match.player.cooldown;
+    const jumps = match.player.jumps, cooldown = match.player.cooldown, rangedCooldown = match.player.rangedCooldown;
     match.step({
         move: Number(down('right')) - Number(down('left')), jump: pressed.has('jump'),
-        basic: down('basic'), special: specialBuffer > 0
+        basic: down('basic'), special: specialBuffer > 0, ranged: rangedBuffer > 0 || down('ranged')
     });
     pressed.clear();
     if (specialBuffer > 0)
         specialBuffer--;
     if (match.player.cooldown > cooldown)
         specialBuffer = 0;
+    if (rangedBuffer > 0)
+        rangedBuffer--;
+    if (match.player.rangedCooldown > rangedCooldown) {
+        rangedBuffer = 0;
+        beep(780, 260, .15);
+    }
     if (before > match.player.hp + match.cpu.hp)
         beep(155, 33, .19);
     else if (match.player.cooldown > cooldown)

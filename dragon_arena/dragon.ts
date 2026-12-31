@@ -16,7 +16,8 @@ export function dragon(c: Pen, d: Dragon, tick: number, f?: Fighter) {
   const age = attack ? attack.age - attack.move.windup : -99;
   const thrust = age < 0 ? -Math.max(0, 1 + age / 14) * .45 : Math.max(0, 1 - age / 14);
   const bite = kind === 'hop' || kind === 'cloak';
-  const whip = (kind === 'sting' || kind === 'wave') && thrust > 0;
+  const ranged = attack?.move === d.ranged;
+  const whip = !ranged && (kind === 'sting' || kind === 'wave') && thrust > 0;
   const fill = (path: string, color: string | CanvasGradient, width = 2.6, stroke = ink) => {
     let shape = shapes.get(path);
     if (!shape) {
@@ -110,7 +111,7 @@ export function dragon(c: Pen, d: Dragon, tick: number, f?: Fighter) {
   if (kind === 'hop') fill('M-8 -20 Q-34 -48 -20 -52 Q-9 -54 -13 -43Z M4 -20 Q19 -53 11 -54 Q1 -55 6 -43Z',accent);
   c.save();
   c.translate(2,11);
-  c.rotate(Math.max(0,thrust) * .6);
+  c.rotate(ranged ? .35 + Math.max(0,thrust) * .45 : Math.max(0,thrust) * .6);
   fill('M-9 -3 L47 -7 Q48 12 29 12 L0 11Z',light,2.1);
   fill('M4 -1 L42 -8 L39 4 L13 5Z',ink,0);
   c.restore();
