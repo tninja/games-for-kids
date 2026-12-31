@@ -1,10 +1,14 @@
 import { Duel, MAX_HP, ROUND, roster, type Level } from './engine.js';
+import { camera, hitStop } from './effects.js';
 import { dragon } from './dragon.js';
 import { preview, render } from './render.js';
 
 const get = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const select = get('#select'), game = get('#game'), overlay = get('#overlay');
 const stage = get<HTMLCanvasElement>('#preview');
+const world = get('#world');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let freeze = 0, outro = 0;
 const battle = get<HTMLCanvasElement>('#battle').getContext('2d')!;
 const pauseButton = get('#pause'), again = get('#again'), sound = get('#sound');
 const notice = get('#notice'), clock = get('#clock'), special = get('[data-key=special]');
@@ -49,8 +53,8 @@ const cards = roster.map((pick,i) => {
   card.innerHTML = '<canvas width="220" height="154"></canvas><span>' + pick.name + '</span>';
   card.onclick = () => choose(i,rival === i ? hero : rival);
   const c = card.querySelector('canvas')!.getContext('2d')!;
-  c.translate(42,219);
-  c.scale(1.77,1.77);
+  c.translate(34,222);
+  c.scale(1.67,1.67);
   dragon(c,pick,0);
   get('#roster').append(card);
   return card;
@@ -158,6 +162,8 @@ function start() {
     get<HTMLInputElement>('#hazards').checked);
   paused = false;
   countdown = 84;
+  freeze = outro = pending = 0;
+  world.style.transform = 'none';
   select.hidden = overlay.hidden = true;
   game.hidden = pauseButton.hidden = false;
   window.scrollTo(0,0);
@@ -227,8 +233,10 @@ function tick(match: Duel) {
   if (before > match.player.hp + match.cpu.hp) beep(155,33,.19);
   else if (match.player.cooldown > cooldown) beep(660,82,.32);
   else if (match.player.jumps > jumps) beep(260,720,.14);
+  if (!reduced.matches) freeze = hitStop(match.bursts);
   if (match.result) {
-    panel(match.result,'Rematch');
+    clear();
+    pauseButton.hidden = true;
     beep(260,match.result === 'You win!' ? 960 : 65,.6);
   }
 }
@@ -236,17 +244,23 @@ function tick(match: Duel) {
 let last = 0, pending = 0, lastHud = -1;
 function frame(now: number) {
   if (!duel) preview(stage,[roster[hero],roster[rival]],now*.06);
-  else if (!paused && !duel.result) {
+  else if (!paused && overlay.hidden) {
     pending += Math.min(100,now-last);
-    while (pending >= 1000/60 && !duel.result) {
-      tick(duel);
+    // Hold both fighters together on heavy contact. Keep queued button taps.
+    while (pending >= 1000/60) {
+      if (freeze > 0) freeze--;
+      else if (duel.result) outro += .65;
+      else tick(duel);
       pending -= 1000/60;
     }
     if (duel.time === 0 || Math.floor(duel.time/4) !== lastHud || duel.result) {
       updateHud(duel);
       lastHud = Math.floor(duel.time/4);
     }
-    render(battle,duel);
+    world.style.transform = camera(duel,outro,reduced.matches);
+    render(battle,duel,outro,reduced.matches);
+    if (duel.result && (outro >= 32 || reduced.matches || (duel.player.hp && duel.cpu.hp)))
+      panel(duel.result,'Rematch');
   }
   last = now;
   requestAnimationFrame(frame);

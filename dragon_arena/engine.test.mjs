@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Duel, FLOOR, MAX_HP, ROUND, pillars, roster } from '../docs/dragon_arena/engine.js';
+import { camera, hitStop, recoil } from '../docs/dragon_arena/effects.js';
 
 function fixture(index = 0, distance = 100) {
   const duel = new Duel(roster[index], roster[(index+1)%8], 'Easy', false, () => .5);
@@ -279,4 +280,49 @@ test('hard CPU evades an incoming shot', () => {
   attack(duel,'ranged');
   for (let i=0;i<20 && !duel.cpu.jumps;i++) duel.step({});
   assert.ok(duel.cpu.jumps);
+});
+
+
+test('only direct hits cause recoil and only heavy hits add presentation time', () => {
+  const jab = fixture();
+  attack(jab);
+  assert.equal(jab.bursts[0].impact.element,'sting');
+  assert.ok(recoil(jab.bursts,jab.cpu,0) > 0);
+  assert.equal(recoil(jab.bursts,jab.player,0),0);
+  assert.equal(hitStop(jab.bursts),0);
+  wait(jab,30);
+  assert.ok(jab.bursts.some(b => !b.impact && b.label === '−1'));
+  assert.equal(recoil(jab.bursts,jab.cpu,0),0);
+  const heavy = fixture(1);
+  attack(heavy,'special');
+  assert.equal(hitStop(heavy.bursts),4);
+  assert.equal(recoil(heavy.bursts,heavy.cpu,0),1);
+  assert.equal(recoil(heavy.bursts,heavy.cpu,20),0);
+  const previous = { ...heavy.bursts[0], life: 8 };
+  assert.equal(recoil([previous,...heavy.bursts],heavy.cpu,0),1);
+  wait(heavy,1);
+  assert.equal(hitStop(heavy.bursts),0);
+});
+
+test('projectile impact remembers its source after the shot has disappeared', () => {
+  const duel = fixture(5,300);
+  attack(duel,'ranged');
+  wait(duel,15);
+  assert.equal(duel.projectiles.length,0);
+  assert.equal(duel.bursts[0].impact.element,'ice');
+  assert.equal(duel.bursts[0].impact.dir,1);
+  assert.equal(duel.bursts[0].impact.target,duel.cpu);
+});
+
+test('camera honors reduced motion and never reveals a hidden rival through tracking', () => {
+  const duel = fixture(1);
+  attack(duel);
+  assert.equal(camera(duel,0,true),'none');
+  duel.cpu.hidden = 60;
+  const pose = camera(duel,0,false);
+  duel.cpu.x += 100;
+  duel.cpu.y = 202;
+  assert.equal(camera(duel,0,false),pose);
+  duel.cpu.hidden = 0;
+  assert.notEqual(camera(duel,0,false),pose);
 });
