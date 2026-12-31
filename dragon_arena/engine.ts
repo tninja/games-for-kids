@@ -4,7 +4,7 @@ export const pillars = [{ x: 275, y: 342 }, { x: 825, y: 342 }];
 export const HALF_PILLAR = 85;
 export type Level = 'Easy' | 'Normal' | 'Hard';
 export type Input = { move?: number; jump?: boolean; basic?: boolean; special?: boolean; ranged?: boolean };
-type Effect = 'sting' | 'wave' | 'burn' | 'cloak' | 'trap' | 'ice' | 'hop' | 'gust';
+export type Effect = 'sting' | 'wave' | 'burn' | 'cloak' | 'trap' | 'ice' | 'hop' | 'gust';
 type Move = {
   name: string; tip: string; reach: number; damage: number; push: number;
   windup: number; recovery: number; dash?: number;
@@ -90,7 +90,13 @@ export class Fighter {
   constructor(public dragon: Dragon, public x: number, public dir: number) {}
 }
 
-export type Burst = { x: number; y: number; label: string; color: string; life: number };
+// Only direct hits produce recoil. Poison, burn ticks and cures still show numbers.
+export type Impact = {
+  target: Fighter; element: Effect | 'rock'; dir: number; heavy: boolean;
+};
+export type Burst = {
+  x: number; y: number; label: string; color: string; life: number; impact?: Impact;
+};
 export type Projectile = {
   owner: Fighter; move: RangedMove; x: number; y: number;
   vx: number; vy: number; age: number;
@@ -219,9 +225,9 @@ export class Duel {
     } else if (!f.jumps) f.jumps = 1;
   }
 
-  private damage(target: Fighter, amount: number, color = '#fff7d1') {
+  private damage(target: Fighter, amount: number, color = '#fff7d1', impact?: Impact) {
     target.hp = Math.max(0, target.hp - amount);
-    this.bursts.push({ x: target.x, y: target.y - 65, color, label: '−' + amount, life: 34 });
+    this.bursts.push({ x: target.x, y: target.y - 65, color, label: '−' + amount, life: 34, impact });
   }
 
   private strike(f: Fighter, target: Fighter) {
@@ -258,7 +264,10 @@ export class Duel {
     const wave = special && effect === 'wave';
     if (Math.abs(target.y - f.y) > (special ? 102 : 78) || Math.abs(dx) > move.reach || (!wave && dx < -24)) return;
     attack.hits++;
-    this.damage(target, move.damage + (ambush ? 14 : 0));
+    this.damage(target, move.damage + (ambush ? 14 : 0), '#fff7d1', {
+      target, element: effect, dir: Math.sign(target.x - f.x || f.dir),
+      heavy: ambush || (special && (!combo || attack.hits === 3)) || move.push >= 14
+    });
     target.hidden = 0;
     target.stun = combo ? 8 : 11;
     target.impulse = combo && attack.hits < 3 ? 0 : Math.sign(target.x - f.x || f.dir) * (ambush ? 19 : move.push * 1.25);
@@ -288,7 +297,9 @@ export class Duel {
       p.y += p.vy;
       p.vy += move.gravity || 0;
       if ((x + dx * t) ** 2 + (y + dy * t) ** 2 <= 1) {
-        this.damage(target, move.damage, move.color);
+        this.damage(target, move.damage, move.color, {
+          target, element: p.owner.dragon.effect, dir: Math.sign(p.vx), heavy: move.push >= 12
+        });
         target.hidden = 0;
         target.stun = Math.max(target.stun, 7);
         target.impulse = Math.sign(p.vx) * move.push;
@@ -332,7 +343,9 @@ export class Duel {
     this.traps = this.traps.filter(t => {
       const victim = t.owner === a ? b : a;
       if (Math.abs(victim.x - t.x) < 60 && Math.abs(victim.y - t.y) < 58) {
-        this.damage(victim, t.owner.dragon.special.damage);
+        this.damage(victim, t.owner.dragon.special.damage, '#cbfa68', {
+          target: victim, element: 'trap', dir: t.owner.dir, heavy: false
+        });
         victim.root = 68;
         victim.impulse = 0;
         return false;
@@ -342,7 +355,8 @@ export class Duel {
     if (this.time % 420 === 120) this.cactus = Math.round(120 + this.random() * 860);
     if (this.hazards && this.time % 1200 === 1110) this.rock = this.random() < .5 ? a.x : b.x;
     if (this.rock && this.time % 1200 === 0) {
-      for (const f of [a,b]) if (Math.abs(f.x - this.rock) < 76) this.damage(f, 14);
+      for (const f of [a,b]) if (Math.abs(f.x - this.rock) < 76)
+        this.damage(f,14,'#ffe8bf',{target:f,element:'rock',dir:-f.dir,heavy:true});
       this.rock = 0;
     }
     if (!a.hp || !b.hp || this.time >= ROUND)

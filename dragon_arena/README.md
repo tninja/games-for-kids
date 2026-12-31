@@ -2,7 +2,7 @@
 
 Pick your dragon from the portraits and use the arrows beside the CPU name to choose a rival. Start on Easy. The first dragon to knock out the other wins. If both dragons survive for 90 seconds, the one with more HP wins. Equal HP is a draw.
 
-![Three attacks on the selection screen](select.webp)
+![Sleet and Briar face off above the eight dragon portraits and three attack descriptions](select.webp)
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -16,6 +16,12 @@ Pick your dragon from the portraits and use the arrows beside the CPU name to ch
 Dragons turn to face each other automatically. Jump over your opponent to switch sides. The two stone pillars keep you above ground attacks. Specials take 4.5 seconds to recharge. Ranged attacks have a separate, shorter cooldown and travel across the arena. Jump over a projectile or fire from a pillar. If you get stung, run to the flowering cactus to cure the poison. With falling rocks enabled, move out of the red warning strip.
 
 ![Sleet fires an ice lance at Briar](duel.webp)
+
+Watch for a glow as your rival charges a shot. A direct hit makes a dragon flinch. A heavy hit briefly freezes both dragons and kicks up sand on the ground. Ice around the feet means a dragon is slowed, and vines mean it is stuck. Poison bubbles and embers show ongoing damage.
+
+Turn on reduced motion in your device settings to keep the camera still, shrink impact flashes and skip the freeze and knockout sequence.
+
+[Watch Sleet land Ice lance and Polar breath (animated preview)](impact.webp)
 
 ## Move sets
 

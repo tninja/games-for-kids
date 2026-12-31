@@ -1,3 +1,4 @@
+import { atmosphere, aura, contactShadow, glow, impactFX, recoil, spark, status } from './effects.js';
 import { dragon } from './dragon.js';
 import { WIDTH, HEIGHT, FLOOR, HALF_PILLAR, pillars, type Dragon, type Fighter, type Duel, type Projectile } from './engine.js';
 
@@ -30,12 +31,13 @@ export function preview(canvas: HTMLCanvasElement, picks: Dragon[], tick: number
   const c = canvas.getContext('2d')!;
   c.setTransform(ratio,0,0,ratio,0,0);
   c.clearRect(0,0,w,h);
-  const s = Math.min(w / 585,h / 224);
+  const s = Math.min(w / 675,h / 249);
   picks.forEach((pick,i) => {
     c.save();
     c.translate(w * (i ? .71 : .29), h * .8);
     c.scale(i ? -s : s,s);
-    oval(c,-10,0,98,10,'#531a3345');
+    glow(c,-4,-55,111,pick.colors[0],.27);
+    contactShadow(c,-10,0,114);
     oval(c,-8,-1,65,5,'#35102c75');
     dragon(c,pick,tick + i*32);
     c.restore();
@@ -109,67 +111,131 @@ function scenery(c: Pen, duel: Duel) {
 function swing(c: Pen, f: Fighter) {
   const a = f.attack;
   if (!a) return;
-  const special = a.move === f.dragon.special;
-  const kind = f.dragon.effect;
-  const age = a.age - a.move.windup;
-  const reach = a.move.reach;
-  const color = f.dragon.colors[3];
-  if (a.move === f.dragon.ranged) {
-    const shot = f.dragon.ranged;
-    // Show a growing charge at the mouth before the projectile leaves.
-    if (age < 0) {
-      const r = 4 + (a.age / a.move.windup) * 13;
-      c.save();
-      c.shadowColor = shot.color;
-      c.shadowBlur = 20;
-      oval(c,46,-72,r,r,shot.color);
-      oval(c,46,-72,r*.48,r*.48,'#ffffe5');
-      c.restore();
+  const special = a.move === f.dragon.special, ranged = a.move === f.dragon.ranged;
+  const kind = f.dragon.effect, age = a.age - a.move.windup;
+  const reach = a.move.reach, color = ranged ? f.dragon.ranged.color : aura(f);
+  const breath = special && (kind === 'gust' || kind === 'ice');
+  if (age < 0) {
+    if (special || a.move.windup >= 10) label(c,0,-176,'!','#ffdb42',31);
+    if (special || ranged) {
+      const t = a.age/a.move.windup;
+      const x = ranged || breath ? 48 : 6;
+      glow(c,x,-71,48+t*47,color,t*.94);
+      glow(c,x,0,72,color,t*.42);
+      for (let i=0;i<8;i++) {
+        const angle = i*Math.PI/4 + t;
+        const r = 56*(1-t)+14;
+        spark(c,x+r*Math.cos(angle),-71+r*Math.sin(angle),angle+Math.PI,7+10*t,2,color,true);
+      }
+      oval(c,x,-71,3+t*11,3+t*11,color);
+      oval(c,x,-71,2+t*6,2+t*6,'#fffbda');
     }
     return;
   }
-  if (age < 0) {
-    if (special || a.move.windup >= 10) label(c,0,-170,'!','#ffdb42',36);
-    return;
-  }
-  if (special && (kind === 'trap' || kind === 'cloak')) return;
+  if (ranged) return;
   const t = age / (a.move.dash ? 19 : 14);
   if (t >= 1) return;
   c.save();
-  c.globalAlpha = Math.min(1,(1-t)*2);
+  c.globalAlpha *= Math.min(1,(1-t)*2);
   c.lineCap = 'round';
-  c.shadowColor = color;
-  c.shadowBlur = 12;
   c.translate(0,-54);
+  glow(c,24,5,100,color,special ? .65 : .34);
+  if (a.move.dash) {
+    for (let i=0;i<12;i++) {
+      const x = 60-(i*31+age*18)%120, y = Math.sin(i*21)*49;
+      spark(c,x,y,Math.PI,(70+(i*51)%114)*(1-t*.5),i%3 ? 3 : 6,color,true);
+    }
+  }
   if (special && kind === 'wave') {
-    c.lineWidth = 14;
-    c.strokeStyle = '#beffff';
-    oval(c,0,28,reach*(.6+.4*t),30+45*t,'#1bcbff84');
-    c.stroke();
-  } else if (special && (kind === 'gust' || kind === 'ice')) {
+    for (const side of [-1,1]) {
+      c.save();
+      c.scale(side,1);
+      const x = reach*(.54+.46*Math.sqrt(t));
+      glow(c,x-50,20,116,color,.95);
+      const g = c.createLinearGradient(0,-65,0,48);
+      g.addColorStop(0,'#c6ffff');
+      g.addColorStop(1,'#168aeab5');
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(0,50);
+      c.quadraticCurveTo(x*.66,25,x-50,-22);
+      c.quadraticCurveTo(x-4,-85,x+6,-29);
+      c.quadraticCurveTo(x-52,-42,x,50);
+      c.fill();
+      c.strokeStyle = '#e6ffff';
+      c.lineWidth = 5;
+      c.stroke();
+      for (let i=0;i<12;i++) spark(c,x-i*12,42,-1.25,36+Math.sin(i*12+t)*34,4,color,true);
+      c.restore();
+    }
+  } else if (breath) {
+    const end = reach*(.8+.2*Math.min(1,t*4));
     const flame = kind === 'gust';
-    for (let i = 0; i < 45; i++) {
-      const u = (i/45+t)%1;
-      oval(c,63+(reach-63)*u,Math.sin(i*43)*u*65,14+u*20,10+u*12,
-        i%3 ? (flame ? '#ff6017' : '#78deff') : (flame ? '#ffec69' : '#fff'));
+    const g = c.createLinearGradient(38,0,end,0);
+    g.addColorStop(0,'#fffff5');
+    g.addColorStop(.45,flame ? '#ffbb32' : '#97faff');
+    g.addColorStop(1,flame ? '#ff3c1655' : '#388dff44');
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(38,-19);
+    c.lineTo(end,-78);
+    c.quadraticCurveTo(end+42,-15,end,54);
+    c.closePath();
+    c.fill();
+    glow(c,end-45,-12,132,flame ? '#ff6416' : color,.84);
+    for (let i=0;i<28;i++) {
+      const u = (i/28+t*1.4)%1;
+      const angle = Math.sin(i*9)*.31;
+      const x = 43+(end-52)*u;
+      spark(c,x,-18+(x-40)*angle,angle,21+i%6*8,flame ? 9 : 5,
+        i%3 ? (flame ? '#ff8a17' : '#52dfff') : '#fff8cb',true);
+    }
+    spark(c,40,-17,.015,end-43,12,'#ffffff');
+  } else if (special && (kind === 'cloak' || kind === 'trap')) {
+    const x = kind === 'cloak' ? 0 : 145*t;
+    for (let i=0;i<12;i++) {
+      const angle = i*Math.PI/6+t;
+      spark(c,x+Math.cos(angle)*61*t, Math.sin(angle)*55*t-46*Math.sin(Math.PI*t),
+        angle,25,5,color,true);
     }
   } else if (kind === 'sting' || kind === 'trap') {
-    c.strokeStyle = kind === 'sting' ? '#72154a' : '#207046';
+    const barb = kind === 'sting';
     const arc = new Path2D();
-    arc.moveTo(-42,15);
-    arc.bezierCurveTo(-135,-164,58,-172,reach-6,0);
-    c.lineWidth = 14;
+    arc.moveTo(-55,20);
+    arc.bezierCurveTo(-148,-150,46,-133,reach-5,0);
+    c.lineWidth = 15;
+    c.strokeStyle = barb ? '#751f4b' : '#19552d';
     c.stroke(arc);
-    c.lineWidth = 7;
-    c.strokeStyle = f.dragon.colors[0];
+    c.lineWidth = 8;
+    c.strokeStyle = barb ? '#ffa333' : '#85dc37';
     c.stroke(arc);
-    oval(c,reach,0,9,12,color);
+    c.lineWidth = 2;
+    c.strokeStyle = '#fff7d9';
+    c.stroke(arc);
+    for (let i=0;i<6;i++) spark(c,reach-5,0,i*Math.PI/3+t,29,3,color,true);
+    spark(c,reach-20,-21,.87,46,10,barb ? '#cd2380' : '#4ccf3e',true);
+  } else if (kind === 'hop' || kind === 'cloak') {
+    // Snapping jaws. Zippy's special closes three times.
+    const gap = special ? 20+30*Math.abs(Math.sin(age*Math.PI/6)) : 58*t;
+    for (const side of [-1,1]) {
+      for (let i=0;i<4;i++)
+        spark(c,48+i*16,side*(gap+18-i*3),-side*1.25,24,6,color,true);
+    }
   } else {
-    for (let i=0; i<3; i++) {
-      c.strokeStyle = i === 1 ? '#fff7bb' : color;
-      c.lineWidth = 9-i*2;
+    // Claw strikes, wing gusts and heavy tail sweeps have different arcs.
+    const sweep = kind === 'wave' || kind === 'gust';
+    c.translate(18,sweep ? 24 : 0);
+    c.rotate((sweep ? -1 : 1)*(t-.45)*1.8);
+    for (let i=0;i<(sweep ? 2 : 3);i++) {
+      const r = reach-16-i*14;
       c.beginPath();
-      c.arc(30,0,reach-31-i*10,-1.4 + t*2, .3 + t*1.5);
+      c.moveTo(r*.32,-r*.82);
+      c.bezierCurveTo(r*1.24,-r*.37,r*1.16,r*.44,r*.45,r*.81);
+      c.quadraticCurveTo(r*1.27,0,r*.32,-r*.82);
+      c.fillStyle = i ? color : '#fffdf1';
+      c.fill();
+      c.strokeStyle = color;
+      c.lineWidth = 2;
       c.stroke();
     }
   }
@@ -183,6 +249,11 @@ function projectile(c: Pen, p: Projectile) {
   c.translate(p.x,p.y);
   c.rotate(Math.atan2(p.vy,p.vx));
   c.lineJoin = c.lineCap = 'round';
+  glow(c,0,0,56+2*r,color,.85);
+  for (let i=0;i<6;i++) {
+    const offset = (p.age*8+i*29)%110;
+    spark(c,-offset,Math.sin(i*13)*r,Math.PI,17+offset/3,1.8,color,true);
+  }
   c.shadowColor = color;
   c.shadowBlur = 13;
   // A fading trail shows where a fast projectile came from.
@@ -206,7 +277,7 @@ function projectile(c: Pen, p: Projectile) {
     c.stroke(art);
   };
   c.save();
-  c.scale(r/20,r/20);
+  c.scale(Math.max(.75,r/20),Math.max(.75,r/20));
   switch (kind) {
     case 'sting':
       shape('M24 0L-12 -10L-5 0L-12 10Z');
@@ -257,10 +328,14 @@ function projectile(c: Pen, p: Projectile) {
   c.restore();
 }
 
-export function render(c: Pen, duel: Duel) {
+export function render(c: Pen, duel: Duel, extra = 0, reduced = false) {
+  const time = duel.time+extra;
+  const finish = duel.result && (!duel.player.hp || !duel.cpu.hp) ? Math.min(1,extra/19) : 0;
   c.setTransform(c.canvas.width/WIDTH,0,0,c.canvas.height/HEIGHT,0,0);
   c.clearRect(0,0,WIDTH,HEIGHT);
+  atmosphere(c,time);
   scenery(c,duel);
+  for (const p of duel.projectiles) glow(c,p.x,FLOOR,96,p.move.color,.46);
   for (const f of [duel.cpu,duel.player]) {
     const hero = f === duel.player;
     const color = hero ? '#7aebff' : '#ffa298';
@@ -269,28 +344,33 @@ export function render(c: Pen, duel: Duel) {
     // The collision point is near the shoulders. Keep snouts just touching at melee range.
     const offset = 32;
     const center = f.x - f.dir * offset;
-    oval(c,center,floor,68,8,'#4f1e364d');
+    contactShadow(c,center,floor,Math.max(51,101-(floor-f.y)*.18));
+    const kick = recoil(duel.bursts,f,extra);
+    const drop = f.hp === 0 ? (floor-f.y)*finish*finish : 0;
     c.save();
-    c.translate(f.x,f.y);
+    c.translate(f.x,f.y+drop);
     c.scale(f.dir,1);
-    c.globalAlpha = f.hidden ? .38 : f.stun && f.stun%5 < 3 ? .55 : 1;
+    c.globalAlpha = f.hidden ? .38 : 1;
     c.save();
     c.translate(-offset,0);
     c.scale(.84,.84);
-    dragon(c,f.dragon,duel.time,f);
+    dragon(c,f.dragon,time,f,kick,finish);
     c.restore();
-    swing(c,f);
+    if (!finish) swing(c,f);
     c.restore();
     const state = f.root ? 'Snared' : f.slow ? 'Chilled' : f.burn ? 'Burn' :
       f.poison ? 'Poison' : f.hidden ? 'Hidden' : hero ? 'YOU' : 'CPU';
-    label(c,center,Math.max(102,f.y-144),state,color);
-    if (f.root || f.slow) oval(c,center,f.y-8,52,12,f.root ? '#6fbe3fed' : '#81deffe0');
+    if (!finish) {
+      status(c,f,time);
+      label(c,center,f.y < 300 ? f.y+35 : f.y-158,state,color);
+    }
   }
-  for (const shot of duel.projectiles) projectile(c,shot);
+  if (!finish) for (const shot of duel.projectiles) projectile(c,shot);
   for (const b of duel.bursts) {
-    const u = 1-b.life/34;
-    for (let i=0;i<11;i++)
-      oval(c,b.x+Math.sin(i*4)*u*100,b.y+Math.cos(i*4)*u*90,6*(1-u),6*(1-u),b.color);
-    label(c,b.x,Math.max(112,b.y-109-u*68),b.label,b.color,26);
+    const age = 34-b.life+extra;
+    if (age >= 34) continue;
+    impactFX(c,b,age,reduced);
+    const dir = b.impact?.dir ?? 0;
+    label(c,b.x-dir*36,Math.max(149,b.y-118-age*1.6),b.label,b.color,b.impact?.heavy ? 35 : 25);
   }
 }
