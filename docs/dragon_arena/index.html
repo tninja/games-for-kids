@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Dragon Arena · Skyfire Showdown</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../index.html" aria-label="All games">‹ <span>All games</span></a>
+      <h1><svg viewBox="0 0 60 32" aria-hidden="true"><path d="M0 1h35Q53 0 58 31L43 17H22L12 11H37L9 8ZM25 21H42L52 31Z"/></svg> Dragon Arena <svg viewBox="0 0 60 32" aria-hidden="true"><path d="M0 1h35Q53 0 58 31L43 17H22L12 11H37L9 8ZM25 21H42L52 31Z"/></svg></h1>
+      <div>
+        <button id="sound" aria-label="Sound" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg>
+        </button>
+        <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 4V20M16 4V20" style="stroke-width:4"/></svg></button>
+        <button id="full" aria-label="Toggle full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+      </div>
+    </header>
+    <section id="select">
+      <div class="stage">
+        <canvas id="preview" aria-hidden="true"></canvas>
+        <strong class="vs">VS</strong>
+        <div class="pick" id="hero">
+          <span class="tag">You</span>
+          <div><button aria-label="Previous dragon">‹</button><h2></h2><button aria-label="Next dragon">›</button></div>
+        </div>
+        <div class="pick" id="rival">
+          <span class="tag">CPU</span>
+          <div><button aria-label="Previous opponent">‹</button><h2></h2><button aria-label="Next opponent">›</button></div>
+        </div>
+      </div>
+      <div class="deck">
+        <h3>Choose your dragon</h3>
+        <div id="roster"></div>
+        <div class="moves">
+          <div><kbd>J</kbd><div><b></b><span></span></div></div>
+          <div><kbd>K</kbd><div><b></b><span></span></div></div>
+        </div>
+        <div class="settings">
+          <label>CPU <select id="level" aria-label="CPU difficulty"><option>Easy</option><option>Normal</option><option>Hard</option></select></label>
+          <button class="primary" id="start">Fight <span>➜</span></button>
+          <label><input type="checkbox" id="hazards"> Falling rocks</label>
+        </div>
+      </div>
+    </section>
+    <section id="game" hidden>
+      <div id="arena">
+        <canvas width="1650" height="810" id="battle" aria-label="Dragon fight"></canvas>
+        <div id="hud">
+          <div class="life"><div><strong></strong><span></span></div><div class="bar"><i></i></div><small></small></div>
+          <b id="clock"></b>
+          <div class="life"><div><strong></strong><span></span></div><div class="bar"><i></i></div><small></small></div>
+        </div>
+        <div id="notice"></div>
+        <div id="overlay" hidden>
+          <h2 role="status"></h2>
+          <button class="primary" id="again">Rematch</button>
+          <button id="change">Choose dragons</button>
+        </div>
+      </div>
+      <div id="pad">
+        <button data-key="left" aria-label="Move left">←</button>
+        <button data-key="right" aria-label="Move right">→</button>
+        <button data-key="jump"><kbd>Space</kbd>Jump</button>
+        <button data-key="basic"><kbd>J</kbd>Attack</button>
+        <button data-key="special"><kbd>K</kbd><span>Special</span></button>
+      </div>
+      <p>Move with A / D or ← → · Jump twice to flap · Touch a cactus to cure poison</p>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

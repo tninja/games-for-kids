@@ -1,0 +1,157 @@
+:root { color-scheme:dark; --gold:#ffdb7f; --blue:#6ce7ff; --red:#ff9181; --edge:#46526c; }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; color:#fff6e5; font:600 16px system-ui,sans-serif; background:#0a1020; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
+main { margin:auto; width:min(100%,1360px); background:radial-gradient(ellipse at top,#273453,#10172a 76%); min-height:100svh }
+button, select, a, label { color:inherit; font:inherit; cursor:pointer; touch-action:manipulation }
+button,select { background:#222e48; border:1px solid var(--edge); border-radius:10px; padding:8px 14px }
+button:active { transform:translateY(2px) }
+button:hover, button:focus-visible, a:hover { color:var(--gold); border-color:var(--gold) }
+header, header div, h1, .pick div, .moves, .moves>div, .settings, #pad, label { display:flex; align-items:center; justify-content:center }
+header { height:60px; justify-content:space-between; padding:0 2.6%; background:#10182b; border-bottom:2px solid #cd954a }
+header div { gap:6px; justify-content:end }
+header button, header a { display:flex; align-items:center; justify-content:center; padding:4px; border:0; background:none; width:39px; height:40px; text-decoration:none; font-size:24px }
+header a { width:auto; gap:6px; font-size:29px }
+header a span { font-size:14px }
+header button svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; width:22px }
+#sound[aria-pressed=true] #mute, #sound[aria-pressed=false] #waves { display:none }
+h1, h2, h3, .primary, .vs, #notice { margin:0; text-transform:uppercase; font-family:Georgia,'Times New Roman',serif; font-weight:900 }
+h1 { position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; gap:10px; font-size:clamp(17px,2.4vw,29px); color:var(--gold); letter-spacing:.045em }
+h1 svg { width:1.55em; fill:currentColor }
+h1 svg:last-child { transform:scaleX(-1) }
+.stage, #arena { position:relative; isolation:isolate; background:url(canyon.webp) center / 100% 100% no-repeat; overflow:hidden }
+.stage { height:clamp(300px,min(43svh,44vw),550px) }
+canvas { display:block; width:100%; height:100% }
+.stage:after { content:""; position:absolute; inset:66% 0 0; background:linear-gradient(transparent,#11182c80 46%,#151f35 96%); pointer-events:none }
+.vs { position:absolute; top:49%; left:50%; transform:translate(-50%,-50%) skew(-10deg); color:#fff6ba; font-size:clamp(34px,6.5vw,96px); letter-spacing:-.09em; text-shadow:0 4px #792c20,0 6px 15px #781c10; -webkit-text-stroke:2px #913d23 }
+.pick { position:absolute; bottom:2%; width:46%; left:4%; text-align:center; z-index:1; --color:var(--blue) }
+#rival { left:50%; --color:var(--red) }
+.tag { display:inline-block; letter-spacing:.12em; padding:3px 13px; background:var(--color); color:#101831; text-transform:uppercase; font-size:13px; font-weight:950; transform:skew(-8deg); border-radius:4px; box-shadow:0 2px 6px #12071960 }
+.pick h2 { font-size:clamp(20px,3.1vw,45px); width:6.8em; text-shadow:0 3px 3px #141125; letter-spacing:.01em }
+.pick button { background:#121b31b8; border-color:#ffffff59; font:26px/1 Arial; width:42px; height:42px; border-radius:50%; padding:0 0 3px }
+.deck { padding:12px 2% 26px; text-align:center; background:linear-gradient(#151f35, transparent) }
+h3 { color:var(--gold); font:800 13px system-ui; letter-spacing:.2em; display:flex; align-items:center; justify-content:center; gap:15px }
+h3:before,h3:after { content:""; height:1px; width:min(13vw,90px); background:linear-gradient(90deg,transparent,#c9a468) }
+h3:after { transform:rotate(180deg) }
+#roster { display:grid; grid-template-columns:repeat(8,1fr); max-width:min(94vw,104svh,960px); gap:clamp(4px,.9vw,12px); margin:15px auto 0 }
+#roster button { position:relative; padding:0; background:linear-gradient(140deg,var(--tint),#141b30 92%); border:2px solid #71809b; transition:border-color .15s,box-shadow .15s; overflow:hidden }
+#roster canvas { height:auto }
+#roster span { display:block; background:#101528a6; font-size:clamp(10px,1.2vw,15px); padding:3px 0 5px }
+#roster button:hover { border-color:var(--gold) }
+#roster [aria-pressed=true] { border-color:var(--blue); box-shadow:0 0 16px #3cbffe66; color:var(--blue) }
+#roster .opponent { border-color:var(--red) }
+.moves { margin:17px auto 20px; max-width:790px; gap:4%; text-align:left }
+.moves>div { gap:10px; width:46%; justify-content:start }
+.moves span { display:block; font-size:14px; color:#c4cadd; font-weight:500 }
+kbd { font:800 14px system-ui; padding:6px 10px; background:#1f304b; border:1px solid #63708d; border-bottom-width:3px; border-radius:7px; color:#ffdc8a }
+.settings { gap:3%; font-size:15px; max-width:850px; margin:auto }
+label { width:25%; gap:6px }
+input { width:19px; height:19px; accent-color:var(--gold) }
+.primary { color:#411c12; font-size:25px; letter-spacing:.06em; background:linear-gradient(#ffe888,#ffa72e); box-shadow:inset 0 0 0 2px #fff4b4,0 4px #aa4814,0 6px 20px #0005; border-color:#ec9017; padding:12px 30px; min-width:215px }
+.primary span { padding-left:12px }
+.primary:hover, .primary:focus-visible { color:#551400; filter:brightness(1.12) }
+#game { max-width:min(100%,calc((100dvh - 185px) * 2.037)); margin:auto }
+#arena { aspect-ratio:1100 / 540; container-type:inline-size }
+#hud { position:absolute; inset:0 0 auto; display:grid; grid-template-columns:1fr max(12%,48px) 1fr; align-items:start; padding:1.5% 3% 5%; background:linear-gradient(#101124ee,transparent); text-shadow:0 2px 3px #101225; font-size:clamp(12px,2cqw,26px) }
+.life { --color:var(--blue) }
+.life:last-child { --color:var(--red); text-align:right }
+.life>div:first-child { display:flex; justify-content:space-between; align-items:center }
+.life:last-child>div:first-child { flex-direction:row-reverse }
+.life strong { font-weight:900 }
+.life small { font-size:.78em }
+.bar { height:1.8cqw; border:2px solid #192037; background:#361833; border-radius:6px; overflow:hidden }
+.bar i { display:block; height:100%; background:linear-gradient(#fff8,var(--color) 38%); background-color:var(--color) }
+.life:last-child i { margin-left:auto }
+#clock { justify-self:center; padding:.2em .4em; border-radius:8px; color:var(--gold); background:#131930; border:2px solid; font-size:1.35em }
+#notice, #overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px }
+#notice { font-size:8cqw; text-shadow:0 4px 8px #451a0f; pointer-events:none }
+#overlay { background:#0a1021c9; backdrop-filter:blur(4px) }
+#overlay h2 { color:var(--gold); font-size:min(8cqw,68px) }
+#pad { margin:16px 0 0; gap:10px; touch-action:none }
+#pad button { touch-action:none; min-height:56px; min-width:67px; font-weight:800; box-shadow:0 3px #040814 }
+#pad button.down { background:#385b80; transform:translateY(2px) }
+#pad kbd { margin-right:8px }
+#pad [data-key=basic] { background:#145778 }
+#pad [data-key=special] { background:#a83f29; min-width:142px }
+#pad [data-key=special].cool { background:#41455a }
+p { text-align:center; font-size:14px; color:#c3cde4; padding:0 10px }
+@media(max-width:740px) {
+  header { height:48px; padding:0 1% }
+  header a { width:36px }
+  header a span, #pad kbd { display:none }
+  header div { gap:0 }
+  header button { width:33px }
+  h1 { gap:5px }
+  .stage { height:clamp(210px,54vw,300px); background-size:cover }
+  .pick { left:1%; width:49% }
+  .pick button { min-width:32px; height:36px; border-radius:8px }
+  .pick h2 { font-size:clamp(15px,4.1vw,23px) }
+  .tag { font-size:10px; padding:2px 8px }
+  .vs { -webkit-text-stroke-width:1px }
+  #roster { gap:6px; margin-top:10px; max-width:96vw }
+  #roster span { font-size:11px }
+  .moves { font-size:14px; align-items:start; margin:13px auto }
+  .moves span { font-size:12px }
+  .moves>div { align-items:start; gap:5px }
+  kbd { display:none }
+  .settings { gap:10px; font-size:13px; flex-wrap:wrap }
+  label { width:auto }
+  select { padding:7px }
+  .primary { padding:8px; min-width:155px; font-size:20px }
+  #pad { gap:5px; padding:0 4px }
+  #pad button,#pad [data-key=special] { padding:4px; min-width:0; flex:1; font-size:13px }
+  #pad [data-key=special] { flex:1.25 }
+  #pad [data-key=jump] { margin-left:3% }
+  #overlay { gap:7px }
+  p { font-size:12px }
+}
+@media(max-width:550px) and (orientation:portrait) {
+  #roster { grid-template-columns:repeat(4,1fr); max-width:min(94vw,44svh) }
+  #start { order:1; width:86% }
+  h1 svg { width:1.1em }
+  h1 { font-size:15px }
+  #game { padding-top:10svh }
+  #pad { margin-top:30px }
+  #pad button { min-height:68px }
+  .bar { border-width:1px }
+  p { max-width:300px; margin:20px auto }
+  p:after { content:" · Turn sideways for a bigger arena" }
+}
+@media(max-height:530px) and (orientation:landscape) {
+  header { height:38px }
+  h1 { font-size:16px }
+  .stage { height:45svh }
+  .pick h2 { font-size:20px }
+  .pick button { height:32px; width:36px }
+  .deck { padding:4px 2% 10px }
+  h3, #pad kbd, p { display:none }
+  #roster { max-width:138svh; margin:0 auto }
+  #roster span { display:none }
+  .moves { margin:5px auto; font-size:12px; max-width:620px }
+  .moves span { font-size:11px }
+  .settings { font-size:12px }
+  .primary,select { min-width:0; padding:5px 20px }
+  .primary { font-size:17px }
+  #game { max-width:100% }
+  #arena { max-height:calc(100dvh - 102px); margin:auto }
+  #pad { margin:4px auto; max-width:95vw }
+  #pad button,#pad [data-key=special] { min-width:13%; min-height:48px; font-size:15px }
+  #pad [data-key=jump] { margin-left:10% }
+}
+
+#pad [data-key=left], #pad [data-key=right] { font-size:25px }
+@media(max-width:380px) {
+  h1 svg { display:none }
+  .pick h2 { font-size:3.7vw }
+  .pick button { min-width:27px }
+  #hud { font-size:10px }
+}
+
+@media (orientation:portrait) and (max-height:650px) {
+  .stage { height:182px }
+  .deck { padding-top:6px }
+  #roster { max-width:39svh }
+  .moves { margin:8px auto }
+  h3 { font-size:11px }
+  .settings { gap:6px }
+}

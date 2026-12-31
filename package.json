@@ -63,7 +63,10 @@
     "test:agent_command": "npm run build:agent_command && node agent_command/build.mjs --check && node --test agent_command/engine.test.mjs",
     "typecheck:world_of_light": "tsc --noEmit -p world_of_light/tsconfig.json",
     "build:world_of_light": "tsc -p world_of_light/tsconfig.json",
-    "test:world_of_light": "npm run build:world_of_light && node --test world_of_light/engine.test.mjs"
+    "test:world_of_light": "npm run build:world_of_light && node --test world_of_light/engine.test.mjs",
+    "typecheck:dragon_arena": "tsc --noEmit -p dragon_arena/tsconfig.json",
+    "build:dragon_arena": "tsc -p dragon_arena/tsconfig.json",
+    "test:dragon_arena": "npm run build:dragon_arena && node --test dragon_arena/engine.test.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
