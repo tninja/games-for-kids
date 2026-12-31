@@ -2,7 +2,7 @@
 
 Pick your dragon from the portraits and use the arrows beside the CPU name to choose a rival. Start on Easy. The first dragon to knock out the other wins. If both dragons survive for 90 seconds, the one with more HP wins. Equal HP is a draw.
 
-![Briar and Reefback on the selection screen](select.webp)
+![Three attacks on the selection screen](select.webp)
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -10,11 +10,27 @@ Pick your dragon from the portraits and use the arrows beside the CPU name to ch
 | Jump or flap again in the air | Space, W or up | Tap Jump |
 | Basic attack | J | Tap or hold Attack |
 | Special | K | Tap Special when ready |
+| Ranged attack | L | Tap or hold Ranged |
 | Pause or resume | P or Esc | Pause icon or Resume |
 
-Dragons turn to face each other automatically. Jump over your opponent to switch sides. The two stone pillars keep you above ground attacks. A special takes 4.5 seconds to recharge. If you get stung, run to the flowering cactus to cure the poison. With falling rocks enabled, move out of the red warning strip.
+Dragons turn to face each other automatically. Jump over your opponent to switch sides. The two stone pillars keep you above ground attacks. Specials take 4.5 seconds to recharge. Ranged attacks have a separate, shorter cooldown and travel across the arena. Jump over a projectile or fire from a pillar. If you get stung, run to the flowering cactus to cure the poison. With falling rocks enabled, move out of the red warning strip.
 
-![A poisoned CPU dragon near the cure](duel.webp)
+![Sleet fires an ice lance at Briar](duel.webp)
+
+## Move sets
+
+| Dragon | Basic | Special | Ranged |
+| --- | --- | --- | --- |
+| Briar | Barb jab | Scorpion rush | Venom dart (short poison) |
+| Reefback | Tail whip | Tidal slam | Breaker wave (wide knockback) |
+| Kiln | Sear swipe | Blazing dash | Cinder ball (burn) |
+| Mirage | Fang snap | Vanish | Twin sparks (two diverging bolts) |
+| Bramble | Vine lash | Snaptrap | Thorn seed (arcing root) |
+| Sleet | Chill claw | Polar breath | Ice lance (fast, long-range slow) |
+| Zippy | Chomp & hop | Zip combo | Buzz disc (returns to launch area) |
+| Regalia | Wing gust | Fire sweep | Royal comet (slow, powerful knockback) |
+
+Ranged attacks have a wind-up and can be interrupted before launch. After launch, each projectile continues independently of its owner and can be dodged.
 
 ## Local development
 

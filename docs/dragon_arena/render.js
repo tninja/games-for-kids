@@ -109,6 +109,20 @@ function swing(c, f) {
     const age = a.age - a.move.windup;
     const reach = a.move.reach;
     const color = f.dragon.colors[3];
+    if (a.move === f.dragon.ranged) {
+        const shot = f.dragon.ranged;
+        // Show a growing charge at the mouth before the projectile leaves.
+        if (age < 0) {
+            const r = 4 + (a.age / a.move.windup) * 13;
+            c.save();
+            c.shadowColor = shot.color;
+            c.shadowBlur = 20;
+            oval(c, 46, -72, r, r, shot.color);
+            oval(c, 46, -72, r * .48, r * .48, '#ffffe5');
+            c.restore();
+        }
+        return;
+    }
     if (age < 0) {
         if (special || a.move.windup >= 10)
             label(c, 0, -170, '!', '#ffdb42', 36);
@@ -161,6 +175,86 @@ function swing(c, f) {
     }
     c.restore();
 }
+function projectile(c, p) {
+    const { radius: r, color } = p.move;
+    const kind = p.owner.dragon.effect;
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(Math.atan2(p.vy, p.vx));
+    c.lineJoin = c.lineCap = 'round';
+    c.shadowColor = color;
+    c.shadowBlur = 13;
+    // A fading trail shows where a fast projectile came from.
+    const trail = c.createLinearGradient(-r * 4, 0, r, 0);
+    trail.addColorStop(0, '#ffffff00');
+    trail.addColorStop(1, color);
+    c.fillStyle = trail;
+    c.beginPath();
+    c.moveTo(-r * 4, 0);
+    c.quadraticCurveTo(-r, -r * .6, 0, -r * .65);
+    c.lineTo(r, 0);
+    c.lineTo(0, r * .65);
+    c.quadraticCurveTo(-r, r * .6, -r * 4, 0);
+    c.fill();
+    c.fillStyle = color;
+    c.strokeStyle = '#ffffeb';
+    c.lineWidth = 2;
+    const shape = (path) => {
+        const art = new Path2D(path);
+        c.fill(art);
+        c.stroke(art);
+    };
+    c.save();
+    c.scale(r / 20, r / 20);
+    switch (kind) {
+        case 'sting':
+            shape('M24 0L-12 -10L-5 0L-12 10Z');
+            break;
+        case 'wave':
+            c.fillStyle = '#178edb';
+            shape('M-23 18Q-29 -18 0 -22Q26 -20 23 5Q9 -14 -1 -2Q-6 9 11 11L24 19Z');
+            c.fillStyle = color;
+            shape('M-23 18Q-29 -18 0 -22Q26 -20 23 5Q9 -14 -1 -2Q-14 -7 -17 12Z');
+            break;
+        case 'burn':
+        case 'gust': {
+            const g = c.createRadialGradient(6, -4, 1, 0, 0, 23);
+            g.addColorStop(0, '#fffbd4');
+            g.addColorStop(.4, kind === 'gust' ? '#ffda63' : '#ffb72f');
+            g.addColorStop(1, kind === 'gust' ? '#f92a61' : '#c43817');
+            c.fillStyle = g;
+            shape('M23 0Q23 22 0 22Q-20 20 -20 9L-36 0L-19 -4Q-28 -17 -33 -19Q-12 -14 -8 -21Q22 -27 23 0Z');
+            break;
+        }
+        case 'cloak':
+            c.rotate(p.age * .22);
+            shape('M0 -24L7 -7L24 0L7 7L0 24L-7 7L-24 0L-7 -7Z');
+            break;
+        case 'trap':
+            c.rotate(p.age * .14);
+            shape('M0 -24L6 -13L18 -18L15 -6L25 0L15 6L18 18L6 13L0 24L-6 13L-18 18L-15 6L-25 0L-15 -6L-18 -18L-6 -13Z');
+            oval(c, 0, 0, 10, 10, '#258653');
+            break;
+        case 'ice':
+            shape('M35 0L5 -13L-24 -7L-16 0L-24 7L5 13Z');
+            c.fillStyle = '#fff';
+            shape('M35 0L5 -13L-3 0Z');
+            break;
+        case 'hop':
+            c.rotate(p.age * .45);
+            c.fillStyle = '#f7c632';
+            shape('M0 -23Q24 -23 24 0Q24 23 0 23Q-24 23 -24 0Q-24 -23 0 -23Z');
+            for (let i = 0; i < 3; i++) {
+                c.rotate(2 * Math.PI / 3);
+                c.fillStyle = '#a83e7d';
+                shape('M0 0L-6 -20Q15 -18 14 -5Z');
+            }
+            oval(c, 0, 0, 5, 5, '#fffac5');
+            break;
+    }
+    c.restore();
+    c.restore();
+}
 export function render(c, duel) {
     c.setTransform(c.canvas.width / WIDTH, 0, 0, c.canvas.height / HEIGHT, 0, 0);
     c.clearRect(0, 0, WIDTH, HEIGHT);
@@ -192,6 +286,8 @@ export function render(c, duel) {
         if (f.root || f.slow)
             oval(c, center, f.y - 8, 52, 12, f.root ? '#6fbe3fed' : '#81deffe0');
     }
+    for (const shot of duel.projectiles)
+        projectile(c, shot);
     for (const b of duel.bursts) {
         const u = 1 - b.life / 34;
         for (let i = 0; i < 11; i++)

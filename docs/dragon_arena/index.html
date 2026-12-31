@@ -36,8 +36,9 @@
         <h3>Choose your dragon</h3>
         <div id="roster"></div>
         <div class="moves">
-          <div><kbd>J</kbd><div><b></b><span></span></div></div>
-          <div><kbd>K</kbd><div><b></b><span></span></div></div>
+          <div><kbd>J</kbd><div><em class="move-type">Basic</em><b></b><span></span></div></div>
+          <div><kbd>K</kbd><div><em class="move-type">Special</em><b></b><span></span></div></div>
+          <div><kbd>L</kbd><div><em class="move-type">Ranged</em><b></b><span></span></div></div>
         </div>
         <div class="settings">
           <label>CPU <select id="level" aria-label="CPU difficulty"><option>Easy</option><option>Normal</option><option>Hard</option></select></label>
@@ -50,9 +51,9 @@
       <div id="arena">
         <canvas width="1650" height="810" id="battle" aria-label="Dragon fight"></canvas>
         <div id="hud">
-          <div class="life"><div><strong></strong><span></span></div><div class="bar"><i></i></div><small></small></div>
+          <div class="life"><div><strong></strong><span></span></div><div class="bar"><i></i></div><small class="special-status"></small><small class="ranged-status"></small></div>
           <b id="clock"></b>
-          <div class="life"><div><strong></strong><span></span></div><div class="bar"><i></i></div><small></small></div>
+          <div class="life"><div><strong></strong><span></span></div><div class="bar"><i></i></div><small class="special-status"></small><small class="ranged-status"></small></div>
         </div>
         <div id="notice"></div>
         <div id="overlay" hidden>
@@ -66,7 +67,8 @@
         <button data-key="right" aria-label="Move right">→</button>
         <button data-key="jump"><kbd>Space</kbd>Jump</button>
         <button data-key="basic"><kbd>J</kbd>Attack</button>
-        <button data-key="special"><kbd>K</kbd><span>Special</span></button>
+        <button data-key="special"><kbd>K</kbd><span>Special<small></small></span></button>
+        <button data-key="ranged"><kbd>L</kbd><span>Ranged<small></small></span></button>
       </div>
       <p>Move with A / D or ← → · Jump twice to flap · Touch a cactus to cure poison</p>
     </section>
